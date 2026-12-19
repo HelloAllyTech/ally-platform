@@ -4,6 +4,7 @@ import { ReactReduxContext } from "react-redux";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import type { HubInterview } from "@api/productHubInterview";
 import {
@@ -296,14 +297,14 @@ export const OpportunityChat: React.FC<{
         {earlier !== null && (
           <>
             {" · "}
-            <button
-              type="button"
+            <Button
+              kind="ghost"
+              size="sm"
               aria-expanded={showEarlier}
               onClick={() => setShowEarlier(v => !v)}
-              className="border-0 bg-transparent p-0 text-sm text-primary-500 underline hover:text-primary-600"
             >
               {showEarlier ? c.hideEarlier : c.showEarlier}
-            </button>
+            </Button>
           </>
         )}
       </p>

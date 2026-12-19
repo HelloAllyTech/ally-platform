@@ -18,10 +18,13 @@ import {
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
+  ProductHubCandidateReactionDto,
+  ProductHubProposalChoiceDto,
   ProductHubDraftAnswerDto,
   ProductHubDraftPassDto,
 } from '../dto/product-hub-generator.dto';
 import { HubGeneratorService } from '../generator/generator.service';
+import { HubAgentLearningService } from '../generator/learning.service';
 
 type AuthedRequest = { user: { id: number } };
 
@@ -36,7 +39,10 @@ type AuthedRequest = { user: { id: number } };
 @ApiSecurity('access-token')
 @RequireFeatureToggle(FeatureToggleKey.PRODUCT_HUB)
 export class ProductHubGeneratorController {
-  constructor(private readonly generator: HubGeneratorService) {}
+  constructor(
+    private readonly generator: HubGeneratorService,
+    private readonly learning: HubAgentLearningService,
+  ) {}
 
   @Get('runs')
   @ApiOperation({
@@ -63,6 +69,49 @@ export class ProductHubGeneratorController {
   @ApiOperation({ summary: 'Questions on generated drafts waiting on me' })
   questions(@Req() req: AuthedRequest) {
     return this.generator.questionsFor(req.user.id);
+  }
+
+  @Get('candidates')
+  @ApiOperation({
+    summary:
+      'Candidate cards waiting on me as a product owner, and the 👎 reasons',
+  })
+  async candidates(@Req() req: AuthedRequest) {
+    return {
+      candidates: await this.generator.candidatesFor(req.user.id),
+      declineReasons: this.generator.declineReasons(),
+    };
+  }
+
+  @Post('candidates/:id/reaction')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: '👍, 👎 (with a reason) or Later on a candidate' })
+  react(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubCandidateReactionDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.generator.react(req.user.id, id, dto);
+  }
+
+  @Get('proposals')
+  @ApiOperation({
+    summary:
+      "The Hub agent's suggestions waiting on me as a product owner (tuning, strategy questions)",
+  })
+  proposals(@Req() req: AuthedRequest) {
+    return this.learning.proposalsFor(req.user.id);
+  }
+
+  @Post('proposals/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Apply, dismiss, or answer a strategy question' })
+  decideProposal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubProposalChoiceDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.learning.decide(req.user.id, id, dto.choice);
   }
 
   @Get('pass-options')

@@ -232,4 +232,6 @@ export enum PmStopReason {
   TIMEOUT = 'timeout',
   ERROR = 'error',
   ABANDONED = 'abandoned',
+  /** Chunk 13g G6: the LangGraph port ran this run's lanes (PM_AGENT_PORT_PRIMARY). */
+  HANDED_OFF = 'handed_off',
 }

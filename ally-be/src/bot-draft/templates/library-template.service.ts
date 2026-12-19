@@ -220,6 +220,10 @@ export class LibraryTemplateService {
             id: template.id,
             version: template.version,
             name: template.name,
+            // FX17 B4: what the welcome counts (the lists made, the documents copied).
+            base: template.base,
+            lists: [...installed.result.added, ...installed.result.skipped],
+            documents: template.documents.length,
           },
         },
       },

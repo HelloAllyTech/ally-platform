@@ -11,6 +11,7 @@ import { RoleplayLabReviewStatus } from '../../entity/roleplay-lab-review.entity
 import {
   nextCode,
   personName,
+  BUILDER_ON_TIMEOUT_MS,
   RoleplayLabBuildService,
   sentBackMessage,
 } from '../roleplay-lab-build.service';
@@ -143,17 +144,26 @@ describe('RoleplayLabBuildService', () => {
     ]);
   });
 
-  it('says the builder is off only when the builder says so', async () => {
+  it('asks the builder only whether it is on, briefly, and lists builds anyway', async () => {
     const { ai, builds, service } = setup();
     builds.find.mockResolvedValue([]);
-    ai.roleplayLabBuilds.mockResolvedValueOnce({ builds: [] });
+    ai.roleplayLabBuilds.mockResolvedValueOnce({ on: true });
     expect(await service.list()).toEqual({ builds: [], builderOn: true });
+    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith(
+      '/on',
+      'get',
+      undefined,
+      BUILDER_ON_TIMEOUT_MS,
+    );
+    expect(BUILDER_ON_TIMEOUT_MS).toBeLessThanOrEqual(5_000);
     ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(404));
     expect((await service.list()).builderOn).toBe(false);
-    // Unreachable is not off: it may be restarting.
+    // No answer in time is not off: it may be restarting. The list still comes.
+    builds.find.mockResolvedValue([openRow()]);
     ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(502));
-    expect((await service.list()).builderOn).toBe(true);
-    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith('', 'get');
+    const listed = await service.list();
+    expect(listed.builderOn).toBeNull();
+    expect(listed.builds).toHaveLength(1);
   });
 
   it('forgets a build the builder could not start', async () => {
@@ -191,6 +201,34 @@ describe('RoleplayLabBuildService', () => {
       }),
     );
     expect(read).toMatchObject({ code: 'LAB-012', busy: false });
+  });
+
+  it('writes the build only when something in it changed, not on every read', async () => {
+    const { ai, builds, service } = setup();
+    const turns = [
+      { role: 'user', text: 'hi' },
+      { role: 'assistant', text: 'ok' },
+    ];
+    builds.findOne.mockResolvedValue(
+      openRow({ turns, costUsd: '1.5', model: 'openai/gpt-5.5' }),
+    );
+    ai.roleplayLabBuilds.mockResolvedValue({
+      busy: true,
+      turns,
+      costUsd: 1.5,
+      model: 'openai/gpt-5.5',
+    });
+    await service.read('abcd1234');
+    expect(builds.save).not.toHaveBeenCalled();
+    // The last turn grew (a reply streaming in): kept.
+    ai.roleplayLabBuilds.mockResolvedValue({
+      busy: true,
+      turns: [turns[0], { role: 'assistant', text: 'ok, and more' }],
+      costUsd: 1.5,
+      model: 'openai/gpt-5.5',
+    });
+    await service.read('abcd1234');
+    expect(builds.save).toHaveBeenCalledTimes(1);
   });
 
   it('shows the kept copy when the builder is gone', async () => {

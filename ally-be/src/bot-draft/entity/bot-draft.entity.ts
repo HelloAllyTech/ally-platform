@@ -71,8 +71,19 @@ export class BotDraftEntity extends BaseWithoutTenantEntity {
     factsStaged?: boolean;
     /** Stage 3, Copilot: addresses waiting for the crawl that is running to finish. */
     crawlQueue?: string[];
-    /** Stage 3: the Ally library template this chatbot was set up from. */
-    template?: { id: string; version: number; name: string } | null;
+    /**
+     * Stage 3: the template this chatbot was set up from. FX17 B4: `base` is its use-case id (the
+     * gallery's), `lists` the lists the install made or found, `documents` how many it copied, so
+     * the welcome says what was set up, not what the card could set up.
+     */
+    template?: {
+      id: string;
+      version: number;
+      name: string;
+      base?: string;
+      lists?: string[];
+      documents?: number;
+    } | null;
   };
 
   @Column({

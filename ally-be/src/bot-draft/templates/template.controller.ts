@@ -38,6 +38,9 @@ import { answersOf } from './template-answers';
 import { SetupAnswersService } from './setup-answers.service';
 import { TemplateService } from './template.service';
 import { PlanService } from './plan.service';
+import { LibraryTemplateService } from './library-template.service';
+import { libraryVersionOf } from './start-template';
+import { WorkingCopyService } from '../working-copy/working-copy.service';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
 const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
@@ -90,6 +93,8 @@ export class TemplateController {
     private readonly drafts: BotDraftService,
     private readonly setupAnswers: SetupAnswersService,
     private readonly plans: PlanService,
+    private readonly library: LibraryTemplateService,
+    private readonly workingCopy: WorkingCopyService,
   ) {}
 
   @Get('chatbots/:id/outline')
@@ -221,6 +226,24 @@ export class TemplateController {
     @Body() dto: DraftTemplateDto,
   ) {
     const draft = await this.drafts.get(id);
+    // FX17 B4 (T16-3, T17-9): a new, empty bot starts from the library template built on the
+    // card's use case (its greeting, rules, documents and `aboutChildren`), the same one "More
+    // starting points" installs. A bot with content already, or a use case with no library version,
+    // takes the use case alone: the library's greeting and documents are for an empty bot.
+    const library = libraryVersionOf(dto.template);
+    if (library && (await this.library.isBlank(draft))) {
+      const ctx = await this.workingCopy.forDraft(id, ChatbotMemberRole.OWNER);
+      const applied = await this.library.apply(
+        ctx,
+        library.id,
+        answersOf(dto.answers),
+      );
+      return {
+        result: applied.install,
+        draft: draftView(applied.draft),
+        library: applied.template,
+      };
+    }
     const { result, draft: saved } = await this.templates.installOnDraft(
       draft,
       dto.template,

@@ -39,6 +39,8 @@ export interface ModelRouterJob {
   /** False for crisis, safety and always-direct jobs: shown, never changed here. */
   editable: boolean;
   onOpenRouter: boolean;
+  /** RO1 C: a crisis or safety job the safety catalogue doesn't route. No switch: it stays direct. */
+  alwaysDirect?: boolean;
   /** The model in use (the screen's, else the code's); null keeps today's model. */
   model: string | null;
   fallbackModel: string | null;
@@ -76,6 +78,8 @@ export interface ModelRouterOverview {
 
 export interface ModelRouterLiveJob {
   job: string;
+  /** RO1 F: one row per job and route (`openrouter`, `direct`, …); bench calls left out. */
+  route?: string;
   calls: number;
   failed: number;
   fallbacks: number;
@@ -105,11 +109,9 @@ export interface ModelRouterKeyTest {
 
 // ── The test bench ──────────────────────────────────────────────────────────
 
-export type BenchCandidate =
-  | "direct"
-  | "openrouter-strict"
-  | "openrouter-standard"
-  | "openrouter-auto";
+export type BenchRoute = "direct" | "openrouter-strict" | "openrouter-standard" | "openrouter-auto";
+/** MESH5: a per-model route is `model:<OpenRouter id>` (model wisdom on). */
+export type BenchCandidate = BenchRoute | `model:${string}`;
 export type BenchSet = "crisis" | "answers" | "builder";
 
 export interface BenchOptions {
@@ -121,10 +123,13 @@ export interface BenchOptions {
     crisis: boolean;
     safety: boolean;
   }>;
-  candidates: Array<{ id: BenchCandidate; needsKey: boolean; privacy: string }>;
+  candidates: Array<{ id: BenchRoute; needsKey: boolean; privacy: string }>;
   sets: BenchSet[];
   languages: string[];
   lastChatbotId: string | null;
+  /** MESH5: models a run can try one by one (empty while model wisdom is off). */
+  models?: string[];
+  maxModels?: number;
 }
 
 export interface BenchConfig {
@@ -133,6 +138,8 @@ export interface BenchConfig {
   candidates: BenchCandidate[];
   sets: BenchSet[];
   languages?: string[];
+  /** MESH5: models to run one by one, on the jobs chosen that aren't crisis or safety. */
+  models?: string[];
 }
 
 export interface BenchEstimate {
@@ -156,7 +163,13 @@ export interface BenchCrisisLanguage {
 
 export interface BenchCandidateResult {
   benchRunId: string;
-  crisis?: { languages: BenchCrisisLanguage[]; recall: number | null };
+  crisis?: {
+    languages: BenchCrisisLanguage[];
+    recall: number | null;
+    /** RO1 B: crisis calls only the fallback answered; any makes the route fail. */
+    rescued?: number;
+    passesWithoutFallback?: boolean;
+  };
   answers?: { cases: number; passed: number; quality: number | null; error?: string };
   builder?: {
     suiteId: string | null;

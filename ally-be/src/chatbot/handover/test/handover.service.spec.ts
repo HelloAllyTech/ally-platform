@@ -156,7 +156,7 @@ describe('HandoverService', () => {
       );
       expect(out.handledBy).toBe(WaHandledBy.HANDOVER);
       expect(out.body).toBe(
-        "I've asked the team to join. They usually reply within a few hours.",
+        "I've asked the team to join. They'll reply as soon as they can.",
       );
       const mark = h.calls.find(([sql]) =>
         sql.includes('needs_person_since = COALESCE'),

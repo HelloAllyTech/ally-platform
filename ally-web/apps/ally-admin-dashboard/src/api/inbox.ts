@@ -104,6 +104,14 @@ export interface PersonMemory {
   beforeChat: { label: string; value: string }[];
   /** The open chat's rolling summary, when it has one. */
   summary: string | null;
+  /** MESH5: the summariser helper's note at this chat's end, staff only. */
+  chatEndNote?: {
+    summary: string;
+    asks: string[];
+    openItems: string[];
+    reason: "handover" | "idle";
+    at: string;
+  } | null;
   /** What it never keeps. */
   neverStore: string[];
   lines: MemoryLine[];

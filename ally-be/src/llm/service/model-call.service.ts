@@ -1,10 +1,10 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource } from 'typeorm';
-import { computeCostUsd } from 'src/analytics/constants/llm-pricing.constants';
 import { LoggerService } from 'src/logger/logger.service';
 import { usageContext } from 'src/billing/context/usage-context';
 import { ModelCall } from '../entity/model-call.entity';
+import { priceModelCall } from '../util/call-price.util';
 import { currentBenchRoute } from '../router/bench-route.context';
 import { ROUTER_VERSION } from '../router/router-table.constants';
 import {
@@ -50,6 +50,8 @@ export interface ModelCallRecord {
   id?: string | null;
   /** MESH2: whose OpenRouter key paid: `ally` or `own` (the builder's). */
   keySource?: 'ally' | 'own' | null;
+  /** RO1 H: the recipe part the call belongs to (ally-ai's `call_part`); null when none owns it. */
+  part?: string | null;
 }
 
 /** Thirteen months, the brief's retention. */
@@ -140,23 +142,18 @@ export class ModelCallService {
 
   /** The row for a call. Exported for the "no text" test. */
   toRow(call: ModelCallRecord): Partial<ModelCall> {
-    let costMicros: string | null = null;
-    let costSource: string | null = null;
-    if (typeof call.costUsd === 'number' && Number.isFinite(call.costUsd)) {
-      costMicros = String(Math.round(call.costUsd * 1_000_000));
-      costSource = 'openrouter';
-    } else if (call.modelServed && (call.inputTokens || call.outputTokens)) {
-      const { costUsd, priced } = computeCostUsd(
-        call.modelServed,
-        call.inputTokens ?? 0,
-        call.outputTokens ?? 0,
-        { cacheReadTokens: call.cachedTokens ?? undefined },
-      );
-      if (priced) {
-        costMicros = String(Math.round(costUsd * 1_000_000));
-        costSource = 'price_table';
-      }
-    }
+    // RO1 E: the one per-call price (OpenRouter's real figure, else tokens × our table, else
+    // none: never a silent $0).
+    const price = priceModelCall({
+      reportedUsd: call.costUsd,
+      model: call.modelServed ?? call.modelRequested,
+      inputTokens: call.inputTokens,
+      outputTokens: call.outputTokens,
+      cachedTokens: call.cachedTokens,
+    });
+    const costMicros =
+      price.usd === null ? null : String(Math.round(price.usd * 1_000_000));
+    const costSource = price.source;
     const id = uuidOrNull(call.id);
     return {
       ...(id ? { id } : {}),
@@ -197,6 +194,7 @@ export class ModelCallService {
       routerVersion: call.routerVersion ?? ROUTER_VERSION,
       botLanguage: short(call.botLanguage, 16),
       templateType: short(call.templateType, 40),
+      part: short(call.part, 90),
       benchRunId: uuidOrNull(
         call.benchRunId === undefined
           ? currentBenchRoute()?.runId

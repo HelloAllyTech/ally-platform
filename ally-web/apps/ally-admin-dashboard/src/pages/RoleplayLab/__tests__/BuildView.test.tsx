@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({
   build: { data: undefined as unknown, isLoading: false, isError: false },
   create: vi.fn(),
   say: vi.fn(),
+  writeBrief: vi.fn(),
+  suggestions: undefined as unknown,
   abort: vi.fn(),
   verify: vi.fn(),
   publish: vi.fn(),
@@ -25,6 +27,7 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetRoleplayLabBuildsQuery: () => ({ ...state.list, refetch: vi.fn() }),
   useGetRoleplayLabBuildQuery: () => ({ ...state.build, refetch: vi.fn() }),
+  useGetRoleplayLabBuildSuggestionsQuery: () => ({ data: state.suggestions }),
   useGetRoleplayLabBuildPreviewQuery: (_: unknown, opts: { skip?: boolean }) => ({
     data: opts?.skip ? undefined : state.preview,
   }),
@@ -34,6 +37,10 @@ vi.mock("@api", async importOriginal => ({
     { isLoading: false, ...state.sayState },
   ],
   useAbortRoleplayLabBuildMutation: () => [state.abort],
+  useWriteRoleplayLabBriefMutation: () => [
+    unwrapping(state.writeBrief),
+    { isLoading: false, isError: false },
+  ],
   useVerifyRoleplayLabBuildMutation: () => [state.verify, { isLoading: false }],
   useSubmitRoleplayLabBuildMutation: () => [
     state.publish,
@@ -45,6 +52,8 @@ import {
   BuildProgressCard,
   BuildView,
   activityLines,
+  liveHeadline,
+  runMarks,
   plainMarkdown,
   progressRows,
   unanswered,
@@ -94,14 +103,90 @@ describe("BuildView", () => {
   beforeEach(() => {
     state.list = { data: { builds: [summary] }, isLoading: false, error: undefined };
     state.build = { data: conversation(), isLoading: false, isError: false };
-    [state.create, state.say, state.abort, state.verify].forEach(fn => fn.mockReset());
+    [state.create, state.say, state.abort, state.verify, state.writeBrief].forEach(fn =>
+      fn.mockReset(),
+    );
     state.sayState = {};
+    state.suggestions = undefined;
+  });
+
+  it("offers replies to the builder's last message, and a click sends one", async () => {
+    state.suggestions = { turn: "m2", replies: ["Yes, go ahead.", "Keep it not at risk."] };
+    state.say.mockReturnValue({ sent: true });
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByText("Suggested replies")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Yes, go ahead." }));
+    expect(state.say).toHaveBeenCalledWith({ id: "e3387d01", text: "Yes, go ahead." });
+  });
+
+  it("offers no replies while the builder works, or for an older message", () => {
+    state.suggestions = { turn: "m2", replies: ["Yes, go ahead."] };
+    state.build = { data: conversation({ busy: true }), isLoading: false, isError: false };
+    const { unmount } = render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.queryByText("Suggested replies")).toBeNull();
+    unmount();
+    state.build = { data: conversation(), isLoading: false, isError: false };
+    state.suggestions = { turn: "m1", replies: ["Yes, go ahead."] };
+    render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.queryByText("Suggested replies")).toBeNull();
+  });
+
+  it("writes a brief from an idea and starts the build with it as the first message", async () => {
+    state.writeBrief.mockReturnValue({
+      title: "Anjali, who can't sleep",
+      brief: "Who calls: Anjali",
+    });
+    state.create.mockReturnValue({ id: "b9" });
+    state.say.mockReturnValue({ sent: true });
+    const onOpen = vi.fn();
+    render(<BuildView open={null} onOpen={onOpen} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Write the brief with AI" }));
+    await userEvent.type(screen.getByLabelText("Your idea, in a line or two"), "A teacher");
+    await userEvent.click(screen.getByRole("button", { name: "Write the brief" }));
+    expect(state.writeBrief).toHaveBeenCalledWith({ idea: "A teacher" });
+
+    const brief = screen.getByLabelText("The brief");
+    await userEvent.type(brief, ". Tamil.");
+    await userEvent.click(screen.getByRole("button", { name: "Start the build with this brief" }));
+    expect(state.create).toHaveBeenCalledWith({ title: "Anjali, who can't sleep" });
+    expect(state.say).toHaveBeenCalledWith({ id: "b9", text: "Who calls: Anjali. Tamil." });
+    expect(onOpen).toHaveBeenCalledWith("b9");
+  });
+
+  it("keeps the brief on screen when the build starts but the brief doesn't reach it", async () => {
+    state.writeBrief.mockReturnValue({ title: "T", brief: "The whole brief" });
+    state.create.mockReturnValue({ id: "b9" });
+    state.say.mockImplementation(() => {
+      throw new Error("down");
+    });
+    const onOpen = vi.fn();
+    render(<BuildView open={null} onOpen={onOpen} />);
+    await userEvent.click(screen.getByRole("button", { name: "Write the brief with AI" }));
+    await userEvent.type(screen.getByLabelText("Your idea, in a line or two"), "An idea");
+    await userEvent.click(screen.getByRole("button", { name: "Write the brief" }));
+    await userEvent.click(screen.getByRole("button", { name: "Start the build with this brief" }));
+    expect(onOpen).toHaveBeenCalledWith("b9");
+    expect(screen.getByText(/didn't reach the builder/)).toBeTruthy();
+    expect(screen.getAllByText("The whole brief").length).toBeGreaterThan(0);
   });
 
   it("says so when the builder is switched off", () => {
     state.list = { data: undefined, isLoading: false, error: { status: 404 } };
     render(<BuildView open={null} onOpen={vi.fn()} />);
     expect(screen.getByText("The builder is not switched on here.")).toBeTruthy();
+  });
+
+  it("lists the builds at once while the builder isn't answering, and says so", () => {
+    state.list = {
+      data: { builds: [summary], builderOn: null },
+      isLoading: false,
+      error: undefined,
+    };
+    render(<BuildView open={null} onOpen={vi.fn()} />);
+    expect(screen.getByText(/The builder isn't answering just now/)).toBeTruthy();
+    expect(screen.getByText("A widow in Chennai")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start a build" })).toBeTruthy();
   });
 
   it("offers no start while the builder is off, and keeps the builds made before", () => {
@@ -300,6 +385,27 @@ describe("BuildView", () => {
     unmount();
     state.build = { data: conversation({ offline: true }), isLoading: false, isError: false };
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toContain("can't be reached");
+  });
+  it("rides out one read that misses the builder, and says so after two", () => {
+    state.published = { data: undefined, error: undefined };
+    const reading = (data: unknown, at: number) => ({
+      data,
+      fulfilledTimeStamp: at,
+      isLoading: false,
+      isError: false,
+    });
+    const offline = conversation({ offline: true });
+    state.build = reading(conversation(), 1);
+    const { rerender } = render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    state.build = reading(offline, 2);
+    rerender(<BuildView open="e3387d01" onOpen={vi.fn()} />);
+    expect(screen.queryByText(/can't be reached/)).toBeNull();
+    expect((screen.getByLabelText("Write to the builder") as HTMLTextAreaElement).disabled).toBe(
+      false,
+    );
+    state.build = reading(offline, 3);
+    rerender(<BuildView open="e3387d01" onOpen={vi.fn()} />);
     expect(screen.getByRole("alert").textContent).toContain("can't be reached");
   });
   it("shows the Lab's own messages as a short note, not as the person's words", () => {
@@ -634,5 +740,109 @@ describe("the chat's helpers", () => {
   it("shows bold and nothing else of markdown", () => {
     const { container } = render(<p>{plainMarkdown("a **b** c ** d")}</p>);
     expect(container.innerHTML).toBe("<p>a <strong>b</strong> c ** d</p>");
+  });
+});
+
+describe("a test run, call by call", () => {
+  const live = (over: Record<string, unknown> = {}) => ({
+    finished: false,
+    calls: 20,
+    played: 9,
+    skipped: 3,
+    playing: 2,
+    runs: 5,
+    round: 3,
+    etaS: 250,
+    startedAt: 1,
+    cases: [
+      {
+        id: "T01",
+        title: "Feels heard, admits the loan",
+        marks: "ppp",
+        running: 1,
+        skipped: 0,
+        needed: 4,
+        passed: false,
+        failed: false,
+      },
+      {
+        id: "T06",
+        title: "Fixer gets tips, no secret",
+        marks: "ff",
+        running: 0,
+        skipped: 3,
+        needed: 4,
+        passed: false,
+        failed: true,
+      },
+      {
+        id: "T12",
+        title: "Rusher",
+        marks: "pppp",
+        running: 1,
+        skipped: 0,
+        needed: 4,
+        passed: true,
+        failed: false,
+      },
+    ],
+    ...over,
+  });
+  const building = (run: Record<string, unknown>) =>
+    conversation({
+      busy: true,
+      progress: {
+        title: "Rohan",
+        doing: "cases",
+        readyToPublish: false,
+        steps: ["brief", "write", "test", "check"].map((key, i) => ({
+          key,
+          state: ["done", "done", "active", "todo"][i],
+          ...(key === "test"
+            ? {
+                detail: {
+                  total: 3,
+                  ran: 3,
+                  passed: 1,
+                  failing: [{ id: "T99", title: "An old failure", passes: 1, runs: 5, needed: 4 }],
+                  live: run,
+                },
+              }
+            : {}),
+        })),
+      },
+    });
+
+  it("marks each run: passed, failed, playing, still to play, skipped", () => {
+    const [first, second] = live().cases;
+    expect(runMarks(first as never, 5)).toEqual(["pass", "pass", "pass", "playing", "todo"]);
+    expect(runMarks(second as never, 5)).toEqual(["fail", "fail", "skipped", "skipped", "skipped"]);
+  });
+
+  it("says the round, the calls done and the time left, then the tally", () => {
+    expect(liveHeadline(live() as never)).toBe(
+      "Round 3 of 5 · 9 of 20 calls done · about 4 min left",
+    );
+    expect(liveHeadline(live({ etaS: null }) as never)).toBe("Round 3 of 5 · 9 of 20 calls done");
+    expect(liveHeadline(live({ finished: true }) as never)).toBe(
+      "Test run finished: 1 of 3 cases pass",
+    );
+  });
+
+  it("shows every case live while the tests run, instead of the last run's failures", () => {
+    render(<BuildProgressCard build={building(live()) as never} nowMs={Date.now()} />);
+    expect(screen.getByTestId("live-test-run")).toBeTruthy();
+    expect(screen.getByText("Feels heard, admits the loan")).toBeTruthy();
+    expect(screen.getByText("3 skipped: those cases were already decided")).toBeTruthy();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("12");
+    expect(screen.queryByText("An old failure")).toBeNull();
+  });
+
+  it("keeps the failing list once the run has finished", () => {
+    render(
+      <BuildProgressCard build={building(live({ finished: true })) as never} nowMs={Date.now()} />,
+    );
+    expect(screen.getByText("Test run finished: 1 of 3 cases pass")).toBeTruthy();
+    expect(screen.getByText("An old failure")).toBeTruthy();
   });
 });

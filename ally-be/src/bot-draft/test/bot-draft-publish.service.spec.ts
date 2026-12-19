@@ -18,7 +18,6 @@ import {
   PurposeId,
   SafetyPackId,
 } from '../enum/bot-draft.enum';
-import { SAFETY_PACKS } from '../safety-pack/safety-packs';
 import {
   BotDraftPublishService,
   OWNER_NOTES_TITLE,
@@ -78,6 +77,8 @@ function harness(
     persona: {},
     settings: over.settings ?? { fallbackText: 'Kept.' },
     status: ChatbotStatus.DRAFT,
+    // FX17 B: as setup's setSafety leaves the bot's own row.
+    safetyPack: SafetyPackId.MENTAL_HEALTH as string | null,
   };
   let page: { id: string; slug: string; settings?: unknown } | null = null;
   const fakes = {
@@ -288,11 +289,14 @@ describe('BotDraftPublishService', () => {
     expect(h.fakes.chatbots.update).toHaveBeenCalledWith(
       { id: 'bot-1' },
       expect.objectContaining({
-        safetyPack: SafetyPackId.MENTAL_HEALTH,
         rules: { never: ['Quote prices for group sessions'] },
         status: ChatbotStatus.DRAFT,
       }),
     );
+    // FX17 B: the pack lives on the bot, written when chosen; staging never moves it.
+    expect(
+      (h.fakes.chatbots.update.mock.calls[0] as unknown[])[1],
+    ).not.toHaveProperty('safetyPack');
     expect(h.fakes.settings.updateChatbotSettings).toHaveBeenCalled();
     expect(h.fakes.knowledge.createForChatbot).toHaveBeenCalled();
     expect(h.fakes.botPages.save).not.toHaveBeenCalled();
@@ -519,12 +523,13 @@ describe('BotDraftPublishService', () => {
           greeting: 'Hi, I’m the Sunrise assistant.',
           defaultLanguage: 'en',
         }),
-        safetyPack: SafetyPackId.MENTAL_HEALTH,
-        safetyPackVersion: SAFETY_PACKS[SafetyPackId.MENTAL_HEALTH].version,
         rules: { never: ['Quote prices for group sessions'] },
         status: ChatbotStatus.LIVE,
       }),
     );
+    expect(
+      (h.fakes.chatbots.update.mock.calls[0] as unknown[])[1],
+    ).not.toHaveProperty('safetyPack');
     // The bot's own changes are kept; the pack's floor and the decline wording are added.
     expect(h.fakes.settings.updateChatbotSettings).toHaveBeenCalledWith(
       { id: 'bot-1', safetyPack: SafetyPackId.MENTAL_HEALTH },

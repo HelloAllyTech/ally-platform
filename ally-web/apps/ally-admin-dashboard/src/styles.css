@@ -105,46 +105,59 @@
   font-display: swap;
 }
 
-/* IBM Plex Sans — the Product Hub only. Its design boards are set in Plex Sans at a denser
-   scale than the serif console, so `.hub-sans` (the wrapper on the Hub routes) switches to it
-   and nothing outside the Hub changes. The faces load only when a Hub page draws text in
-   them. Carbon's three weights, as for Serif above. */
-@font-face {
-  font-family: "IBM Plex Sans";
-  src: url("./assets/fonts/IBMPlexSans-Light.woff2") format("woff2");
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "IBM Plex Sans";
-  src: url("./assets/fonts/IBMPlexSans-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "IBM Plex Sans";
-  src: url("./assets/fonts/IBMPlexSans-SemiBold.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-.hub-sans {
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
-}
-
-/* Controls and headings set their own family in places (Carbon, the base layer); inside the
-   Hub they follow it. Text that asks for serif (a document's body) or mono (codes, IDs) keeps it. */
-.hub-sans
-  :is(button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, label, li, a, td, th):not(
-    .font-serif,
-    .font-mono
-  ) {
-  font-family: inherit;
+/* The Hub on a phone (12-18, owner: "fonts not adjusted for mobile reading", "one needs to zoom in").
+   Below 768px the Hub reads at phone sizes: body text 16px, small print 14px, and every control at
+   least 44px tall so a thumb can hit it. It overrides the admin's dense desktop scale (13px "sm")
+   inside the Hub only; nothing outside `.hub-sans` (a size-only wrapper: the Hub is IBM Plex Serif like the rest of admin), and nothing at 768px and wider, changes. */
+@media (max-width: 767px) {
+  .hub-sans .text-xs,
+  .hub-sans .text-chip {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .hub-sans .text-sm,
+  .hub-sans .text-\[13px\] {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .hub-sans .text-base {
+    font-size: 16px;
+    line-height: 26px;
+  }
+  .hub-sans .text-md {
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .hub-sans .text-lg {
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .hub-sans .text-xl {
+    font-size: 20px;
+    line-height: 30px;
+  }
+  /* Carbon's field labels and helper lines are 12px; on a phone they read at 14px. */
+  .hub-sans :is(.cds--label, .cds--form__helper-text, .cds--form-requirement) {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  /* Text with no size class (a document's body, Carbon's own controls) reads at 16px too. */
+  .hub-sans [data-testid="hub-page"] {
+    font-size: 16px;
+  }
+  /* A thumb-sized control. Bare text buttons (`p-0`, links inside a sentence), switches,
+     checkboxes and radios keep their own size. */
+  .hub-sans
+    :is(
+      button:not(.p-0):not([role="switch"]):not([role="checkbox"]):not([role="radio"]),
+      select,
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"])
+    ) {
+    min-height: 44px;
+  }
+  .hub-sans :is(input, select, textarea) {
+    font-size: 16px; /* under 16px, iPhone zooms the page on focus */
+  }
 }
 
 /* Toasts (sonner) set their own system-sans stack and a 500-weight title, so every toast in

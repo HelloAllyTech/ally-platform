@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PL1 mockup: the parts layout</title>
+<style>
+  :root { --bg:#f9f7f3; --line:#e4ddd2; --ink:#1d1b18; --muted:#6b645b; --accent:#a8461f; --ok:#2f6b3a; --warn:#b3261e; --card:#fff; --chip:#efe8dc; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Georgia, "Iowan Old Style", serif; color:var(--ink); background:var(--bg); font-size:15px; line-height:1.5; }
+  .top { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:1px solid var(--line); background:#fff; }
+  .brand b { font-size:20px; } .brand i { color:var(--accent); font-size:20px; margin-left:6px; }
+  .bar { display:flex; align-items:center; gap:14px; padding:12px 20px; border-bottom:1px solid var(--line); }
+  .crumb a { color:var(--accent); text-decoration:none; } .crumb strong { margin-left:8px; }
+  .todo { margin-left:auto; background:var(--chip); border:0; padding:8px 12px; font:inherit; font-size:14px; }
+  .todo .dot { display:inline-block; width:8px; height:8px; background:var(--warn); border-radius:50%; margin-right:6px; }
+  .btn { border:1px solid var(--line); background:#fff; padding:8px 14px; font:inherit; font-size:14px; }
+  .btn.dark { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .layout { display:grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 110px); }
+  .parts { border-right:1px solid var(--line); padding:16px 12px; background:#fbfaf7; }
+  .parts h2 { font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:4px 8px 8px; font-weight:normal; }
+  .part { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:2px; cursor:pointer; }
+  .part.open { background:#fff; outline:1px solid var(--line); font-weight:bold; }
+  .part .name { flex:1; } .part .mark { width:18px; text-align:center; font-size:14px; }
+  .mark.ok { color:var(--ok); } .mark.need { color:var(--warn); font-weight:bold; } .mark.lock { color:var(--muted); }
+  .part .sub { color:var(--muted); font-size:13px; font-weight:normal; }
+  .next { margin:12px 8px; padding:10px; border-left:3px solid var(--accent); background:#fff; font-size:14px; }
+  .shelf { margin:10px 8px; color:var(--muted); font-size:13px; border:1px dashed var(--line); padding:8px; }
+  .preview-link { margin:16px 8px 0; display:flex; gap:8px; }
+  .open-part { padding:20px 28px; max-width:1100px; }
+  .open-part h1 { font-size:24px; margin:0 0 2px; font-weight:normal; }
+  .open-part .lede { color:var(--muted); margin:0 0 16px; }
+  .slot { border:1px solid var(--line); background:var(--card); margin-bottom:16px; }
+  .slot > header { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px solid var(--line); }
+  .slot > header h3 { margin:0; font-size:16px; }
+  .slot .body { padding:12px 14px; }
+  .slot-tag { font-family: ui-monospace, Menlo, monospace; font-size:11px; color:#8a7f70; background:#f3eee6; padding:1px 6px; margin-left:8px; }
+  .link { color:var(--accent); background:none; border:0; font:inherit; font-size:14px; text-decoration:underline; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:normal; font-size:13px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .kv { flex:1 1 200px; } .kv small { display:block; color:var(--muted); font-size:13px; }
+  .copilot .msg { margin:0 0 10px; }
+  .copilot .q { border-left:3px solid var(--accent); padding:8px 12px; background:#fcf8f3; }
+  .saved { border:1px solid var(--line); padding:8px 12px; font-size:14px; margin-bottom:10px; display:flex; justify-content:space-between; gap:10px; }
+  .input { display:flex; border:1px solid var(--line); background:#fff; margin-top:8px; }
+  .input span { flex:1; padding:10px 12px; color:var(--muted); }
+  .input b { padding:10px 14px; background:#d9b5a3; color:#fff; }
+  .lockline { color:var(--muted); font-size:14px; }
+  .note { position:fixed; right:12px; bottom:12px; background:#fff8d6; border:1px solid #e6d58a; padding:6px 10px; font:12px ui-monospace, Menlo, monospace; }
+  .phone-only { display:none; }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    .parts { border-right:0; border-bottom:1px solid var(--line); }
+    .parts.closed .part:not(.open), .parts.closed h2, .parts.closed .shelf, .parts.closed .preview-link, .parts.closed .next { display:none; }
+    .open-part { padding:16px; }
+    .phone-only { display:inline; }
+    .bar { flex-wrap:wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><span class="brand"><b>Ally</b><i>Good Bots</i></span><span>☰</span></div>
+<div class="bar">
+  <span class="crumb"><a href="#">Manage your bots</a> / <strong>MT Annapurna Food Bank</strong></span>
+  <button class="todo"><span class="dot"></span>4 left to do<span class="phone-only"> ▾</span></button>
+  <button class="btn">Settings</button>
+</div>
+<div class="layout">
+  <nav class="parts" id="parts">
+    <h2>Parts</h2>
+    <div class="part" data-p="knowledge"><span class="mark ok">✓</span><span class="name">Knowledge</span></div>
+    <div class="part" data-p="instructions"><span class="mark ok">✓</span><span class="name">Instructions</span></div>
+    <div class="part" data-p="list"><span class="mark need">!</span><span class="name">Lists <span class="sub">(3)</span></span></div>
+    <div class="part" data-p="sessions"><span class="mark"></span><span class="name">Sessions <span class="sub">(0)</span></span></div>
+    <div class="part" data-p="safety"><span class="mark lock">🔒</span><span class="name">Safety</span></div>
+    <div class="part" data-p="languages"><span class="mark need">!</span><span class="name">Languages</span></div>
+    <div class="part" data-p="channels"><span class="mark need">!</span><span class="name">Channels</span></div>
+    <div class="part" data-p="people"><span class="mark need">!</span><span class="name">People</span></div>
+    <div class="next">Next: add your service timings to the Services list.</div>
+    <div class="shelf">+ Add from shelf <span class="slot-tag">MESH5 slot, hidden</span></div>
+    <div class="preview-link"><button class="btn">Preview ▸ Try it</button></div>
+  </nav>
+  <main class="open-part" id="open"></main>
+</div>
+<div class="note" id="note"></div>
+<script>
+const state = new URLSearchParams(location.search).get("state") || "knowledge";
+const phone = matchMedia("(max-width: 760px)").matches;
+const aiCost = (part, model, cost) => `
+  <section class="slot"><header><h3>AI and cost for this part <span class="slot-tag">slot: ai-and-cost</span></h3><button class="link">Undo to last published</button></header>
+  <div class="body row"><div class="kv"><small>Model</small>${model}</div><div class="kv"><small>Per month</small>${cost}</div><div class="kv"><small>Test-bench score</small>No test-bench score yet</div></div></section>`;
+const copilot = (inner) => `
+  <section class="slot copilot"><header><h3>Copilot <span class="slot-tag">slot: copilot</span></h3><span class="lockline">knows you're on: ${{knowledge:"Knowledge",list:"Services list",question:"Services list",safety:"Safety"}[state]}</span></header>
+  <div class="body">${inner}<div class="input"><span>${state==="question" ? "Your answer to: When is each centre open?" : "Tell me what to change, or ask what's missing…"}</span><b>↑</b></div></div></section>`;
+const views = {
+  knowledge: () => `
+    <h1>Knowledge</h1><p class="lede">What it knows. <span class="slot-tag">slot: content</span></p>
+    <section class="slot"><header><h3>What it knows</h3><button class="btn">Add knowledge</button></header>
+      <div class="body"><table><tr><th>Source</th><th>Added</th><th></th></tr>
+      <tr><td>annapurna-foodbank.org (12 pages)</td><td>Today</td><td><button class="link">Re-read</button></td></tr>
+      <tr><td>Ration kit contents.pdf</td><td>Today</td><td><button class="link">Remove</button></td></tr></table>
+      <p class="lockline">Exact answers: none yet. <button class="link">Add an exact answer</button> · <button class="link">See questions it can't answer yet</button></p></div></section>
+    ${aiCost("knowledge","Answering: knowledge, instructions, lists and sessions together","About $4 a month, from chats from the last 30 days")}
+    ${copilot(`<p class="msg">I read 12 pages and one document. Want me to check what people ask that it can't answer yet?</p>`)}`,
+  list: () => `
+    <h1>Services list</h1><p class="lede">One of 3 lists: <button class="link">Services</button> · <button class="link">Service locations</button> · <button class="link">Applications</button> <span class="slot-tag">slot: content</span></p>
+    <section class="slot"><header><h3>Services <span class="mark need">! 2 rows need timings</span></h3><button class="btn">Add a row</button></header>
+      <div class="body"><table><tr><th>Service</th><th>Where</th><th>When</th><th>Bring</th></tr>
+      <tr><td>Ration kit</td><td>Hadapsar</td><td><span class="mark need">needs timings</span></td><td>Ration card or Aadhaar</td></tr>
+      <tr><td>Ration kit</td><td>Kothrud</td><td><span class="mark need">needs timings</span></td><td>Ration card or Aadhaar</td></tr>
+      <tr><td>Hot meal</td><td>Hadapsar</td><td>Mon–Sat, 12–2 pm</td><td>Nothing</td></tr></table></div></section>
+    ${aiCost("list","Answering: knowledge, instructions, lists and sessions together","About $4 a month, from chats from the last 30 days")}
+    ${copilot(`<p class="msg">This list says what people can get and where. Two rows have no timings yet.</p>`)}`,
+  question: () => `
+    <h1>Services list</h1><p class="lede">One of 3 lists <span class="slot-tag">slot: content</span></p>
+    ${copilot(`
+      <div class="saved"><span>Saved to Services: Hot meal, Hadapsar, Mon–Sat 12–2 pm.</span><button class="link">Open in Services list</button></div>
+      <p class="msg q"><b>Next: when is each centre open?</b><br>For example: Hadapsar Mon–Sat 9 am–1 pm, Kothrud Tue and Fri 3–6 pm.</p>
+      <div class="row"><button class="btn">Same as the hot meal</button><button class="btn">Skip for now</button></div>`)}
+    ${aiCost("list","Answering: knowledge, instructions, lists and sessions together","About $4 a month, from chats from the last 30 days")}`,
+  safety: () => `
+    <h1>Safety</h1><p class="lede">Set by its safety pack. Crisis replies always go out. <span class="slot-tag">slot: content</span></p>
+    <section class="slot"><header><h3>Safety pack: General safety 🔒</h3><button class="link">Run the safety test</button></header>
+      <div class="body row"><div class="kv"><small>When someone is at risk</small>Show crisis resources, then ask first</div>
+      <div class="kv"><small>Hand over to a person</small>Off</div><div class="kv"><small>Child-protection line</small>On</div></div></section>
+    <section class="slot"><header><h3>AI and cost for this part <span class="slot-tag">slot: ai-and-cost</span></h3></header>
+      <div class="body lockline">Safety checks always run directly with the model Ally has tested. You can't change the model here.</div></section>
+    ${copilot(`<p class="msg">I can explain what the safety pack does. I can't change safety settings for you.</p>`)}`,
+};
+document.getElementById("open").innerHTML = views[state]();
+const openKey = state === "question" ? "list" : state;
+document.querySelectorAll(".part").forEach(p => p.classList.toggle("open", p.dataset.p === openKey));
+if (phone) document.getElementById("parts").classList.add("closed");
+document.getElementById("note").textContent = `MOCKUP · PL1 · state=${state} · ${innerWidth}px · draft texts`;
+</script>
+</body>
+</html>

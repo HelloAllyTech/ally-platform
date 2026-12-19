@@ -1065,6 +1065,26 @@ class MemoryCheckInputs(PromptInputs):
     never_store: str = ""
 
 
+class HelperFactCheckInputs(PromptInputs):
+    """`helper/fact_check.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_helper_fact_check",
+        name="Helper: fact-checker",
+        description=(
+            "MESH5 starter helper, the last step of the reply check: corrects or "
+            "removes a number, fee, date, address, phone, email or link the sources "
+            "don't hold, and adds nothing. Code then refuses any value that is in "
+            "neither the draft nor the sources, and the checked reply goes as it was."
+        ),
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    reply: str
+    sources: str
+
+
 class InstructionsJudgeInputs(PromptInputs):
     """`agent/instructions_judge.txt`."""
 

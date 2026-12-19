@@ -1,12 +1,20 @@
 import React, { useState } from "react";
 
-import { useGetPlatformSwitchesQuery, useGetRecipeQuery, useStageRecipeMutation } from "@api";
+import {
+  partPatch,
+  useGetPlatformSwitchesQuery,
+  useGetRecipeQuery,
+  useRollBackCopilotAiMutation,
+  useStageRecipeMutation,
+} from "@api";
 import type { PartAi, PartAiView, PartWhen, RecipeView } from "@api";
 import { Button, Select } from "@components/v2";
 
 import { moneyMicros } from "../../Credits/format";
 import { fill } from "../copy";
 import { MESH3_COPY } from "../copy/mesh3";
+import { MESH4_COPY } from "../copy/mesh4";
+import { MESH5_COPY } from "../copy/mesh5";
 
 const C = MESH3_COPY.part;
 const S = MESH3_COPY.safety;
@@ -31,6 +39,62 @@ export interface AiAndCostPartProps {
 }
 
 const STEP_CHOICES = [1, 2, 3, 4, 5, 6];
+
+const H = MESH4_COPY.header;
+const W = MESH5_COPY.wisdom;
+
+/**
+ * MESH4 (Stop 1, answer 1): the block's header, with "Undo to last published" for its part while
+ * the server says MESH4 is on. The server checks the creator; it stages the published models and
+ * limits through the config registry, so History and Undo keep it, and publish finishes it.
+ */
+export const AiAndCostHeader: React.FC<{
+  chatbotId: string;
+  partRef: string;
+  canUndo: boolean;
+  testId: string;
+}> = ({ chatbotId, partRef, canUndo, testId }) => (
+  <div className="ally-field__label-row" data-testid={`${testId}-header`}>
+    <p className="ally-field__label">{C.title}</p>
+    {canUndo && <UndoToPublished chatbotId={chatbotId} partRef={partRef} testId={testId} />}
+  </div>
+);
+
+const UndoToPublished: React.FC<{ chatbotId: string; partRef: string; testId: string }> = ({
+  chatbotId,
+  partRef,
+  testId,
+}) => {
+  const [rollBack, { isLoading }] = useRollBackCopilotAiMutation();
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const undo = async () => {
+    setNote(null);
+    try {
+      const result = await rollBack({ chatbotId, part: partRef }).unwrap();
+      setNote({ ok: true, text: result.nothing ? H.nothing : H.undone });
+    } catch (error) {
+      const message = (error as { data?: { message?: unknown } })?.data?.message;
+      setNote({ ok: false, text: typeof message === "string" ? message : C.loadFailed });
+    }
+  };
+  return (
+    <>
+      <Button variant="ghost" onClick={undo} disabled={isLoading} data-testid={`${testId}-undo`}>
+        {H.undo}
+      </Button>
+      {note && (
+        <p
+          className={`ally-field__row-note ${note.ok ? "ally-field__hint" : "ally-error"}`}
+          role={note.ok ? "status" : "alert"}
+          data-testid={`${testId}-undo-note`}
+        >
+          {note.text}
+        </p>
+      )}
+    </>
+  );
+};
+
 const WHEN_CHOICES: PartWhen[] = ["always", "hard", "asked"];
 
 const amount = (micros: number | null | undefined) =>
@@ -78,6 +142,7 @@ export const AiAndCostPart: React.FC<AiAndCostPartProps> = ({
       data={data}
       part={part}
       partKind={partKind}
+      mesh4={Boolean(switches?.copilotModels)}
     />
   );
 };
@@ -107,7 +172,9 @@ const PartBlock: React.FC<{
   data: RecipeView;
   part: PartAiView;
   partKind: string;
-}> = ({ chatbotId, data, part, partKind }) => {
+  /** MESH4 is on: the header offers Undo to last published. */
+  mesh4: boolean;
+}> = ({ chatbotId, data, part, partKind, mesh4 }) => {
   const [editing, setEditing] = useState(false);
   const [next, setNext] = useState<PartAi>(part.setting ?? {});
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -131,18 +198,9 @@ const PartBlock: React.FC<{
 
   const save = async () => {
     setNote(null);
-    const parts: Record<string, PartAi> = {};
-    for (const p of data.parts) if (p.setting && !p.locked) parts[p.ref] = p.setting;
-    if (Object.keys(next).length) parts[part.ref] = next;
-    else delete parts[part.ref];
     try {
-      await stage({
-        id: chatbotId,
-        recipe: {
-          parts,
-          ...(data.bot.time_s ? { bot: { time_s: data.bot.time_s } } : {}),
-        },
-      }).unwrap();
+      // FX17 F3 (T16-1): this part only; every other part and limit stays as the server has it.
+      await stage({ id: chatbotId, patch: partPatch(part.ref, next) }).unwrap();
       setNote({ ok: true, text: C.saved });
       setEditing(false);
     } catch (error) {
@@ -153,10 +211,21 @@ const PartBlock: React.FC<{
 
   return (
     <div className="ally-field" data-testid={testId}>
-      <p className="ally-field__label">{C.title}</p>
+      <AiAndCostHeader
+        chatbotId={chatbotId}
+        partRef={part.ref}
+        canUndo={!data.readOnly && mesh4}
+        testId={testId}
+      />
       <p className="ally-body" data-testid={`${testId}-model`}>
         {C.model}: {modelLine}
       </p>
+      {part.waitsFor === "routing" && part.setting?.model && (
+        // FX17 D5: saved, and waits for routing (the server's `waitsFor`).
+        <p className="ally-field__hint" data-testid={`${testId}-waits`}>
+          {C.waitsForRouting}
+        </p>
+      )}
       {part.setting?.when && (
         <p className="ally-body">
           {C.when}: {C.whenOptions[part.setting.when]}
@@ -174,6 +243,30 @@ const PartBlock: React.FC<{
         </p>
       )}
       {data.readOnly && <p className="ally-field__hint">{C.readOnly}</p>}
+
+      {!data.readOnly && !editing && part.suggestion && (
+        // MESH5 §2e: an approved suggestion; "Use it" fills the change form, saved as any change.
+        <div className="ally-field__hint" data-testid={`${testId}-suggestion`}>
+          <p className="ally-body">
+            {fill(W.suggested, {
+              model: part.suggestion.model,
+              why: W.why[part.suggestion.why],
+              date: part.suggestion.testedOn,
+            })}
+          </p>
+          <p className="ally-field__hint">{W.hint}</p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setNext(n => ({ ...n, model: part.suggestion!.model }));
+              setEditing(true);
+            }}
+            data-testid={`${testId}-use-suggestion`}
+          >
+            {W.useIt}
+          </Button>
+        </div>
+      )}
 
       {!data.readOnly && !editing && (
         <Button
@@ -207,6 +300,11 @@ const PartBlock: React.FC<{
           {pickReasonFor(part, data) && (
             <p className="ally-field__hint" data-testid={`${testId}-pick-reason`}>
               {C.pickReason[pickReasonFor(part, data)!]}
+            </p>
+          )}
+          {!pickReasonFor(part, data) && part.waitsFor === "routing" && (
+            <p className="ally-field__hint" data-testid={`${testId}-waits-hint`}>
+              {C.waitsForRouting}
             </p>
           )}
           <Select

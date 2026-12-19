@@ -19,6 +19,55 @@ import {
 /** Chunk 13g: the generator's pure rules (Settings › Hub agent, the IST schedule, the gate). */
 describe('Hub agent rules (chunk 13g)', () => {
   describe('Settings › Hub agent', () => {
+    it('pieces 8-10: candidate cards on, 60/30/10, hypotheses counted; a split must add to 100', () => {
+      const s = hubAgentSettings({});
+      expect(s).toMatchObject({
+        candidateCards: true,
+        candidatesPerRun: 15,
+        bucketLane: 60,
+        bucketEmerging: 30,
+        bucketWildcard: 10,
+        laneHypotheses: true,
+        sourceWeights: {},
+        themeBuckets: {},
+      });
+      // A stored split that doesn't add up reads as the default.
+      expect(
+        hubAgentSettings({
+          bucketLane: 90,
+          bucketEmerging: 30,
+          bucketWildcard: 10,
+        }).bucketLane,
+      ).toBe(60);
+      expect(() => patchHubAgentSettings(s, { bucketLane: 70 })).toThrow(
+        'must add up to 100',
+      );
+      const next = patchHubAgentSettings(s, {
+        bucketLane: 70,
+        bucketEmerging: 20,
+        bucketWildcard: 10,
+        candidateCards: false,
+        sourceWeights: { notes: 1.5 },
+        themeBuckets: { 'offline-mode': 'out' },
+      });
+      expect(next).toMatchObject({
+        bucketLane: 70,
+        candidateCards: false,
+        sourceWeights: { notes: 1.5 },
+        themeBuckets: { 'offline-mode': 'out' },
+      });
+      expect(
+        patchHubAgentSettings(next, { themeBuckets: { 'offline-mode': null } })
+          .themeBuckets,
+      ).toEqual({});
+      expect(() =>
+        patchHubAgentSettings(s, { sourceWeights: { notes: 9 } }),
+      ).toThrow('from 0 to 3');
+      expect(() =>
+        patchHubAgentSettings(s, { themeBuckets: { x: 'wildcard' } }),
+      ).toThrow('lane, emerging or out');
+    });
+
     it("reads {} as the owner's defaults: off, Monday 09:00 IST, N 5, $30, bar 2/1, 1 in 5, 7 days, every source on", () => {
       const s = hubAgentSettings({});
       expect(s).toEqual(HUB_AGENT_DEFAULTS);
@@ -184,7 +233,7 @@ describe('Hub agent rules (chunk 13g)', () => {
       expect(gateDrafts([d], ctx()).dropped[0].reason).toMatch(/evidence bar/);
     });
 
-    it("needs a person's note: two non-person signals are not enough", () => {
+    it("needs a person's note when the owner keeps that bar: two non-person signals are not enough", () => {
       const d = draft({
         signals: [
           {
@@ -201,7 +250,155 @@ describe('Hub agent rules (chunk 13g)', () => {
           },
         ],
       });
-      expect(gateDrafts([d], ctx()).dropped[0].reason).toMatch(/evidence bar/);
+      expect(
+        gateDrafts(
+          [d],
+          ctx({ settings: { ...settings, evidenceMinPersonNotes: 1 } }),
+        ).dropped[0].reason,
+      ).toMatch(/evidence bar/);
+    });
+
+    it('12-18 (piece 12): with the Opportunity case sent, a draft answers its criteria and keeps its type', () => {
+      const kase = {
+        criteriaSetId: randomUUID(),
+        criteria: [
+          { key: 'for_whom', required: true },
+          { key: 'what_hurts', required: true },
+          { key: 'nice_to_have', required: false },
+        ],
+      };
+      const typeIds = new Map([['improvement', 'type-1']]);
+      const c = ctx({ case: kase, typeIds });
+      const answers = {
+        for_whom: 'Field counsellors',
+        what_hurts: 'Lost work',
+      };
+      const ok = gateDrafts(
+        [
+          draft({
+            prd: answers,
+            typeKey: 'improvement',
+            questions: [
+              {
+                text: 'Who exactly?',
+                proposedAnswers: ['A', 'B'],
+                recipients: [{ userId: 3, why: 'expertise' }],
+                criterionKey: 'for_whom',
+              },
+              {
+                text: 'Which goal?',
+                proposedAnswers: ['A', 'B'],
+                recipients: [{ userId: 3, why: 'expertise' }],
+                criterionKey: 'no_such_criterion',
+              },
+            ],
+          }),
+        ],
+        c,
+      );
+      expect(ok.dropped).toEqual([]);
+      const d = ok.accepted[0];
+      expect(d.prd).toEqual(answers);
+      expect(d.typeId).toBe('type-1');
+      expect(d.caseCriteriaSetId).toBe(kase.criteriaSetId);
+      expect(d.questions.map((q) => q.criterionKey)).toEqual([
+        'for_whom',
+        undefined,
+      ]);
+      // A required criterion left unanswered, or an old PRD section, drops the draft.
+      const out = gateDrafts(
+        [
+          draft({ themeKey: 'a', prd: { for_whom: 'X' } }),
+          draft({ themeKey: 'b', prd }),
+        ],
+        c,
+      );
+      expect(out.dropped.map((x) => x.reason)).toEqual([
+        'the draft leaves criteria unanswered: what_hurts',
+        expect.stringMatching(/unknown criterion/),
+      ]);
+      // An unknown type is kept as no type; without the case, the old sections still apply.
+      expect(
+        gateDrafts([draft({ prd: answers, typeKey: 'nope' })], c).accepted[0]
+          .typeId,
+      ).toBeNull();
+      expect(
+        gateDrafts([draft()], ctx()).accepted[0].caseCriteriaSetId,
+      ).toBeNull();
+    });
+
+    it('12-18: a packed signal cited by its long ref (an answer to a draft question) passes the gate', () => {
+      const sourceRef = `draft_answer:${randomUUID()}:${randomUUID()}`;
+      const ref = `sig:${sourceRef}`;
+      expect(ref.length).toBeGreaterThan(60);
+      const c = ctx({
+        settings: { ...settings, evidenceMinPersonNotes: 0 },
+        packedRefs: new Set([sourceRef, 'judge:clarity:hi:2026-W51']),
+      });
+      const out = gateDrafts(
+        [
+          draft({
+            signals: [
+              {
+                ref,
+                source: 'draft_answers',
+                sourceRef,
+                noteId: null,
+                seenAt: null,
+                quote: 'q',
+              },
+              {
+                ref: 'sig:judge:clarity:hi:2026-W51',
+                source: 'quality_judges',
+                sourceRef: 'judge:clarity:hi:2026-W51',
+                noteId: null,
+                seenAt: null,
+                quote: 'q',
+              },
+            ],
+            claims: Object.keys(prd).map((section) => ({
+              section,
+              text: 'c',
+              signalRefs: [ref],
+            })),
+          }),
+        ],
+        c,
+      );
+      expect(out.dropped).toEqual([]);
+      expect(out.accepted[0].signals[0].ref).toBe(ref);
+    });
+
+    it('12-18 (piece 7): with no note required, packed signals alone pass; a ref not packed is dropped', () => {
+      const packed = (sourceRef: string, source: string, ref = 's1') => ({
+        ref,
+        source,
+        sourceRef,
+        noteId: null,
+      });
+      const ok = draft({
+        signals: [
+          packed('strategy_question:q1', 'strategy_questions'),
+          packed('judge:language:hi:2026-W51', 'quality_judges', 's2'),
+        ],
+      });
+      const c = ctx({
+        packedRefs: new Set([
+          'strategy_question:q1',
+          'judge:language:hi:2026-W51',
+        ]),
+      });
+      expect(settings.evidenceMinPersonNotes).toBe(0);
+      expect(gateDrafts([ok], c).dropped).toEqual([]);
+      const invented = draft({
+        signals: [
+          packed('strategy_question:q1', 'strategy_questions'),
+          packed('strategy_question:q-not-packed', 'strategy_questions', 's2'),
+        ],
+      });
+      expect(gateDrafts([invented], c).dropped[0].reason).toMatch(
+        /no tool returned/,
+      );
     });
 
     it('drops invented citations: a note, a sourceRef or a person not in the run', () => {

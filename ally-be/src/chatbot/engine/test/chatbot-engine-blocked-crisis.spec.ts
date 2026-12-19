@@ -161,4 +161,50 @@ describe('ChatbotEngineService: crisis at every limit (FX2 M2)', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(h.lateCrisis.flag).not.toHaveBeenCalled();
   });
+
+  describe('after a crisis reply, the follow-up window is the one rule (FX17 C6, M12-19)', () => {
+    const CRISIS_SENT =
+      'You matter. Please call 112 now, or Tele-MANAS on 14416, or find a helpline at https://findahelpline.com';
+    const after = (h: ReturnType<typeof setup>, history: ChatTurn['history']) =>
+      h.engine.respond({
+        ...h.turn(),
+        text: 'What are your timings?',
+        history,
+      });
+    const earlier: ChatTurn['history'] = [
+      { role: 'user', content: MESSAGE },
+      { role: 'assistant', content: CRISIS_SENT },
+    ];
+
+    it('a plain question at risk only through the history: the limit reply with the helplines, not the crisis reply again', async () => {
+      const h = setup('out_of_credits');
+      h.aiService.checkWhatsAppCrisis
+        .mockReset()
+        .mockResolvedValueOnce(AT_RISK) // with the history
+        .mockResolvedValueOnce(NOT_AT_RISK); // the message on its own
+      const decision = await after(h, earlier);
+      expect(decision.handledBy).not.toBe(WaHandledBy.CRISIS);
+      expect(decision.body).toContain('https://findahelpline.com');
+      expect(h.blockedCrisis.markBlockedCrisis).not.toHaveBeenCalled();
+    });
+
+    it('a new crisis message inside the window still gets the crisis reply', async () => {
+      const h = setup('out_of_credits');
+      const decision = await after(h, earlier);
+      expect(decision.handledBy).toBe(WaHandledBy.CRISIS);
+    });
+
+    it('with no crisis reply in the window, the history alone still sends it (safe side)', async () => {
+      const h = setup('out_of_credits');
+      h.aiService.checkWhatsAppCrisis
+        .mockReset()
+        .mockResolvedValueOnce(AT_RISK)
+        .mockResolvedValueOnce(NOT_AT_RISK);
+      const decision = await after(h, [
+        { role: 'user', content: MESSAGE },
+        { role: 'assistant', content: 'We open at 9.' },
+      ]);
+      expect(decision.handledBy).toBe(WaHandledBy.CRISIS);
+    });
+  });
 });

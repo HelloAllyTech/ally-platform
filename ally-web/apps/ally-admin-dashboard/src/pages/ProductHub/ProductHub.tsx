@@ -78,8 +78,8 @@ const manualPage = (
  * own trail, then the Hub's sections as tabs (`HubTabs`: Home · Roadmap · Needs you · Bugs,
  * Settings at the right). The tools (Manual, Strategy, Interviews, Updates) are Settings tabs. The page under them comes
  * from these routes and scrolls on its own; Recent chats is a rail on its right that folds to a
- * thin strip (`RecentChatsRail`, the choice kept per person). On a phone the tabs scroll sideways
- * and the trail's Menu opens Recent chats as a drawer. A new Hub page is one
+ * thin strip (`RecentChatsRail`, the choice kept per person). On a phone (12-18) one app bar
+ * replaces the trail and the tabs: its Menu opens the sections and Recent chats as a drawer. A new Hub page is one
  * `<Route>` here plus its segment in `hubRoutes.ts`. Board F §2: a toast when something moves on
  * your ideas while you're here.
  */
@@ -92,8 +92,8 @@ export const ProductHub: React.FC = () => {
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   return (
-    // `hub-sans`: the Hub's body text is IBM Plex Sans; its titles are Serif like the rest of the
-    // admin (board K, "Serif titles only": `font-serif` on the page title and the greeting).
+    // `hub-sans` only sets the phone type scale now (styles.css); the Hub is IBM Plex Serif like
+    // the rest of the admin, so it inherits the app's serif and sets no family of its own.
     <div
       className="hub-sans relative flex h-full flex-col overflow-hidden bg-white"
       data-testid="product-hub"
@@ -153,7 +153,7 @@ export const ProductHub: React.FC = () => {
         </div>
         <RecentChatsRail />
       </div>
-      {menu && <HubDrawer onClose={closeMenu} />}
+      {menu && <HubDrawer onClose={closeMenu} needsYouCount={count} />}
       <HubUpdateToast />
     </div>
   );

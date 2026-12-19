@@ -2139,6 +2139,7 @@ export class AiService {
     path: string,
     method: 'get' | 'post' = 'get',
     data?: Record<string, unknown>,
+    timeoutMs = 120_000, // a new build makes a worktree and starts its agent
   ): Promise<R> {
     return this.makeRequest<R, Record<string, unknown> | undefined>(
       `api/v1/roleplay-lab/builds${path}`,
@@ -2147,7 +2148,7 @@ export class AiService {
       method,
       undefined,
       true, // isLearnService — ally-ai-learn's key
-      120_000, // a new build makes a worktree and starts its agent
+      timeoutMs,
       false,
       false,
       undefined,

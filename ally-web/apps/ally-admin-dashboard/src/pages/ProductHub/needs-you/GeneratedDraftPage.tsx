@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Modal } from "@ally-ui-mono/ui-shared";
+import { Button, Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, useGetHubPeopleOptionsQuery } from "@api/productHub";
 import {
   type HubGeneratedDraft,
@@ -23,10 +23,6 @@ import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 
 const c = hubAgentCopy;
-const primary =
-  "inline-flex min-h-10 cursor-pointer items-center border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
-const outline =
-  "inline-flex min-h-10 cursor-pointer items-center border border-solid border-border-medium bg-white px-4 text-sm text-typography-900 hover:bg-background-secondary disabled:opacity-50";
 const field = "min-h-10 border border-solid border-border-light bg-white px-2 text-sm";
 
 /** The section order the Hub agent writes (ally-be GENERATOR_PRD_SECTIONS). */
@@ -62,7 +58,10 @@ export const GeneratedDraftPage: React.FC = () => {
   const query = useGetHubGeneratedDraftQuery(id, { skip: !id });
   const draft = query.data;
   return (
-    <main className="flex h-full min-h-0 w-full" data-testid="hub-generated-draft">
+    <main
+      className="flex h-full min-h-0 w-full flex-col overflow-y-auto md:flex-row md:overflow-hidden"
+      data-testid="hub-generated-draft"
+    >
       <HubQueryState
         query={query}
         failed={c.draft.notFound}
@@ -71,7 +70,7 @@ export const GeneratedDraftPage: React.FC = () => {
         {draft && (
           <>
             <DraftDocument draft={draft} />
-            <aside className="flex min-h-0 w-full flex-col gap-4 overflow-y-auto border-0 border-solid border-border-light bg-white px-4 py-4 md:w-[min(480px,44%)] md:flex-none md:border-l">
+            <aside className="flex w-full flex-col gap-4 md:min-h-0 md:overflow-y-auto border-0 border-solid border-border-light bg-white px-4 py-4 md:w-[min(480px,44%)] md:flex-none md:border-l">
               <div className="flex flex-col gap-1">
                 <AgentTag />
                 <h2 className="m-0 font-serif text-xl font-normal text-typography-900">
@@ -92,7 +91,7 @@ export const GeneratedDraftPage: React.FC = () => {
                 .map(q => (
                   <QuestionCard key={q.id} draftId={draft.id} question={q} />
                 ))}
-              <Evidence draft={draft} />
+              {!draft.case && <Evidence draft={draft} />}
               <Answers draft={draft} />
               {draft.waitingDecisionId && <Decide decisionId={draft.waitingDecisionId} />}
             </aside>
@@ -103,7 +102,102 @@ export const GeneratedDraftPage: React.FC = () => {
   );
 };
 
-const DraftDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
+const DraftDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) =>
+  draft.case ? <CaseDocument draft={draft} /> : <SectionDocument draft={draft} />;
+
+type Signal = HubGeneratedDraft["signals"][number];
+
+/** One source as a chip: what kind it is, and its words or its link. */
+const SourceChip: React.FC<{ signal: Signal }> = ({ signal: s }) => {
+  const kind = c.draft.sourceKinds[s.source] ?? s.source;
+  const words = (s.note?.body ?? s.quote ?? "").replace(/\s+/g, " ").trim();
+  const who = s.note?.authorName;
+  const link = s.source === "web" ? webLink(s.sourceRef) : null;
+  const label = `${kind}${who ? ` · ${who}` : ""}${link ? ` · ${link.host}` : ""}`;
+  const chip =
+    "inline-flex max-w-full items-center gap-1 bg-background-secondary px-2 py-0.5 text-xs text-typography-700";
+  return link ? (
+    <a
+      href={link.href}
+      target="_blank"
+      rel="noreferrer noopener"
+      title={words || undefined}
+      className={`${chip} text-primary-500`}
+      data-testid="hub-case-source"
+    >
+      <span className="truncate">{label}</span>
+    </a>
+  ) : (
+    <span title={words || undefined} className={chip} data-testid="hub-case-source">
+      <span className="truncate">{label}</span>
+    </span>
+  );
+};
+
+/**
+ * Piece 12 (12-18): a draft that answers the Opportunity case reads like a manual idea's case:
+ * each criterion by its Settings label, the answer, and each claim with its sources beside it,
+ * or "No source yet". One line says who proposed it.
+ */
+const CaseDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
+  const byRef = new Map(draft.signals.map(s => [s.ref, s]));
+  const criteria = draft.case?.criteria ?? [];
+  return (
+    <div className="flex min-h-0 min-w-0 flex-col bg-background-secondary px-3 py-3 md:flex-1 md:overflow-y-auto md:px-6 md:py-4">
+      <article className="flex flex-col border border-solid border-border-light bg-white px-4 py-3 md:px-6 md:py-4">
+        <h2 className="m-0 text-base font-semibold">{draft.title}</h2>
+        <p className="m-0 py-2 text-xs text-typography-700" data-testid="hub-case-proposed">
+          {c.draft.proposedBy(shortDate(draft.createdAt) ?? "", draft.case?.typeName ?? null)}
+        </p>
+        {draft.summary && <p className="m-0 pb-2 text-sm leading-relaxed">{draft.summary}</p>}
+        {criteria.map(cr => {
+          const answer = draft.prd[cr.key];
+          const claims = draft.claims.filter(x => x.section === cr.key);
+          const cited = claims.filter(x => x.signalRefs.some(r => byRef.has(r)));
+          return (
+            <section
+              key={cr.key}
+              data-testid="hub-case-criterion"
+              className="flex flex-col gap-1.5 border-0 border-t border-solid border-border-light py-3"
+            >
+              <h3 className="m-0 text-sm font-semibold">{cr.label}</h3>
+              {answer ? (
+                <p className="m-0 whitespace-pre-wrap text-sm leading-relaxed text-typography-900">
+                  {answer}
+                </p>
+              ) : (
+                <p className="m-0 text-sm text-typography-700">{c.draft.notAnswered}</p>
+              )}
+              {cited.map((x, i) => (
+                <div
+                  key={i}
+                  className="flex flex-col gap-1 border-0 border-l-2 border-solid border-border-light pl-2"
+                >
+                  <span className="text-xs text-typography-900">{x.text}</span>
+                  <span className="flex flex-wrap gap-1">
+                    {[...new Set(x.signalRefs)]
+                      .map(r => byRef.get(r))
+                      .filter((s): s is Signal => !!s)
+                      .map(s => (
+                        <SourceChip key={s.ref} signal={s} />
+                      ))}
+                  </span>
+                </div>
+              ))}
+              {answer && !cited.length && (
+                <span className="text-xs text-warning-600" data-testid="hub-case-no-source">
+                  {c.draft.noSource}
+                </span>
+              )}
+            </section>
+          );
+        })}
+      </article>
+    </div>
+  );
+};
+
+const SectionDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
   const backing = (key: string) =>
     new Set(draft.claims.filter(x => x.section === key).flatMap(x => x.signalRefs)).size;
   const keys = [
@@ -216,17 +310,17 @@ const QuestionCard: React.FC<{
         />
       </label>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={primary}
+        <Button
+          kind="primary"
+          size="sm"
           disabled={!ready || answering.isLoading}
           onClick={() => void send()}
         >
           {answering.isLoading ? c.question.sending : c.question.send}
-        </button>
-        <button type="button" className={outline} onClick={() => setPassing(true)}>
+        </Button>
+        <Button kind="tertiary" size="sm" onClick={() => setPassing(true)}>
           {c.question.pass}
-        </button>
+        </Button>
       </div>
       {passing && (
         <PassDialog draftId={draftId} questionId={q.id} onClose={() => setPassing(false)} />
@@ -382,12 +476,12 @@ const Decide: React.FC<{ decisionId: string }> = ({ decisionId }) => {
         {c.decide.intro}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={primary} onClick={() => setDialog("accept")}>
+        <Button kind="primary" size="sm" onClick={() => setDialog("accept")}>
           {c.decide.accept}
-        </button>
-        <button type="button" className={outline} onClick={() => setDialog("reject")}>
+        </Button>
+        <Button kind="tertiary" size="sm" onClick={() => setDialog("reject")}>
           {c.decide.reject}
-        </button>
+        </Button>
       </div>
       <p className="m-0 text-xs text-typography-700">{c.decide.firstWins}</p>
       {dialog === "accept" && <AcceptDialog id={decisionId} onClose={() => setDialog(null)} />}

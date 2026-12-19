@@ -31,7 +31,9 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import functools
 import hashlib
+import json
 import re
 import time
 import uuid
@@ -46,6 +48,7 @@ from app.core.config import settings
 from app.core.llm import openrouter_key
 from app.core.llm import router as model_router
 from app.core.llm.capture import call_started, reply_of, usage_reported
+from app.core.llm.strict_schema import restore_nulls, strict_json_schema
 from app.exceptions.custom_exceptions import (
     LLMInvocationFailedException,
     OwnKeyRefusedException,
@@ -227,6 +230,16 @@ _gemini_client = None
 _openai_client = None
 _openrouter_client = None
 _openrouter_client_key: Optional[str] = None
+
+#: RO1 D (M12-6): how Ally names itself to OpenRouter on every model call, so its
+#: calls show under the app's name. ``X-OpenRouter-Title`` is the current header,
+#: ``X-Title`` the older one OpenRouter still reads. Mirrors ally-be's
+#: ``openrouter-app.ts``. Never a key, a bot or a person.
+OPENROUTER_APP_HEADERS = {
+    "HTTP-Referer": "https://helloally.ai",
+    "X-OpenRouter-Title": "Ally",
+    "X-Title": "Ally",
+}
 
 #: MESH1: the route of the attempt running, set per attempt by `generate_structured`.
 #: `_generate_openai` reads it to send the call through OpenRouter.
@@ -454,7 +467,11 @@ def _get_own_openrouter_client(key_ref: Optional[str]):
 
         if len(_own_clients) >= _OWN_CLIENTS_MAX:
             _own_clients.pop(next(iter(_own_clients)))
-        client = AsyncOpenAI(api_key=api_key, base_url=settings.OPENROUTER.BASE_URL)
+        client = AsyncOpenAI(
+            api_key=api_key,
+            base_url=settings.OPENROUTER.BASE_URL,
+            default_headers=dict(OPENROUTER_APP_HEADERS),
+        )
         _own_clients[digest] = client
     return client
 
@@ -478,7 +495,9 @@ def _get_openrouter_client(route: Optional[model_router.RouteDecision] = None):
         from openai import AsyncOpenAI
 
         _openrouter_client = AsyncOpenAI(
-            api_key=api_key, base_url=settings.OPENROUTER.BASE_URL
+            api_key=api_key,
+            base_url=settings.OPENROUTER.BASE_URL,
+            default_headers=dict(OPENROUTER_APP_HEADERS),
         )
         _openrouter_client_key = api_key
     return _openrouter_client
@@ -927,6 +946,12 @@ class AnswerStream:
                 self.off = True
 
 
+@functools.lru_cache(maxsize=256)
+def _strict_schema_of(schema: Type[BaseModel]) -> Dict[str, Any]:
+    """The strict form of a job's schema, worked out once per schema class."""
+    return strict_json_schema(schema.model_json_schema())
+
+
 async def _generate_openai(
     *,
     schema: Type[TSchema],
@@ -949,12 +974,14 @@ async def _generate_openai(
     on `response_format`. None of the three
     translates to the others, and a caller should not have to know which one ran.
 
-    `strict` is deliberately NOT set. Strict mode requires every property to be
-    required and `additionalProperties: false` throughout, which a Pydantic
-    schema with any optional field does not satisfy — and the failure is a 400
-    on the whole call rather than a laxer match, so opting in would break the
-    schemas most likely to use it. Validation still happens on our side, the
-    same `schema.model_validate` every provider goes through.
+    RO1 A (M12-2): the schema is sent in strict mode, in its strict form
+    (`strict_json_schema`: every property required, optional ones nullable,
+    `additionalProperties: false`), on the direct path and through OpenRouter
+    alike. Through OpenRouter, OpenAI's and Azure's providers refused the old
+    non-strict schema with a 400 on the whole call (observed on the bench; why is
+    not in OpenRouter's docs), while the direct path accepted it. The nulls it
+    allows are dropped (`restore_nulls`) before the same `schema.model_validate`
+    every provider goes through, so a field's default applies as before.
     """
     route = _ROUTE.get()
     routed = route is not None and route.route == model_router.ROUTE_OPENROUTER
@@ -977,7 +1004,8 @@ async def _generate_openai(
             "type": "json_schema",
             "json_schema": {
                 "name": _STRUCTURED_TOOL_NAME,
-                "schema": schema.model_json_schema(),
+                "schema": _strict_schema_of(schema),
+                "strict": True,
             },
         },
     }
@@ -1098,7 +1126,12 @@ async def _generate_openai(
             f"OpenAI returned no structured output (finish_reason={finish_reason})."
         )
 
-    return schema.model_validate_json(content)
+    try:
+        parsed = json.loads(content)
+    except ValueError:
+        # Not JSON at all: the same validation error as before.
+        return schema.model_validate_json(content)
+    return schema.model_validate(restore_nulls(parsed, schema.model_json_schema()))
 
 
 def _fallback_after_failure(
@@ -1670,6 +1703,8 @@ def _log_model_call(
                 "bot_language": decision.language if decision is not None else None,
                 "template_type": decision.template if decision is not None else None,
                 "bench_run_id": _bench_run_id(),
+                # RO1 H: the recipe part the call belongs to (None when none owns it).
+                "part": model_router.call_part(job.id),
             }
         )
     except Exception:  # noqa: BLE001 — the log never fails a call

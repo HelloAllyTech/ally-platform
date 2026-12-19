@@ -76,6 +76,19 @@ ROLE_DEFAULTS: Dict[str, Dict[str, Any]] = {
         "system": prompts.REVIEWER_SYSTEM,
         "max_tokens": 2000,
     },
+    # Pieces 8-9 (12-18): the weekly candidates run's agent, and the card writer.
+    "scout": {
+        "task_id": "product-hub-generator-scout",
+        "prompt_code": "product_hub_generator_scout",
+        "system": prompts.SCOUT_SYSTEM,
+        "max_tokens": 4000,
+    },
+    "carder": {
+        "task_id": "product-hub-generator-carder",
+        "prompt_code": "product_hub_generator_carder",
+        "system": prompts.CARDER_SYSTEM,
+        "max_tokens": 6000,
+    },
 }
 EMBED_TASK_ID = "product-hub-generator-embed"
 

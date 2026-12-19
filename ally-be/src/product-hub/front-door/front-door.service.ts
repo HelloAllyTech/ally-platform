@@ -44,6 +44,7 @@ import {
   HUB_AGENT_READ_TOOLS,
   KIND_READING,
   PICKED_KIND,
+  AUTO_KIND,
   PRODUCT_HUB_AGENT_TASK_ID,
   type AgentMode,
   type ComposerKind,
@@ -75,6 +76,13 @@ import {
   type HubBugReportsPort,
 } from './hub-bug-reports';
 import { HUB_CLASSIFIER, type HubClassifier } from './hub-classifier';
+import {
+  HUB_KIND_READER,
+  readKind,
+  type AutoKind,
+  type HubKindReader,
+  type KindReading,
+} from './hub-kind-reader';
 import { NotesService } from '../notes/notes.service';
 
 export interface AgentReply {
@@ -165,6 +173,10 @@ export class FrontDoorService {
     @Optional() private readonly notes?: NotesService,
     /** 12-17: Settings › Models (absent in older specs: today's models). */
     @Optional() private readonly models?: HubModelsService,
+    /** 12-18: Home's one box (absent in older specs: the box asks the person every time). */
+    @Optional()
+    @Inject(HUB_KIND_READER)
+    private readonly kindReader?: HubKindReader,
   ) {}
 
   // ── The composer ────────────────────────────────────────────────────────────
@@ -178,7 +190,10 @@ export class FrontDoorService {
       context?: ReporterContextDto | null;
       /** 12-15: the question chat this was asked in (its first run's id), to carry it on. */
       chatId?: unknown;
-      /** 12-15: the kind picked on Home's capture control; given, no classifier reads it. */
+      /**
+       * 12-15: the kind picked on Home's capture control; given, no classifier reads it.
+       * 12-18: `auto` is Home's one box: the decision model reads the kind (`autoRead`).
+       */
       kind?: unknown;
     },
     now: Date = new Date(),
@@ -192,6 +207,9 @@ export class FrontDoorService {
       : null;
     // 12-15: a note is saved as it is, with a one-line reply: no chat, no answer, no interview.
     if (kind === 'note') return this.saveNote(userId, words, input.source);
+    if (input.kind === AUTO_KIND) {
+      return this.autoRead(userId, words, input, now, tenantId);
+    }
     if (kind === 'bug' && !this.bugs) {
       throw new BadRequestException("Bugs can't be filed from here right now.");
     }
@@ -274,6 +292,99 @@ export class FrontDoorService {
   }
 
   /**
+   * 12-18 (owner): Home's one box. The decision model reads what the message is; code acts only
+   * on a clear reading (`readKind`). Otherwise nothing is done: the reply is `unsure` with the
+   * choices, most likely first, and the person sends it again as the kind they pick. A bug is
+   * filed only with "Home reports bugs" on. Logged as a decision with `error` = `auto`, so
+   * "This was a question" / "Save as a note" can correct only what the model read.
+   */
+  private async autoRead(
+    userId: number,
+    words: string,
+    input: {
+      source?: unknown;
+      context?: ReporterContextDto | null;
+      chatId?: unknown;
+    },
+    now: Date,
+    tenantId: string | null,
+  ) {
+    const bugsOn = await this.bugKindOn();
+    const overCap =
+      (await this.store.classifyCallsSince(userId, istDayStart(now))) >=
+      FRONT_DOOR_LIMITS.DAILY_CLASSIFY_CAP;
+    const reading: KindReading = overCap
+      ? { probabilities: {}, model: null, error: 'daily_cap' }
+      : this.kindReader
+        ? await this.kindReader.read(words)
+        : { probabilities: {}, model: null, error: 'no reader' };
+    const decision = readKind(reading, bugsOn);
+    const ranked = (
+      Object.entries(reading.probabilities) as [AutoKind, number][]
+    ).sort((a, b) => b[1] - a[1]);
+    const decisionId = await this.store.insertDecision({
+      kind: 'composer_intent',
+      askerUserId: userId,
+      inputHash: inputHash(words),
+      label: decision.act ?? 'unsure',
+      modelLabel: ranked[0]?.[0] ?? null,
+      confidence: decision.p,
+      model: reading.model,
+      error: decision.act ? AUTO_KIND : (reading.error ?? decision.reason),
+    });
+    const base = { decisionId, confidence: decision.p };
+    if (decision.act === null) {
+      // The choices the box offers, most likely first: a request is asked as a question.
+      const order: ('note' | 'question' | 'bug')[] = [];
+      for (const [k] of ranked) {
+        const c = k === 'broken' ? 'bug' : k === 'request' ? 'question' : k;
+        if (!order.includes(c)) order.push(c);
+      }
+      for (const c of ['note', 'question', 'bug'] as const) {
+        if (!order.includes(c)) order.push(c);
+      }
+      return {
+        ...base,
+        reading: 'unsure' as const,
+        choices: this.bugs ? order : order.filter((c) => c !== 'bug'),
+      };
+    }
+    if (decision.act === 'note') {
+      if (!this.notes) {
+        throw new BadRequestException("Notes can't be saved right now.");
+      }
+      const note = await this.notes.save(userId, {
+        words,
+        input: input.source,
+      });
+      return { ...base, reading: 'note' as const, note };
+    }
+    if (decision.act === 'broken' && this.bugs) {
+      const filed = await this.bugs.file({
+        userId,
+        tenantId,
+        words,
+        context: input.context ?? null,
+      });
+      const bug: ComposerBug = { ...filed, path: hubPaths.bugReport(filed.id) };
+      return { ...base, reading: 'broken' as const, bug };
+    }
+    const chat = await this.openChat(userId, input.chatId);
+    const mode = decision.act === 'request' ? 'request' : 'answer';
+    const reply = await this.runAgent(
+      userId,
+      mode,
+      words,
+      decisionId,
+      now,
+      chat,
+    );
+    return mode === 'request'
+      ? { ...base, reading: 'request' as const, request: reply }
+      : { ...base, reading: 'question' as const, answer: reply };
+  }
+
+  /**
    * 12-15: Home's Note kind. The note is stored as it is (never edited), and the turn is logged
    * as a decision labelled `note` so Home's thread keeps one key per message. Nothing answers it.
    */
@@ -307,13 +418,24 @@ export class FrontDoorService {
   async switchReading(
     userId: number,
     decisionId: string,
-    input: { to: unknown; words: unknown; ideaId?: unknown; source?: unknown },
+    input: {
+      to: unknown;
+      words: unknown;
+      ideaId?: unknown;
+      noteId?: unknown;
+      source?: unknown;
+    },
     now: Date = new Date(),
   ) {
     await this.assertHub(userId);
     const decision = await this.store.decision(decisionId);
     if (!decision || decision.askerUserId !== userId) {
       throw new NotFoundException(NOT_FOUND);
+    }
+    // 12-18: what Home's one box read can be corrected between note and question.
+    if (decision.error === AUTO_KIND) {
+      const fixed = await this.switchAutoReading(userId, decision, input, now);
+      if (fixed) return fixed;
     }
     // 12-15: a note is kept as it was posted; another kind means posting it again as that kind.
     if (decision.label === 'note') {
@@ -379,6 +501,56 @@ export class FrontDoorService {
       reading: 'question' as const,
       answer: await this.runAgent(userId, 'answer', words, decisionId, now),
     };
+  }
+
+  /**
+   * 12-18: Home's one box read a note that was a question ("This was a question": the note is
+   * withdrawn, its words unchanged, and the Hub answers), or a question that was a note ("Save as
+   * a note": the note is saved; the answer already given stays in the thread). Null: not one of
+   * these, and the usual rules apply.
+   */
+  private async switchAutoReading(
+    userId: number,
+    decision: { id: string; label: string },
+    input: { to: unknown; words: unknown; noteId?: unknown; source?: unknown },
+    now: Date,
+  ) {
+    const noteToQuestion = decision.label === 'note' && input.to === 'question';
+    const questionToNote =
+      (decision.label === 'question' || decision.label === 'request') &&
+      input.to === 'note';
+    if (!noteToQuestion && !questionToNote) return null;
+    if (!this.notes)
+      throw new BadRequestException("Notes can't be changed right now.");
+    const words = cleanWords(input.words);
+    if (!words || inputHash(words) !== (await this.hashOf(decision.id))) {
+      throw new BadRequestException('That is not the message this was about.');
+    }
+    if (noteToQuestion) {
+      if (typeof input.noteId !== 'string') {
+        throw new BadRequestException('Which note was it?');
+      }
+      const note = await this.notes.get(userId, input.noteId);
+      if (cleanWords(note.body) !== words) {
+        throw new BadRequestException(
+          'That is not the message this was about.',
+        );
+      }
+      if (!(await this.store.setOutcome(decision.id, 'switch', 'question'))) {
+        throw new BadRequestException('This message was already changed.');
+      }
+      await this.notes.withdraw(userId, note.id, now);
+      return {
+        decisionId: decision.id,
+        reading: 'question' as const,
+        answer: await this.runAgent(userId, 'answer', words, decision.id, now),
+      };
+    }
+    if (!(await this.store.setOutcome(decision.id, 'switch', 'note'))) {
+      throw new BadRequestException('This message was already changed.');
+    }
+    const note = await this.notes.save(userId, { words, input: input.source });
+    return { decisionId: decision.id, reading: 'note' as const, note };
   }
 
   /**

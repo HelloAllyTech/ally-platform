@@ -1106,6 +1106,13 @@ export const ApiEndpoints = {
     BEFORE_AFTER: (chatbotId: string, messageId: string, confirmationId: string) =>
       `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}/confirmations/${confirmationId}/before-after`,
     CATCH_UP: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/catch-up`,
+    // MESH4: the one section → part map, a model or cost card (polled), its Run it, and Undo.
+    MODEL_PARTS: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot-models/parts`,
+    AI_CARD: (chatbotId: string, messageId: string, cardId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot-models/cards/${encodeURIComponent(messageId)}/${encodeURIComponent(cardId)}`,
+    AI_CARD_RUN: (chatbotId: string, messageId: string, cardId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot-models/cards/${encodeURIComponent(messageId)}/${encodeURIComponent(cardId)}/run`,
+    AI_ROLL_BACK: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot-models/roll-back`,
     // Good Bots phase 3: a card's Why? link.
     EXPLAIN: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/explain`,
     // Good Bots phase 3: the mistakes checklist and Leave it.
@@ -1562,6 +1569,9 @@ export const ApiEndpoints = {
         `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models/${encodeURIComponent(job)}`,
       REHEARSAL_PLAN: "/v1/admin/model-router/recipe/rehearsal/plan",
       REHEARSAL: "/v1/admin/model-router/recipe/rehearsal",
+      /** FX17 A: convert the bots a finished rehearsal matched, by name and count. */
+      CONVERT: (runId: string) =>
+        `/v1/admin/model-router/recipe/rehearsal/${encodeURIComponent(runId)}/convert`,
       ROLLBACK: (id: string) =>
         `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/rollback`,
     },
@@ -1706,6 +1716,14 @@ export const ApiEndpoints = {
     HUB_AGENT_RUN: (id: string) => `/v1/product-hub/hub-agent/runs/${encodeURIComponent(id)}`,
     HUB_AGENT_QUESTIONS: "/v1/product-hub/hub-agent/questions",
     HUB_AGENT_PASS_OPTIONS: "/v1/product-hub/hub-agent/pass-options",
+    /** Pieces 8-9: candidate cards and the owner's reaction. */
+    HUB_AGENT_CANDIDATES: "/v1/product-hub/hub-agent/candidates",
+    /** Piece 10: the Hub agent's suggestions and strategy questions. */
+    HUB_AGENT_PROPOSALS: "/v1/product-hub/hub-agent/proposals",
+    HUB_AGENT_PROPOSAL: (id: string) =>
+      `/v1/product-hub/hub-agent/proposals/${encodeURIComponent(id)}`,
+    HUB_AGENT_CANDIDATE_REACTION: (id: string) =>
+      `/v1/product-hub/hub-agent/candidates/${encodeURIComponent(id)}/reaction`,
     HUB_AGENT_DRAFT: (id: string) => `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}`,
     HUB_AGENT_DRAFT_QUESTION: (id: string, questionId: string, act: "answer" | "pass") =>
       `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}/${act}`,

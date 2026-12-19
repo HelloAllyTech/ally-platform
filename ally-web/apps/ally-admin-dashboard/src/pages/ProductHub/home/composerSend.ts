@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerContext,
-  type HubComposerKind,
+  type HubSendKind,
   type HubComposerResult,
   type HubComposerTurn,
   useGetHubComposerAgentQuery,
@@ -34,8 +34,8 @@ interface ComposerMessage {
   chatId?: string;
   text: string;
   source?: HubCaptureSource;
-  /** 12-15: the kind picked on Home's capture control (sent to the front door only). */
-  kind?: HubComposerKind;
+  /** 12-15: the kind picked on Home's capture control; 12-18: `auto`, Home's one box. */
+  kind?: HubSendKind;
 }
 
 /**

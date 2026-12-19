@@ -56,14 +56,33 @@ const build = () => {
     approve: jest.fn().mockResolvedValue({ version: 1 }),
     reject: jest.fn().mockResolvedValue({ messageSent: true }),
   };
+  const briefs = {
+    write: jest.fn().mockResolvedValue({ title: 'T', brief: 'B' }),
+  };
+  const suggestions = {
+    forBuild: jest
+      .fn()
+      .mockResolvedValue({ turn: 'm2', replies: ['Yes, go ahead.'] }),
+  };
   const controller = new RoleplayLabController(
     lab as never,
     runs as never,
     voices as never,
     builds as never,
     reviews as never,
+    briefs as never,
+    suggestions as never,
   );
-  return { controller, lab, runs, voices, builds, reviews };
+  return {
+    controller,
+    lab,
+    runs,
+    voices,
+    builds,
+    reviews,
+    briefs,
+    suggestions,
+  };
 };
 
 describe('RoleplayLabController', () => {
@@ -80,8 +99,27 @@ describe('RoleplayLabController', () => {
     'setVoice',
     'listVoices',
     'previewVoice',
+    'writeBrief',
+    'suggestReplies',
   ] as const)('%s is gated by the Roleplay Lab toggle', (handler) => {
     expect(featureKeyOf(handler)).toBe(FeatureToggleKey.ROLEPLAY_LAB);
+  });
+
+  it('suggests replies to the build', async () => {
+    const { controller, suggestions } = build();
+    await expect(controller.suggestReplies('b1')).resolves.toEqual({
+      turn: 'm2',
+      replies: ['Yes, go ahead.'],
+    });
+    expect(suggestions.forBuild).toHaveBeenCalledWith('b1');
+  });
+
+  it("writes a brief from the trainer's idea", async () => {
+    const { controller, briefs } = build();
+    await expect(controller.writeBrief({ idea: 'A teacher' })).resolves.toEqual(
+      { title: 'T', brief: 'B' },
+    );
+    expect(briefs.write).toHaveBeenCalledWith('A teacher');
   });
 
   it('wraps the catalog and passes the caller to the session', async () => {

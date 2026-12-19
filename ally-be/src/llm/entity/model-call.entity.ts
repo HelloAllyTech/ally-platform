@@ -27,6 +27,13 @@ export enum ModelCallThumbs {
 @Index('idx_model_calls_chatbot_occurred', ['chatbotId', 'occurredAt'])
 @Index('idx_model_calls_job_occurred', ['job', 'occurredAt'])
 @Index('idx_model_calls_run', ['runId'])
+@Index(
+  'idx_model_calls_chatbot_part_occurred',
+  ['chatbotId', 'part', 'occurredAt'],
+  {
+    where: '"part" IS NOT NULL',
+  },
+)
 @Index('idx_model_calls_bench_run', ['benchRunId'], {
   where: '"bench_run_id" IS NOT NULL',
 })
@@ -154,6 +161,15 @@ export class ModelCall {
   @Column({ name: 'bot_language', type: 'varchar', length: 16, nullable: true })
   botLanguage?: string | null;
 
+  /** MESH5: the person's language (en, hi, hi-latn), filled hourly by the linker. Code only. */
+  @Column({
+    name: 'person_language',
+    type: 'varchar',
+    length: 16,
+    nullable: true,
+  })
+  personLanguage?: string | null;
+
   @Column({
     name: 'template_type',
     type: 'varchar',
@@ -208,4 +224,12 @@ export class ModelCall {
   /** MESH2: whose OpenRouter key paid for a routed call: `ally` or `own` (the builder's). */
   @Column({ name: 'key_source', type: 'varchar', length: 8, nullable: true })
   keySource?: 'ally' | 'own' | null;
+
+  /**
+   * RO1 H: the recipe part the call belongs to (`knowledge`, `tables:<key>`, `memory`,
+   * `settings:translation` …): the agent step's is the part that led the turn. Null for a call no
+   * part owns (building jobs, crisis checks) and for rows before RO1.
+   */
+  @Column({ type: 'varchar', length: 90, nullable: true })
+  part?: string | null;
 }

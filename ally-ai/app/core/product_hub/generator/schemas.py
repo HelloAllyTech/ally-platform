@@ -52,6 +52,30 @@ class NoteIn(_Camel):
     created_at: str
 
 
+class SignalIn(_Camel):
+    """Piece 7 (12-18): one signal from any source, packed by ally-be in one shape.
+
+    Every source can start a theme: open Strategy questions, what shipped, answers to
+    draft questions and interviews, questions staff ask the Hub, quality-judge and
+    usage aggregates. Counts and judge findings only, never raw end-user content.
+    """
+
+    #: The source switch it came under (`strategy_questions`, `shipped`, ...).
+    source: str
+    #: `<prefix>:<id>`, the same every run for one thing (ally-be's gate checks it).
+    source_ref: str
+    #: What was observed, in plain words (code writes it, never a model).
+    observed: str
+    seen_at: str
+    #: The product area, when the source knows it.
+    area: Optional[str] = None
+    count: Optional[float] = None
+    rate: Optional[float] = None
+    quote: Optional[str] = None
+    #: Ally staff who wrote it, when a person did (asked a question, answered one).
+    author_user_id: Optional[str] = None
+
+
 class FeedbackIn(_Camel):
     decision_id: str
     origin: Literal["manual", "agent"] = "manual"
@@ -96,6 +120,59 @@ class StrategyIn(_Camel):
     goals: List[GoalIn] = Field(default_factory=list)
 
 
+class LaneIn(_Camel):
+    """Piece 8: a strategy lane, from a decided Strategy statement (a bet, a measure,
+    the aspiration). A theme under one is a lane theme; ally-be picks which count."""
+
+    id: str
+    statement: str
+    #: The Strategy section it came from: `bets`, `measures`, `aspiration`, ...
+    kind: str = ""
+    #: `decided` or `hypothesis` (hypothesis bets come only when Settings says).
+    status: str = "decided"
+
+
+class GoalSpecIn(_Camel):
+    """Piece 8: the goal spec ally-be builds from the decided Strategy statements."""
+
+    lanes: List[LaneIn] = Field(default_factory=list)
+    #: Decided "What we won't do" statements: a matching theme is dropped and logged.
+    non_goals: List[GoalIn] = Field(default_factory=list)
+
+
+class BucketShares(_Camel):
+    """Piece 8: each week's split (a setting people change on purpose; feedback never
+    moves it)."""
+
+    lane: float = 0.6
+    emerging: float = 0.3
+    wildcard: float = 0.1
+
+
+class CandidateSignalIn(_Camel):
+    """Piece 9: a signal of a candidate the owner liked, as ally-be stored it."""
+
+    ref: str
+    source: str
+    source_ref: str
+    note_id: Optional[str] = None
+    seen_at: str
+    quote: Optional[str] = None
+    author_user_id: Optional[str] = None
+
+
+class CandidateIn(_Camel):
+    """Piece 9: a 👍 candidate to draft (mode `draft_candidates`)."""
+
+    draft_id: str
+    theme_key: str
+    title: str
+    problem: str = ""
+    bucket: str = "lane"
+    lane_id: Optional[str] = None
+    signals: List[CandidateSignalIn] = Field(default_factory=list)
+
+
 class RoleOverride(_Camel):
     """A role's live Skills Store text and models, when ally-be sends them."""
 
@@ -107,6 +184,24 @@ class RoleOverride(_Camel):
     thinking_level: Optional[str] = None
 
 
+class CaseCriterionIn(_Camel):
+    """Piece 12: one criterion of the Opportunity case piece, as Settings words it
+    today. The draft answers each one, as the manual interview does."""
+
+    key: str
+    label: str
+    check: str = ""
+    required: bool = True
+
+
+class TypeIn(_Camel):
+    """Piece 12: an idea type from Settings (Feature, Improvement, ...). The draft
+    picks one, so an accepted draft gets the pieces its type needs."""
+
+    key: str
+    name: str
+
+
 class GeneratorRunRequest(_Camel):
     run_id: str
     run_token: str
@@ -116,11 +211,17 @@ class GeneratorRunRequest(_Camel):
     evidence_bar: EvidenceBar = Field(default_factory=EvidenceBar)
     sources: List[str] = Field(default_factory=list)
     notes: List[NoteIn] = Field(default_factory=list)
+    #: Piece 7: signals from every other source (additive; empty = notes only).
+    signals: List[SignalIn] = Field(default_factory=list)
     feedback: List[FeedbackIn] = Field(default_factory=list)
     opportunities: List[OpportunityIn] = Field(default_factory=list)
     people: List[PersonIn] = Field(default_factory=list)
     strategy: StrategyIn = Field(default_factory=StrategyIn)
     prd_sections: List[str] = Field(default_factory=list)
+    #: Piece 12 (additive): when sent, the draft answers these criteria (keyed by
+    #: criterion key) in place of `prd_sections`, so it matches a manual Opportunity.
+    case_criteria: List[CaseCriterionIn] = Field(default_factory=list)
+    types: List[TypeIn] = Field(default_factory=list)
     # Additive (see the module docstring).
     gateway_url: Optional[str] = None
     #: Run now: look at every input again, even with nothing new since the last run.
@@ -131,6 +232,18 @@ class GeneratorRunRequest(_Camel):
     #: 12-17: the decision-model checks on themes (decisions.py). On unless ally-be
     #: sends false; with no OpenRouter key they skip themselves.
     decision_checks: bool = True
+    #: Pieces 8-9 (additive; an older ally-be sends none, and the run drafts as before):
+    #: `drafts` (the weekly run writes drafts), `candidates` (it proposes one-card
+    #: candidates instead) or `draft_candidates` (it drafts the 👍 ones it is sent).
+    mode: Literal["drafts", "candidates", "draft_candidates"] = "drafts"
+    goal_spec: GoalSpecIn = Field(default_factory=GoalSpecIn)
+    max_candidates: int = 15
+    bucket_shares: BucketShares = Field(default_factory=BucketShares)
+    #: How much one signal of each source counts when ranking (missing = 1.0).
+    source_weights: Dict[str, float] = Field(default_factory=dict)
+    #: Theme key -> `lane`, `emerging` or `out`: moves the owner confirmed (piece 10).
+    theme_buckets: Dict[str, str] = Field(default_factory=dict)
+    candidates: List[CandidateIn] = Field(default_factory=list)
 
 
 # --- Finish a run (ally-ai -> ally-be, one `submit_drafts` call) -------------------
@@ -160,6 +273,8 @@ class QuestionOut(_Camel):
     text: str
     proposed_answers: List[str]
     recipients: List[RecipientOut]
+    #: Piece 12: the criterion this question would settle, when it settles one.
+    criterion_key: Optional[str] = None
 
 
 class ReviewerOut(_Camel):
@@ -173,12 +288,40 @@ class DraftOut(_Camel):
     theme_key: str
     title: str
     summary: str
+    #: Piece 12: the type key it picked from the request's types, when any were sent.
+    type_key: Optional[str] = None
     prd: Dict[str, str]
     signals: List[SignalOut]
     claims: List[ClaimOut]
     questions: List[QuestionOut]
     reviewer: ReviewerOut
     exploration: bool = False
+    #: Piece 9: the candidate row this draft was written for (mode `draft_candidates`).
+    candidate_draft_id: Optional[str] = None
+    #: Piece 8: its bucket and lane, recorded for learning, never shown to the owner.
+    bucket: Optional[str] = None
+    lane_id: Optional[str] = None
+
+
+class CandidateOut(_Camel):
+    """Piece 9: one candidate card. Code writes everything but `why` and `size`."""
+
+    theme_key: str
+    title: str
+    problem: str
+    #: Why it matters, in plain words (one sentence, the card writer's).
+    why: str
+    #: How big it is, in plain words, from the signals (the card writer's).
+    size: str
+    #: The evidence in one line, counted in code ("3 notes from 3 people, ...").
+    evidence: str
+    #: "Outside current strategy", "No one on the team has raised this yet".
+    labels: List[str] = Field(default_factory=list)
+    bucket: Literal["lane", "emerging", "wildcard"]
+    lane_id: Optional[str] = None
+    #: Its rank score within its bucket (stored for learning, never shown).
+    score: float = 0.0
+    signals: List[SignalOut]
 
 
 class WatchingOut(_Camel):
@@ -203,6 +346,8 @@ class SubmitDrafts(_Camel):
     run_id: str
     spend_usd: float
     drafts: List[DraftOut] = Field(default_factory=list)
+    #: Piece 9: the weekly run's candidates (mode `candidates`).
+    candidates: List[CandidateOut] = Field(default_factory=list)
     watching: List[WatchingOut] = Field(default_factory=list)
     report: ReportOut = Field(default_factory=ReportOut)
 

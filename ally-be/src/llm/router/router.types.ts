@@ -88,6 +88,11 @@ export interface RouteTicket {
   /** Ticket format version, so ally-ai can refuse one it doesn't understand. */
   v: 1;
   privacy: PrivacyLevel;
+  /**
+   * RO1 G (M12-8): ally-be's `MODEL_ROUTER_ENABLED` (with a key): the one router switch.
+   * ally-ai follows it unless its own `MODEL_ROUTER__ENABLED` is set.
+   */
+  on?: true;
   /** Resolved own models, by job id. Only the builder's own choices; never crisis or safety jobs. */
   models?: Record<string, string>;
   /** The emergency switch: everything direct. */
@@ -98,6 +103,11 @@ export interface RouteTicket {
   expired?: string[];
   /** For a Strict bot: models with no zero-retention provider left. */
   noStrict?: string[];
+  /**
+   * RO1 D, a Strict bot only: OpenRouter model id → the provider tags a call to it is pinned to
+   * (`provider.only`). A model not listed never goes through OpenRouter at Strict.
+   */
+  strictProviders?: Record<string, string[]>;
   /**
    * Models Assistants admin set for switched-on ally-ai jobs (OpenRouter ids). A job left
    * out keeps the code's row. Never crisis or safety jobs.
@@ -115,6 +125,8 @@ export interface RouteTicket {
   bench?: true;
   /** Bench only: `openrouter/auto` as the challenger. */
   benchModel?: string;
+  /** MESH5: a per-model test bench run's one model (never for crisis or safety jobs). */
+  benchOneModel?: string;
   /** Bench only: the run id, for the call log. */
   benchRun?: string;
   /**

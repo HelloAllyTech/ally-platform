@@ -108,12 +108,24 @@ describe('TemplateSafetyFixService (Good Bots phase 4: upgrades by recipe)', () 
 
   it('pushes to the bot left as it was — live bot and open draft — and tells both owners', async () => {
     const { service, writes, updates, emitted } = build();
-    await service.push('clinic');
-    expect(updates).toEqual([
-      {
-        id: 'kept',
-        patch: expect.objectContaining({ safetyPack: SafetyPackId.MEDICAL }),
-      },
+    // FX17 A: the push repeats the preview's count and token, and refuses without them.
+    await expect(service.push('clinic')).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'confirm_required' }),
+    });
+    expect(updates).toEqual([]);
+    const { confirm } = await service.preview('clinic');
+    expect(confirm.count).toBe(1);
+    await service.push('clinic', {
+      confirm: confirm.count,
+      confirmToken: confirm.token,
+    });
+    // FX17 B: through the one pack writer, the bot's row first.
+    expect(
+      writes.filter((w) => /UPDATE chatbots\s+SET safety_pack/.test(w.sql)),
+    ).toEqual([
+      expect.objectContaining({
+        params: expect.arrayContaining(['kept', SafetyPackId.MEDICAL]),
+      }),
     ]);
     // The open draft gets the same pack, so a later Apply can't put the old one back.
     expect(

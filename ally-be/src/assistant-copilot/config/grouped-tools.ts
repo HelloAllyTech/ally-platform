@@ -164,8 +164,8 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
       'Privacy (which models may read people’s messages), the models it uses, and its spending ' +
       'limits: per month and per conversation, in dollars. A limit is proposed only as the exact ' +
       'amount the author named, one card each. The account’s own limits and an OpenRouter key ' +
-      'are set in Credits (open_screen), never here. Each part’s model (recipe, when on): the ' +
-      'whole value from the current one, for the bot’s creator only; never the safety models.',
+      'are set in Credits (open_screen), never here. Each part’s model (recipe, when on): only ' +
+      'the parts and keys that change, for the bot’s creator only; never the safety models.',
     fields: [
       'privacyLevel',
       'modelChoice',

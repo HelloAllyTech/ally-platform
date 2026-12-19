@@ -1137,6 +1137,18 @@ export class AppConfigService {
     return this.configService.get<string>('PM_AGENT_SHADOW_ENABLED') === 'true';
   }
 
+  /**
+   * Product Hub chunk 13g G6: retire the TypeScript PM Agent in favour of its LangGraph port.
+   * When `true` (and someone holds PRODUCT_HUB), a PM Agent run still passes the TS run guard
+   * and lane selection, then hands its lanes to the port instead of running them: no TS model
+   * call, no card, no old-Roadmap filing (the outbox drain pauses), and the port's
+   * recommendations reach the Hub as notes with source `pm_agent`. Off unless exactly `true`;
+   * off, the TS agent and its filing are unchanged. The owner decides when (Hub cut-over).
+   */
+  get pmAgentPortPrimary(): boolean {
+    return this.configService.get<string>('PM_AGENT_PORT_PRIMARY') === 'true';
+  }
+
   get agentGatewaySecret(): string {
     return this.configService.get<string>('AGENT_GATEWAY_SECRET', '');
   }

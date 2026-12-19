@@ -202,6 +202,8 @@ export interface AgentGatewayBlock {
 }
 
 export interface AgentRunRequest extends KnowledgeAnswerRequest {
+  /** MESH5: the helpers ally-ai runs inside the run (only the fact-checker). */
+  helpers?: 'fact_check'[];
   /**
    * MESH3: the recipe's step limits: per reply, and while a part leads (by part ref). They lower
    * the run's caps, never raise them. Absent: today's limits.

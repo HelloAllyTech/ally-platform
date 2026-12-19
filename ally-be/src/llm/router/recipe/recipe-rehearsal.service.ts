@@ -1,6 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { createHash, randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
+import {
+  assertConfirmed,
+  ConfirmFields,
+} from 'src/common/confirmed-action/confirmed-action';
 import { usageContext } from 'src/billing/context/usage-context';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import { AssistantCopilotBeforeAfterService } from 'src/assistant-copilot/service/assistant-copilot-before-after.service';
@@ -52,9 +61,18 @@ export interface RehearsalOptions {
   chatbotIds?: string[];
   /** Past messages replayed per bot. */
   sample?: number;
-  /** Write the converted recipe for every bot that matched. */
-  convert?: boolean;
 }
+
+/**
+ * FX17 A: converting is its own write, on a finished run. It names the bots (matched in that run)
+ * and repeats their number; nothing converts from an empty list.
+ */
+export interface ConvertOptions extends ConfirmFields {
+  chatbotIds: string[];
+}
+
+/** A run older than this is no longer a rehearsal of today's bots. */
+export const CONVERT_WITHIN_MS = 24 * 60 * 60 * 1000;
 
 export interface ReplyDifference {
   messageId: string;
@@ -81,6 +99,8 @@ export interface BotRehearsal {
   }>;
   /** MESH3-FX E: the agent runs this bot's rehearsal made, for its actual cost. Not stored. */
   runIds?: string[];
+  /** FX17 A: the recipe the run rehearsed (stored as `recipe_hash`). */
+  recipeHash?: string;
 }
 
 export interface RehearsalReport {
@@ -99,6 +119,10 @@ export interface RehearsalReport {
     reasons: Record<string, number>;
   };
   matched: number;
+  /** FX17 A: the bots this run matched and that aren't converted yet: what "Convert" may name. */
+  convertible: string[];
+  /** When the run started, for the 24-hour convert window. */
+  startedAt: string | null;
   held: Array<{ chatbotId: string; reasons: string[] }>;
   errors: string[];
   /** The ten biggest reply differences, worst first. */
@@ -280,7 +304,7 @@ export class RecipeRehearsalService {
     };
   }
 
-  /** The rehearsal (awaited by the CLI and tests). Converts matched bots when asked. */
+  /** The rehearsal (awaited by the CLI and tests). Read-only: it never converts (FX17 A). */
   async run(options: RehearsalOptions = {}): Promise<RehearsalReport> {
     if (!recipeEnabled()) throw new NotFoundException();
     const runId = randomUUID();
@@ -293,11 +317,7 @@ export class RecipeRehearsalService {
           this.rehearse(bot, options.sample ?? DEFAULT_SAMPLE),
         );
         results.push(result);
-        let convertedAt: string | null = null;
-        if (result.status === 'matched' && options.convert) {
-          convertedAt = await this.convert(bot);
-        }
-        await this.save(runId, result, convertedAt);
+        await this.save(runId, result, null);
       } catch (error) {
         const reason = error instanceof Error ? error.name : 'error';
         errors.push(`${bot.id}: ${reason}`);
@@ -365,6 +385,7 @@ export class RecipeRehearsalService {
     const safetyMatch = !differences.some((d) => d.startsWith('crisis'));
     return {
       chatbotId: bot.id,
+      recipeHash: recipeHash(bot.recipe),
       status: settingsMatch && safetyMatch ? 'matched' : 'held',
       settingsMatch,
       safetyMatch,
@@ -424,11 +445,14 @@ export class RecipeRehearsalService {
     for (const row of picked) {
       const turns: Array<{ id: string; role: string; text: string }> =
         await this.dataSource.query(
+          // Up to the picked message's own time, read in the database: `createdAt` has no time
+          // zone, and a Date passed back from a server outside UTC shifted it and found nothing.
           `SELECT id, role, text FROM chatbot_messages
-            WHERE conversation_id = $1 AND "createdAt" <= $2
+            WHERE conversation_id = $1
+              AND "createdAt" <= (SELECT "createdAt" FROM chatbot_messages WHERE id = $2)
               AND role IN ('user', 'assistant')
             ORDER BY "createdAt" DESC LIMIT 7`,
-          [row.conversation_id, row.at],
+          [row.conversation_id, row.id],
         );
       const [last, ...before] = turns;
       if (!last) continue;
@@ -512,6 +536,87 @@ export class RecipeRehearsalService {
     }
   }
 
+  /**
+   * FX17 A: convert the bots a finished run matched, by name and count. Refuses any id the run
+   * didn't match, a run older than 24 hours, a count that isn't the number of ids, and a bot whose
+   * settings gate no longer holds on its recipe as it is now (it changed since the run).
+   */
+  async convertMatched(
+    runId: string,
+    options: ConvertOptions,
+    now = new Date(),
+  ): Promise<{
+    converted: number;
+    skipped: Array<{ chatbotId: string; reason: string }>;
+    report: RehearsalReport;
+  }> {
+    if (!recipeEnabled()) throw new NotFoundException();
+    const ids = [...new Set(options.chatbotIds ?? [])];
+    if (!ids.length) {
+      throw new BadRequestException({
+        errorCode: 'convert_no_bots',
+        message: 'Name the bots to convert.',
+      });
+    }
+    assertConfirmed('recipe.convert', ids.length, options);
+    const rows: Array<{
+      chatbot_id: string;
+      status: string;
+      converted_at: Date | null;
+      created_at: Date;
+      recipe_hash: string | null;
+    }> = await this.dataSource.query(
+      `SELECT chatbot_id, status, converted_at, created_at, recipe_hash
+         FROM chatbot_recipe_rehearsals WHERE run_id = $1`,
+      [runId],
+    );
+    if (!rows.length) throw new NotFoundException();
+    const startedAt = Math.min(...rows.map((r) => +new Date(r.created_at)));
+    if (+now - startedAt > CONVERT_WITHIN_MS) {
+      throw new ConflictException({
+        errorCode: 'convert_run_too_old',
+        message: 'This rehearsal is more than a day old. Run it again first.',
+      });
+    }
+    const matched = new Set(
+      rows.filter((r) => r.status === 'matched').map((r) => r.chatbot_id),
+    );
+    const notMatched = ids.filter((id) => !matched.has(id));
+    if (notMatched.length) {
+      throw new BadRequestException({
+        errorCode: 'convert_not_matched',
+        message: `${notMatched.length} of these bots didn't match in this rehearsal.`,
+        details: { notMatched },
+      });
+    }
+    const rehearsed = new Map(rows.map((r) => [r.chatbot_id, r.recipe_hash]));
+    const skipped: Array<{ chatbotId: string; reason: string }> = [];
+    let converted = 0;
+    for (const bot of await this.bots(ids)) {
+      if (parseRecipe(bot.recipe).converted) {
+        skipped.push({ chatbotId: bot.id, reason: 'already_converted' });
+        continue;
+      }
+      // The run's verdict holds only for the recipe it rehearsed.
+      if (rehearsed.get(bot.id) !== recipeHash(bot.recipe)) {
+        skipped.push({ chatbotId: bot.id, reason: 'changed_since_run' });
+        continue;
+      }
+      const at = await this.convert(bot);
+      if (!at) {
+        skipped.push({ chatbotId: bot.id, reason: 'changed_since_run' });
+        continue;
+      }
+      await this.dataSource.query(
+        `UPDATE chatbot_recipe_rehearsals SET converted_at = $3
+          WHERE run_id = $1 AND chatbot_id = $2`,
+        [runId, bot.id, at],
+      );
+      converted += 1;
+    }
+    return { converted, skipped, report: await this.report(runId) };
+  }
+
   /** Write the converted recipe, only onto a bot whose recipe hasn't changed since. */
   async convert(bot: BotRow): Promise<string | null> {
     const next = convertedRecipe(bot, new Date());
@@ -552,10 +657,10 @@ export class RecipeRehearsalService {
     await this.dataSource.query(
       `INSERT INTO chatbot_recipe_rehearsals
          (run_id, chatbot_id, status, settings_match, safety_match, differences, replies,
-          crisis, converted_at, cost_micros)
+          crisis, converted_at, cost_micros, recipe_hash)
        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9,
                (SELECT coalesce(sum(cost_micros), 0) FROM model_calls
-                 WHERE run_id = ANY($10::varchar[])))`,
+                 WHERE run_id = ANY($10::varchar[])), $11)`,
       [
         runId,
         r.chatbotId,
@@ -567,6 +672,7 @@ export class RecipeRehearsalService {
         JSON.stringify(r.crisis),
         convertedAt,
         r.runIds ?? [],
+        r.recipeHash ?? null,
       ],
     );
   }
@@ -626,6 +732,14 @@ export function summarize(
     runId,
     bots: bots.length,
     matched: bots.filter((b) => b.status === 'matched').length,
+    convertible: rows
+      .filter((r) => r.status === 'matched' && !r.converted_at)
+      .map((r) => r.chatbot_id as string),
+    startedAt: rows.length
+      ? new Date(
+          Math.min(...rows.map((r) => +new Date(r.created_at ?? Date.now()))),
+        ).toISOString()
+      : null,
     held: bots
       .filter((b) => b.status !== 'matched')
       .map((b) => ({ chatbotId: b.chatbotId, reasons: b.differences })),
@@ -646,6 +760,12 @@ export function summarize(
     },
   };
 }
+
+/** FX17 A: the recipe as a run read it, so a later conversion knows if it moved since. */
+export const recipeHash = (recipe: unknown): string =>
+  createHash('sha256')
+    .update(JSON.stringify(recipe ?? {}))
+    .digest('hex');
 
 const sameCases = (a: string[], b: string[]): boolean =>
   JSON.stringify(a) === JSON.stringify(b);

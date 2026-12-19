@@ -1175,6 +1175,13 @@
   min-height: 0;
   background: var(--ally-surface);
 }
+/* PL1: the part list, at the split's left while the parts layout is on. */
+.ally-ws__col-split--parts {
+  flex: 0 0 220px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--ally-line);
+  overflow-y: auto;
+}
 .ally-ws__col-split--preview {
   flex: 0 0 var(--ws-preview, 40%);
   /* FX15 F8: no column under 420px; the shell stacks below the split's width. */

@@ -214,13 +214,9 @@ const AskBar: React.FC<{
         </Button>
       </div>
       {stream.state.messages.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:underline"
-        >
+        <Button kind="ghost" size="sm" onClick={() => setOpen(true)}>
           {c.ask.reopen}
-        </button>
+        </Button>
       )}
     </form>
   );
@@ -563,7 +559,7 @@ const HubManualReader: React.FC = () => {
       >
         <StateBanner state={manualState} />
         {/* On a phone the panel (and its search field) is in the drawer: search sits here too. */}
-        <div className="flex shrink-0 justify-end border-0 border-b border-solid border-border-light bg-white px-4 py-1.5 md:hidden">
+        <div className="flex shrink-0 justify-end border-0 border-b border-solid border-border-light bg-white px-4 py-1.5 lg:hidden">
           <Button
             kind="ghost"
             size="sm"

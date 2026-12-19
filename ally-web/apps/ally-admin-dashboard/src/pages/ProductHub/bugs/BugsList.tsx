@@ -3,7 +3,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading, Tag } from "@ally-ui-mono/ui-shared";
 import { ReportBugModal } from "@pages/Roadmap/components/ReportBugModal";
 import { type BugFindingSeverity, type BugFindingSource } from "@types";
 
@@ -19,41 +19,36 @@ import { hubPath } from "../hubRoutes";
 import { bugsCopy as c } from "./copy";
 import { useBugsView } from "./useHubBugs";
 
-/** Severity and status chips, in the board's colours. */
-const SEVERITY_CHIP: Record<string, string> = {
-  high: "bg-destructive-50 text-destructive-600",
-  medium: "bg-teal-50 text-teal-700",
-  low: "bg-background-tertiary text-gray-700",
-};
-const BUCKET_CHIP: Record<string, string> = {
-  needs_you: "bg-primary-100 text-primary-600",
-  failed: "bg-destructive-50 text-destructive-600",
-  in_progress: "bg-primary-100 text-primary-600",
-  backlog: "bg-background-tertiary text-gray-700",
-  done: "bg-success-50 text-success-600",
+/** Severity and status chips: Carbon tags, the same as the Roadmap's. */
+type TagType = "red" | "blue" | "green" | "teal" | "cool-gray";
+const SEVERITY_TAG: Record<string, TagType> = { high: "red", medium: "teal", low: "cool-gray" };
+const BUCKET_TAG: Record<string, TagType> = {
+  needs_you: "blue",
+  failed: "red",
+  in_progress: "blue",
+  backlog: "cool-gray",
+  done: "green",
 };
 
-export const Chip: React.FC<{ className: string; children: React.ReactNode; label?: string }> = ({
-  className,
+export const Chip: React.FC<{ type: TagType; children: React.ReactNode; label?: string }> = ({
+  type,
   children,
   label,
 }) => (
-  <span aria-label={label} className={`whitespace-nowrap px-1.5 py-px text-xs ${className}`}>
+  <Tag type={type} size="sm" aria-label={label} className="!m-0 whitespace-nowrap">
     {children}
-  </span>
+  </Tag>
 );
 
 export const severityChip = (severity: BugFindingSeverity | null) =>
   severity ? (
-    <Chip className={SEVERITY_CHIP[severity] ?? SEVERITY_CHIP.low}>
+    <Chip type={SEVERITY_TAG[severity] ?? "cool-gray"}>
       {BUG_FINDING_SEVERITY_LABELS[severity]}
     </Chip>
   ) : null;
 
 export const statusChip = (finding: FindingRow["finding"]) => (
-  <Chip className={BUCKET_CHIP[bucketOf(finding)]}>
-    {BUG_FINDING_STATUS_LABELS[finding.status]}
-  </Chip>
+  <Chip type={BUCKET_TAG[bucketOf(finding)]}>{BUG_FINDING_STATUS_LABELS[finding.status]}</Chip>
 );
 
 /** "Reported by team · Ankita · 2h": the source, the reporter when the list knows them, the age. */
@@ -168,10 +163,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
                   {severityChip(finding.severity)}
                   {statusChip(finding)}
                   {duplicateCount ? (
-                    <Chip
-                      className="bg-background-tertiary text-gray-700"
-                      label={c.duplicatesLabel(duplicateCount)}
-                    >
+                    <Chip type="cool-gray" label={c.duplicatesLabel(duplicateCount)}>
                       {c.duplicates(duplicateCount)}
                     </Chip>
                   ) : null}
@@ -187,13 +179,9 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
     body = (
       <p className="m-0 px-4 py-3 text-sm text-typography-700">
         {c.failed}{" "}
-        <button
-          type="button"
-          onClick={() => void v.refetch()}
-          className="border-0 bg-transparent p-0 text-sm text-primary-500 underline"
-        >
+        <Button kind="ghost" size="sm" onClick={() => void v.refetch()}>
           {c.retry}
-        </button>
+        </Button>
       </p>
     );
   } else if (!v.loaded) {
@@ -359,14 +347,9 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
             >
               <div className="mb-2 flex items-center">
                 <span className="flex-1 text-sm font-semibold">{c.filters}</span>
-                <button
-                  type="button"
-                  onClick={clear}
-                  disabled={!filtering}
-                  className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 disabled:cursor-default disabled:text-neutral-400"
-                >
+                <Button kind="ghost" size="sm" onClick={clear} disabled={!filtering}>
                   {c.clear}
-                </button>
+                </Button>
               </div>
               {severities.length > 0 && (
                 <fieldset className="m-0 mb-2 border-0 p-0">

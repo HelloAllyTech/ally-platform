@@ -38,6 +38,9 @@ export const COMPOSER_KINDS = [
 ] as const;
 export type ComposerKind = (typeof COMPOSER_KINDS)[number];
 
+/** 12-18: Home's one box. The decision model reads the kind (`hub-kind-reader.ts`). */
+export const AUTO_KIND = 'auto';
+
 /** The reading a picked kind stands for (a note has none: it never reaches the composer's paths). */
 export const KIND_READING: Record<
   Exclude<ComposerKind, 'note'>,
@@ -48,8 +51,11 @@ export const KIND_READING: Record<
   bug: 'broken',
 };
 
-/** A decision row's label: a reading, or `note` for a note saved from the control. */
-export type DecisionLabel = ComposerLabel | 'note';
+/**
+ * A decision row's label: a reading, `note` for a note saved (picked, or read by Home's one box),
+ * or `unsure` when the one box asked the person instead of acting (12-18).
+ */
+export type DecisionLabel = ComposerLabel | 'note' | 'unsure';
 
 /** Logged in a decision's `error` when the person picked the kind (no model was asked). */
 export const PICKED_KIND = 'picked';
@@ -141,6 +147,11 @@ export const FRONT_DOOR_LIMITS = {
   CLASSIFY_TIMEOUT_MS: 10_000,
   /** Below this the reading is `question` (PRD §10.1: the safe side). */
   MIN_CONFIDENCE: 0.6,
+  /**
+   * 12-18, Home's one box: the decision model's top kind needs this probability to act on;
+   * below it nothing happens and the person picks (Save as note, Ask the Hub, Report a bug).
+   */
+  AUTO_MIN_P: 0.6,
   /** Classifier calls per person per IST day; past it, every message is read as a question. */
   DAILY_CLASSIFY_CAP: 300,
   /** Per run: the Hub agent's cap, as for the interviews' fast pass. */

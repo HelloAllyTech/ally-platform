@@ -120,6 +120,13 @@ export const INBOX = {
     summary: "This chat so far",
     summaryHint:
       "Your good bot's own summary of the earlier messages, which it no longer reads word for word.",
+    // MESH5: the summariser helper's note at this chat's end, for staff only (H-20 to H-25).
+    chatEnd: "Note at chat end", // H-20
+    chatEndHandover: "Written when the chat was handed to a person.", // H-21
+    chatEndIdle: "Written after 30 minutes with no message.", // H-22
+    chatEndAsks: "They asked", // H-23
+    chatEndOpen: "Left to do", // H-24
+    chatEndStaff: "Only your team sees this note.", // H-25
     neverKeeps: "It never keeps:",
     // COPY: needs approval (TF1 round 2). Memory's switch is in Settings, where these links go.
     changeNever: "Change this in Settings",

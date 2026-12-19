@@ -8,6 +8,11 @@ import {
   RECIPIENT_REASONS,
   SIGNAL_SOURCES,
   SOURCE_REF_PREFIX,
+  SOURCE_WEIGHT_BOUNDS,
+  THEME_BUCKET_MOVES,
+  CANDIDATE_BUCKETS,
+  type CandidateBucket,
+  type ThemeBucketMove,
   type HubAgentSettings,
   type HubAgentSource,
   type RecipientReason,
@@ -36,6 +41,38 @@ const within = (
   return Number.isFinite(n) && n >= lo && n <= hi ? n : null;
 };
 
+const sourceWeightsOf = (
+  raw: unknown,
+): Partial<Record<HubAgentSource, number>> => {
+  const out: Partial<Record<HubAgentSource, number>> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  const [lo, hi] = SOURCE_WEIGHT_BOUNDS;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const n = Number(v);
+    if (
+      (HUB_AGENT_SOURCES as readonly string[]).includes(k) &&
+      Number.isFinite(n) &&
+      n >= lo &&
+      n <= hi
+    )
+      out[k as HubAgentSource] = Math.round(n * 100) / 100;
+  }
+  return out;
+};
+
+const themeBucketsOf = (raw: unknown): Record<string, ThemeBucketMove> => {
+  const out: Record<string, ThemeBucketMove> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>))
+    if (
+      k &&
+      k.length <= L.THEME_KEY_MAX &&
+      (THEME_BUCKET_MOVES as readonly string[]).includes(String(v))
+    )
+      out[k] = v as ThemeBucketMove;
+  return out;
+};
+
 /** The stored jsonb, filled with defaults; a value out of bounds reads as its default. */
 export function hubAgentSettings(raw: unknown): HubAgentSettings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<
@@ -48,8 +85,38 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
     return whole ? Math.round(v) : Math.round(v * 100) / 100;
   };
   const src = (r.sources ?? {}) as Record<string, unknown>;
+  const buckets = {
+    bucketLane: num('bucketLane'),
+    bucketEmerging: num('bucketEmerging'),
+    bucketWildcard: num('bucketWildcard'),
+  };
+  // A stored split that doesn't add to 100 reads as the default split.
+  const split =
+    buckets.bucketLane + buckets.bucketEmerging + buckets.bucketWildcard === 100
+      ? buckets
+      : {
+          bucketLane: HUB_AGENT_DEFAULTS.bucketLane,
+          bucketEmerging: HUB_AGENT_DEFAULTS.bucketEmerging,
+          bucketWildcard: HUB_AGENT_DEFAULTS.bucketWildcard,
+        };
   return {
     enabled: r.enabled === true,
+    candidateCards:
+      r.candidateCards === undefined
+        ? HUB_AGENT_DEFAULTS.candidateCards
+        : r.candidateCards === true,
+    candidatesPerRun: num('candidatesPerRun'),
+    ...split,
+    laneHypotheses:
+      r.laneHypotheses === undefined
+        ? HUB_AGENT_DEFAULTS.laneHypotheses
+        : r.laneHypotheses === true,
+    promotionAccepts: num('promotionAccepts'),
+    promotionSources: num('promotionSources'),
+    strategyAskAgainWeeks: num('strategyAskAgainWeeks'),
+    laneSilentWeeks: num('laneSilentWeeks'),
+    sourceWeights: sourceWeightsOf(r.sourceWeights),
+    themeBuckets: themeBucketsOf(r.themeBuckets),
     weekday: num('weekday'),
     hourIst: num('hourIst'),
     maxDrafts: num('maxDrafts'),
@@ -88,11 +155,55 @@ export function patchHubAgentSettings(
     evidenceMinPersonNotes: "People's notes needed",
     explorationOneIn: 'Exploration',
     questionDays: 'Days before questions go to the product owner',
+    candidatesPerRun: 'Candidates a week',
+    bucketLane: 'The strategy lanes share',
+    bucketEmerging: 'The emerging share',
+    bucketWildcard: 'The wildcard share',
+    promotionAccepts: 'Accepted Opportunities before a strategy question',
+    promotionSources: 'Kinds of source before a strategy question',
+    strategyAskAgainWeeks: 'Weeks before asking again',
+    laneSilentWeeks: 'Weeks before a quiet lane is reported',
   };
   for (const [key, value] of Object.entries(patch ?? {})) {
     if (value === undefined) continue;
     if (key === 'enabled') {
       next.enabled = value === true;
+    } else if (key === 'candidateCards' || key === 'laneHypotheses') {
+      if (typeof value !== 'boolean') fail('That switch must be on or off.');
+      next[key] = value as boolean;
+    } else if (key === 'sourceWeights') {
+      if (!value || typeof value !== 'object' || Array.isArray(value))
+        fail('Source weights must be a list of numbers.');
+      const [lo, hi] = SOURCE_WEIGHT_BOUNDS;
+      const weights = { ...next.sourceWeights };
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        if (!(HUB_AGENT_SOURCES as readonly string[]).includes(k))
+          fail(`There is no source called "${k}".`);
+        const n = Number(v);
+        if (!Number.isFinite(n) || n < lo || n > hi)
+          fail(`A source's weight must be from ${lo} to ${hi}.`);
+        weights[k as HubAgentSource] = Math.round(n * 100) / 100;
+      }
+      next.sourceWeights = weights;
+    } else if (key === 'themeBuckets') {
+      if (!value || typeof value !== 'object' || Array.isArray(value))
+        fail('Theme moves must be a list.');
+      // The whole list, as Settings shows it (null drops a move too).
+      const moves: Record<string, ThemeBucketMove> = {};
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        if (v === null) {
+          delete moves[k];
+          continue;
+        }
+        if (
+          !k ||
+          k.length > L.THEME_KEY_MAX ||
+          !(THEME_BUCKET_MOVES as readonly string[]).includes(String(v))
+        )
+          fail('A theme can move to lane, emerging or out.');
+        moves[k] = v as ThemeBucketMove;
+      }
+      next.themeBuckets = moves;
     } else if (key === 'sources') {
       if (!value || typeof value !== 'object' || Array.isArray(value))
         fail('Sources must be a list of switches.');
@@ -114,6 +225,8 @@ export function patchHubAgentSettings(
   }
   if (next.evidenceMinPersonNotes > next.evidenceMinSignals)
     fail("People's notes needed can't be more than the signals needed.");
+  if (next.bucketLane + next.bucketEmerging + next.bucketWildcard !== 100)
+    fail('The lanes, emerging and wildcard shares must add up to 100.');
   return next;
 }
 
@@ -189,6 +302,8 @@ export interface GateQuestion {
   text: string;
   proposedAnswers: string[];
   recipients: { userId: number; why: RecipientReason }[];
+  /** Piece 12: the Opportunity case criterion this question would settle. */
+  criterionKey?: string;
 }
 export interface GateDraft {
   themeKey: string;
@@ -205,6 +320,36 @@ export interface GateDraft {
     notes: string;
   };
   exploration: boolean;
+  /** Piece 12: the idea type the draft picked, when the run sent types. */
+  typeId?: string | null;
+  /** Piece 12: set when `prd` answers this Opportunity case criteria version, by key. */
+  caseCriteriaSetId?: string | null;
+  /** Piece 9: the 👍 candidate row this draft was written for. */
+  candidateDraftId?: string | null;
+  /** Piece 8: its bucket and lane (stored for learning, never shown). */
+  bucket?: CandidateBucket | null;
+  laneId?: string | null;
+}
+
+/** Piece 9: one candidate card as the gate accepts it. */
+export interface GateCandidate {
+  themeKey: string;
+  title: string;
+  problem: string;
+  why: string;
+  size: string;
+  evidence: string;
+  labels: string[];
+  bucket: CandidateBucket;
+  laneId: string | null;
+  score: number;
+  signals: GateSignal[];
+}
+
+/** Piece 12: the Opportunity case a run sent, and the idea types. */
+export interface GateCase {
+  criteriaSetId: string;
+  criteria: { key: string; required: boolean }[];
 }
 
 /** What the gate checks a run's drafts against: only what this run was given or was shown. */
@@ -223,8 +368,22 @@ export interface GateContext {
   people: Set<number>;
   /** Source refs a gateway tool returned in this run. */
   seenRefs: Set<string>;
+  /** Piece 7: source refs of the signals packed into this run's inputs. */
+  packedRefs?: Set<string>;
+  /** Piece 12: the Opportunity case the run sent; drafts answer it in place of PRD sections. */
+  case?: GateCase | null;
+  /** Piece 12: the idea types the run sent, key → id. */
+  typeIds?: Map<string, string>;
   open: { title: string }[];
   rejected: { title: string; sources: Set<string> }[];
+  /**
+   * Piece 9: a run that drafts 👍 candidates: candidate id → its theme. The owner chose them, so
+   * the evidence bar, the exploration share and the reviewer's strategy fit don't apply; every
+   * other check does.
+   */
+  candidates?: Map<string, { themeKey: string }>;
+  /** Piece 8: the lanes the run sent (a candidate may name only these). */
+  laneIds?: Set<string>;
 }
 
 export interface GateOutcome {
@@ -261,37 +420,13 @@ export function titleOverlap(a: string, b: string): number {
   return both / (x.size + y.size - both);
 }
 
-/** One draft's shape, or why it isn't one. */
-export function parseDraft(raw: unknown): GateDraft | string {
-  if (!raw || typeof raw !== 'object') return 'not a draft';
-  const d = raw as Record<string, unknown>;
-  const themeKey = str(d.themeKey, L.THEME_KEY_MAX);
-  if (!themeKey) return 'no theme key';
-  const title = str(d.title, L.TITLE_MAX);
-  if (!title || title.length < L.TITLE_MIN) return 'no title';
-  const summary = str(d.summary, L.SUMMARY_MAX);
-  if (!summary) return 'no summary';
-  if (sentenceCount(summary) > L.SUMMARY_SENTENCES_MAX)
-    return 'the summary is longer than two sentences';
-
-  const prdIn = d.prd;
-  if (!prdIn || typeof prdIn !== 'object' || Array.isArray(prdIn))
-    return 'no PRD draft';
-  const prd: Record<string, string> = {};
-  for (const [k, v] of Object.entries(prdIn as Record<string, unknown>)) {
-    if (!(PRD_ALL_SECTIONS as readonly string[]).includes(k))
-      return `unknown PRD section "${String(k).slice(0, 40)}"`;
-    const text = str(v, L.PRD_SECTION_MAX);
-    if (text) prd[k] = text;
-  }
-  const missing = GENERATOR_PRD_SECTIONS.filter((k) => !prd[k]);
-  if (missing.length) return `the PRD draft leaves out ${missing.join(', ')}`;
-
-  if (!Array.isArray(d.signals) || !d.signals.length) return 'no signals';
-  if (d.signals.length > L.SIGNALS_MAX) return 'too many signals';
+/** A submit's signals: shape only (whether each was in the run is `signalProblem`'s job). */
+function parseSignals(raw: unknown): GateSignal[] | string {
+  if (!Array.isArray(raw) || !raw.length) return 'no signals';
+  if (raw.length > L.SIGNALS_MAX) return 'too many signals';
   const signals: GateSignal[] = [];
-  for (const s of d.signals as Record<string, unknown>[]) {
-    const ref = str(s?.ref, 60);
+  for (const s of raw as Record<string, unknown>[]) {
+    const ref = str(s?.ref, L.SIGNAL_REF_MAX);
     const source = s?.source as SignalSource;
     const sourceRef = str(s?.sourceRef, L.SOURCE_REF_MAX);
     if (!ref || !sourceRef || !SIGNAL_SOURCES.includes(source))
@@ -315,6 +450,53 @@ export function parseDraft(raw: unknown): GateDraft | string {
   }
   if (new Set(signals.map((s) => s.ref)).size !== signals.length)
     return 'two signals share a ref';
+  return signals;
+}
+
+/** One draft's shape, or why it isn't one. */
+export function parseDraft(
+  raw: unknown,
+  kase?: GateCase | null,
+  typeIds?: Map<string, string>,
+): GateDraft | string {
+  if (!raw || typeof raw !== 'object') return 'not a draft';
+  const d = raw as Record<string, unknown>;
+  const themeKey = str(d.themeKey, L.THEME_KEY_MAX);
+  if (!themeKey) return 'no theme key';
+  const title = str(d.title, L.TITLE_MAX);
+  if (!title || title.length < L.TITLE_MIN) return 'no title';
+  const summary = str(d.summary, L.SUMMARY_MAX);
+  if (!summary) return 'no summary';
+  if (sentenceCount(summary) > L.SUMMARY_SENTENCES_MAX)
+    return 'the summary is longer than two sentences';
+
+  const prdIn = d.prd;
+  if (!prdIn || typeof prdIn !== 'object' || Array.isArray(prdIn))
+    return 'no PRD draft';
+  const prd: Record<string, string> = {};
+  // Piece 12: with the Opportunity case sent, the draft answers its criteria by key.
+  const keys: readonly string[] = kase
+    ? kase.criteria.map((c) => c.key)
+    : PRD_ALL_SECTIONS;
+  for (const [k, v] of Object.entries(prdIn as Record<string, unknown>)) {
+    if (!keys.includes(k))
+      return kase
+        ? `an answer to an unknown criterion "${String(k).slice(0, 40)}"`
+        : `unknown PRD section "${String(k).slice(0, 40)}"`;
+    const text = str(v, L.PRD_SECTION_MAX);
+    if (text) prd[k] = text;
+  }
+  const required: readonly string[] = kase
+    ? kase.criteria.filter((c) => c.required).map((c) => c.key)
+    : GENERATOR_PRD_SECTIONS;
+  const missing = required.filter((k) => !prd[k]);
+  if (missing.length)
+    return kase
+      ? `the draft leaves criteria unanswered: ${missing.join(', ')}`
+      : `the PRD draft leaves out ${missing.join(', ')}`;
+
+  const signals = parseSignals(d.signals);
+  if (typeof signals === 'string') return signals;
 
   if (!Array.isArray(d.claims) || !d.claims.length) return 'no claims';
   if (d.claims.length > L.CLAIMS_MAX) return 'too many claims';
@@ -364,7 +546,16 @@ export function parseDraft(raw: unknown): GateDraft | string {
       )
     )
       return 'a question without a named person to ask';
-    questions.push({ text, proposedAnswers: answers, recipients });
+    const criterionKey =
+      kase && typeof q?.criterionKey === 'string' && prd[q.criterionKey]
+        ? q.criterionKey
+        : undefined;
+    questions.push({
+      text,
+      proposedAnswers: answers,
+      recipients,
+      ...(criterionKey ? { criterionKey } : {}),
+    });
   }
 
   const rv = (d.reviewer ?? {}) as Record<string, unknown>;
@@ -383,6 +574,17 @@ export function parseDraft(raw: unknown): GateDraft | string {
       notes: typeof rv.notes === 'string' ? rv.notes.slice(0, 600) : '',
     },
     exploration: d.exploration === true,
+    typeId:
+      typeof d.typeKey === 'string' ? (typeIds?.get(d.typeKey) ?? null) : null,
+    caseCriteriaSetId: kase?.criteriaSetId ?? null,
+    candidateDraftId:
+      typeof d.candidateDraftId === 'string' && UUID.test(d.candidateDraftId)
+        ? d.candidateDraftId
+        : null,
+    bucket: (CANDIDATE_BUCKETS as readonly string[]).includes(String(d.bucket))
+      ? (d.bucket as CandidateBucket)
+      : null,
+    laneId: str(d.laneId, 64),
   };
 }
 
@@ -424,7 +626,7 @@ function signalProblem(s: GateSignal, ctx: GateContext): string | null {
         ? null
         : 'an Opportunity that was not in the run';
     default:
-      return ctx.seenRefs.has(s.sourceRef)
+      return ctx.seenRefs.has(s.sourceRef) || ctx.packedRefs?.has(s.sourceRef)
         ? null
         : `a ${s.source} signal no tool returned in this run`;
   }
@@ -440,7 +642,13 @@ function draftProblem(
     return `the reviewer found claims it could not support${d.reviewer.notes ? `: ${d.reviewer.notes}` : ''}`;
   if (!d.reviewer.notDuplicate)
     return `the reviewer found it repeats an Opportunity${d.reviewer.notes ? `: ${d.reviewer.notes}` : ''}`;
-  if (!d.reviewer.fitsStrategy && !d.exploration)
+  const chosen = ctx.candidates;
+  if (chosen) {
+    // Piece 9: only the candidates this run was sent, each once.
+    const c = d.candidateDraftId ? chosen.get(d.candidateDraftId) : null;
+    if (!c || c.themeKey !== d.themeKey)
+      return 'not one of the candidates this run was asked to draft';
+  } else if (!d.reviewer.fitsStrategy && !d.exploration)
     return 'the reviewer found it fits no strategy goal, and it is not marked exploration';
   for (const s of d.signals) {
     const p = signalProblem(s, ctx);
@@ -453,8 +661,9 @@ function draftProblem(
       .map((s) => s.noteId),
   );
   if (
-    distinct.size < ctx.settings.evidenceMinSignals ||
-    personNotes.size < ctx.settings.evidenceMinPersonNotes
+    !chosen &&
+    (distinct.size < ctx.settings.evidenceMinSignals ||
+      personNotes.size < ctx.settings.evidenceMinPersonNotes)
   )
     return `below the evidence bar (${distinct.size} signals, ${personNotes.size} from people's notes; needs ${ctx.settings.evidenceMinSignals} and ${ctx.settings.evidenceMinPersonNotes})`;
   for (const q of d.questions)
@@ -488,7 +697,7 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
   const exploreMax = explorationMax(ctx.settings, ctx.maxDrafts);
   let explored = 0;
   for (const raw of list) {
-    const parsed = parseDraft(raw);
+    const parsed = parseDraft(raw, ctx.case, ctx.typeIds);
     const themeKey =
       typeof (raw as { themeKey?: unknown })?.themeKey === 'string'
         ? String((raw as { themeKey: string }).themeKey).slice(
@@ -526,7 +735,7 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
       drop(problem);
       continue;
     }
-    if (parsed.exploration && explored >= exploreMax) {
+    if (!ctx.candidates && parsed.exploration && explored >= exploreMax) {
       drop('over the exploration share');
       continue;
     }
@@ -541,8 +750,108 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
   return out;
 }
 
+/**
+ * Piece 9: the weekly run's candidate cards. Each must name signals from the run (the same
+ * checks as a draft's), a known bucket, a lane the run sent or none, and plain card text. No
+ * evidence bar: a wildcard is weak on purpose, and the product owner's 👍 decides. Duplicates of
+ * an open or accepted Opportunity are dropped, as for drafts; at most `max`.
+ */
+export function gateCandidates(
+  raw: unknown,
+  ctx: GateContext,
+  max: number,
+): {
+  accepted: GateCandidate[];
+  dropped: { themeKey: string; title: string | null; reason: string }[];
+} {
+  const out: ReturnType<typeof gateCandidates> = { accepted: [], dropped: [] };
+  const list = Array.isArray(raw) ? raw : [];
+  for (const item of list) {
+    const c = (item ?? {}) as Record<string, unknown>;
+    const themeKey = str(c.themeKey, L.THEME_KEY_MAX) ?? '';
+    const title = str(c.title, L.TITLE_MAX);
+    const drop = (reason: string) =>
+      out.dropped.push({ themeKey, title, reason });
+    if (!themeKey || !title || title.length < L.TITLE_MIN) {
+      drop('a candidate without a theme or a title');
+      continue;
+    }
+    const problem = str(c.problem, L.SUMMARY_MAX) ?? title;
+    const why = str(c.why, L.CARD_WHY_MAX);
+    const size = str(c.size, L.CARD_SIZE_MAX);
+    const evidence = str(c.evidence, L.CARD_EVIDENCE_MAX);
+    if (!why || !size || !evidence) {
+      drop('a candidate card without why it matters, its size or its evidence');
+      continue;
+    }
+    if (!(CANDIDATE_BUCKETS as readonly string[]).includes(String(c.bucket))) {
+      drop('a candidate without a known bucket');
+      continue;
+    }
+    const laneId = str(c.laneId, 64);
+    if (laneId && !ctx.laneIds?.has(laneId)) {
+      drop('a lane that was not in the run');
+      continue;
+    }
+    const signals = parseSignals(
+      Array.isArray(c.signals)
+        ? c.signals.slice(0, L.CANDIDATE_SIGNALS_MAX)
+        : c.signals,
+    );
+    if (typeof signals === 'string') {
+      drop(signals);
+      continue;
+    }
+    const bad = signals.map((x) => signalProblem(x, ctx)).find(Boolean);
+    if (bad) {
+      drop(bad);
+      continue;
+    }
+    if (out.accepted.some((a) => a.themeKey === themeKey)) {
+      drop('a second candidate for the same theme');
+      continue;
+    }
+    const dup = ctx.open.find(
+      (o) => titleOverlap(title, o.title) >= L.DUPLICATE_OVERLAP,
+    );
+    if (dup) {
+      drop(
+        `a duplicate of "${dup.title.slice(0, 80)}", which is open or accepted`,
+      );
+      continue;
+    }
+    if (out.accepted.length >= max) {
+      drop(`over this run's limit of ${max} candidates`);
+      continue;
+    }
+    const labels = Array.isArray(c.labels)
+      ? c.labels
+          .filter((l): l is string => typeof l === 'string' && !!l.trim())
+          .map((l) => l.trim().slice(0, 80))
+          .slice(0, L.CARD_LABELS_MAX)
+      : [];
+    const score = Number(c.score);
+    out.accepted.push({
+      themeKey,
+      title,
+      problem,
+      why,
+      size,
+      evidence,
+      labels,
+      bucket: c.bucket as CandidateBucket,
+      laneId: c.bucket === 'lane' ? laneId : null,
+      score: Number.isFinite(score) ? Math.round(score * 1000) / 1000 : 0,
+      signals,
+    });
+  }
+  return out;
+}
+
 /** Signals per source, for the draft's mix. */
-export const signalMix = (d: GateDraft): Record<string, number> => {
+export const signalMix = (d: {
+  signals: GateSignal[];
+}): Record<string, number> => {
   const mix: Record<string, number> = {};
   for (const s of d.signals) mix[s.source] = (mix[s.source] ?? 0) + 1;
   return mix;

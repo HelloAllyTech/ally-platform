@@ -16,6 +16,7 @@ from app.core.product_hub.generator.schemas import (
     EvidenceBar,
     GeneratorRunRequest,
     NoteIn,
+    SignalIn,
 )
 
 #: A person's note (G3's source key). Older inputs said "person": read as the same.
@@ -73,8 +74,48 @@ def note_signal(n: NoteIn) -> Dict[str, Any]:
     }
 
 
+#: A packed signal's ref: `sig:<sourceRef>`. Like a note, it is an input of the run,
+#: so it can start a theme, count for the bar and reopen a rejected one (piece 7).
+PACKED_PREFIX = "sig:"
+
+
+def packed_ref(source_ref: str) -> str:
+    return f"{PACKED_PREFIX}{source_ref}"
+
+
+def is_packed(ref: str) -> bool:
+    return str(ref).startswith(PACKED_PREFIX)
+
+
+def _num(x: float) -> str:
+    return f"{x:g}"
+
+
+def packed_signal(s: SignalIn) -> Dict[str, Any]:
+    observed = s.observed.strip()
+    numbers = []
+    if s.count is not None:
+        numbers.append(f"count {_num(s.count)}")
+    if s.rate is not None:
+        numbers.append(f"rate {_num(s.rate)}")
+    head = f"[{s.source}{' · ' + s.area if s.area else ''}]"
+    text = " ".join(p for p in (head, observed, "; ".join(numbers)) if p)
+    return {
+        "ref": packed_ref(s.source_ref),
+        "source": s.source,
+        "sourceRef": s.source_ref,
+        "seenAt": s.seen_at,
+        "quote": (s.quote or observed).strip()[:QUOTE_CHARS] or None,
+        "text": text,
+        "area": s.area,
+        "packed": True,
+        # One staff member asking twice counts once, as a person's notes do.
+        "authorUserId": s.author_user_id,
+    }
+
+
 def input_signals(req: GeneratorRunRequest) -> Dict[str, Dict[str, Any]]:
-    """Every note of an enabled source (ally-be filters too; this holds anyway)."""
+    """Every note and packed signal of an enabled source (ally-be filters too)."""
     enabled = {source_of(s) for s in req.sources}
     out: Dict[str, Dict[str, Any]] = {}
     for n in req.notes:
@@ -83,6 +124,12 @@ def input_signals(req: GeneratorRunRequest) -> Dict[str, Dict[str, Any]]:
         if not n.body.strip():
             continue
         out[note_ref(n.id)] = note_signal(n)
+    for s in req.signals:
+        if enabled and s.source not in enabled:
+            continue
+        if not s.observed.strip() or not s.source_ref:
+            continue
+        out[packed_ref(s.source_ref)] = packed_signal(s)
     return out
 
 
@@ -98,6 +145,9 @@ def bar_counts(signals: Sequence[Dict[str, Any]]) -> Dict[str, int]:
     for s in signals:
         if is_person_note(s):
             persons.add(s.get("authorUserId") or s["ref"])
+        elif s.get("packed") and s.get("authorUserId"):
+            # A staff member's own words (a question, an answer): once per person.
+            others.add(f"{s.get('source')}:person:{s['authorUserId']}")
         else:
             others.add(s.get("sourceRef") or s["ref"])
     return {

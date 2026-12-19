@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import type { HubCaptureResult, HubIdea } from "@api/productHubIdeas";
 import { useGetHubPassPeopleQuery } from "@api/productHubNeedsYou";
 
@@ -11,9 +12,6 @@ import { hubPath } from "../hubRoutes";
 import { ResearchStrip, WorkedOut } from "./AnswerFirst";
 import { useInterview } from "./IdeaInterview";
 import { IdeaFacts, SimilarIdeas, useStartIdea } from "./IdeaParts";
-
-const linkButton =
-  "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
 
 /** Up to three people Settings suggests for the waiting question (chunk 07's people list). */
 const usePeopleWhoKnow = (questionId: string | undefined) => {
@@ -78,21 +76,21 @@ export const FirstReply: React.FC<{
             {[meta, c.savedAsYourIdea].filter(Boolean).join(" · ")}
           </span>
           {changing ? (
-            <button type="button" className={linkButton} onClick={() => setChanging(false)}>
+            <Button kind="ghost" size="sm" onClick={() => setChanging(false)}>
               {c.done}
-            </button>
+            </Button>
           ) : (
             <span className="relative">
-              <button
-                type="button"
-                className={`${linkButton} text-xs`}
+              <Button
+                kind="ghost"
+                size="sm"
                 aria-haspopup="menu"
                 aria-expanded={menu}
                 onClick={() => setMenu(v => !v)}
               >
                 {c.change}
                 <span aria-hidden="true"> ▾</span>
-              </button>
+              </Button>
               {menu && (
                 <span
                   role="menu"

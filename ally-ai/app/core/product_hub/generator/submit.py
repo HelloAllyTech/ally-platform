@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from app.core.debrief_graph.gateway import is_transient
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.schemas import (
+    CandidateOut,
     DraftOut,
     DroppedOut,
     ReportOut,
@@ -45,6 +46,7 @@ def _draft_out(draft: Dict[str, Any], reviewer: Dict[str, Any]) -> DraftOut:
             "themeKey": draft["themeKey"],
             "title": draft["title"],
             "summary": draft["summary"],
+            "typeKey": draft.get("typeKey"),
             "prd": draft["prd"],
             "signals": [
                 {k: s.get(k) for k in SIGNAL_FIELDS}
@@ -55,6 +57,23 @@ def _draft_out(draft: Dict[str, Any], reviewer: Dict[str, Any]) -> DraftOut:
             "questions": draft["questions"],
             "reviewer": reviewer,
             "exploration": bool(draft.get("exploration")),
+            "candidateDraftId": draft.get("candidateDraftId"),
+            "bucket": draft.get("bucket"),
+            "laneId": draft.get("laneId"),
+        }
+    )
+
+
+def _candidate_out(c: Dict[str, Any]) -> CandidateOut:
+    return CandidateOut.model_validate(
+        {
+            **{k: c[k] for k in ("themeKey", "title", "problem", "why", "size")},
+            **{k: c[k] for k in ("evidence", "labels", "bucket", "laneId", "score")},
+            "signals": [
+                {k: s.get(k) for k in SIGNAL_FIELDS}
+                for s in c["signals"]
+                if s.get("bears") != "contradicts"
+            ],
         }
     )
 
@@ -66,7 +85,14 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
     drafts: Dict[str, Any] = state.get("drafts") or {}
     verdicts: Dict[str, Any] = state.get("verdicts") or {}
     finish: Dict[str, Any] = state.get("finish") or {}
-    slots = exploration_slots(req.max_drafts, req.exploration_share)
+    proposal: Dict[str, Any] = state.get("proposal") or {}
+    # Piece 9: the owner chose these candidates, so the exploration share is spent.
+    owner_chosen = req.mode == "draft_candidates"
+    slots = (
+        req.max_drafts
+        if owner_chosen
+        else exploration_slots(req.max_drafts, req.exploration_share)
+    )
     kept: List[DraftOut] = []
     kept_raw: List[Dict[str, Any]] = []
     dropped: List[DroppedOut] = []
@@ -99,7 +125,10 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
             explorations += 1
         kept.append(_draft_out(draft, v["reviewer"]))
         kept_raw.append(draft)
-    kept_keys = {d.theme_key for d in kept}
+    candidates = [_candidate_out(c) for c in proposal.get("candidates") or []]
+    for x in proposal.get("leftOut") or []:
+        dropped.append(DroppedOut(theme_key=x["themeKey"], reason=x["reason"]))
+    kept_keys = {d.theme_key for d in kept} | {c.theme_key for c in candidates}
     watching: List[WatchingOut] = []
     seen: set = set()
     for w in finish.get("watching") or []:
@@ -130,10 +159,20 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
         inputs={
             "notes": len(req.notes),
             "notesBySource": dict(by_source),
+            "signals": len(req.signals),
+            "signalsBySource": dict(Counter(s.source for s in req.signals)),
             "feedback": len(req.feedback),
             "opportunities": len(req.opportunities),
             "people": len(req.people),
             "goals": len(req.strategy.goals),
+            "mode": req.mode,
+            "lanes": len(req.goal_spec.lanes),
+            "nonGoals": len(req.goal_spec.non_goals),
+            **(
+                {"unclassified": proposal["unchecked"]}
+                if proposal.get("unchecked")
+                else {}
+            ),
             "sources": list(req.sources),
             **({"note": note} if note else {}),
             **({"stoppedForBudget": True} if run.stopped_for_budget else {}),
@@ -147,6 +186,7 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
                 "meetsBar": t["meetsBar"],
                 "drafted": k in drafts,
                 "research": len((state.get("findings") or {}).get(k) or []),
+                **(proposal.get("buckets") or {}).get(k, {}),
             }
             for k, t in themes.items()
         ],
@@ -161,6 +201,7 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
         run_id=req.run_id,
         spend_usd=round(run.guard.spent_usd, 4),
         drafts=kept,
+        candidates=candidates,
         watching=watching[:WATCHING_CAP],
         report=report,
     )

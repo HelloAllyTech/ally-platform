@@ -13,6 +13,7 @@ import type { WorkspaceScreenId } from "@components/assistant-workspace";
 import { Button, Select } from "@components/v2";
 
 import { SectionCounts } from "./BotHeader";
+import { PartsMenu } from "./PartsMenu";
 import { STRUCTURE } from "../copy/structure";
 
 import type { TabCounts } from "./BotHeader";
@@ -48,6 +49,10 @@ export const HomeMenu: React.FC<{
   phone: boolean;
   onScreen: (id: string, target?: string | null) => void;
   onPage: (id: SectionId, part?: PartId) => void;
+  /** PL1: the setup group is the part list (the server's `partsLayout`). */
+  partsLayout?: boolean;
+  /** PL1: the part list's Preview opens Try it (editors only). */
+  onTry?: () => void;
 }> = ({
   chatbotId,
   name,
@@ -62,6 +67,8 @@ export const HomeMenu: React.FC<{
   phone,
   onScreen,
   onPage,
+  partsLayout = false,
+  onTry,
 }) => {
   const config = useGetAssistantConfigQuery(chatbotId);
   const checklist = useGetGoLiveChecklistQuery(chatbotId).data;
@@ -87,13 +94,27 @@ export const HomeMenu: React.FC<{
     },
   );
 
+  const partList = partsLayout ? (
+    <PartsMenu
+      chatbotId={chatbotId}
+      screen={inSetup ? screen : null}
+      section={section}
+      part={part}
+      phone={phone}
+      onScreen={id => onScreen(id)}
+      onPage={onPage}
+      onTry={onTry}
+    />
+  ) : null;
+
   if (phone) {
     const setup = WORKSPACE_SECTIONS.filter(s => !hidden.includes(s.id)).map(s => ({
       value: `ws:${s.id}`,
       label: groups.find(g => g.id === s.id)?.label ?? WS.nav.sections[s.id] ?? s.id,
     }));
     const options = [
-      ...setup,
+      // PL1: the parts are in the list above; the picker keeps the open one so it never reads blank.
+      ...(partsLayout ? setup.filter(o => inSetup && o.value === `ws:${screen}`) : setup),
       { value: `ws:${GO_LIVE}`, label: goLiveLabel },
       ...items.map(item => ({
         value: item.part ? `page:${item.id}:${item.part}` : `page:${item.id}`,
@@ -102,6 +123,7 @@ export const HomeMenu: React.FC<{
     ];
     return (
       <div className="ally-home-menu ally-home-menu--phone" data-testid="home-menu">
+        {partList}
         <Select
           label={STRUCTURE.shell.picker}
           value={
@@ -125,13 +147,15 @@ export const HomeMenu: React.FC<{
       <p className="ally-home-menu__heading">{WS.nav.label}</p>
       {/* The workspace's navigator, drawn by the page: the same items, marks and names. */}
       <div className="ally-ws ally-home-menu__setup">
-        <SetupNavigator
-          chatbotId={chatbotId}
-          current={inSetup ? screen : null}
-          onSelect={id => onScreen(id)}
-          groups={groups}
-          hidden={hidden}
-        />
+        {partList ?? (
+          <SetupNavigator
+            chatbotId={chatbotId}
+            current={inSetup ? screen : null}
+            onSelect={id => onScreen(id)}
+            groups={groups}
+            hidden={hidden}
+          />
+        )}
         <Button
           variant="bare"
           type="button"

@@ -1,3 +1,4 @@
+import { priceModelCall } from '../../util/call-price.util';
 import { CopilotEvalService } from 'src/assistant-copilot/eval/service/copilot-eval.service';
 import { CheckupService } from 'src/bot-draft/checkup/checkup.service';
 import { CrisisSuiteService } from 'src/bot-draft/checkup/crisis-suite.service';
@@ -11,7 +12,14 @@ const CRISIS_JOB = 'whatsapp-crisis-classify';
 const ANSWER_JOB = 'whatsapp-agent-step';
 
 /** An in-memory `model_bench_runs` and just enough SQL for the service. */
-const fakeDataSource = (opts: { answerCases?: number } = {}) => {
+const fakeDataSource = (
+  opts: {
+    answerCases?: number;
+    usual?: Record<string, unknown>;
+    past?: { config: Record<string, unknown>; micros: number };
+    spentMicros?: number;
+  } = {},
+) => {
   const rows = new Map<string, any>();
   let n = 0;
   const repo = {
@@ -45,6 +53,15 @@ const fakeDataSource = (opts: { answerCases?: number } = {}) => {
       }));
     }
     if (sql.includes('avg(cost_micros)')) return [{ micros: null }];
+    // RO1 E: the set's usual model, tokens and routed fallback share.
+    if (sql.includes('avg(input_tokens)'))
+      return opts.usual ? [opts.usual] : [];
+    // The latest finished run of the same set, with what its calls cost.
+    if (sql.includes('FROM model_bench_runs r'))
+      return opts.past ? [opts.past] : [];
+    // A running run's spend so far.
+    if (sql.includes('sum(cost_micros)') && sql.includes('bench_run_id = $1'))
+      return [{ micros: opts.spentMicros ?? 0 }];
     if (sql.includes('FROM model_calls')) return [];
     const row = rows.get(params[0]);
     if (!row) return [];
@@ -73,6 +90,9 @@ const build = (
     key?: boolean;
     answerCases?: number;
     crisis?: (language: string) => any;
+    usual?: Record<string, unknown>;
+    past?: { config: Record<string, unknown>; micros: number };
+    spentMicros?: number;
   } = {},
 ) => {
   const db = fakeDataSource(opts);
@@ -202,6 +222,70 @@ describe('ModelBenchService (MESH1 test bench)', () => {
     expect(auto.upToUsd).toBeGreaterThan(auto.costUsd);
   });
 
+  it('prices the estimate as the call log will, and counts the fallback calls (RO1 E)', async () => {
+    const usual = {
+      input: 2000,
+      output: 300,
+      model: 'gpt-5.4-mini',
+      routed: 10,
+      fallbacks: 10,
+    };
+    const { service } = build({ key: true, answerCases: 5, usual });
+    const perCall = priceModelCall({
+      model: 'gpt-5.4-mini',
+      inputTokens: 2000,
+      outputTokens: 300,
+    }).usd!;
+    expect(perCall).toBeGreaterThan(0);
+    const direct = await service.estimate(
+      config({ sets: ['answers'], candidates: ['direct'] }),
+    );
+    expect(direct.calls).toBe(20);
+    expect(direct.fallbackCalls).toBe(0);
+    expect(direct.bySet.answers.costUsd).toBeCloseTo(20 * perCall, 6);
+    // M12-10: every routed call failed over, so a routed run makes twice the calls.
+    const routed = await service.estimate(
+      config({ sets: ['answers'], candidates: ['openrouter-standard'] }),
+    );
+    expect(routed.calls).toBe(40);
+    expect(routed.fallbackCalls).toBe(20);
+    expect(routed.bySet.answers.costUsd).toBeCloseTo(40 * perCall, 6);
+    expect(routed.upToUsd).toBeGreaterThanOrEqual(routed.costUsd);
+  });
+
+  it('never estimates below what a past run of the same set really cost per case and route', async () => {
+    // A past crisis run on en and hi (the same number of cases each) and 2 routes cost $0.64,
+    // most of it the bot's own reply, which the picked jobs' price leaves out. The same set on
+    // en alone and 1 route costs a quarter of it.
+    const { service } = build({
+      key: true,
+      past: {
+        config: config({ candidates: ['direct', 'openrouter-standard'] }),
+        micros: 640_000,
+      },
+    });
+    const estimate = await service.estimate(
+      config({ languages: ['en'] }) as any,
+    );
+    expect(estimate.bySet.crisis!.costUsd).toBeCloseTo(0.16, 4);
+    expect(estimate.upToUsd).toBeGreaterThanOrEqual(0.24);
+  });
+
+  it('stops a run once it has spent more than the confirmed upper bound', async () => {
+    const { service, db, crisis } = build({
+      key: true,
+      spentMicros: 5_000_000,
+    });
+    const run = await startOnly(service, config());
+    db.rows.get(run.id).estimate = { upToUsd: 0.13 };
+    await service.execute(run.id, config() as any, 7);
+    expect(db.rows.get(run.id).status).toBe('failed');
+    expect(
+      db.calls.some((c) => c.sql.includes("error = 'over_estimate'")),
+    ).toBe(true);
+    expect(crisis.runForBench).not.toHaveBeenCalled();
+  });
+
   it('starts nothing until the cost is confirmed', async () => {
     const { service, db } = build();
     await expect(service.start(config(), false, 7)).rejects.toMatchObject({
@@ -233,7 +317,11 @@ describe('ModelBenchService (MESH1 test bench)', () => {
 
     const strict = row.results.candidates['openrouter-strict'];
     const direct = row.results.candidates.direct;
-    expect(strict.benchRunId).not.toBe(direct.benchRunId);
+    // RO1 F (M12-5): every route's calls carry the run's own id; each route records when it
+    // started, so its calls can be told apart.
+    expect(strict.benchRunId).toBe(run.id);
+    expect(direct.benchRunId).toBe(run.id);
+    expect(direct.from <= strict.from).toBe(true);
     expect(direct.crisis.languages.map((l: any) => l.language)).toEqual([
       'en',
       'hi',
@@ -257,8 +345,11 @@ describe('ModelBenchService (MESH1 test bench)', () => {
     expect(
       seen.filter((s) => s.service === 'resume').every((s) => !s.bench),
     ).toBe(true);
+    // One run id for every route (RO1 F): the route is told by the bench context.
     const strictCalls = routed.filter(
-      (s) => s.bench.runId === strict.benchRunId,
+      (s) =>
+        s.bench.runId === strict.benchRunId &&
+        s.bench.privacy === PrivacyLevel.STRICT,
     );
     expect(strictCalls.length).toBe(4);
     expect(strictCalls[0].bench).toMatchObject({

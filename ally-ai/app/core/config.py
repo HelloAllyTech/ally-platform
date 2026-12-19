@@ -75,11 +75,15 @@ class OpenRouterSettings(BaseModel):
 
 
 class ModelRouterSettings(BaseModel):
-    """MESH1: ally-ai's own lock on the model router. Both this and a route ticket
-    from ally-be (which carries ally-be's switch and the jobs switched on) are
-    needed before a call leaves today's path."""
+    """MESH1: ally-ai's side of the model router switch.
 
-    ENABLED: bool = False
+    RO1 G (M12-8): one switch. Left unset (the default), this service follows
+    ally-be's ``MODEL_ROUTER_ENABLED``, which the route ticket carries (``on``).
+    ``false`` keeps this service on today's path whatever ally-be says (a local
+    off); ``true`` routes whatever the ticket's jobs say, as before RO1.
+    """
+
+    ENABLED: Optional[bool] = None
 
 
 class KnowledgeAgentSettings(BaseModel):

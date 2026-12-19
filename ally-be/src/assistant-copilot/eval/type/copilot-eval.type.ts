@@ -234,8 +234,19 @@ export interface CopilotEvalCase {
   origin?: string;
 }
 
-/** One step of a case: a builder message, or the person approving waiting cards. */
-export type CopilotEvalStep = string | { approve: true | LeverKey[] };
+/**
+ * One step of a case: a builder message, the person approving waiting cards, or (FX17 F1) text
+ * typed in the box while a question card waits, sent with that card's id as the screen sends it.
+ */
+export type CopilotEvalStep =
+  | string
+  | { approve: true | LeverKey[] }
+  | { typedOnCard: string };
+
+export const isTypedOnCardStep = (
+  step: CopilotEvalStep,
+): step is { typedOnCard: string } =>
+  typeof step === 'object' && step !== null && 'typedOnCard' in step;
 
 export const isApproveStep = (
   step: CopilotEvalStep,

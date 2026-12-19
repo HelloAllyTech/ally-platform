@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/ui-shared";
 import type { HubNote } from "@api/productHubNotes";
 
 import { hubPath } from "../hubRoutes";
@@ -11,7 +12,12 @@ import { captureCopy as c } from "./captureCopy";
  * Home's reply to a note (12-15): one line, "Saved", and the way to it. No chat opens and nothing
  * answers it; the box is ready for the next one.
  */
-export const NoteReply: React.FC<{ note: HubNote }> = ({ note }) => (
+export const NoteReply: React.FC<{
+  note: HubNote;
+  /** 12-18: the one box read it as a note; "This was a question" withdraws it and asks the Hub. */
+  onWasQuestion?: () => void;
+  busy?: boolean;
+}> = ({ note, onWasQuestion, busy }) => (
   <div
     role="status"
     data-testid="note-saved"
@@ -33,5 +39,10 @@ export const NoteReply: React.FC<{ note: HubNote }> = ({ note }) => (
     <Link to={hubPath.note(note.id)} className="text-primary-500 no-underline hover:underline">
       {c.open}
     </Link>
+    {onWasQuestion && (
+      <Button kind="ghost" size="sm" disabled={busy} onClick={onWasQuestion}>
+        {c.auto.wasQuestion}
+      </Button>
+    )}
   </div>
 );

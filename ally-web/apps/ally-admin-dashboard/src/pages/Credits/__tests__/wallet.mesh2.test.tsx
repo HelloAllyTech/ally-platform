@@ -119,6 +119,37 @@ describe("MESH2 Credits cards", () => {
     );
   });
 
+  it("Account limits: below this month's spend, asks with the server's sentence before saving (FX17 A4)", async () => {
+    const sentence =
+      "This month's spend is already $0.14. With a $0.05 limit, this account's bots stop answering now, except crisis replies.";
+    h.setLimit.mockImplementation((body: { acceptBelowSpend?: boolean }) =>
+      body.acceptBelowSpend
+        ? ok(h.limits)
+        : {
+            unwrap: () =>
+              Promise.reject({
+                status: 409,
+                data: { errorCode: "limit_below_spend", message: sentence },
+              }),
+          },
+    );
+    render(<WalletCards />);
+    fireEvent.change(screen.getByLabelText("Monthly limit"), { target: { value: "0.05" } });
+    fireEvent.submit(screen.getByTestId("account-limit-month"));
+    expect(await screen.findByText(sentence)).toBeTruthy();
+    // Nothing is "Saved." until the builder says yes.
+    expect(screen.queryByText("Saved.")).toBeNull();
+    fireEvent.click(screen.getByText("Save the limit"));
+    await waitFor(() =>
+      expect(h.setLimit).toHaveBeenLastCalledWith({
+        period: "month",
+        usd: 0.05,
+        acceptBelowSpend: true,
+      }),
+    );
+    expect((await screen.findByTestId("account-limit-month-note")).textContent).toBe("Saved.");
+  });
+
   it("Usage: names the biggest bot and group, and the groups with spend", () => {
     render(<WalletCards />);
     expect(screen.getByTestId("credits-usage-biggest").textContent).toBe(

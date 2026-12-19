@@ -6,11 +6,13 @@ import type {
   AssistantCopilotConfirmation,
   AssistantCopilotFeedItem,
   AssistantCopilotHeadsUp,
+  AiCostCard,
   AssistantCopilotNotice,
   AssistantCopilotOpenStep,
   AssistantCopilotQuote,
   AssistantCopilotServerMessage,
   AssistantCopilotTryIt,
+  WhyBlocked,
 } from "@types";
 import { userTurnText } from "@utils/userTurnText";
 
@@ -108,6 +110,7 @@ export const mapCopilotRowsToFeed = (
       isStreaming: row.streaming,
       error: row.error?.message,
       errorCode: row.error?.code,
+      errorWhy: row.error?.why,
       changes: row.changes ?? [],
       confirmations: row.confirmations ?? [],
       tryIts: row.tryIts ?? [],
@@ -115,6 +118,7 @@ export const mapCopilotRowsToFeed = (
       refusals: row.refusals ?? [],
       openScreens: row.openScreens ?? [],
       headsUps: row.headsUps ?? [],
+      aiCards: row.aiCards ?? [],
       quotes: row.quotes ?? [],
       receipt: row.receipt,
       ...(questions[0]
@@ -221,6 +225,19 @@ const slice = createSlice({
       const row = current(threadOf(state, action.payload.chatbotId));
       if (row) row.quotes = [...(row.quotes ?? []), ...action.payload.quotes];
     },
+    // MESH4: a model, cost or test card. A card already shown (same id) is replaced in place, so a
+    // polled test updates where it is.
+    addAiCard(state, action: PayloadAction<{ chatbotId: string; card: AiCostCard }>) {
+      const thread = threadOf(state, action.payload.chatbotId);
+      const { card } = action.payload;
+      const holder = thread.messages.find(m => m.aiCards?.some(c => c.id === card.id));
+      if (holder) {
+        holder.aiCards = holder.aiCards!.map(c => (c.id === card.id ? card : c));
+        return;
+      }
+      const row = current(thread);
+      if (row) row.aiCards = [...(row.aiCards ?? []), card];
+    },
     // Good Bots phase 3: a Heads-up card from the turn in flight.
     addHeadsUp(
       state,
@@ -264,6 +281,7 @@ const slice = createSlice({
         message: string;
         retryable?: boolean;
         code?: string;
+        why?: WhyBlocked;
       }>,
     ) {
       const row = current(threadOf(state, action.payload.chatbotId));
@@ -271,6 +289,7 @@ const slice = createSlice({
         row.error = action.payload.message;
         row.retryable = action.payload.retryable;
         if (action.payload.code) row.errorCode = action.payload.code;
+        if (action.payload.why) row.errorWhy = action.payload.why;
       }
     },
     endTurn(state, action: PayloadAction<{ chatbotId: string; interrupted?: boolean }>) {

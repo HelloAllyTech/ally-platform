@@ -1,3 +1,5 @@
+import { crisisHelplines } from '../engine/crisis-helplines';
+import { supportNumbers } from '../engine/support-numbers';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -31,6 +33,8 @@ export interface CrisisNumberView {
 
 export interface CrisisNumbersView {
   numbers: CrisisNumberView[];
+  /** What every support box shows: `supportNumbers`, the crisis reply's numbers. */
+  line: string | null;
   checkAgainAfterDays: number;
 }
 
@@ -83,12 +87,9 @@ export class CrisisNumbersService {
       }
     }
     // The owner's own numbers go in crisis replies only once they confirmed them (Q4 G7).
-    const own = settings.helplineNumbers?.trim();
-    const confirmed =
-      Boolean(settings.helplineConfirmedAt) ||
-      !settings.helplineSource ||
-      settings.helplineSource === 'owner';
-    if (own && confirmed) {
+    // FX17 B5: the crisis reply's own rule (crisisHelplines), not a copy of it.
+    const own = crisisHelplines(settings);
+    if (own) {
       for (const piece of own.split(/[\n,;/]+/)) {
         const text = piece.trim();
         if (!/\d{3,}/.test(text)) continue;
@@ -104,7 +105,12 @@ export class CrisisNumbersService {
         });
       }
     }
-    return { numbers, checkAgainAfterDays: CHECK_AGAIN_DAYS };
+    return {
+      numbers,
+      // FX17 B5: the support box's line, for every preview of the bot's page.
+      line: supportNumbers(bot.settings, settings as never),
+      checkAgainAfterDays: CHECK_AGAIN_DAYS,
+    };
   }
 
   /**

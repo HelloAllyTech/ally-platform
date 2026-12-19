@@ -1,3 +1,4 @@
+import { FAILED_CALL_SQL } from 'src/llm/router/model-call-sql';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { ROUTER_TABLE } from 'src/llm/router/router-table.constants';
@@ -307,7 +308,7 @@ export class CostReportService {
         `SELECT ${column} AS key,
                 coalesce(sum(cost_micros), 0) AS cost,
                 count(*) AS calls,
-                count(*) FILTER (WHERE NOT ok) AS failed,
+                count(*) FILTER (WHERE ${FAILED_CALL_SQL}) AS failed,
                 count(*) FILTER (WHERE fallback_used) AS fallbacks,
                 count(*) FILTER (WHERE ok AND cost_micros IS NULL) AS unpriced,
                 percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms)

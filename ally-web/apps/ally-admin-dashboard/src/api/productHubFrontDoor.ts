@@ -13,13 +13,18 @@ import type { HubNote } from "./productHubNotes";
  */
 
 /** "broken" (chunk 10l) only when the Hub setting `composerReportsBugs` is on. */
-export type HubReading = "idea" | "question" | "request" | "broken" | "note";
+/** `unsure` (12-18): Home's one box did nothing and asks the person which kind it is. */
+export type HubReading = "idea" | "question" | "request" | "broken" | "note" | "unsure";
 
 /**
  * 12-15: what the person picked on Home's capture control. Sent, no classifier reads the message:
  * a note is saved, an Opportunity is captured and interviewed, a question answered, a bug filed.
  */
 export type HubComposerKind = "note" | "opportunity" | "question" | "bug";
+/** 12-18: what Home's one box sends: `auto` lets the Hub read the kind. */
+export type HubSendKind = HubComposerKind | "auto";
+/** The kinds the one box offers when it is not sure, most likely first. */
+export type HubKindChoice = "note" | "question" | "bug";
 
 /** A bug report Home filed (chunk 10l): through the sidebar's own bug-reports service. */
 export interface HubComposerBug {
@@ -105,6 +110,8 @@ export interface HubComposerResult {
   note?: HubNote;
   /** "It's an idea, not a bug": the report stays (no route can withdraw one) and this is the note. */
   fromBug?: { reportKept: boolean };
+  /** 12-18, `unsure`: the kinds to offer, most likely first. Nothing was done yet. */
+  choices?: HubKindChoice[];
 }
 
 export interface HubSearchResult {
@@ -182,8 +189,8 @@ export const productHubFrontDoorApi = baseAPI.injectEndpoints({
         context?: HubComposerContext;
         /** 12-15: the question chat it was asked in, to carry it on. */
         chatId?: string;
-        /** 12-15: the kind picked on Home's capture control. */
-        kind?: HubComposerKind;
+        /** 12-15: the kind picked on Home's capture control; 12-18: `auto` for the one box. */
+        kind?: HubSendKind;
       }
     >({
       query: body => ({ url: ApiEndpoints.PRODUCT_HUB.COMPOSER, method: HttpMethod.POST, body }),
@@ -203,9 +210,12 @@ export const productHubFrontDoorApi = baseAPI.injectEndpoints({
       HubComposerResult,
       {
         decisionId: string;
-        to: "idea" | "question";
+        /** 12-18: `note` only for a message the one box read as a question. */
+        to: "idea" | "question" | "note";
         words: string;
         ideaId?: string;
+        /** 12-18: the note the one box saved, withdrawn when it was a question. */
+        noteId?: string;
         source?: HubCaptureSource;
       }
     >({

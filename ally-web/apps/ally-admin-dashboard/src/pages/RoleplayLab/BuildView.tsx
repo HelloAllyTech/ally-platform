@@ -5,13 +5,17 @@ import {
   useAbortRoleplayLabBuildMutation,
   useCreateRoleplayLabBuildMutation,
   useGetRoleplayLabBuildQuery,
+  useGetRoleplayLabBuildSuggestionsQuery,
   useGetRoleplayLabBuildsQuery,
   useSayToRoleplayLabBuildMutation,
   useVerifyRoleplayLabBuildMutation,
+  useWriteRoleplayLabBriefMutation,
   useSubmitRoleplayLabBuildMutation,
   type BuildActivity,
   type BuildStepState,
   type BuildTurn,
+  type LiveTestCase,
+  type LiveTestRun,
   type RoleplayLabBuild,
 } from "@api";
 import { TooltipIcon } from "@assets";
@@ -22,6 +26,8 @@ import { RoleplaySoFar } from "./RoleplaySoFar";
 
 /** How often an open build is re-read while its agent works or its check runs. */
 export const BUILD_POLL_MS = 2500;
+/** Reads in a row that must miss the builder before the view says so. */
+export const OFFLINE_READS = 2;
 
 const fieldClass =
   "w-full rounded-lg border border-border-light bg-white p-2 text-sm text-typography-900 focus:outline-none focus:ring-2 focus:ring-primary-300";
@@ -173,6 +179,102 @@ const STEP_MARK: Record<BuildStepState, { mark: string; className: string }> = {
   todo: { mark: "○", className: "text-typography-400" },
 };
 
+/** One case's runs as marks: passed, failed, playing now, still to play, or skipped. */
+export const runMarks = (c: LiveTestCase, runs: number): string[] => {
+  const marks = c.marks.split("").map(m => (m === "p" ? "pass" : "fail"));
+  const playing = Array.from({ length: c.running }, () => "playing");
+  const left = Math.max(0, runs - marks.length - playing.length - c.skipped);
+  return [
+    ...marks,
+    ...playing,
+    ...Array.from({ length: left }, () => "todo"),
+    ...Array.from({ length: c.skipped }, () => "skipped"),
+  ];
+};
+
+const MARK: Record<string, { mark: string; className: string; label: string }> = {
+  pass: { mark: "●", className: "text-success-700", label: "passed" },
+  fail: { mark: "✕", className: "text-destructive-700", label: "failed" },
+  playing: { mark: "◌", className: "text-primary-700 animate-pulse", label: "playing" },
+  todo: { mark: "○", className: "text-typography-300", label: "to play" },
+  skipped: { mark: "–", className: "text-typography-300", label: "skipped" },
+};
+
+/** The header line of a test run: its round, calls done and time left, or its tally. */
+export const liveHeadline = (live: LiveTestRun): string => {
+  const t = en.roleplayLab.build.live;
+  if (live.finished) {
+    return t.finished(live.cases.filter(c => c.passed).length, live.cases.length);
+  }
+  const head =
+    live.round != null
+      ? t.running(live.round, live.runs, live.played, live.calls)
+      : t.runningNoRound(live.played, live.calls);
+  return live.etaS != null ? `${head} · ${t.left(Math.round(live.etaS / 60))}` : head;
+};
+
+export const LiveTestPanel: React.FC<{ live: LiveTestRun }> = ({ live }) => {
+  const t = en.roleplayLab.build.live;
+  const share = live.calls > 0 ? Math.min(1, (live.played + live.skipped) / live.calls) : 0;
+  return (
+    <div className="mt-3" data-testid="live-test-run">
+      <h4 className="flex items-center gap-1 text-xs font-semibold text-typography-500">
+        {t.heading} <Help label={t.help} />
+      </h4>
+      <p className="mt-1 text-sm text-typography-900">{liveHeadline(live)}</p>
+      <div
+        className="mt-1 h-1.5 w-full overflow-hidden rounded bg-border-light"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={live.calls}
+        aria-valuenow={live.played + live.skipped}
+        aria-label={t.heading}
+      >
+        <div
+          className="h-full bg-primary-600 transition-[width] duration-500"
+          style={{ width: `${Math.round(share * 100)}%` }}
+        />
+      </div>
+      {live.skipped > 0 && !live.finished && (
+        <p className="mt-1 text-xs text-typography-500">{t.skipped(live.skipped)}</p>
+      )}
+      <ul className="mt-2 flex flex-col gap-0.5" aria-label={t.heading}>
+        {live.cases.map(c => {
+          const state = c.passed
+            ? "passed"
+            : c.failed
+              ? "failed"
+              : c.running > 0
+                ? "playing"
+                : "waiting";
+          return (
+            <li key={c.id} data-state={state} className="flex items-center gap-2 text-xs">
+              <span className="flex shrink-0 gap-0.5 font-mono" aria-label={t.caseState[state]}>
+                {runMarks(c, live.runs).map((m, i) => (
+                  <span key={i} aria-hidden className={MARK[m].className} title={MARK[m].label}>
+                    {MARK[m].mark}
+                  </span>
+                ))}
+              </span>
+              <span
+                className={
+                  state === "failed"
+                    ? "text-destructive-700"
+                    : state === "passed"
+                      ? "text-typography-700"
+                      : "text-typography-900"
+                }
+              >
+                {c.title ?? c.id}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
 export const BuildProgressCard: React.FC<{ build: RoleplayLabBuild; nowMs?: number }> = ({
   build,
   nowMs = Date.now(),
@@ -183,7 +285,11 @@ export const BuildProgressCard: React.FC<{ build: RoleplayLabBuild; nowMs?: numb
   const activity = build.busy ? build.progress?.activity : null;
   const lines = activity ? activityLines(activity, build, nowMs) : null;
   const testStep = build.progress?.steps.find(s => s.key === "test");
-  const failing = testStep && testStep.state !== "done" ? (testStep.detail?.failing ?? []) : [];
+  const live = testStep?.detail?.live ?? null;
+  const running = live != null && !live.finished;
+  // A run in progress shows every case call by call; the last run's list would be out of date.
+  const failing =
+    testStep && testStep.state !== "done" && !running ? (testStep.detail?.failing ?? []) : [];
   const started = Date.parse(build.createdAt);
   return (
     <div className="rounded-lg border border-border-light bg-white p-3" aria-live="polite">
@@ -217,6 +323,7 @@ export const BuildProgressCard: React.FC<{ build: RoleplayLabBuild; nowMs?: numb
           );
         })}
       </ol>
+      {live && <LiveTestPanel live={live} />}
       {failing.length > 0 && (
         <div className="mt-3">
           <h4 className="text-xs font-semibold text-typography-500">{t.failing.heading}</h4>
@@ -316,15 +423,69 @@ const Turn: React.FC<{ turn: BuildTurn; showTools: boolean }> = ({ turn, showToo
   );
 };
 
+/**
+ * One-click replies under the builder's last message while it waits for the trainer (an OK on the
+ * brief or the plan, an answer to its question). A click sends the reply as it is.
+ */
+export const SuggestedReplies: React.FC<{
+  id: string;
+  turn: string;
+  disabled: boolean;
+  onSend: (text: string) => void;
+}> = ({ id, turn, disabled, onSend }) => {
+  const t = en.roleplayLab.build.suggestions;
+  const { data } = useGetRoleplayLabBuildSuggestionsQuery({ id, turn });
+  if (!data || data.turn !== turn || data.replies.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1.5" aria-label={t.label} role="group">
+      <span className="text-xs font-semibold text-typography-500">{t.label}</span>
+      <div className="flex flex-wrap gap-2">
+        {data.replies.map(reply => (
+          <button
+            key={reply}
+            type="button"
+            disabled={disabled}
+            onClick={() => onSend(reply)}
+            className="rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-left text-sm text-primary-800 hover:bg-primary-100 disabled:opacity-50"
+          >
+            {reply}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => void }> = ({
   id,
   onOpenReview,
 }) => {
   const t = en.roleplayLab.build;
   const [polling, setPolling] = useState(true);
-  const { data, isLoading, isError, refetch } = useGetRoleplayLabBuildQuery(id, {
+  const {
+    data: read,
+    fulfilledTimeStamp,
+    isLoading,
+    isError,
+    refetch,
+  } = useGetRoleplayLabBuildQuery(id, {
     pollingInterval: polling ? BUILD_POLL_MS : 0,
   });
+  // One read that misses the builder (its agent busy for a moment) is a blip:
+  // keep showing the last live read, and call it unreachable only when
+  // OFFLINE_READS in a row miss. Counted per fetch, since identical offline
+  // answers come back as the same object.
+  const [offlineReads, setOfflineReads] = useState(0);
+  const [lastLive, setLastLive] = useState<typeof read>(undefined);
+  useEffect(() => {
+    if (!read) return;
+    if (read.offline) setOfflineReads(n => n + 1);
+    else {
+      setOfflineReads(0);
+      setLastLive(read);
+    }
+  }, [read, fulfilledTimeStamp]);
+  const data = read?.offline && lastLive && offlineReads < OFFLINE_READS ? lastLive : read;
   const [say, { isLoading: sending, isError: sendFailed, error: sendError }] =
     useSayToRoleplayLabBuildMutation();
   const [abort] = useAbortRoleplayLabBuildMutation();
@@ -342,7 +503,8 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
   const sentBack =
     data?.status === "open" && data.review?.status === "rejected" ? data.review : null;
   useEffect(() => {
-    setPolling(!data || data.busy || checking || sending);
+    // Offline keeps polling too, so the view comes back on its own.
+    setPolling(!data || data.busy || Boolean(data.offline) || checking || sending);
   }, [data, checking, sending]);
   const turnCount = data?.turns.length ?? 0;
   useEffect(() => {
@@ -362,6 +524,18 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
       </div>
     );
   }
+
+  // The builder's last message, when it is waiting for the trainer to answer it.
+  const lastTurn = data.turns[data.turns.length - 1];
+  const waitingOn =
+    !data.busy &&
+    !frozen &&
+    !data.interrupted &&
+    !unanswered(data) &&
+    lastTurn?.role === "assistant" &&
+    Boolean(lastTurn.text?.trim())
+      ? lastTurn.id
+      : null;
 
   const send = async (words?: string) => {
     const text = (words ?? draft).trim();
@@ -457,6 +631,14 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
               {t.noAnswer}
             </p>
           )
+        )}
+        {waitingOn && (
+          <SuggestedReplies
+            id={id}
+            turn={waitingOn}
+            disabled={sending}
+            onSend={reply => void send(reply)}
+          />
         )}
         <div className="flex flex-col gap-2">
           <textarea
@@ -585,6 +767,111 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
 };
 
 /**
+ * "Write the brief with AI", beside Start: a trainer types a rough idea and gets a brief that
+ * covers what the builder would otherwise ask about first, reads and edits it, and starts the
+ * build with it as their first message. Nothing is built until they start.
+ */
+export const BriefWriter: React.FC<{
+  starting: boolean;
+  onStart: (title: string, brief: string) => void;
+  onClose: () => void;
+}> = ({ starting, onStart, onClose }) => {
+  const t = en.roleplayLab.build.briefWriter;
+  const [idea, setIdea] = useState("");
+  const [title, setTitle] = useState("");
+  const [brief, setBrief] = useState("");
+  const [write, { isLoading: writing, isError: writeFailed }] = useWriteRoleplayLabBriefMutation();
+
+  const draft = async () => {
+    try {
+      const written = await write({ idea: idea.trim() }).unwrap();
+      setTitle(written.title);
+      setBrief(written.brief);
+    } catch {
+      // The error note says so.
+    }
+  };
+
+  return (
+    <section
+      aria-label={t.heading}
+      className="flex flex-col gap-3 rounded-xl border border-border-light bg-neutral-50 p-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-typography-900">{t.heading}</h3>
+        <Button kind="tertiary" size="sm" onClick={onClose}>
+          {t.close}
+        </Button>
+      </div>
+      <label className="text-xs font-semibold text-typography-500" htmlFor="brief-idea">
+        {t.ideaLabel}
+      </label>
+      <textarea
+        id="brief-idea"
+        className={fieldClass}
+        rows={3}
+        maxLength={4000}
+        value={idea}
+        placeholder={t.ideaPlaceholder}
+        onChange={event => setIdea(event.target.value)}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          kind={brief ? "secondary" : "primary"}
+          size="sm"
+          disabled={writing || idea.trim().length < 3}
+          onClick={() => void draft()}
+        >
+          {writing ? t.writing : brief ? t.rewrite : t.write}
+        </Button>
+        {writing && <span className="text-xs text-typography-500">{t.writingHint}</span>}
+      </div>
+      {writeFailed && (
+        <p role="alert" className="text-xs text-destructive-700">
+          {t.writeFailed}
+        </p>
+      )}
+      {brief && (
+        <>
+          <label className="text-xs font-semibold text-typography-500" htmlFor="brief-title">
+            {en.roleplayLab.build.newTitle}
+          </label>
+          <input
+            id="brief-title"
+            className={fieldClass}
+            maxLength={120}
+            value={title}
+            onChange={event => setTitle(event.target.value)}
+          />
+          <label className="text-xs font-semibold text-typography-500" htmlFor="brief-text">
+            {t.briefLabel}
+          </label>
+          <p className="text-xs text-typography-500">{t.briefHint}</p>
+          <textarea
+            id="brief-text"
+            className={`${fieldClass} font-normal leading-relaxed`}
+            rows={16}
+            maxLength={8000}
+            value={brief}
+            onChange={event => setBrief(event.target.value)}
+          />
+          <div>
+            <Button
+              kind="primary"
+              size="sm"
+              disabled={starting || writing || !brief.trim()}
+              onClick={() => onStart(title.trim(), brief.trim())}
+            >
+              {starting ? en.roleplayLab.build.starting : t.start}
+            </Button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+};
+
+/**
  * The Lab's Build tab: a person describes a roleplay and a coding agent writes it, asking
  * about the brief first (ally-ai-learn's builds.py drives OpenCode; ally-be keeps each build,
  * its chat and its files). The chat re-reads the build while the agent works. "Check the
@@ -602,6 +889,9 @@ export const BuildView: React.FC<{
   const [create, { isLoading: creating, isError: createFailed }] =
     useCreateRoleplayLabBuildMutation();
   const [title, setTitle] = useState("");
+  const [say] = useSayToRoleplayLabBuildMutation();
+  const [writingBrief, setWritingBrief] = useState(false);
+  const [briefLost, setBriefLost] = useState<string | null>(null);
 
   const off = (error as { status?: number } | undefined)?.status === 404;
   if (isLoading) return <p className="text-sm text-typography-500">…</p>;
@@ -619,10 +909,20 @@ export const BuildView: React.FC<{
     );
   }
 
-  const start = async () => {
+  const start = async (name: string = title.trim(), brief?: string) => {
     try {
-      const made = await create({ title: title.trim() }).unwrap();
+      const made = await create({ title: name }).unwrap();
       setTitle("");
+      setBriefLost(null);
+      if (brief) {
+        try {
+          await say({ id: made.id, text: brief }).unwrap();
+          setWritingBrief(false);
+        } catch {
+          // The build started without it: keep the brief on screen to paste into its chat.
+          setBriefLost(brief);
+        }
+      }
       onOpen(made.id);
     } catch {
       // The error note says so.
@@ -632,8 +932,26 @@ export const BuildView: React.FC<{
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-typography-500 max-w-[80ch]">{t.intro}</p>
+      {writingBrief && data.builderOn !== false && (
+        <BriefWriter
+          starting={creating}
+          onStart={(name, brief) => void start(name, brief)}
+          onClose={() => setWritingBrief(false)}
+        />
+      )}
+      {briefLost && (
+        <div role="alert" className="flex flex-col gap-1 rounded-lg bg-warning-50 p-3">
+          <p className="text-sm text-warning-700">{t.briefWriter.notSent}</p>
+          <pre className="whitespace-pre-wrap text-xs text-typography-700">{briefLost}</pre>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
         <nav aria-label={en.roleplayLab.views.build} className="flex flex-col gap-3">
+          {data.builderOn === null && (
+            <p role="status" className="text-xs text-typography-500">
+              {t.notAnswering}
+            </p>
+          )}
           {data.builderOn === false ? (
             <div role="status" className="flex flex-col gap-1">
               <p className="text-sm font-semibold">{t.off}</p>
@@ -655,6 +973,11 @@ export const BuildView: React.FC<{
               <Button kind="primary" size="sm" disabled={creating} onClick={() => void start()}>
                 {creating ? t.starting : t.start}
               </Button>
+              {!writingBrief && (
+                <Button kind="tertiary" size="sm" onClick={() => setWritingBrief(true)}>
+                  {t.briefWriter.open}
+                </Button>
+              )}
               {createFailed && (
                 <p role="alert" className="text-xs text-destructive-700">
                   {t.startFailed}

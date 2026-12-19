@@ -8,8 +8,11 @@
  * admin's words, so a resumed one must too; the card already shows the labels.
  */
 
-/** The prefix the server adds to a turn that answers a question card. */
-const ANSWER_PREFIX_RE = /^\[answers question [^\]]+\]\s*/i;
+/**
+ * The prefix the server adds to a turn that answers a question card, or (the Copilot, FX17 F1) to
+ * text typed while a card waited, which may be the answer or a request of its own.
+ */
+const ANSWER_PREFIX_RE = /^\[(?:answers question|typed while question) [^\]]+\]\s*/i;
 
 /**
  * The structured-answer suffix. Custom values are quoted and may themselves contain `]`, so a

@@ -41,6 +41,8 @@ TOPICS: Dict[str, List[str]] = {
     "leaderboard": ["leaderboard", "ranking"],
     "calendar": ["calendar"],
     "darkmode": ["dark mode"],
+    # Piece 7: a theme only packed signals raise (no note behind it).
+    "language": ["wrong language", "replies in english", "hindi learners"],
 }
 TITLES = {
     "offline": (
@@ -55,6 +57,10 @@ TITLES = {
     "leaderboard": ("Learner leaderboard ranking", "Learners want a leaderboard."),
     "calendar": ("Calendar sync for practice", "Practice is not in the calendar."),
     "darkmode": ("Dark mode", "The screen is too bright: dark mode."),
+    "language": (
+        "Roleplays answer in the wrong language",
+        "Hindi learners get replies in English.",
+    ),
 }
 GOALS = {"offline": "goal-field", "supervise": "goal-supervise"}
 DIMS = 24
@@ -84,6 +90,18 @@ def topic_embed(text: str) -> List[float]:
 
 async def fake_embedder(model: str, texts: List[str]) -> List[List[float]]:
     return [topic_embed(t) for t in texts]
+
+
+async def fake_same_change(run, key, text, candidates):
+    """The decision model's duplicate check in the planted world: the same topic is
+    the same change."""
+    from app.core.product_hub.generator.signals import cosine
+
+    v = topic_embed(text)
+    return [
+        0.95 if cosine(v, topic_embed(f"{t}. {p}")) >= 0.85 else 0.05
+        for t, p in candidates
+    ]
 
 
 def _ai(text: str = "", calls: Optional[List[Dict[str, Any]]] = None) -> AIMessage:
@@ -119,6 +137,8 @@ class RuleModel(BaseChatModel):
     bound: List[str] = Field(default_factory=list)
     log: List[str] = Field(default_factory=list)
     fail_main: bool = False
+    #: 12-18: the orchestrator names only its first draft to the reviewer, as on prod.
+    review_first_only: bool = False
 
     @property
     def _llm_type(self) -> str:
@@ -162,6 +182,25 @@ class RuleModel(BaseChatModel):
             )
         if "submit_findings" in b:
             return self._research(messages)
+        if "submit_cards" in b:
+            p = _payload(messages)
+            return _ai(
+                calls=[
+                    {
+                        "name": "submit_cards",
+                        "args": {
+                            "cards": [
+                                {
+                                    "themeKey": t["themeKey"],
+                                    "why": f"{t['title']} costs people time.",
+                                    "size": t["evidence"],
+                                }
+                                for t in p["themes"]
+                            ]
+                        },
+                    }
+                ]
+            )
         if "task" in b:
             if self.fail_main:
                 raise RuntimeError("main agent model is down")
@@ -205,10 +244,19 @@ class RuleModel(BaseChatModel):
             "title": p["theme"]["title"],
             "summary": f"{p['theme']['problem']} It matters to those who wrote in.",
             "strategyGoalId": GOALS.get(re.sub(r"-\d+$", "", key), "none"),
-            "prd": {s: f"{s}: from the notes." for s in p["requiredSections"]},
+            **({"typeKey": p["types"][1]["key"]} if p.get("types") else {}),
+            "prd": {
+                s: f"{s}: from the notes."
+                for s in p.get("requiredSections")
+                or [c["key"] for c in p.get("caseCriteria") or []]
+            },
             "claims": [
                 {
-                    "section": "problem",
+                    "section": (
+                        p["caseCriteria"][1]["key"]
+                        if p.get("caseCriteria")
+                        else "problem"
+                    ),
                     "text": p["theme"]["problem"],
                     "signalRefs": refs,
                 }
@@ -218,7 +266,24 @@ class RuleModel(BaseChatModel):
                     "text": "How often does this happen?",
                     "proposedAnswers": ["Daily", "Weekly"],
                     "recipients": recipients[:2],
-                }
+                    **(
+                        {"criterionKey": p["caseCriteria"][0]["key"]}
+                        if p.get("caseCriteria")
+                        else {}
+                    ),
+                },
+                *(
+                    [
+                        {
+                            "text": "Which goal?",
+                            "proposedAnswers": ["A", "B"],
+                            "recipients": recipients[:1],
+                            "criterionKey": "not-a-criterion",
+                        }
+                    ]
+                    if p.get("caseCriteria")
+                    else []
+                ),
             ],
         }
         return _ai(calls=[{"name": "submit_draft", "args": args}])
@@ -263,6 +328,10 @@ class RuleModel(BaseChatModel):
         lifted = re.findall(r"^- ([a-z0-9-]+): .*now meets the bar", research, re.M)
         to_draft = over + [k for k in lifted if k not in over]
         step = len(done)
+        # Piece 9: the scout groups and researches, then finishes (code picks).
+        scouting = "Do not write drafts or cards" in str(messages[0].content)
+        if scouting and step == 2:
+            step = 4
         if step == 0:
             return _ai(
                 calls=[
@@ -308,7 +377,10 @@ class RuleModel(BaseChatModel):
                         "name": "task",
                         "args": {
                             "subagent_type": "reviewer",
-                            "description": "Review " + ", ".join(to_draft),
+                            "description": "Review "
+                            + ", ".join(
+                                to_draft[:1] if self.review_first_only else to_draft
+                            ),
                         },
                     }
                 ]

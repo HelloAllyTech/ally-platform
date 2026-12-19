@@ -44,7 +44,22 @@ export interface StrategyLinkPort {
   owner(): Promise<{ userId: number; name: string | null } | null>;
   /** Files the card on the owner's bench; returns its id. */
   fileCard(input: StrategyCardInput): Promise<string>;
+  /**
+   * Piece 10 (12-18): a Hub agent card for the owner (a theme that could be a bet, a quiet lane):
+   * its own words and choices; the owner's answer stays the Strategy Agent's to act on.
+   */
+  fileNote?(input: StrategyNoteInput): Promise<string>;
   cardOutcome(questionId: string): Promise<StrategyCardOutcome | null>;
+}
+
+export interface StrategyNoteInput {
+  text: string;
+  why: string;
+  /** The Hub record it came from (a `product_hub_agent_proposals` id). */
+  refId: string;
+  /** Statements it is about (a quiet lane's), if any. */
+  affects: string[];
+  options: { id: string; label: string; consequence: string }[];
 }
 
 export const STRATEGY_LINK = Symbol('STRATEGY_LINK');
@@ -172,6 +187,42 @@ export class StrategyLink implements StrategyLinkPort {
       null,
     );
     // A free slot takes it now; otherwise it is first in line for the next one.
+    await this.feed.refill();
+    return card.id;
+  }
+
+  async fileNote(input: StrategyNoteInput): Promise<string> {
+    const [card] = await this.feed.addToBench(
+      [
+        {
+          draft: {
+            text: input.text.slice(0, INTERVIEW_LIMITS.TEXT_MAX),
+            why: input.why.slice(0, 600),
+            topic: 'product hub agent',
+            affects: input.affects,
+            format: StrategyQuestionFormat.PICK_ONE,
+            options: input.options,
+            origin: {
+              kind: StrategyQuestionOrigin.PRODUCT_HUB,
+              refId: input.refId,
+            },
+            evidenceIds: [],
+            impact: 1,
+            ownerOnly: 1,
+            readiness: 1,
+            effort: 0,
+          },
+          breakdown: {
+            impact: 1,
+            ownerOnly: 1,
+            readiness: 1,
+            effort: 0,
+            total: STRATEGY_CARD_SCORE,
+          },
+        },
+      ],
+      null,
+    );
     await this.feed.refill();
     return card.id;
   }

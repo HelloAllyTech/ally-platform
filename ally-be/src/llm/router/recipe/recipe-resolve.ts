@@ -4,6 +4,7 @@ import {
   jobsForPart,
   PartRef,
   PartWhen,
+  HELPER_AFTER_DRAFT_S,
   RECIPE_LIMITS,
   Recipe,
 } from './recipe.types';
@@ -98,6 +99,18 @@ export function runLimits(
       Math.max(RECIPE_LIMITS.minTimeS, bot.time_s),
     );
   }
+  // MESH5: after-draft helpers take their seconds from the same limit, so the reply still
+  // arrives inside it (WhatsApp's window included).
+  const helperS = (recipe.helpers ?? []).reduce(
+    (sum, h) => sum + (HELPER_AFTER_DRAFT_S[h] ?? 0),
+    0,
+  );
+  if (helperS) {
+    out.reply_time_s = Math.max(
+      RECIPE_LIMITS.minTimeS,
+      (out.reply_time_s ?? channelCapS) - helperS,
+    );
+  }
   if (bot.steps !== undefined) out.steps = bot.steps;
   const parts: Record<PartRef, number> = {};
   for (const [ref, part] of Object.entries(recipe.parts)) {
@@ -134,15 +147,24 @@ export function resolvePartModel(
 export type PickReason = 'router_off' | 'not_routed' | 'unpriced';
 
 /**
- * Whether a part's own model would reach its calls: the router is on and at least one of the
- * part's jobs is routed (`resolveTicketParts` drops it otherwise).
+ * Why a part's own model can't be chosen: none of the part's jobs is routed (`resolveTicketParts`
+ * drops it otherwise). FX17 D5 (MESH3-FX open item, the brief's default decision): the router being
+ * off no longer stops a choice. It is saved, and `partWaitsFor` says it takes effect later.
  */
 export function partPickReason(
   ref: PartRef,
   routing: { routerEnabled: boolean; jobsOn: ReadonlySet<string> },
 ): PickReason | null {
-  if (!routing.routerEnabled) return 'router_off';
   return jobsForPart(ref).some((job) => routing.jobsOn.has(job))
     ? null
     : 'not_routed';
+}
+
+/** FX17 D5: what a saved part model waits for before it reaches calls; null when nothing. */
+export type PartWaitsFor = 'routing';
+
+export function partWaitsFor(routing: {
+  routerEnabled: boolean;
+}): PartWaitsFor | null {
+  return routing.routerEnabled ? null : 'routing';
 }

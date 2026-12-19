@@ -709,6 +709,14 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     { usedIn: "Home (the shell); Create and build (BuildShell)" },
   ),
   X(
+    "PartsMenu",
+    "Screen parts",
+    "pages/AssistantHome/ui/PartsMenu.tsx",
+    "PL1: a good bot's parts with ✓ / ! and the checklist's \"N left to do\"; each part opens its screen. Shown while PL1_PARTS_LAYOUT_ENABLED is on.",
+    null,
+    { usedIn: "Home: Edit's left column and the shell menu (HomeMenu)" },
+  ),
+  X(
     "GoLiveSection",
     "Screen parts",
     "pages/Onboarding/create/GoLive.tsx",

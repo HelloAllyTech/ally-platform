@@ -17,6 +17,11 @@ export const MESH3_COPY = {
       not_routed: "This part doesn't go through model routing yet.",
       unpriced: "No price yet, so it can't be chosen.",
     } as Record<string, string>,
+    /**
+     * FX17 D5 (the brief's default decision): a model chosen while routing is off is saved and
+     * waits. Approved by Shehbaz 17 Dec (TEXTS-FX17 D1).
+     */
+    waitsForRouting: "Takes effect when model routing is on.",
     /** MESH3-FX A/D: the block couldn't be read while its switch is on. */
     loadFailed: "Something went wrong on our side. Please try again.",
     standard: "Standard (Ally chooses)",
@@ -53,6 +58,11 @@ export const MESH3_COPY = {
     memory: "Memory",
     "settings:translation": "Languages",
     "settings:tone": "Tone",
+    // MESH5: a helper's own model row (H-3 to H-6).
+    "helpers:fact_check": "Fact-checker",
+    "helpers:translate": "Translator",
+    "helpers:tone": "Tone polisher",
+    "helpers:summarise": "Summariser",
   } as Record<string, string>,
 
   /** §2: the safety part, read-only with a lock. */
@@ -80,6 +90,13 @@ export const MESH3_COPY = {
     apply: "Put it live",
     /** MESH3-FX C (TEXTS-MESH3 §7, proposed). */
     notOverridable: "Ally can't change this safety model yet.",
+    /**
+     * FX17 D6 (CL-9): this screen is Ally staff's, so it names what to do, not "only Ally".
+     * Approved by Shehbaz 17 Dec (TEXTS-FX17 D2, D3).
+     */
+    staffLede:
+      "The models that spot someone in crisis and check each reply on this bot. To change one, pick a model: the crisis tests run in every language the bot uses, and nothing changes unless they all pass.",
+    staffRouterOff: "Turn the router on in Models & routing to change this.",
     applied: "Live since {date}, set by {person}",
     reset: "Back to Ally's model",
     history: "Past tests",
@@ -127,7 +144,14 @@ export const MESH3_COPY = {
     costUnknown: "Cost not known yet",
     planButton: "See what it would run and cost",
     run: "Run the rehearsal",
-    runAndConvert: "Run it and convert the bots that match",
+    // FX17 A (T17-1): conversion is its own step on a finished report, behind the bulk dialog.
+    // TEXTS-FX17 §A, approved by Shehbaz 17 Dec.
+    convert: { one: "Convert the bot that matched", other: "Convert the {n} bots that matched" },
+    convertTitle: "Convert the bots that matched?",
+    convertWhat:
+      "Each bot's settings move into a recipe that runs exactly as it does today. You can take any of them back with Back to before the recipe.",
+    convertDone: "Converted {n}. Left as they were: {skipped} (changed since the rehearsal).",
+    convertMoved: "These bots changed since the rehearsal. Run it again first.",
     matched: "{n} matched",
     held: "{n} held back",
     reason: {

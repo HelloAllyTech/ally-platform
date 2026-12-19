@@ -1,3 +1,4 @@
+import { statesAFigure } from '../models/copilot-models';
 import { RecipeViewService } from 'src/llm/router/recipe/recipe-view.service';
 import { recipeEnabled } from 'src/llm/router/recipe/recipe-switch';
 import { ModelRouterService } from 'src/llm/router/model-router.service';
@@ -43,10 +44,18 @@ import {
   renderTurnsForSummary,
   replayAgentHistory,
 } from 'src/llm-agent/runtime/agent-history.util';
+import { AgentQuestionAnswer } from 'src/llm-agent/runtime/agent-question.util';
 import {
-  AgentQuestionAnswer,
-  renderAgentAnswer,
-} from 'src/llm-agent/runtime/agent-question.util';
+  copilotMessageKind,
+  renderCopilotMessage,
+  TYPED_ON_CARD_BLOCK,
+} from './message-kind';
+import {
+  needsCredits,
+  WHY_BLOCKED_TEXT,
+  whyBlocked,
+} from 'src/billing/util/why-blocked';
+import type { WhyBlocked } from 'src/billing/util/why-blocked';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LoggerService } from 'src/logger/logger.service';
@@ -87,6 +96,8 @@ import { AssistantCopilotMeteringService } from './assistant-copilot-metering.se
 import { ConfigRegistryService } from './config-registry.service';
 import { MistakesService } from '../mistakes/mistakes.service';
 import { headsUpFrame, Mistake, newMistakes } from '../mistakes/mistakes';
+import { CopilotModelsService } from '../models/copilot-models.service';
+import { partForScreen } from '../models/part-screens';
 import {
   AssistantCopilotInterviewService,
   InterviewTurnInput,
@@ -229,6 +240,8 @@ interface CopilotTurnState extends ValidatedTurnState {
   headsUps: Record<string, any>[];
   /** Check mode: the quotes shown, by id only (their words live in copilot_quotes). */
   quotes: { id: string; ref: string }[];
+  /** MESH4: model and cost cards (options, costs, a cost preview, a test or compare). */
+  aiCards: Record<string, any>[];
   receipt: ReturnType<typeof buildAgentTurnReceipt> | null;
 }
 
@@ -271,6 +284,8 @@ export class AssistantCopilotOrchestratorService {
     @Optional() private readonly modelRouter?: ModelRouterService,
     // MESH3-FX C: the bot's own part ids for the `recipe` field's schema. Optional for specs.
     @Optional() private readonly recipeView?: RecipeViewService,
+    // MESH4: the open screen's part, from the one section → part map. Optional for specs.
+    @Optional() private readonly copilotModels?: CopilotModelsService,
   ) {}
 
   /** The kill switch and the per-agent validated-turns key, read per turn. */
@@ -368,11 +383,9 @@ export class AssistantCopilotOrchestratorService {
           );
       }
     }
-    const userContent = renderAgentAnswer({
-      message: text,
-      questionId: input.questionId,
-      answer: input.answer,
-    });
+    // FX17 F1: what this message is, decided once and passed to every step below.
+    const kind = copilotMessageKind({ ...input, message: text });
+    const userContent = renderCopilotMessage({ ...input, message: text }, kind);
     const authorName = await this.nameOf(userId);
     await this.messages.appendMessage(session.id, {
       role: AssistantCopilotRole.USER,
@@ -413,9 +426,10 @@ export class AssistantCopilotOrchestratorService {
           errored: true,
           errorCode: refused.code,
           errorMessage: refused.message,
+          ...(refused.why ? { errorWhy: refused.why } : {}),
         },
       });
-      yield errorFrame(refused.code, refused.message);
+      yield errorFrame(refused.code, refused.message, refused.why);
       yield { event: 'done', data: { messageSeq: assistantRow.seq } };
       return;
     }
@@ -428,6 +442,8 @@ export class AssistantCopilotOrchestratorService {
       messageId: assistantRow.id,
       sideCalls: 0,
       interview: interviewActive,
+      screen: input.context?.screen ?? null,
+      afterTurn: [],
       personWords: [
         ...history
           .filter(
@@ -450,6 +466,7 @@ export class AssistantCopilotOrchestratorService {
       openScreens: [],
       headsUps: [],
       quotes: [],
+      aiCards: [],
       receipt: null,
     };
     const system = await this.systemBlocks(
@@ -521,6 +538,7 @@ export class AssistantCopilotOrchestratorService {
               ? { openScreens: [...turn.openScreens] }
               : {}),
             ...(turn.quotes.length ? { quotes: [...turn.quotes] } : {}),
+            ...(turn.aiCards.length ? { aiCards: [...turn.aiCards] } : {}),
             ...(turn.workingNotes.length
               ? { workingNotes: [...turn.workingNotes] }
               : {}),
@@ -578,11 +596,13 @@ export class AssistantCopilotOrchestratorService {
             // P5: an interview step (skip, resume, change an earlier answer) is a move in the
             // interview, not words the copilot must apply to a setting.
             userWordsToApply:
-              input.interview?.skip ||
-              input.interview?.resume ||
-              input.interview?.revisit
+              kind === 'interview_action'
                 ? null
-                : userWordsToApply(userContent, input.answer),
+                : userWordsToApply(
+                    userContent,
+                    // FX17 F1: typed text is the words themselves, not a card answer.
+                    kind === 'typed_on_card' ? null : input.answer,
+                  ),
             unchangedField: ASSISTANT_COPILOT_TURN_VOCABULARY.unchangedField,
             // A confirm card is a change the person is now deciding on.
             stateMoved: () =>
@@ -605,6 +625,11 @@ export class AssistantCopilotOrchestratorService {
             checksSpokenAbout: true,
             extraProblems: async (ending) => [
               ...assistantCopilotVoiceProblems(ending),
+              // MESH4: a cost card carries the figures; the reply never states one itself.
+              ...(turn.aiCards.length &&
+              statesAFigure(String(ending.message ?? ''))
+                ? [STATED_FIGURE_PROBLEM]
+                : []),
               ...openedProblems(String(ending.message ?? ''), {
                 interview: interviewActive,
                 openedScreen: turn.openScreens.length > 0,
@@ -632,6 +657,7 @@ export class AssistantCopilotOrchestratorService {
               if (frame.event === 'open_screen')
                 turn.openScreens.push(frame.data);
               if (frame.event === 'heads_up') turn.headsUps.push(frame.data);
+              if (frame.event === 'ai_cost') turn.aiCards.push(frame.data);
               if (frame.event === 'quotes') {
                 for (const q of (frame.data?.quotes ?? []) as {
                   id: string;
@@ -728,6 +754,7 @@ export class AssistantCopilotOrchestratorService {
       }
       await checkpoint(true);
       settled = true;
+      startAfterTurn(ctx);
       yield {
         event: 'receipt',
         data: turn.receipt as unknown as Record<string, any>,
@@ -753,6 +780,7 @@ export class AssistantCopilotOrchestratorService {
           unchangedBecause: null,
         });
         await checkpoint(true);
+        startAfterTurn(ctx);
       }
     }
   }
@@ -860,6 +888,27 @@ export class AssistantCopilotOrchestratorService {
     ];
   }
 
+  /**
+   * MESH4: ` part="<ref>"` for the open screen, resolved in code by the one map the model and
+   * cost tools scope with, so the model is told the part instead of working it out from the
+   * screen id. Empty when the tools are off, the screen is no single part, or lookup fails.
+   */
+  private async openPartAttr(
+    chatbotId: string,
+    screen: string,
+  ): Promise<string> {
+    if (!this.copilotModels?.enabled()) return '';
+    try {
+      const ref = partForScreen(
+        screen,
+        await this.copilotModels.parts(chatbotId),
+      );
+      return ref ? ` part="${escapeAttr(ref)}"` : '';
+    } catch {
+      return '';
+    }
+  }
+
   /** The state the model works from rides on the newest user turn, never in the cached prefix. */
   private async liveUserTurn(
     chatbotId: string,
@@ -895,6 +944,7 @@ export class AssistantCopilotOrchestratorService {
         where.field ? ` field="${escapeAttr(where.field)}"` : '',
         where.passageId ? ` passage="${escapeAttr(where.passageId)}"` : '',
         where.passageId && where.ask ? ` ask="${escapeAttr(where.ask)}"` : '',
+        where.screen ? await this.openPartAttr(chatbotId, where.screen) : '',
       ].join('');
       parts.push(`<where${attrs} />`);
       if (where.passageId) {
@@ -921,16 +971,10 @@ export class AssistantCopilotOrchestratorService {
       }
     }
     // RX1 C3: free text that answers no card, and is no interview step, may be a request.
-    if (
-      interview &&
-      !input.questionId &&
-      !input.answer &&
-      !input.interview?.skip &&
-      !input.interview?.resume &&
-      !input.interview?.revisit
-    ) {
-      parts.push(NEW_REQUEST_BLOCK);
-    }
+    // FX17 F1: text typed while a card waits is the answer or a request; the model is told both.
+    const kind = copilotMessageKind(input);
+    if (interview && kind === 'free') parts.push(NEW_REQUEST_BLOCK);
+    if (kind === 'typed_on_card') parts.push(TYPED_ON_CARD_BLOCK);
     parts.push('', renderCopilotRequest(userContent));
     return parts.join('\n');
   }
@@ -1084,8 +1128,12 @@ export class AssistantCopilotOrchestratorService {
   }
 }
 
-function errorFrame(code: string, message: string): AgentTurnFrame {
-  return { event: 'error', data: { code, message } };
+function errorFrame(
+  code: string,
+  message: string,
+  why?: WhyBlocked,
+): AgentTurnFrame {
+  return { event: 'error', data: { code, message, ...(why ? { why } : {}) } };
 }
 
 /**
@@ -1098,17 +1146,31 @@ export const ZERO_CREDITS_MESSAGE =
   'New changes to its instructions, rules, tone and knowledge wait to go live until you add ' +
   'credits.';
 
-/** The gate's own words: credits required, the plan's runs used up, the spend cap. */
-export function gateRefusal(error: unknown): { code: string; message: string } {
+/**
+ * The gate's own words: credits required, the plan's runs used up, the spend cap. FX17 F4
+ * (M12-18): a refusal for a limit keeps the gate's reason and words; only an empty balance is
+ * "out of credits".
+ */
+export function gateRefusal(error: unknown): {
+  code: string;
+  message: string;
+  why?: WhyBlocked;
+} {
   if (error instanceof HttpException) {
     const body = error.getResponse() as Record<string, any> | string;
     const message =
       typeof body === 'string' ? body : String(body?.message ?? error.message);
     const raw = typeof body === 'string' ? '' : String(body?.errorCode ?? '');
     if (raw === 'credits_required') {
+      const why = whyBlocked(
+        typeof body === 'string' ? null : (body?.why ?? body?.reason),
+      );
       return {
         code: ASSISTANT_COPILOT_ERROR_CODES.CREDITS_REQUIRED,
-        message: ZERO_CREDITS_MESSAGE,
+        message: needsCredits(why)
+          ? ZERO_CREDITS_MESSAGE
+          : WHY_BLOCKED_TEXT[why],
+        why,
       };
     }
     return {
@@ -1182,3 +1244,23 @@ function interviewTopicOf(
   }
   return null;
 }
+
+/** MESH4: the work a turn's tools queued for after its last save (a test run). */
+function startAfterTurn(ctx: CopilotToolContext): void {
+  for (const start of ctx.afterTurn?.splice(0) ?? []) {
+    try {
+      start();
+    } catch {
+      // A test that can't start leaves its card as it is; the turn is already saved.
+    }
+  }
+}
+
+// COPY: TEXTS-MESH4 M-R1 (toUser needs approval)
+const STATED_FIGURE_PROBLEM = {
+  key: 'mesh4_stated_figure',
+  toModel:
+    'Your reply states a price, cost or score. The card shows every figure with its date: say ' +
+    'what it means in words ("cheaper", "about the same") and point to the card, with no number.',
+  toUser: 'The copilot stated a figure itself; the card shows the real ones.',
+};

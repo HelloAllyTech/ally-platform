@@ -69,17 +69,6 @@ export const OWN_KEY_COPY = {
   refusedPrefix: "OpenRouter didn't accept this key:",
 } as const;
 
-/**
- * MESH2 W14, W15: an owner-side run (building, the copilot, Try it, re-indexing) refused at the
- * account limit or on a failing own key. COPY: needs approval.
- */
-export const OWNER_WALLET_MESSAGES: Partial<Record<string, string>> = {
-  account_cap:
-    'Your account has reached its spending limit for this period. Raise it in Credits → Account limits to carry on.',
-  own_key_failing:
-    'OpenRouter refused your own key, so this cannot run. Check the key in Credits → Your own OpenRouter key.',
-};
-
 /** MESH2 W16–W22: refusals on the bot's AI and costs card and the limits. COPY: needs approval. */
 export const AI_SETTINGS_COPY = {
   /** W16 */
@@ -99,6 +88,18 @@ export const AI_SETTINGS_COPY = {
   /** W23 */
   capTooLow: (min: string) =>
     `Set a limit of at least ${min}: a lower one would stop even one reply.`,
+  /**
+   * FX17 A4 (T17-5, TEXTS-FX17 A4, approved by Shehbaz 17 Dec): a limit at or below this period's spend.
+   */
+  limitBelowSpend: (
+    subject: 'account' | 'bot',
+    period: 'month' | 'quarter',
+    spent: string,
+    limit: string,
+  ) =>
+    `This ${period}'s spend is already ${spent}. With a ${limit} limit, ` +
+    (subject === 'account' ? "this account's bots stop" : 'this bot stops') +
+    ' answering now, except crisis replies.',
   /** MESH3-FX C (approved, TEXTS-MESH3 §7): models live on each part while the recipe is on. */
   modelsPerPart: "Each part's model is set in its own AI and cost block.",
 } as const;

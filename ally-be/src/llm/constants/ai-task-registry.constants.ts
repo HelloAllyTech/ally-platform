@@ -27,6 +27,11 @@ import { LlmRuntime } from './llm-model-registry.constants';
  * Neither can catch a call that adds no task label and no new client — those
  * rely on review, which is why `detail` is worth filling in properly.
  *
+ * Every structured call sends its schema in the strict form, direct and routed
+ * alike (RO1 A: ally-be `llm-agent/util/strict-schema.util.ts`, ally-ai
+ * `app/core/llm/strict_schema.py`), and every OpenRouter call carries Ally's
+ * app name (RO1 D). Neither changes which model a row's task uses.
+ *
  * ## What is code here, and what is a table
  *
  * The DESCRIPTION of a call stays in code: what triggers it, which runtime
@@ -780,6 +785,40 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     provider: 'openai',
     defaultModel: 'gpt-image-2',
     configuredBy: 'MODEL in ally-ai-learn scripts/make_portrait.py',
+  },
+  {
+    id: 'roleplay-lab-brief-writer',
+    task: LlmTask.ROLEPLAY_LAB_BRIEF,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      "A trainer asks the Roleplay Lab's Build tab to write a brief from their idea",
+    detail:
+      'One call per click of "Write the brief", before a build starts; the trainer reads and edits ' +
+      "the brief, then it becomes the build's first message. Given the micro skills (ING-001) so the " +
+      'focus skills it names are real ones. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'roleplay_lab_brief_writer',
+  },
+  {
+    id: 'roleplay-lab-reply-suggestions',
+    task: LlmTask.ROLEPLAY_LAB_REPLY_SUGGESTIONS,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The Roleplay Lab's builder writes to the trainer and waits for their answer",
+    detail:
+      'At most one call per builder message: the Build tab asks for one-click replies when the builder ' +
+      'is waiting, and ally-be keeps them per message so re-reading the build costs nothing. Reads the ' +
+      'last few turns of the chat. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'roleplay_lab_reply_suggestions',
   },
   {
     id: 'roleplay-lab-stt',
@@ -2599,7 +2638,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     task: LlmTask.PRODUCT_HUB_COMPOSER_INTENT,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      'The Product Hub toggle holder sends a message from the one box on Hub Home (typed or spoken)',
+      'A Product Hub composer message with no kind given (an idea page, or an older client); Hub Home uses product-hub-composer-kind since 12-18',
     detail:
       'The HubClassifier interface, kind composer_intent: one small structured call reads the message ' +
       'as idea, question or request with a confidence; below 0.6, or on any failure, code reads it as ' +
@@ -2612,6 +2651,26 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configuredBy:
       "Settings › Models (12-17): the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts); one retry on the Hub backup",
     promptOverride: 'product_hub_composer_intent',
+  },
+  {
+    id: 'product-hub-composer-kind',
+    task: LlmTask.PRODUCT_HUB_COMPOSER_INTENT,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'The Product Hub toggle holder sends a message from the one box on Hub Home (typed or spoken)',
+    detail:
+      'A decision model (System One) answers one Choice question: is the message a note to keep, a ' +
+      "question for the Hub, a request for the Hub to act, or something broken, with each kind's " +
+      'probability. Code acts only when the top kind reaches 0.6; below that, or with no answer, ' +
+      'nothing is done and the person picks (Save as a note, Ask the Hub, Report a bug). A bug is ' +
+      'filed only with "Home reports bugs" on. Text passes the privacy fence first. Logged in ' +
+      'product_hub_classifier_decisions with error = auto; capped with the classifier at 300 a ' +
+      'person per IST day. Through OpenRouter at the Standard privacy level, about $0.00003 a message.',
+    kind: AiTaskKind.DECISION,
+    provider: 'openrouter',
+    defaultModel: 'jev-latest',
+    configuredBy:
+      'Code: KIND_READER_MODEL in src/product-hub/front-door/hub-kind-reader.ts (OpenRouter resolves jev-latest; the version that answered is logged)',
   },
   {
     id: 'product-hub-composer-agent',
@@ -2643,7 +2702,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     trigger:
       'A Hub Home message read as a question or a request (or switched to one by the person)',
     detail:
-      'The Hub agent (app/core/product_hub/hub_agent.py, LangGraph on the shared researcher): a ' +
+      'The Hub agent (app/core/product_hub/hub_agent.py: the answer graph, on the shared researcher; ' +
+      "the weekly Hub Deep Agent's researcher runs the same graph): a " +
       'tool loop (at most 6 model calls) over read tools on the agent gateway (search, idea, ' +
       'Opportunity, activity, waiting on me, old Roadmap copy), filtered by what the asker can see, ' +
       'plus the Product Manual and Analytics aggregate reads for an asker who may open those screens ' +
@@ -2667,9 +2727,12 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
       'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +
-      'researches each theme through read tools on the agent gateway (Bug Hunter findings, UX signals, Report ' +
+      "researches each theme on the Hub agent's answer graph (one run per theme) through read tools on the agent gateway (Bug Hunter findings, UX signals, Report " +
       'an issue titles, PM Agent findings, the web), drafts a PRD with a two-sentence summary and questions, and ' +
       'a reviewer checks each draft. Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
+      'Pieces 8-9 (12-18, Settings › Hub agent › Candidate cards, on by default): the weekly run is a scout ' +
+      '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
+      "candidate's why and size); only candidates a product owner gives a 👍 are drafted, in a second run. " +
       "Capped per run at a quarter of the monthly budget ($30 by default) by the run guard in ally-ai, inside ally-be's reservation.",
     kind: AiTaskKind.COMPLETION,
     provider: 'gemini',
@@ -2682,12 +2745,16 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     task: LlmTask.PRODUCT_HUB_GENERATOR,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'Each weekly Hub agent run (or Run now), after the namer groups the notes into themes',
+      'Each weekly Hub agent run (or Run now), after the namer groups the notes into themes, and per finished draft',
     detail:
       'Two decision-model checks in the grouping step (12-17, ally-ai app/core/product_hub/generator/decisions.py), ' +
       "one request per grouped note: is this note evidence of its theme's problem (a note that is not comes out " +
       'of the theme), and is it a bug, something to build or a question (a theme that is mostly bugs is not ' +
-      'drafted: bugs go to Bug Hunter). Through OpenRouter at the Standard privacy level, on text the privacy ' +
+      'drafted: bugs go to Bug Hunter). And in the reviewer, for each finished draft: does it ask for the same ' +
+      'change as each open Opportunity, every one asked, 32 to a request (a draft is dropped as a duplicate on ' +
+      'that, not on embedding similarity). Pieces 8-9 (12-18): in a candidates run, one request per theme ' +
+      'classifies it against the strategy lanes (which decided bet or measure it serves, or none) and each ' +
+      'decided non-goal (a match is left out). Through OpenRouter at the Standard privacy level, on text the privacy ' +
       'fence already cleaned; charged to the run guard. A failed call skips the check, never the run.',
     kind: AiTaskKind.DECISION,
     provider: 'openrouter',
@@ -5500,7 +5567,10 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'lacks cannot be written; no extra model call. ' +
       'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
       'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
-      'with no model call.',
+      'with no model call. FX17 F4: a refusal for a limit (account, bot, conversation) or a ' +
+      "stopped feed keeps the gate's reason (billing/util/why-blocked.ts) and its words instead, " +
+      'still with no model call. FX17 F1–F3 change only what the turn is told (a request typed ' +
+      'on an open card, the refusal reasons, recipe edits as patches); same call, same model.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-5.4-mini',
@@ -5567,7 +5637,9 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'Judges one before/after pair: changed as asked, better, same or worse (unsure is worse). ' +
       'JSON mode; a failure shows the pair without a verdict. MESH3: the dress rehearsal reuses it (judgePair) ' +
       'to judge each sampled reply before and after a bot is converted to the recipe; reported, never blocking, ' +
-      'paid by Ally.',
+      "paid by Ally. MESH4: the copilot's test_on_past_chats and compare_models reuse it on up to 20 masked " +
+      'past chats of the bot (10 by default), creator only, after the card shows the estimated cost; metered ' +
+      "to the bot's credits. The replies they judge come from the bot's own jobs, run read-only.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',
@@ -5790,7 +5862,72 @@ const OUTPUT_SCREEN_TASKS: AiTaskEntry[] = [
   },
 ];
 
+/** MESH5 §2c: the starter helpers that run in ally-be. Each is its own router job and model. */
+const HELPER_TASKS: AiTaskEntry[] = [
+  {
+    id: 'helper-fact-check',
+    task: LlmTask.HELPER_FACT_CHECK,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A bot with the fact-checker added has an answer that passed the reply check and holds a number, link or email',
+    detail:
+      "The last step of ally-ai's reply check (agent_check), one call per such answer: the reply and the passages and list entries the run read. It corrects a number, fee, date, address, phone, email or link to the sources' value, or removes it. Code then refuses any value in neither the draft nor the sources. A refusal, a failure, or its 5 s budget (never past the run's own time) sends the checked reply as it was. Never on a decline, a clarifying question or small talk; ally-be never uses a run on a crisis turn. Only with MESH_HELPERS_ENABLED on and the helper on the bot.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy:
+      'KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER; per prompt: the Skills Store',
+    promptOverride: 'ally_ai_helper_fact_check',
+  },
+  {
+    id: 'helper-translate',
+    task: LlmTask.HELPER_TRANSLATE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      "A bot with the translator helper added has a model-written reply ready and the person writes in a language other than the reply's",
+    detail:
+      'One call per such reply, after the fact-checker and before the tone polisher and the output screen: the reply, the target language and the names to keep. Code then checks every number, link, email and name came through and nothing was added; a mismatch, a failure or its time budget passing keeps the reply as it was (logged). Never on a crisis turn, a hand-over or any fixed text. Only with MESH_HELPERS_ENABLED (and the shelf and recipe switches) on and the helper on the bot. HelperRunnerService.afterDraft.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'helper_translate',
+  },
+  {
+    id: 'helper-tone',
+    task: LlmTask.HELPER_TONE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A bot with the tone polisher added has a model-written reply ready',
+    detail:
+      "One call per model-written reply, last of the helpers and before the output screen: the reply, the bot's tone and the names to keep. The same code check as the translator; a mismatch, a failure or its time budget passing keeps the reply as it was. Never on a crisis turn, a hand-over or any fixed text. Only with MESH_HELPERS_ENABLED on and the helper on the bot. HelperRunnerService.afterDraft.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'helper_tone',
+  },
+  {
+    id: 'helper-summarise',
+    task: LlmTask.HELPER_SUMMARISE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A chat on a bot with the summariser added is handed to a person, or has had no message for 30 minutes',
+    detail:
+      "One call per chat end (hand-over, or 30 minutes after the last message, whichever comes first), outside the person's wait: the chat's text masked for staff (names, phones, emails and ids replaced). Writes a 3-5 line note, the asks and the open items to the conversation, shown only to the bot's staff in the Inbox. Only with MESH_HELPERS_ENABLED on and the helper on the bot. HelperSummaryService.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'helper_summarise',
+  },
+];
+
 export const AI_TASK_REGISTRY: AiTaskEntry[] = [
+  ...HELPER_TASKS,
   ...AI_LEARN_TASKS,
   ...ALLY_AI_TASKS,
   ...ALLY_BE_TASKS,

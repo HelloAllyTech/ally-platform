@@ -1,7 +1,8 @@
 import React from "react";
 
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
+import { useGetRoadmapMeRoleQuery } from "@api";
 import { useGetHubSettingsQuery } from "@api/productHub";
 
 import { hubCopy } from "../copy";
@@ -9,6 +10,8 @@ import { hubPath, HUB_SEGMENTS } from "../hubRoutes";
 import { type HubToolLink, useToolLinks, withToolGate } from "../HubTools";
 import { HUB_SETTINGS_SECTIONS } from "./sections";
 import { useManualAccess } from "../manual/access";
+import { useLitTabInView } from "../useLitTabInView";
+import { usePhone } from "../usePhone";
 
 const s = hubCopy.settings;
 
@@ -52,6 +55,8 @@ const pairCls = (on: boolean) =>
  */
 export const SettingsTabs: React.FC = () => {
   const { pathname } = useLocation();
+  const row = React.useRef<HTMLElement>(null);
+  useLitTabInView(row, pathname);
   const on = settingsTabFor(pathname);
   const tools = useToolLinks();
   const { manage: manualSettings } = useManualAccess();
@@ -113,6 +118,8 @@ export const SettingsTabs: React.FC = () => {
   const own = HUB_SETTINGS_SECTIONS.filter(
     x => x.key !== "old-roadmap" && ((x.key !== "hub-agent" && x.key !== "models") || canEdit),
   );
+  const phone = usePhone();
+  if (phone) return <PhoneSettingsPicker own={own} tools={tools} on={on} />;
   const toolTabs = [
     manual,
     toolTab(tool("strategy")),
@@ -121,6 +128,7 @@ export const SettingsTabs: React.FC = () => {
   ];
   return (
     <nav
+      ref={row}
       aria-label={s.nav}
       data-testid="hub-settings-tabs"
       className="flex shrink-0 items-center overflow-x-auto whitespace-nowrap border-0 border-b border-solid border-border-light bg-white px-3"
@@ -134,6 +142,76 @@ export const SettingsTabs: React.FC = () => {
       <span className="min-w-4 flex-1" />
       {pair && <span className="flex shrink-0 items-center py-1.5">{pair}</span>}
     </nav>
+  );
+};
+
+/**
+ * Settings' tabs on a phone (12-18, owner: "some options and tabs are not visible, they need
+ * horizontal scrolling"): one full-width select with every tab in the same order and the same
+ * gates, the Manual's settings as their own entry. Picking one opens it.
+ */
+const PhoneSettingsPicker: React.FC<{
+  own: readonly { key: string; label: string }[];
+  tools: HubToolLink[];
+  on: TabKey | null;
+}> = ({ own, tools, on }) => {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { manage: manualSettings } = useManualAccess();
+  const { data: role } = useGetRoadmapMeRoleQuery();
+  const hasRole = !!role && role.role !== "none";
+  const tool = (key: string) => {
+    const link = tools.find(t => t.key === key);
+    return link && (!link.needsRole || hasRole)
+      ? [{ key: link.key, label: link.label, to: link.to }]
+      : [];
+  };
+  const manualTool = tool("manual");
+  const manualSettingsPath = hubPath.settings("manual");
+  const items = [
+    ...own.map(x => ({ key: x.key, label: x.label, to: hubPath.settings(x.key) })),
+    ...manualTool,
+    ...(manualSettings
+      ? [
+          {
+            key: "manual-settings",
+            label: manualTool.length ? s.manualSettings : s.sections.manual,
+            to: manualSettingsPath,
+          },
+        ]
+      : []),
+    ...tool("strategy"),
+    ...tool("interviews"),
+    ...tool("updates"),
+    { key: "old-roadmap", label: s.sections.oldRoadmap, to: hubPath.settings("old-roadmap") },
+  ];
+  const current = pathname.startsWith(manualSettingsPath) ? "manual-settings" : (on ?? "");
+  return (
+    <div
+      data-testid="hub-settings-tabs"
+      className="shrink-0 border-0 border-b border-solid border-border-light bg-white px-4 py-2"
+    >
+      <label className="sr-only" htmlFor="hub-settings-picker">
+        {s.nav}
+      </label>
+      <select
+        id="hub-settings-picker"
+        data-testid="hub-settings-picker"
+        value={items.some(i => i.key === current) ? current : ""}
+        onChange={e => {
+          const item = items.find(i => i.key === e.target.value);
+          if (item) navigate(item.to);
+        }}
+        className="w-full border border-solid border-border-medium bg-white px-3 font-semibold text-typography-900"
+      >
+        {!items.some(i => i.key === current) && <option value="">{s.title}</option>}
+        {items.map(i => (
+          <option key={i.key} value={i.key}>
+            {i.label}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 };
 

@@ -230,6 +230,8 @@ export interface SafetyFixView {
     changes: string[];
   }[];
   counts: { push: number; already: number; held: number };
+  /** FX17 A: the push reaches `count` bots; it repeats this count and token. */
+  confirm: { count: number; token: string };
 }
 
 const BASE = "/v1/staff/assistant-templates";
@@ -330,9 +332,16 @@ export const templatesAdminApi = baseAPI.injectEndpoints({
         { type: TAG_TYPES.ASSISTANT_TEMPLATES_ADMIN, id: `fix:${key}` },
       ],
     }),
-    pushTemplateSafetyFix: builder.mutation<SafetyFixView, string>({
-      query: key => ({ url: TEMPLATES_ADMIN_API.SAFETY_FIX(key), method: HttpMethod.POST }),
-      invalidatesTags: (_r, _e, key) => [
+    pushTemplateSafetyFix: builder.mutation<
+      SafetyFixView,
+      { key: string; plan: { count: number; token: string } }
+    >({
+      query: ({ key, plan }) => ({
+        url: TEMPLATES_ADMIN_API.SAFETY_FIX(key),
+        method: HttpMethod.POST,
+        body: { confirm: plan.count, confirmToken: plan.token },
+      }),
+      invalidatesTags: (_r, _e, { key }) => [
         { type: TAG_TYPES.ASSISTANT_TEMPLATES_ADMIN, id: `fix:${key}` },
       ],
     }),

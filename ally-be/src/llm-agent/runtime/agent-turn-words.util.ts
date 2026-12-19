@@ -53,8 +53,12 @@ export function isAcknowledgement(text: string): boolean {
   );
 }
 
-/** The `[answers question …]` prefix every agent puts on a card answer. */
-const ANSWER_PREFIX = /^\[answers question [^\]]*\]\s*/;
+/**
+ * The `[answers question …]` prefix every agent puts on a card answer, and the Copilot's
+ * `[typed while question … waits]` on text typed while a card waits (FX17 F1).
+ */
+const ANSWER_PREFIX =
+  /^\[(?:answers question|typed while question) [^\]]*\]\s*/;
 
 /**
  * What the person said this turn in their own words — the text a validated

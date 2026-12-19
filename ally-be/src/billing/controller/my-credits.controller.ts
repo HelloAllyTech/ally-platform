@@ -269,6 +269,7 @@ export class MyCreditsController {
       dto.period,
       dto.usd,
       user.id,
+      { acceptBelowSpend: dto.acceptBelowSpend },
     );
     return this.wallet().accountCaps(account);
   }
@@ -362,6 +363,7 @@ export class MyCreditsController {
         'month',
         dto.monthUsd,
         user.id,
+        { acceptBelowSpend: dto.acceptBelowSpend },
       );
     }
     if (dto.conversationUsd !== undefined) {

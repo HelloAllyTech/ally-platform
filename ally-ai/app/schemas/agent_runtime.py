@@ -327,6 +327,15 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             "health and mental-health assistants. Absent: Tele-MANAS."
         ),
     )
+    helpers: List[Literal["fact_check"]] = Field(
+        default_factory=list,
+        max_length=1,
+        description=(
+            "MESH5: the starter helpers that run inside the run. Only the "
+            "fact-checker does (the last step of the reply check); ally-be runs "
+            "the others. Empty: today's run."
+        ),
+    )
     recent_campaign: Optional[RecentCampaign] = Field(
         None,
         description=(
@@ -445,6 +454,9 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             bot["mood"] = self.mood
             if self.support_helplines:
                 bot["support_helplines"] = self.support_helplines
+        # MESH5: only when asked for, so every other run is today's.
+        if self.helpers:
+            bot["helpers"] = list(self.helpers)
         # Chunk 8a: each only when present, so a run without them is today's.
         if self.memory is not None:
             bot["memory"] = self.memory.model_dump(mode="json")

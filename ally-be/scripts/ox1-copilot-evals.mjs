@@ -20,19 +20,28 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
 const dir = path.join(root, 'docs/agents-v2/evals/ox1-copilot');
 // The cases live in ally-be, so the copilot evaluation set's gate can run them in its sandbox.
-const casesPath = path.join(
-  root,
-  'ally-be/src/assistant-copilot/evals/ox1-copilot-cases.json',
-);
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : fallback;
 };
+// MESH4: `--cases mesh4` runs the model and cost tools' set, each case on the part screen it names.
+const set = arg('cases', 'ox1');
+const casesPath = path.join(
+  root,
+  set === 'mesh4'
+    ? 'ally-be/src/assistant-copilot/evals/mesh4-copilot-cases.json'
+    : 'ally-be/src/assistant-copilot/evals/ox1-copilot-cases.json',
+);
 const base = arg('base', 'http://localhost:8001').replace(/\/$/, '');
 const chatbotId = arg('chatbot');
-const out = arg('out', path.join(dir, 'recorded.json'));
+const out = arg(
+  'out',
+  set === 'mesh4'
+    ? path.join(root, 'docs/agents-v2/evals/mesh4-copilot/recorded.json')
+    : path.join(dir, 'recorded.json'),
+);
 const only = (arg('only', '') || '').split(',').filter(Boolean);
 let token = process.env.OX1_EVAL_TOKEN;
 // Access tokens are short-lived; with a refresh token the run renews itself on a 401.
@@ -124,10 +133,10 @@ async function emptyThread() {
 /** A turn that takes longer than this didn't run (a hung model stream), not a pass or a fail. */
 const TURN_LIMIT_MS = Number(arg('turn-limit-ms', 240000));
 
-async function turn(message) {
+async function turn(message, context) {
   const res = await call(`${api}/messages/stream`, {
     method: 'POST',
-    body: JSON.stringify({ message }),
+    body: JSON.stringify(context ? { message, context } : { message }),
     signal: AbortSignal.timeout(TURN_LIMIT_MS),
   });
   const calls = [];
@@ -199,7 +208,7 @@ for (const item of cases) {
   process.stdout.write(`${item.id} … `);
   try {
     await emptyThread();
-    turns[item.id] = await turn(item.message);
+    turns[item.id] = await turn(item.message, item.context);
     console.log(
       turns[item.id].calls.map((c) => c.name).join(', ') || '(no tools)',
     );
@@ -210,6 +219,7 @@ for (const item of cases) {
     console.log(`did not run: ${error.message}`);
   }
 }
+fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(
   out,
   `${JSON.stringify(
