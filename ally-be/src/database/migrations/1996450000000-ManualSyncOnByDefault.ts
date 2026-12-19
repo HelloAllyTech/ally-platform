@@ -5,8 +5,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * the existing settings row moves from 'off' to 'live'. It runs whether or not the weekly agent is switched
  * on. Setting `sync_mode` to 'shadow' (records, applies nothing) or 'off' stops it applying at any time.
  */
-export class ManualSyncOnByDefault1996330000000 implements MigrationInterface {
-  name = 'ManualSyncOnByDefault1996330000000';
+export class ManualSyncOnByDefault1996450000000 implements MigrationInterface {
+  name = 'ManualSyncOnByDefault1996450000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

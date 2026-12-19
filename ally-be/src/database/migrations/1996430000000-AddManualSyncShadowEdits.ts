@@ -9,8 +9,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * - `manual_sync_drafts`: one row per edit the agent would make (an exact-text replace, an insert after a
  *   quoted line, or a new page), with the diff lines that back it. Page text lives in the database only.
  */
-export class AddManualSyncShadowEdits1996310000000 implements MigrationInterface {
-  name = 'AddManualSyncShadowEdits1996310000000';
+export class AddManualSyncShadowEdits1996430000000 implements MigrationInterface {
+  name = 'AddManualSyncShadowEdits1996430000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

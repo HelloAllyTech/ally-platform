@@ -8,8 +8,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * - `manual_settings.last_sync_alert_at`: when staff were last told the sync is behind (no repeat for 12 h).
  * `sync_mode` now also takes 'live' (no constraint to change: it is a plain varchar).
  */
-export class AddManualSyncApply1996320000000 implements MigrationInterface {
-  name = 'AddManualSyncApply1996320000000';
+export class AddManualSyncApply1996440000000 implements MigrationInterface {
+  name = 'AddManualSyncApply1996440000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
