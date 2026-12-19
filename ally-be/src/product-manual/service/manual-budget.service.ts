@@ -5,6 +5,7 @@ import {
   MANUAL_RUN_CAP_DIVISOR,
   MANUAL_TASK_PREFIX,
 } from '../constants/manual.constants';
+import { MANUAL_SYNC_RESERVE_SHARE } from '../constants/manual-sync.constants';
 import type { ManualBudgetSnapshot } from '../type/manual.types';
 import { istMonthStart } from '../util/manual-time.util';
 import { ManualSettingsService } from './manual-settings.service';
@@ -82,7 +83,23 @@ export class ManualBudgetService {
     return Number(Number(rows?.[0]?.reserved ?? 0).toFixed(4));
   }
 
+  /**
+   * What chat, the weekly agent and the state banner see. While the merge sync is on, `exhausted` is true
+   * once the month is 70% used, so the last share stays free for the sync (docs/product-manual-sync).
+   */
   async snapshot(now: Date = new Date()): Promise<ManualBudgetSnapshot> {
+    return this.build(now, await this.syncReserveShare());
+  }
+
+  /** The sync's own view: it may use the whole month, so `exhausted` means the month really is spent. */
+  async syncSnapshot(now: Date = new Date()): Promise<ManualBudgetSnapshot> {
+    return this.build(now, 0);
+  }
+
+  private async build(
+    now: Date,
+    reserveShare: number,
+  ): Promise<ManualBudgetSnapshot> {
     const [{ monthlyBudgetUsd }, spent, reservedUsd] = await Promise.all([
       this.settings.get(),
       this.spentThisMonthUsd(now),
@@ -92,9 +109,20 @@ export class ManualBudgetService {
       monthlyBudgetUsd,
       spentUsd: spent.spentUsd,
       reservedUsd,
-      exhausted: monthlyBudgetUsd - spent.spentUsd - reservedUsd <= 0,
+      exhausted:
+        monthlyBudgetUsd * (1 - reserveShare) - spent.spentUsd - reservedUsd <=
+        0,
       approximate: spent.approximate,
     };
+  }
+
+  /** The share of the month kept for the merge sync: nothing while it is off. */
+  private async syncReserveShare(): Promise<number> {
+    const rows: { sync_mode: string | null }[] = await this.dataSource.query(
+      `SELECT sync_mode FROM manual_settings WHERE id = 1`,
+    );
+    const mode = rows?.[0]?.sync_mode ?? 'off';
+    return mode === 'off' ? 0 : MANUAL_SYNC_RESERVE_SHARE;
   }
 
   /**
