@@ -5,6 +5,8 @@ description: Improve the Roleplay Lab's shared ingredients (ING-001 and so on, i
 
 # Improving the shared ingredients
 
+*(A `bench_*` package built for the builder benchmark is exempt: skip all of this and record nothing.)*
+
 **Before you change an ingredient, check you can save what you learn.** Confirm `record_lab_revision`
 is among your tools. If it is not, the key has no **Lab write**: stop and tell the user how to get
 one, and change nothing. See [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md).

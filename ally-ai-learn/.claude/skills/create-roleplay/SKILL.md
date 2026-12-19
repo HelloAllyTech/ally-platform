@@ -5,6 +5,8 @@ description: Build a new Roleplay Lab roleplay (the next LAB code) from the shar
 
 # Building a Roleplay Lab roleplay
 
+*(A `bench_*` package built for the builder benchmark is exempt: skip all of this and record nothing.)*
+
 **First, check you can save what you learn.** Everything this build teaches goes into the Lab's
 wisdom store, and that needs the Lab write tools. Before the first edit, confirm
 `record_lab_revision` is among your tools; if it is not, stop and tell the user how to get a key
