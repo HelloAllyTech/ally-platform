@@ -1,3 +1,4 @@
+import { RoleplayLabReadAuditService } from '../wisdom/service/roleplay-lab-read-audit.service';
 import {
   Body,
   Controller,
@@ -77,6 +78,7 @@ export class RoleplayLabController {
     private readonly reviews: RoleplayLabReviewService,
     private readonly briefs: RoleplayLabBriefService,
     private readonly suggestions: RoleplayLabSuggestionsService,
+    private readonly readAudit: RoleplayLabReadAuditService,
   ) {}
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
@@ -205,8 +207,19 @@ export class RoleplayLabController {
   @ApiOperation({
     summary: 'One run (LAB-001-R12, R12 or its id) with its log and feedback',
   })
-  run(@Param('ref') ref: string): Promise<RoleplayLabRunDetail> {
-    return this.runs.detail(ref, { names: true });
+  async run(
+    @Param('ref') ref: string,
+    @CurrentUser() user: TokenUser,
+  ): Promise<RoleplayLabRunDetail> {
+    const run = await this.runs.detail(ref, { names: true });
+    // Raw play: nothing is returned without a record of who read which run.
+    await this.readAudit.log({
+      via: 'admin',
+      userId: user.id,
+      tool: 'run',
+      runRefs: [run.ref],
+    });
+    return run;
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)

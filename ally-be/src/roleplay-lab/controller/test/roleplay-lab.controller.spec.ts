@@ -64,6 +64,7 @@ const build = () => {
       .fn()
       .mockResolvedValue({ turn: 'm2', replies: ['Yes, go ahead.'] }),
   };
+  const readAudit = { log: jest.fn().mockResolvedValue(undefined) };
   const controller = new RoleplayLabController(
     lab as never,
     runs as never,
@@ -72,6 +73,7 @@ const build = () => {
     reviews as never,
     briefs as never,
     suggestions as never,
+    readAudit as never,
   );
   return {
     controller,
@@ -82,6 +84,7 @@ const build = () => {
     reviews,
     briefs,
     suggestions,
+    readAudit,
   };
 };
 
@@ -144,7 +147,7 @@ describe('RoleplayLabController', () => {
   });
 
   it('shows staff names on runs and feedback in the admin', async () => {
-    const { controller, runs } = build();
+    const { controller, runs, readAudit } = build();
     await controller.listRuns({ code: 'LAB-001', mine: true }, {
       id: 7,
     } as never);
@@ -153,8 +156,11 @@ describe('RoleplayLabController', () => {
       { userId: 7 },
       { names: true },
     );
-    await controller.run('LAB-001-R12');
+    await controller.run('LAB-001-R12', { id: 7 } as never);
     expect(runs.detail).toHaveBeenCalledWith('LAB-001-R12', { names: true });
+    expect(readAudit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ via: 'admin', userId: 7, tool: 'run' }),
+    );
   });
 
   it('records feedback as the caller', async () => {
