@@ -8,8 +8,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Additive only on the Hub's own table, which no agent writes to yet. `down` puts the two NOT NULLs
  * back only when no row lacks a recommendation.
  */
-export class AddProductHubDecisionCardFormats1996260000000 implements MigrationInterface {
-  name = 'AddProductHubDecisionCardFormats1996260000000';
+export class AddProductHubDecisionCardFormats1996290000000 implements MigrationInterface {
+  name = 'AddProductHubDecisionCardFormats1996290000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
