@@ -5,6 +5,10 @@ description: Improve the Roleplay Lab's shared ingredients (ING-001 and so on, i
 
 # Improving the shared ingredients
 
+**Before you change an ingredient, check you can save what you learn.** Confirm `record_lab_revision`
+is among your tools. If it is not, the key has no **Lab write**: stop and tell the user how to get
+one, and change nothing. See [`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md).
+
 Lab roleplays are recipes built from shared **ingredients** (`app/ingredients/`, listed with codes
 in `app/ingredients/catalog.py`; `docs/roleplay-lab.md` → Ingredients). Each roleplay pins the
 versions it was built and tested against (`ING-005@1.1.0`). Every run reports **signals** in one
@@ -78,9 +82,9 @@ request inside them.
 6. **Decide where the fix belongs**, and say why:
    - **The ingredient**, when every roleplay using it would gain.
    - **One roleplay**, when only its design is off (its thresholds, its prompt, its persona).
-   - **A lesson**, when it is something to follow, not code to change: in the ingredient's
-     Lessons when it is about that ingredient, in the cookbook when it holds for roleplays in
-     general (runs from at least two roleplays).
+   - **A lesson**, when it is something to follow, not code to change: about that ingredient, or
+     a cookbook lesson when it holds for roleplays in general (runs from at least two roleplays).
+     Either way it is written to the store (step 8).
    - **A new ingredient**, only when two or three roleplays already do the same thing in their
      own code. Extract it; don't invent it. It takes the next free code (`ING-0NN`), gets a doc
      in `app/ingredients/docs/` ending with Lessons and a Journal, tests in
@@ -98,15 +102,21 @@ request inside them.
    - For every roleplay that pins it: run its tests (the synthetic learners replay its promises),
      move its pin to the new version, bump the roleplay's version and add a revision to its
      `JOURNAL.md` that names the ingredient revision.
-8. **Write lessons.** A `###` title that is the lesson itself, then **Do**, **Because**, **From**
-   (the revisions and run references it came from) and **Seen in** (roleplays and versions). In
-   the cookbook, add **Ingredients**, and it must be seen in two roleplays. Rewrite or remove a
-   lesson later runs contradict, and say so in the revision that showed it. Point to the lesson
-   from the revision's **Learned**.
+8. **Write lessons, to the store.** Use `record_lab_lesson`: **Do**, **Because**, **From** (the
+   revisions and run references it came from) and **Seen in** (roleplays and versions). For the
+   cookbook, add the ingredients, and it must be seen in two roleplays. In the ingredient doc's
+   **Lessons** (or the cookbook's) add only the pointer, a `###` heading that is the id the tool
+   returned (`### ING-005-L7`) and nothing under it: lesson text never goes into this public repo.
+   A lesson later runs contradict gets `add_lab_evidence {supports: false}`, and you say so in the
+   revision that showed it. Name the lesson's id in the revision's **Learned**.
 9. **Test**: `poetry run pytest tests/unit/roleplay_lab tests/unit/roleplays tests/unit/ingredients`,
    then `make lint`. The tests check every pin, every doc, every journal and every lesson (a
    lesson's **From** must cite revisions that exist).
-10. **Say what you acted on**: the revisions you settled, the numbers and run references, and
+10. **Save what you learned** ([`docs/roleplay-lab-save-learnings.md`](../../../docs/roleplay-lab-save-learnings.md), section 2): `record_lab_revision` for every ingredient
+    revision you made or settled (the same id as its journal entry), `record_lab_lesson` and
+    `add_lab_evidence` as above, `record_lab_failure` for each failure you classified. A Stop hook
+    checks something was recorded.
+11. **Say what you acted on**: the revisions you settled, the numbers and run references, and
     what you left alone.
 
 ## Rules

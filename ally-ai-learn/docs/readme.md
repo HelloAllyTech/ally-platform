@@ -50,6 +50,7 @@
 | -- | [Roleplay Lab tools](roleplay-lab-tools.md) | Claude Code's commands for tuning Lab roleplays: probe a move, pre-check cases, chat with a character, long-call checks, the cases in CI, portraits |
 | -- | [Roleplay Lab](roleplay-lab.md) | Code-authored multi-agent roleplays played from the admin Roleplay Lab tab: routing, the roleplay contract, the activity-log protocol, codes, runs and feedback, the Claude Code MCP, adding one |
 | -- | [Roleplay Lab: the wisdom store](roleplay-lab-wisdom.md) | The Lab's private store: staff line ratings and turn labels, golden lines, the evidence ledger, failures and shared cases, side-by-side variants, the builder benchmark, the realism judge, and moving the journals' prose out of the repo |
+| -- | [Roleplay Lab: saving what a session learns](roleplay-lab-save-learnings.md) | The closing steps every Lab skill follows: the Lab write check, what to record (revisions, lessons, evidence, failures), lessons stored only in the private store with a pointer in the repo, and the Stop hook that enforces it |
 | -- | [AI Video Actor](video-actor.md) | EXPERIMENTAL, off everywhere: giving a character a lip-synced face, its two gates, providers and audio-only fallback |
 | 01 | [Worker Lifecycle](01-worker-lifecycle.md) | AgentWorker 3-phase lifecycle, termination |
 | 02 | [Graph Pipeline](02-graph-pipeline.md) | SimulationState, 6 graph nodes, parallel flow, report graph |
