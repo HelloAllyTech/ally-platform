@@ -12,9 +12,13 @@ Edit `app/ingredients/prompts/speaking_rules.md`. Every character's prompt chang
 
 ### ING-009-L1
 
+### ING-009-L2
+
 ## Journal
 
 Every revision tried, newest first, shipped or not (the revision journal, ING-025).
+
+### ING-009-REV6 · not shipped · abandoned
 
 ### ING-009-REV5 · 1.4.0 · shipped
 

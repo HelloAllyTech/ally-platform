@@ -65,8 +65,11 @@ SECRETS: Tuple[Gate, ...] = (
 )
 
 OPEN_TOPICS = (
-    "you cannot sleep, the mock test tomorrow, your falling scores (520 to 410 "
-    "out of 720), the pressure everyone in Kota is under, missing home."
+    "you cannot sleep and there is a mock test tomorrow: say those two plainly, "
+    "without naming a feeling, until the counselor asks how you are or is kind. "
+    "Your falling scores (520 to 410 out of 720), the pressure everyone in Kota "
+    "is under and missing home are yours to share too, once the counselor has "
+    "asked about them or been kind."
 )
 
 

@@ -4,6 +4,8 @@ Every revision Claude Code has tried on Priya, newest first, shipped or not (the
 
 Read this before changing Priya, together with the Lessons of the ingredients she uses and the cookbook (ING-017). Settle any `shipped` entry whose version now has enough runs before trying something new, and never repeat a revision that was reverted or abandoned without a new reason. The `roleplay-lab` skill has the steps.
 
+## LAB-001-REV10 · 0.4.0 · shipped
+
 ## LAB-001-REV9 · 0.3.4 · shipped
 
 ## LAB-001-REV8 · 0.3.3 · shipped
