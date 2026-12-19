@@ -184,9 +184,11 @@ vi.mock("@constants", () => ({
     MANAGE_TRANSLATIONS: "/manage-translations",
     LOGIN: "/login",
     CONNECT_CLAUDE_CODE: "/connect-claude-code",
+    DESIGN_SYSTEM: "/design-system",
   },
   en: {
     allyMcp: { menuItem: "Connect Claude Code" },
+    designSystem: { menuItem: "Design System" },
     nav: {
       mainNavLabel: "Main navigation",
       expandSection: (label: string) => `Expand ${label}`,
@@ -342,6 +344,20 @@ describe("Sidebar", () => {
     fireEvent.click(screen.getByText("Alice"));
     fireEvent.click(screen.getByRole("menuitem", { name: "Connect Claude Code" }));
     expect(navigateMock).toHaveBeenCalledWith("/connect-claude-code");
+  });
+
+  it("opens the read-only Design System tab for every platform admin", () => {
+    renderWithProvider(<Sidebar />);
+    fireEvent.click(screen.getByText("Alice"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Design System" }));
+    expect(navigateMock).toHaveBeenCalledWith("/design-system");
+  });
+
+  it("keeps the Design System tab from someone who is not a platform admin", () => {
+    navState.permissions = ["view:users"];
+    renderWithProvider(<Sidebar />);
+    fireEvent.click(screen.getByText("Alice"));
+    expect(screen.queryByText("Design System")).not.toBeInTheDocument();
   });
 
   it("keeps Connect Claude Code from someone who is not a platform admin", () => {

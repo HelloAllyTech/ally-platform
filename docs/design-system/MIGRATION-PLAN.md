@@ -18,7 +18,7 @@ library. A change to the design system changes every screen. No engineer can byp
 
 - 3 component sets: `libs/ui-shared`, the Good Bots `components/v2` set, and the helpline app's own `components`.
 - 3 visual languages: Carbon, square, Plex Serif (admin); the rounded Ally look (Good Bots, visitor pages); the helpline's own.
-- 4 places where a design system is visible: the public `/designsystem` gallery, `/component-library`, `/dev/v2-components`, and the Good Bots design-system panel.
+- 4 places where a design system is visible: the public `/designsystem` gallery, `/dev/v2-components`, and the Good Bots design-system panel. (`/component-library` was first listed here by mistake: it is the track content-template library, a real feature, and stays.)
 - 3 guards that each cover a slice: the Hub token test, the Good Bots ratchet, and the staged admin guard.
 - Raw `<button>`, `<input>`, `<select>` and `<textarea>` about 1,900 times in admin, hex colours 259 times, pixel text sizes 241 times (staged `adminBaseline.json`).
 
@@ -62,7 +62,7 @@ libs/design-system/                  one library, imported by admin and helpline
 
 ### Phase 3: The Design System tab (small)
 - A read-only admin tab, "Design System", rendering the live library from `tokens.json`: foundations, every component with variants and states, light and dark, both densities, reduced motion, and the usage rules.
-- Remove and redirect `/designsystem`, `/component-library`, `/dev/v2-components` and the Good Bots design-system panel, plus their menu entries, tests and docs.
+- Remove and redirect `/designsystem` (now redirects to the admin tab `/design-system`), `/dev/v2-components` and the Good Bots design-system panel (that one goes with the Good Bots wave), plus their menu entries, tests and docs. Not `/component-library`: it is a content feature, not a design-system viewer.
 - Done when: there is exactly one place to see the design system and the old routes redirect to it.
 
 ### Phase 4: Migrate surface by surface (the long part)

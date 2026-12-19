@@ -7,8 +7,11 @@ const SERIF = 'var(--ally-font-serif, "IBM Plex Serif")';
 
 /** @type {import('tailwindcss').Config} */
 module.exports = withDarkMode({
+  // The one design system's tokens as `ds-*` classes (colours, radii, spacing, type, motion).
+  presets: [require("../../libs/design-system/src/generated/tailwind-preset.cjs")],
   content: [
     join(__dirname, "{src,pages,components,app}/**/*!(*.stories|*.spec).{ts,tsx,html}"),
+    join(__dirname, "../../libs/design-system/src/**/*.{ts,tsx}"),
     ...createGlobPatternsForDependencies(__dirname),
   ],
   theme: {

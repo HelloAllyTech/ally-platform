@@ -597,7 +597,7 @@
     "raw-<button>": 1
   },
   "components/sidebar/Sidebar.tsx": {
-    "raw-<button>": 7,
+    "raw-<button>": 8,
     "raw-<input>": 1
   },
   "components/Simulation-event-map-table/SimulationEventMapTable.tsx": {
@@ -1451,15 +1451,7 @@
   "pages/Demos/Demos.tsx": {
     "raw-<button>": 4
   },
-  "pages/DesignSystem/DesignSystem.tsx": {
-    "font-family": 2,
-    "raw-<button>": 1
-  },
   "pages/DevOnboarding/index.tsx": {
-    "hex-colour": 2
-  },
-  "pages/DevV2Components/index.tsx": {
-    "custom-radius": 1,
     "hex-colour": 2
   },
   "pages/Directory/CollectionDetail.tsx": {

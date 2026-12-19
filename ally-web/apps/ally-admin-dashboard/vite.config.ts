@@ -201,6 +201,15 @@ export default defineConfig(() => ({
       "@store/*": path.resolve(projectRoot, "./src/store/*"),
       "@reducer": path.resolve(projectRoot, "./src/reducer"),
       "@reducer/*": path.resolve(projectRoot, "./src/reducer/*"),
+      "@ally-ui-mono/design-system/tokens.css": path.resolve(
+        projectRoot,
+        "../../libs/design-system/src/generated/tokens.css",
+      ),
+      "@ally-ui-mono/design-system/fonts.css": path.resolve(
+        projectRoot,
+        "../../libs/design-system/src/fonts.css",
+      ),
+      "@ally-ui-mono/design-system": path.resolve(projectRoot, "../../libs/design-system/src"),
       "@ally-ui-mono/ui-shared": path.resolve(projectRoot, "../../libs/ui-shared/src"),
       "@analytics": path.resolve(projectRoot, "../../libs/ui-shared/src/lib/analytics"),
       "@analytics/*": path.resolve(projectRoot, "../../libs/ui-shared/src/lib/analytics/*"),
