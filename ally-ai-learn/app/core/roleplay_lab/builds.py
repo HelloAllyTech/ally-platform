@@ -288,6 +288,13 @@ class Build:
     put_back: int = 0
     #: The fingerprint the agent was last told to test again (once each).
     retest_sha: str = ""
+    #: Minutes the agent had worked when the person last reopened the build
+    #: after its finish: the time budget counts from there.
+    reopened_min: float = 0.0
+    #: How many times the person reopened it after its finish.
+    reopened: int = 0
+    #: Reopened, and the next look at the agent sets where its new round starts.
+    reopen_pending: bool = False
 
 
 def enabled() -> bool:
@@ -706,7 +713,24 @@ def working(exclude: str = "") -> List[Build]:
     return found
 
 
-def send(build: Build, text: str, person: str) -> None:
+#: Put before the person's message when it reopens a build held at its finish.
+REOPEN_NOTE = """(The Lab: {person} has asked for another round after your \
+report, so the hold is lifted: you may change the character again, and you \
+have {minutes} more minutes. Make the changes they ask for, run the failing \
+cases, then the final check, and report again.)
+
+"""
+
+
+REOPENED = re.compile(
+    r"\(The Lab: .*? have (\d+) more minutes\..*?report again\.\)\s*", re.S
+)
+
+
+def send(build: Build, text: str, person: str, reopen: bool = False) -> None:
+    """Give the agent a message. ``reopen``: a person's own message, which lifts
+    a build held at its finish for one more round (the Lab's own messages,
+    such as the resume after a restart, never do)."""
     if not build.code:
         build = get(build.id) or build
     most = settings.ROLEPLAY_LAB_MAX_WORKING_BUILDS
@@ -714,7 +738,46 @@ def send(build: Build, text: str, person: str) -> None:
         raise TooManyBuilds(
             "Another build is working right now. Send this once it finishes."
         )
+    if reopen and (build.budget or build.held_sha):
+        _reopen(build)
+        text = (
+            REOPEN_NOTE.format(
+                person=person or _person(build),
+                minutes=settings.ROLEPLAY_LAB_BUILD_WRAP_MIN,
+            )
+            + text
+        )
     _prompt(build, text, person)
+
+
+def _start_round(build: Build, state: Dict[str, Any], now_ms: int) -> None:
+    """Where a reopened build's new round starts, at the first look after the
+    person reopened it (the agent may not have been running then): its time
+    budget counts from the minutes worked so far, and each situation's tries
+    from the tries so far."""
+    build.reopened_min = work_minutes(state["messages"])
+    raw = build_activity.read(state["messages"], now_ms)
+    build.halted = {**build.halted, **raw.get("tries", {})}
+    build.reopen_pending = False
+    _update(build)
+
+
+def _reopen(build: Build) -> None:
+    """Lift the finish for one more round, at the person's reply: changes to
+    the character are no longer put back, the time budget counts again from
+    now, and each situation gets LOOP_LIMIT more tries before the Lab stops on
+    it. Asked to finish again at the end of the round, it is held again."""
+    build.reopen_pending = True
+    build.budget = ""
+    build.held_sha = ""
+    build.put_back = 0
+    build.reopened += 1
+    _update(build)
+    logger.info(
+        "[ROLEPLAY_LAB] build %s: reopened after its finish by the person (%s)",
+        build.id,
+        build.reopened,
+    )
 
 
 def _prompt(build: Build, text: str, person: str) -> None:
@@ -1074,7 +1137,8 @@ def _time_budget(build: Build, state: Dict[str, Any]) -> Optional[str]:
     hour and reports what is left instead of trying again and again."""
     wrap = settings.ROLEPLAY_LAB_BUILD_WRAP_MIN
     most = settings.ROLEPLAY_LAB_BUILD_MAX_MIN
-    minutes = work_minutes(state["messages"])
+    # From the person's last reopening, if they reopened it after its finish.
+    minutes = work_minutes(state["messages"]) - (build.reopened_min or 0.0)
     if most and minutes >= most and build.budget != "stopped":
         step, text = "stopped", STOP_MESSAGE
     elif wrap and minutes >= wrap and not build.budget:
@@ -1142,6 +1206,8 @@ def look_after(build: Build, now_ms: Optional[int] = None) -> Optional[str]:
         build.working = state["busy"]
         _update(build)
     now_ms = now_ms or int(time.time() * 1000)
+    if build.reopen_pending:
+        _start_round(build, state, now_ms)
     held = _hold(build, state)
     if held:
         return held
@@ -1330,6 +1396,27 @@ def to_turns(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if not (text or tools or error):
             continue
         cost = info.get("cost")
+        reopened = REOPENED.match(text) if info.get("role") == "user" else None
+        if reopened:
+            # The Lab's note on reopening, then the person's own words.
+            turns.append(
+                {
+                    "id": f"{info.get('id')}-lab",
+                    "role": "user",
+                    "text": "",
+                    "tools": [],
+                    "error": None,
+                    "at": (info.get("time") or {}).get("created"),
+                    "cost": None,
+                    "lab": {
+                        "kind": "reopened",
+                        "text": "You asked for another round, so the Lab lifted the "
+                        f"hold: the builder may change the character again for "
+                        f"{reopened.group(1)} more minutes.",
+                    },
+                }
+            )
+            text = text[reopened.end() :].strip()
         turns.append(
             {
                 "id": info.get("id"),

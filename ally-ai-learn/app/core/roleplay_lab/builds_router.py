@@ -143,7 +143,9 @@ async def send_message(
 ) -> Dict[str, bool]:
     _on()
     try:
-        await run_in_threadpool(builds.send, _build(build_id), body.text, body.person)
+        await run_in_threadpool(
+            builds.send, _build(build_id), body.text, body.person, True
+        )
         build_snapshots.stale(build_id, lambda: _read_build(build_id))
     except builds.TooManyBuilds as error:
         raise HTTPException(status_code=409, detail=str(error)) from error

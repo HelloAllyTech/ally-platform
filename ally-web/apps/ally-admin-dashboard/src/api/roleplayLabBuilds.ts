@@ -25,7 +25,10 @@ export interface BuildTurn {
   cost: number | null;
   /** A message the Lab sent the builder (a restart, a loop stopped, a review
    * sent back), shown as a short note instead of as the person's words. */
-  lab?: { kind: "resumed" | "halted" | "sent_back"; text: string } | null;
+  lab?: {
+    kind: "resumed" | "halted" | "sent_back" | "budget" | "reopened";
+    text: string;
+  } | null;
 }
 
 export interface BuildVerify {

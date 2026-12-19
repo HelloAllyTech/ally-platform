@@ -624,3 +624,64 @@ def test_an_aborted_build_is_not_started_again_after_a_restart(tmp_path, monkeyp
     monkeypatch.setattr(builds, "_peek", lambda build: None)  # the restart
     assert builds.look_after(builds.get("b1")) is None
     assert sent == []
+
+
+def test_a_persons_reply_after_the_finish_opens_another_round(
+    store, tmp_path, monkeypatch
+):
+    sent, aborted = store
+    package = _rohan(tmp_path, monkeypatch, minutes=41)
+    assert builds.look_after(_build()) == "wrapped"
+    builds.send(builds.get("b1"), "Make the fixes you recommend.", "ankita", True)
+    build = builds.get("b1")
+    assert build.budget == "" and build.held_sha == "" and build.reopened == 1
+    assert "the hold is lifted" in sent[-1][1]
+    assert sent[-1][1].endswith("Make the fixes you recommend.")
+    # The new round counts from the 41 minutes already worked.
+    assert builds.look_after(build) is None
+    assert builds.get("b1").reopened_min == pytest.approx(41)
+    # A change to the character now stays.
+    (package / "mind.py").write_text("OPENS = 'after one kind word'\n")
+    assert builds.look_after(builds.get("b1")) is None
+    assert (package / "mind.py").read_text() == "OPENS = 'after one kind word'\n"
+    # At the end of the round it is asked to finish, and held, again.
+    _worked(monkeypatch, 82)
+    monkeypatch.setattr(
+        builds, "roleplay_of", lambda build: {"code": "LAB-013", "package": "rohan"}
+    )
+    assert builds.look_after(builds.get("b1")) == "wrapped"
+    assert builds.get("b1").held_sha
+
+
+def test_the_labs_own_messages_never_lift_the_hold(store, monkeypatch):
+    sent, aborted = store
+    _build(budget="wrapped", held_sha="sha256:x")
+    builds.send(builds.get("b1"), builds.RESUME_MESSAGE, "ankita")
+    assert builds.get("b1").budget == "wrapped"
+    assert builds.get("b1").held_sha == "sha256:x"
+
+
+def test_a_reopened_build_gets_fresh_tries_on_each_situation(store, monkeypatch):
+    sent, aborted = store
+    _looping(monkeypatch, {"LAB-021-T07": builds.LOOP_LIMIT})
+    _build(budget="stopped", held_sha="sha256:x")
+    builds.send(builds.get("b1"), "One more go.", "ankita", True)
+    assert builds.look_after(builds.get("b1")) is None
+    _looping(monkeypatch, {"LAB-021-T07": 2 * builds.LOOP_LIMIT})
+    assert builds.look_after(builds.get("b1")) == "halted"
+
+
+def test_the_chat_shows_a_reopening_as_a_lab_note_then_the_persons_words():
+    text = (
+        builds.REOPEN_NOTE.format(person="ankita", minutes=40)
+        + "Make the fixes you recommend."
+    )
+    message = {
+        "info": {"id": "m9", "role": "user", "time": {"created": 1}},
+        "parts": [{"type": "text", "text": text}],
+    }
+    note, words = builds.to_turns([message])
+    assert (
+        note["lab"]["kind"] == "reopened" and "40 more minutes" in note["lab"]["text"]
+    )
+    assert words["text"] == "Make the fixes you recommend." and words["lab"] is None
