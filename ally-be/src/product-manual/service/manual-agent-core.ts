@@ -61,11 +61,11 @@ export class ManualAgentCore extends AgentToolLoop {
    * Tier REASONING through the resolver (an explicit override, else the tier). The provider follows
    * from the model id when none is named. A provider with no key here falls to the tier model.
    */
-  async resolveTarget(taskId: string): Promise<ManualTarget> {
-    const resolved = await this.resolver.resolve({
-      taskId,
-      tier: LlmModelTier.REASONING,
-    });
+  async resolveTarget(
+    taskId: string,
+    tier: LlmModelTier = LlmModelTier.REASONING,
+  ): Promise<ManualTarget> {
+    const resolved = await this.resolver.resolve({ taskId, tier });
     const tierModel = resolved.tierModel;
     const tierProvider = providerForModel(tierModel) ?? 'openai';
     const provider =

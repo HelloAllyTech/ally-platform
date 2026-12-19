@@ -15,7 +15,7 @@ Scoped in a six-round interview with the product owner (2026-11-25). Decisions t
 | Source of truth | Database only (`manual_pages` + `manual_revisions`) |
 | Freshness | No blocking AI gate. Coding agents **propose**; a **weekly agent applies proposals, then verifies and flags pages** (it never edits a page it is only verifying, Rule 7); the **chat agent edits live**; every edit is a revision in the visible change log with one-click revert |
 | Budget | `monthly_budget_usd` default 100, IST calendar month; at the cap the agent stops and the tab shows a banner |
-| CI | A no-AI PR trailer check: `Manual: proposal <id>` or `Manual: none — <reason>` |
+| CI | None. The old `Manual:` PR-line check was retired: freshness comes from the merge sync (`docs/product-manual-sync/CONTEXT.md`), not from developers remembering |
 | Release state | Manual describes master; a page edited since the last release carries a **"ships in next release"** badge |
 | Chat | Grounded in the manual; falls back to live code search; edits the manual live when it finds a gap or error |
 | Drafts | Live drafts tray beside the chat; saving creates a real roadmap draft |
@@ -145,7 +145,7 @@ personal `amk_` key made in the admin profile menu → **Connect Claude Code** w
 
 Tools: `search_manual {query}`, `read_manual_page {slug}`, `list_manual_pages {}`,
 `propose_manual_change {kind: 'edit'|'new_page'|'gap', pageSlug?, summary, detail?, prRef?}` →
-`{ok, proposalId, trailer: "Manual: proposal <id>"}`. **No tool edits a page.**
+`{ok, proposalId, trailer: "Manual: proposal <id>"}` (the trailer is no longer required in a PR; a proposal is now just an optional note of intent). **No tool edits a page.**
 
 ## Agents
 
@@ -278,8 +278,8 @@ These came from running the agents against the real model, not from reading code
 - **Content** is imported, never committed: `POST /v1/product-manual/admin/import` with `{ pages: [...] }`.
 - **Coding agents:** make an Ally MCP key (admin profile menu → **Connect Claude Code**, Product Manual
   ticked) and run its **This computer** command, which adds the `ally` server at user scope; a cloud
-  session uses the root `.mcp.json`'s `ally-cloud` server (`ALLY_MCP_URL`, `ALLY_MCP_KEY`). Every PR
-  carries one `Manual:` line (checked by `.github/workflows/manual-trailer.yml`, no AI).
+  session uses the root `.mcp.json`'s `ally-cloud` server (`ALLY_MCP_URL`, `ALLY_MCP_KEY`). No PR line is
+  needed: every merge to `master` is synced to the manual by the merge sync.
 - **"Ships in next release"** clears with `POST /v1/product-manual/admin/mark-released`; no release workflow
   calls it yet.
 

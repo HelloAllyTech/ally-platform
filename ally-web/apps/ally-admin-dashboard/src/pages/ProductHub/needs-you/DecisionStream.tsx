@@ -109,7 +109,10 @@ const StreamCard: React.FC<{
         </>
       }
       question={card.title}
-      hint={card.context || undefined}
+      hint={
+        [card.resumeError ? c.answerNotUsed : "", card.context].filter(Boolean).join("\n\n") ||
+        undefined
+      }
       before={
         <div className="flex flex-col gap-2.5">
           <p className="m-0 text-xs text-typography-700" data-testid="stream-sources">

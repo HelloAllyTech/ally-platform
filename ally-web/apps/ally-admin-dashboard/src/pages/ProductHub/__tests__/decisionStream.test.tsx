@@ -103,6 +103,12 @@ describe("Decisions, one card at a time", () => {
     );
   });
 
+  it("says so when the agent could not use the earlier answer and the card came back", () => {
+    show({ resumeError: "That question was already answered or replaced." });
+    renderIt();
+    expect(screen.getByText(/Your earlier answer could not be used/)).toBeTruthy();
+  });
+
   it("starts on the recommended option; Decide folds the card to Decided with Undo and sends after the Undo moment", async () => {
     vi.useFakeTimers();
     renderIt();

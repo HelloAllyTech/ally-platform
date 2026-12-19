@@ -201,6 +201,10 @@ export enum LlmTask {
   // IST month), so chat and weekly spend share one cap.
   PRODUCT_MANUAL_CHAT = 'product_manual_chat',
   PRODUCT_MANUAL_AGENT = 'product_manual_agent',
+  // Merge-driven sync (docs/product-manual-sync): triage of one commit, and the diff-grounded editor.
+  // Same `product_manual_` prefix, so both count against the manual's one monthly budget.
+  PRODUCT_MANUAL_SYNC_TRIAGE = 'product_manual_sync_triage',
+  PRODUCT_MANUAL_SYNC_EDITOR = 'product_manual_sync_editor',
   // Strategy Agent (src/strategy-agent, docs/strategy-agent/spec.md): every model call the agent
   // makes (interpreter, researchers, writer, critic, question selector, drift, lessons, digest,
   // roleplay themes). One label because the agent's monthly spending limit is read from llm_usage
