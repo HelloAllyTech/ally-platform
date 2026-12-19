@@ -153,7 +153,12 @@ describe('ManualSyncReconcileService', () => {
     const save = jest.fn();
     const update = jest.fn();
     const svc = new ManualSyncReconcileService(
-      { configured: true, repoName: 'ally-platform', ...github } as never,
+      {
+        configured: true,
+        repoName: 'ally-platform',
+        backfillDays: 0,
+        ...github,
+      } as never,
       { enqueue } as never,
       { findOne: jest.fn().mockResolvedValue(state), save, update } as never,
     );
@@ -224,5 +229,45 @@ describe('ManualSyncReconcileService', () => {
   it('does nothing without a GitHub token', async () => {
     const { svc } = make(null, { configured: false });
     await expect(svc.reconcile()).resolves.toMatchObject({ status: 'skipped' });
+  });
+
+  it('on the first run with a backfill window, queues everything since the commit that old', async () => {
+    const compare = jest
+      .fn()
+      .mockResolvedValue({ shas: ['c1', 'c2'], truncated: false });
+    const { svc, enqueue, save, update } = make(null, {
+      backfillDays: 14,
+      masterHead: jest.fn().mockResolvedValue('c2'),
+      commitAtOrBefore: jest.fn().mockResolvedValue('c0'),
+      compare,
+    });
+    await expect(svc.reconcile()).resolves.toMatchObject({
+      status: 'enqueued',
+      enqueued: 2,
+    });
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ lastSha: 'c0' }),
+    );
+    expect(compare).toHaveBeenCalledWith('c0', 'c2');
+    expect(enqueue).toHaveBeenCalledTimes(2);
+    expect(update).toHaveBeenCalledWith(
+      { repo: 'ally-platform' },
+      expect.objectContaining({ lastSha: 'c2' }),
+    );
+  });
+
+  it('falls back to a plain baseline when master has no commit that old', async () => {
+    const { svc, enqueue, save } = make(null, {
+      backfillDays: 14,
+      masterHead: jest.fn().mockResolvedValue('c2'),
+      commitAtOrBefore: jest.fn().mockResolvedValue(null),
+    });
+    await expect(svc.reconcile()).resolves.toMatchObject({
+      status: 'baseline',
+    });
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ lastSha: 'c2' }),
+    );
   });
 });

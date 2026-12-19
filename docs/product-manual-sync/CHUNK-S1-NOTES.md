@@ -12,7 +12,7 @@
 
 ## Decisions
 - The repo is a monorepo, so there is one `master` to watch. The workflow lives here, so no change to `HelloAllyTech/.github` is needed.
-- First-run baseline treats the manual as current at that commit. Anything merged earlier is not backfilled.
+- First run: see S5 (catch-up window). Before S5 it baselined at head.
 - Nothing consumes the queue yet (S3). Events sit `queued`; that is expected.
 
 ## How to test
@@ -25,5 +25,5 @@
 4. Run the migration on deploy.
 
 ## Open questions
-- Is the first-run baseline right, or should the first reconcile backfill N days of commits? (Default chosen: baseline.)
+- Resolved in S5: the first reconcile catches up `MANUAL_SYNC_BACKFILL_DAYS` (default 14, max 30) of history instead of starting at head.
 - Concepts card (`wiki/platform/concepts.md`) lives in the wiki repo; S5 updates it with the rest of the docs.

@@ -57,20 +57,30 @@ export class ManualSyncReconcileService implements OnModuleInit {
     const head = await this.github.masterHead();
     const current = await this.state.findOne({ where: { repo } });
 
-    if (!current) {
-      // First run: the manual is taken as current at this commit; later commits are its work.
-      await this.state.save({ repo, lastSha: head, checkedAt: new Date() });
-      return { status: 'baseline', enqueued: 0 };
+    let from = current?.lastSha;
+    if (!from) {
+      // First run. The manual cannot be assumed current as of now: start `backfillDays` back so the
+      // catch-up covers what merged since it was last true. 0 days (or no commit that old) starts at head.
+      const days = this.github.backfillDays;
+      const base =
+        days > 0
+          ? await this.github.commitAtOrBefore(
+              new Date(Date.now() - days * 86_400_000),
+            )
+          : null;
+      if (!base || base === head) {
+        await this.state.save({ repo, lastSha: head, checkedAt: new Date() });
+        return { status: 'baseline', enqueued: 0 };
+      }
+      await this.state.save({ repo, lastSha: base, checkedAt: new Date() });
+      from = base;
     }
-    if (current.lastSha === head) {
+    if (from === head) {
       await this.state.update({ repo }, { checkedAt: new Date() });
       return { status: 'up_to_date', enqueued: 0 };
     }
 
-    const { shas, truncated } = await this.github.compare(
-      current.lastSha,
-      head,
-    );
+    const { shas, truncated } = await this.github.compare(from, head);
     let enqueued = 0;
     for (const sha of shas) {
       if (await this.queue.enqueue(repo, sha, 'reconcile')) enqueued += 1;

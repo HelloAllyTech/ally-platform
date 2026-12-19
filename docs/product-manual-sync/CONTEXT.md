@@ -53,10 +53,10 @@ release" badge); about $100/month.
 
 | Chunk | What | Status |
 |---|---|---|
-| S1 | Ingest endpoint, `manual_sync_events` queue, watermark, nightly reconcile. No agent. | built, awaiting review |
-| S2 | `code_anchors`, impact mapping, Freshness panel (observe only) | |
-| S3 | Triage + diff-grounded editor in shadow mode | |
-| S4 | Auto-apply, alerts, budget split | |
-| S5 | Retire trailer check; update CLAUDE.md, concepts card, product-manual.md | |
+| S1 | Ingest endpoint, `manual_sync_events` queue, watermark, nightly reconcile. No agent. | built |
+| S2 | `code_anchors`, impact mapping, freshness API (panel UI still to do) | built |
+| S3 | Triage + diff-grounded editor (shadow mode available) | built |
+| S4 | Auto-apply (on by default), alerts, budget split | built |
+| S5 | Retire trailer check; update CLAUDE.md, product-manual.md; first-run catch-up (`MANUAL_SYNC_BACKFILL_DAYS`, default 14) | built |
 
 End each chunk with `CHUNK-Sn-NOTES.md`: code map, decisions, how to test, open questions.

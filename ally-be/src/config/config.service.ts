@@ -51,6 +51,19 @@ export class AppConfigService {
     return this.configService.get<string>('MANUAL_SYNC_SECRET', '');
   }
 
+  /**
+   * On the sync's first reconcile, how many days of master history to catch the manual up on (0 = start
+   * from now). Bounded to 30 so a first run can never queue a runaway amount of model work.
+   */
+  get manualSyncBackfillDays(): number {
+    const days = Number(
+      this.configService.get<string>('MANUAL_SYNC_BACKFILL_DAYS', '14'),
+    );
+    return Number.isFinite(days)
+      ? Math.min(30, Math.max(0, Math.floor(days)))
+      : 14;
+  }
+
   get githubOrg(): string {
     return this.configService.get<string>('GITHUB_ORG', 'HelloAllyTech');
   }

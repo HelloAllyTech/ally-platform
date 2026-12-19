@@ -35,6 +35,24 @@ export class ManualSyncGithubService {
     return Boolean(this.config.githubToken);
   }
 
+  get backfillDays(): number {
+    return this.config.manualSyncBackfillDays;
+  }
+
+  /** The newest master commit made at or before `until`, or null when master has none that old. */
+  async commitAtOrBefore(until: Date): Promise<string | null> {
+    const { data } = await axios.get(
+      `https://api.github.com/repos/${this.repoPath}/commits`,
+      {
+        headers: this.headers,
+        params: { sha: 'master', until: until.toISOString(), per_page: 1 },
+        timeout: 15_000,
+      },
+    );
+    const sha = data?.[0]?.sha;
+    return typeof sha === 'string' ? sha : null;
+  }
+
   async masterHead(): Promise<string> {
     const { data } = await axios.get(
       `https://api.github.com/repos/${this.repoPath}/commits/master`,
