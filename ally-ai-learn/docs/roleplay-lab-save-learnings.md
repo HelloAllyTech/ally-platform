@@ -8,6 +8,10 @@ session retrieves it with `find_lab_lessons`, `find_lab_failures` and `list_lab_
 The four skills (`create-roleplay`, `roleplay-lab`, `tune-roleplay`, `improve-ingredients`) all
 follow this page. A Stop hook (`scripts/hooks/lab-wisdom-stop.sh`) checks it.
 
+**Exception: a benchmark build.** A roleplay in a package named `bench_*` is built by the
+`builder-benchmark` skill, is never released, and must leave nothing in the store. For one, skip
+this whole page: no write-key check, no records, and the Stop hook ignores it.
+
 ## 1. Before you change anything: check you can write
 
 The store's write tools exist only for a key made with **Lab write** ticked. A key without it is

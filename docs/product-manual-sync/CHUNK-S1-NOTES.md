@@ -6,7 +6,7 @@
 - `service/manual-sync-queue.service.ts`: enqueue (idempotent `ON CONFLICT DO NOTHING`), `claimNext` (`FOR UPDATE SKIP LOCKED`), complete, fail with backoff (2/4/8/16 min, 5 attempts, then `failed`, never dropped), `releaseStuck`, stats.
 - `service/manual-sync-reconcile.service.ts`: daily tick. First run baselines at master HEAD; afterwards queues every commit between the watermark and HEAD, then advances the watermark. Only this advances it, so an out-of-order push can never hide a gap. A GitHub failure advances nothing.
 - `service/manual-sync-github.service.ts`: master head and compare, read-only, throws on failure.
-- Tables `manual_sync_events`, `manual_sync_state` (migration `1996290000000`); shas and statuses only.
+- Tables `manual_sync_events`, `manual_sync_state` (migration `1996295000000`); shas and statuses only.
 - `.github/workflows/manual-sync-notify.yml`: on every push to master, sends the signed call. A failed call is a warning, not a failed build, because the nightly reconcile covers it.
 - Config: `MANUAL_SYNC_SECRET` (`.env.example`).
 

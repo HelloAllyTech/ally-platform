@@ -116,10 +116,10 @@ def test_later_runs_play_only_failing_or_new_cases():
     assert how == "some" and [c.id for c in chosen] == ["T2", "T3"]
 
 
-def test_all_passing_after_a_change_plays_every_case_once_more():
+def test_all_passing_after_a_change_confirms_the_cases_passed_on_older_code():
     previous = {"fingerprint": "f1", "partial": True, "cases": [_entry("T1", 5, 5)]}
     how, chosen = case_rounds.plan([_case("T1")], previous, "f2")
-    assert how == "full"
+    assert how == "confirm" and [c.id for c in chosen] == ["T1"]
 
 
 def test_all_passing_on_this_code_plays_nothing():
@@ -497,3 +497,52 @@ def test_a_full_run_in_a_build_reports_the_scorecard_alongside():
     )
     assert "PASS skill gap 30" in passed and "in the character" not in passed
     assert "did not finish" in asyncio.run(case_rounds.scorecard_said(Done("boom")))
+
+
+def test_a_case_that_passed_on_this_code_is_not_confirmed_again():
+    # T1 passed on f1 (the last full run); T2 was fixed and passed on f2.
+    previous = {
+        "fingerprint": "f1",
+        "partial": True,
+        "cases": [_entry("T1", 5, 5), dict(_entry("T2", 5, 5), fingerprint="f2")],
+    }
+    how, chosen = case_rounds.plan([_case("T1"), _case("T2")], previous, "f2")
+    assert how == "confirm" and [c.id for c in chosen] == ["T1"]
+
+
+def test_all_passing_on_this_code_case_by_case_plays_nothing():
+    previous = {
+        "fingerprint": "f1",
+        "partial": True,
+        "cases": [dict(_entry("T1", 5, 5), fingerprint="f2")],
+    }
+    assert case_rounds.plan([_case("T1")], previous, "f2") == ("none", [])
+
+
+def test_all_plays_only_cases_without_a_pass_on_this_code():
+    previous = {
+        "fingerprint": "f1",
+        "cases": [
+            dict(_entry("T1", 5, 5), fingerprint="f2"),
+            _entry("T2", 5, 5),
+            dict(_entry("T3", 5, 1), fingerprint="f2"),
+        ],
+    }
+    cases = [_case("T1"), _case("T2"), _case("T3")]
+    assert [c.id for c in case_rounds.to_confirm(cases, previous, "f2")] == [
+        "T2",
+        "T3",
+    ]
+
+
+def test_results_stand_for_the_code_once_every_case_passed_on_it():
+    data = {
+        "fingerprint": "f1",
+        "cases": [
+            dict(_entry("T1", 5, 5), fingerprint="f2"),
+            dict(_entry("T2", 5, 5), fingerprint="f2"),
+        ],
+    }
+    assert case_rounds.confirmed(data, [_case("T1"), _case("T2")], "f2")
+    data["cases"][1]["fingerprint"] = "f1"
+    assert not case_rounds.confirmed(data, [_case("T1"), _case("T2")], "f2")

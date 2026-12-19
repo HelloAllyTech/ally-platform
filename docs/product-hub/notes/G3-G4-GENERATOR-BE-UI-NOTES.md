@@ -40,7 +40,7 @@ ally-web (`ally-web/apps/ally-admin-dashboard/src/`):
 | Path | What |
 |---|---|
 | `api/productHubGenerator.ts` | Types and RTK Query hooks |
-| `pages/ProductHub/needs-you/DecisionsList.tsx` | Two kinds: "Question on a generated draft" (Answer) and "Generated draft" (Decide) |
+| `pages/ProductHub/needs-you/decisionRows.tsx` | Two kinds: "Question on a generated draft" (Answer) and "Generated draft" (Decide) |
 | `pages/ProductHub/needs-you/GeneratedDraftPage.tsx` | `needs-you/drafts/:id`: the draft PRD marked "Written by the Hub agent", my question (proposed answers, my own words, Pass to…), why it was written, the answers, and Accept/Reject while it waits on the owners |
 | `pages/ProductHub/needs-you/OwnerDecisionPage.tsx` | An agent decision redirects to the draft page |
 | `pages/ProductHub/settings/HubAgentSettings.tsx` | The Hub agent tab (editors of Hub Settings only), Run now, the runs list, and the run report (`settings/hub-agent/runs/:id`) |

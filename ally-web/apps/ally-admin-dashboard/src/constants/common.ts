@@ -1698,6 +1698,12 @@ export const ApiEndpoints = {
   // The Product Hub's Settings (ally-be `src/product-hub`), every route behind `product_hub`.
   PRODUCT_HUB: {
     // 12-15 (HP11): the product owners' decisions and the draft PRD.
+    // Decisions, the one inbox: cards any agent posts, one at a time (ally-be `decision-cards`).
+    DECISION_CARD_NEXT: "/v1/product-hub/decision-cards/next",
+    DECISION_CARD_COUNT: "/v1/product-hub/decision-cards/count",
+    DECISION_CARD_HISTORY: "/v1/product-hub/decision-cards/history",
+    DECISION_CARD_ACT: (id: string, act: "answer" | "skip" | "reopen") =>
+      `/v1/product-hub/decision-cards/${encodeURIComponent(id)}/${act}`,
     OWNER_DECISIONS: "/v1/product-hub/owner-decisions",
     OWNER_DECISION: (id: string) => `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}`,
     OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen") =>

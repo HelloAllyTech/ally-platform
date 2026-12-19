@@ -43,6 +43,7 @@ admin tab ──POST /v1/roleplay-lab/sessions──► ally-be ──records ru
 | Activity log protocol | `app/core/roleplay_lab/activity.py` |
 | Model calls with usage per agent | `app/core/roleplay_lab/models.py` |
 | STT/TTS/turn detection kit | `app/core/roleplay_lab/speech.py` |
+| Stage-direction guard, and ElevenLabs v3/v4 audio tags (`[sighs]`, at most `AUDIO_TAG_MAX_PER_REPLY` a reply, only on a voice whose TTS client supports them; other voices lose every bracket) | `app/core/roleplay_lab/stage_directions.py`, `app/core/roleplay_lab/audio_tags.py` |
 | Speech usage and reply latency | `app/core/roleplay_lab/usage.py` |
 | Prompt files (`{{name}}` placeholders, strict) | `app/core/roleplay_lab/text.py` |
 | Catalog for ally-be: `GET /api/v1/roleplay-lab/roleplays` (`x-api-key`), with each roleplay's focus skills, test results, `brief`, `portrait` (whether it has one) and default `voice` (`{name, provider}`) | `app/core/roleplay_lab/router.py`, `registry.catalog()` |

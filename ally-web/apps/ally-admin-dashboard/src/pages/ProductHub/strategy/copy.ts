@@ -10,6 +10,9 @@ export const strategyHubCopy = {
   },
   questionsWaiting: (n: number) =>
     n === 1 ? "1 question waiting on you" : `${n} questions waiting on you`,
+  questionsMoved:
+    "Strategy's questions are answered in Decisions now, one card at a time. Nothing is answered here any more.",
+  openDecisions: "Open Decisions",
   notOpen: "Strategy isn't open to you. Ask the product owner if you need it.",
   loading: "Loading the strategy",
   goals: {

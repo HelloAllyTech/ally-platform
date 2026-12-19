@@ -81,6 +81,11 @@ STRIP_PATHS = (
     "helloallytech.github.io",
     "docs",
     ".git",
+    # The connection to the store, and the checks that talk about saving to it:
+    # a plain build must not be able to reach the Lab's wisdom, or be told of it.
+    ".mcp.json",
+    "scripts/hooks",
+    "ally-ai-learn/docs/roleplay-lab-save-learnings.md",
 )
 PLAIN_REGISTRY = '''"""Which roleplays the Lab can play: one line per roleplay, its id
 to ``module:Class``. Listing a roleplay here publishes it."""
@@ -123,6 +128,18 @@ def strip(root: Path) -> List[str]:
             if child.name != "__init__.py":
                 shutil.rmtree(child) if child.is_dir() else child.unlink()
         removed.append("ally-ai-learn/app/roleplays/*")
+    # The Stop hook that makes a Lab session save to the store (its script is
+    # stripped above); the rest of the settings (the install hook) stay.
+    settings = root / ".claude/settings.json"
+    if settings.exists():
+        try:
+            data = json.loads(settings.read_text(encoding="utf-8"))
+        except ValueError:
+            data = None
+        if isinstance(data, dict) and isinstance(data.get("hooks"), dict):
+            if data["hooks"].pop("Stop", None) is not None:
+                settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+                removed.append(".claude/settings.json (Stop hook)")
     registry = root / "ally-ai-learn/app/core/roleplay_lab/registry.py"
     if registry.exists():
         registry.write_text(PLAIN_REGISTRY, encoding="utf-8")

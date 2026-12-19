@@ -5,8 +5,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * must account for, and a per-repo watermark so a lost notification is found by the nightly reconcile.
  * Additive; holds shas and statuses only, never manual text.
  */
-export class CreateManualSyncQueue1996290000000 implements MigrationInterface {
-  name = 'CreateManualSyncQueue1996290000000';
+export class CreateManualSyncQueue1996295000000 implements MigrationInterface {
+  name = 'CreateManualSyncQueue1996295000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

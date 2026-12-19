@@ -2,6 +2,8 @@ import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
+import { DecisionCardsService } from '../decision-cards/decision-cards.service';
+import type { DecisionCardRow } from '../decision-cards/decision-cards.store';
 import { InterviewService } from '../interview/interview.service';
 import {
   BET_DECISION_STORE,
@@ -60,6 +62,7 @@ export class NeedsYouRemindersService implements OnModuleInit {
     @Optional()
     @Inject(BET_DECISION_STORE)
     private readonly bets?: BetDecisionStorePort,
+    @Optional() private readonly decisionCards?: DecisionCardsService,
   ) {}
 
   onModuleInit(): void {
@@ -211,12 +214,24 @@ export class NeedsYouRemindersService implements OnModuleInit {
         userId,
         EMAILED_UPDATE_KINDS,
       );
-      if (!cards.length && !bets.length && !updates.length) continue;
+      // Decision cards agents posted (Strategy, Agents v2 …) wait here too, in the order shown.
+      const agentCards = this.decisionCards
+        ? await this.decisionCards
+            .waiting(userId)
+            .catch(() => [] as DecisionCardRow[])
+        : [];
+      if (
+        !cards.length &&
+        !bets.length &&
+        !updates.length &&
+        !agentCards.length
+      )
+        continue;
       if (
         !(await this.store.claimDailyEmail(
           userId,
           day,
-          cards.length + bets.length + updates.length,
+          cards.length + bets.length + updates.length + agentCards.length,
         ))
       )
         continue;
@@ -224,7 +239,12 @@ export class NeedsYouRemindersService implements OnModuleInit {
       const sent = await this.mailer
         .send({
           to,
-          subject: subjectFor(cards.length, updates.length, bets.length),
+          subject: subjectFor(
+            cards.length,
+            updates.length,
+            bets.length,
+            agentCards.length,
+          ),
           body: bodyFor(
             contacts.get(userId)?.name ?? null,
             cards,
@@ -233,6 +253,7 @@ export class NeedsYouRemindersService implements OnModuleInit {
             this.mailer.needsYouUrl(),
             updates,
             bets,
+            agentCards,
           ),
         })
         .catch(() => false);
@@ -244,7 +265,19 @@ export class NeedsYouRemindersService implements OnModuleInit {
   }
 }
 
-export const subjectFor = (n: number, updates = 0, bets = 0): string =>
+export const subjectFor = (
+  n: number,
+  updates = 0,
+  bets = 0,
+  agentCards = 0,
+): string =>
+  agentCards > 0
+    ? n + bets + agentCards === 1
+      ? '1 decision is waiting on you in the Product Hub'
+      : `${n + bets + agentCards} decisions are waiting on you in the Product Hub`
+    : subjectOld(n, updates, bets);
+
+const subjectOld = (n: number, updates: number, bets: number): string =>
   n === 0 && bets > 0
     ? bets === 1
       ? '1 decision is waiting on you in the Product Hub'
@@ -277,6 +310,7 @@ export function bodyFor(
   url: string,
   updates: NotificationRow[] = [],
   bets: HeldBetDecision[] = [],
+  agentCards: DecisionCardRow[] = [],
 ): string {
   const sorted = [...cards].sort(
     (a, b) =>
@@ -303,6 +337,19 @@ export function bodyFor(
         '',
       ]
     : [];
+  // Cards from agents, in the order Decisions shows them (priority, then oldest).
+  const fromAgents = agentCards.length
+    ? [
+        agentCards.length === 1
+          ? 'One decision from an agent is waiting:'
+          : `${agentCards.length} decisions from agents are waiting:`,
+        '',
+        ...agentCards.map(
+          (c) => `- "${c.title}" · ${waitedFor(new Date(c.createdAt), now)}`,
+        ),
+        '',
+      ]
+    : [];
   // Chunk 08: Opportunity updates, each once, after the questions.
   const news = updates.length
     ? [
@@ -325,6 +372,7 @@ export function bodyFor(
           '',
         ]),
     ...decisions,
+    ...fromAgents,
     ...news,
     `Open Needs you: ${url}`,
     '',
