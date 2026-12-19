@@ -1,0 +1,22 @@
+{
+  "name": "@ally-ui-mono/design-system",
+  "version": "0.0.1",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./tokens.css": "./src/generated/tokens.css",
+    "./fonts.css": "./src/fonts.css",
+    "./tailwind-preset": "./src/generated/tailwind-preset.cjs",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "tokens:build": "node tokens/build.mjs",
+    "test:run": "vitest run"
+  }
+}

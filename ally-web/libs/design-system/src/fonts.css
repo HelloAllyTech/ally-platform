@@ -1,0 +1,28 @@
+/*
+ * Self-hosted fonts for the one Ally design system (bundled by Vite, never fetched from a CDN).
+ * Source Serif 4 is the only typeface; Source Code Pro is for IDs and code. The Noto Serif faces are
+ * script fallbacks: each declares a unicode-range so the browser downloads it only when text in that
+ * script is shown. Latin subsets only for the two main faces, weights 400 and 600 (the type scale).
+ */
+@import "@fontsource/source-serif-4/latin-400.css";
+@import "@fontsource/source-serif-4/latin-400-italic.css";
+@import "@fontsource/source-serif-4/latin-600.css";
+@import "@fontsource/source-code-pro/latin-400.css";
+@import "@fontsource/noto-serif-devanagari/devanagari-400.css";
+@import "@fontsource/noto-serif-devanagari/devanagari-600.css";
+@import "@fontsource/noto-serif-bengali/bengali-400.css";
+@import "@fontsource/noto-serif-bengali/bengali-600.css";
+@import "@fontsource/noto-serif-tamil/tamil-400.css";
+@import "@fontsource/noto-serif-tamil/tamil-600.css";
+@import "@fontsource/noto-serif-telugu/telugu-400.css";
+@import "@fontsource/noto-serif-telugu/telugu-600.css";
+@import "@fontsource/noto-serif-kannada/kannada-400.css";
+@import "@fontsource/noto-serif-kannada/kannada-600.css";
+@import "@fontsource/noto-serif-malayalam/malayalam-400.css";
+@import "@fontsource/noto-serif-malayalam/malayalam-600.css";
+@import "@fontsource/noto-serif-gujarati/gujarati-400.css";
+@import "@fontsource/noto-serif-gujarati/gujarati-600.css";
+@import "@fontsource/noto-serif-gurmukhi/gurmukhi-400.css";
+@import "@fontsource/noto-serif-gurmukhi/gurmukhi-600.css";
+@import "@fontsource/noto-serif-oriya/oriya-400.css";
+@import "@fontsource/noto-serif-oriya/oriya-600.css";
