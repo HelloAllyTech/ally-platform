@@ -2038,7 +2038,9 @@ export const ROUTES = {
   TERMS: "/terms",
   PRIVACY: "/privacy",
   // Fully public, no-login gallery of the centralised design-system components.
-  DESIGN_SYSTEM: "/designsystem",
+  DESIGN_SYSTEM: "/design-system",
+  /** The old public gallery's address; it now redirects to DESIGN_SYSTEM. */
+  DESIGN_SYSTEM_LEGACY: "/designsystem",
   BLOG: "/blog",
   /** Landing pages: the list, and one page open in the editor. */
   LANDING_PAGES: "/landing-pages",

@@ -19421,6 +19421,10 @@ export const en = {
     none: "None",
     errors: LAB_CALL_STRINGS.errors,
   },
+  // The one design system's read-only tab (profile menu).
+  designSystem: {
+    menuItem: "Design System",
+  },
   // Connect Claude Code (profile menu): one key for every Ally tool set you hold (ally-be src/ally-mcp).
   allyMcp: {
     menuItem: "Connect Claude Code",
