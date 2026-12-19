@@ -32,7 +32,9 @@ try:
 except Exception:
     sys.exit(0)
 
-LAB_PATH = re.compile(r"ally-ai-learn/app/(roleplays|ingredients)/")
+# A benchmark build (package bench_*, started by the builder-benchmark skill) is
+# throwaway and private: nothing about it is saved to the store.
+LAB_PATH = re.compile(r"ally-ai-learn/app/(roleplays/(?!bench_)|ingredients/)")
 DOCS_PATH = re.compile(r"ally-ai-learn/app/ingredients/docs/")
 EDIT_TOOLS = {"Edit", "Write", "NotebookEdit"}
 RECORD_REVISION = "record_lab_revision"

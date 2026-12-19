@@ -19,6 +19,10 @@ public). Keep working copies in your scratchpad only, and the record in the wisd
 - The Ally MCP answers with a key carrying the Roleplay Lab and **Lab write** (`list_benchmark_briefs` works).
 - You have `create_session` and `send_message` (cloud sessions), and the worker's `.env` here so
   you can score with real models.
+- **Run the builders in an environment that has no `ALLY_MCP_KEY`.** Cloud sessions inherit their
+  environment's variables, and the key there can write to the store; a plain build must not be able
+  to reach it (`strip` removes the repo's `.mcp.json`, but not an environment variable). Give the
+  full build its read-only Lab key in its first message instead.
 - Say what it will cost before starting: a round is roughly $200-500 (ten builds, each up to
   three tuning rounds, plus scoring). Go ahead when asked for a round; stop and ask if it is
   heading far over.
@@ -52,7 +56,8 @@ never GitHub Actions). Give each the brief's text only, never its held-out cases
 push.
 
 - **Full**: "Build this roleplay with the create-roleplay skill (ally-ai-learn), including its own
-  cases and their runs. When done, from ally-ai-learn run `python3
+  cases and their runs. This is a benchmark build: skip the skill's save-what-you-learned steps
+  and record nothing in the store. When done, from ally-ai-learn run `python3
   app/core/roleplay_lab/wisdom/benchmark.py pack app/roleplays/<pkg> --cls
   app.roleplays.<pkg>:<Class>` and send each printed `PART` line to the parent session with
   send_message, one per message. Then wait: you may get feedback to tune it." Give it the

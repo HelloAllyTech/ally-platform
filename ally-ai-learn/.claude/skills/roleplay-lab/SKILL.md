@@ -28,6 +28,8 @@ folder has it. A cloud session reads `ALLY_MCP_URL` and `ALLY_MCP_KEY` instead (
 
 The Lab's tools work only while the key's owner holds the Roleplay Lab toggle.
 
+*(A `bench_*` package built for the builder benchmark is exempt: skip all of this and record nothing.)*
+
 **Before you change a roleplay, check you can save what you learn.** Confirm `record_lab_revision` is
 among your tools. If it is not, the key has no **Lab write**: stop and tell the user how to get one,
 and change nothing. Reading and analysing needs only the read tools. The check, the wording and the
