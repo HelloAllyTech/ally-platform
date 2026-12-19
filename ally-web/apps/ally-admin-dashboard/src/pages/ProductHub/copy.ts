@@ -3162,6 +3162,8 @@ export const decisionStreamCopy = {
     other: "An agent",
   } as Record<string, string>,
   blocking: "An agent is waiting on this",
+  /** On a card that came back because the agent could not use the earlier answer. */
+  answerNotUsed: "Your earlier answer could not be used, so it is asked again.",
   recommended: (why: string) => `Recommended: ${why}`,
   box: "Add a note, or answer in your own words",
   note: "Add a note (optional)",

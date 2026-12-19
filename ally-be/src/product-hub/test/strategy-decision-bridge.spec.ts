@@ -192,15 +192,43 @@ describe('StrategyDecisionBridge', () => {
     expect(w.runs.request).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps the person’s answer and records why when Strategy refuses it', async () => {
+  it('brings the card back with the reason when Strategy refuses the answer', async () => {
     const w = make([q()]);
     w.feed.answer.mockRejectedValueOnce(
       new Error('That question was already answered or replaced.'),
     );
     const { card } = await w.cards.next(OWNER);
+    const back = await w.cards.answer(OWNER, card!.id, { optionKey: 'o1' });
+    expect(back.status).toBe('open');
+    expect(back.resumeError).toMatch(/already answered/);
+    expect(back.history).toHaveLength(1);
+    expect(w.runs.request).not.toHaveBeenCalled();
+    // The question is still live, so it is asked again, and a second answer goes through.
+    const again = (await w.cards.next(OWNER)).card!;
+    expect(again.id).toBe(card!.id);
+    const done = await w.cards.answer(OWNER, again.id, { optionKey: 'o1' });
+    expect(done.status).toBe('answered');
+    expect(done.resumeError).toBeNull();
+  });
+
+  it('asks the replacing question when the refused one is gone', async () => {
+    const w = make([q({ id: 'old' })]);
+    w.feed.answer.mockRejectedValueOnce(new Error('replaced'));
+    const { card } = await w.cards.next(OWNER);
+    await w.cards.answer(OWNER, card!.id, { optionKey: 'o1' });
+    w.live.current = [q({ id: 'new' })];
+    const next = await w.cards.next(OWNER);
+    expect(next.total).toBe(1);
+    expect(next.card?.externalRef).toBe('new');
+  });
+
+  it('keeps the answer when only the runs after it fail', async () => {
+    const w = make([q()]);
+    w.runs.request.mockRejectedValueOnce(new Error('queue down'));
+    const { card } = await w.cards.next(OWNER);
     const done = await w.cards.answer(OWNER, card!.id, { optionKey: 'o1' });
     expect(done.status).toBe('answered');
-    expect(done.resumeError).toMatch(/already answered/);
+    expect(done.resumeError).toMatch(/queue down/);
   });
 
   it('does not let a decided Strategy card be reopened, and says so in the history', async () => {

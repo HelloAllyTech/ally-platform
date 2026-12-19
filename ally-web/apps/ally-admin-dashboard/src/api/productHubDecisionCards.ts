@@ -65,6 +65,8 @@ export interface HubDecisionCard {
   status: "open" | "answered" | "withdrawn";
   answer: HubDecisionAnswer | null;
   answeredAt: string | null;
+  /** Set when the agent could not take an earlier answer and the card came back. */
+  resumeError?: string | null;
   createdAt: string;
 }
 
