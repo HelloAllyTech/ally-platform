@@ -92,8 +92,8 @@ export const ProductHub: React.FC = () => {
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   return (
-    // `hub-sans`: the Hub's body text is IBM Plex Sans; its titles are Serif like the rest of the
-    // admin (board K, "Serif titles only": `font-serif` on the page title and the greeting).
+    // `hub-sans` only sets the phone type scale now (styles.css); the Hub is IBM Plex Serif like
+    // the rest of the admin, so it inherits the app's serif and sets no family of its own.
     <div
       className="hub-sans relative flex h-full flex-col overflow-hidden bg-white"
       data-testid="product-hub"
