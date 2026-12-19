@@ -1,0 +1,117 @@
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+
+import * as ToastPrimitive from "@radix-ui/react-toast";
+import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react";
+
+import { cx } from "../lib/cx";
+
+export type FeedbackTone = "info" | "success" | "warning" | "danger";
+const TONE: Record<FeedbackTone, { box: string; Icon: typeof Info }> = {
+  info: { box: "border-ds-line bg-ds-accent-soft text-ds-ink", Icon: Info },
+  success: { box: "border-ds-line bg-ds-success-bg text-ds-success", Icon: CheckCircle2 },
+  warning: { box: "border-ds-line bg-ds-warning-bg text-ds-warning", Icon: AlertTriangle },
+  danger: { box: "border-ds-line bg-ds-danger-bg text-ds-danger", Icon: XCircle },
+};
+
+export interface InlineMessageProps {
+  tone?: FeedbackTone;
+  title?: string;
+  children: ReactNode;
+}
+
+/** Message tied to a part of the page (a form, a card). Errors and warnings are announced. */
+export function InlineMessage({ tone = "info", title, children }: InlineMessageProps) {
+  const { box, Icon } = TONE[tone];
+  return (
+    <div
+      role={tone === "danger" || tone === "warning" ? "alert" : "status"}
+      className={cx("ds-type-body-compact flex gap-ds-3 rounded-ds-control border p-ds-3", box)}
+    >
+      <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+      <div>
+        {title && <p className="ds-type-label">{title}</p>}
+        <div className="text-ds-ink">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Full-width message for the whole page or app (an outage, a plan limit). */
+export function Banner({
+  tone = "info",
+  children,
+  action,
+}: {
+  tone?: FeedbackTone;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  const { box, Icon } = TONE[tone];
+  return (
+    <div
+      role={tone === "danger" ? "alert" : "status"}
+      className={cx(
+        "ds-type-body-compact flex items-center gap-ds-3 border-b px-ds-5 py-ds-3",
+        box,
+      )}
+    >
+      <Icon aria-hidden className="h-4 w-4 shrink-0" />
+      <div className="flex-1 text-ds-ink">{children}</div>
+      {action}
+    </div>
+  );
+}
+
+interface ToastItem {
+  id: number;
+  tone: FeedbackTone;
+  message: string;
+}
+const ToastCtx = createContext<((message: string, tone?: FeedbackTone) => void) | null>(null);
+
+/** Mount once near the app root. `useToast()` then shows a brief confirmation anywhere. */
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const show = useCallback((message: string, tone: FeedbackTone = "success") => {
+    setItems(cur => [...cur, { id: Date.now() + Math.random(), tone, message }]);
+  }, []);
+  const value = useMemo(() => show, [show]);
+  return (
+    <ToastCtx.Provider value={value}>
+      <ToastPrimitive.Provider swipeDirection="right" duration={5000}>
+        {children}
+        {items.map(t => {
+          const { box, Icon } = TONE[t.tone];
+          return (
+            <ToastPrimitive.Root
+              key={t.id}
+              onOpenChange={o => !o && setItems(cur => cur.filter(x => x.id !== t.id))}
+              className={cx(
+                "ds-type-body-compact flex items-start gap-ds-3 rounded-ds-control border p-ds-3 shadow-ds-float",
+                box,
+              )}
+            >
+              <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+              <ToastPrimitive.Description className="flex-1 text-ds-ink">
+                {t.message}
+              </ToastPrimitive.Description>
+              <ToastPrimitive.Close
+                aria-label="Dismiss"
+                className="text-ds-muted hover:text-ds-ink"
+              >
+                <X aria-hidden className="h-4 w-4" />
+              </ToastPrimitive.Close>
+            </ToastPrimitive.Root>
+          );
+        })}
+        <ToastPrimitive.Viewport className="fixed bottom-ds-4 right-ds-4 z-50 flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-ds-2" />
+      </ToastPrimitive.Provider>
+    </ToastCtx.Provider>
+  );
+}
+
+export function useToast() {
+  const ctx = useContext(ToastCtx);
+  if (!ctx) throw new Error("useToast must be used inside <ToastProvider>");
+  return ctx;
+}
