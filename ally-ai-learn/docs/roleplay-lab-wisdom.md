@@ -64,6 +64,14 @@ gives 0.67, not certainty. A lesson is flagged for **re-check** when it has no e
 has as much evidence against as for, or when its newest supporting evidence is older than 90 days.
 Evidence is dated by what it is (a run by its start), not by when it was written down.
 
+## The read audit
+
+Runs hold raw play (counselors' released calls as well as staff and practice runs). Every read of a run's
+saved conversation, by an agent through `read_lab_run` or `read_lab_conversations` or by staff in the admin
+run view, is written to `roleplay_lab_read_audit` (who, when, which tool, which runs) **before** the
+conversation is returned; if the record cannot be written, nothing is returned. `lab_read_audit` (Lab write
+key) shows the newest reads. The log holds run references only.
+
 ## The curator
 
 A daily job (03:15 UTC, one replica, no model spend) and the `run_lab_curator` tool keep the lessons
@@ -118,7 +126,7 @@ Read tools (any Lab key):
 Write tools need an Ally MCP key made with **Lab write** ticked (profile menu → Connect Claude
 Code); a key without it is not even offered them. Every write records the key and its owner:
 `record_lab_revision`, `record_lab_lesson`, `add_lab_evidence`, `record_lab_failure`,
-`record_lab_experiment`, `run_lab_curator` (dry run by default), `record_briefing_outcome` (passed of total for a `BRF-n`), `save_benchmark_brief`, `list_benchmark_briefs` (private, so behind
+`record_lab_experiment`, `run_lab_curator` (dry run by default), `lab_read_audit`, `record_briefing_outcome` (passed of total for a `BRF-n`), `save_benchmark_brief`, `list_benchmark_briefs` (private, so behind
 Lab write), `record_judge_verdicts` and `import_lab_wisdom`.
 
 ## Commands (from `ally-ai-learn`, with the worker's `.env`, `ALLY_MCP_URL` and `ALLY_MCP_KEY`)
