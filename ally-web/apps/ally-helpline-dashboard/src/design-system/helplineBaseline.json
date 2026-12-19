@@ -1,0 +1,1130 @@
+{
+  "App.tsx": {
+    "hex-colour": 1
+  },
+  "branding/BrandingContext.tsx": {
+    "hex-colour": 13
+  },
+  "components/accordion/Accordion.tsx": {
+    "pixel-text-size": 1
+  },
+  "components/achievement-badge-modal/AchievementBadgeModal.tsx": {
+    "hex-colour": 3,
+    "pixel-text-size": 3,
+    "raw-<button>": 1
+  },
+  "components/achievements-card/AchievementsCard.tsx": {
+    "raw-<button>": 1
+  },
+  "components/add-review-note/AddReviewNote.tsx": {
+    "custom-radius": 2,
+    "hex-colour": 4,
+    "raw-<button>": 2
+  },
+  "components/audio-transcript-player/PlayerControls.tsx": {
+    "raw-<button>": 2
+  },
+  "components/button-group/ButtonGroup.tsx": {
+    "custom-radius": 1,
+    "hex-colour": 3
+  },
+  "components/button/Button.tsx": {
+    "custom-radius": 1,
+    "raw-<button>": 1
+  },
+  "components/carousel/Carousel.tsx": {
+    "hex-colour": 3
+  },
+  "components/character-count/CharacterCount.tsx": {
+    "hex-colour": 4
+  },
+  "components/character-library/CharacterFormPanel.tsx": {
+    "raw-<button>": 3,
+    "raw-<input>": 1,
+    "raw-<select>": 1
+  },
+  "components/character-library/CharacterKnowledgeSourcesField.tsx": {
+    "raw-<button>": 2,
+    "raw-<input>": 1
+  },
+  "components/character-library/DialectSamplesField.tsx": {
+    "raw-<button>": 2,
+    "raw-<input>": 1
+  },
+  "components/checklist/Checklist.tsx": {
+    "hex-colour": 1
+  },
+  "components/circular-progress/CircularProgress.tsx": {
+    "hex-colour": 2
+  },
+  "components/comment-addition-dialog/CommentAdditionDialog.tsx": {
+    "hex-colour": 1
+  },
+  "components/comment-card/CommentCard.tsx": {
+    "hex-colour": 2,
+    "pixel-text-size": 3,
+    "raw-<button>": 3
+  },
+  "components/comment-thread/CommentThread.tsx": {
+    "custom-radius": 1
+  },
+  "components/continue-learning-card/ContinueLearningCard.tsx": {
+    "custom-radius": 2,
+    "raw-<button>": 1
+  },
+  "components/credit-info-dialog/CreditInfoDialog.tsx": {
+    "custom-radius": 1
+  },
+  "components/custom-circular-progress/CustomCircularProgress.tsx": {
+    "hex-colour": 2
+  },
+  "components/custom-menu/CustomMenu.tsx": {
+    "pixel-text-size": 1,
+    "raw-<button>": 1
+  },
+  "components/debrief-tab/BreathingPopup.tsx": {
+    "raw-<button>": 2
+  },
+  "components/debrief-tab/DebriefCardFeedback.tsx": {
+    "raw-<button>": 6,
+    "raw-<input>": 1,
+    "raw-<textarea>": 1
+  },
+  "components/debrief-tab/DebriefCardPrimitives.tsx": {
+    "raw-<button>": 2
+  },
+  "components/debrief-tab/DebriefCards.tsx": {
+    "raw-<button>": 2
+  },
+  "components/debrief-tab/DebriefDistressFirst.tsx": {
+    "raw-<button>": 1
+  },
+  "components/debrief-tab/DebriefExplainer.tsx": {
+    "raw-<button>": 2
+  },
+  "components/debrief-tab/DebriefProgressCard.tsx": {
+    "raw-<button>": 1
+  },
+  "components/debrief-tab/DebriefReplyInput.tsx": {
+    "custom-radius": 1,
+    "raw-<textarea>": 1
+  },
+  "components/debrief-tab/DebriefTab.tsx": {
+    "raw-<button>": 1
+  },
+  "components/debrief-tab/ReadAloudControls.tsx": {
+    "raw-<button>": 5,
+    "raw-<select>": 1
+  },
+  "components/debrief-tab/ReplyBubble.tsx": {
+    "custom-radius": 1,
+    "hex-colour": 1,
+    "raw-<button>": 1
+  },
+  "components/debrief-tab/SelectionComments.tsx": {
+    "raw-<button>": 3,
+    "raw-<input>": 1,
+    "raw-<textarea>": 1
+  },
+  "components/debrief-tab/SupervisorNote.tsx": {
+    "pixel-text-size": 1,
+    "raw-<button>": 1
+  },
+  "components/description-narration/DescriptionNarrationButton.tsx": {
+    "raw-<button>": 1
+  },
+  "components/draggable-area/DraggableArea.tsx": {
+    "custom-radius": 1,
+    "hex-colour": 1,
+    "raw-<input>": 1
+  },
+  "components/emoji-picker/EmojiPicker.tsx": {
+    "raw-<button>": 1
+  },
+  "components/error-boundary/ErrorBoundary.tsx": {
+    "raw-<button>": 2
+  },
+  "components/feed-card/CommentItem.tsx": {
+    "hex-colour": 1,
+    "pixel-text-size": 2
+  },
+  "components/feed-card/CommentsSection.tsx": {
+    "hex-colour": 1,
+    "raw-<button>": 2
+  },
+  "components/feed-card/FeedCard.tsx": {
+    "custom-radius": 6,
+    "custom-shadow": 1,
+    "hex-colour": 9,
+    "pixel-text-size": 7,
+    "raw-<button>": 4
+  },
+  "components/info-banner/InfoBanner.tsx": {
+    "custom-radius": 1
+  },
+  "components/input/Input.tsx": {
+    "raw-<input>": 1
+  },
+  "components/leaderboard-list/LeaderboardList.tsx": {
+    "hex-colour": 3
+  },
+  "components/level-indicator/LevelIndicator.tsx": {
+    "pixel-text-size": 2
+  },
+  "components/login-dialog/LoginDialog.tsx": {
+    "custom-radius": 4
+  },
+  "components/nav-sidebar/NavSideBar.tsx": {
+    "pixel-text-size": 1,
+    "raw-<button>": 2
+  },
+  "components/next-challenge-card/NextChallengeCard.tsx": {
+    "custom-radius": 2,
+    "hex-colour": 1
+  },
+  "components/notification-badge/NotificationBadge.tsx": {
+    "pixel-text-size": 1
+  },
+  "components/notification-feed/NotificationBell.tsx": {
+    "raw-<button>": 1
+  },
+  "components/notification-feed/NotificationItem.tsx": {
+    "pixel-text-size": 1,
+    "raw-<button>": 1
+  },
+  "components/notification-feed/NotificationPanel.tsx": {
+    "raw-<button>": 2
+  },
+  "components/org-picker/OrgPickerHost.tsx": {
+    "raw-<button>": 2
+  },
+  "components/otp/OTP.tsx": {
+    "custom-radius": 1,
+    "hex-colour": 1,
+    "pixel-text-size": 1
+  },
+  "components/overall-score-meter/OverallScoreMeter.tsx": {
+    "hex-colour": 2
+  },
+  "components/pathway-scenario-card/PathwayScenarioCard.tsx": {
+    "custom-radius": 2,
+    "hex-colour": 1,
+    "raw-<button>": 1
+  },
+  "components/practice-streak-heatmap/PracticeStreakHeatmap.tsx": {
+    "custom-radius": 8,
+    "pixel-text-size": 10,
+    "raw-<button>": 3
+  },
+  "components/practice-streak-heatmap/StreakRing.tsx": {
+    "hex-colour": 1,
+    "pixel-text-size": 1
+  },
+  "components/profile-settings/ProfileSettings.tsx": {
+    "raw-<button>": 1,
+    "raw-<input>": 2
+  },
+  "components/reaction-modal/ReactionModal.tsx": {
+    "custom-radius": 2,
+    "hex-colour": 3,
+    "raw-<button>": 5
+  },
+  "components/reaction-selector/ReactionSelector.tsx": {
+    "hex-colour": 1
+  },
+  "components/review-comments-sidepanel/components/GeneralCommentsToShow.tsx": {
+    "custom-radius": 1
+  },
+  "components/review-comments-sidepanel/ReviewCommentsSidepanel.tsx": {
+    "raw-<button>": 1
+  },
+  "components/save-status/SaveStatus.tsx": {
+    "hex-colour": 4
+  },
+  "components/scenario-card/ScenarioCard.tsx": {
+    "custom-radius": 5,
+    "custom-shadow": 1,
+    "hex-colour": 1
+  },
+  "components/scenario-details-card/ScenarioDetailsCard.tsx": {
+    "hex-colour": 2,
+    "raw-<button>": 1
+  },
+  "components/selectable-text/SelectableText.tsx": {
+    "custom-radius": 1,
+    "hex-colour": 2
+  },
+  "components/share-for-review/ShareForReview.tsx": {
+    "custom-radius": 2,
+    "hex-colour": 2,
+    "raw-<button>": 2,
+    "raw-<textarea>": 1
+  },
+  "components/star-rating/StarRating.tsx": {
+    "raw-<button>": 1
+  },
+  "components/streak-pill/StreakPill.tsx": {
+    "pixel-text-size": 1
+  },
+  "components/tag-group/TagGroup.tsx": {
+    "custom-radius": 1
+  },
+  "components/terms-and-agreement/TermsAndAgreement.tsx": {
+    "pixel-text-size": 3,
+    "raw-<input>": 1
+  },
+  "components/text-field/TextField.tsx": {
+    "hex-colour": 1
+  },
+  "components/thread-card/ThreadCard.tsx": {
+    "pixel-text-size": 3
+  },
+  "components/toggle-button-group/ToggleButtonGroup.tsx": {
+    "custom-radius": 2,
+    "hex-colour": 1,
+    "raw-<button>": 1
+  },
+  "components/toggle-switch/ToggleSwitch.tsx": {
+    "raw-<button>": 1
+  },
+  "components/transcript-listing/TranscriptListing.tsx": {
+    "hex-colour": 4,
+    "raw-<button>": 1
+  },
+  "components/transcription/styles.css": {
+    "hex-colour": 1
+  },
+  "components/user-info/UserInfo.tsx": {
+    "hex-colour": 2,
+    "raw-<button>": 3
+  },
+  "components/xp-level-card/XpLevelCard.tsx": {
+    "raw-<button>": 1
+  },
+  "containers/feedback-dialog/components/CallFeedback.tsx": {
+    "hex-colour": 1
+  },
+  "containers/feedback-dialog/components/SimulationFeedback.tsx": {
+    "raw-<button>": 1
+  },
+  "hooks/useAchievementBadgeModal.tsx": {
+    "hex-colour": 1
+  },
+  "hooks/useEnhance.tsx": {
+    "hex-colour": 2
+  },
+  "pages/achievements-view-all/AchievementsViewAll.tsx": {
+    "hex-colour": 6,
+    "raw-<button>": 3
+  },
+  "pages/analytics/chartKit.tsx": {
+    "hex-colour": 12
+  },
+  "pages/analytics/CourseUsageTable.tsx": {
+    "hex-colour": 4
+  },
+  "pages/analytics/LearnerUsageTable.tsx": {
+    "hex-colour": 8
+  },
+  "pages/analytics/organization-metrics.scss": {
+    "font-family": 1
+  },
+  "pages/analytics/SortableMetricBlock.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/analytics/statistics/BasisNote.tsx": {
+    "raw-<button>": 4
+  },
+  "pages/analytics/statistics/CardFilters.tsx": {
+    "hex-colour": 2,
+    "raw-<button>": 2
+  },
+  "pages/analytics/statistics/ChartFinder.tsx": {
+    "raw-<input>": 1
+  },
+  "pages/analytics/statistics/ChartHost.tsx": {
+    "hex-colour": 1
+  },
+  "pages/analytics/statistics/CustomersView.tsx": {
+    "hex-colour": 11,
+    "raw-<button>": 5,
+    "raw-<input>": 1
+  },
+  "pages/analytics/statistics/ForYouView.tsx": {
+    "hex-colour": 7,
+    "raw-<button>": 4
+  },
+  "pages/analytics/statistics/GlossaryPanel.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/analytics/statistics/InsightsSection.tsx": {
+    "hex-colour": 7,
+    "raw-<button>": 3
+  },
+  "pages/analytics/statistics/LearnerTable.tsx": {
+    "hex-colour": 6,
+    "raw-<button>": 11,
+    "raw-<input>": 4,
+    "raw-<select>": 3
+  },
+  "pages/analytics/statistics/LibraryDrawer.tsx": {
+    "hex-colour": 3,
+    "raw-<button>": 2,
+    "raw-<input>": 1
+  },
+  "pages/analytics/statistics/OrgInDepth.tsx": {
+    "raw-<button>": 3,
+    "raw-<select>": 2
+  },
+  "pages/analytics/statistics/renderers.tsx": {
+    "hex-colour": 50,
+    "pixel-text-size": 2,
+    "raw-<button>": 12,
+    "raw-<input>": 1,
+    "raw-<select>": 1,
+    "rgb-hsl-colour": 1
+  },
+  "pages/analytics/statistics/ScopeChooser.tsx": {
+    "raw-<button>": 2,
+    "raw-<input>": 1
+  },
+  "pages/analytics/statistics/StaffForYouView.tsx": {
+    "hex-colour": 3,
+    "raw-<button>": 4
+  },
+  "pages/analytics/statistics/StatCard.tsx": {
+    "hex-colour": 3,
+    "raw-<button>": 1
+  },
+  "pages/analytics/statistics/StatisticsPage.tsx": {
+    "raw-<button>": 2
+  },
+  "pages/analytics/statistics/StatisticsView.tsx": {
+    "hex-colour": 4,
+    "raw-<button>": 5,
+    "raw-<select>": 1
+  },
+  "pages/analytics/statistics/SubjectSelector.tsx": {
+    "hex-colour": 1,
+    "raw-<button>": 1
+  },
+  "pages/audio-call/AudioCall.tsx": {
+    "hex-colour": 1
+  },
+  "pages/audio-call/components/CallControls.tsx": {
+    "custom-radius": 1,
+    "hex-colour": 4,
+    "raw-<button>": 1
+  },
+  "pages/audio-call/components/CallInterface.tsx": {
+    "custom-radius": 1,
+    "hex-colour": 3,
+    "raw-<button>": 1
+  },
+  "pages/audio-call/components/CallSidebar.tsx": {
+    "hex-colour": 1,
+    "raw-<button>": 3,
+    "rgb-hsl-colour": 1
+  },
+  "pages/audio-call/components/ErrorScreen.tsx": {
+    "hex-colour": 1
+  },
+  "pages/auth/Login.tsx": {
+    "custom-radius": 6,
+    "raw-<button>": 2,
+    "raw-<input>": 1
+  },
+  "pages/blog/Blog.tsx": {
+    "custom-shadow": 2,
+    "hex-colour": 17,
+    "raw-<button>": 1
+  },
+  "pages/blog/BlogArticle.tsx": {
+    "pixel-text-size": 1
+  },
+  "pages/blog/BlogFooter.tsx": {
+    "hex-colour": 7
+  },
+  "pages/blog/BlogHeader.tsx": {
+    "raw-<input>": 1
+  },
+  "pages/blog/BlogPost.tsx": {
+    "hex-colour": 4
+  },
+  "pages/blog/BlogReview.tsx": {
+    "raw-<button>": 4,
+    "raw-<input>": 2,
+    "raw-<textarea>": 2
+  },
+  "pages/blog/Changelog.tsx": {
+    "hex-colour": 1
+  },
+  "pages/blog/CodeActivityHeatmap.tsx": {
+    "pixel-text-size": 1,
+    "raw-<button>": 3
+  },
+  "pages/blog/ProductUpdatesFeed.tsx": {
+    "raw-<button>": 6
+  },
+  "pages/blog/Roadmap.tsx": {
+    "pixel-text-size": 2
+  },
+  "pages/blog/ShareActions.tsx": {
+    "hex-colour": 1,
+    "raw-<button>": 2
+  },
+  "pages/book/book.css": {
+    "custom-radius": 24,
+    "custom-shadow": 11,
+    "font-family": 33,
+    "hex-colour": 42,
+    "pixel-text-size": 77,
+    "rgb-hsl-colour": 6
+  },
+  "pages/book/components/annotations/NoteCard.tsx": {
+    "raw-<button>": 5
+  },
+  "pages/book/components/annotations/NoteEditor.tsx": {
+    "raw-<button>": 2,
+    "raw-<textarea>": 1
+  },
+  "pages/book/components/annotations/SelectionToolbar.tsx": {
+    "raw-<button>": 4
+  },
+  "pages/book/components/Chrome.tsx": {
+    "raw-<button>": 7
+  },
+  "pages/book/components/ContentsNav.tsx": {
+    "raw-<button>": 5
+  },
+  "pages/book/components/Feedback.tsx": {
+    "raw-<button>": 6,
+    "raw-<textarea>": 1
+  },
+  "pages/book/components/Marks.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/book/components/OptionGroup.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/book/components/ReadingSettings.tsx": {
+    "raw-<button>": 4
+  },
+  "pages/book/components/SaveButton.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/book/components/Search.tsx": {
+    "raw-<button>": 1,
+    "raw-<input>": 1
+  },
+  "pages/book/components/Sheet.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/book/components/SyncLine.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/book/markdown/ChapterBody.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/book/markdown/Diagram.tsx": {
+    "font-family": 1,
+    "raw-<button>": 2
+  },
+  "pages/book/markdown/GlossaryTerm.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/book/views/ChapterView.tsx": {
+    "raw-<button>": 2
+  },
+  "pages/book/views/ReaderShell.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/book/views/SavedView.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/book/views/States.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/calls/Archives.tsx": {
+    "raw-<button>": 2
+  },
+  "pages/calls/Calls.tsx": {
+    "hex-colour": 1,
+    "raw-<button>": 2
+  },
+  "pages/calls/components/AdminLogsTable.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/calls/components/AudioUploadInterface.tsx": {
+    "custom-radius": 3,
+    "hex-colour": 8,
+    "pixel-text-size": 2,
+    "raw-<button>": 2
+  },
+  "pages/calls/components/CallSummarySidebar.tsx": {
+    "hex-colour": 3,
+    "raw-<button>": 1
+  },
+  "pages/calls/components/create-note/CreateNoteDrawer.tsx": {
+    "hex-colour": 1
+  },
+  "pages/calls/components/create-note/VoiceNotePanel.tsx": {
+    "hex-colour": 24,
+    "raw-<button>": 8
+  },
+  "pages/calls/components/custom-fields/CustomFieldModal.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/calls/components/custom-fields/CustomFieldValuesPanel.tsx": {
+    "font-family": 1,
+    "hex-colour": 2,
+    "raw-<input>": 3
+  },
+  "pages/calls/components/SimulationSummarySidebar.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/calls/components/SummaryHeader.tsx": {
+    "font-family": 1
+  },
+  "pages/calls/components/UserLogsTable.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/case-track-details/CaseTrackDetails.tsx": {
+    "custom-radius": 1,
+    "hex-colour": 1,
+    "raw-<button>": 3
+  },
+  "pages/character-library/CharacterInterview.tsx": {
+    "raw-<button>": 3
+  },
+  "pages/character-library/CharacterLibrary.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/course-landing/components/CourseOutline.tsx": {
+    "custom-radius": 1
+  },
+  "pages/course-landing/CourseLanding.tsx": {
+    "custom-radius": 1,
+    "raw-<button>": 4
+  },
+  "pages/course-landing/story/FirstMove.tsx": {
+    "custom-radius": 1,
+    "raw-<button>": 3
+  },
+  "pages/course-landing/story/StoryArc.tsx": {
+    "pixel-text-size": 2
+  },
+  "pages/course-landing/story/StoryBlocks.tsx": {
+    "custom-radius": 1,
+    "pixel-text-size": 4
+  },
+  "pages/course-landing/story/StoryHero.tsx": {
+    "pixel-text-size": 1
+  },
+  "pages/course-landing/story/StoryLanding.tsx": {
+    "raw-<button>": 2
+  },
+  "pages/guided-course/cards/AskLayer.tsx": {
+    "raw-<button>": 3
+  },
+  "pages/guided-course/cards/CardFrame.tsx": {
+    "custom-radius": 2,
+    "pixel-text-size": 3,
+    "raw-<button>": 4
+  },
+  "pages/guided-course/cards/ItemPlayerHost.tsx": {
+    "custom-radius": 1,
+    "pixel-text-size": 1,
+    "raw-<button>": 1
+  },
+  "pages/guided-course/cards/special/ClosingRitualCard.tsx": {
+    "pixel-text-size": 1,
+    "raw-<button>": 6,
+    "raw-<input>": 2
+  },
+  "pages/guided-course/cards/special/CrisisCard.tsx": {
+    "custom-radius": 3,
+    "pixel-text-size": 3,
+    "raw-<button>": 2
+  },
+  "pages/guided-course/cards/special/FinaleReveal.tsx": {
+    "custom-radius": 5,
+    "pixel-text-size": 6,
+    "raw-<button>": 8,
+    "raw-<input>": 1,
+    "raw-<textarea>": 2
+  },
+  "pages/guided-course/cards/special/SideQuestCard.tsx": {
+    "custom-radius": 3,
+    "pixel-text-size": 1,
+    "raw-<input>": 1,
+    "raw-<textarea>": 1
+  },
+  "pages/guided-course/cards/special/SpecialCards.tsx": {
+    "custom-radius": 2,
+    "pixel-text-size": 2,
+    "raw-<button>": 3
+  },
+  "pages/guided-course/guided.css": {
+    "custom-radius": 1,
+    "custom-shadow": 4,
+    "font-family": 4,
+    "pixel-text-size": 6
+  },
+  "pages/guided-course/GuidedCourse.tsx": {
+    "custom-radius": 2,
+    "raw-<button>": 2
+  },
+  "pages/guided-course/header/JourneyHeader.tsx": {
+    "custom-radius": 6,
+    "pixel-text-size": 2,
+    "raw-<button>": 8,
+    "raw-<input>": 1
+  },
+  "pages/guided-course/layout/Panels.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/guided-course/presence/BreatheWithMe.tsx": {
+    "custom-radius": 2,
+    "pixel-text-size": 2,
+    "raw-<button>": 3
+  },
+  "pages/guided-course/shelf/MemoryPanel.tsx": {
+    "custom-radius": 1
+  },
+  "pages/guided-course/shelf/NotebookPanel.tsx": {
+    "custom-radius": 1,
+    "raw-<button>": 2
+  },
+  "pages/guided-course/shelf/PreferencesPanel.tsx": {
+    "custom-radius": 1,
+    "pixel-text-size": 2,
+    "raw-<input>": 1
+  },
+  "pages/guided-course/shelf/shelfParts.tsx": {
+    "custom-radius": 1,
+    "pixel-text-size": 1,
+    "raw-<button>": 5
+  },
+  "pages/guided-course/spine/JourneySpine.tsx": {
+    "custom-radius": 1,
+    "pixel-text-size": 1,
+    "raw-<button>": 4
+  },
+  "pages/guided-course/stage/ComposerArea.tsx": {
+    "custom-radius": 5,
+    "pixel-text-size": 2,
+    "raw-<button>": 10,
+    "raw-<textarea>": 1
+  },
+  "pages/guided-course/stage/Messages.tsx": {
+    "custom-radius": 3,
+    "pixel-text-size": 1,
+    "raw-<button>": 4,
+    "raw-<input>": 1
+  },
+  "pages/guided-course/stage/SceneCards.tsx": {
+    "raw-<button>": 2
+  },
+  "pages/guided-course/stage/Stage.tsx": {
+    "pixel-text-size": 2,
+    "raw-<button>": 3
+  },
+  "pages/guided-course/visitor/VisitorLanding.tsx": {
+    "pixel-text-size": 3,
+    "raw-<button>": 2
+  },
+  "pages/guided-course/voice/VoiceRoom.tsx": {
+    "custom-radius": 3,
+    "pixel-text-size": 1,
+    "raw-<button>": 8
+  },
+  "pages/helpline-talk/components/ConsentScreen.tsx": {
+    "raw-<input>": 2
+  },
+  "pages/helpline-talk/components/EndedScreen.tsx": {
+    "raw-<input>": 1,
+    "raw-<textarea>": 1
+  },
+  "pages/helpline-talk/components/TalkerButton.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline-talk/components/TalkerComposer.tsx": {
+    "raw-<button>": 1,
+    "raw-<textarea>": 1
+  },
+  "pages/helpline-talk/components/TalkerHeader.tsx": {
+    "raw-<button>": 3
+  },
+  "pages/helpline-talk/components/TalkerMessageList.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline/components/AlertSupervisorButton.tsx": {
+    "raw-<button>": 3,
+    "raw-<textarea>": 1
+  },
+  "pages/helpline/components/ChatActionDialogs.tsx": {
+    "raw-<select>": 1,
+    "raw-<textarea>": 1
+  },
+  "pages/helpline/components/CopilotPanel.tsx": {
+    "raw-<button>": 4
+  },
+  "pages/helpline/components/HelpTip.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline/components/ListenerProfileDrawer.tsx": {
+    "raw-<button>": 2,
+    "raw-<input>": 4
+  },
+  "pages/helpline/components/MonitorParts.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline/components/PresenceSwitch.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline/components/RiskBanner.tsx": {
+    "raw-<button>": 3,
+    "raw-<input>": 1,
+    "raw-<textarea>": 1
+  },
+  "pages/helpline/components/RiskCalibration.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline/components/StaffComposer.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline/components/StaffTranscript.tsx": {
+    "pixel-text-size": 1,
+    "raw-<button>": 1
+  },
+  "pages/helpline/components/SummaryReviewModal.tsx": {
+    "raw-<button>": 2,
+    "raw-<textarea>": 1
+  },
+  "pages/helpline/components/TalkerInfoPanel.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline/components/WaitingList.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline/components/WellbeingInterstitial.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline/components/WhisperComposer.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline/HelplineChatView.tsx": {
+    "raw-<button>": 5
+  },
+  "pages/helpline/HelplineHistory.tsx": {
+    "raw-<button>": 3
+  },
+  "pages/helpline/HelplineLayout.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/helpline/HelplineLobby.tsx": {
+    "raw-<button>": 2
+  },
+  "pages/helpline/HelplineMonitor.tsx": {
+    "raw-<button>": 3
+  },
+  "pages/helpline/HelplineQa.tsx": {
+    "raw-<button>": 2,
+    "raw-<select>": 1
+  },
+  "pages/helpline/HelplineQaDetail.tsx": {
+    "raw-<button>": 2
+  },
+  "pages/helpline/HelplineTeam.tsx": {
+    "raw-<button>": 1,
+    "raw-<input>": 1
+  },
+  "pages/home-v2/components/ConversationEntry.tsx": {
+    "custom-radius": 3,
+    "raw-<button>": 1
+  },
+  "pages/home-v2/components/HomeV2Composer.tsx": {
+    "custom-radius": 2,
+    "raw-<button>": 4,
+    "raw-<input>": 1
+  },
+  "pages/home-v2/components/HomeV2Frame.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/home-v2/HomeV2.tsx": {
+    "raw-<button>": 4
+  },
+  "pages/landing-public/landing-login.css": {
+    "custom-radius": 3,
+    "custom-shadow": 1,
+    "font-family": 1,
+    "pixel-text-size": 4
+  },
+  "pages/landing-public/LandingPublicPage.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/landing-public/LoginDrawer.tsx": {
+    "raw-<button>": 2
+  },
+  "pages/learn/Learn.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/org-branding/OrgBranding.tsx": {
+    "pixel-text-size": 1,
+    "raw-<button>": 5,
+    "raw-<input>": 5,
+    "raw-<textarea>": 1
+  },
+  "pages/partner-sso-complete/PartnerSsoComplete.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/post-call-summary/components/CallSummary.tsx": {
+    "custom-radius": 2
+  },
+  "pages/post-call-summary/components/SummaryFieldInput.tsx": {
+    "font-family": 4,
+    "hex-colour": 4,
+    "raw-<input>": 1
+  },
+  "pages/post-call-summary/components/SummaryLoading.tsx": {
+    "hex-colour": 1,
+    "raw-<button>": 1
+  },
+  "pages/post-call-summary/PostCallSummary.tsx": {
+    "hex-colour": 1,
+    "raw-<button>": 2
+  },
+  "pages/post-simulation-summary/components/StreakMoment.tsx": {
+    "custom-radius": 1,
+    "pixel-text-size": 2
+  },
+  "pages/post-simulation-summary/PostSimulationSummary.tsx": {
+    "hex-colour": 1,
+    "raw-<button>": 4
+  },
+  "pages/progress/Progress.tsx": {
+    "raw-<button>": 2
+  },
+  "pages/review-details/ReviewDetails.tsx": {
+    "custom-radius": 2,
+    "hex-colour": 6,
+    "pixel-text-size": 1,
+    "raw-<button>": 5
+  },
+  "pages/review/components/EmptyState.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/review/components/FeedCardSkeleton.tsx": {
+    "custom-radius": 3,
+    "custom-shadow": 1
+  },
+  "pages/review/components/ScribeReview.tsx": {
+    "hex-colour": 2
+  },
+  "pages/review/components/SimulationReview.tsx": {
+    "hex-colour": 2
+  },
+  "pages/review/Review.tsx": {
+    "hex-colour": 3
+  },
+  "pages/scenario/Scenario.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/sjt-report/sjtReport.css": {
+    "custom-radius": 8,
+    "font-family": 8,
+    "hex-colour": 21,
+    "pixel-text-size": 32
+  },
+  "pages/sjt-report/SjtReport1.tsx": {
+    "raw-<button>": 4,
+    "raw-<input>": 1,
+    "raw-<select>": 1
+  },
+  "pages/sjt/sjt.css": {
+    "custom-radius": 8,
+    "custom-shadow": 2,
+    "font-family": 32,
+    "hex-colour": 12,
+    "pixel-text-size": 40,
+    "rgb-hsl-colour": 16
+  },
+  "pages/sjt/SjtCopyContext.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/sjt/SjtEdit.tsx": {
+    "raw-<button>": 9,
+    "raw-<select>": 1,
+    "raw-<textarea>": 1
+  },
+  "pages/stress-buster/StressBuster.tsx": {
+    "hex-colour": 1
+  },
+  "pages/suspended-user/SuspendedUser.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/track-overview/components/TrackItemNode.tsx": {
+    "custom-radius": 1,
+    "custom-shadow": 2,
+    "raw-<button>": 2
+  },
+  "pages/track-overview/components/TrackProgressHeader.tsx": {
+    "custom-radius": 1,
+    "raw-<button>": 3
+  },
+  "pages/track-overview/TrackOverview.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/track-player/components/CelebrationOverlay.tsx": {
+    "custom-radius": 2,
+    "hex-colour": 3,
+    "raw-<button>": 2,
+    "rgb-hsl-colour": 1
+  },
+  "pages/track-player/components/PlayerBottomNav.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/track-player/components/players/annotation/AnnotationItemPlayer.tsx": {
+    "raw-<button>": 2
+  },
+  "pages/track-player/components/players/article/article.css": {
+    "font-family": 2,
+    "hex-colour": 8,
+    "pixel-text-size": 3
+  },
+  "pages/track-player/components/players/article/ArticleCards.tsx": {
+    "custom-radius": 1,
+    "custom-shadow": 1,
+    "pixel-text-size": 6,
+    "raw-<button>": 5
+  },
+  "pages/track-player/components/players/article/ArticleMagazineHeader.tsx": {
+    "custom-radius": 1,
+    "pixel-text-size": 3
+  },
+  "pages/track-player/components/players/article/ArticleOutline.tsx": {
+    "pixel-text-size": 2,
+    "raw-<button>": 1
+  },
+  "pages/track-player/components/players/article/ArticleResourceList.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/track-player/components/players/ArticleItemPlayer.tsx": {
+    "raw-<button>": 3
+  },
+  "pages/track-player/components/players/ArticleQuestionCard.tsx": {
+    "custom-radius": 3,
+    "pixel-text-size": 1,
+    "raw-<button>": 2
+  },
+  "pages/track-player/components/players/BranchingScenarioPlayer.tsx": {
+    "custom-shadow": 1,
+    "raw-<button>": 7
+  },
+  "pages/track-player/components/players/BucketSortPlayer.tsx": {
+    "raw-<button>": 4
+  },
+  "pages/track-player/components/players/JournalItemPlayer.tsx": {
+    "custom-radius": 1,
+    "hex-colour": 1,
+    "raw-<button>": 1
+  },
+  "pages/track-player/components/players/QuestionMedia.tsx": {
+    "custom-radius": 4,
+    "raw-<button>": 2
+  },
+  "pages/track-player/components/players/quiz/QuizIntro.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/track-player/components/players/quiz/QuizItemPlayer.tsx": {
+    "raw-<button>": 3
+  },
+  "pages/track-player/components/players/quiz/QuizResults.tsx": {
+    "custom-radius": 2,
+    "hex-colour": 1,
+    "raw-<button>": 4
+  },
+  "pages/track-player/components/players/quiz/widgets/FillBlankQuestion.tsx": {
+    "raw-<input>": 1
+  },
+  "pages/track-player/components/players/quiz/widgets/LikertScaleQuestion.tsx": {
+    "custom-radius": 2,
+    "raw-<button>": 1
+  },
+  "pages/track-player/components/players/quiz/widgets/MatchingQuestion.tsx": {
+    "custom-radius": 2,
+    "raw-<button>": 2
+  },
+  "pages/track-player/components/players/quiz/widgets/McqQuestion.tsx": {
+    "custom-radius": 3,
+    "raw-<button>": 1
+  },
+  "pages/track-player/components/players/quiz/widgets/OpenEndedQuestion.tsx": {
+    "custom-radius": 1
+  },
+  "pages/track-player/components/players/quiz/widgets/OrderingQuestion.tsx": {
+    "custom-radius": 1,
+    "raw-<button>": 3
+  },
+  "pages/track-player/components/players/quiz/widgets/TrueFalseQuestion.tsx": {
+    "custom-radius": 1,
+    "raw-<button>": 1
+  },
+  "pages/track-player/components/players/RoleplayItemPlayer.tsx": {
+    "raw-<button>": 3
+  },
+  "pages/track-player/components/players/VideoInterjectionOverlay.tsx": {
+    "custom-radius": 2,
+    "raw-<button>": 2
+  },
+  "pages/track-player/components/players/VideoItemPlayer.tsx": {
+    "raw-<button>": 3
+  },
+  "pages/track-player/components/PlayerTopBar.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/track-player/components/SegmentedProgressRail.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/track-player/discussion/DiscussionPost.tsx": {
+    "custom-radius": 1,
+    "raw-<button>": 4
+  },
+  "pages/track-player/discussion/DiscussionThread.tsx": {
+    "custom-radius": 1,
+    "raw-<button>": 2
+  },
+  "pages/track-player/discussion/PostInput.tsx": {
+    "custom-radius": 1,
+    "raw-<button>": 2,
+    "raw-<textarea>": 1
+  },
+  "pages/track-player/TrackPlayer.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/track-progress/components/LatestFeedbackPreview.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/track-progress/components/PracticeNudge.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/track-progress/components/RoleplaySessionRow.tsx": {
+    "raw-<button>": 1
+  },
+  "pages/track-progress/components/SkillCategoryCard.tsx": {
+    "hex-colour": 2,
+    "pixel-text-size": 1
+  },
+  "pages/track-progress/TrackProgress.tsx": {
+    "raw-<button>": 2
+  },
+  "routes/components/NavbarWrapper.tsx": {
+    "raw-<button>": 1
+  },
+  "routes/components/UploadProgressDialog.tsx": {
+    "custom-radius": 1,
+    "custom-shadow": 1,
+    "hex-colour": 4
+  }
+}
