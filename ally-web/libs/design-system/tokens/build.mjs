@@ -1,3 +1,4 @@
+/* eslint-disable no-undef, no-console -- Node build script */
 /**
  * Builds every artefact from `tokens/tokens.json`, the single source of truth for the Ally design
  * system: `src/generated/tokens.css`, `src/generated/tailwind-preset.cjs` and
