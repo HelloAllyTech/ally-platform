@@ -113,7 +113,8 @@ export class ManualSyncEditorService implements OnModuleInit {
   async tick(): Promise<number> {
     if (this.running || !this.github.configured) return 0;
     const row = await this.settings.findOne({ where: { id: 1 } });
-    if (!row?.enabled || (row.syncMode ?? 'off') === 'off') return 0;
+    // The sync has its own switch (`sync_mode`); it does not depend on the weekly agent being on.
+    if ((row?.syncMode ?? 'off') === 'off') return 0;
     this.running = true;
     try {
       await this.queue.releaseStuck();
@@ -141,7 +142,7 @@ export class ManualSyncEditorService implements OnModuleInit {
           ledger,
           triageTarget,
           editorTarget,
-          row.syncMode === 'live' ? 'live' : 'shadow',
+          row?.syncMode === 'live' ? 'live' : 'shadow',
         );
         if (outcome === 'finished') finished += 1;
         if (outcome === 'budget') break;

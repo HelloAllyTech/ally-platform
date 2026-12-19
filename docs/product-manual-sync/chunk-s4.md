@@ -1,6 +1,6 @@
 # Chunk S4: applying, alerts, the sync's budget slice
 
-Ships **off**: `sync_mode` stays `off` until an admin sets it. `live` is the owner's decision.
+**On by default** (owner's decision, 2026-12-19): migration `1996330000000` makes `sync_mode` default to `live` and moves the existing row to it. The sync has its own switch and runs whether or not the weekly agent is on. An admin can set `shadow` (records, applies nothing) or `off` at any time with `PUT .../admin/sync/mode`; every applied change is a revision, one revert away.
 
 ## Built
 - `sync_mode = 'live'` (`PUT .../admin/sync/mode`): the editor applies each draft the moment it is made.

@@ -83,9 +83,9 @@ export class ManualSyncAlertService implements OnModuleInit {
   /** Returns the message sent, or null. */
   async check(now: Date = new Date()): Promise<string | null> {
     const row = await this.settings.findOne({ where: { id: 1 } });
-    if (!row?.enabled || (row.syncMode ?? 'off') === 'off') return null;
+    if ((row?.syncMode ?? 'off') === 'off') return null;
     if (
-      row.lastSyncAlertAt &&
+      row?.lastSyncAlertAt &&
       now.getTime() - new Date(row.lastSyncAlertAt).getTime() <
         MANUAL_SYNC_ALERT_REPEAT_HOURS * 3_600_000
     ) {
