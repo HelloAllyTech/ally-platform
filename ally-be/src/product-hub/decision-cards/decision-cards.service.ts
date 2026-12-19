@@ -35,6 +35,13 @@ export type DecisionCardResume = (
   ctx: { reopened: boolean },
 ) => Promise<void>;
 
+/**
+ * A resume handler throws this when the agent could not take the answer and nothing was acted on
+ * (not "it took it and a later step failed"). The card goes back to open, with the reason on it
+ * (`resumeError`), so the person is asked again instead of losing the answer.
+ */
+export class DecisionCardRetry extends Error {}
+
 /** What a card looks like to the page. `position` and `total` drive "Card 1 of N". */
 export interface DecisionCardNext {
   card: DecisionCardRow | null;
@@ -231,6 +238,8 @@ export class DecisionCardsService {
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
         this.logger.error(`Decision card ${id} resume failed: ${message}`);
+        if (e instanceof DecisionCardRetry)
+          await this.store.reopen(id, card.recipientUserId);
         await this.store.markResumed(id, message.slice(0, 500));
       }
     }

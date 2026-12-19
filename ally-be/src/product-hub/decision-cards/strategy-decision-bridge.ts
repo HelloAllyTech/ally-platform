@@ -11,7 +11,10 @@ import {
   type StrategyAnswerInput,
 } from 'src/strategy-agent/service/strategy-feed.service';
 import { StrategyRunService } from 'src/strategy-agent/service/strategy-run.service';
-import { DecisionCardsService } from './decision-cards.service';
+import {
+  DecisionCardRetry,
+  DecisionCardsService,
+} from './decision-cards.service';
 import {
   cardProblem,
   type DecisionAnswer,
@@ -104,7 +107,8 @@ export function strategyInput(a: DecisionAnswer): StrategyAnswerInput {
  * Strategy owner's queue is read, each live question is posted as a card and a card whose question
  * is no longer live (answered elsewhere, replaced) is withdrawn. Answering a card gives the answer to
  * the feed and requests the runs the old endpoint did. The feed acts once, so a decided Strategy
- * card cannot be reopened.
+ * card cannot be reopened by hand; when the feed refuses an answer the card comes back by itself
+ * (and is withdrawn by the next sync if its question is gone, where the new question's card shows).
  */
 @Injectable()
 export class StrategyDecisionBridge implements OnModuleInit {
@@ -124,11 +128,19 @@ export class StrategyDecisionBridge implements OnModuleInit {
     this.cards.registerResume(
       STRATEGY_CARD_SOURCE,
       async (card) => {
-        await this.feed.answer(
-          card.externalRef,
-          strategyInput(card.answer ?? {}),
-          card.answeredBy ?? card.recipientUserId,
-        );
+        // The feed acts once: a refusal (the question was replaced a moment ago) means nothing was
+        // taken, so the card comes back instead of the answer being lost.
+        try {
+          await this.feed.answer(
+            card.externalRef,
+            strategyInput(card.answer ?? {}),
+            card.answeredBy ?? card.recipientUserId,
+          );
+        } catch (e) {
+          throw new DecisionCardRetry(
+            e instanceof Error ? e.message : String(e),
+          );
+        }
         await this.runsAfterAnswer(card.answer?.notSure ? false : true);
       },
       { reopenable: false },
