@@ -1736,9 +1736,6 @@
     "raw-<select>": 1,
     "raw-<textarea>": 1
   },
-  "pages/ProductHub/needs-you/DecisionsList.tsx": {
-    "raw-<select>": 1
-  },
   "pages/ProductHub/needs-you/GeneratedDraftPage.tsx": {
     "raw-<input>": 1,
     "raw-<select>": 2,
