@@ -41,7 +41,7 @@ Do **not** hard-code it and do **not** build a local variant. Stop and tell the 
 
 ## The guard and its baseline
 
-`adminGuard.test.ts` counts bypasses per file and rule and compares with `adminBaseline.json`, the
+`adminGuard.test.ts` (engine: [`designGuard.ts`](../../../../libs/design-system/guard/designGuard.ts), shared with the helpline app's `helplineGuard.test.ts`) counts bypasses per file and rule and compares with `adminBaseline.json`, the
 debt that existed when the guard was added.
 
 - A file with **more** than its baseline fails. A new file may have **none**.

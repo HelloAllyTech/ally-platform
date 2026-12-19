@@ -3,6 +3,8 @@ import type { RoleplayLabMcpCaller } from '../type/roleplay-lab.types';
 import { WisdomWriter } from './service/lab-run-lookup';
 import { RoleplayLabBriefingService } from './service/roleplay-lab-briefing.service';
 import { RoleplayLabCuratorService } from './service/roleplay-lab-curator.service';
+import { RoleplayLabReadAuditService } from './service/roleplay-lab-read-audit.service';
+import { RoleplayLabPlayDigestService } from './service/roleplay-lab-play-digest.service';
 import { RoleplayLabFailureService } from './service/roleplay-lab-failure.service';
 import { RoleplayLabLedgerService } from './service/roleplay-lab-ledger.service';
 import { RoleplayLabRatingsService } from './service/roleplay-lab-ratings.service';
@@ -71,6 +73,21 @@ const WRITE_NOTE =
 
 /** Read tools of the wisdom store. */
 export const WISDOM_READ_TOOLS = [
+  {
+    name: 'lab_play_digest',
+    description:
+      'Where real play is going wrong, per roleplay, without any conversation text: counselor and ' +
+      'staff runs, the share of counselor runs that ended, how they ended, and the failure kinds ' +
+      'recorded, worst first. Read it first when improving roleplays from play, then open the ' +
+      'runs of the worst one with read_lab_conversations (those reads are audited).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        code: { type: 'string', description: 'Only this roleplay' },
+        sinceDays: { type: 'number', description: 'Default 30' },
+      },
+    },
+  },
   {
     name: 'get_lab_briefing',
     description:
@@ -265,6 +282,15 @@ export const WISDOM_READ_TOOLS = [
 
 /** Write tools of the wisdom store: a key with Lab write only. */
 export const WISDOM_WRITE_TOOLS = [
+  {
+    name: 'lab_read_audit',
+    description:
+      'Who read raw play (the saved conversations of runs), newest first: when, by which key owner ' +
+      'or staff user, with which tool, and which runs. Every read through read_lab_run, ' +
+      'read_lab_conversations and the admin run view is recorded before it is returned.' +
+      WRITE_NOTE,
+    inputSchema: { type: 'object', properties: { limit: { type: 'number' } } },
+  },
   {
     name: 'run_lab_curator',
     description:
@@ -530,6 +556,8 @@ export class RoleplayLabWisdomMcp {
     private readonly importer: RoleplayLabWisdomImportService,
     private readonly briefings: RoleplayLabBriefingService,
     private readonly curator: RoleplayLabCuratorService,
+    private readonly readAudit: RoleplayLabReadAuditService,
+    private readonly playDigest: RoleplayLabPlayDigestService,
   ) {}
 
   handles(name: string): boolean {
@@ -555,6 +583,13 @@ export class RoleplayLabWisdomMcp {
       text: s(a.text),
     };
     switch (name) {
+      case 'lab_play_digest':
+        return this.playDigest.digest({
+          code: upper(a.code),
+          sinceDays: n(a.sinceDays),
+        });
+      case 'lab_read_audit':
+        return { reads: await this.readAudit.recent(n(a.limit)) };
       case 'run_lab_curator':
         return this.curator.run(a.dryRun !== false, writer);
       case 'get_lab_briefing':

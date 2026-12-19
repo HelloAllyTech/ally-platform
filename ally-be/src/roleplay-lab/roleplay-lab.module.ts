@@ -33,6 +33,9 @@ import { RoleplayLabWisdomMcp } from './wisdom/roleplay-lab-wisdom-mcp';
 import { RoleplayLabBenchmarkBrief } from './entity/roleplay-lab-benchmark-brief.entity';
 import { RoleplayLabEvidence } from './entity/roleplay-lab-evidence.entity';
 import { RoleplayLabExperiment } from './entity/roleplay-lab-experiment.entity';
+import { RoleplayLabReadAudit } from './entity/roleplay-lab-read-audit.entity';
+import { RoleplayLabPlayDigestService } from './wisdom/service/roleplay-lab-play-digest.service';
+import { RoleplayLabReadAuditService } from './wisdom/service/roleplay-lab-read-audit.service';
 import { RoleplayLabBriefing } from './entity/roleplay-lab-briefing.entity';
 import { RoleplayLabFailure } from './entity/roleplay-lab-failure.entity';
 import { RoleplayLabJudgeVerdict } from './entity/roleplay-lab-judge-verdict.entity';
@@ -53,7 +56,7 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
  * The admin Roleplay Lab: play code-authored roleplays, keep each run's log and
  * the staff's feedback and transcript comments, sum each run's signals, and serve them to Claude
  * Code through an MCP; relay each roleplay's portrait, and keep the voice staff chose for it
- * (docs: ally-ai-learn/docs/roleplay-lab.md).
+ * (docs: the private repo's roleplay-lab/docs/roleplay-lab.md).
  */
 @Module({
   imports: [
@@ -73,13 +76,14 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
       RoleplayLabSignoff,
       RoleplayLabFeedback,
       RoleplayLabComment,
-      // The private wisdom store (ally-ai-learn/docs/roleplay-lab-wisdom.md).
+      // The private wisdom store (the private repo's roleplay-lab/docs/roleplay-lab-wisdom.md).
       RoleplayLabLineRating,
       RoleplayLabTurnLabel,
       RoleplayLabLedgerEntry,
       RoleplayLabEvidence,
       RoleplayLabFailure,
       RoleplayLabBriefing,
+      RoleplayLabReadAudit,
       RoleplayLabExperiment,
       RoleplayLabBenchmarkBrief,
       RoleplayLabJudgeVerdict,
@@ -112,6 +116,8 @@ import { RoleplayLabWisdomImportService } from './wisdom/service/roleplay-lab-wi
     RoleplayLabLedgerService,
     RoleplayLabWisdomImportService,
     RoleplayLabBriefingService,
+    RoleplayLabReadAuditService,
+    RoleplayLabPlayDigestService,
     RoleplayLabCuratorService,
     RoleplayLabWisdomMcp,
     RoleplayLabVoiceService,
