@@ -12,7 +12,7 @@ admin, Good Bots, helpline, visitor and staff screens. Decided by the product ow
 | Other scripts | Hindi (Devanagari) and other Indian languages: a matching Noto Serif fallback chosen once in the system, loaded only when needed |
 | Page background | Warm off-white paper, with pure-white raised cards |
 | Accent | One accent: Ally logo blue `#264D8E` (8.9:1 on white). Tint ramp for hover, selected and dark mode is derived from it |
-| Corners | Softly rounded: 6px controls, 10px cards, fully round for tags, dots and avatars |
+| Corners | None: square corners everywhere, tags, dots and avatars included (owner change, 2026-12-20; all four radius tokens are 0px) |
 | Depth | Hairline warm-grey borders; shadow only on floating layers (menus, popovers, dialogs) |
 | Density | Two densities from one system: comfortable (40px controls, 16px body) and compact (32px, 14px) for data-heavy admin tables; 44px touch targets on phones |
 | Dark mode | Yes, light and dark, user-selectable; every token has a paired value |
@@ -44,7 +44,7 @@ easings). Contrast checked: text 4.5:1+, control borders 3:1+ in both themes.
 | Tooltip and help | Short dark tooltip on hover and keyboard focus; a "?" icon opens a popover for longer help (works by tap on phones); never essential information in a tooltip |
 | Tags and avatars | Soft pill tags (tinted background, darker status text, always a text label); round count badges in the accent; round avatars with photo or initials fallback at 24, 32 and 40px |
 | Charts | Quiet editorial: hairline gridlines, serif labels, direct labels, one accent main series plus a small colour-blind-safe set from the tokens; every chart has a text summary and a data-table toggle; one shared chart library |
-| Cards | White surface, 1px hairline, 10px corners; clickable cards gain an accent border and a 2px lift on hover; static cards never move; padding 20px comfortable, 12px compact |
+| Cards | White surface, 1px hairline, square corners; clickable cards gain an accent border and a 2px lift on hover; static cards never move; padding 20px comfortable, 12px compact |
 | Menus, pickers, upload | Radix menus with icons, dividers and a separated red Delete; a typeable date field with a calendar popover and a time field; a drag-and-drop upload zone with progress fill, retry and file limits in words |
 
 | Chat | Editorial: the person's messages in a soft accent-tinted bubble on the right; assistant replies as plain serif text with numbered citations and source chips; streaming text fades in word by word; quiet three-dot thinking indicator; bordered composer with a primary Send |

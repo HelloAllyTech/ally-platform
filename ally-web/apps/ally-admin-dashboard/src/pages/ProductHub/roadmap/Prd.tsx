@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDocEvidence,
@@ -17,6 +17,7 @@ import { TooltipIcon } from "@assets";
 
 import { checkHeading, listCopy, liveCopy, prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
 import { useInterview } from "../home/IdeaInterview";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 
 export const Lock: React.FC<{ locked: boolean; size?: number }> = ({ locked, size = 16 }) => (

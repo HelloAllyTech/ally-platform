@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import {
   useCreateRoadmapInterviewNoteMutation,
   useDeleteRoadmapInterviewNoteMutation,
@@ -14,6 +14,7 @@ import { ButtonVariant } from "@components/types";
 import type { RoadmapInterviewNote } from "@types";
 
 import { shortDate } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { interviewsCopy as c } from "./copy";
 import { InterviewsList } from "./InterviewsList";

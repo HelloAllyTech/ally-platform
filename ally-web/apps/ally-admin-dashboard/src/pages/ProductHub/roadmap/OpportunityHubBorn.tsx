@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, Modal } from "@ally-ui-mono/ui-shared";
+import { Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunity,
@@ -24,6 +24,7 @@ import {
   shortDate,
   stageLabel,
 } from "../copy";
+import { Button } from "../HubButton";
 import { HubQueryState, hubWatch } from "../hubLive";
 import { pickerLabeller } from "../pickerLabels";
 import {

@@ -3,11 +3,11 @@ import React, { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import { type HubNeedsYou, useReadHubUpdatesMutation } from "@api/productHubNeedsYou";
 
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
+import { Button } from "../HubButton";
 import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";

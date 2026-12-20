@@ -3,9 +3,10 @@ import React from "react";
 import { Filter, Search } from "@carbon/icons-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { TreeRail } from "@pages/Roadmap/manual/components/TreeRail";
 
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { manualCopy as c } from "./copy";
 import { manualSlugFrom, setHubManualUi, useHubManualData, useHubManualUi } from "./useHubManual";

@@ -2,7 +2,7 @@ import React, { useCallback, useState } from "react";
 
 import { Link, useSearchParams } from "react-router-dom";
 
-import { Button, Checkbox, Modal, Select, SelectItem, TextInput } from "@ally-ui-mono/ui-shared";
+import { Checkbox, Modal, Select, SelectItem, TextInput } from "@ally-ui-mono/ui-shared";
 import {
   HUB_AGENTS,
   HubAgent,
@@ -22,6 +22,7 @@ import {
   requirementLabel,
   shortDate,
 } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { CheckDialog, CriteriaEditor, DraftCriterion } from "./CriteriaEditor";
 import { keyFromName, runHubSave } from "./feedback";

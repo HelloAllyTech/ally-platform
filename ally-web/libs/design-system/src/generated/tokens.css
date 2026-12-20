@@ -80,10 +80,10 @@ html.dark,
   --ds-space-10: 40px;
   --ds-space-12: 48px;
   --ds-space-16: 64px;
-  --ds-radius-sm: 4px;
-  --ds-radius-control: 6px;
-  --ds-radius-card: 10px;
-  --ds-radius-full: 9999px;
+  --ds-radius-sm: 0px;
+  --ds-radius-control: 0px;
+  --ds-radius-card: 0px;
+  --ds-radius-full: 0px;
   --ds-control-comfortable: 40px;
   --ds-control-compact: 32px;
   --ds-touch-target: 44px;

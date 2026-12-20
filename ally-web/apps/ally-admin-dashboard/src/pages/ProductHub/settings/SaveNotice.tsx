@@ -2,9 +2,8 @@ import React from "react";
 
 import { Close } from "@carbon/icons-react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
-
 import { hubCopy } from "../copy";
+import { Button } from "../HubButton";
 
 export interface SaveNoticeState {
   kind: "success" | "error" | "info";

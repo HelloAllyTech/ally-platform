@@ -1,14 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import {
-  Button,
-  Checkbox,
-  Modal,
-  Select,
-  SelectItem,
-  TextArea,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
+import { Checkbox, Modal, Select, SelectItem, TextArea, TextInput } from "@ally-ui-mono/ui-shared";
 import {
   HUB_ANSWERERS,
   HUB_EVIDENCE_RULES,
@@ -20,6 +12,7 @@ import {
   useSaveHubCriteriaMutation,
 } from "@api/productHub";
 
+import { Button } from "../HubButton";
 import { SaveNotice, SaveNoticeState } from "./SaveNotice";
 import { answererLabel, evidenceLabel, hubCopy } from "../copy";
 

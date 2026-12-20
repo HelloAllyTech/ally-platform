@@ -2,11 +2,11 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import type { HubCaptureResult, HubIdea } from "@api/productHubIdeas";
 import { useGetHubPassPeopleQuery } from "@api/productHubNeedsYou";
 
 import { answerFirstCopy as af, homeCopy as c, liveCopy } from "../copy";
+import { Button } from "../HubButton";
 import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { ResearchStrip, WorkedOut } from "./AnswerFirst";

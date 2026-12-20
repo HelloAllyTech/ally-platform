@@ -2,12 +2,12 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import type { HubComposerTurn } from "@api/productHubFrontDoor";
 import type { HubChecksRail, HubPassedCard, HubQuestionCard } from "@api/productHubInterview";
 
 import { DecisionCard, type DecisionDraft, type DecisionOption } from "../components/DecisionCard";
 import { historyCopy as h, interviewCopy as ic, needsYouCopy } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { cardOptions, WorkedRow } from "./AnswerFirst";
 

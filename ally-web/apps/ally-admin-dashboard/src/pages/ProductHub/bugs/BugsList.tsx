@@ -3,7 +3,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 
-import { Button, InlineLoading, Tag } from "@ally-ui-mono/ui-shared";
+import { InlineLoading, Tag } from "@ally-ui-mono/ui-shared";
 import { ReportBugModal } from "@pages/Roadmap/components/ReportBugModal";
 import { type BugFindingSeverity, type BugFindingSource } from "@types";
 
@@ -18,6 +18,7 @@ import { ageInDays, formatAge } from "../../BugHunter/triage";
 import { hubPath } from "../hubRoutes";
 import { bugsCopy as c } from "./copy";
 import { useBugsView } from "./useHubBugs";
+import { Button } from "../HubButton";
 
 /** Severity and status chips: Carbon tags, the same as the Roadmap's. */
 type TagType = "red" | "blue" | "green" | "teal" | "cool-gray";

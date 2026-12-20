@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import {
   hubErrorMessage,
   type HubModelRole,
@@ -12,6 +11,7 @@ import {
 import { ROUTES } from "@constants";
 
 import { hubModelsCopy as c } from "../copy";
+import { Button } from "../HubButton";
 import { SaveNotice, type SaveNoticeState } from "./SaveNotice";
 
 const ROLES: HubModelRole[] = ["drafter", "critic", "backup"];

@@ -3,7 +3,7 @@ import React, { useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, InlineLoading, Modal } from "@ally-ui-mono/ui-shared";
+import { InlineLoading, Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   useDeleteHubIdeaMutation,
@@ -22,6 +22,7 @@ import {
   ownerDecisionCopy as od,
   shortDate,
 } from "../copy";
+import { Button } from "../HubButton";
 import { isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { InterviewMeasure } from "./AnswerFirst";

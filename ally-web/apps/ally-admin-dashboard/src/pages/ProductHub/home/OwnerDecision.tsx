@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import { useHubIdeaActionMutation } from "@api/productHubIdeas";
 import {
@@ -17,6 +16,7 @@ import {
 } from "@api/productHubOwnerDecisions";
 
 import { ownerDecisionCopy as o } from "../copy";
+import { Button } from "../HubButton";
 import { HubQueryState, hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { PrdDocumentView } from "../roadmap/PrdDocument";

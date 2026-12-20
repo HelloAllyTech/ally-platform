@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 
 import {
-  Button,
   Checkbox,
   CarbonToggle,
   Modal,
@@ -24,6 +23,7 @@ import {
   useUpdateHubTagMutation,
 } from "@api/productHub";
 
+import { Button } from "../HubButton";
 import { pickerLabeller } from "../pickerLabels";
 import { keyFromName, runHubSave, runHubSaveOk } from "./feedback";
 import {

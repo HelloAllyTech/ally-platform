@@ -4,7 +4,6 @@ import { ReactReduxContext } from "react-redux";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import type { HubInterview } from "@api/productHubInterview";
 import {
@@ -21,6 +20,7 @@ import {
 } from "@api/productHubRoadmap";
 
 import { homeCopy, oppChatCopy as c, shortDate } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 

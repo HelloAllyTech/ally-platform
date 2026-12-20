@@ -2,7 +2,6 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDraftNote,
@@ -14,6 +13,7 @@ import {
 } from "@api/productHubDraftNotes";
 
 import { draftCopy } from "../copy";
+import { Button } from "../HubButton";
 
 const c = draftCopy.margin;
 

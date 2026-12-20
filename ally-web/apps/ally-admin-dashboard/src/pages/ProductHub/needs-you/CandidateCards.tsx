@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import {
   type HubCandidate,
   type HubCandidateReaction,
@@ -9,6 +8,7 @@ import {
 } from "@api/productHubGenerator";
 
 import { hubAgentCopy } from "../copy";
+import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { ACTION, type DecisionRow } from "./decisionRows";
