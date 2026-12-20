@@ -18,6 +18,8 @@ export const HUB_SEGMENTS = {
   manual: "manual",
   updates: "updates",
   strategy: "strategy",
+  /** 12-20: the PM Agent, folded in from the old Roadmap's Suggested tab. */
+  pmAgent: "pm-agent",
   /** 12-15: a question asked on Home, as a chat of its own. */
   chats: "chats",
   /** 12-15: a note saved from Home, read-only. */
@@ -79,6 +81,8 @@ export const hubPath = {
   /** Strategy (11 Dec): the strategy agent's page; `view` is one of its views (`?view=`). */
   strategy: (view?: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.strategy}${view ? `?view=${encodeURIComponent(view)}` : ""}`,
+  /** The PM Agent (12-20). */
+  pmAgent: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.pmAgent}`,
   /** Chunk 13g: one Hub agent run's report, under Settings › Hub agent. */
   hubAgentRun: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/hub-agent/runs/${encodeURIComponent(id)}`,
@@ -97,6 +101,7 @@ export type HubTab =
   | "updates"
   | "manual"
   | "strategy"
+  | "pmAgent"
   | "roadmap"
   | "settings";
 
@@ -109,6 +114,7 @@ export const hubTabFor = (pathname: string): HubTab => {
   if (first === HUB_SEGMENTS.manual) return "manual";
   if (first === HUB_SEGMENTS.updates) return "updates";
   if (first === HUB_SEGMENTS.strategy) return "strategy";
+  if (first === HUB_SEGMENTS.pmAgent) return "pmAgent";
   if (first === HUB_SEGMENTS.roadmap) return "roadmap";
   if (first === HUB_SEGMENTS.settings) return "settings";
   return "home";

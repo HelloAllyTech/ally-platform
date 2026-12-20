@@ -24,7 +24,7 @@ const loading = (
   </div>
 );
 
-export type Tool = "interviews" | "manual" | "updates" | "bugs" | "strategy";
+export type Tool = "interviews" | "manual" | "updates" | "bugs" | "strategy" | "pmAgent";
 
 /**
  * A tool's own list beside its pages (canvas "Revamp · act first": the left panel is the same

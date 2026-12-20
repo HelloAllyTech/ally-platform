@@ -16,3 +16,12 @@ export const oldRoadmapTakeover = { on: false };
 /** True only when the switch is on and this person holds the Product Hub. */
 export const hubTakesOverOldRoadmap = (features: readonly string[] | null | undefined): boolean =>
   oldRoadmapTakeover.on && hasFeature([...(features ?? [])], FeatureToggleKey.PRODUCT_HUB);
+
+/**
+ * The Strategy Agent and the PM Agent live in the Product Hub for its holders (owner, 2026-12-20):
+ * their tabs leave the old Roadmap and `/roadmap/strategy` and `/roadmap/suggested` open the Hub.
+ * Not behind `oldRoadmapTakeover`: their questions already moved to Decisions, so the old pages
+ * would be a second place to decide.
+ */
+export const hubHoldsAgents = (features: readonly string[] | null | undefined): boolean =>
+  hasFeature([...(features ?? [])], FeatureToggleKey.PRODUCT_HUB);

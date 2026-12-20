@@ -40,10 +40,10 @@ import {
   RoadmapBugsRoute,
   RoadmapFrame,
   RoadmapGate,
-  RoadmapSuggestedPage,
   RoadmapNewIdeaPage,
   RoadmapIdeaPage,
   RoadmapLegacyRedirect,
+  RoadmapSuggestedRoute,
   RoadmapPickPage,
   RoadmapQueuePage,
   ProductUpdatesRoute,
@@ -1133,7 +1133,7 @@ export const RouteLayout: React.FC = () => {
               >
                 <RoadmapGate fallback={<NotFound />}>
                   <RoadmapFrame>
-                    <RoadmapSuggestedPage />
+                    <RoadmapSuggestedRoute />
                   </RoadmapFrame>
                 </RoadmapGate>
               </PrivateLayout>

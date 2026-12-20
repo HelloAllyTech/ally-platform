@@ -86,6 +86,8 @@ export const useHubPageHead = (): HubPageHead => {
       return page(pg.updates, [settings]);
     case "strategy":
       return page(pg.strategy, [settings]);
+    case "pm-agent":
+      return page(pg.pmAgent, [settings]);
     case "settings":
       return page(pg.settings);
     default:

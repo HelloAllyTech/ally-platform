@@ -49,6 +49,23 @@ const HubStrategyPage = lazy(() =>
   import("./strategy/HubStrategyPage").then(module => ({ default: module.HubStrategyPage })),
 );
 
+// The PM Agent (12-20): the old Suggested tab's page, loaded on demand like the Strategy page.
+const HubPmAgentPage = lazy(() =>
+  import("./pm-agent/HubPmAgentPage").then(module => ({ default: module.HubPmAgentPage })),
+);
+
+const pmAgentPage = (
+  <Suspense
+    fallback={
+      <div className="p-6">
+        <InlineLoading />
+      </div>
+    }
+  >
+    <HubPmAgentPage />
+  </Suspense>
+);
+
 const strategyPage = (
   <Suspense
     fallback={
@@ -140,6 +157,9 @@ export const ProductHub: React.FC = () => {
               </Route>
               <Route element={<ToolColumn tool="strategy" />}>
                 <Route path={HUB_SEGMENTS.strategy} element={strategyPage} />
+              </Route>
+              <Route element={<ToolColumn tool="pmAgent" />}>
+                <Route path={HUB_SEGMENTS.pmAgent} element={pmAgentPage} />
               </Route>
               <Route element={<ToolColumn tool="updates" />}>
                 <Route path={HUB_SEGMENTS.updates} element={<UpdatesHome />} />
