@@ -7,7 +7,7 @@ This document helps AI agents (Claude Code, Copilot, etc.) quickly orient themse
 
 ## Repo Quick Reference
 
-Every app directory has its own `AGENTS.md` / `CLAUDE.md` router — read it before working there. This table only orients you.
+Every app directory has its own `AGENTS.md` / `CLAUDE.md` router — read it before working there. This table only orients you. To build or change a Roleplay Lab roleplay (`LAB-001`…, a code-authored practice call, not a Scenario), first read the `AGENTS.md` in the private Lab repo's `roleplay-lab` folder (`HelloAllyTech/ally-private`, still named `ally-changelog`); never write Lab content here.
 
 | Path | Stack | Entry | Read first |
 |------|-------|-------|-----------|

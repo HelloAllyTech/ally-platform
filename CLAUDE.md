@@ -108,6 +108,15 @@ synthesis, image generation) adds or updates its row in
 Context Library: nothing in it is a gate, don't add to it and don't renumber it. Details:
 [Working with the Context Library](https://tech.helloally.ai/#/wiki/contributing/planning-with-context-library.md).
 
+## Building Roleplay Lab roleplays
+
+A **Lab roleplay** is a code-authored practice phone call (`LAB-001`…), not a Scenario or Simulation. Its code,
+playbooks and quality guide live in the private Lab repository (`HelloAllyTech/ally-private`, still named
+`ally-changelog`; folder `roleplay-lab/`), never here. Before building or changing one, check out that repo
+beside this one and read the `AGENTS.md` in its `roleplay-lab` folder, then its `QUALITY.md`; the Ally MCP key needs the Roleplay
+Lab tool set (and **Lab write** to change anything). A cloud session with both repos is linked at start by
+`scripts/cloud/session-start.sh`. Never write Lab content into this public repo.
+
 ## Cloud sessions (claude.ai/code and the Claude phone app)
 
 A cloud session runs on a fresh Linux VM with this repo cloned: no `.env` files, no local stack, nothing
