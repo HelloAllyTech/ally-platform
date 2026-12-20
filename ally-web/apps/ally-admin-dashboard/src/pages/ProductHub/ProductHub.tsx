@@ -4,6 +4,8 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubNeedsYouCountQuery } from "@api/productHubNeedsYou";
+import { DesignSystemV2Scope } from "@components/design-system-v2/DesignSystemV2Scope";
+import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
 import { BugPage, BugReportPage, BugsHome } from "./bugs/BugsPages";
 import { HubHome } from "./home/HubHome";
@@ -90,9 +92,10 @@ export const ProductHub: React.FC = () => {
   useHubListeners();
   const { data: needsYou } = useGetHubNeedsYouCountQuery(undefined, hubWatch(true, 120_000));
   const count = needsYou?.count ?? 0;
+  const v2 = useDesignSystemV2();
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
-  return (
+  const page = (
     // `hub-sans` only sets the phone type scale now (styles.css); the Hub is IBM Plex Serif like
     // the rest of the admin, so it inherits the app's serif and sets no family of its own.
     <div
@@ -161,6 +164,9 @@ export const ProductHub: React.FC = () => {
       <HubUpdateToast />
     </div>
   );
+  // New design system (toggle `design_system_v2`): the tab bar is the library's so far; the pages
+  // under it move over in later steps of wave 1.
+  return v2 ? <DesignSystemV2Scope>{page}</DesignSystemV2Scope> : page;
 };
 
 export default ProductHub;
