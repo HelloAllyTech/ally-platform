@@ -7,7 +7,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { OverflowMenu, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import { FeatureToggleKey, ROUTES, en } from "@constants";
 import type { RoadmapRole } from "@types";
-import { hasFeature, hubTakesOverOldRoadmap } from "@utils";
+import { hasFeature, hubHoldsAgents, hubTakesOverOldRoadmap } from "@utils";
 
 import { requestShortcuts } from "../RoadmapFrame";
 import { MyBugReportsModal } from "./MyBugReportsModal";
@@ -64,7 +64,9 @@ export const RoadmapMoreMenu: React.FC<{
   const copy = en.roadmapV2Tools.help;
   const navigate = useNavigate();
   const { features } = useRoadmapAccess();
-  const canSeePmAgent = hasFeature(features, FeatureToggleKey.PM_AGENT);
+  // The PM Agent is in the Hub for a Product Hub holder (2026-12-20).
+  const canSeePmAgent =
+    hasFeature(features, FeatureToggleKey.PM_AGENT) && !hubHoldsAgents(features);
   // A Product Hub holder finds User Interviews in the Hub (chunk 10e); nobody else sees a change.
   const interviewsInHub = hubTakesOverOldRoadmap(features);
   const label = en.roadmapV2Tools.tabs.moreTitle;
@@ -124,7 +126,7 @@ export const MoreSheetContent: React.FC<{ role: RoadmapRole; onNavigate: () => v
   // The Product Manual and Strategy have no room in the phone's bottom bar: they live here, before
   // the role tabs.
   const tabs = [
-    ...(hasFeature(features, FeatureToggleKey.PM_AGENT)
+    ...(hasFeature(features, FeatureToggleKey.PM_AGENT) && !hubHoldsAgents(features)
       ? [{ key: "suggested", to: ROUTES.ROADMAP_SUGGESTED, label: en.pmAgent.tabLabel }]
       : []),
     // In the Hub instead for a Product Hub holder (chunk 10e).
@@ -135,7 +137,10 @@ export const MoreSheetContent: React.FC<{ role: RoadmapRole; onNavigate: () => v
     ...(hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL) && !hubTakesOverOldRoadmap(features)
       ? [{ key: "manual", to: ROUTES.ROADMAP_MANUAL, label: en.productManual.tab }]
       : []),
-    { key: "strategy", to: ROUTES.ROADMAP_STRATEGY, label: strategyCopy.tabLabel },
+    // Strategy is in the Hub instead for a Product Hub holder (2026-12-20).
+    ...(hubHoldsAgents(features)
+      ? []
+      : [{ key: "strategy", to: ROUTES.ROADMAP_STRATEGY, label: strategyCopy.tabLabel }]),
     ...roleTabsFor(role).map(tab => ({ ...tab, label: tabLabel(tab.key) })),
   ];
   return (

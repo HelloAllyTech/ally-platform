@@ -23,7 +23,7 @@ import { usePhone } from "./usePhone";
 const p = hubCopy.panel;
 
 /** The tools that are Settings tabs (12-15): their pages light Settings. */
-const SETTINGS_TOOLS: HubTab[] = ["interviews", "manual", "updates", "strategy"];
+const SETTINGS_TOOLS: HubTab[] = ["interviews", "manual", "updates", "strategy", "pmAgent"];
 
 /** A count beside a tab: red for what waits on you, grey for bugs; nothing when none wait. */
 const Count: React.FC<{ n: number; red?: boolean; label: string; testId?: string }> = ({

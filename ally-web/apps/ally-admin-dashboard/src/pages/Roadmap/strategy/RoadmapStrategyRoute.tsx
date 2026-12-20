@@ -1,22 +1,24 @@
 import React from "react";
 
+import { Navigate, useLocation } from "react-router-dom";
+
 import { FeatureToggleKey } from "@constants";
 import { useUser } from "@hooks";
 import { hasFeature } from "@utils";
 
 import { RoadmapStrategyPage } from "./RoadmapStrategyPage";
+import { hubPath } from "../../ProductHub/hubRoutes";
 
 /**
- * `/roadmap/strategy`: for a Product Hub holder the Questions view only points to Decisions, where
- * Strategy's questions are answered and nowhere else (owner, 2026-12-19). Everyone else gets the
- * page exactly as before. Unlike the page takeovers (`hubTakesOverOldRoadmap`), this is not held
- * back while the Hub is tested: one place to answer is the point.
+ * `/roadmap/strategy`: the Strategy Agent moved into the Product Hub (owner, 2026-12-20), so a Hub
+ * holder lands there (the query and hash kept, so `?view=` still picks a view). Its questions are
+ * answered in Decisions and nowhere else. Everyone else gets the page exactly as before. Unlike
+ * the page takeovers (`hubTakesOverOldRoadmap`), this is not held back while the Hub is tested.
  */
 export const RoadmapStrategyRoute: React.FC = () => {
   const { features } = useUser();
-  return (
-    <RoadmapStrategyPage
-      questionsInDecisions={hasFeature([...(features ?? [])], FeatureToggleKey.PRODUCT_HUB)}
-    />
-  );
+  const { search, hash } = useLocation();
+  if (hasFeature([...(features ?? [])], FeatureToggleKey.PRODUCT_HUB))
+    return <Navigate to={`${hubPath.strategy()}${search}${hash}`} replace />;
+  return <RoadmapStrategyPage />;
 };

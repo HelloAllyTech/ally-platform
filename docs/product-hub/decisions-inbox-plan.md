@@ -125,3 +125,7 @@ longer open. Answers go through `PmAgentCardService` (`answer`, `accept`, `rejec
 feedback" (revised card) stays on the PM Agent page; a recommendation written before cards were filed
 to the roadmap has nothing to file and is not mirrored; only the first product owner receives the
 cards (a card has one recipient); a PM card answered on the PM Agent page is withdrawn at the next read.
+
+## Strategy Agent and PM Agent folded into the Hub
+
+For `PRODUCT_HUB` holders both agents are Hub tools (`/product-hub/strategy`, `/product-hub/pm-agent`). The old Roadmap's Strategy and Suggested tabs are hidden for them, and `/roadmap/strategy` and `/roadmap/suggested` redirect to the Hub pages (query and hash kept). Others see no change. Code: `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/pm-agent/` and `utils/hubTakeover.ts` (`hubHoldsAgents`).

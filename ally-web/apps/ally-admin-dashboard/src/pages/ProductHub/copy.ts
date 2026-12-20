@@ -78,12 +78,15 @@ export const hubCopy = {
   tools: {
     oldRoadmap: "Old Roadmap",
     strategy: "Strategy",
+    pmAgent: "PM Agent",
     interviews: "Interviews",
     manual: "Manual",
     updates: "Updates",
     /** One line under each tool in the Tools menu (canvas "Revamp · act first", board 2). */
     about: {
       strategy: "Vision, bets and won’t-do. Opportunities are checked against it.",
+      pmAgent:
+        "Its questions, what it filed and how those did. Its questions also show in Decisions.",
       interviews: "Upload and read user-interview notes.",
       manual: "What the product does today, page by page.",
       updates: "What shipped, as release notes.",
@@ -107,6 +110,7 @@ export const hubCopy = {
     manual: "Manual",
     updates: "Updates",
     strategy: "Strategy",
+    pmAgent: "PM Agent",
     settings: "Settings",
   },
   empty: {

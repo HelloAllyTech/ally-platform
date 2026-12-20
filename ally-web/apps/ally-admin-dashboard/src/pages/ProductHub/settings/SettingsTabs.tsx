@@ -26,6 +26,7 @@ export const settingsTabFor = (pathname: string): TabKey | null => {
   if (
     first === HUB_SEGMENTS.manual ||
     first === HUB_SEGMENTS.strategy ||
+    first === HUB_SEGMENTS.pmAgent ||
     first === HUB_SEGMENTS.interviews ||
     first === HUB_SEGMENTS.updates
   ) {
@@ -123,6 +124,7 @@ export const SettingsTabs: React.FC = () => {
   const toolTabs = [
     manual,
     toolTab(tool("strategy")),
+    toolTab(tool("pm-agent")),
     toolTab(tool("interviews")),
     toolTab(tool("updates")),
   ];
@@ -181,6 +183,7 @@ const PhoneSettingsPicker: React.FC<{
         ]
       : []),
     ...tool("strategy"),
+    ...tool("pm-agent"),
     ...tool("interviews"),
     ...tool("updates"),
     { key: "old-roadmap", label: s.sections.oldRoadmap, to: hubPath.settings("old-roadmap") },
