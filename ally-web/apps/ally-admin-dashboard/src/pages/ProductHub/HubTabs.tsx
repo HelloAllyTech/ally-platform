@@ -2,7 +2,9 @@ import React from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import { Tag, TabNav, type TabNavItem } from "@ally-ui-mono/design-system";
 import type { HubNeedsYouCount } from "@api/productHubNeedsYou";
+import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy } from "./copy";
@@ -77,6 +79,7 @@ export const HubTabs: React.FC<{
   const row = React.useRef<HTMLElement>(null);
   useLitTabInView(row, lit);
   const phone = usePhone();
+  const v2 = useDesignSystemV2();
 
   const tabLink = (key: HubTab, label: string, to: string, extra?: React.ReactNode) => (
     <Link
@@ -159,39 +162,99 @@ export const HubTabs: React.FC<{
     );
   }
 
-  return (
-    <div data-testid="hub-tabs" className="shrink-0 bg-white">
-      <nav
-        ref={row}
-        aria-label={p.label}
-        className="flex items-center overflow-x-auto border-0 border-b border-solid border-border-light px-2 lg:px-4"
-      >
-        {tabLink("home", p.home, hubPath.home())}
-        {tabLink("roadmap", p.roadmap, hubPath.roadmap())}
-        {tabLink(
+  // The new design system's tab bar (toggle `design_system_v2`): the same sections, counts and
+  // bell as the old row below, drawn by the library. The Decisions sub-row is unchanged for now.
+  const v2Item = (key: HubTab, label: string, to: string, badge?: React.ReactNode): TabNavItem => ({
+    id: key,
+    label,
+    href: to,
+    badge,
+  });
+  const v2Count = (n: number, tone: "danger" | "neutral", label: string, testId: string) =>
+    n > 0 ? (
+      <span aria-label={label} data-testid={testId}>
+        <Tag tone={tone}>{n}</Tag>
+      </span>
+    ) : undefined;
+  const v2Row = (
+    <TabNav
+      label={p.label}
+      activeId={lit}
+      onNavigate={(item, e) => {
+        // Home always opens a clean Home, not the last conversation (owner, 12-10).
+        navigate(item.href, item.id === "home" ? { state: { freshHome: Date.now() } } : undefined);
+        e.currentTarget.blur();
+      }}
+      items={[
+        v2Item("home", p.home, hubPath.home()),
+        v2Item("roadmap", p.roadmap, hubPath.roadmap()),
+        v2Item(
           "needsYou",
           p.needsYou,
           hubPath.needsYou(),
-          <Count
-            n={needsYouCount}
-            red
-            label={hubCopy.header.needsYouCount(needsYouCount)}
-            testId="hub-needs-count"
-          />,
-        )}
-        {bugs &&
-          tabLink(
-            "bugs",
-            p.bugs,
-            hubPath.bugs(),
-            <Count n={bugsWaiting} label={p.bugsWaiting(bugsWaiting)} testId="hub-bugs-waiting" />,
+          v2Count(
+            needsYouCount,
+            "danger",
+            hubCopy.header.needsYouCount(needsYouCount),
+            "hub-needs-count",
+          ),
+        ),
+        ...(bugs
+          ? [
+              v2Item(
+                "bugs",
+                p.bugs,
+                hubPath.bugs(),
+                v2Count(bugsWaiting, "neutral", p.bugsWaiting(bugsWaiting), "hub-bugs-waiting"),
+              ),
+            ]
+          : []),
+      ]}
+      trailing={<HubUpdatesBell place="panel" />}
+      endItems={[v2Item("settings", p.settings, hubPath.settings())]}
+    />
+  );
+
+  return (
+    <div data-testid="hub-tabs" className="shrink-0 bg-white">
+      {v2 && v2Row}
+      {!v2 && (
+        <nav
+          ref={row}
+          aria-label={p.label}
+          className="flex items-center overflow-x-auto border-0 border-b border-solid border-border-light px-2 lg:px-4"
+        >
+          {tabLink("home", p.home, hubPath.home())}
+          {tabLink("roadmap", p.roadmap, hubPath.roadmap())}
+          {tabLink(
+            "needsYou",
+            p.needsYou,
+            hubPath.needsYou(),
+            <Count
+              n={needsYouCount}
+              red
+              label={hubCopy.header.needsYouCount(needsYouCount)}
+              testId="hub-needs-count"
+            />,
           )}
-        <span className="min-w-4 flex-1" />
-        <span className="flex shrink-0 items-center">
-          <HubUpdatesBell place="panel" />
-        </span>
-        {tabLink("settings", p.settings, hubPath.settings())}
-      </nav>
+          {bugs &&
+            tabLink(
+              "bugs",
+              p.bugs,
+              hubPath.bugs(),
+              <Count
+                n={bugsWaiting}
+                label={p.bugsWaiting(bugsWaiting)}
+                testId="hub-bugs-waiting"
+              />,
+            )}
+          <span className="min-w-4 flex-1" />
+          <span className="flex shrink-0 items-center">
+            <HubUpdatesBell place="panel" />
+          </span>
+          {tabLink("settings", p.settings, hubPath.settings())}
+        </nav>
+      )}
       {/* HP11: Decisions is one list with a kind filter; the sub-row stays only on a list it opened. */}
       {lit === "needsYou" && shown && (
         <nav

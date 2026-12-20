@@ -195,3 +195,34 @@ describe("the Hub's tabs (12-15)", () => {
     expect(screen.getByText("home page")).toBeTruthy();
   });
 });
+
+describe("the Hub's tabs in the new design system (toggle design_system_v2)", () => {
+  it("draws the same sections and counts with the library's tab bar", async () => {
+    const { configureStore } = await import("@reduxjs/toolkit");
+    const { Provider } = await import("react-redux");
+    const store = configureStore({ reducer: { user: () => ({ features: ["design_system_v2"] }) } });
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={["/product-hub/roadmap"]}>
+          <HubTabs needsYouCount={4} />
+        </MemoryRouter>
+      </Provider>,
+    );
+    const nav = screen.getByRole("navigation", { name: /./ });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map(a => a.textContent)).toEqual([
+      "Home",
+      "Roadmap",
+      "Decisions4",
+      "Bugs3",
+      "Settings",
+    ]);
+    expect(
+      links.filter(a => a.getAttribute("aria-current") === "page").map(a => a.textContent),
+    ).toEqual(["Roadmap"]);
+    expect(screen.getByTestId("bell-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("hub-needs-count").textContent).toBe("4");
+    // The old row is not also drawn.
+    expect(screen.queryByTestId("hub-nav-home")).toBeNull();
+  });
+});

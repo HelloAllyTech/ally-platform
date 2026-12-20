@@ -112,6 +112,14 @@ out which meaning is in play before you change anything.
 **Code:** `ally-be/src/authorization/constants/admin-feature-toggle.constants.ts` · `ally-be/src/auth/guards/feature-toggle.guard.ts` · `ally-be/src/settings/`
 **Deep doc:** none yet — the route-by-route map is pinned in `ally-be/src/authorization/constants/test/admin-tab-toggle-gates.spec.ts`
 
+### Design system
+<!-- concept: design-system -->
+**Is:** The one design system for every Ally web screen: tokens, a component library every screen must use, a guard that fails CI on any bypass, and a read-only admin tab that shows it.
+**Also called:** the new design system, DS v2, `@ally-ui-mono/design-system` · **Not to be confused with:** `libs/ui-shared` and `components/v2` (the old systems, deleted as screens move), the `/component-library` track-content-template feature
+**Composed of:** `tokens/tokens.json` generates the CSS variables, Tailwind preset and typed tokens. Components take no `className` or `style`. `libs/design-system/guard/designGuard.ts` counts bypasses per file against a baseline that can only go down (admin and helpline tests call it). Screens move over surface by surface (`docs/design-system/MIGRATION-PLAN.md`), shown only to holders of the toggle until it is promoted.
+**Status:** Dark — gate: `FeatureToggleKey.DESIGN_SYSTEM_V2` (platformOnly; granted person by person, owner first; migrated screens show in the new look, others are unchanged). The read-only Design System tab (`/design-system`, profile menu) is Live for platform admins with system access.
+**Code:** `ally-web/libs/design-system/` · `ally-web/apps/ally-admin-dashboard/src/pages/DesignSystemTab/` · `docs/design-system/`
+
 ### User
 <!-- concept: user -->
 **Is:** A person with an Ally account, scoped to one [Tenant](#tenant): a learner, a counsellor, a tenant admin, or Ally staff.
@@ -755,7 +763,6 @@ left off the cards on purpose.
 - `ally-ai/app/core/ally_core/` — ally-ai's HTTP client back to ally-be
 - `ally-ai/app/core/storage/` — S3 client wrapper
 - `ally-ai/app/core/text_generations/` — generic text-generation client used by summaries and notes
-- `ally-web/apps/ally-admin-dashboard/src/pages/DesignSystemTab/` — the one read-only Design System tab (`/design-system`, platform admins), rendering the live `libs/design-system` components
 - `ally-web/apps/ally-helpline-dashboard/src/pages/health-check/` — health route
 - `ally-web/apps/ally-helpline-dashboard/src/pages/settings/` — unrouted "Coming Soon" stub
 - `ally-web/apps/ally-helpline-dashboard/src/pages/calendar/` — unrouted "Coming Soon" stub

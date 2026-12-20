@@ -173,6 +173,11 @@ export enum FeatureToggleKey {
   PRODUCT_HUB = 'product_hub',
   PRODUCT_HUB_SETTINGS = 'product_hub_settings',
 
+  // The new design system (docs/design-system/MIGRATION-PLAN.md): while screens are migrated
+  // surface by surface, a holder sees the migrated screens in the new look. Ships Dark: no
+  // backfill, no default, granted person by person (the owner first), and promoted by flipping it on.
+  DESIGN_SYSTEM_V2 = 'design_system_v2',
+
   // Course Copilot: the agent that interviews a trainer and builds a whole
   // DRAFT course (Track 2.0) from the answers, then edits it on request.
   COURSE_COPILOT = 'course_copilot',
@@ -621,6 +626,16 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     description:
       "Edit the Product Hub's Settings: pieces and their criteria, types, expertise and who makes each decision. Needs Product Hub too.",
     legacyGrants: SDA_ONLY,
+    platformOnly: true,
+  },
+  {
+    key: FeatureToggleKey.DESIGN_SYSTEM_V2,
+    label: 'New design system',
+    description:
+      'See the screens that have moved to the new design system in their new look. Screens not yet moved look the same. In development: grant it to the owner first.',
+    // Inert like every key added after the role-collapse cutover: nobody holds it until granted.
+    legacyGrants: SDA_ONLY,
+    // A look-and-feel switch for the whole admin, not tied to one organisation.
     platformOnly: true,
   },
   {

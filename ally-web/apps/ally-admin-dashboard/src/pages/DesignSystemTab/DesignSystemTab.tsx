@@ -35,6 +35,7 @@ import {
   Streak,
   Switch,
   Table,
+  TabNav,
   Tabs,
   Tag,
   Textarea,
@@ -255,6 +256,20 @@ export const DesignSystemTab = () => {
           </Section>
 
           <Section id="navigation" title="Navigation and layout">
+            <TabNav
+              label="Page sections as links"
+              activeId="home"
+              items={[
+                { id: "home", label: "Home", href: "#home" },
+                {
+                  id: "needs",
+                  label: "Needs you",
+                  href: "#needs",
+                  badge: <Tag tone="danger">3</Tag>,
+                },
+              ]}
+              endItems={[{ id: "settings", label: "Settings", href: "#settings" }]}
+            />
             <Tabs
               label="Example tabs"
               items={[
