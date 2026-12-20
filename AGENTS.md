@@ -43,18 +43,17 @@ folder; a cloud session reads `ALLY_MCP_URL` and `ALLY_MCP_KEY` (the `ally-cloud
 `.mcp.json`). Details:
 [Working with the Context Library](https://tech.helloally.ai/#/wiki/contributing/planning-with-context-library.md).
 
-## Keep the Product Manual current
+## The Product Manual keeps itself current
 
 The **Product Manual** (admin → Roadmap → Product Manual) is Ally's guide to the whole product for
 non-technical staff. It lives **only in the database** — never write manual text into this repo, the
-wiki or a PR; the repo is public. When your change alters what a person can see or do (a screen, label,
-route, role or toggle gate, setting, notification, limit, or the way a feature works), call the
-Product Manual's `propose_manual_change` tool on the Ally MCP (after `search_manual` / `read_manual_page` to find the
-page it affects). You propose; you never edit a page — a weekly agent applies proposals. Then put
-**one** line in the PR description: `Manual: proposal <id>` (the tool returns it), or
-`Manual: none — <why nothing a user sees changed>`. A CI check requires that line (no AI, no token cost).
-Setup: the same one key as the Context Library, with the Product Manual ticked. Details:
-[`ally-be/docs/product-manual.md`](ally-be/docs/product-manual.md).
+wiki, a PR or a comment; the repo is public. **You do not have to update it.** Every merge to `master` is
+queued by `.github/workflows/manual-sync-notify.yml`, and a sync agent reads the diff and edits the
+affected pages (each edit is a revision with one-click revert). There is no `Manual:` line to write in a
+PR. To make the manual's job easier you may still call the Product Manual's `propose_manual_change` tool
+on the Ally MCP to leave a note of intent; it is optional. Details:
+[`ally-be/docs/product-manual.md`](ally-be/docs/product-manual.md) and
+[`docs/product-manual-sync/CONTEXT.md`](docs/product-manual-sync/CONTEXT.md).
 
 ## Cross-Repo Conventions
 
