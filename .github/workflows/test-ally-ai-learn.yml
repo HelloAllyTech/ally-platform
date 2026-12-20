@@ -71,8 +71,8 @@ jobs:
           # the Lab's skills are also linked at the monorepo root; its .gitignore lists them
           rootpaths=$(sed -n 's#^/\(\.claude/skills/.*\)#\1#p' ../.gitignore)
           # shellcheck disable=SC2086
-          found="$found
-$(git -C .. ls-files -- $rootpaths)"; found=$(echo "$found" | sed '/^$/d')
+          rootfound=$(git -C .. ls-files -- $rootpaths)
+          found=$(printf '%s\n%s\n' "$found" "$rootfound" | sed '/^$/d')
           if [ -n "$found" ]; then
             echo "::error::Roleplay Lab files are committed to this public repo; they belong in the private Lab repository:"
             echo "$found"
