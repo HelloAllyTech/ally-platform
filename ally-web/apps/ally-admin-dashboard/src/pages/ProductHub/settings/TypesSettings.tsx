@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { Select, SelectItem } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   HUB_REQUIREMENTS,
   HubMatrixCell,
@@ -15,6 +15,7 @@ import {
 import { Button } from "../HubButton";
 import { SaveNotice, SaveNoticeState } from "./SaveNotice";
 import { hubCopy, personName, pieceShownName, requirementLabel, shortDate } from "../copy";
+import { Select } from "../HubControls";
 
 const t = hubCopy.types;
 
