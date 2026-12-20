@@ -7,6 +7,7 @@ import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 
 import { needsYouCopy as c } from "../copy";
 import { hubWatch } from "../hubLive";
+import { useOtherWaitingCount } from "./decisionRows";
 import { NEEDS_DECISION_PARAM, splitNeeds } from "./needsModel";
 import { NeedsOverview } from "./NeedsOverview";
 import { isNeedsShow, NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
@@ -21,6 +22,7 @@ import { isNeedsShow, NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
 export const NeedsYouPage: React.FC = () => {
   const { data, isLoading, isError, refetch } = useGetHubNeedsYouQuery(undefined, hubWatch(false));
   const [params] = useSearchParams();
+  const others = useOtherWaitingCount();
 
   if (isLoading)
     return (
@@ -66,7 +68,8 @@ export const NeedsYouPage: React.FC = () => {
     data.ready?.length ||
     data.stuck?.length ||
     data.edits?.length ||
-    data.replies?.length;
+    data.replies?.length ||
+    others;
 
   return (
     <div data-testid="product-hub-needs-you" className="flex min-h-full bg-background-secondary">

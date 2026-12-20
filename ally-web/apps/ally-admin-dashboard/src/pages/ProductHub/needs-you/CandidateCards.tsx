@@ -10,6 +10,10 @@ import {
 
 import { hubAgentCopy } from "../copy";
 import { hubWatch } from "../hubLive";
+import { hubPath } from "../hubRoutes";
+import { ACTION, type DecisionRow } from "./decisionRows";
+
+import type { InlineCard } from "./NeedsHead";
 
 const c = hubAgentCopy.candidates;
 const kinds = hubAgentCopy.draft.sourceKinds;
@@ -18,39 +22,40 @@ const kinds = hubAgentCopy.draft.sourceKinds;
  * Pieces 8-9 (12-18): the Hub agent's weekly candidate cards, for the product owners. Problem
  * first, then why it matters, its size and the evidence line; one tap reacts. 👍 drafts it, 👎 asks
  * why (a fixed reason or a few words), Later lets a later run bring it back. The card's bucket is
- * never shown. Empty for everyone else (ally-be returns none).
+ * never shown. Empty for everyone else (ally-be returns none). Each one is a card of the one-card
+ * view in Decisions (`NeedsHead`), never a section: this gives its rows, its cards and what was
+ * just done.
  */
-export const CandidateCards: React.FC = () => {
+export const useCandidateCards = (): {
+  rows: DecisionRow[];
+  cards: InlineCard[];
+  notes: string[];
+} => {
   const { data } = useGetHubCandidatesQuery(undefined, hubWatch(true, 60_000));
   const [done, setDone] = useState<Record<string, string>>({});
-  const list = data?.candidates ?? [];
-  if (!list.length && !Object.keys(done).length) return null;
-  const open = list.filter(x => !done[x.id]);
-  return (
-    <section className="flex w-full flex-col gap-3" data-testid="hub-candidates">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="m-0 font-serif text-xl font-normal text-typography-900">
-          {c.title(open.length)}
-        </h2>
-        <p className="m-0 text-sm text-typography-700">{c.sub}</p>
-      </div>
-      {Object.entries(done).map(([id, msg]) => (
-        <p key={id} role="status" className="m-0 text-sm text-success-600">
-          {msg}
-        </p>
-      ))}
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {open.map(x => (
-          <Card
-            key={x.id}
-            candidate={x}
-            reasons={data?.declineReasons ?? []}
-            onDone={msg => setDone(d => ({ ...d, [x.id]: msg }))}
-          />
-        ))}
-      </ul>
-    </section>
-  );
+  const open = (data?.candidates ?? []).filter(x => !done[x.id]);
+  return {
+    rows: open.map(x => ({
+      id: `candidate:${x.id}`,
+      kind: "candidate",
+      title: x.title,
+      meta: x.problem,
+      at: null,
+      to: hubPath.needsYou(),
+      action: ACTION.candidate,
+    })),
+    cards: open.map(x => ({
+      id: `candidate:${x.id}`,
+      node: () => (
+        <Card
+          candidate={x}
+          reasons={data?.declineReasons ?? []}
+          onDone={msg => setDone(d => ({ ...d, [x.id]: msg }))}
+        />
+      ),
+    })),
+    notes: Object.values(done),
+  };
 };
 
 const Card: React.FC<{
@@ -90,7 +95,7 @@ const Card: React.FC<{
   };
 
   return (
-    <li
+    <section
       data-testid="hub-candidate"
       className="flex flex-col gap-2 border border-solid border-border-light bg-white px-4 py-3"
     >
@@ -198,6 +203,6 @@ const Card: React.FC<{
           {error}
         </p>
       )}
-    </li>
+    </section>
   );
 };

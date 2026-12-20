@@ -7,7 +7,22 @@ import { generatorApi } from "./generatorMock";
 
 vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 
-const { CandidateCards } = await import("../needs-you/CandidateCards");
+const { useCandidateCards } = await import("../needs-you/CandidateCards");
+
+/** The cards as Decisions shows them: the first one, with what was just done above it. */
+const CandidateCards: React.FC = () => {
+  const { cards, notes } = useCandidateCards();
+  return (
+    <>
+      {notes.map(n => (
+        <p key={n} role="status">
+          {n}
+        </p>
+      ))}
+      {cards[0]?.node(false)}
+    </>
+  );
+};
 
 const card = {
   id: "c1",

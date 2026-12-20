@@ -2754,6 +2754,9 @@ export const ownerDecisionCopy = {
       // Chunk 13g: the Hub agent's drafts.
       draftQuestion: "Question on a generated draft",
       generated: "Generated draft",
+      // Decisions is the one place: the Hub agent's ideas and suggestions are cards too.
+      candidate: "Idea from the Hub agent",
+      proposal: "Suggestion from the Hub agent",
     },
     actions: {
       decide: "Decide",

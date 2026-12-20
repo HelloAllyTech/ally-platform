@@ -5,7 +5,10 @@ import { PmAgentAccessService } from 'src/pm-agent/service/pm-agent-access.servi
 import { PmAgentCardService } from 'src/pm-agent/service/pm-agent-card.service';
 import type { PmCardResponse } from 'src/pm-agent/dto/pm-agent.dto';
 import { OwnerDecisionsService } from '../owner-decisions/owner-decisions.service';
-import { DecisionCardsService } from './decision-cards.service';
+import {
+  DecisionCardRetry,
+  DecisionCardsService,
+} from './decision-cards.service';
 import {
   cardProblem,
   DECISION_CARD_LIMITS,
@@ -19,6 +22,7 @@ const PM_PAGE = '/pm-agent';
 
 export const PM_FILE = 'file';
 export const PM_REJECT = 'reject';
+export const PM_FEEDBACK = 'feedback';
 
 const clip = (s: string, n: number) =>
   s.length > n ? `${s.slice(0, n - 1)}…` : s;
@@ -29,7 +33,8 @@ const clip = (s: string, n: number) =>
  *
  * - A question keeps its options (the suggested one is the recommendation, with why it asked as the
  *   reason); a person's own words answer it too.
- * - A recommendation is File it to the roadmap or Reject; the words typed are the reject reason.
+ * - A recommendation is File it to the roadmap, Reject (the words typed are the reason) or Ask for
+ *   changes (the words typed are the feedback, so they are needed).
  */
 export function pmCard(
   c: PmCardResponse,
@@ -102,6 +107,12 @@ export function pmCard(
           consequence:
             'The PM Agent learns from your reason (add one in the box).',
         },
+        {
+          key: PM_FEEDBACK,
+          label: 'Ask for changes',
+          consequence:
+            'Say what to change in the box; the PM Agent writes a revised card in its next run.',
+        },
       ],
       sources,
       allowFreeText: true,
@@ -116,8 +127,8 @@ export function pmCard(
  * first product owner who holds the Hub (and may review PM Agent cards), every open PM Agent
  * question and recommendation is mirrored as a card, and a card whose PM card is no longer open is
  * withdrawn. Answering gives the answer to the PM Agent's own card service, so its undo window,
- * memory, filing and learning run exactly as before. "Give feedback" (a revised card) stays on the
- * PM Agent page.
+ * memory, filing and learning run exactly as before. "Give feedback" on a recommendation is the
+ * Ask for changes option.
  */
 @Injectable()
 export class PmDecisionBridge implements OnModuleInit {
@@ -137,7 +148,7 @@ export class PmDecisionBridge implements OnModuleInit {
       async (card) => {
         const userId = card.answeredBy ?? card.recipientUserId;
         const a = card.answer ?? {};
-        if (card.options.length === 2 && card.options[0].key === PM_FILE) {
+        if (card.options[0]?.key === PM_FILE) {
           await this.recommendation(userId, card.externalRef, a);
         } else if (a.optionKey !== undefined) {
           await this.pm.answer(userId, card.externalRef, {
@@ -160,6 +171,14 @@ export class PmDecisionBridge implements OnModuleInit {
   ): Promise<void> {
     if (a.optionKey === PM_FILE) {
       await this.pm.accept(userId, id, {});
+    } else if (a.optionKey === PM_FEEDBACK) {
+      const text = a.text?.trim();
+      // Feedback is its words: without them nothing was taken, so the card comes back.
+      if (!text)
+        throw new DecisionCardRetry(
+          'Say what to change in the box, then send it again.',
+        );
+      await this.pm.feedback(userId, id, { text });
     } else {
       await this.pm.reject(userId, id, { reason: a.text?.trim() || undefined });
     }

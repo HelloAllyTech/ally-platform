@@ -59,7 +59,7 @@ describe('pmCard', () => {
   it('turns a recommendation into File it or Reject, and leaves out one with nothing to file', () => {
     const c = pmCard(idea(), OWNER)!;
     expect(cardProblem(c)).toBeNull();
-    expect(c.options.map((o) => o.key)).toEqual(['file', 'reject']);
+    expect(c.options.map((o) => o.key)).toEqual(['file', 'reject', 'feedback']);
     expect(pmCard(idea({ payload: { whyHeadline: 'old' } }), OWNER)).toBeNull();
   });
 });
@@ -79,6 +79,7 @@ describe('PmDecisionBridge', () => {
       answer: jest.fn(async () => ({})),
       accept: jest.fn(async () => ({})),
       reject: jest.fn(async () => ({})),
+      feedback: jest.fn(async () => ({})),
     };
     const access = {
       assertReview: async () => {
@@ -133,6 +134,23 @@ describe('PmDecisionBridge', () => {
     expect(w2.pm.reject).toHaveBeenCalledWith(OWNER, 'r1', {
       reason: 'Too big',
     });
+  });
+
+  it('sends "Ask for changes" as the PM Agent feedback, and brings the card back when no words were given', async () => {
+    const w = make([idea()]);
+    const c = (await w.cards.next(OWNER)).card!;
+    await w.cards.answer(OWNER, c.id, {
+      optionKey: 'feedback',
+      text: ' Smaller scope ',
+    });
+    expect(w.pm.feedback).toHaveBeenCalledWith(OWNER, 'r1', {
+      text: 'Smaller scope',
+    });
+    const w2 = make([idea()]);
+    const c2 = (await w2.cards.next(OWNER)).card!;
+    await w2.cards.answer(OWNER, c2.id, { optionKey: 'feedback' });
+    expect(w2.pm.feedback).not.toHaveBeenCalled();
+    expect((await w2.cards.next(OWNER)).card?.id).toBe(c2.id);
   });
 
   it('withdraws a card whose PM Agent card is no longer open, and keeps a refused answer on the card', async () => {

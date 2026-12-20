@@ -9,6 +9,9 @@ import { ACTION, type DecisionRow, TONE } from "./decisionRows";
 
 import type { WaitingCard } from "./useWaitingCards";
 
+/** A card that is answered right on the head card. */
+export type InlineCard = Pick<WaitingCard, "id" | "node">;
+
 const d = ownerDecisionCopy.decisions;
 
 /** A kind that has no card of its own: it opens where the work is done (its page). */
@@ -52,7 +55,7 @@ const OpenCard: React.FC<{ row: DecisionRow; markSeen: (id: string) => void }> =
 export const NeedsHead: React.FC<{
   rows: DecisionRow[];
   /** The kinds that are answered in place. */
-  inline: WaitingCard[];
+  inline: InlineCard[];
   markSeen: (id: string) => void;
 }> = ({ rows, inline, markSeen }) => {
   const [later, setLater] = useState<string[]>([]);
