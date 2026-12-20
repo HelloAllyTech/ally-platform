@@ -6,7 +6,8 @@ import { Provider } from "react-redux";
 import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "../HubButton";
-import { Checkbox, TextInput } from "../HubControls";
+import { Checkbox, Select, TextInput } from "../HubControls";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 
 const withToggle = (on: boolean, ui: React.ReactElement) =>
   render(
@@ -56,5 +57,18 @@ describe("the Hub's controls follow design_system_v2", () => {
     expect(onText).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("checkbox", { name: "Required" }));
     expect(onCheck).toHaveBeenCalledWith(undefined, { checked: true, id: "c" });
+  });
+
+  it("shows a select's current choice, and an empty value reads as the empty row", () => {
+    const onChange = vi.fn();
+    withToggle(
+      true,
+      <Select id="s" labelText="Owner" hideLabel value="" onChange={onChange}>
+        <SelectItem value="" text="Add person" />
+        <SelectItem value="7" text="Asha" />
+      </Select>,
+    );
+    const box = screen.getByRole("combobox", { name: "Owner" });
+    expect(box).toHaveTextContent("Add person");
   });
 });

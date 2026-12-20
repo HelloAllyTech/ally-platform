@@ -4,12 +4,14 @@ import {
   Checkbox as DsCheckbox,
   Field,
   Input,
+  Select as DsSelect,
   Tag as DsTag,
   Textarea,
   type TagTone,
 } from "@ally-ui-mono/design-system";
 import {
   Checkbox as OldCheckbox,
+  Select as OldSelect,
   Tag as OldTag,
   TextArea as OldTextArea,
   TextInput as OldTextInput,
@@ -120,4 +122,51 @@ export const Tag: React.FC<React.ComponentProps<typeof OldTag>> = props => {
   if (!v2) return <OldTag {...props} />;
   const { type, children } = props as { type?: string; children?: React.ReactNode };
   return <DsTag tone={TONE[type ?? ""] ?? "neutral"}>{children}</DsTag>;
+};
+
+// Radix selects cannot hold an empty value, and the Hub uses "" for "nothing chosen yet" (an "Add
+// person…" row, a "Choose a tag" row), so it travels as a stand-in and is turned back on the way out.
+const EMPTY = "__empty__";
+
+/**
+ * The Hub's select. Carbon style: `SelectItem` children with `value` and `text`, and an `onChange`
+ * that reads `event.target.value`. With the toggle on it draws the design-system select and calls
+ * `onChange` with the same shape, so the page's handler is untouched. `hideLabel` keeps the label
+ * for screen readers only.
+ */
+export const Select: React.FC<React.ComponentProps<typeof OldSelect>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as {
+    id?: string;
+    labelText?: React.ReactNode;
+    hideLabel?: boolean;
+    value?: string;
+    disabled?: boolean;
+    children?: React.ReactNode;
+    onChange?: (e: { target: { value: string } }) => void;
+  };
+  const label = asText(p.labelText);
+  if (!v2 || label === undefined) return <OldSelect {...props} />;
+  const options = React.Children.toArray(p.children).flatMap(c =>
+    React.isValidElement(c)
+      ? [
+          {
+            value: String((c.props as { value?: string }).value ?? ""),
+            label: String((c.props as { text?: string }).text ?? ""),
+            disabled: Boolean((c.props as { disabled?: boolean }).disabled),
+          },
+        ]
+      : [],
+  );
+  const select = (
+    <DsSelect
+      id={p.id}
+      aria-label={label}
+      disabled={p.disabled}
+      value={p.value === "" ? EMPTY : p.value}
+      options={options.map(o => ({ ...o, value: o.value === "" ? EMPTY : o.value }))}
+      onValueChange={v => p.onChange?.({ target: { value: v === EMPTY ? "" : v } })}
+    />
+  );
+  return p.hideLabel ? select : <Field label={label}>{select}</Field>;
 };
