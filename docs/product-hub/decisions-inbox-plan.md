@@ -121,11 +121,22 @@ Tests changed on purpose: `needsYou.test.tsx` (5), `betDecisions.test.tsx` (1) a
 Owner chose: both the PM Agent's questions and its ideas (accept or reject) show in Decisions.
 `PmDecisionBridge` (`decision-cards/pm-decision-bridge.ts`) mirrors every open PM Agent card for the
 first product owner who holds the Hub and passes the PM Agent's review check, and withdraws cards no
-longer open. Answers go through `PmAgentCardService` (`answer`, `accept`, `reject`). Gaps: "Give
-feedback" (revised card) stays on the PM Agent page; a recommendation written before cards were filed
+longer open. Answers go through `PmAgentCardService` (`answer`, `accept`, `reject`). Gaps: a recommendation written before cards were filed
 to the roadmap has nothing to file and is not mirrored; only the first product owner receives the
 cards (a card has one recipient); a PM card answered on the PM Agent page is withdrawn at the next read.
 
 ## Strategy Agent and PM Agent folded into the Hub
 
 For `PRODUCT_HUB` holders both agents are Hub tools (`/product-hub/strategy`, `/product-hub/pm-agent`). The old Roadmap's Strategy and Suggested tabs are hidden for them, and `/roadmap/strategy` and `/roadmap/suggested` redirect to the Hub pages (query and hash kept). Others see no change. Code: `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/pm-agent/` and `utils/hubTakeover.ts` (`hubHoldsAgents`).
+
+## Follow-ups landed (owner, 2026-12-20)
+
+- **One count.** "Card 1 of N" counts everything that waits: the cards agents posted, what Needs you always
+  listed, the Hub agent's ideas and its suggestions (`useOtherWaitingCount` in `needs-you/decisionRows.tsx`).
+- **Ideas and suggestions are cards.** The Hub agent's candidate ideas and proposals are rows of the same one-card
+  view (`useCandidateCards`, `useProposalCards`), no longer sections above it. Reactions and choices are unchanged.
+- **PM Agent feedback.** A PM recommendation has a third option, *Ask for changes*; the words typed are the feedback
+  and are required (without them the card comes back). It is sent to `PmAgentCardService.feedback` (the revised card
+  comes in the next run, no revise-now). Chips and revise-now stay on the PM Agent page.
+- **ally-ai caller.** `ally-ai/app/core/decision_cards/client.py` (`DecisionCardsClient`: `post`, `get`, `withdraw`;
+  `decision_card()` builds the body). No agent calls it yet: the first agent that needs the owner uses it.

@@ -11,7 +11,7 @@ import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
 import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
-import { CandidateCards } from "./CandidateCards";
+import { useCandidateCards } from "./CandidateCards";
 import { useDecisionRows } from "./decisionRows";
 import { NeedsHead } from "./NeedsHead";
 import { useReadOne } from "./needsLocal";
@@ -24,7 +24,7 @@ import {
   splitNeeds,
   updateHref,
 } from "./needsModel";
-import { ProposalCards } from "./ProposalCards";
+import { useProposalCards } from "./ProposalCards";
 import { type WaitingCard, useWaitingCards } from "./useWaitingCards";
 
 const q = c.line;
@@ -146,10 +146,6 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
       {answeredLines}
       {/* 12-15 (HP11): Decisions — one list, each row naming its kind. A question answered
           here a moment ago (Undo still open) stays out of it. */}
-      {/* Pieces 8-9: the Hub agent's candidate cards, for the product owners. */}
-      <CandidateCards />
-      {/* Piece 10: what it learned, and strategy questions, for a product owner to confirm. */}
-      <ProposalCards />
       <NeedsQueue data={data} hidden={isAnswered} detail={rows} inline={items} />
       <NeedsUpdates data={data} />
     </div>
@@ -163,10 +159,26 @@ const NeedsQueue: React.FC<{
   detail: Map<string, { title: string; meta: string; why: string | null }>;
   inline: WaitingCard[];
 }> = ({ data, hidden, detail, inline }) => {
-  const { rows, loading, markSeen } = useDecisionRows(data, hidden, detail);
+  const base = useDecisionRows(data, hidden, detail);
+  // Pieces 8-10: the Hub agent's ideas and what it learned are cards in the same stream.
+  const ideas = useCandidateCards();
+  const learned = useProposalCards();
   // The product owner's rows come first: wait for them, so the order doesn't jump.
-  if (loading) return <HubLoadingLine />;
-  return <NeedsHead rows={rows} inline={inline} markSeen={markSeen} />;
+  if (base.loading) return <HubLoadingLine />;
+  return (
+    <>
+      {[...ideas.notes, ...learned.notes].map(note => (
+        <p key={note} role="status" className="m-0 text-sm text-success-600">
+          {note}
+        </p>
+      ))}
+      <NeedsHead
+        rows={[...base.rows, ...ideas.rows, ...learned.rows]}
+        inline={[...inline, ...ideas.cards, ...learned.cards]}
+        markSeen={base.markSeen}
+      />
+    </>
+  );
 };
 
 /** One item on its own (board 3, "Needs you · Question 1 of 3"), the next ones on the right. */

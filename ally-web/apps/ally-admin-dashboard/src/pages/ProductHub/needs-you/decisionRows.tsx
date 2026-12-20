@@ -1,5 +1,9 @@
-import { useGetHubDraftQuestionsQuery } from "@api/productHubGenerator";
-import type { HubNeedsYou } from "@api/productHubNeedsYou";
+import {
+  useGetHubAgentProposalsQuery,
+  useGetHubCandidatesQuery,
+  useGetHubDraftQuestionsQuery,
+} from "@api/productHubGenerator";
+import { type HubNeedsYou, useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 import {
   useGetHubMyDecisionsQuery,
   useSeenHubOwnerDecisionMutation,
@@ -15,7 +19,14 @@ import { useHubSignedIn } from "../useHubSignedIn";
 const d = ownerDecisionCopy.decisions;
 
 /** Chunk 13g: `draftQuestion` and `generated` are the Hub agent's drafts. */
-export type DecisionKind = "owner" | "assigned" | "draftQuestion" | "generated" | HomeNeedKind;
+export type DecisionKind =
+  | "owner"
+  | "assigned"
+  | "draftQuestion"
+  | "generated"
+  | "candidate"
+  | "proposal"
+  | HomeNeedKind;
 
 export interface DecisionRow {
   id: string;
@@ -43,6 +54,8 @@ export const TONE: Record<DecisionKind, string> = {
   bug: "bg-destructive-50 text-destructive-600",
   draftQuestion: "bg-warning-50 text-warning-600",
   generated: "bg-primary-50 text-primary-600",
+  candidate: "bg-primary-50 text-primary-600",
+  proposal: "bg-primary-50 text-primary-600",
 };
 
 export const ACTION: Record<DecisionKind, string> = {
@@ -57,6 +70,8 @@ export const ACTION: Record<DecisionKind, string> = {
   bug: d.actions.decide,
   draftQuestion: d.actions.answer,
   generated: d.actions.decide,
+  candidate: d.actions.decide,
+  proposal: d.actions.decide,
 };
 
 const oldestFirst = <T extends { at: string | null }>(list: T[]): T[] =>
@@ -75,7 +90,7 @@ const oldestFirst = <T extends { at: string | null }>(list: T[]): T[] =>
  * bugs waiting on a verdict. Decisions shows them one at a time (`NeedsHead`), never as a list.
  */
 export const useDecisionRows = (
-  data: HubNeedsYou,
+  data: HubNeedsYou | undefined,
   /** Rows answered in place a moment ago (their Undo still open). */
   hidden?: (id: string) => boolean,
   /** Needs you's own line for a question or decision: where it is from, and why me. */
@@ -143,7 +158,7 @@ export const useDecisionRows = (
       }),
     ),
     // What Needs you listed keeps its order: oldest first, as Needs you sorted it.
-    ...oldestFirst(homeNeeds(data, bugsAllowed ? bugsWaiting : 0, me)).map(
+    ...oldestFirst(data ? homeNeeds(data, bugsAllowed ? bugsWaiting : 0, me) : []).map(
       (n): DecisionRow => ({
         id: n.id,
         kind: n.kind,
@@ -158,4 +173,17 @@ export const useDecisionRows = (
   ];
   const listed = hidden ? rows.filter(r => !hidden(r.id)) : rows;
   return { rows: listed, loading: myQuery.isLoading, markSeen: id => void seen(id) };
+};
+
+/**
+ * How many cards wait besides the ones agents posted to the card table: what Needs you always
+ * listed, the Hub agent's ideas and its suggestions. Decisions adds it to the card table's own
+ * total, so "Card 1 of N" counts everything that waits on me.
+ */
+export const useOtherWaitingCount = (): number => {
+  const needs = useGetHubNeedsYouQuery(undefined, hubWatch(false)).data;
+  const { rows } = useDecisionRows(needs);
+  const ideas = useGetHubCandidatesQuery(undefined, hubWatch(true, 60_000)).data?.candidates;
+  const suggestions = useGetHubAgentProposalsQuery(undefined, hubWatch(true, 300_000)).data;
+  return rows.length + (ideas?.length ?? 0) + (suggestions?.length ?? 0);
 };

@@ -34,6 +34,7 @@ import {
   hasOwnInput,
   initialFormat,
 } from "./DecisionFormats";
+import { useOtherWaitingCount } from "./decisionRows";
 
 const sourceName = (s: string) => c.source[s] ?? c.source.other;
 
@@ -229,6 +230,8 @@ export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenE
   );
   const [answer] = useAnswerHubDecisionCardMutation();
   const { schedule, undo } = useUndoableSend();
+  // "Card 1 of N" counts everything that waits on me, not only the cards agents posted.
+  const others = useOtherWaitingCount();
 
   const unhold = (id: string) =>
     setHeld(h => {
@@ -303,7 +306,7 @@ export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenE
         key={data.card.id}
         card={data.card}
         position={data.position}
-        total={data.total}
+        total={data.total + others}
         onDecide={decide}
       />
       <History onReopened={reopened} />

@@ -8,7 +8,22 @@ import { generatorApi } from "./generatorMock";
 vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 vi.mock("@api/productHub", () => ({ hubErrorMessage: (_e: unknown, f: string) => f }));
 
-const { ProposalCards, proposalText } = await import("../needs-you/ProposalCards");
+const { useProposalCards, proposalText } = await import("../needs-you/ProposalCards");
+
+/** The cards as Decisions shows them: the first one, with what was just done above it. */
+const ProposalCards: React.FC = () => {
+  const { cards, notes } = useProposalCards();
+  return (
+    <>
+      {notes.map(n => (
+        <p key={n} role="status">
+          {n}
+        </p>
+      ))}
+      {cards[0]?.node(false)}
+    </>
+  );
+};
 
 const strategy = {
   id: "p1",

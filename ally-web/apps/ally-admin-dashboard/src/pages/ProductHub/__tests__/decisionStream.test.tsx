@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /** Decisions as the one inbox: the card an agent posted, one at a time, in its own format. */
 const api = vi.hoisted(() => ({
   next: { current: null as unknown },
+  others: { current: 0 },
   nextArgs: [] as Array<{ exclude: string[] }>,
   history: { current: [] as unknown[] },
   answer: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock("@api/productHubDecisionCards", () => ({
   useSkipHubDecisionCardMutation: () => [api.skip, { isLoading: false }],
   useReopenHubDecisionCardMutation: () => [api.reopen, { isLoading: false }],
 }));
+vi.mock("../needs-you/decisionRows", () => ({ useOtherWaitingCount: () => api.others.current }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
@@ -84,6 +86,7 @@ describe("Decisions, one card at a time", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.nextArgs.length = 0;
+    api.others.current = 0;
     api.history.current = [];
     show();
     api.answer.mockReturnValue({ unwrap: () => Promise.resolve(base) });
@@ -91,6 +94,13 @@ describe("Decisions, one card at a time", () => {
     api.reopen.mockReturnValue({ unwrap: () => Promise.resolve(base) });
   });
   afterEach(() => vi.useRealTimers());
+
+  it("counts what waits elsewhere (old kinds, the Hub agent's ideas) in Card 1 of N", () => {
+    api.others.current = 4;
+    show();
+    renderIt();
+    expect(screen.getByText(/Card 1 of 7 · PM Agent/)).toBeTruthy();
+  });
 
   it("shows one card with where it stands, who asked, and what it looked at", () => {
     renderIt();
