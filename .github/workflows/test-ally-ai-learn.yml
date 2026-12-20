@@ -68,6 +68,11 @@ jobs:
           paths=$(sed -n 's#^/\(app/\|tests/\|docs/roleplay-lab\|scripts/make_portrait\|\.claude/skills/\)#\1#p' .gitignore)
           # shellcheck disable=SC2086 # one path per line, no spaces
           found=$(git ls-files -- $paths)
+          # the Lab's skills are also linked at the monorepo root; its .gitignore lists them
+          rootpaths=$(sed -n 's#^/\(\.claude/skills/.*\)#\1#p' ../.gitignore)
+          # shellcheck disable=SC2086
+          found="$found
+$(git -C .. ls-files -- $rootpaths)"; found=$(echo "$found" | sed '/^$/d')
           if [ -n "$found" ]; then
             echo "::error::Roleplay Lab files are committed to this public repo; they belong in the private Lab repository:"
             echo "$found"
