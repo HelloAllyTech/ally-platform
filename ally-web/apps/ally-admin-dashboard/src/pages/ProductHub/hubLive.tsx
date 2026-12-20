@@ -3,9 +3,10 @@ import React, { useCallback, useContext, useEffect, useRef, useState } from "rea
 import { setupListeners } from "@reduxjs/toolkit/query/react";
 import { ReactReduxContext } from "react-redux";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 
 import { liveCopy as c } from "./copy";
+import { Button } from "./HubButton";
 
 /**
  * How the Hub keeps what's on screen current (audit 12-10). Hub reads share one cache tag, so the

@@ -3,12 +3,12 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import { type HubAgentReply, useUndoHubActionMutation } from "@api/productHubFrontDoor";
 import { ROUTES } from "@constants";
 
 import { homeCopy as c } from "../copy";
+import { Button } from "../HubButton";
 import { captureCopy } from "./captureCopy";
 
 /** Only Hub pages: a citation path is built by ally-be, but the link stays inside the Hub. */

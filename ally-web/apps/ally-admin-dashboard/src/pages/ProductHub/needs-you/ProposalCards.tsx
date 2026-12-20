@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubAgentProposal,
@@ -10,6 +9,7 @@ import {
 } from "@api/productHubGenerator";
 
 import { hubAgentCopy } from "../copy";
+import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 
 const c = hubAgentCopy.proposals;

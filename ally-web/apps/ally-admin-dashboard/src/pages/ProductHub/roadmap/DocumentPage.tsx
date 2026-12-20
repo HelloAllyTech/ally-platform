@@ -2,10 +2,10 @@ import React, { useEffect } from "react";
 
 import { Link, useLocation, useParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { useGetHubOpportunityPrdQuery, useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
 import { prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { Lock, PrdActions, PrdBody } from "./Prd";

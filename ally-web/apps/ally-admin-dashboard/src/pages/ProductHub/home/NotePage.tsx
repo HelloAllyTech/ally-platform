@@ -3,11 +3,11 @@ import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import { useGetHubNoteQuery, useWithdrawHubNoteMutation } from "@api/productHubNotes";
 
 import { shortDateTime } from "../copy";
+import { Button } from "../HubButton";
 import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { captureCopy } from "./captureCopy";

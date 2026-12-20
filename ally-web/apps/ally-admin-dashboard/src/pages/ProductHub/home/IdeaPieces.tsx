@@ -2,7 +2,7 @@ import React, { useId, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubCriterionState,
@@ -24,6 +24,7 @@ import {
 
 import { DecisionCard, type DecisionOption } from "../components/DecisionCard";
 import { decisionCardCopy as dc, homeCopy, piecesCopy as c, shortDate } from "../copy";
+import { Button } from "../HubButton";
 import { sourceDisplay } from "../sourceRefs";
 
 const field =

@@ -2,11 +2,11 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import type { HubOpportunity, HubOpportunityStatus } from "@api/productHubRoadmap";
 
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
 import { decisionCardCopy as dc, homeCopy, roadmapCopy as c, shortDate } from "../copy";
+import { Button } from "../HubButton";
 
 export const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";

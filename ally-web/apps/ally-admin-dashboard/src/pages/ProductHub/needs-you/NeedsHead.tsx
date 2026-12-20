@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
-
 import { needsHeadCopy as c, ownerDecisionCopy } from "../copy";
+import { Button } from "../HubButton";
 import { ACTION, type DecisionRow, TONE } from "./decisionRows";
 
 import type { WaitingCard } from "./useWaitingCards";

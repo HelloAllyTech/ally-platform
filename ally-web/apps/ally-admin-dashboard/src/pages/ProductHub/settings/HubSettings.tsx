@@ -2,10 +2,11 @@ import React, { Suspense, lazy } from "react";
 
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubSettingsQuery } from "@api/productHub";
 
 import { hubCopy } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { HubAgentRunPage, HubAgentSettings } from "./HubAgentSettings";
 import { ModelsSettings } from "./ModelsSettings";

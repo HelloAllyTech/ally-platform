@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { Link, useParams } from "react-router-dom";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, type HubSettings } from "@api/productHub";
 import {
   type HubAgentRun,
@@ -15,6 +15,7 @@ import {
 } from "@api/productHubGenerator";
 
 import { hubAgentCopy } from "../copy";
+import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { SaveNotice, type SaveNoticeState } from "./SaveNotice";

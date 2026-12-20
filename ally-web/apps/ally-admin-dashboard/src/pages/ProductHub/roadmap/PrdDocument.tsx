@@ -5,7 +5,6 @@ import { Link } from "react-router-dom";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunity,
@@ -18,6 +17,7 @@ import {
   useWriteHubPrdDocumentMutation,
 } from "@api/productHubRoadmap";
 
+import { Button } from "../HubButton";
 import { AddSection, Lock, download, prdSections } from "./Prd";
 import { DecisionCard } from "../components/DecisionCard";
 import { InfoDetails } from "../components/InfoDetails";

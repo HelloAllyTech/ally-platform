@@ -4,7 +4,7 @@ import { useDispatch } from "react-redux";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, InlineLoading, Modal } from "@ally-ui-mono/ui-shared";
+import { InlineLoading, Modal } from "@ally-ui-mono/ui-shared";
 import {
   type ProductUpdateSource,
   baseAPI,
@@ -23,6 +23,7 @@ import {
 import { StatusStrip } from "@pages/ProductUpdates/StatusStrip";
 import { useProductUpdatesAutomation } from "@pages/ProductUpdates/useProductUpdates";
 
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { updatesCopy as c } from "./copy";
 import { UpdatesList } from "./UpdatesList";

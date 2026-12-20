@@ -3,7 +3,6 @@ import React, { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubIdea,
@@ -16,6 +15,7 @@ import {
 } from "@api/productHubIdeas";
 
 import { homeCopy as c, oldRoadmapCopy, shortDate } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 
 const chip =

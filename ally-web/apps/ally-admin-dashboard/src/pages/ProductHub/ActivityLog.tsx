@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import {
   type HubActivityItem,
   useGetHubIdeaActivityQuery,
@@ -8,6 +7,7 @@ import {
 } from "@api/productHubFrontDoor";
 
 import { activityCopy as c, eventWhen } from "./copy";
+import { Button } from "./HubButton";
 
 const who = (item: HubActivityItem): string =>
   item.actor.kind === "person"

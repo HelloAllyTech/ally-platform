@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubAnswerVia,
@@ -26,6 +25,7 @@ import {
   firstDraft as firstPicks,
 } from "../components/DecisionCard";
 import { answerFirstCopy as a, decisionCardCopy as dc } from "../copy";
+import { Button } from "../HubButton";
 import { ResearchLines, sourcesLookedAt } from "./ResearchLive";
 import { PassPanel } from "../needs-you/PassPanels";
 

@@ -5,7 +5,6 @@ import { ReactReduxContext } from "react-redux";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import {
-  Button,
   InlineLoading,
   OverflowMenu,
   OverflowMenuItem,
@@ -37,6 +36,7 @@ import type { ManualPageDetail, ManualState } from "@types";
 import "../../../components/v2/core/tokens.css";
 import "../../Roadmap/manual/manual.css";
 import { shortDate } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { useManualAccess } from "./access";
 import { manualCopy as c } from "./copy";

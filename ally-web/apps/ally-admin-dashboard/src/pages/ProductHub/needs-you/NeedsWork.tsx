@@ -3,7 +3,6 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import { useReplyHubDraftNoteMutation } from "@api/productHubDraftNotes";
 import type {
@@ -21,6 +20,7 @@ import {
 } from "@api/productHubRoadmap";
 
 import { ownerDecisionCopy as od, shortDate, workCopy as c } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 
 /** Which list Needs you shows: `?show=edits`, `replies` (revamp R7), `ready` or `stuck` (R8). */

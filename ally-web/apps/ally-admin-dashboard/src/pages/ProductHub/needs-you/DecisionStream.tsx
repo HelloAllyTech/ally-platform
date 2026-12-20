@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDecisionAnswer,
@@ -24,6 +24,7 @@ import {
   useUndoableSend,
 } from "../components/DecisionCard";
 import { decisionFormatCopy as fc, decisionStreamCopy as c } from "../copy";
+import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import {
   answerSummary,

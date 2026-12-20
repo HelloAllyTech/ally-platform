@@ -3,11 +3,11 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import type { HubUpdate } from "@api/productHubNeedsYou";
 
 import { needsYouCopy, shellCopy } from "./copy";
 import { quotedTitle, useMissedUpdates, updateTarget } from "./home/SinceAway";
+import { Button } from "./HubButton";
 import { hubIcon } from "./hubIcons";
 import { hubPath } from "./hubRoutes";
 

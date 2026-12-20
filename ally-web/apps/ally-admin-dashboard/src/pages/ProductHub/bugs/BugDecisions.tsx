@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import {
   useApproveBugFindingMutation,
   useMergeBugFindingMutation,
@@ -18,6 +17,7 @@ import {
   BugFindingStatus,
 } from "@types";
 
+import { Button } from "../HubButton";
 import { bugsCopy as c } from "./copy";
 import { DeclineReasonPicker, canSubmitDecline } from "../../BugHunter/DeclineReasonPicker";
 import { canApprove, canReject, isOldHistory } from "../../BugHunter/triage";

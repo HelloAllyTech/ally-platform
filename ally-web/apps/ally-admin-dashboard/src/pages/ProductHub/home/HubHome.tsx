@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerContext,
@@ -25,6 +24,7 @@ import { collectBugReportContext } from "@pages/Roadmap/components/bugReportCont
 
 import { homeBugCopy } from "../bugs/copy";
 import { homeCopy as c, historyCopy, interviewCopy, shellCopy } from "../copy";
+import { Button } from "../HubButton";
 import { hubWatch, isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";

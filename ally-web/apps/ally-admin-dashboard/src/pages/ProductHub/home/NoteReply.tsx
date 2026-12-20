@@ -2,9 +2,9 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import type { HubNote } from "@api/productHubNotes";
 
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { captureCopy as c } from "./captureCopy";
 

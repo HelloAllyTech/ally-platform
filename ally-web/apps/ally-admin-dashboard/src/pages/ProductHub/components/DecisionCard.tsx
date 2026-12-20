@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
-
 import { decisionCardCopy as dc } from "../copy";
+import { Button } from "../HubButton";
 
 /**
  * One shared decision card (board A, "One card for everything that waits on you"): questions,

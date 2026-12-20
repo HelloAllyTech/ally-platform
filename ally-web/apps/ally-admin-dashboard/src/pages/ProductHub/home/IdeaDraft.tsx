@@ -3,7 +3,7 @@ import React, { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Modal } from "@ally-ui-mono/ui-shared";
+import { Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, isHubConflict } from "@api/productHub";
 import {
   type HubCheckRow,
@@ -13,6 +13,7 @@ import {
 } from "@api/productHubInterview";
 
 import { draftCopy as c } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { RoundOneByOne } from "./AnswerFirst";
 import { DraftMargin, type DraftSelection, useDraftNotes } from "./DraftMargin";

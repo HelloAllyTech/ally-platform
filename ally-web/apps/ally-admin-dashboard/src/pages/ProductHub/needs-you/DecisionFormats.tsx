@@ -1,9 +1,10 @@
 import React from "react";
 
-import { Button, TextInput } from "@ally-ui-mono/ui-shared";
+import { TextInput } from "@ally-ui-mono/ui-shared";
 import type { HubDecisionAnswer, HubDecisionCard } from "@api/productHubDecisionCards";
 
 import { decisionFormatCopy as c } from "../copy";
+import { Button } from "../HubButton";
 
 import type { DecisionDraft } from "../components/DecisionCard";
 
