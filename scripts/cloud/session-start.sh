@@ -19,7 +19,7 @@ for dir in "${ALLY_LAB_DIR:-}" "$root/../ally-private" "$root/../ally-changelog"
   lab="$dir/roleplay-lab/scripts/link.sh"
   [ -n "$dir" ] && [ -x "$lab" ] || continue
   bash "$lab" "$root/ally-ai-learn" >/dev/null 2>&1 \
-    && echo "Roleplay Lab: linked into ally-ai-learn from $dir." \
+    && echo "Roleplay Lab: linked into ally-ai-learn from $dir. Before building or changing a roleplay, read $dir/roleplay-lab/AGENTS.md." \
     || echo "Roleplay Lab: linking failed; run $lab by hand to see why."
   break
 done

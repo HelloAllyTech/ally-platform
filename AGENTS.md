@@ -55,6 +55,14 @@ on the Ally MCP to leave a note of intent; it is optional. Details:
 [`ally-be/docs/product-manual.md`](ally-be/docs/product-manual.md) and
 [`docs/product-manual-sync/CONTEXT.md`](docs/product-manual-sync/CONTEXT.md).
 
+## Building Roleplay Lab roleplays
+
+A **Lab roleplay** is a code-authored practice phone call (`LAB-001`…), not a Scenario or Simulation. Its code,
+playbooks and quality guide live in the private Lab repository (`HelloAllyTech/ally-private`, still named
+`ally-changelog`; folder `roleplay-lab/`), never here. Before building or changing one, check out that repo
+beside this one and read its `roleplay-lab/AGENTS.md`, then `QUALITY.md`; the Ally MCP key needs the Roleplay
+Lab tool set (and **Lab write** to change anything). Never write Lab content into this public repo.
+
 ## Cross-Repo Conventions
 
 ### Branch Naming
