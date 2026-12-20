@@ -243,6 +243,25 @@ export class RoleplayLabBuildService {
     return this.call(`/${id}/abort`, 'post', {});
   }
 
+  /**
+   * Throw away a build nobody will finish: its agent is stopped (if the builder
+   * is reachable) and the row is hidden from the Build tab. Only an open build
+   * can go; one in review or published is kept. Its code is not reused.
+   */
+  async discard(id: string): Promise<{ discarded: true }> {
+    const row = await this.open(id);
+    try {
+      await this.ai.roleplayLabBuilds(`/${id}/abort`, 'post', {});
+    } catch {
+      // The builder may be down or not know the build; the row still goes.
+    }
+    await this.builds.update(
+      { id: row.id },
+      { status: RoleplayLabBuildStatus.DELETED },
+    );
+    return { discarded: true };
+  }
+
   /** The roleplay as the build has written it so far (read-only, published builds too). */
   async preview(id: string): Promise<unknown> {
     await this.row(id);

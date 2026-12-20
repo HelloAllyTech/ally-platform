@@ -493,6 +493,27 @@ describe('RoleplayLabBuildService', () => {
     );
   });
 
+  it('discards an open build even when the builder is down', async () => {
+    const { ai, builds, service } = setup();
+    ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(502));
+    await expect(service.discard('abcd1234')).resolves.toEqual({
+      discarded: true,
+    });
+    expect(builds.update).toHaveBeenCalledWith(
+      { id: expect.any(String) },
+      { status: 'deleted' },
+    );
+  });
+
+  it('keeps a build that is in review or published', async () => {
+    const { builds, service } = setup();
+    builds.findOne.mockResolvedValueOnce({ ...openRow(), status: 'in_review' });
+    await expect(service.discard('abcd1234')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(builds.update).not.toHaveBeenCalled();
+  });
+
   it('says what went wrong upstream in plain words', async () => {
     const { ai, service } = setup();
     ai.roleplayLabBuilds.mockRejectedValueOnce(upstream(422));

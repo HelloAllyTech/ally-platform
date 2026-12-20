@@ -330,6 +330,16 @@ export class RoleplayLabController {
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/:id/discard')
+  @ApiOperation({
+    summary:
+      'Throw away an open build that will not be finished (not one in review or published)',
+  })
+  discardBuild(@Param('id') id: string): Promise<unknown> {
+    return this.builds.discard(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
   @Post('builds/:id/verify')
   @ApiOperation({
     summary:
