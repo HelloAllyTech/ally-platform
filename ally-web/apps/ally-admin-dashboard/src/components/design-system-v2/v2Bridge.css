@@ -29,3 +29,23 @@
 .ds-v2-scope .text-gray-400 {
   color: var(--ds-muted);
 }
+
+/* Text and link colours: body and heading text use the ink, quiet text the muted tone, and the
+   old blue links, outlines and soft fills use the single accent. */
+.ds-v2-scope .text-typography-700,
+.ds-v2-scope .text-typography-900 {
+  color: var(--ds-ink);
+}
+.ds-v2-scope .text-typography-500 {
+  color: var(--ds-muted);
+}
+.ds-v2-scope .text-primary-500,
+.ds-v2-scope .text-primary-600 {
+  color: var(--ds-accent);
+}
+.ds-v2-scope .border-primary-500 {
+  border-color: var(--ds-accent);
+}
+.ds-v2-scope .bg-primary-50 {
+  background-color: var(--ds-accent-soft);
+}
