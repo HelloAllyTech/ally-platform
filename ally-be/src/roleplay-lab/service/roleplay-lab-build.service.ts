@@ -117,18 +117,43 @@ export class RoleplayLabBuildService {
     builds: Record<string, unknown>[];
     builderOn: boolean | null;
   }> {
-    const [rows, builderOn] = await Promise.all([
+    const [rows, builderOn, states] = await Promise.all([
       this.builds.find({
         where: { status: Not(RoleplayLabBuildStatus.DELETED) },
         order: { createdAt: 'DESC' },
       }),
       this.builderOn(),
+      this.states(),
     ]);
     const reviews = await this.latestReviews(rows.map((row) => row.id));
     return {
-      builds: rows.map((row) => summary(row, reviews.get(row.id))),
+      builds: rows.map((row) => {
+        const review = reviews.get(row.id);
+        const live = states ? (states[row.id] ?? null) : null;
+        return {
+          ...summary(row, review),
+          label: buildLabel(row, review, live),
+        };
+      }),
       builderOn,
     };
+  }
+
+  /**
+   * Each build working or not, and its check passed or not, as the builder
+   * last saw them (its cheap `/states`, no work per build), waited on as
+   * briefly as `/on`. Null when it does not answer: the list then shows only
+   * the labels kept here.
+   */
+  private async states(): Promise<Record<string, BuilderState> | null> {
+    try {
+      const found = await this.ai.roleplayLabBuilds<{
+        builds?: Record<string, BuilderState>;
+      }>('/states', 'get', undefined, BUILDER_ON_TIMEOUT_MS);
+      return found?.builds ?? null;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -605,6 +630,42 @@ export const nextCode = (codes: (string | null | undefined)[]): string => {
     .map(Number);
   const next = Math.max(0, ...numbers) + 1;
   return `LAB-${String(next).padStart(3, '0')}`;
+};
+
+/** What the builder says about a build in its cheap `/states`. */
+export interface BuilderState {
+  working?: boolean;
+  checkPassed?: boolean;
+}
+
+/** Where a build stands, as the Build tab's list labels it. */
+export type RoleplayLabBuildLabel =
+  | 'not_started'
+  | 'building'
+  | 'waiting'
+  | 'ready'
+  | 'in_review'
+  | 'sent_back'
+  | 'published';
+
+/**
+ * A build's label: what is kept here first (published, in review), then what
+ * the builder last saw (working, its check passed on its current files), then
+ * a review sent back, a build never given a message, or one waiting for the
+ * person. Null when only the builder could tell and it did not answer.
+ */
+export const buildLabel = (
+  row: RoleplayLabBuild,
+  review: RoleplayLabReview | undefined,
+  live: BuilderState | null,
+): RoleplayLabBuildLabel | null => {
+  if (row.status === RoleplayLabBuildStatus.PUBLISHED) return 'published';
+  if (row.status === RoleplayLabBuildStatus.IN_REVIEW) return 'in_review';
+  if (live?.working) return 'building';
+  if (live?.checkPassed) return 'ready';
+  if (review?.status === RoleplayLabReviewStatus.REJECTED) return 'sent_back';
+  if (!row.turns?.length) return 'not_started';
+  return live ? 'waiting' : null;
 };
 
 /** A build as the list shows it, from its row. */
