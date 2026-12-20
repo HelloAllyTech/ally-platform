@@ -71,6 +71,11 @@
   },
   "ignore": [
     {
+      "path": "ally-ai/app/core/decision_cards/client.py",
+      "name": "withdraw",
+      "why": "Part of the agent endpoint's client (post, read, take back); the first agent that asks the owner a question will call it. Covered by tests/core/decision_cards."
+    },
+    {
       "path": "ally-ai/app/utils/redact.py",
       "name": "RedactingFormatter",
       "why": "Used: app/utils/logger.py names it as a string in the logging dictConfig (\"()\": \"app.utils.redact.RedactingFormatter\"), which the scanner cannot follow. It masks keys in every log line (MESH2)."

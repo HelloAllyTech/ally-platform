@@ -15,7 +15,7 @@ errors for the caller's retry policy.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, Optional, Sequence
 from urllib.parse import quote
 
 import httpx
@@ -129,8 +129,3 @@ class DecisionCardsClient:
             )
         )
         return bool(out.get("withdrawn"))
-
-
-def options_from_labels(labels: List[str]) -> List[Dict[str, str]]:
-    """Plain option dicts from labels: keys `a`, `b`, `c`… in order."""
-    return [{"key": chr(97 + i), "label": label} for i, label in enumerate(labels)]

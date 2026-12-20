@@ -8,7 +8,6 @@ from app.core.decision_cards import (
     DecisionCardsClient,
     decision_card,
 )
-from app.core.decision_cards.client import options_from_labels
 
 
 def client(handler):
@@ -22,7 +21,7 @@ def card(**over):
         external_ref="run-1",
         recipient_user_id=7,
         title="Send the reminder?",
-        options=options_from_labels(["Send it", "Hold it"]),
+        options=[{"key": "a", "label": "Send it"}, {"key": "b", "label": "Hold it"}],
         sources=[{"label": "The run", "url": "/product-hub"}],
         **over,
     )
@@ -42,6 +41,7 @@ def test_source_strategy_is_not_allowed():
         card(source="strategy")
 
 
+@pytest.mark.asyncio
 async def test_post_sends_the_key_and_the_card():
     seen = {}
 
@@ -56,6 +56,7 @@ async def test_post_sends_the_key_and_the_card():
     assert seen["key"] == "k" and seen["body"]["title"] == "Send the reminder?"
 
 
+@pytest.mark.asyncio
 async def test_a_recipient_without_the_hub_is_not_posted():
     out = await client(lambda r: httpx.Response(200, json={"posted": False})).post(
         card()
@@ -63,6 +64,7 @@ async def test_a_recipient_without_the_hub_is_not_posted():
     assert out == {"posted": False}
 
 
+@pytest.mark.asyncio
 async def test_a_refused_card_raises_with_the_reason():
     def handler(_):
         return httpx.Response(400, json={"message": "Title is too short"})
@@ -71,11 +73,13 @@ async def test_a_refused_card_raises_with_the_reason():
         await client(handler).post(card())
 
 
+@pytest.mark.asyncio
 async def test_server_errors_are_raised_for_the_callers_retry():
     with pytest.raises(httpx.HTTPStatusError):
         await client(lambda r: httpx.Response(503, json={})).post(card())
 
 
+@pytest.mark.asyncio
 async def test_get_and_withdraw_name_the_card_by_source_and_ref():
     urls = []
 
