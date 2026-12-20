@@ -14,6 +14,7 @@ import {
   BUILDER_ON_TIMEOUT_MS,
   RoleplayLabBuildService,
   sentBackMessage,
+  buildLabel,
 } from '../roleplay-lab-build.service';
 
 const user = { id: 7, username: 'ankita@helloally.ai', tenantId: 't1' };
@@ -144,7 +145,7 @@ describe('RoleplayLabBuildService', () => {
     ]);
   });
 
-  it('asks the builder only whether it is on, briefly, and lists builds anyway', async () => {
+  it('asks the builder only whether it is on and its cheap states, briefly, and lists builds anyway', async () => {
     const { ai, builds, service } = setup();
     builds.find.mockResolvedValue([]);
     ai.roleplayLabBuilds.mockResolvedValueOnce({ on: true });
@@ -164,6 +165,66 @@ describe('RoleplayLabBuildService', () => {
     const listed = await service.list();
     expect(listed.builderOn).toBeNull();
     expect(listed.builds).toHaveLength(1);
+  });
+
+  it('labels each build from what is kept here and what the builder last saw', async () => {
+    const { ai, builds, service } = setup();
+    builds.find.mockResolvedValue([
+      openRow({ id: 'aaaa0001' }),
+      openRow({ id: 'aaaa0002', turns: [{}] }),
+      openRow({ id: 'aaaa0003', turns: [{}] }),
+      openRow({ id: 'aaaa0004', turns: [{}] }),
+      openRow({ id: 'aaaa0005', status: RoleplayLabBuildStatus.PUBLISHED }),
+    ]);
+    ai.roleplayLabBuilds.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === '/states'
+          ? {
+              builds: {
+                aaaa0002: { working: true, checkPassed: false },
+                aaaa0003: { working: false, checkPassed: true },
+                aaaa0004: { working: false, checkPassed: false },
+              },
+            }
+          : { on: true },
+      ),
+    );
+    const listed = await service.list();
+    expect(ai.roleplayLabBuilds).toHaveBeenCalledWith(
+      '/states',
+      'get',
+      undefined,
+      BUILDER_ON_TIMEOUT_MS,
+    );
+    expect(listed.builds.map((b) => b.label)).toEqual([
+      'not_started',
+      'building',
+      'ready',
+      'waiting',
+      'published',
+    ]);
+    // The builder not answering: only what is kept here.
+    ai.roleplayLabBuilds.mockRejectedValue(upstream(502));
+    expect((await service.list()).builds.map((b) => b.label)).toEqual([
+      'not_started',
+      null,
+      null,
+      null,
+      'published',
+    ]);
+  });
+
+  it('puts working before a passed check, and both before a review sent back', () => {
+    const row = openRow({ turns: [{}] }) as never;
+    const rejected = { status: RoleplayLabReviewStatus.REJECTED } as never;
+    expect(buildLabel(row, rejected, { working: true })).toBe('building');
+    expect(buildLabel(row, rejected, { checkPassed: true })).toBe('ready');
+    expect(buildLabel(row, rejected, {})).toBe('sent_back');
+    expect(buildLabel(row, rejected, null)).toBe('sent_back');
+    const inReview = openRow({ status: RoleplayLabBuildStatus.IN_REVIEW });
+    expect(buildLabel(inReview as never, undefined, { working: true })).toBe(
+      'in_review',
+    );
   });
 
   it('forgets a build the builder could not start', async () => {

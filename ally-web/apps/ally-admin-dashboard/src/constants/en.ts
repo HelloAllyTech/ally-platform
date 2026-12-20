@@ -18952,9 +18952,15 @@ export const en = {
       openReview: "Open it in the Review tab",
       sentBack: (who: string) => `Sent back by ${who}:`,
       publishedBuild: "This build was approved and published, so it can't change any more.",
-      publishedTag: "Published",
-      inReviewTag: "In review",
-      sentBackTag: "Sent back",
+      labels: {
+        not_started: "Not started",
+        building: "Building",
+        waiting: "Waiting for you",
+        ready: "Ready to publish",
+        in_review: "In review",
+        sent_back: "Sent back",
+        published: "Published",
+      },
       offline:
         "The builder can't be reached just now, so this is the copy kept when it was last read. You can't send messages until it is back.",
     },

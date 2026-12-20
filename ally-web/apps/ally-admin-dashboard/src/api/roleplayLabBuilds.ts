@@ -170,6 +170,16 @@ export interface BuildPreview {
   stale?: boolean;
 }
 
+/** Where a build stands, as ally-be labels it for the Build tab's list. */
+export type RoleplayLabBuildLabel =
+  | "not_started"
+  | "building"
+  | "waiting"
+  | "ready"
+  | "in_review"
+  | "sent_back"
+  | "published";
+
 export interface RoleplayLabBuildSummary {
   id: string;
   title: string;
@@ -186,6 +196,8 @@ export interface RoleplayLabBuildSummary {
   status?: "open" | "in_review" | "published";
   /** Its latest review: waiting, approved, or sent back with a reason. */
   review?: BuildReviewNote | null;
+  /** Its label in the list; null when only the builder could tell and it didn't answer. */
+  label?: RoleplayLabBuildLabel | null;
   /** The agent's model, e.g. `google/gemini-3.1-pro-preview-customtools`. */
   model?: string;
 }

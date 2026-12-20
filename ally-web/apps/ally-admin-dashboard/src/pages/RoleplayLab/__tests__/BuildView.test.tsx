@@ -52,6 +52,7 @@ import {
   BuildProgressCard,
   BuildView,
   activityLines,
+  labelOf,
   liveHeadline,
   runMarks,
   plainMarkdown,
@@ -205,6 +206,48 @@ describe("BuildView", () => {
     render(<BuildView open={null} onOpen={vi.fn()} />);
     expect(screen.getByText("A widow in Chennai")).toBeTruthy();
     expect(screen.getByText("Pick a build, or start one.")).toBeTruthy();
+  });
+
+  it("labels each build in the list as ally-be says", () => {
+    state.list = {
+      data: {
+        builds: [
+          { ...summary, id: "a1", title: "One", label: "building" },
+          { ...summary, id: "a2", title: "Two", label: "waiting" },
+          { ...summary, id: "a3", title: "Three", label: "ready" },
+          { ...summary, id: "a4", title: "Four", label: "not_started" },
+          { ...summary, id: "a5", title: "Five", label: "published", status: "published" },
+          { ...summary, id: "a6", title: "Six", label: null },
+        ],
+      },
+      isLoading: false,
+      error: undefined,
+    };
+    render(<BuildView open={null} onOpen={vi.fn()} />);
+    for (const text of [
+      "Building",
+      "Waiting for you",
+      "Ready to publish",
+      "Not started",
+      "Published",
+    ]) {
+      expect(screen.getByText(text)).toBeTruthy();
+    }
+    expect(screen.getByText("Six").textContent).toBe("Six");
+  });
+
+  it("labels from the status alone when ally-be gives no label", () => {
+    expect(labelOf({ ...summary, status: "published" })).toBe("published");
+    expect(labelOf({ ...summary, status: "in_review" })).toBe("in_review");
+    expect(
+      labelOf({
+        ...summary,
+        status: "open",
+        review: { id: "r", status: "rejected", reason: "x", decidedBy: "a", decidedAt: "" },
+      } as never),
+    ).toBe("sent_back");
+    expect(labelOf({ ...summary, status: "open" })).toBeNull();
+    expect(labelOf({ ...summary, label: null, status: "published" })).toBeNull();
   });
 
   it("starts a build and opens it", async () => {

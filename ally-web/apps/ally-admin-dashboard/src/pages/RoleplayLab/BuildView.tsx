@@ -17,6 +17,8 @@ import {
   type LiveTestCase,
   type LiveTestRun,
   type RoleplayLabBuild,
+  type RoleplayLabBuildLabel,
+  type RoleplayLabBuildSummary,
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { en } from "@constants";
@@ -871,6 +873,36 @@ export const BriefWriter: React.FC<{
   );
 };
 
+/** The label's colours: done in green, the person's turn in amber, the rest quiet. */
+const LABEL_CLASS: Record<RoleplayLabBuildLabel, string> = {
+  not_started: "bg-neutral-50 text-typography-500",
+  building: "bg-primary-50 text-primary-700",
+  waiting: "bg-warning-50 text-warning-700",
+  ready: "bg-success-50 text-success-700",
+  in_review: "bg-primary-50 text-primary-700",
+  sent_back: "bg-warning-50 text-warning-700",
+  published: "bg-success-50 text-success-700",
+};
+
+/** A build's label, as ally-be gives it; from its status alone when ally-be gives none. */
+export const labelOf = (build: RoleplayLabBuildSummary): RoleplayLabBuildLabel | null => {
+  if (build.label !== undefined) return build.label;
+  if (build.status === "published") return "published";
+  if (build.status === "in_review") return "in_review";
+  if (build.review?.status === "rejected") return "sent_back";
+  return null;
+};
+
+export const BuildLabelTag: React.FC<{ build: RoleplayLabBuildSummary }> = ({ build }) => {
+  const label = labelOf(build);
+  if (!label) return null;
+  return (
+    <span className={`ml-2 rounded px-1.5 text-xs ${LABEL_CLASS[label]}`}>
+      {en.roleplayLab.build.labels[label]}
+    </span>
+  );
+};
+
 /**
  * The Lab's Build tab: a person describes a roleplay and a coding agent writes it, asking
  * about the brief first (ally-ai-learn's builds.py drives OpenCode; ally-be keeps each build,
@@ -1003,21 +1035,7 @@ export const BuildView: React.FC<{
                   >
                     <span className="block text-typography-900">
                       {build.title}
-                      {build.status === "published" && (
-                        <span className="ml-2 rounded bg-success-50 px-1.5 text-xs text-success-700">
-                          {t.publishedTag}
-                        </span>
-                      )}
-                      {build.status === "in_review" && (
-                        <span className="ml-2 rounded bg-primary-50 px-1.5 text-xs text-primary-700">
-                          {t.inReviewTag}
-                        </span>
-                      )}
-                      {build.status === "open" && build.review?.status === "rejected" && (
-                        <span className="ml-2 rounded bg-warning-50 px-1.5 text-xs text-warning-700">
-                          {t.sentBackTag}
-                        </span>
-                      )}
+                      <BuildLabelTag build={build} />
                     </span>
                     <span className="block text-xs text-typography-500">
                       {build.roleplay?.code ? `${build.roleplay.code} · ` : ""}
