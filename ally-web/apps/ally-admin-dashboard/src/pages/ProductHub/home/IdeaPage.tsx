@@ -3,7 +3,6 @@ import React, { useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading, Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   useDeleteHubIdeaMutation,
@@ -34,6 +33,7 @@ import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview"
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
 import { IdeaDraftDocument } from "./OwnerDecision";
+import { InlineLoading, Modal } from "../HubControls";
 import { OpportunityMenu } from "../roadmap/OpportunityHubBorn";
 
 /**

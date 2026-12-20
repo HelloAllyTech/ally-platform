@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 
 import { Link, useParams } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, type HubSettings } from "@api/productHub";
 import {
   type HubAgentRun,
@@ -19,6 +18,7 @@ import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { SaveNotice, type SaveNoticeState } from "./SaveNotice";
+import { InlineLoading } from "../HubControls";
 
 const c = hubAgentCopy.settings;
 const r = hubAgentCopy.run;

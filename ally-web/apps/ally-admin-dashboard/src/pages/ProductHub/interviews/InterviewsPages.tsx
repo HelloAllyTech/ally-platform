@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import {
   useCreateRoadmapInterviewNoteMutation,
   useDeleteRoadmapInterviewNoteMutation,
@@ -19,6 +18,7 @@ import { hubPath } from "../hubRoutes";
 import { interviewsCopy as c } from "./copy";
 import { InterviewsList } from "./InterviewsList";
 import { useInterviewNotes } from "./useInterviewNotes";
+import { InlineLoading } from "../HubControls";
 
 /** The old Roadmap's limits (ally-be ROADMAP_LIMITS), so the form refuses what the API would. */
 const WHO_MAX = 200;

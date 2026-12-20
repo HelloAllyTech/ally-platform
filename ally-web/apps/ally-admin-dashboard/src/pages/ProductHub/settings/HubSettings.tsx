@@ -2,7 +2,6 @@ import React, { Suspense, lazy } from "react";
 
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubSettingsQuery } from "@api/productHub";
 
 import { hubCopy } from "../copy";
@@ -15,6 +14,7 @@ import { PeopleSettings } from "./PeopleSettings";
 import { PiecesSettings } from "./PiecesSettings";
 import { SettingsTabs } from "./SettingsTabs";
 import { TypesSettings } from "./TypesSettings";
+import { InlineLoading } from "../HubControls";
 import { useManualAccess } from "../manual/access";
 
 const s = hubCopy.settings;

@@ -3,7 +3,6 @@ import React, { useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, useGetHubPeopleOptionsQuery } from "@api/productHub";
 import {
   type HubGeneratedDraft,
@@ -20,6 +19,7 @@ import {
 
 import { hubAgentCopy, shortDate } from "../copy";
 import { Button } from "../HubButton";
+import { Modal } from "../HubControls";
 import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 

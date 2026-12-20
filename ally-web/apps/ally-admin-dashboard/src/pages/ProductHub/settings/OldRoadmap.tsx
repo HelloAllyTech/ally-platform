@@ -3,7 +3,6 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   OLD_ROADMAP_LANDINGS,
@@ -38,6 +37,7 @@ import {
   usdSmall,
 } from "../copy";
 import { Button } from "../HubButton";
+import { InlineLoading } from "../HubControls";
 
 /** How often a running check is re-read. Owner-only screen, one small read each. */
 const POLL_MS = 4000;

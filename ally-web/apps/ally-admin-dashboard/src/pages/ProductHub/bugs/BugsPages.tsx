@@ -2,7 +2,6 @@ import React from "react";
 
 import { Link, Navigate, useParams } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetBugFindingQuery } from "@api/bugHunter";
 import { useGetRoadmapOpportunityQuery } from "@api/productRoadmap";
 import { ROUTES } from "@constants";
@@ -23,6 +22,7 @@ import { BugsList, severityChip, statusChip } from "./BugsList";
 import { shortDateTime } from "../copy";
 import { bugsCopy as c } from "./copy";
 import { useHubBugs } from "./useHubBugs";
+import { InlineLoading } from "../HubControls";
 
 const NotOpen: React.FC<{ accessKnown: boolean }> = ({ accessKnown }) =>
   accessKnown ? (

@@ -6,7 +6,7 @@ import { Provider } from "react-redux";
 import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "../HubButton";
-import { Checkbox, Select, TextInput } from "../HubControls";
+import { Checkbox, InlineLoading, Modal, Select, TextInput } from "../HubControls";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 
 const withToggle = (on: boolean, ui: React.ReactElement) =>
@@ -70,5 +70,33 @@ describe("the Hub's controls follow design_system_v2", () => {
     );
     const box = screen.getByRole("combobox", { name: "Owner" });
     expect(box).toHaveTextContent("Add person");
+  });
+
+  it("draws a dialog with Carbon-style props, and its buttons call the same handlers", () => {
+    const onSubmit = vi.fn();
+    const onClose = vi.fn();
+    withToggle(
+      true,
+      <Modal
+        open
+        modalHeading="Edit check"
+        primaryButtonText="Save"
+        secondaryButtonText="Cancel"
+        onRequestSubmit={onSubmit}
+        onRequestClose={onClose}
+      >
+        body
+      </Modal>,
+    );
+    expect(screen.getByRole("dialog", { name: "Edit check" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("keeps the loading words for screen readers", () => {
+    withToggle(true, <InlineLoading description="Loading settings" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading settings");
   });
 });

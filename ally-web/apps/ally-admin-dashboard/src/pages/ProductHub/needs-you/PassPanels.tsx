@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubPassPerson,
@@ -13,6 +12,7 @@ import {
 import { DecisionCard, type DecisionOption } from "../components/DecisionCard";
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
 import { Button } from "../HubButton";
+import { InlineLoading } from "../HubControls";
 import { pickerLabeller } from "../pickerLabels";
 
 const countsWord = (p: HubPassPerson) =>

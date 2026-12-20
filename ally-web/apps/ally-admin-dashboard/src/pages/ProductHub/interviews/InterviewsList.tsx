@@ -2,7 +2,6 @@ import React, { useId } from "react";
 
 import { Link, useLocation } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 
 import { shortDate } from "../copy";
@@ -16,6 +15,7 @@ import {
   useInterviewNotes,
   useNotesView,
 } from "./useInterviewNotes";
+import { InlineLoading } from "../HubControls";
 
 /** Whether the Interviews button belongs in the Hub's panel for the signed-in person. */
 export const useCanSeeInterviews = (): boolean => {
