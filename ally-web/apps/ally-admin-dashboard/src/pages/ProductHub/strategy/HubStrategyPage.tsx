@@ -2,7 +2,6 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetRoadmapProductGoalsQuery, useGetStrategyAgentStateQuery } from "@api";
 import { ROUTES } from "@constants";
 import { ProductGoalsManager } from "@pages/Roadmap/settings/ProductGoalsManager";
@@ -16,6 +15,7 @@ import { strategyHubCopy as c } from "./copy";
 import { StrategyQuestionsMoved } from "./QuestionsMoved";
 import { StrategyPane } from "./StrategyPane";
 import { useStrategyAgentSocket } from "../../../hooks/useStrategyAgentSocket";
+import { InlineLoading } from "../HubControls";
 
 /** Strategy › Goals (board HubStrategyGoals): product goals and strategy goals, from the old Settings. */
 export const HubStrategyGoals: React.FC = () => {

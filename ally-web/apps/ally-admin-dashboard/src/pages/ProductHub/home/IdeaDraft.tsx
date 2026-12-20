@@ -3,7 +3,6 @@ import React, { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, isHubConflict } from "@api/productHub";
 import {
   type HubCheckRow,
@@ -18,6 +17,7 @@ import { hubPath } from "../hubRoutes";
 import { RoundOneByOne } from "./AnswerFirst";
 import { DraftMargin, type DraftSelection, useDraftNotes } from "./DraftMargin";
 import { OWNER_DECIDES } from "./OwnerDecision";
+import { Modal } from "../HubControls";
 
 /**
  * An idea in interview as its draft PRD (revamp R5, canvas "Draft" and "Draft · Make it an

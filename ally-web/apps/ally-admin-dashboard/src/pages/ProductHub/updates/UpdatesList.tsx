@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Filter } from "@carbon/icons-react";
 import { Link, useLocation } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import type { ProductUpdate, ProductUpdateKind } from "@api";
 import { en } from "@constants";
 import {
@@ -14,7 +13,7 @@ import {
 
 import { shortDate } from "../copy";
 import { Button } from "../HubButton";
-import { Tag } from "../HubControls";
+import { Tag, InlineLoading } from "../HubControls";
 import { hubPath } from "../hubRoutes";
 import { updatesCopy as c } from "./copy";
 import {

@@ -4,12 +4,7 @@ import { Search } from "@carbon/icons-react";
 import { ReactReduxContext } from "react-redux";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import {
-  InlineLoading,
-  OverflowMenu,
-  OverflowMenuItem,
-  SkeletonText,
-} from "@ally-ui-mono/ui-shared";
+import { OverflowMenu, OverflowMenuItem, SkeletonText } from "@ally-ui-mono/ui-shared";
 import { productManualAPI, useGetManualPageQuery, useGetManualStateQuery } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette";
 import { TAG_TYPES, en } from "@constants";
@@ -41,6 +36,7 @@ import { hubPath } from "../hubRoutes";
 import { useManualAccess } from "./access";
 import { manualCopy as c } from "./copy";
 import { setHubManualUi, useHubManualData, useHubManualUi } from "./useHubManual";
+import { InlineLoading } from "../HubControls";
 
 const p = () => en.productManual;
 

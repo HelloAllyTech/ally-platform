@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { CarbonToggle, Modal, SelectItem } from "@ally-ui-mono/ui-shared";
+import { CarbonToggle, SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   HubDecision,
   HubExpertiseTag,
@@ -17,7 +17,7 @@ import {
 } from "@api/productHub";
 
 import { Button } from "../HubButton";
-import { Checkbox, TextInput, Select } from "../HubControls";
+import { Checkbox, TextInput, Select, Modal } from "../HubControls";
 import { pickerLabeller } from "../pickerLabels";
 import { keyFromName, runHubSave, runHubSaveOk } from "./feedback";
 import {

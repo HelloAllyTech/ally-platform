@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunity,
@@ -44,6 +43,7 @@ import {
   monthOptions,
 } from "./OpportunityStage";
 import { HubBuildCard, useSendToBuilder } from "./SendToBuilder";
+import { Modal } from "../HubControls";
 
 /**
  * A Hub-born Opportunity's cards (chunk 10d): its stage, details, build note, menu and comments.

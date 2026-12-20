@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useCallback, useState } from "react";
 
 import { Navigate, Route, Routes } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubNeedsYouCountQuery } from "@api/productHubNeedsYou";
 import { DesignSystemV2Scope } from "@components/design-system-v2/DesignSystemV2Scope";
 import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
@@ -12,6 +11,7 @@ import { HubHome } from "./home/HubHome";
 import { IdeaPage } from "./home/IdeaPage";
 import { NotePage } from "./home/NotePage";
 import { QuestionChatPage } from "./home/QuestionChatPage";
+import { InlineLoading } from "./HubControls";
 import { HubHeader } from "./HubHeader";
 import { useHubListeners, hubWatch } from "./hubLive";
 import { HubDrawer } from "./HubPanel";

@@ -4,7 +4,6 @@ import { useDispatch } from "react-redux";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading, Modal } from "@ally-ui-mono/ui-shared";
 import {
   type ProductUpdateSource,
   baseAPI,
@@ -28,6 +27,7 @@ import { hubPath } from "../hubRoutes";
 import { updatesCopy as c } from "./copy";
 import { UpdatesList } from "./UpdatesList";
 import { useCanSeeUpdates } from "./useHubUpdates";
+import { InlineLoading, Modal } from "../HubControls";
 
 const Card: React.FC<{ title: string; testId?: string; children: React.ReactNode }> = ({
   title,

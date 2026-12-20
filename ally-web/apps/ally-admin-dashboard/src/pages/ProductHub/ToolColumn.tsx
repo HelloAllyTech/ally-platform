@@ -2,10 +2,9 @@ import React, { Suspense, lazy } from "react";
 
 import { Outlet } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
-
 import { BugsList } from "./bugs/BugsList";
 import { useHubBugs } from "./bugs/useHubBugs";
+import { InlineLoading } from "./HubControls";
 import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList";
 import { WithRoadmapRole, useManualAccess } from "./manual/access";
 import { useHubStrategy } from "./strategy/access";

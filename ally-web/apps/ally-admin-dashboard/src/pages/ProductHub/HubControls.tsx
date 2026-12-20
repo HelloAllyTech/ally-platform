@@ -1,16 +1,21 @@
 import React from "react";
 
 import {
+  Button as DsButton,
   Checkbox as DsCheckbox,
+  Dialog,
   Field,
   Input,
   Select as DsSelect,
+  Skeleton,
   Tag as DsTag,
   Textarea,
   type TagTone,
 } from "@ally-ui-mono/design-system";
 import {
   Checkbox as OldCheckbox,
+  InlineLoading as OldInlineLoading,
+  Modal as OldModal,
   Select as OldSelect,
   Tag as OldTag,
   TextArea as OldTextArea,
@@ -169,4 +174,72 @@ export const Select: React.FC<React.ComponentProps<typeof OldSelect>> = props =>
     />
   );
   return p.hideLabel ? select : <Field label={label}>{select}</Field>;
+};
+
+/** The Hub's loading line: a quiet skeleton with the words kept for screen readers. */
+export const InlineLoading: React.FC<React.ComponentProps<typeof OldInlineLoading>> = props => {
+  const v2 = useDesignSystemV2();
+  if (!v2) return <OldInlineLoading {...props} />;
+  const words = asText((props as { description?: React.ReactNode }).description) ?? "Loading";
+  return (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">{words}</span>
+      <Skeleton lines={1} />
+    </div>
+  );
+};
+
+/**
+ * The Hub's dialog. Carbon style props in (`modalHeading`, `primaryButtonText`, `onRequestSubmit`,
+ * `onRequestClose`...), the design-system dialog out when the toggle is on, with its two buttons
+ * in the footer. Dialogs are for confirming; this one keeps its size and fields as given.
+ */
+export const Modal: React.FC<React.ComponentProps<typeof OldModal>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as {
+    open?: boolean;
+    modalHeading?: React.ReactNode;
+    modalLabel?: React.ReactNode;
+    primaryButtonText?: React.ReactNode;
+    secondaryButtonText?: React.ReactNode;
+    primaryButtonDisabled?: boolean;
+    passiveModal?: boolean;
+    danger?: boolean;
+    onRequestSubmit?: () => void;
+    onRequestClose?: () => void;
+    onSecondarySubmit?: () => void;
+    children?: React.ReactNode;
+  };
+  const title = asText(p.modalHeading);
+  if (!v2 || title === undefined) return <OldModal {...props} />;
+  return (
+    <Dialog
+      open={Boolean(p.open)}
+      onOpenChange={o => {
+        if (!o) p.onRequestClose?.();
+      }}
+      title={title}
+      description={asText(p.modalLabel)}
+      footer={
+        p.passiveModal ? undefined : (
+          <>
+            {p.secondaryButtonText !== undefined && (
+              <DsButton variant="secondary" onClick={p.onSecondarySubmit ?? p.onRequestClose}>
+                {p.secondaryButtonText}
+              </DsButton>
+            )}
+            <DsButton
+              variant={p.danger ? "danger" : "primary"}
+              disabled={p.primaryButtonDisabled}
+              onClick={p.onRequestSubmit}
+            >
+              {p.primaryButtonText}
+            </DsButton>
+          </>
+        )
+      }
+    >
+      {p.children}
+    </Dialog>
+  );
 };

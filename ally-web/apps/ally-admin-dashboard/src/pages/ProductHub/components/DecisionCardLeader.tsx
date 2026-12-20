@@ -3,7 +3,6 @@ import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubLeaderOption,
@@ -22,6 +21,7 @@ import {
   type DecisionMove,
   type DecisionOption,
 } from "./DecisionCard";
+import { InlineLoading } from "../HubControls";
 
 /** How many people show before typing a name: the suggested one and two more (board A). */
 export const LEADER_ROWS = 3;

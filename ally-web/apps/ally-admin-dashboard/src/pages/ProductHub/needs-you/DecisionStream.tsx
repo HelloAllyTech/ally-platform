@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDecisionAnswer,
@@ -36,6 +35,7 @@ import {
   initialFormat,
 } from "./DecisionFormats";
 import { useOtherWaitingCount } from "./decisionRows";
+import { InlineLoading } from "../HubControls";
 
 const sourceName = (s: string) => c.source[s] ?? c.source.other;
 

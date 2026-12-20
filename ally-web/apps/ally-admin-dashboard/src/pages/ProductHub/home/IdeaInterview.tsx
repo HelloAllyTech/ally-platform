@@ -3,7 +3,6 @@ import React, { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerResult,
@@ -89,6 +88,7 @@ import {
   useDraftChange,
 } from "./OwnerDecision";
 import { ResearchLive } from "./ResearchLive";
+import { InlineLoading } from "../HubControls";
 
 const p = needsYouCopy.idea;
 const homeSend = homeCopy.send;
