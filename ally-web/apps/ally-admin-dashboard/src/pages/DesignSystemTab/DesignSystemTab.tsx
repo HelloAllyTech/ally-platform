@@ -46,6 +46,7 @@ import {
   colorTokens,
   useToast,
 } from "@ally-ui-mono/design-system";
+import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 import "@ally-ui-mono/design-system/tokens.css";
 import "@ally-ui-mono/design-system/fonts.css";
 
@@ -85,6 +86,7 @@ const people = [
 ];
 
 export const DesignSystemTab = () => {
+  const v2 = useDesignSystemV2();
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [open, setOpen] = useState(false);
@@ -102,7 +104,7 @@ export const DesignSystemTab = () => {
         <TooltipProvider>
           <PageHeader
             title="Design System"
-            description="The one design system for every Ally web screen. This page is read-only: each example is the live component. To change the system, change the library."
+            description={`The one design system for every Ally web screen. This page is read-only: each example is the live component. To change the system, change the library. The new design system toggle is ${v2 ? "ON" : "OFF"} for your account.`}
             actions={
               <>
                 <Button

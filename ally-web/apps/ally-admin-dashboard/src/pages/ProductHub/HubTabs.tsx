@@ -216,7 +216,7 @@ export const HubTabs: React.FC<{
   );
 
   return (
-    <div data-testid="hub-tabs" className="shrink-0 bg-white">
+    <div data-testid="hub-tabs" className={`shrink-0 ${v2 ? "bg-ds-paper" : "bg-white"}`}>
       {v2 && v2Row}
       {!v2 && (
         <nav

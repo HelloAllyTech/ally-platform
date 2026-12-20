@@ -116,7 +116,9 @@ export const ProductHub: React.FC = () => {
     // `hub-sans` only sets the phone type scale now (styles.css); the Hub is IBM Plex Serif like
     // the rest of the admin, so it inherits the app's serif and sets no family of its own.
     <div
-      className="hub-sans relative flex h-full flex-col overflow-hidden bg-white"
+      className={`hub-sans relative flex h-full flex-col overflow-hidden ${
+        v2 ? "bg-ds-paper font-ds-serif text-ds-ink" : "bg-white"
+      }`}
       data-testid="product-hub"
     >
       <HubHeader needsYouCount={count} onMenu={() => setMenu(true)} />
