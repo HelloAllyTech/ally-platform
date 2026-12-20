@@ -10,7 +10,7 @@ const Styles = lazy(() => import("./v2Styles"));
  * changes a layout. Render it only when `useDesignSystemV2()` is true.
  */
 export const DesignSystemV2Scope: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="contents" data-density="compact">
+  <div className="contents ds-v2-scope" data-density="compact">
     <Suspense fallback={null}>
       <Styles />
     </Suspense>
