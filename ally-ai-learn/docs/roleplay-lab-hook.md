@@ -21,6 +21,8 @@ laid out as the paths it fills here:
 | `tests/unit/roleplay_lab/`, `tests/unit/ingredients/`, `tests/unit/roleplays/` | their tests |
 | `docs/roleplay-lab*.md`, `.claude/skills/<Lab skills>`, `scripts/make_portrait.py` | docs, skills, tools |
 
+The Lab's skills are also linked at the monorepo root (`.claude/skills/<Lab skills>`, listed in the root `.gitignore`), so a Claude Code session started there finds them; the CI step below checks both places.
+
 These paths are in this folder's `.gitignore`: nothing of the Lab is committed here. The module
 names stay `app.core.roleplay_lab`, `app.ingredients` and `app.roleplays`.
 

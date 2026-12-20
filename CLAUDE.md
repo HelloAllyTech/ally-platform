@@ -115,7 +115,7 @@ playbooks and quality guide live in the private Lab repository (`HelloAllyTech/a
 `ally-changelog`; folder `roleplay-lab/`), never here. Before building or changing one, check out that repo
 beside this one and read the `AGENTS.md` in its `roleplay-lab` folder, then its `QUALITY.md`; the Ally MCP key needs the Roleplay
 Lab tool set (and **Lab write** to change anything). A cloud session with both repos is linked at start by
-`scripts/cloud/session-start.sh`. Never write Lab content into this public repo.
+`scripts/cloud/session-start.sh`, which also puts the Lab's skills in this root's `.claude/skills`. Never write Lab content into this public repo.
 
 ## Cloud sessions (claude.ai/code and the Claude phone app)
 
