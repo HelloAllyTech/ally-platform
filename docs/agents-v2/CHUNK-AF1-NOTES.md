@@ -150,4 +150,24 @@ Smaller items from the same run, for whoever picks them up (the full list is in 
 
 ### The four shared pieces: interfaces
 
-_To be published here at the start of Part C, before any of their code (see AF1-LOOP-DESIGN.md §7)._
+Published 21 Dec, before any of their code. The full shapes are in [AF1-LOOP-DESIGN.md §7](AF1-LOOP-DESIGN.md).
+
+**Who builds them.** Two briefs disagree:
+- AF1's brief gives AF1 the four pieces.
+- FX20's notes (branch `fix/agents-v2-fx20-part1`) say its later prompt gave them to FX20.
+
+Either way there is **one of each**. Whoever builds a piece first builds it at the interface below, and the other merges it. A and C already exist on FX20's branch, so AF1 wraps them and doesn't rewrite them. **Decision asked of Shehbaz at Stop 2:** who builds D and G.
+
+| Piece | Folder | Interface (what callers use) | State on 21 Dec |
+|---|---|---|---|
+| **A. Language picker** | `ally-be/src/chatbot/languages/` | FX20's `turnLanguage(input): string` and `fixedTextLanguage(input)` in `turn-language.ts` stay the one decision. AF1 adds `languages/picker/pick-language.ts`, with `pickLanguage(input): LanguagePick` (`{code, script, mixed, source, confidence}`) and `checkTextLanguage(text, expected)`. `pickLanguage` **calls `turnLanguage`** and only adds script, mixed and source, so the Copilot and the bot can never disagree. With no bot (`chatbot` omitted), the Copilot gets the builder's language as written | Built by FX20 (`07e400c433`). AF1 merges it, then adds the wrapper |
+| **B. Permission check with allowed actions** | `ally-be/src/chatbot/access/permission/` | `PermissionService.allowedActions(userId, {chatbotId?, tenantId?}): AllowedActions` and `assertMay(userId, action, scope)`, over `ACTION_CATALOGUE` (action → capability, `orgScoped`, switch, `owner_only`/`creator_only`/`cost_lock`/`person_only`). For any `orgScoped` action, the org rule **is** FX20's `FeatureToggleService.mayActInOwnOrg(userId, featureKey, permissions)`, and the route guard keeps using `@OwnOrgRoute`. `GET /v1/me/allowed-actions?chatbotId=` serves the screens | The own-org rule is built by FX20 (C1). The catalogue and allowed actions are not built yet |
+| **C. Readiness function** | `ally-be/src/bot-draft/home/readiness/` | `readinessOf(snapshot): Readiness` (pure) and `ReadinessService.get(chatbotId)`. `Readiness = {items[], leftToDo, canGoLive, purposeFrom:'saved_bot'}`. Each item is `{key, state: done/todo/blocked/failed, who, action?, reason?, lists?: ListReadiness[]}`. `checklist.ts`, `go-live-gate.ts` and the web `leftToDo()` become readers | Not built |
+| **D. Usage query** | `ally-be/src/billing/usage/` | `UsageQuery.usage({viewerUserId, payerAccountId?, chatbotId?, period:{from,to,tz}, scopes?, groupBy?}): UsageFigure` (`{totalMicros, calls, ownKeyMicros, rows[], source:'usage_events', scopes, complete}`). It wraps `WalletService.usageReport`. Scopes: customer, try_it, building, rehearsal, bench. Y3 above: the Copilot's own calls must reach it | Not built |
+
+The letters here are the design's order. FX20's causes name them A (language), C (permission), D (readiness) and G (usage).
+
+**The rules both sides keep.**
+- Every reader calls the one function; nothing keeps its own copy of the logic.
+- Each piece's guard test is the one FX20's brief names: A2, C3, D4, G3.
+- AF1's Copilot calls the pieces only through gateway tools (`get_readiness`, `get_allowed_actions`, `get_usage`) and the `load` context. It never calls them from ally-ai.
