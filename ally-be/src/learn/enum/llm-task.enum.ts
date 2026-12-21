@@ -266,6 +266,7 @@ export enum LlmTask {
   // AF1: the builder Copilot's new core (ally-ai copilot_graph), behind MANAGER_ENABLED.
   COPILOT_GRAPH_CLASSIFY = 'copilot_graph_classify',
   COPILOT_GRAPH_PLAN = 'copilot_graph_plan',
+  COPILOT_GRAPH_RELANGUAGE = 'copilot_graph_relanguage',
   HELPLINE_QA_JUDGE = 'helpline_qa_judge',
   // Chatbots in Agent mode (Agents v2), made by ally-ai's /agent/run: one call
   // per loop iteration on the bot's answer model. Chatbot spend, not a learner practising, so

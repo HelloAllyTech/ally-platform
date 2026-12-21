@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Optional,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -69,6 +70,7 @@ import {
 } from '../repository/assistant-copilot.repository';
 import { ExactAnswerDraftService } from '../service/exact-answer-draft.service';
 import { ConfigRegistryService } from '../service/config-registry.service';
+import { AssistantCopilotInterviewService } from '../service/assistant-copilot-interview.service';
 import { ChangeEventService } from '../service/change-event.service';
 import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
 
@@ -107,6 +109,7 @@ export class AssistantCopilotController {
     private readonly relay: CopilotRelayService,
     private readonly sessionRows: AssistantCopilotSessionRepository,
     private readonly messageRows: AssistantCopilotMessageRepository,
+    @Optional() private readonly interviews?: AssistantCopilotInterviewService,
   ) {}
 
   /** AF1: the live services the core's relay reads and writes through. */
@@ -116,6 +119,15 @@ export class AssistantCopilotController {
       sessions: this.sessionRows as unknown as CopilotCoreDeps['sessions'],
       messages: this.messageRows as unknown as CopilotCoreDeps['messages'],
       registry: this.registry as unknown as CopilotCoreDeps['registry'],
+      changes: {
+        history: (chatbotId, filter, viewerId) =>
+          this.changes.history(chatbotId, filter ?? {}, viewerId),
+        undo: (chatbotId, eventId, userId) =>
+          this.registry.undo(chatbotId, eventId, userId),
+      },
+      interview: this.interviews
+        ? (this.interviews as unknown as CopilotCoreDeps['interview'])
+        : null,
     };
   }
 

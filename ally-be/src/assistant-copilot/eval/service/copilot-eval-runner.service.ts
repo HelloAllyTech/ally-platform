@@ -160,6 +160,8 @@ export class CopilotEvalRunnerService {
       sessions: stores.sessions as unknown as CopilotCoreDeps['sessions'],
       messages: stores.messages as unknown as CopilotCoreDeps['messages'],
       registry: stores.registry as unknown as CopilotCoreDeps['registry'],
+      changes: stores.changes as unknown as CopilotCoreDeps['changes'],
+      interview: sandbox.interview as unknown as CopilotCoreDeps['interview'],
     };
   }
 

@@ -1,3 +1,5 @@
+import type { AssistantChangeView } from 'src/assistant-copilot/type/change-event.type';
+import type { InterviewState } from 'src/assistant-copilot/util/interview-state.util';
 import { Injectable } from '@nestjs/common';
 import type {
   ConfigSnapshot,
@@ -65,6 +67,34 @@ export interface CopilotCoreDeps {
       value: unknown,
     ): { field: string; value: unknown };
   };
+  /** The bot's History, and Undo by its event id (the History screen's own calls). */
+  changes: {
+    history(
+      chatbotId: string,
+      filter?: { limit?: number },
+      viewerId?: number | null,
+    ): Promise<AssistantChangeView[]>;
+    undo(
+      chatbotId: string,
+      eventId: string,
+      userId: number,
+    ): Promise<ConfigWriteResult>;
+  };
+  /** The setup interview, when the bot has one running (the interview screen's own service). */
+  interview: {
+    snapshot(
+      chatbotId: string,
+      userId: number,
+    ): Promise<{ state: InterviewState }>;
+    recordQuestion(
+      chatbotId: string,
+      userId: number,
+      topicId: string,
+    ): Promise<
+      | { ok: true; position: number; total: number; stage: string }
+      | { ok: false; message: string }
+    >;
+  } | null;
 }
 
 /**

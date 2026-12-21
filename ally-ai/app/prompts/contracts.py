@@ -1474,6 +1474,25 @@ class CopilotGraphPlanInputs(PromptInputs):
     message: str
 
 
+class CopilotGraphRelanguageInputs(PromptInputs):
+    """`copilot_graph/relanguage.txt` (AF1, TEXTS-AF1.md P4): a line in the wrong
+    language, rewritten once."""
+
+    prompt = PromptInfo(
+        code="ally_ai_copilot_graph_relanguage",
+        name="Copilot core: rewrite a line in the builder's language",
+        description=(
+            "AF1's new Copilot core: when a line the model wrote is in the wrong"
+            " language, rewrites it once, keeping numbers, names and quoted values."
+        ),
+        category="copilot",
+    )
+
+    language_name: str
+    script: str
+    text: str
+
+
 def _collect_contracts() -> dict[str, type[PromptInputs]]:
     """Every PromptInputs subclass that declares a prompt, keyed by its code."""
     found: dict[str, type[PromptInputs]] = {}

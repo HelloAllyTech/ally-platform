@@ -122,3 +122,28 @@ async def copilot_resume(req: CopilotResumeRequest) -> Dict[str, Any]:
     finally:
         await gateway.aclose()
     return _result(before, after, req.run_id)
+
+
+#: The language and script names P4 is told, per turn language.
+RELANGUAGE_NAMES = {
+    "en": ("English", "Latin"),
+    "hi": ("Hindi", "Devanagari"),
+    "mr": ("Marathi", "Devanagari"),
+    "hinglish": ("Hinglish (Hindi in Latin letters)", "Latin"),
+}
+
+
+class CopilotRelanguageRequest(BaseModel):
+    text: str = Field(..., max_length=2000)
+    language: str
+    prompts: Optional[Dict[str, Any]] = None
+
+
+@router.post("/relanguage")
+async def copilot_relanguage(req: CopilotRelanguageRequest) -> Dict[str, Any]:
+    """The language hook's one rewrite (P4). ally-be checks the answer again."""
+    name, script = RELANGUAGE_NAMES.get(req.language, RELANGUAGE_NAMES["en"])
+    text = await ModelPlanner(req.prompts).relanguage(
+        {"language_name": name, "script": script, "text": req.text}
+    )
+    return {"text": text}

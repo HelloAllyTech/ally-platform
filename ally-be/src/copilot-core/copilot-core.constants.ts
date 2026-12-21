@@ -14,6 +14,7 @@ export const COPILOT_CORE = {
   /** ally-ai's routes. */
   AI_RUNS_PATH: '/api/v1/copilot/runs',
   AI_RESUME_PATH: '/api/v1/copilot/resume',
+  AI_RELANGUAGE_PATH: '/api/v1/copilot/relanguage',
   AI_TIMEOUT_MS: 120_000,
   /** The most a tool result may carry back to ally-ai, in characters of JSON. */
   MAX_RESULT_CHARS: 12_000,

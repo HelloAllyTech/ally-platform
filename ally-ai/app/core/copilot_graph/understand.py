@@ -24,8 +24,10 @@ logger = logging.getLogger(__name__)
 
 #: The most plan passes in one turn (reads included).
 MAX_PASSES = 6
-LOOK_TOOLS = ("read_bot", "get_allowed_actions")
-CHANGE_TOOLS = ("set_field",)
+#: How much of the turn's reads the planner sees (a whole settings overview fits).
+READS_CHARS = 9000
+LOOK_TOOLS = ("read_bot", "get_allowed_actions", "read_history")
+CHANGE_TOOLS = ("set_field", "undo_change")
 LANGUAGE_NAMES = {
     "en": "English",
     "hi": "Hindi (Devanagari script)",
@@ -79,11 +81,14 @@ class ToolArgs(BaseModel):
 
     field: Optional[str] = None
     value: Optional[Union[str, float, bool, List[str]]] = None
+    event_id: Optional[str] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
         if self.field:
             out["field"] = self.field
+        if self.event_id:
+            out["event_id"] = self.event_id
         if self.value is not None:
             value: Any = self.value
             if isinstance(value, str) and value[:1] in "[{":
@@ -110,6 +115,8 @@ class PlanAction(BaseModel):
     reason_key: Optional[str] = None
     detail: Optional[str] = None
     facts: List[Fact] = Field(default_factory=list)
+    #: An "ask" that is the interview's next question: its question_id.
+    topic: Optional[str] = None
 
 
 class Planner(Protocol):
@@ -149,6 +156,21 @@ def _known_fields(reads: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
     return fields
 
 
+def _question_of(ask: str) -> str:
+    """An interview topic's words ("who will use the good bot") as a question."""
+    text = " ".join(str(ask).split()).rstrip(" ?.")
+    return f"{text[:1].upper()}{text[1:]}?" if text else ""
+
+
+def _known_events(reads: List[Dict[str, Any]]) -> set:
+    """Every History row a read in this turn returned: an undo may name only these."""
+    events = set()
+    for r in reads:
+        for c in (r.get("result") or {}).get("changes") or []:
+            events.add(str(c.get("event_id")))
+    return events
+
+
 async def understand_node(state: CopilotState) -> Dict[str, Any]:
     message = (state.get("message") or "").strip()
     if not message:
@@ -172,9 +194,11 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     if planner is None:
         return {}
 
+    interview = context.get("interview") or {}
+    open_question = interview.get("open") if isinstance(interview, dict) else None
     base = {
         "bot_summary": _summary(context),
-        "open_question": "none",
+        "open_question": _clip(interview, 1500) if open_question else "none",
         "message": message,
     }
     kind = await planner.classify(base)
@@ -184,6 +208,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
 
     reads: List[Dict[str, Any]] = []
     steps: List[Step] = []
+    seen: set = set()
     tools = [t for t in context.get("tools") or [] if t in LOOK_TOOLS + CHANGE_TOOLS]
     for _ in range(MAX_PASSES):
         action = await planner.plan(
@@ -192,11 +217,19 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 "language_name": LANGUAGE_NAMES.get(language, "English"),
                 "allowed_actions": _clip(context.get("actor") or {}, 1200),
                 "tools": ", ".join(tools),
+                # What is already planned comes first, so it is never cut off and
+                # never planned again; then the reads, indexed for "answer".
                 "reads": _clip(
-                    [
-                        {"read": i, "tool": r["tool"], "result": r["result"]}
-                        for i, r in enumerate(reads)
-                    ]
+                    {
+                        "planned": [
+                            {"tool": st["tool"], "args": st["args"]} for st in steps
+                        ],
+                        "reads": [
+                            {"read": i, "tool": r["tool"], "result": r["result"]}
+                            for i, r in enumerate(reads)
+                        ],
+                    },
+                    READS_CHARS,
                 ),
                 "notes_head": "none",
             }
@@ -211,9 +244,24 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
         )
         if action.action == "done_planning":
             break
+        # The same call twice is a loop, not a plan: what is planned stands.
+        if action.action == "call":
+            again = (action.tool, json.dumps(action.args.as_dict(), sort_keys=True))
+            if again in seen:
+                hooks.append(
+                    {"hook": "plan", "decision": "repeat", "tool": action.tool}
+                )
+                break
+            seen.add(again)
         if action.action == "ask":
             outward.append(
-                _line("ASK", "plan", text=action.text or "", options=action.options)
+                _line(
+                    "ASK",
+                    "plan",
+                    text=action.text or "",
+                    options=action.options,
+                    topic=action.topic or "",
+                )
             )
             break
         if action.action == "refuse":
@@ -252,8 +300,46 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 {"tool": tool, "args": args, "result": result, "source": label}
             )
             continue
+        if tool == "undo_change":
+            # Undo names a History row a read in this turn returned (hook 3).
+            event_id = str(action.args.event_id or "")
+            if event_id not in _known_events(reads):
+                result = await gateway.look("read_history", {})
+                reads.append(
+                    {
+                        "tool": "read_history",
+                        "args": {},
+                        "result": result,
+                        "source": result.get("label") or "History",
+                    }
+                )
+                hooks.append(
+                    {"hook": "target", "decision": "unknown_event", "event": event_id}
+                )
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": {"event_id": event_id},
+                    "target": f"event:{event_id}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
         # A change names a field a read in this turn returned (hook 3), or reads it.
         field = str(action.args.field or "")
+        # An answer to the open interview question writes only that question's fields.
+        if (
+            kind.kind == "answer"
+            and open_question
+            and field not in (open_question.get("fields") or [])
+        ):
+            hooks.append(
+                {"hook": "target", "decision": "wrong_question", "field": field}
+            )
+            continue
         known = _known_fields(reads)
         if field not in known:
             result = await gateway.look("read_bot", {"field": field} if field else {})
@@ -283,6 +369,25 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 "level": "change_draft",
                 "status": "planned",
             }
+        )
+    # The interview's next question, asked by code once the open one is answered:
+    # the topic's own words, put in the person's language by the language hook.
+    answered = open_question and any(
+        st["tool"] == "set_field"
+        and st["args"].get("field") in (open_question.get("fields") or [])
+        for st in steps
+    )
+    asked = any(line["text_id"] == "ASK" for line in outward)
+    then = (interview.get("then") or []) if answered and not asked else []
+    if then:
+        outward.append(
+            _line(
+                "ASK",
+                "interview",
+                text=_question_of(then[0].get("ask") or then[0].get("label") or ""),
+                options=[],
+                topic=str(then[0].get("question_id") or ""),
+            )
         )
     if not steps and not outward:
         outward.append(_line("R-13", "plan"))

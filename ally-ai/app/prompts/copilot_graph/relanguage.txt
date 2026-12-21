@@ -1,0 +1,4 @@
+Rewrite this text in {language_name} ({script} script). Keep every number, name, phone number and quoted value exactly as it is.
+Do not add or remove anything.
+Text: {text}
+Answer with JSON: {{"text": "..."}}

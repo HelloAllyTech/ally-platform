@@ -881,6 +881,44 @@ export class CopilotEvalStores {
         .slice(0, Math.min(filter.limit ?? 50, 500))
         .map((row) => clone(row));
     },
+    /**
+     * Undo by event id, by the registry's own rules (`ConfigRegistryService.undo`): already undone
+     * or not the newest change to its field is refused; else its before comes back as a new row
+     * that names the one it undoes.
+     */
+    undo: async (
+      chatbotId: string,
+      eventId: string,
+      userId: number,
+    ): Promise<ConfigWriteResult> => {
+      this.assertBot(chatbotId);
+      const row = this.historyRows.find((r) => r.id === eventId);
+      if (!row || !row.field) {
+        throw new NotFoundException('That change was not found.');
+      }
+      if (row.undone) {
+        throw new ConflictException({
+          errorCode: 'already_undone',
+          message: 'That change was already undone.',
+        });
+      }
+      const latest = this.historyRows.find((r) => r.field === row.field);
+      if (latest?.id !== row.id) {
+        throw new ConflictException({
+          errorCode: 'not_newest',
+          message:
+            'Something changed this since. Use "Restore this version" to bring a value back.',
+        });
+      }
+      const result = this.registry.writeSync(row.field, clone(row.before), {
+        actor: ChangeActor.PERSON,
+        origin: row.origin,
+        userId,
+        undoes: row.id,
+      });
+      row.undone = true;
+      return result;
+    },
   };
 
   // ── knowledge, masked as the real service masks it ─────────────────

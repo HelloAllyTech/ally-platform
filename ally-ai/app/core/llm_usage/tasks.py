@@ -157,6 +157,7 @@ class LLMTask(str, Enum):
     # when code can't sort a message; plan runs once per action (1-5 per turn).
     COPILOT_GRAPH_CLASSIFY = "copilot_graph_classify"
     COPILOT_GRAPH_PLAN = "copilot_graph_plan"
+    COPILOT_GRAPH_RELANGUAGE = "copilot_graph_relanguage"
     # Knowledge embeddings (CR1): the query embedded on each knowledge search, and
     # the passages embedded when a document is indexed. Separate because one runs
     # per reply and the other per upload. Matching members in ally-be's LlmTask.

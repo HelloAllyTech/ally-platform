@@ -256,15 +256,25 @@ async def act_node(state: CopilotState) -> Dict[str, Any]:
         )
         return {"cards": cards, "steps": steps, "outward": outward, "hooks_log": hooks}
 
-    # Done is set by code: a receipt with a non-empty diff from the read-back (§4e).
+    # Done is set by code: a receipt with a non-empty diff from the read-back, and every
+    # check on it ok (§4e).
     changed = bool(receipt.get("diff"))
+    checks_ok = all(c.get("ok") for c in receipt.get("checks") or [])
     mine["status"] = "done"
-    step["status"] = "done" if changed else "failed"
+    step["status"] = "done" if changed and checks_ok else "failed"
     receipts.append(receipt)
     rid = str(receipt.get("receipt_id", ""))
     label = (receipt.get("part") or {}).get("label", "")
     if not changed:
         outward.append(_line("P-6", rid, label=label))
+    elif not checks_ok:
+        hooks.append({"hook": "read_back", "decision": "mismatch", "receipt": rid})
+        outward.append(_line("P-8", rid, label=label, reason="refused"))
+    elif receipt.get("undoes"):
+        # U-3: the value it is again, from the read-back.
+        outward.append(
+            _line("U-3", rid, label=label, before=receipt["diff"][0].get("after"))
+        )
     else:
         after = receipt["diff"][0].get("after")
         outward.append(

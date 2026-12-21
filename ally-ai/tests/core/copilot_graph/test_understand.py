@@ -152,3 +152,84 @@ async def test_a_refusal_is_its_fixed_text(be):
 async def test_a_closer_writes_nothing_and_asks_no_model(be):
     state, script = await run(be, "ठीक आहे", [], language="mr")
     assert ids(state) == ["P-9"] and script.classified == 0
+
+
+# ── slice 3: undo by id, and an interview answer writes only its question ──
+
+
+class HistoryGateway(LookingGateway):
+    async def context(self) -> Dict[str, Any]:
+        ctx = await super().context()
+        ctx["tools"] = ctx["tools"] + ["read_history", "undo_change"]
+        ctx["interview"] = {
+            "open": {"question_id": "purpose", "fields": ["purposeNote", "purpose"]},
+            "then": [],
+        }
+        return ctx
+
+    async def look(self, tool, args):
+        if tool == "read_history":
+            return {"ok": True, "changes": [{"event_id": "e1", "field": "greeting"}]}
+        return await super().look(tool, args)
+
+    async def propose(self, tool, args, *, step_id):
+        if tool == "undo_change":  # the card puts the greeting back
+            return await super().propose(
+                "set_field", {"field": "greeting", "value": "Hello"}, step_id=step_id
+            )
+        return await super().propose(tool, args, step_id=step_id)
+
+
+async def run_with(gateway, message, actions, kind="request"):
+    graph = build_copilot_graph(InMemorySaver())
+    script = Script(actions)
+
+    async def classify(inputs):
+        return Classified(kind=kind)
+
+    script.classify = classify
+    return await start_run(
+        graph,
+        thread_id=f"t-{uuid.uuid4().hex[:6]}",
+        run_id="r1",
+        steps=[],
+        gateway=gateway,
+        language="en",
+        message=message,
+        planner=script,
+    )
+
+
+async def test_an_undo_names_only_a_change_a_read_returned():
+    be = FakeBe({"greeting": "Hi"})
+    state = await run_with(
+        HistoryGateway(be),
+        "Undo the last change",
+        [
+            {"action": "call", "tool": "undo_change", "args": {"event_id": "made-up"}},
+            {"action": "call", "tool": "undo_change", "args": {"event_id": "e1"}},
+        ],
+    )
+    hooks = [h.get("decision") for h in state.get("hooks_log") or []]
+    assert "unknown_event" in hooks
+    planned = [s for s in state.get("steps") or [] if s["tool"] == "undo_change"]
+    assert [s["args"]["event_id"] for s in planned] == ["e1"]
+
+
+async def test_an_interview_answer_writes_only_its_own_question():
+    be = FakeBe({"greeting": "Hi", "purposeNote": ""})
+    state = await run_with(
+        HistoryGateway(be),
+        "Helping students stay calm before exams",
+        [
+            {
+                "action": "call",
+                "tool": "set_field",
+                "args": {"field": "greeting", "value": "Helping students"},
+            },
+        ],
+        kind="answer",
+    )
+    hooks = [h.get("decision") for h in state.get("hooks_log") or []]
+    assert "wrong_question" in hooks
+    assert not [s for s in state.get("steps") or [] if s["tool"] == "set_field"]

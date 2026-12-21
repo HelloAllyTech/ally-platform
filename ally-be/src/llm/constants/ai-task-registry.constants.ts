@@ -1088,6 +1088,23 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     promptOverride: 'ally_ai_copilot_graph_plan',
   },
   {
+    id: 'copilot-graph-relanguage',
+    task: LlmTask.COPILOT_GRAPH_RELANGUAGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A line the Copilot core wrote (a question, a fact) is in another language than the builder wrote in (MANAGER_ENABLED on)',
+    detail:
+      "AF1's new Copilot core, its language hook: rewrites that one line once in the " +
+      "builder's language, keeping numbers, names and quoted values. ally-be checks the " +
+      'rewrite again; still wrong, the line stays and a heads-up is logged. Never used on a ' +
+      'fixed text. Off while MANAGER_ENABLED is off.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-6-luna',
+    configuredBy: 'Skills Store prompt ally_ai_copilot_graph_relanguage',
+    promptOverride: 'ally_ai_copilot_graph_relanguage',
+  },
+  {
     id: 'nudge',
     task: LlmTask.NUDGE,
     runtime: LlmRuntime.ALLY_AI,

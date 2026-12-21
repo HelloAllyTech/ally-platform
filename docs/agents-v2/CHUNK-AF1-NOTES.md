@@ -221,6 +221,26 @@ Behind `MANAGER_ENABLED` (off by default; read per call). Off, nothing here is r
 - **Fixed before this run:** FX20's session started its own ally-ai on 127.0.0.1:3021. AF1's now runs on 127.0.0.1:3121, with `AI_SERVICE_API_URL` changed in the worktree's `.env`. An earlier run (`3dc10c40`) reached the wrong service; all its turns failed and nothing was spent. **For the fix pass:** the runner scores a run whose core failed as if it had answered. It should mark it errored.
 - Spend for this run isn't metered locally. 632 plan and 257 classify calls are about $2.4. AF1 total: about $6 of $11.
 
+### Slice 3: receipts, Done, undo, the interview, the language hook (21 Dec)
+
+| Piece | Where | What |
+|---|---|---|
+| Receipts | gateway `receipt()` | The diff comes from a read-back of the part, not the write's word. Check `read_back_is_the_card`. `undo {event_id}`, `undoes`, `call_id` |
+| Done by code | ally-ai `act_node` | Done = a non-empty diff and every check ok. A mismatch is hook `read_back` plus P-8, never "done" |
+| Undo by id | gateway `read_history` (look), `undo_change` (card) | An undo names a History row that a read in this turn returned (hook 3). The card shows what goes back and warns when the value was edited since. Act checks the value is still the card's, then runs the History screen's own Undo. U-3 on Done. The sandbox got an Undo with the registry's rules (already undone, not the newest) |
+| Interview | gateway `context().interview` (`open` with its fields, and the next few), `copilot-core/interview/closers.ts` | An answer writes only the open question's fields (hook `wrong_question`). A closer is refused as a value. After an answer, code asks the next question from the topic's own words (counted, with its place, by `recordQuestion`) |
+| Questions | relay | A plan's `ask` is the panel's own question card (`question` frame, saved in `questions`), not reply text |
+| Language hook | relay `inLanguage()`, ally-ai `/copilot/relanguage` (P4, gpt-6-luna) | Lines the model wrote (questions, options, facts) are checked against the turn's language and rewritten once. Still wrong, the line stays and a heads-up is logged. Fixed texts are never checked. Detector: the core's own, until FX20's check lands (FX20's branch is still `ed06494eee`) |
+
+**Fixed along the way (also behind slice 2's numbers):**
+- The planner wasn't shown what it had already planned, so it repeated the same change until it ran out of passes.
+- Its reads were cut at 3,000 characters, so it re-read fields it couldn't see.
+- Now the planned steps come first (never cut), reads go up to 9,000 characters, and a repeated call ends planning.
+
+**New words for the native check:** the interview questions come from the topics' English words, put into Hindi, Marathi or Hinglish by P4 at run time. The native check should look at a sample of these.
+
+**Smoke:** J05 en/hi/Hinglish (the card, plus the next question in the person's language), J47 and J50 (undo), J26 mr, J27 and J45 all pass.
+
 **Open from 2b.** ally-be doesn't yet send Skills Store prompts to the core (defaults are used). Tool search is in slice 6. The planner still guesses field names on its first read (`language_mode`), which wastes a pass; the overview is read anyway.
 
 ## For the fix pass

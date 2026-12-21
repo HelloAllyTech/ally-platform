@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   HttpException,
   Injectable,
@@ -9,6 +10,7 @@ import { AgentGatewayCallStore } from 'src/agent-gateway/agent-gateway-call-stor
 import {
   ChangeActor,
   ChangeOrigin,
+  ChangeState,
 } from 'src/assistant-copilot/enum/assistant-copilot.enum';
 import { AssistantCopilotSessionRepository } from 'src/assistant-copilot/repository/assistant-copilot.repository';
 import { AssistantCopilotAccessService } from 'src/assistant-copilot/service/assistant-copilot-access.service';
@@ -16,10 +18,17 @@ import {
   type PendingConfirmation,
   withWords,
 } from 'src/assistant-copilot/service/assistant-copilot-tools.service';
-import { ConfigRegistryService } from 'src/assistant-copilot/service/config-registry.service';
+import { AssistantCopilotInterviewService } from 'src/assistant-copilot/service/assistant-copilot-interview.service';
+import { ChangeEventService } from 'src/assistant-copilot/service/change-event.service';
+import {
+  ConfigRegistryService,
+  type ConfigWriteResult,
+} from 'src/assistant-copilot/service/config-registry.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { CONFIG_FIELDS } from 'src/assistant-copilot/config/config-fields';
+import { topicById } from 'src/assistant-copilot/config/interview.config';
 import { COPILOT_CORE } from '../copilot-core.constants';
+import { isCloser } from '../interview/closers';
 import { copilotFence } from './copilot-fence';
 import { CopilotCoreDeps, CopilotSandboxes } from './copilot-deps';
 import {
@@ -35,12 +44,20 @@ export type CopilotRefusalCode =
   | 'stale'
   | 'gone'
   | 'unchanged'
+  | 'already_undone'
+  | 'not_newest'
+  | 'wrong_shape'
+  | 'closer'
   | 'refused';
 
 /** Look tools: read only, any number of times. */
-export const COPILOT_LOOK_TOOLS = ['read_bot', 'get_allowed_actions'] as const;
+export const COPILOT_LOOK_TOOLS = [
+  'read_bot',
+  'get_allowed_actions',
+  'read_history',
+] as const;
 /** Change tools: proposed as a card first, written only from an accepted card. */
-export const COPILOT_CHANGE_TOOLS = ['set_field'] as const;
+export const COPILOT_CHANGE_TOOLS = ['set_field', 'undo_change'] as const;
 export const COPILOT_TOOLS: readonly string[] = [
   ...COPILOT_LOOK_TOOLS,
   ...COPILOT_CHANGE_TOOLS,
@@ -53,6 +70,8 @@ export type CopilotCoreCard = PendingConfirmation & {
     runId: string;
     stepId: string;
     beforeHash: string;
+    /** An Undo card: the History row it puts back (AF1-LOOP-DESIGN.md §4f). */
+    undoEventId?: string;
   };
 };
 
@@ -62,6 +81,8 @@ const CREATOR_ONLY_FIELDS = CONFIG_FIELDS.filter(
 ).map((f) => ({ field: f.name, label: f.label }));
 
 const PREVIEW_CHARS = 60;
+/** How many History rows a look returns. */
+const HISTORY_LIMIT = 10;
 /** A short look at a value for the overview; the full value comes from `read_bot {field}`. */
 const preview = (value: unknown): unknown => {
   if (value === null || value === undefined) return null;
@@ -82,6 +103,10 @@ const refusalOf = (
     (typeof body === 'object' ? String(body.message ?? '') : String(body)) ||
     'refused';
   switch (code) {
+    case 'already_undone':
+      return { code: 'already_undone', reason };
+    case 'not_newest':
+      return { code: 'not_newest', reason };
     case 'only_creator':
       return { code: 'creator_only', reason, who: 'creator' };
     case 'author_only':
@@ -133,7 +158,9 @@ export class CopilotGatewayService {
     private readonly access: AssistantCopilotAccessService,
     private readonly sessions: AssistantCopilotSessionRepository,
     private readonly registry: ConfigRegistryService,
+    private readonly changeEvents: ChangeEventService,
     @Optional() private readonly calls?: AgentGatewayCallStore,
+    @Optional() private readonly interviews?: AssistantCopilotInterviewService,
   ) {}
 
   private depsOf(claims: CopilotRunClaims): CopilotCoreDeps | null {
@@ -144,6 +171,15 @@ export class CopilotGatewayService {
       registry: this.registry as unknown as CopilotCoreDeps['registry'],
       // The gateway never writes the thread: the relay does.
       messages: null as unknown as CopilotCoreDeps['messages'],
+      changes: {
+        history: (chatbotId, filter, viewerId) =>
+          this.changeEvents.history(chatbotId, filter ?? {}, viewerId),
+        undo: (chatbotId, eventId, userId) =>
+          this.registry.undo(chatbotId, eventId, userId),
+      },
+      interview: this.interviews
+        ? (this.interviews as unknown as CopilotCoreDeps['interview'])
+        : null,
     };
   }
 
@@ -192,7 +228,49 @@ export class CopilotGatewayService {
       },
       tools: claims.tools,
       waiting,
+      interview: await this.interviewView(deps, claims),
     });
+  }
+
+  /**
+   * The setup interview's open question, with the fields an answer may write, and the next few to
+   * ask (§4g). Position and total come from the interview's own function, never the model.
+   */
+  private async interviewView(deps: CopilotCoreDeps, claims: CopilotRunClaims) {
+    if (!deps.interview) return null;
+    const { state } = await deps.interview.snapshot(
+      claims.chatbotId,
+      claims.userId,
+    );
+    if (!state.started || state.finished) return null;
+    const next = state.next;
+    const open = next
+      ? {
+          question_id: next.id,
+          label: next.label,
+          ask: next.ask,
+          fields: topicById(next.id)?.fields ?? [],
+          position: next.position,
+          total: next.total,
+        }
+      : null;
+    const then = [
+      ...state.essentials,
+      ...state.templateQuestions,
+      ...state.deeper,
+    ]
+      .filter(
+        (t) =>
+          !t.done && !t.proposed && !t.later && !t.skipped && t.id !== next?.id,
+      )
+      .slice(0, 3)
+      .map((t) => ({
+        question_id: t.id,
+        label: t.label,
+        ask: topicById(t.id)?.ask ?? t.label,
+        fields: topicById(t.id)?.fields ?? [],
+      }));
+    return { open, then };
   }
 
   async tool(
@@ -219,10 +297,13 @@ export class CopilotGatewayService {
           return copilotFence(await this.readBot(deps, claims, args));
         case 'get_allowed_actions':
           return copilotFence(await this.allowedActions(deps, claims));
+        case 'read_history':
+          return copilotFence(await this.readHistory(deps, claims, args));
         case 'set_field':
+        case 'undo_change':
           return copilotFence(
             await this.once(claims, callId, () =>
-              this.writeField(deps, claims, args),
+              this.writeField(deps, claims, args, callId),
             ),
           );
       }
@@ -258,7 +339,11 @@ export class CopilotGatewayService {
     const deps = this.depsOf(claims);
     if (!deps) return { refused: 'This run has ended.', code: 'gone' };
     try {
-      return copilotFence(await this.proposeField(deps, claims, args));
+      return copilotFence(
+        name === 'undo_change'
+          ? await this.proposeUndo(deps, claims, args)
+          : await this.proposeField(deps, claims, args),
+      );
     } catch (error) {
       const refusal = refusalOf(error);
       if (refusal) return copilotFence({ refused: refusal.reason, ...refusal });
@@ -340,6 +425,108 @@ export class CopilotGatewayService {
     };
   }
 
+  /**
+   * The bot's recent setting changes, newest first, this thread's own first (§4f step 1). Values are
+   * previews; an Undo card shows them whole.
+   */
+  private async readHistory(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    args: Record<string, any>,
+  ) {
+    await deps.access.assertMember(claims.chatbotId, claims.userId);
+    const rows = await deps.changes.history(
+      claims.chatbotId,
+      { limit: HISTORY_LIMIT * 3 },
+      claims.userId,
+    );
+    const field = args.field ? String(args.field) : null;
+    const changes = rows
+      .filter((r) => r.field && !r.undone && (!field || r.field === field))
+      .slice(0, HISTORY_LIMIT)
+      .map((r) => ({
+        event_id: r.id,
+        field: r.field,
+        label: r.label,
+        when: r.at,
+        who: r.who ?? r.by,
+        before: preview(r.before),
+        after: preview(r.after),
+        waiting: r.state === ChangeState.WAITING,
+      }));
+    return { ok: true, label: 'History', changes };
+  }
+
+  /** An Undo card: the event's before comes back, approved like any change (§4f step 2). */
+  private async proposeUndo(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    args: Record<string, any>,
+  ) {
+    const eventId = String(args.event_id ?? '');
+    const stepId = String(args.step_id ?? '').slice(0, 80);
+    const rows = await deps.changes.history(
+      claims.chatbotId,
+      { limit: 200 },
+      claims.userId,
+    );
+    const row = rows.find((r) => r.id === eventId);
+    if (!row?.field) {
+      return { refused: 'That change was not found.', code: 'gone' };
+    }
+    if (row.undone) {
+      return {
+        refused: 'That change was already undone.',
+        code: 'already_undone',
+      };
+    }
+    await deps.registry.assertMayWrite(
+      claims.chatbotId,
+      row.field,
+      claims.userId,
+    );
+    const read = await deps.registry.read(claims.chatbotId, row.field);
+    if (same(read.value, row.before)) {
+      return { refused: 'It already has that value.', code: 'unchanged' };
+    }
+    const session = await deps.sessions.ensure(claims.chatbotId, claims.userId);
+    const card: CopilotCoreCard = {
+      ...withWords({
+        id: randomUUID(),
+        field: read.field.name,
+        label: read.field.label,
+        before: read.value,
+        after: row.before,
+        // Edited since: the card says what else goes back (§4f step 2).
+        reason: same(read.value, row.after)
+          ? null
+          : 'It was changed again after this. Putting it back also undoes that.',
+        live: false,
+        kind: 'change' as const,
+        messageId: claims.messageId ?? '',
+        requestedBy: claims.userId,
+        at: new Date().toISOString(),
+      }),
+      graph: {
+        threadId: claims.threadId,
+        runId: claims.runId,
+        stepId,
+        beforeHash: read.version,
+        undoEventId: row.id,
+      },
+    };
+    await deps.sessions.keepConfirmation(session.id, card);
+    return {
+      ok: true,
+      confirmation_id: card.id,
+      before_hash: read.version,
+      label: card.label,
+      before: card.before,
+      after: card.after,
+      card,
+    };
+  }
+
   private async proposeField(
     deps: CopilotCoreDeps,
     claims: CopilotRunClaims,
@@ -365,6 +552,10 @@ export class CopilotGatewayService {
     }
     if (same(read.value, args.value)) {
       return { refused: 'It already has that value.', code: 'unchanged' };
+    }
+    // A closer ("ok", "bas", "ठीक आहे") closes a question; it is never saved as a value (§4g).
+    if (isCloser(args.value)) {
+      return { refused: 'That closes the question.', code: 'closer' };
     }
     const session = await deps.sessions.ensure(claims.chatbotId, claims.userId);
     const card: CopilotCoreCard = {
@@ -405,6 +596,7 @@ export class CopilotGatewayService {
     deps: CopilotCoreDeps,
     claims: CopilotRunClaims,
     args: Record<string, any>,
+    callId?: string,
   ) {
     const session = await deps.sessions.ensure(claims.chatbotId, claims.userId);
     const card = (session.metadata?.confirmations ?? {})[
@@ -420,50 +612,102 @@ export class CopilotGatewayService {
         code: 'gone',
       };
     }
-    const target = deps.registry.leverWrite
-      ? deps.registry.leverWrite(card.field, card.after)
-      : { field: card.field, value: card.after };
     try {
-      const result = await deps.registry.write(
-        claims.chatbotId,
-        target.field,
-        target.value,
-        {
-          actor: ChangeActor.PERSON,
-          origin: ChangeOrigin.COPILOT,
-          userId: claims.userId,
-          confirmedBy: 'confirm_card',
-          copilotMessageId: card.messageId || null,
-          // Hook 3: the card's before-value. Changed since, it is refused, never overwritten.
-          version: String(args.before_hash ?? card.graph.beforeHash),
-        },
-      );
+      const result = card.graph.undoEventId
+        ? await this.undoCard(deps, claims, card, args)
+        : await this.writeCard(deps, claims, card, args);
       await deps.sessions.dropConfirmation(session.id, card.id);
-      return {
-        ok: true,
-        receipt_id: result.event.id,
-        part: { kind: 'field', key: result.field, label: result.label },
-        diff: same(result.before, result.after)
-          ? []
-          : [
-              {
-                field: result.field,
-                label: result.label,
-                before: result.before,
-                after: result.after,
-              },
-            ],
-        checks: [],
-        state: result.staged ? 'waiting' : 'live',
-        step_id: card.graph.stepId,
-        call_id: null,
-      };
+      return this.receipt(deps, claims, card, result, callId);
     } catch (error) {
       // A stale or refused card is settled: the graph proposes again, or says why.
       if (refusalOf(error))
         await deps.sessions.dropConfirmation(session.id, card.id);
       throw error;
     }
+  }
+
+  private writeCard(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    card: CopilotCoreCard,
+    args: Record<string, any>,
+  ): Promise<ConfigWriteResult> {
+    const target = deps.registry.leverWrite
+      ? deps.registry.leverWrite(card.field, card.after)
+      : { field: card.field, value: card.after };
+    return deps.registry.write(claims.chatbotId, target.field, target.value, {
+      actor: ChangeActor.PERSON,
+      origin: ChangeOrigin.COPILOT,
+      userId: claims.userId,
+      confirmedBy: 'confirm_card',
+      copilotMessageId: card.messageId || null,
+      // Hook 3: the card's before-value. Changed since, it is refused, never overwritten.
+      version: String(args.before_hash ?? card.graph.beforeHash),
+    });
+  }
+
+  /** The History's own Undo, once the value is still what the card showed (hook 3). */
+  private async undoCard(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    card: CopilotCoreCard,
+    args: Record<string, any>,
+  ): Promise<ConfigWriteResult> {
+    const now = await deps.registry.read(claims.chatbotId, card.field);
+    if (now.version !== String(args.before_hash ?? card.graph.beforeHash)) {
+      throw new ConflictException({
+        errorCode: 'stale_field',
+        message: 'It changed after the card was made.',
+      });
+    }
+    return deps.changes.undo(
+      claims.chatbotId,
+      card.graph.undoEventId!,
+      claims.userId,
+    );
+  }
+
+  /**
+   * The receipt (§4e), from a read-back of the part, not the write's own word: an empty diff is
+   * not Done, and the value read back must be the card's.
+   */
+  private async receipt(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    card: CopilotCoreCard,
+    result: ConfigWriteResult,
+    callId?: string,
+  ) {
+    const back = await deps.registry.read(claims.chatbotId, result.field);
+    const label = result.label || card.label;
+    return {
+      ok: true,
+      receipt_id: result.event.id,
+      part: { kind: 'field', key: result.field, label },
+      diff: same(result.before, back.value)
+        ? []
+        : [
+            {
+              field: result.field,
+              label,
+              before: result.before,
+              after: back.value,
+            },
+          ],
+      checks: [
+        {
+          check_id: 'read_back_is_the_card',
+          ok:
+            same(back.value, card.after) ||
+            (result.field !== card.field && same(back.value, result.after)),
+        },
+      ],
+      state: result.staged ? 'waiting' : 'live',
+      undo: { event_id: result.event.id, available: true },
+      undoes: card.graph.undoEventId ?? null,
+      step_id: card.graph.stepId,
+      call_id: callId ?? null,
+    };
   }
 
   /** A write made at most once per call id (live: the shared call store; eval: in memory). */

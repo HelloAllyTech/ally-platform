@@ -14,6 +14,11 @@ import {
 } from '../gateway/copilot-gateway.service';
 import { CopilotRunTokenService } from '../gateway/copilot-run-token.service';
 import { detectLanguage } from '../language/detect-language';
+import { interviewTag } from 'src/assistant-copilot/service/assistant-copilot-interview.service';
+import {
+  type AgentQuestion,
+  buildAgentQuestion,
+} from 'src/llm-agent/runtime/agent-question.util';
 import { type CopilotTextLanguage, copilotText } from '../texts/copilot-texts';
 
 /** One outward line from the graph: a fixed text id and its values (never free text). */
@@ -43,6 +48,12 @@ export interface CopilotRunResult {
   language?: string;
   error?: string | null;
 }
+
+/** A line the detector can place, in another language than the turn's. Names and numbers pass. */
+const wrongLanguage = (text: string, language: CopilotTextLanguage) => {
+  const found = detectLanguage(text);
+  return found !== 'unknown' && found !== language;
+};
 
 const CORE_FAILED =
   'Something went wrong on our side, and nothing changed. Send your message again in a moment.';
@@ -219,14 +230,21 @@ export class CopilotRelayService {
     }
 
     // A refusal is the panel's own fixed-line notice (as today's Copilot sends it), not reply text.
-    const outward = result.outward ?? [];
+    // The language hook (§4d): a line the model wrote is in the person's language, or rewritten.
+    const outward = await this.inLanguage(result.outward ?? [], language);
     // R-13 ("which part do you mean?") is a question, not a no.
     const isRefusal = (l: CopilotOutwardLine) =>
       /^R-\d+$/.test(l.text_id) && l.text_id !== 'R-13';
+    // A question the plan asks is the panel's own question card, as today's Copilot sends it.
+    const isAsk = (l: CopilotOutwardLine) => l.text_id === 'ASK';
     const reply = this.render(
-      outward.filter((l) => !isRefusal(l)),
+      outward.filter((l) => !isRefusal(l) && !isAsk(l)),
       language,
     );
+    const questions: AgentQuestion[] = [];
+    for (const line of outward.filter(isAsk)) {
+      questions.push(await this.questionOf(deps, chatbotId, userId, line));
+    }
     const refusals = outward.filter(isRefusal).map((l) => ({
       reason: l.text_id,
       line: this.render([l], language),
@@ -235,6 +253,9 @@ export class CopilotRelayService {
     if (reply) yield { event: 'token', data: { delta: reply } };
     for (const refusal of refusals) yield { event: 'refusal', data: refusal };
     for (const card of confirmations) yield { event: 'confirm', data: card };
+    for (const question of questions) {
+      yield { event: 'question', data: question as never };
+    }
     const changed = (result.receipts ?? []).flatMap((r) =>
       r.diff.map((d) => d.label),
     );
@@ -247,6 +268,7 @@ export class CopilotRelayService {
         language,
         ...(confirmations.length ? { confirmations } : {}),
         ...(refusals.length ? { refusals } : {}),
+        ...(questions.length ? { questions } : {}),
       },
     });
     yield {
@@ -261,6 +283,103 @@ export class CopilotRelayService {
       },
     };
     yield { event: 'done', data: { messageSeq: row.seq, messageId: row.id } };
+  }
+
+  /**
+   * An ASK line as a question card. An interview question is counted by the interview's own
+   * function, which also gives its place ("Question 2 of 5"); a refused one is still asked.
+   */
+  private async questionOf(
+    deps: CopilotCoreDeps,
+    chatbotId: string,
+    userId: number,
+    line: CopilotOutwardLine,
+  ): Promise<AgentQuestion> {
+    const values = line.values ?? {};
+    const options = (Array.isArray(values.options) ? values.options : [])
+      .map((o) => String(o ?? '').trim())
+      .filter(Boolean);
+    const question: AgentQuestion & { interview?: unknown } =
+      buildAgentQuestion(
+        {
+          prompt: String(values.text ?? ''),
+          kind: options.length ? 'singleSelect' : 'freeText',
+          options: options.map((label) => ({ label })),
+        },
+        { alwaysAllowCustom: true },
+      );
+    const topic = values.topic ? String(values.topic) : null;
+    if (topic && deps.interview) {
+      const recorded = await deps.interview
+        .recordQuestion(chatbotId, userId, topic)
+        .catch(() => null);
+      if (recorded?.ok) {
+        question.interview = interviewTag(
+          topic,
+          recorded.stage as never,
+          recorded.position,
+          recorded.total,
+        );
+      }
+    }
+    return question;
+  }
+
+  /**
+   * The language hook: every line the model wrote (a question, a fact) is checked against the
+   * turn's language; a wrong one is rewritten once (P4). Still wrong, it stays, and is logged.
+   * Fixed texts are never checked: they come in the right language.
+   */
+  private async inLanguage(
+    lines: CopilotOutwardLine[],
+    language: CopilotTextLanguage,
+  ): Promise<CopilotOutwardLine[]> {
+    const out: CopilotOutwardLine[] = [];
+    for (const line of lines) {
+      const values = { ...(line.values ?? {}) };
+      const key =
+        line.text_id === 'ASK'
+          ? 'text'
+          : line.text_id === 'L-1'
+            ? 'fact'
+            : null;
+      if (key && typeof values[key] === 'string') {
+        values[key] = await this.relanguage(String(values[key]), language);
+      }
+      if (line.text_id === 'ASK' && Array.isArray(values.options)) {
+        const options: string[] = [];
+        for (const o of values.options) {
+          options.push(await this.relanguage(String(o ?? ''), language));
+        }
+        values.options = options;
+      }
+      out.push({ ...line, values });
+    }
+    return out;
+  }
+
+  private async relanguage(
+    text: string,
+    language: CopilotTextLanguage,
+  ): Promise<string> {
+    if (!wrongLanguage(text, language)) return text;
+    try {
+      const fixed = await this.post(COPILOT_CORE.AI_RELANGUAGE_PATH, {
+        text,
+        language,
+      });
+      const rewritten = String((fixed as { text?: string }).text ?? '');
+      if (rewritten && !wrongLanguage(rewritten, language)) return rewritten;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `[COPILOT_CORE] relanguage failed: ${reason.slice(0, 120)}`,
+      );
+    }
+    this.logger.warn(
+      `[COPILOT_CORE] heads_up: a line stayed in the wrong language`,
+    );
+    return text;
   }
 
   /** A card from the core, answered on the panel: the graph resumes and `act` writes it. */

@@ -6,6 +6,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, Optional
 
+from pydantic import BaseModel
+
 from app.core.copilot_graph.understand import Classified, PlanAction
 from app.core.llm.dispatch import generate_structured
 from app.core.llm_usage.tasks import LLMTask
@@ -16,6 +18,8 @@ PLAN_PATH = "copilot_graph/plan"
 logger = logging.getLogger(__name__)
 CLASSIFY_MODEL = "gpt-6-luna"
 PLAN_MODEL = "gpt-5.4-mini"
+RELANGUAGE_MODEL = "gpt-6-luna"
+RELANGUAGE_PATH = "copilot_graph/relanguage"
 
 
 class ModelPlanner:
@@ -63,3 +67,18 @@ class ModelPlanner:
         ) as exc:  # noqa: BLE001 - a bad answer ends planning, not the turn
             logger.warning("[COPILOT_GRAPH] plan failed: %s", type(exc).__name__)
             return PlanAction(action="done_planning")
+
+    async def relanguage(self, inputs: Dict[str, str]) -> str:
+        """P4: one rewrite in the turn's language; the caller checks it again."""
+        result = await self._call(
+            RELANGUAGE_PATH,
+            Rewritten,
+            LLMTask.COPILOT_GRAPH_RELANGUAGE.value,
+            RELANGUAGE_MODEL,
+            inputs,
+        )
+        return result.text
+
+
+class Rewritten(BaseModel):
+    text: str
