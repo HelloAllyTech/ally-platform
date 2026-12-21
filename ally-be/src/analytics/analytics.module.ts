@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AnalyticsController } from './controller/analytics.controller';
 import { TenantAnalyticsController } from './controller/tenant-analytics.controller';
+import { LearnerDataAnalyticsController } from './controller/learner-data-analytics.controller';
 import { AnalyticsService } from './service/analytics.service';
 import { HighlightsAnalyticsService } from './service/highlights-analytics.service';
 import { HighlightsAnalyticsRepository } from './repository/highlights-analytics.repository';
@@ -95,6 +96,9 @@ import { OrgSessionDistributionAnalyticsService } from './service/org-session-di
 import { OrgSessionDistributionAnalyticsRepository } from './repository/org-session-distribution-analytics.repository';
 import { LearnerKpisAnalyticsService } from './service/learner-kpis-analytics.service';
 import { LearnerKpisAnalyticsRepository } from './repository/learner-kpis-analytics.repository';
+// Learner-data routes for platform staff (export, one learner, one course, chatbot usage).
+import { LearnerDataAnalyticsService } from './service/learner-data-analytics.service';
+import { LearnerDataAnalyticsRepository } from './repository/learner-data-analytics.repository';
 import { ScenarioUsageAnalyticsService } from './service/scenario-usage-analytics.service';
 import { ScenarioUsageAnalyticsRepository } from './repository/scenario-usage-analytics.repository';
 import { ScribeAdoptionAnalyticsService } from './service/scribe-adoption-analytics.service';
@@ -217,6 +221,7 @@ import { TenantModule } from 'src/tenant/tenant.module';
   controllers: [
     AnalyticsController,
     TenantAnalyticsController,
+    LearnerDataAnalyticsController,
     CustomerStatisticsController,
   ],
   providers: [
@@ -319,6 +324,8 @@ import { TenantModule } from 'src/tenant/tenant.module';
     OrgSessionDistributionAnalyticsRepository,
     LearnerKpisAnalyticsService,
     LearnerKpisAnalyticsRepository,
+    LearnerDataAnalyticsService,
+    LearnerDataAnalyticsRepository,
     ScenarioUsageAnalyticsService,
     ScenarioUsageAnalyticsRepository,
     ScribeAdoptionAnalyticsService,

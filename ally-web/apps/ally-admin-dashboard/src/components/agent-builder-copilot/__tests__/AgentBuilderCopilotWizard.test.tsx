@@ -691,6 +691,75 @@ describe("AgentBuilderCopilotWizard on a roleplay built without it", () => {
     expect(screen.queryByRole("button", { name: carry.assessment })).toBeNull();
   });
 
+  it("fills an empty rubric for a roleplay that already has scoring events, keeping its events", async () => {
+    const carry = en.agentBuilderCarryOn;
+    mocks.formValues = {
+      ...mocks.formValues,
+      title: "Mrs Mathew, who stopped going to meals",
+      agentBuilderDescription: "A care attendant brings Mrs Mathew her tea.",
+      name: "Mrs Mathew",
+      gender: "female",
+      prompt: "You are Mrs Mathew, 81.",
+      characterProfileText: "x".repeat(400),
+      openingStatements: "one\ntwo\nthree",
+      reminders: "Be gentle",
+      languageVoices: { "1": "v-en" },
+      linguisticStyleSamples: { "1": ["a"] },
+      allowedFillerWords: { "1": ["Hmm"] },
+      profession: "retired teacher",
+      currentLocation: "Kochi",
+      coverImageUrl: "https://img/m.png",
+      competencies: [{ id: "c-1", name: "Empathy" }],
+      triggerWarningIds: [{ id: "tw-1", name: "Loneliness" }],
+      behaviorInstructions: [],
+    };
+    mocks.mappedEvents = { data: [{}, {}, {}, {}, {}] };
+    mocks.generateField.mockImplementation(() => ({
+      unwrap: () =>
+        Promise.resolve({
+          value: {
+            behaviours: [
+              {
+                id: "b-1",
+                name: "Notices she has stopped eating",
+                category: "SHOULD_DO",
+                score: 2,
+                moment: "",
+                created: false,
+              },
+            ],
+            events: [{ id: "e-1", name: "Withdrawal", reason: "She skips meals" }],
+            linkedToCompetency: false,
+          },
+        }),
+    }));
+    render(
+      <AgentBuilderCopilotWizard
+        formMethods={form()}
+        scenarioId={684}
+        onAssessmentEvents={mocks.onAssessmentEvents}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: carry.assessmentRubric }));
+    });
+    expect(mocks.generateField).toHaveBeenCalledWith(
+      expect.objectContaining({ field: "assessment", competencyId: "c-1" }),
+    );
+    expect(mocks.setValue).toHaveBeenCalledWith(
+      "behaviorInstructions",
+      [
+        expect.objectContaining({
+          category: "SHOULD_DO",
+          behaviors: [{ id: "b-1", name: "Notices she has stopped eating" }],
+        }),
+      ],
+      expect.anything(),
+    );
+    expect(mocks.onAssessmentEvents).not.toHaveBeenCalled();
+  });
+
   it("still interviews for a new roleplay, or one with only the default instruction", () => {
     mocks.formValues = { ...mocks.formValues, title: "Untitled", prompt: DEFAULT_ROLE_INSTRUCTION };
     render(<AgentBuilderCopilotWizard formMethods={form()} scenarioId={42} />);

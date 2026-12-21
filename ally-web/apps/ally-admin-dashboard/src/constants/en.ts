@@ -17403,6 +17403,7 @@ export const en = {
     warningsNone: "None of the trigger warnings fit this roleplay.",
     warningsNoList: "No trigger warnings are set up to choose from.",
     assessment: "Write scoring events",
+    assessmentRubric: "Write the scoring rubric",
     assessmentEmpty: "came back without any behaviours to score",
     cover: "Make a cover image",
     coverFlagged: "Its image check flagged it: look at it before publishing.",
