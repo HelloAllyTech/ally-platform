@@ -5,8 +5,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * (RoleplayLabConvertService); its release is then `converted`, so the Lab no
  * longer sends, withdraws or changes it.
  */
-export class AllowConvertedLabReleases1996460000000 implements MigrationInterface {
-  name = 'AllowConvertedLabReleases1996460000000';
+export class AllowConvertedLabReleases1996470000000 implements MigrationInterface {
+  name = 'AllowConvertedLabReleases1996470000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
