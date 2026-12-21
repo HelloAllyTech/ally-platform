@@ -140,6 +140,11 @@ export interface CopilotToolContext {
    * times, phone numbers) must come from here, never from the notes.
    */
   personWords?: string;
+  /**
+   * FX20 L (TR-4): only the message this turn answers. What a request asks for is judged on it,
+   * never on the whole chat: one earlier mention must not decide every later request.
+   */
+  latestWords?: string;
   /** MESH4: the screen the builder has open (`<where screen>`), to scope the model tools. */
   screen?: string | null;
   /** MESH4: work started after the turn's last save (a test run), so the two never race. */
@@ -2278,6 +2283,7 @@ export class AssistantCopilotToolsService {
       ctx.chatbotId,
       ctx.userId,
       ctx.personWords,
+      ctx.latestWords,
     );
     if ('refuse' in proposal) {
       const refused = await this.execute(

@@ -88,3 +88,9 @@ Brief `chunk-fx20.md`. One row per finding ID: cause, fix, guard, how it was tes
 | Finding | Cause | Fix | Guard | Re-test |
 |---|---|---|---|---|
 | **TR-1** (K): a tapped time or "haan, kar do" loses the slot; `create_appointments` gets only `{"status":"booked"}` and the booking fails | The offered times did carry into the next turn (`_previous_records`), but nothing tied the choice to them: the create sent only what the model wrote, and a Hinglish yes didn't count as a yes to the one time the bot named | `tools/confirmed.py` `chosen_records`: when a booking create leaves its dated link empty, the day and time the person tapped, or the one time the bot asked about and they said yes to, picks the entry, only when exactly one carried or found entry has it. Read from the person's words, never the model's. More than one match, or none, fills nothing; the gateway still asks before it writes (H1). A yes now includes haan / kar do / chalega / ho and their Devanagari forms | `test_fx20_chosen_option.py`: a tap and a "haan, kar do" each name their slot; two matches or no time fill nothing; a link the model set is kept; the create's body carries the chosen slot | Browser round, Hinglish |
+
+## L. The designer judges the latest request (TR-4)
+
+| Finding | Cause | Fix | Guard | Re-test |
+|---|---|---|---|---|
+| **TR-4** (L): one earlier "self-harm" refused every later design request in the chat | `proposeDesign` judged the last 600 characters of everything the builder typed (`personWords`, built for numbers, not for asks) | The Copilot turn carries `latestWords` (the message this turn answers); the designer judges what is asked, and the language, on it alone. `personWords` still checks numbers. A request that itself asks for crisis text is still refused | `designer-latest-words.fx20.spec.ts`: a plain request after an earlier mention gets its card; a crisis-text ask is refused; the turn hands the designer its latest message | Browser round |
