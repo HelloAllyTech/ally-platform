@@ -1,0 +1,480 @@
+import {
+  ForbiddenException,
+  HttpException,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { AgentGatewayCallStore } from 'src/agent-gateway/agent-gateway-call-store.service';
+import {
+  ChangeActor,
+  ChangeOrigin,
+} from 'src/assistant-copilot/enum/assistant-copilot.enum';
+import { AssistantCopilotSessionRepository } from 'src/assistant-copilot/repository/assistant-copilot.repository';
+import { AssistantCopilotAccessService } from 'src/assistant-copilot/service/assistant-copilot-access.service';
+import {
+  type PendingConfirmation,
+  withWords,
+} from 'src/assistant-copilot/service/assistant-copilot-tools.service';
+import { ConfigRegistryService } from 'src/assistant-copilot/service/config-registry.service';
+import { LoggerService } from 'src/logger/logger.service';
+import { COPILOT_CORE } from '../copilot-core.constants';
+import { copilotFence } from './copilot-fence';
+import { CopilotCoreDeps, CopilotSandboxes } from './copilot-deps';
+import {
+  CopilotRunClaims,
+  CopilotRunTokenService,
+} from './copilot-run-token.service';
+
+/** A refusal about who is asking, in the permission check's codes (the graph picks R-1 or R-10). */
+export type CopilotRefusalCode =
+  | 'role'
+  | 'creator_only'
+  | 'locked'
+  | 'stale'
+  | 'gone'
+  | 'unchanged'
+  | 'refused';
+
+/** Look tools: read only, any number of times. */
+export const COPILOT_LOOK_TOOLS = ['read_bot', 'get_allowed_actions'] as const;
+/** Change tools: proposed as a card first, written only from an accepted card. */
+export const COPILOT_CHANGE_TOOLS = ['set_field'] as const;
+export const COPILOT_TOOLS: readonly string[] = [
+  ...COPILOT_LOOK_TOOLS,
+  ...COPILOT_CHANGE_TOOLS,
+];
+
+/** A card the core proposed, as it waits on the session (the panel's own `PendingConfirmation`). */
+export type CopilotCoreCard = PendingConfirmation & {
+  graph: {
+    threadId: string;
+    runId: string;
+    stepId: string;
+    beforeHash: string;
+  };
+};
+
+const refusalOf = (
+  error: unknown,
+): { code: CopilotRefusalCode; reason: string; who?: string } | null => {
+  if (!(error instanceof HttpException)) return null;
+  const body = error.getResponse() as Record<string, any> | string;
+  const code = typeof body === 'object' ? String(body.errorCode ?? '') : '';
+  const reason =
+    (typeof body === 'object' ? String(body.message ?? '') : String(body)) ||
+    'refused';
+  switch (code) {
+    case 'only_creator':
+      return { code: 'creator_only', reason, who: 'creator' };
+    case 'author_only':
+    case 'author_only_loosen':
+      return { code: 'role', reason, who: 'author' };
+    case 'cost_locked':
+      return { code: 'locked', reason, who: 'author' };
+    case 'stale_field':
+      return { code: 'stale', reason };
+    default:
+      return error instanceof ForbiddenException ||
+        error.getStatus() === 403 ||
+        error.getStatus() === 400 ||
+        error.getStatus() === 422
+        ? { code: 'refused', reason }
+        : null;
+  }
+};
+
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/**
+ * The Copilot core's gateway (AF1-LOOP-DESIGN.md §5a): what the graph in ally-ai calls back.
+ * Every call carries a `copilot_run` token; every read and write goes through the screens' own
+ * services as the person the token names (or one eval run's sandbox, when the token names it).
+ *
+ * - `context`: the bot, the person's role and what they may do, the cards still waiting.
+ * - `tools/:name`: look tools, and the one writer per change tool, which writes only the card the
+ *   person accepted, at the card's before-value (a stale one is refused, never overwritten), once
+ *   per call id.
+ * - `propose/:name`: a card from a change tool's args, after the same permission check the write
+ *   makes, so a card Confirm would refuse is never shown. Nothing is written.
+ *
+ * Refusals and failures are answers (`{ refused, code }`, `{ ok: false, error }`), never thrown,
+ * so the graph reads them as "could not". Answers pass the core's fence.
+ */
+@Injectable()
+export class CopilotGatewayService {
+  private readonly logger = LoggerService.getInstance(
+    CopilotGatewayService.name,
+  );
+  /** Sandbox writes, replayed by call id (an eval writes nothing to the call store's table). */
+  private readonly sandboxReplies = new Map<string, Record<string, unknown>>();
+
+  constructor(
+    private readonly tokens: CopilotRunTokenService,
+    private readonly sandboxes: CopilotSandboxes,
+    private readonly access: AssistantCopilotAccessService,
+    private readonly sessions: AssistantCopilotSessionRepository,
+    private readonly registry: ConfigRegistryService,
+    @Optional() private readonly calls?: AgentGatewayCallStore,
+  ) {}
+
+  private depsOf(claims: CopilotRunClaims): CopilotCoreDeps | null {
+    if (claims.sandbox) return this.sandboxes.get(claims.sandbox) ?? null;
+    return {
+      access: this.access as unknown as CopilotCoreDeps['access'],
+      sessions: this.sessions as unknown as CopilotCoreDeps['sessions'],
+      registry: this.registry as unknown as CopilotCoreDeps['registry'],
+      // The gateway never writes the thread: the relay does.
+      messages: null as unknown as CopilotCoreDeps['messages'],
+    };
+  }
+
+  /** The run's starting read: who is asking, about which bot, and what is waiting. */
+  async context(
+    authorization: string | undefined,
+  ): Promise<Record<string, unknown>> {
+    const claims = this.tokens.verify(authorization);
+    const deps = this.depsOf(claims);
+    if (!deps) return { refused: 'This run has ended.', code: 'gone' };
+    const member = await deps.access.assertMember(
+      claims.chatbotId,
+      claims.userId,
+    );
+    const snapshot = await deps.registry.snapshot(
+      claims.chatbotId,
+      claims.userId,
+    );
+    const session = await deps.sessions.ensure(claims.chatbotId, claims.userId);
+    const waiting = Object.values(
+      (session.metadata?.confirmations ?? {}) as Record<
+        string,
+        CopilotCoreCard
+      >,
+    )
+      .filter((c) => c.graph && c.requestedBy === claims.userId)
+      .map((c) => ({
+        confirmation_id: c.id,
+        step_id: c.graph.stepId,
+        field: c.field,
+        label: c.label,
+      }));
+    return copilotFence({
+      bot: { chatbot_id: claims.chatbotId, live: snapshot.live },
+      actor: {
+        user_id: claims.userId,
+        role: member.isAuthor ? 'owner' : 'editor',
+        is_creator:
+          member.chatbot.createdBy != null &&
+          Number(member.chatbot.createdBy) === Number(claims.userId),
+        cost_locked: snapshot.costLocked,
+      },
+      tools: claims.tools,
+      waiting,
+    });
+  }
+
+  async tool(
+    name: string,
+    authorization: string | undefined,
+    body: unknown,
+    callId?: string,
+  ): Promise<Record<string, unknown>> {
+    const claims = this.tokens.verify(authorization);
+    const args = (body ?? {}) as Record<string, any>;
+    if (typeof args !== 'object' || Array.isArray(args)) {
+      return { ok: false, error: 'The input must be a JSON object.' };
+    }
+    if (!COPILOT_TOOLS.includes(name))
+      return { refused: 'Unknown tool.', code: 'refused' };
+    if (!claims.tools.includes(name)) {
+      return { refused: 'This run may not use that tool.', code: 'role' };
+    }
+    const deps = this.depsOf(claims);
+    if (!deps) return { refused: 'This run has ended.', code: 'gone' };
+    try {
+      switch (name) {
+        case 'read_bot':
+          return copilotFence(await this.readBot(deps, claims, args));
+        case 'get_allowed_actions':
+          return copilotFence(await this.allowedActions(deps, claims));
+        case 'set_field':
+          return copilotFence(
+            await this.once(claims, callId, () =>
+              this.writeField(deps, claims, args),
+            ),
+          );
+      }
+    } catch (error) {
+      const refusal = refusalOf(error);
+      if (refusal) return copilotFence({ refused: refusal.reason, ...refusal });
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `[COPILOT_CORE] ${name} failed: ${message.slice(0, 200)}`,
+      );
+      return {
+        ok: false,
+        error: "That didn't work on our side, and nothing changed.",
+      };
+    }
+    return { refused: 'Unknown tool.', code: 'refused' };
+  }
+
+  /** Build a card without writing (a change tool's args). Refused when the write would be. */
+  async propose(
+    name: string,
+    authorization: string | undefined,
+    body: unknown,
+  ): Promise<Record<string, unknown>> {
+    const claims = this.tokens.verify(authorization);
+    const args = (body ?? {}) as Record<string, any>;
+    if (!(COPILOT_CHANGE_TOOLS as readonly string[]).includes(name)) {
+      return { refused: 'Only a change has a card.', code: 'refused' };
+    }
+    if (!claims.tools.includes(name)) {
+      return { refused: 'This run may not use that tool.', code: 'role' };
+    }
+    const deps = this.depsOf(claims);
+    if (!deps) return { refused: 'This run has ended.', code: 'gone' };
+    try {
+      return copilotFence(await this.proposeField(deps, claims, args));
+    } catch (error) {
+      const refusal = refusalOf(error);
+      if (refusal) return copilotFence({ refused: refusal.reason, ...refusal });
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `[COPILOT_CORE] propose ${name} failed: ${message.slice(0, 200)}`,
+      );
+      return {
+        ok: false,
+        error: "That didn't work on our side, and nothing changed.",
+      };
+    }
+  }
+
+  // ── tools ─────────────────────────────────────────────────────────
+
+  private async readBot(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    args: Record<string, any>,
+  ) {
+    if (args.field) {
+      const read = await deps.registry.read(
+        claims.chatbotId,
+        String(args.field),
+      );
+      return {
+        ok: true,
+        field: read.field.name,
+        label: read.field.label,
+        value: read.value,
+        version: read.version,
+      };
+    }
+    const snapshot = await deps.registry.snapshot(
+      claims.chatbotId,
+      claims.userId,
+    );
+    return {
+      ok: true,
+      live: snapshot.live,
+      fields: snapshot.fields.map((f) => ({
+        field: f.name,
+        label: f.label,
+        value: f.value,
+        version: f.version,
+      })),
+    };
+  }
+
+  /**
+   * A thin adapter until the permission piece (§7b) lands: the role from the membership, and the
+   * creator and cost-lock rules the registry's own `assertMayWrite` applies. No rule is decided here.
+   */
+  private async allowedActions(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+  ) {
+    const member = await deps.access.assertMember(
+      claims.chatbotId,
+      claims.userId,
+    );
+    const isCreator =
+      member.chatbot.createdBy != null &&
+      Number(member.chatbot.createdBy) === Number(claims.userId);
+    const allowed = ['bot.read', 'field.write'];
+    const denied: Record<string, { reason: string; who?: string }> = {};
+    if (isCreator) allowed.push('limit.set', 'recipe.write');
+    else {
+      denied['limit.set'] = { reason: 'creator_only', who: 'creator' };
+      denied['recipe.write'] = { reason: 'creator_only', who: 'creator' };
+    }
+    return {
+      ok: true,
+      role: member.isAuthor ? 'owner' : 'editor',
+      allowed,
+      denied,
+    };
+  }
+
+  private async proposeField(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    args: Record<string, any>,
+  ) {
+    const field = String(args.field ?? '');
+    const stepId = String(args.step_id ?? '').slice(0, 80);
+    if (!field) return { refused: 'Which setting?', code: 'refused' };
+    // The write's own permission check, first: never a card Confirm would refuse (J45).
+    await deps.registry.assertMayWrite(claims.chatbotId, field, claims.userId);
+    const read = await deps.registry.read(claims.chatbotId, field);
+    if (same(read.value, args.value)) {
+      return { refused: 'It already has that value.', code: 'unchanged' };
+    }
+    const session = await deps.sessions.ensure(claims.chatbotId, claims.userId);
+    const card: CopilotCoreCard = {
+      ...withWords({
+        id: randomUUID(),
+        field: read.field.name,
+        label: read.field.label,
+        before: read.value,
+        after: args.value,
+        reason: null,
+        live: false,
+        kind: 'change' as const,
+        messageId: claims.messageId ?? '',
+        requestedBy: claims.userId,
+        at: new Date().toISOString(),
+      }),
+      graph: {
+        threadId: claims.threadId,
+        runId: claims.runId,
+        stepId,
+        beforeHash: read.version,
+      },
+    };
+    await deps.sessions.keepConfirmation(session.id, card);
+    return {
+      ok: true,
+      confirmation_id: card.id,
+      before_hash: read.version,
+      label: card.label,
+      before: card.before,
+      after: card.after,
+      card,
+    };
+  }
+
+  /** Write the accepted card, as the person, at the card's before-value. */
+  private async writeField(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    args: Record<string, any>,
+  ) {
+    const session = await deps.sessions.ensure(claims.chatbotId, claims.userId);
+    const card = (session.metadata?.confirmations ?? {})[
+      String(args.confirmation_id ?? '')
+    ] as CopilotCoreCard | undefined;
+    if (
+      !card?.graph ||
+      card.requestedBy !== claims.userId ||
+      (args.field && args.field !== card.field)
+    ) {
+      return {
+        refused: 'That card was already answered or has expired.',
+        code: 'gone',
+      };
+    }
+    const target = deps.registry.leverWrite
+      ? deps.registry.leverWrite(card.field, card.after)
+      : { field: card.field, value: card.after };
+    try {
+      const result = await deps.registry.write(
+        claims.chatbotId,
+        target.field,
+        target.value,
+        {
+          actor: ChangeActor.PERSON,
+          origin: ChangeOrigin.COPILOT,
+          userId: claims.userId,
+          confirmedBy: 'confirm_card',
+          copilotMessageId: card.messageId || null,
+          // Hook 3: the card's before-value. Changed since, it is refused, never overwritten.
+          version: String(args.before_hash ?? card.graph.beforeHash),
+        },
+      );
+      await deps.sessions.dropConfirmation(session.id, card.id);
+      return {
+        ok: true,
+        receipt_id: result.event.id,
+        part: { kind: 'field', key: result.field, label: result.label },
+        diff: same(result.before, result.after)
+          ? []
+          : [
+              {
+                field: result.field,
+                label: result.label,
+                before: result.before,
+                after: result.after,
+              },
+            ],
+        checks: [],
+        state: result.staged ? 'waiting' : 'live',
+        step_id: card.graph.stepId,
+        call_id: null,
+      };
+    } catch (error) {
+      // A stale or refused card is settled: the graph proposes again, or says why.
+      if (refusalOf(error))
+        await deps.sessions.dropConfirmation(session.id, card.id);
+      throw error;
+    }
+  }
+
+  /** A write made at most once per call id (live: the shared call store; eval: in memory). */
+  private async once(
+    claims: CopilotRunClaims,
+    callId: string | undefined,
+    run: () => Promise<Record<string, unknown>>,
+  ): Promise<Record<string, unknown>> {
+    const id = callId ? String(callId).slice(0, 160) : null;
+    if (!id) return run();
+    if (claims.sandbox) {
+      const key = `${claims.sandbox}:${id}`;
+      const kept = this.sandboxReplies.get(key);
+      if (kept) return kept;
+      const answer = await run();
+      if (answer.ok !== false) this.sandboxReplies.set(key, answer);
+      return answer;
+    }
+    if (!this.calls) return run();
+    const agent = COPILOT_CORE.CALL_STORE_AGENT;
+    const claim = await this.calls.claim(
+      agent,
+      claims.threadId,
+      id,
+      'set_field',
+    );
+    if (claim.kind === 'replay') return claim.answer;
+    if (claim.kind === 'busy') {
+      return { refused: 'That change is already being made.', code: 'refused' };
+    }
+    try {
+      const answer = await run();
+      if (answer.ok === false)
+        await this.calls.release(agent, claims.threadId, id);
+      else await this.calls.finish(agent, claims.threadId, id, answer);
+      return answer;
+    } catch (error) {
+      const refusal = refusalOf(error);
+      if (refusal) {
+        const answer = { refused: refusal.reason, ...refusal };
+        await this.calls.finish(agent, claims.threadId, id, answer);
+        return answer;
+      }
+      await this.calls.release(agent, claims.threadId, id);
+      throw error;
+    }
+  }
+}

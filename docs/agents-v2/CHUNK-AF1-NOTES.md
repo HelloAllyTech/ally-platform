@@ -165,6 +165,22 @@ The tests are `ally-ai/tests/core/copilot_graph/test_approve.py`: **13 passed**,
 
 ---
 
+### Slice 2a: gateway and relay (21 Dec)
+
+Behind `MANAGER_ENABLED` (off by default; read per call). Off, nothing here is reached and today's orchestrator runs unchanged.
+
+| Piece | Where | What |
+|---|---|---|
+| Run token | `ally-be/src/copilot-core/gateway/copilot-run-token.service.ts` | HS256 `copilot_run`, 15 min, under its own derived secret (`deriveGatewaySecret`, now shared with agent-gateway). Claims: user, bot, thread, run, tools, message id, optional eval sandbox |
+| Gateway | `copilot-core/gateway/` (`v1/internal/copilot/context`, `tools/:name`, `propose/:name`) | Look tools `read_bot`, `get_allowed_actions`; change tool `set_field`. Propose runs the write's own permission check first (`ConfigRegistryService.assertMayWrite`, extracted from `writeChecked`, now also the AI-and-costs creator rule), so no card Confirm would refuse. The write takes only the accepted card, at its before-version (stale → refused, never overwritten), once per call id (`agent_gateway_calls`, agent `copilot`) |
+| Deps | `copilot-core/gateway/copilot-deps.ts` | Live services, or one eval run's sandbox stores (`CopilotSandboxes`): the yardstick reaches the new core without touching a real bot. The sandbox now refuses AI-and-costs writes from a non-creator, as live does |
+| Relay | `copilot-core/relay/copilot-relay.service.ts` | The stream route calls ally-ai `POST /api/v1/copilot/runs`; the result becomes `token` / `confirm` / `receipt` / `done`. Confirm on a core card calls `/copilot/resume`; the answer keeps the panel's `{accepted, change}` shape |
+| Texts | `copilot-core/texts/copilot-texts.ts` | Generated from TEXTS-AF1.md (79 ids × 4 languages); every outward line is rendered here |
+| Language | `copilot-core/language/detect-language.ts` | The yardstick's detector, moved; the scorer re-exports it. Interim, until FX20's `turnLanguage` |
+| ally-ai | `app/core/copilot_graph/client.py`, `app/api/v1/endpoints/copilot.py` | HTTP client (refusals become `Refused` with code, stale becomes `StaleCard`); run and resume endpoints on the runtime checkpointer |
+
+**Open from 2a.** There's no fixed text yet for "the core didn't run": today's Copilot's own words are used (a TEXTS addition for the native check). The checkpointer is the agent runtime's shared saver, not a separate `copilot_graph` schema (thread ids are session ids, so nothing collides). **Yardstick:** not run. There's no planner until 2b, so the core has nothing to propose yet.
+
 ## For the fix pass
 
 ### Screen-side findings from the reference run (for FX20)

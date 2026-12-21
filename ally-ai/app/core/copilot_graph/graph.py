@@ -80,6 +80,7 @@ async def start_run(
     run_id: str,
     steps: List[Step],
     gateway: CopilotGateway,
+    language: Optional[str] = None,
 ) -> CopilotState:
     """A builder's message, planned into `steps`. Stops at the first card's interrupt.
 
@@ -104,6 +105,7 @@ async def start_run(
         thread_id=thread_id,
         run_id=run_id,
         steps=earlier + added,
+        **({"language": language} if language else {}),
         outward=[],
         hooks_log=[],
     )

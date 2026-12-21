@@ -1,3 +1,4 @@
+import { AI_COSTS_CREATOR_ONLY } from '../../../billing/constants/wallet.copy';
 import {
   BadRequestException,
   ConflictException,
@@ -443,6 +444,13 @@ export class CopilotEvalStores {
       this.assertBot(chatbotId);
       return this.status;
     },
+    /** AF1: the registry's `assertMayWrite`, by the same rules a write here refuses with. */
+    assertMayWrite: async (chatbotId: string, name: string) => {
+      this.assertBot(chatbotId);
+      const field = this.require(name, false);
+      this.refuseAccess(field, field.label, name);
+      return { field, roles: [] };
+    },
     leverWrite: (field: string, value: unknown) =>
       this.leverWrite(field, value),
     write: async (
@@ -551,6 +559,14 @@ export class CopilotEvalStores {
       throw new ForbiddenException({
         errorCode: 'cost_locked',
         message: `An Author has locked ${label.toLowerCase()}. Ask them to change it.`,
+        details: { field: name },
+      });
+    }
+    // AF1: as live, the AI and costs fields are the creator's (BotWalletFieldsService.write).
+    if (field.source === 'wallet' && !isAuthor) {
+      throw new ForbiddenException({
+        errorCode: 'only_creator',
+        message: AI_COSTS_CREATOR_ONLY,
         details: { field: name },
       });
     }

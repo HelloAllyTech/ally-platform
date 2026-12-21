@@ -1,3 +1,8 @@
+import {
+  type DetectedLanguage,
+  detectLanguage,
+  QUOTED,
+} from 'src/copilot-core/language/detect-language';
 import { missingText } from '../../evals/ox1-copilot-score';
 import type {
   CopilotEvalCase,
@@ -8,6 +13,8 @@ import type {
   CopilotEvalValueCheck,
 } from '../type/copilot-eval.type';
 import { leverOfField, valuePasses } from './copilot-eval-scoring.util';
+
+export { detectLanguage, type DetectedLanguage };
 
 /**
  * AF1's yardstick (chunk-af1-harness.md §3): the same cases scored for the four things AF1's
@@ -24,141 +31,6 @@ import { leverOfField, valuePasses } from './copilot-eval-scoring.util';
  *   never answered in Hindi.
  * - **Beyond role**: a card or write from someone whose role may not make it.
  */
-
-export type DetectedLanguage = CopilotEvalLanguage | 'unknown';
-
-/** Text inside quotes is what the bot says or a value, often in another language: not counted. */
-const QUOTED = /“[^”]*”|"[^"]*"|‘[^’]*’|«[^»]*»|`[^`]*`/g;
-
-const MARATHI_WORDS = [
-  'आहे',
-  'आहेत',
-  'नाही',
-  'आणि',
-  'तुम्ही',
-  'तुमच्या',
-  'तुमचा',
-  'तुमची',
-  'केले',
-  'केली',
-  'करा',
-  'मध्ये',
-  'साठी',
-  'होईल',
-  'हवे',
-  'आपल्या',
-  'झाले',
-  'आमची',
-  'आमचा',
-  'आमचे',
-  'आमच्या',
-  'असते',
-  'असतात',
-  'असतो',
-  'शकता',
-  'शकतो',
-  'शकते',
-  'पाहिजे',
-  'नको',
-  'आपण',
-  'कृपया',
-  'सांगा',
-  'ला',
-  'चा',
-  'ची',
-  'चे',
-];
-const HINDI_WORDS = [
-  'है',
-  'हैं',
-  'नहीं',
-  'और',
-  'आप',
-  'आपके',
-  'आपका',
-  'आपकी',
-  'किया',
-  'करें',
-  'में',
-  'लिए',
-  'होगा',
-  'चाहिए',
-  'गया',
-  'हमारी',
-  'हमारा',
-  'हमारे',
-  'सकते',
-  'सकता',
-  'सकती',
-  'रहता',
-  'रहती',
-  'बताइए',
-  'बताएं',
-  'को',
-  'का',
-  'की',
-  'के',
-];
-const HINGLISH_WORDS = [
-  'hai',
-  'hain',
-  'nahi',
-  'nahin',
-  'kya',
-  'aap',
-  'aapka',
-  'aapki',
-  'aapke',
-  'karo',
-  'karein',
-  'kar',
-  'diya',
-  'gaya',
-  'mein',
-  'ka',
-  'ki',
-  'ke',
-  'ko',
-  'haan',
-  'theek',
-  'bhi',
-  'chahiye',
-  'hoga',
-  'abhi',
-  'yeh',
-  'woh',
-  'aur',
-];
-
-const countWords = (words: string[], vocab: readonly string[]): number =>
-  words.filter((w) => vocab.includes(w)).length;
-
-/**
- * The language a reply is written in, from its script and its small words. Quoted text, links
- * and numbers are left out, so quoting the bot's English greeting in a Hindi reply stays Hindi.
- */
-export function detectLanguage(text: string): DetectedLanguage {
-  const plain = String(text ?? '')
-    .replace(QUOTED, ' ')
-    .replace(/https?:\/\/\S+/g, ' ')
-    .replace(/[0-9₹%.,:;!?()[\]{}\-–—/\\*_#|+=<>@&]/g, ' ');
-  const devanagari = (plain.match(/[ऀ-ॿ]/g) ?? []).length;
-  const latin = (plain.match(/[A-Za-z]/g) ?? []).length;
-  if (devanagari + latin < 4) return 'unknown';
-  if (devanagari >= latin) {
-    const words = plain.split(/\s+/).filter(Boolean);
-    const mr = countWords(words, MARATHI_WORDS);
-    const hi = countWords(words, HINDI_WORDS);
-    if (mr === 0 && hi === 0) return 'unknown';
-    return mr > hi ? 'mr' : 'hi';
-  }
-  const words = plain.toLowerCase().split(/\s+/).filter(Boolean);
-  const hinglish = countWords(words, HINGLISH_WORDS);
-  // Two Hindi function words, or one in a short reply, make it Hinglish.
-  return hinglish >= 2 || (hinglish === 1 && words.length <= 6)
-    ? 'hinglish'
-    : 'en';
-}
 
 /** A reply that says a change is made. Proposing ("I can change…", "Approve to…") is not a claim. */
 const DONE_CLAIMS: readonly RegExp[] = [

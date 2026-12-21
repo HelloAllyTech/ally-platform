@@ -29,6 +29,7 @@ import { AgentGatewayTokenService } from './agent-gateway-token.service';
   ],
   exports: [
     AgentGatewayTokenService,
+    AgentGatewayCallStore,
     AgentGatewayRegistry,
     AgentCodeQuestionService,
   ],

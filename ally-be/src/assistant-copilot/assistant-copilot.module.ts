@@ -47,6 +47,10 @@ import { SessionScriptController } from './session/session-script.controller';
 import { TemplateLeverService } from './template-levers/template-lever.service';
 import { TemplateUpgradeService } from './upgrade/template-upgrade.service';
 import { CopilotEvalModule } from './eval/copilot-eval.module';
+import { AgentGatewayModule } from 'src/agent-gateway/agent-gateway.module';
+import { CopilotCoreSharedModule } from 'src/copilot-core/copilot-core-shared.module';
+import { CopilotGatewayController } from 'src/copilot-core/gateway/copilot-gateway.controller';
+import { CopilotGatewayService } from 'src/copilot-core/gateway/copilot-gateway.service';
 import { CopilotModelsService } from './models/copilot-models.service';
 import { CopilotModelsController } from './models/copilot-models.controller';
 
@@ -76,6 +80,10 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     KnowledgeBaseModule,
     // Good Bots phase 2: the copilot's evaluation set and the gate on its prompts.
     CopilotEvalModule,
+    // AF1: the Copilot's new core (behind MANAGER_ENABLED): its gateway's idempotent writes and
+    // the relay to ally-ai.
+    AgentGatewayModule,
+    CopilotCoreSharedModule,
     // MESH5: the designer adds a part through the shelf's path (a leaf module).
     ShelfModule,
   ],
@@ -93,6 +101,8 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     CheckController,
     // MESH4: the model and cost cards and the one section → part map.
     CopilotModelsController,
+    // AF1: the core's gateway (`v1/internal/copilot`), called back by ally-ai with a run token.
+    CopilotGatewayController,
   ],
   providers: [
     AssistantCopilotSessionRepository,
@@ -119,6 +129,7 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     TemplateLeverService,
     // MESH4: the Copilot's model and cost tools.
     CopilotModelsService,
+    CopilotGatewayService,
   ],
   exports: [
     ChangeEventService,

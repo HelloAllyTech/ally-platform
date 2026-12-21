@@ -1,0 +1,89 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  ConfigSnapshot,
+  ConfigWriteOptions,
+  ConfigWriteResult,
+} from 'src/assistant-copilot/service/config-registry.service';
+
+/**
+ * What the core's gateway reads and writes through: the screens' own services live, or one eval
+ * run's in-memory stores (`CopilotEvalStores`), which implement the same calls by the same rules.
+ * Nothing here holds logic of its own.
+ */
+export interface CopilotCoreDeps {
+  access: {
+    assertMember(
+      chatbotId: string,
+      userId: number,
+    ): Promise<{
+      chatbot: { id: string; createdBy?: number | null };
+      isAuthor: boolean;
+    }>;
+  };
+  sessions: {
+    ensure(
+      chatbotId: string,
+      userId: number,
+    ): Promise<{ id: string; metadata?: Record<string, any> | null }>;
+    keepConfirmation(id: string, card: { id: string }): Promise<unknown>;
+    dropConfirmation(id: string, confirmationId: string): Promise<unknown>;
+  };
+  messages: {
+    appendMessage(
+      sessionId: string,
+      row: Record<string, unknown>,
+    ): Promise<{ id: string; seq: number }>;
+    checkpointMessage(
+      id: string,
+      patch: Record<string, unknown>,
+    ): Promise<unknown>;
+  };
+  registry: {
+    snapshot(chatbotId: string, userId: number): Promise<ConfigSnapshot>;
+    read(
+      chatbotId: string,
+      name: string,
+    ): Promise<{
+      field: { name: string; label: string };
+      value: unknown;
+      version: string;
+    }>;
+    write(
+      chatbotId: string,
+      name: string,
+      value: unknown,
+      options: ConfigWriteOptions,
+    ): Promise<ConfigWriteResult>;
+    assertMayWrite(
+      chatbotId: string,
+      name: string,
+      userId: number,
+    ): Promise<unknown>;
+    /** A merged lever's value, as the part a write goes to (the confirm route's own step). */
+    leverWrite?(
+      field: string,
+      value: unknown,
+    ): { field: string; value: unknown };
+  };
+}
+
+/**
+ * The eval runs whose sandbox the gateway may reach, by eval run id. A run token that names a
+ * sandbox reaches only that run's stores, and only while the run is open here (in this process).
+ */
+@Injectable()
+export class CopilotSandboxes {
+  private readonly open = new Map<string, CopilotCoreDeps>();
+
+  enter(evalRunId: string, deps: CopilotCoreDeps): void {
+    this.open.set(evalRunId, deps);
+  }
+
+  leave(evalRunId: string): void {
+    this.open.delete(evalRunId);
+  }
+
+  get(evalRunId: string): CopilotCoreDeps | undefined {
+    return this.open.get(evalRunId);
+  }
+}
