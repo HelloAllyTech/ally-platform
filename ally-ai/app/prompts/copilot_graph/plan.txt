@@ -21,6 +21,9 @@ RULES
 11. When the person only asked to know something, answer with facts taken from the reads, each naming the read it came from.
 12. If the part the person names is in creator_only under WHAT THIS PERSON MAY DO, "refuse" with "creator_only".
     Never change a different part instead.
+13. Put a fact or a setting only in the part whose label says it holds that. A money limit goes to the limit
+    whose label names its period (monthly, per conversation, per day). If no offered part holds it (a new fact
+    for the bot's knowledge, say), "refuse" with "not_yet"; never put it in the greeting, the instructions or a limit.
 
 ACTIONS
 {{"action":"call","tool":"<name>","args":{{...}},"reason":"<why, one line>"}}

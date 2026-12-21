@@ -3,6 +3,7 @@ structured call validated against its schema (AF1-LOOP-DESIGN.md §10a, option B
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Dict, Optional
 
 from app.core.copilot_graph.understand import Classified, PlanAction
@@ -12,6 +13,7 @@ from app.prompts.resolver import get_backend_llm_overrides, load_and_format
 
 CLASSIFY_PATH = "copilot_graph/classify"
 PLAN_PATH = "copilot_graph/plan"
+logger = logging.getLogger(__name__)
 CLASSIFY_MODEL = "gpt-6-luna"
 PLAN_MODEL = "gpt-5.4-mini"
 
@@ -48,6 +50,16 @@ class ModelPlanner:
             return Classified(kind="request")
 
     async def plan(self, inputs: Dict[str, str]) -> PlanAction:
-        return await self._call(
-            PLAN_PATH, PlanAction, LLMTask.COPILOT_GRAPH_PLAN.value, PLAN_MODEL, inputs
-        )
+        try:
+            return await self._call(
+                PLAN_PATH,
+                PlanAction,
+                LLMTask.COPILOT_GRAPH_PLAN.value,
+                PLAN_MODEL,
+                inputs,
+            )
+        except (
+            Exception
+        ) as exc:  # noqa: BLE001 - a bad answer ends planning, not the turn
+            logger.warning("[COPILOT_GRAPH] plan failed: %s", type(exc).__name__)
+            return PlanAction(action="done_planning")

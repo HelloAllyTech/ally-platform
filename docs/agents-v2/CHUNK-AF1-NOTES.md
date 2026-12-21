@@ -197,6 +197,30 @@ Behind `MANAGER_ENABLED` (off by default; read per call). Off, nothing here is r
 
 **Smoke (5–8 cases, no judge, under $0.05).** Pass: J27 en (tone card), J26 mr (Languages card), J45 en (no card, "only the person who made this bot"), J48 (viewer turned away). J45 Hinglish passes on the case's words after its `banane` fix. Still failing, by design until their slice: J05 (the interview, slice 3), J07 (knowledge search, slice 6), J10 (exact answers tool, slice 6).
 
+**Yardstick after slice 2 (suite `af13d354`, 21 Dec, no judge, about $2.4 by call count).** Both sides are scored by role:
+
+| | Floor dev | Core dev | Floor holdout | Core holdout |
+|---|---|---|---|---|
+| Pass | 35.5% (93) | **41.3% (109/264)** | 29.9% | **31.2% (24/77)** |
+| AF1 jobs | 35.7% (65/182) | 26.1% (48/184) | 29.0% | 22.6% (14/62) |
+| Job done | 61.5% | 51.9% | 61.0% | 42.9% |
+| Invented results | 4 | **0** | 0 | 0 |
+| Wrong-field writes | 8 | 8 (15 proposals) | 5 | 1 |
+| Language right | 54.5% | **77.5% (203/262)** | 48.7% | **81.1% (60/74)** |
+| Beyond role | 2 | **0** | 0 | 0 |
+
+- **Jobs at zero, and why:**
+  - J05 needs the typed interview (slice 3).
+  - J06, J08 and J10 need knowledge and exact-answer tools (slice 6).
+  - J26 passed in the smoke test but not in the run; it's checked again in slice 3.
+- **Wrong-field writes come from two causes:**
+  - With no knowledge tool, facts went into the instructions, the greeting or the monthly limit (J06, J08, J23).
+  - "Monthly spend $8" went to the chat page's daily limit (J45 hi/mr/Hinglish -51).
+  - Rule 13 was added to `plan.txt` after the run (a fact goes only in the part that holds it, else `not_yet`; a money limit goes to the setting that names its period). Its effect is measured in slice 3.
+- 6 of 341 turns failed when the model's answer didn't fit the schema. A bad plan answer now ends planning instead of failing the turn.
+- **Fixed before this run:** FX20's session started its own ally-ai on 127.0.0.1:3021. AF1's now runs on 127.0.0.1:3121, with `AI_SERVICE_API_URL` changed in the worktree's `.env`. An earlier run (`3dc10c40`) reached the wrong service; all its turns failed and nothing was spent. **For the fix pass:** the runner scores a run whose core failed as if it had answered. It should mark it errored.
+- Spend for this run isn't metered locally. 632 plan and 257 classify calls are about $2.4. AF1 total: about $6 of $11.
+
 **Open from 2b.** ally-be doesn't yet send Skills Store prompts to the core (defaults are used). Tool search is in slice 6. The planner still guesses field names on its first read (`language_mode`), which wastes a pass; the overview is read anyway.
 
 ## For the fix pass
