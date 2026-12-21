@@ -1,0 +1,174 @@
+"""Unit tests for the integrity detector (app/core/integrity/detector.py).
+
+The scenarios mirror real sessions: a "relay" learner whose long replies begin a
+near-constant 2.6-4.7 s after the character stops, and a natural learner whose delays
+are quick and varied. The point of most tests is what must NOT be flagged.
+"""
+
+from app.core.integrity.detector import (
+    LEVEL_CLEAR,
+    LEVEL_FLAGGED,
+    LEVEL_WATCH,
+    IntegrityDetector,
+    IntegrityThresholds,
+    higher_level,
+    is_messy,
+)
+
+AGENT_LINE = "I really want to do well but it just feels overwhelming sometimes"
+TIDY = (
+    "It is completely understandable to miss that familiar rhythm and the people "
+    "who knew how you worked, and rebuilding that support takes real time."
+)
+MESSY = (
+    "So so I think, um, what you are feeling is... like, matlab it is a lot and "
+    "you are trying to handle everything all at once and that is hard"
+)
+
+
+def play_turn(det, t0, latency, reply, agent_text=AGENT_LINE, barge_in=False):
+    """One agent turn followed by one learner turn. Returns the time it ended."""
+    det.on_agent_speaking(t0)
+    det.on_agent_item(agent_text)
+    end = t0 + 5.0
+    if barge_in:
+        det.on_learner_speech_start(end - 1.0)
+    det.on_agent_idle(end)
+    if not barge_in:
+        det.on_learner_speech_start(end + latency)
+    det.on_learner_item(reply)
+    return end + latency + 8.0
+
+
+def run(latencies, reply, **kw):
+    det = IntegrityDetector()
+    t = 0.0
+    for lat in latencies:
+        t = play_turn(det, t, lat, reply, **kw)
+    return det
+
+
+RELAY = [3.1, 4.0, 3.6, 3.7, 4.4, 3.6, 3.6, 2.6, 4.0, 3.7, 4.2, 3.9]
+NATURAL = [0.7, 1.1, 0.5, 3.8, 0.9, 2.2, 0.6, 1.4, 0.8, 5.1, 0.7, 1.0]
+
+
+def test_relay_pattern_with_tidy_replies_is_flagged():
+    a = run(RELAY, TIDY).assess()
+    assert a.level == LEVEL_FLAGGED
+    assert a.score >= 60
+    names = {s.name for s in a.signals}
+    assert "reply_latency_regular" in names and "reply_polish" in names
+    assert 3.4 < a.latency_median_s < 4.0
+
+
+def test_natural_pattern_is_clear():
+    a = run(NATURAL, MESSY).assess()
+    assert a.level == LEVEL_CLEAR
+    assert not any(s.name == "reply_latency_regular" for s in a.signals)
+
+
+def test_regular_latency_alone_is_only_watch():
+    # Steady delay but messy speech and no step-up: suspicious, not conclusive.
+    a = run(RELAY, MESSY).assess()
+    assert a.level == LEVEL_WATCH
+    assert [s.name for s in a.signals] == ["reply_latency_regular"]
+
+
+def test_fast_regular_replies_are_not_a_relay():
+    # Someone who answers promptly every time is just a fluent speaker.
+    a = run([0.9, 1.0, 0.8, 1.0, 0.9, 1.0, 0.9, 1.0], TIDY).assess()
+    assert not any(s.name == "reply_latency_regular" for s in a.signals)
+    assert a.level != LEVEL_FLAGGED
+
+
+def test_short_replies_never_count_toward_latency():
+    a = run(RELAY, "Yes okay I see").assess()
+    assert a.latency_samples == 0
+    assert a.level == LEVEL_CLEAR
+
+
+def test_too_few_samples_is_not_judged():
+    a = run(RELAY[:4], TIDY).assess()
+    assert a.latency_samples == 4
+    assert not any(s.name == "reply_latency_regular" for s in a.signals)
+
+
+def test_barge_in_has_no_latency():
+    a = run([3.5] * 8, TIDY, barge_in=True).assess()
+    assert a.latency_samples == 0
+
+
+def test_filler_agent_turn_is_not_a_turn():
+    # A backchannel ("Hmm.") before the learner speaks is not a turn to time against.
+    a = run([3.5] * 8, TIDY, agent_text="Hmm.").assess()
+    assert a.latency_samples == 0
+
+
+def test_long_pause_is_not_a_latency():
+    a = run([45.0] * 8, TIDY).assess()
+    assert a.latency_samples == 0
+
+
+def test_one_measurement_per_agent_turn():
+    det = IntegrityDetector()
+    det.on_agent_speaking(0.0)
+    det.on_agent_item(AGENT_LINE)
+    det.on_agent_idle(5.0)
+    det.on_learner_speech_start(8.0)  # the real onset: 3.0 s
+    det.on_learner_speech_start(12.0)  # a pause inside the same reply
+    det.on_learner_item(TIDY)
+    assert det._latencies == [3.0]
+
+
+def test_rolling_window_follows_a_change_midway():
+    # Starts natural, turns relay-like: the recent window is what is judged.
+    det = IntegrityDetector()
+    t = 0.0
+    for lat in NATURAL:
+        t = play_turn(det, t, lat, MESSY)
+    assert det.assess().level == LEVEL_CLEAR
+    for lat in RELAY:
+        t = play_turn(det, t, lat, TIDY)
+    assert det.assess().level == LEVEL_FLAGGED
+
+
+def test_step_up_signal():
+    det = IntegrityDetector()
+    for words in (3, 8, 6):
+        det.on_learner_item(" ".join(["word"] * words))
+    for _ in range(5):
+        det.on_learner_item(" ".join(["word"] * 30))
+    a = det.assess()
+    assert any(s.name == "fluency_step_up" for s in a.signals)
+    assert a.level == LEVEL_CLEAR  # a step-up alone never decides anything
+
+
+def test_is_messy_markers():
+    assert is_messy("so so I think")
+    assert is_messy("I was, um, thinking")
+    assert is_messy("it is... hard")
+    assert is_messy("भैया भैया क्या हुआ")
+    assert not is_messy(TIDY)
+    assert not is_messy("")
+
+
+def test_thresholds_are_overridable():
+    strict = IntegrityThresholds(min_latency_samples=20)
+    det = IntegrityDetector(strict)
+    t = 0.0
+    for lat in RELAY:
+        t = play_turn(det, t, lat, TIDY)
+    assert det.assess().level == LEVEL_CLEAR
+
+
+def test_to_dict_is_json_friendly_and_rounded():
+    d = run(RELAY, TIDY).assess().to_dict()
+    assert d["level"] == LEVEL_FLAGGED
+    assert isinstance(d["score"], float) and round(d["score"], 1) == d["score"]
+    assert all("detail" in s and "name" in s for s in d["signals"])
+
+
+def test_higher_level_orders_severity():
+    assert higher_level(LEVEL_CLEAR, LEVEL_WATCH) == LEVEL_WATCH
+    assert higher_level(LEVEL_FLAGGED, LEVEL_WATCH) == LEVEL_FLAGGED
+    assert higher_level(LEVEL_CLEAR, LEVEL_CLEAR) == LEVEL_CLEAR

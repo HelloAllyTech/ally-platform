@@ -46,6 +46,7 @@
 | -- | [Turn Openers](turn-openers.md) | How each reply starts (pause, filler, interim pieces), chosen by working memory and played under the timing rules |
 | -- | [Thinking Fillers Perf Plan](thinking-fillers-perf-plan.md) | Proposal: measure, then 10x the thinking-filler on speed, cost, diversity, gap bridging, character and context fit |
 | -- | [Text-Chat Roleplays](text-chat.md) | Running a roleplay typed both ways: what is shared with voice, what is switched off, the persona's texting guidance |
+| -- | [Integrity Monitor](integrity-monitor.md) | The live check that flags a learner who may be relaying another AI's words: signals, levels, settings, what is not built |
 | -- | [Ally Guide Voice Worker](guide-voice-worker.md) | The guide's own worker (`app/guide_worker.py`): speech only, replies from ally-be, barge-in, push-to-talk, crisis pacing |
 | -- | [Roleplay Lab: the worker's hook](roleplay-lab-hook.md) | Where the private Roleplay Lab lives, how it is linked in or laid into the image, and how the worker refuses Lab rooms and routes without it |
 | -- | [AI Video Actor](video-actor.md) | EXPERIMENTAL, off everywhere: giving a character a lip-synced face, its two gates, providers and audio-only fallback |

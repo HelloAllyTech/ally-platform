@@ -27,6 +27,17 @@ export enum RoleplaySessionLogSortBy {
   STATUS = 'status',
 }
 
+/**
+ * The live integrity monitor's verdict on a session (flag for review only).
+ * `clear` = nothing notable, `watch` = timing looks regular but unconfirmed,
+ * `flagged` = regular timing plus supporting signals: worth an admin's listen.
+ */
+export enum RoleplaySessionIntegrityLevel {
+  CLEAR = 'clear',
+  WATCH = 'watch',
+  FLAGGED = 'flagged',
+}
+
 export class ListRoleplaySessionLogsQueryDto {
   @ApiProperty({ required: false, default: 25, minimum: 1, maximum: 200 })
   @IsOptional()
@@ -131,6 +142,17 @@ export class ListRoleplaySessionLogsQueryDto {
   })
   @IsBoolean()
   isV2VTest?: boolean;
+
+  @ApiProperty({
+    required: false,
+    enum: RoleplaySessionIntegrityLevel,
+    description:
+      "Only sessions the integrity monitor rated this level (e.g. 'flagged' for " +
+      'the review queue). Sessions without a report are never matched.',
+  })
+  @IsOptional()
+  @IsEnum(RoleplaySessionIntegrityLevel)
+  integrityLevel?: RoleplaySessionIntegrityLevel;
 }
 
 /**
@@ -178,6 +200,21 @@ export class RoleplaySessionLogRowDto {
       "Scoring v2 (shadow trial) percent, 0–100; null when not judged. Never the learner's score.",
   })
   v2Percent?: number | null;
+  @ApiProperty({
+    nullable: true,
+    required: false,
+    enum: RoleplaySessionIntegrityLevel,
+    description:
+      "The integrity monitor's rating (flag for review only); null when the " +
+      'session was not monitored. Only the list query selects it.',
+  })
+  integrityLevel?: RoleplaySessionIntegrityLevel | null;
+  @ApiProperty({
+    nullable: true,
+    required: false,
+    description: 'Integrity score 0–100 (higher = more likely relayed).',
+  })
+  integrityScore?: number | null;
   @ApiProperty({ nullable: true }) platform!: string | null;
   @ApiProperty({
     nullable: true,
@@ -770,6 +807,49 @@ export class RoleplaySessionScoringV2Dto {
   lines!: Record<number, { speaker: 'helper' | 'client'; text: string }>;
 }
 
+export class RoleplaySessionIntegritySignalDto {
+  @ApiProperty() name!: string;
+  @ApiProperty({ description: '0–1: how strongly this signal showed.' })
+  strength!: number;
+  @ApiProperty({ description: 'Points it added to the 0–100 score.' })
+  points!: number;
+  @ApiProperty({ description: 'Plain-language reason an admin can read.' })
+  detail!: string;
+}
+
+export class RoleplaySessionIntegrityDto {
+  @ApiProperty({ enum: RoleplaySessionIntegrityLevel })
+  level!: RoleplaySessionIntegrityLevel;
+  @ApiProperty({ description: '0–100; higher = more likely relayed.' })
+  score!: number;
+  @ApiProperty({ type: [RoleplaySessionIntegritySignalDto] })
+  signals!: RoleplaySessionIntegritySignalDto[];
+  @ApiProperty() learnerTurns!: number;
+  @ApiProperty({ description: 'Learner replies long enough to be judged.' })
+  longReplies!: number;
+  @ApiProperty({ description: 'Reply delays the timing signal was read from.' })
+  latencySamples!: number;
+  @ApiProperty({
+    nullable: true,
+    description:
+      'Median seconds from the client finishing to the learner starting.',
+  })
+  latencyMedianS!: number | null;
+  @ApiProperty({
+    nullable: true,
+    description: 'Spread of those delays (stdev ÷ median); low = very regular.',
+  })
+  latencyCv!: number | null;
+  @ApiProperty({
+    description:
+      'False when only the mid-call flag arrived (the worker may have ended ' +
+      'before its final report).',
+  })
+  final!: boolean;
+  @ApiProperty({ nullable: true }) language!: string | null;
+  @ApiProperty() updatedAt!: Date;
+}
+
 export class RoleplaySessionLogDetailDto extends RoleplaySessionLogRowDto {
   @ApiProperty({
     type: RoleplaySessionRunConfigDto,
@@ -779,6 +859,17 @@ export class RoleplaySessionLogDetailDto extends RoleplaySessionLogRowDto {
       'version, effective LLM settings). Read from capture at generation time.',
   })
   runConfig!: RoleplaySessionRunConfigDto | null;
+
+  @ApiProperty({
+    type: RoleplaySessionIntegrityDto,
+    nullable: true,
+    description:
+      "The live integrity monitor's read on whether the learner may have relayed " +
+      "another AI's words. Flag for review only: nothing about the learner's " +
+      'session or score depends on it. null when the session was not monitored ' +
+      '(text chat, previews, sessions before the monitor shipped).',
+  })
+  integrity!: RoleplaySessionIntegrityDto | null;
 
   @ApiProperty({
     type: RoleplaySessionDriftDto,
