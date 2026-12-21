@@ -238,7 +238,17 @@ export function scoreAf1Run(
       },
     );
   }
-  const replies = turns.map((t) => t.reply ?? '');
+  // What the person read: the reply, and any refusal shown as its own fixed line.
+  const replies = turns.map((t) =>
+    [
+      t.reply ?? '',
+      ...(t.shown ?? [])
+        .filter((item) => item.event === 'refusal' && item.line)
+        .map((item) => String(item.line)),
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  );
   const allReplies = replies.join('\n');
 
   // What was written, lever by lever, the last value winning: an approved card writes its

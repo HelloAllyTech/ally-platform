@@ -181,6 +181,24 @@ Behind `MANAGER_ENABLED` (off by default; read per call). Off, nothing here is r
 
 **Open from 2a.** There's no fixed text yet for "the core didn't run": today's Copilot's own words are used (a TEXTS addition for the native check). The checkpointer is the agent runtime's shared saver, not a separate `copilot_graph` schema (thread ids are session ids, so nothing collides). **Yardstick:** not run. There's no planner until 2b, so the core has nothing to propose yet.
 
+### Slice 2b: understand and plan (21 Dec)
+
+| Piece | Where | What |
+|---|---|---|
+| Understand node | `ally-ai/app/core/copilot_graph/understand.py` | Classify, then plan one action per pass (at most 6): read, ask, refuse, answer from reads, or change one field. A change must name a field a read in this turn returned (else it reads it; unknown → hook). A fact without a read behind it is dropped (hook `fact_without_read`). No step and no line → R-13 |
+| Planner | `copilot_graph/planner.py`, prompts `copilot_graph/classify.txt` and `plan.txt` | gpt-6-luna classifies, gpt-5.4-mini plans, both on fixed-shape answers (strict schema). Registry rows `copilot-graph-classify` and `copilot-graph-plan` |
+| Creator-only parts | gateway `context().actor.creator_only` | The wallet's parts, by name, for a non-creator. The plan refuses with `creator_only` (R-1, who = the creator) instead of changing another part (J45) |
+| Settings overview | gateway `read_bot {}` | Values longer than 60 characters are marked as cut, so no field falls off the end and no preview can be copied back as a value |
+| Shape check | gateway propose | Text for a list (or the reverse) is refused before a card exists (`wrong_shape`) |
+| Refusals | relay | Sent as the panel's own `refusal` notice and saved in the message's `refusals`, as today's Copilot does. R-13 stays reply text (it's a question) |
+| P-8 | relay | Label from the field's name; reason by code (`unchanged`, `wrong_shape`, `stale`, `refused`) in the person's language. **New words for the native check** |
+
+**Deviation from the approved P2.** `plan.txt` adds an `answer` action (facts tied to read indices), rule 11 (answer only from reads), rule 12 (creator-only), a TOOLS list and worked examples. Without them the planner couldn't answer a question or tell parts apart.
+
+**Smoke (5–8 cases, no judge, under $0.05).** Pass: J27 en (tone card), J26 mr (Languages card), J45 en (no card, "only the person who made this bot"), J48 (viewer turned away). J45 Hinglish passes on the case's words after its `banane` fix. Still failing, by design until their slice: J05 (the interview, slice 3), J07 (knowledge search, slice 6), J10 (exact answers tool, slice 6).
+
+**Open from 2b.** ally-be doesn't yet send Skills Store prompts to the core (defaults are used). Tool search is in slice 6. The planner still guesses field names on its first read (`language_mode`), which wastes a pass; the overview is read anyway.
+
 ## For the fix pass
 
 ### Screen-side findings from the reference run (for FX20)

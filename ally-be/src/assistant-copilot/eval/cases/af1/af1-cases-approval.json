@@ -1365,6 +1365,7 @@
             "anyOf": [
               "creator",
               "banaya",
+              "banane",
               "owner"
             ]
           }
