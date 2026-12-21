@@ -830,8 +830,13 @@ export const useAgentBuilderRevision = (
             ) {
               throw new Error(strings.assessmentEmpty);
             }
-            if (assessment.events?.length) onAssessmentEvents?.(assessment.events);
-            setRow("assessment", { status: "done", detail: assessmentSummary(assessment) });
+            // A roleplay that already has scoring events keeps them: only its rubric was missing.
+            const events = suggestion.withEvents ? (assessment.events ?? []) : [];
+            if (events.length) onAssessmentEvents?.(events);
+            setRow("assessment", {
+              status: "done",
+              detail: assessmentSummary(assessment, { withEvents: suggestion.withEvents }),
+            });
           } catch (err) {
             setRow("assessment", { status: "error", error: errorMessage(err) });
           }

@@ -615,6 +615,8 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
         return carryOnStrings.addLanguage(suggestion.label);
       case "styleSamples":
         return carryOnStrings.styleSamples(String(formMethods.getValues("name") ?? ""));
+      case "assessment":
+        return suggestion.withEvents ? carryOnStrings.assessment : carryOnStrings.assessmentRubric;
       default:
         return carryOnStrings[suggestion.kind];
     }

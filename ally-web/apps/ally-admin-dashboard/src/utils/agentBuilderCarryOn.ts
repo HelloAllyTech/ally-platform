@@ -22,7 +22,8 @@ export type CarryOnSuggestion =
   | { kind: "fillers"; key: string; languageIds: string[] }
   | { kind: "reminders"; key: string }
   | { kind: "warnings"; key: string }
-  | { kind: "assessment"; key: string }
+  /** `withEvents`: also map the designed scoring events (only when the roleplay has none yet). */
+  | { kind: "assessment"; key: string; withEvents: boolean }
   | { kind: "cover"; key: string }
   | { kind: "openingLines"; key: string }
   | { kind: "backstory"; key: string }
@@ -173,8 +174,19 @@ export const suggestCarryOn = (
   const competencies = values.competencies;
   const hasCompetency =
     Boolean(text(competency?.id)) || (Array.isArray(competencies) && competencies.length > 0);
-  if (prompt && hasCompetency && scoringEvents === 0) {
-    steps.push({ kind: "assessment", key: "assessment" });
+  // Offered when either half of scoring is missing: no events, or no rubric to score against (a
+  // roleplay can arrive with events mapped and the rubric still empty). Not before the events load.
+  // The rubric table seeds one blank row (no behaviours), so only a row with a behaviour counts.
+  const rubric = values.behaviorInstructions;
+  const noRubric = !(
+    Array.isArray(rubric) &&
+    rubric.some(row => {
+      const behaviors = (row as { behaviors?: unknown } | null)?.behaviors;
+      return Array.isArray(behaviors) && behaviors.length > 0;
+    })
+  );
+  if (prompt && hasCompetency && scoringEvents !== undefined && (scoringEvents === 0 || noRubric)) {
+    steps.push({ kind: "assessment", key: "assessment", withEvents: scoringEvents === 0 });
   }
   // Last: the cover is drawn from the title, description and persona the steps above fill. The
   // upload field's empty value is `{}`, so only a URL counts as a cover.

@@ -60,7 +60,10 @@ export const mergeMappedEvents = <T extends { id?: string; eventId?: string }>(
 };
 
 /** The feed's line for the assessment row. */
-export const assessmentSummary = (value: AgentBuilderAssessment): string => {
+export const assessmentSummary = (
+  value: AgentBuilderAssessment,
+  { withEvents = true }: { withEvents?: boolean } = {},
+): string => {
   const doing = value.behaviours.filter(b => b.category === "SHOULD_DO").length;
   const avoiding = value.behaviours.length - doing;
   const created = value.behaviours.filter(b => b.created).length;
@@ -68,6 +71,6 @@ export const assessmentSummary = (value: AgentBuilderAssessment): string => {
   return (
     `Scoring: ${doing} should-do and ${avoiding} should-not-do behaviours` +
     (created ? ` (${created} new to the library)` : "") +
-    `, ${events} event${events === 1 ? "" : "s"}`
+    (withEvents ? `, ${events} event${events === 1 ? "" : "s"}` : "")
   );
 };

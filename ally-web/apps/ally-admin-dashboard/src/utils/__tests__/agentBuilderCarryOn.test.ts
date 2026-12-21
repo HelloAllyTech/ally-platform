@@ -106,14 +106,27 @@ describe("suggestCarryOn", () => {
     expect(steps[0]).toMatchObject({ languageIds: ["1"] });
   });
 
-  it("offers scoring events only with a competency and once the roleplay is known to have none", () => {
+  it("offers scoring with a competency, once the events are loaded, while events or rubric are missing", () => {
     const withCompetency = { ...converted, competencies: [{ id: "c-1", name: "Empathy" }] };
+    const scored = {
+      ...withCompetency,
+      behaviorInstructions: [{ id: "r-1", behaviors: [{ id: "b-1", name: "Listens" }] }],
+    };
     const kinds = (values: Record<string, unknown>, events?: number) =>
       suggestCarryOn(values, catalog, events).steps.map(s => s.kind);
     expect(kinds(withCompetency, 0)).toContain("assessment");
-    // Not yet loaded, or already scored: not offered.
+    expect(kinds(scored, 0)).toContain("assessment");
+    // Events mapped but the rubric still empty (Mrs Mathew after conversion): still offered.
+    expect(kinds(withCompetency, 5)).toContain("assessment");
+    expect(kinds({ ...withCompetency, behaviorInstructions: [] }, 5)).toContain("assessment");
+    // The table's seeded blank row is not a rubric.
+    const blankRow = { id: "temp-1", category: "", behaviors: [], instructions: [] };
+    expect(kinds({ ...withCompetency, behaviorInstructions: [blankRow] }, 5)).toContain(
+      "assessment",
+    );
+    // Not yet loaded, or both halves there: not offered.
     expect(kinds(withCompetency)).not.toContain("assessment");
-    expect(kinds(withCompetency, 2)).not.toContain("assessment");
+    expect(kinds(scored, 2)).not.toContain("assessment");
     // Nothing to score against.
     expect(kinds(converted, 0)).not.toContain("assessment");
   });
