@@ -28,6 +28,7 @@ import {
 } from "@constants";
 import { RoleplayInterviewGeneration } from "@types";
 import { timerForDuration } from "@utils/agentBuilderAssessment";
+import { CarryOnSuggestion, suggestCarryOn } from "@utils/agentBuilderCarryOn";
 import { blockingProblems, reviewProblemLine } from "@utils/agentBuilderReview";
 import {
   ModeRecommendation,
@@ -126,6 +127,7 @@ const chatStrings = en.agentBuilderChatBox;
 const wizardStrings = en.agentBuilderWizard;
 const interviewStrings = en.roleplayInterview;
 const languageStrings = en.agentBuilderLanguages;
+const carryOnStrings = en.agentBuilderCarryOn;
 /** "The agent picks a voice" in a language's voice menu. */
 const AGENT_VOICE = "";
 
@@ -437,6 +439,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   const {
     revisions,
     revise,
+    carryOn,
     busy: revising,
     resetRevisions,
   } = useAgentBuilderRevision(formMethods);
@@ -555,6 +558,56 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     | string
     | undefined;
   const [continuing, setContinuing] = useState(false);
+  // What a built roleplay still lacks, offered as one-click suggestions while carrying on. Watched
+  // so a suggestion goes away once its field is filled (by the agent or by hand).
+  useWatch({
+    control: formMethods.control,
+    name: [
+      "languageVoices",
+      "linguisticStyleSamples",
+      "openingStatements",
+      "characterProfileText",
+      "profession",
+      "currentLocation",
+      "gender",
+      "reminders",
+      "allowedFillerWords",
+      "coverImageUrl",
+      "title",
+    ],
+  });
+  // Profession and location, once tried, are not offered again: when the role instruction does
+  // not say them ("Nothing new found"), asking again finds nothing again. Every other step goes
+  // away once its field is filled, and stays on offer to retry if it failed.
+  const [triedCarryOn, setTriedCarryOn] = useState<string[]>([]);
+  const offered = continuing
+    ? suggestCarryOn(formMethods.getValues(), languageCatalog)
+    : { languages: [], steps: [] };
+  const carryOnSuggestions = {
+    languages: offered.languages,
+    steps: offered.steps.filter(step => !triedCarryOn.includes(step.key)),
+  };
+  const runCarryOn = async (suggestion: CarryOnSuggestion) => {
+    await carryOn(suggestion, carryOnLabel(suggestion));
+    if (suggestion.kind === "details") setTriedCarryOn(previous => [...previous, suggestion.key]);
+  };
+  const spokenLanguages = languageCatalog
+    .filter(l => {
+      const voices = (formMethods.getValues("languageVoices") ?? {}) as Record<string, string>;
+      return Boolean(voices[String(l.language_id)]);
+    })
+    .map(l => l.label)
+    .join(", ");
+  const carryOnLabel = (suggestion: CarryOnSuggestion): string => {
+    switch (suggestion.kind) {
+      case "language":
+        return carryOnStrings.addLanguage(suggestion.label);
+      case "styleSamples":
+        return carryOnStrings.styleSamples(String(formMethods.getValues("name") ?? ""));
+      default:
+        return carryOnStrings[suggestion.kind];
+    }
+  };
   const continueCheckedRef = useRef(false);
   useEffect(() => {
     if (continueCheckedRef.current || !scenarioId) return;
@@ -1006,13 +1059,18 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     reset();
     librarySavedRef.current = false;
     setHistory([]);
-    // From a saved conversation, keep its description to edit rather than retype.
-    setDescription(restored?.description ?? "");
+    // From a saved conversation, keep its description to edit rather than retype; a roleplay
+    // built elsewhere (one turned from a Lab roleplay) has its brief there instead.
+    setDescription(
+      restored?.description ??
+        (continuing ? String(formMethods.getValues("agentBuilderDescription") ?? "") : ""),
+    );
     setSelectedGoals([]);
     setMode("practice");
     setRecommendation(null);
     setRestored(null);
     setContinuing(false);
+    setTriedCarryOn([]);
     setSuggestions(null);
     setCharacterChoice(NEW_CHARACTER);
     setCharacter(null);
@@ -1122,6 +1180,42 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
               <p className="mt-1 text-typography-700">
                 {restoredStrings.continuingFromLab(convertedFromLabCode)}
               </p>
+            )}
+            {carryOnSuggestions.languages.length > 0 && (
+              <div className="mt-3" data-testid="carry-on-languages">
+                <p>{carryOnStrings.languagesQuestion(spokenLanguages)}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {carryOnSuggestions.languages.map(suggestion => (
+                    <Button
+                      key={suggestion.key}
+                      variant={ButtonVariant.TERTIARY}
+                      size="sm"
+                      disabled={revising}
+                      onClick={() => void runCarryOn(suggestion)}
+                    >
+                      {carryOnLabel(suggestion)}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {carryOnSuggestions.steps.length > 0 && (
+              <div className="mt-3" data-testid="carry-on-steps">
+                <p>{carryOnStrings.stepsTitle}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {carryOnSuggestions.steps.map(suggestion => (
+                    <Button
+                      key={suggestion.key}
+                      variant={ButtonVariant.TERTIARY}
+                      size="sm"
+                      disabled={revising}
+                      onClick={() => void runCarryOn(suggestion)}
+                    >
+                      {carryOnLabel(suggestion)}
+                    </Button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         )}
@@ -1701,6 +1795,8 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
             <Button
               variant={ButtonVariant.SECONDARY}
               onClick={handleStartOver}
+              // A change still being written would land on the form after the reset.
+              disabled={revising}
               className="h-[40px] px-6"
             >
               {restoredStrings.startOver}

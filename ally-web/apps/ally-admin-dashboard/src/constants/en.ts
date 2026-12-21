@@ -17363,9 +17363,89 @@ export const en = {
     startOver: "Start a new generation",
     /** A roleplay built without the agent (the form, an older build, the Lab): it carries on. */
     continuing: (title: string) =>
-      `Carrying on with "${title}" as it's built: its fields are on the left. Tell me what to change, for example "make the opening line warmer" or "make her more guarded about her family", and I'll change only those fields.`,
+      `Carrying on with "${title}" as it's built: its fields are on the left. Tell me what to change, for example "make the opening line warmer" or "more guarded about family", and I'll change only those fields.`,
     continuingFromLab: (code: string) =>
       `Its character, opening line and instructions came from Lab roleplay ${code}.`,
+  },
+
+  // Roleplay agent, carrying on: one-click suggestions for what a built roleplay still lacks.
+  agentBuilderCarryOn: {
+    languagesQuestion: (spoken: string) =>
+      spoken
+        ? `Learners can practise this in ${spoken}. Add another language?`
+        : "Which language should learners practise this in?",
+    addLanguage: (label: string) => `Add ${label}`,
+    stepsTitle: "Or let me fill in what's missing:",
+    styleSamples: (name: string) => `Write sample lines in ${name || "the client"}'s voice`,
+    openingLines: "Add two more opening lines",
+    fillers: "Add thinking fillers",
+    reminders: "Write reminders for the learner",
+    fillersFor: (label: string) => `Thinking fillers (${label})`,
+    fillersLabel: (language: string) =>
+      `Thinking fillers in ${language}: very short sounds or words the client says before answering, one per line`,
+    remindersShown:
+      "Reminders are shown to learners during the call. Turn them off under Reminders if this roleplay is an assessment.",
+    backstory: "Write a fuller backstory",
+    details: "Fill in profession and location",
+    languageDone: (label: string, voice: string) =>
+      `${label}: voice ${voice}. The title and description are translated into ${label} when you save.`,
+    openingLinesIn: (label: string) => `Opening lines in ${label}`,
+    styleSamplesFor: (label: string) => `Sample lines (${label})`,
+    styleSamplesLabel: (language: string) =>
+      `Sample lines in ${language}: short things the client says on the call, one per line`,
+    detailsUnchanged: "Nothing new found in the role instruction.",
+    cover: "Make a cover image",
+    coverFlagged: "Its image check flagged it: look at it before publishing.",
+    coverForbidden: "You don't have permission to generate cover images.",
+    coverStillRunning: "Still generating. Pick it later from the image library.",
+    guidance: {
+      styleSamples: (name: string, language: string, prompt: string, script: string) =>
+        `Write 4 short things ${name || "the client"} might say on this call, in ${language}, one per line, ` +
+        "as natural spoken sentences in their own voice. Match how the role instruction below says they speak " +
+        "(words, code-mixing, pace), but the language is " +
+        language +
+        ", even if the role instruction is in another one. " +
+        (script === "Latin"
+          ? "Write them in Latin letters."
+          : `Write them in ${script} script; only English words the client mixes in may stay in Latin letters.`) +
+        " Don't reveal anything they are holding back.\n\nRole instruction:\n" +
+        prompt,
+      fillers: (name: string, language: string, prompt: string, script: string) =>
+        `Write 8 thinking fillers ${name || "the client"} might say in ${language} the moment before answering, ` +
+        "one per line: very short (one to three words), like a sound or a word of thinking, never a sentence. " +
+        "The language is " +
+        language +
+        ", even if the role instruction below is in another one. " +
+        (script === "Latin"
+          ? "Write them in Latin letters."
+          : `Write every filler in ${script} script only, with no other letters at all: the voice reads ` +
+            "other letters out one by one.") +
+        "\n\nRole instruction:\n" +
+        prompt,
+      wrongScript: (script: string) =>
+        `Your last answer was not written in ${script} script. Write every line in ${script} script.`,
+      reminders: (about: string) =>
+        "Write 4 short reminders for the learner (the counselor) practising this call, one per line: what good " +
+        'practice looks like with this client, in a few words each (for example "Ask before giving advice"). ' +
+        "Don't name or hint at anything the client is holding back.\n\nThe roleplay:\n" +
+        about,
+      keepAsIs:
+        "Don't change these lines: return them exactly as they are, one per line. Only the translation is wanted.",
+      openingLines:
+        "Add two more opening lines the client might start the call with: the same person, mood and voice, " +
+        "each a little different. Keep the existing first line exactly as it is and first. One line each.",
+      backstory: (prompt: string) =>
+        "Write the client's backstory in 120 to 220 words, third person, using only facts in the role " +
+        "instruction below: who they are, their life, what is going on, what they hold back and why. " +
+        "Don't invent new facts.\n\nRole instruction:\n" +
+        prompt,
+      details: (prompt: string) =>
+        "Fill in profession and currentLocation from the role instruction below, only if it says them. " +
+        'profession is a short job or study title (for example "B.Com student"). currentLocation is the town ' +
+        'or city they live in (for example "Bhopal"), never where they are sitting or the scene of the call. ' +
+        "Keep every other detail exactly as it is.\n\nRole instruction:\n" +
+        prompt,
+    },
   },
 
   // Agent Builder wizard: example actor descriptions and what to review after generating.

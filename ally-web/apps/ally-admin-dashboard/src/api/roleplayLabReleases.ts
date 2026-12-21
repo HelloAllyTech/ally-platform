@@ -153,7 +153,8 @@ export interface RoleplayLabReleaseOrganization {
 
 export interface RoleplayLabRelease {
   scenarioId: number;
-  status: "released" | "withdrawn";
+  /** converted: turned into a normal Studio roleplay; the Lab no longer sends or changes it. */
+  status: "released" | "withdrawn" | "converted";
   allTenants: boolean;
   releasedAt: string;
   withdrawnAt: string | null;
@@ -180,7 +181,7 @@ export interface RoleplayLabOrgReleaseItem {
   roleplayId: string;
   code: string | null;
   title: string;
-  status: "released" | "withdrawn";
+  status: "released" | "withdrawn" | "converted";
   allTenants: boolean;
   offered: boolean;
   audience: RoleplayLabAudience | null;
@@ -190,6 +191,7 @@ export interface RoleplayLabOrgReleaseItem {
 export type RoleplayLabReleaseAction =
   | "released"
   | "withdrawn"
+  | "converted"
   | "organizations_changed"
   | "audience_changed"
   | "debrief_changed";

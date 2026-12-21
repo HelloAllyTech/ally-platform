@@ -56,8 +56,9 @@ import {
   BEHAVIOUR_STATES,
   SIMULATION_CATEGORY,
   TooltipLocation,
+  Permissions,
 } from "@constants";
-import { useContentAuthoring, useDebounce, useScenarioTranslationsSocket } from "@hooks";
+import { useContentAuthoring, useDebounce, useScenarioTranslationsSocket, useUser } from "@hooks";
 import { selectUploadsInProgress } from "@reducer/reportUploadReducer";
 import {
   ScenarioTranslationStatus,
@@ -187,6 +188,10 @@ export interface CreateSimulationProps {
 export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }) => {
   // Create Roleplays off: view mode is all this admin gets, so it offers no Edit.
   const { canAuthorRoleplays } = useContentAuthoring();
+  // Turning a Lab roleplay into a normal one changes it for every organization it is released to:
+  // Ally staff only, as the backend enforces.
+  const { permissions: userPermissions } = useUser();
+  const isAllyStaff = Boolean(userPermissions?.includes(Permissions.SYSTEM_ACCESS));
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [simulationId, setSimulationId] = useState<string | undefined>(id);
@@ -369,6 +374,8 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
   const [updateScenarioVersionQuery] = useUpdateScenarioVersionMutation();
   const [publishScenarioVersionQuery, { isLoading: isPublishingVersion }] =
     usePublishScenarioVersionMutation();
+  // Between a Lab roleplay's conversion and the form holding its new fields (see onConverted).
+  const [openingConverted, setOpeningConverted] = useState(false);
   const [getAdminSimulationByIdQuery, { data: adminSimulationByIdData }] =
     useLazyGetAdminSimulationByIdQuery();
   const [deleteCoverImage] = useDeleteCoverImageMutation();
@@ -1532,7 +1539,7 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
   // A released Lab roleplay plays from the Lab's code: its row has none of the form's fields.
   // Show what the Lab built instead of an empty form, and let an author turn it into a normal
   // roleplay, which then opens here in the editor with the Roleplay Agent.
-  if (simulationId && adminSimulationByIdData?.engine === "ROLEPLAY_LAB") {
+  if (simulationId && (adminSimulationByIdData?.engine === "ROLEPLAY_LAB" || openingConverted)) {
     return (
       <div className="md:h-full font-primary flex flex-col">
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1553,9 +1560,18 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
         <LabRoleplayStudioPanel
           scenarioId={Number(simulationId)}
           title={adminSimulationByIdData.title}
-          canConvert={canAuthorRoleplays}
-          onConverted={() => {
-            void getAdminSimulationByIdQuery(simulationId);
+          canConvert={canAuthorRoleplays && isAllyStaff}
+          onConverted={async () => {
+            // The editor opens only once the form holds the converted roleplay. Opened on the Lab
+            // shell's empty values, the voice table cast a voice for every language and then
+            // took the real (same) English voice for one of its own picks.
+            setOpeningConverted(true);
+            try {
+              const converted = await getAdminSimulationByIdQuery(simulationId).unwrap();
+              formMethods.reset(formatSimulationResponseData(converted));
+            } finally {
+              setOpeningConverted(false);
+            }
             if (viewMode) navigate(ROUTES.EDIT_SIMULATION(simulationId), { replace: true });
           }}
         />

@@ -240,6 +240,10 @@ describe("Lab release helpers", () => {
       "All organizations · 1 still hidden",
     );
     expect(releaseSummary({ ...release, status: "withdrawn" })).toBe("Withdrawn");
+    // Turned into a normal roleplay: Studio's now, not "All organizations".
+    expect(releaseSummary({ ...release, allTenants: true, status: "converted" })).toBe(
+      "Turned into a normal roleplay in Studio",
+    );
   });
 
   it("writes a history line", () => {
