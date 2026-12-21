@@ -32,7 +32,7 @@ import { BotPageAccessService } from './bot-page-access.service';
 import { BotPageRateLimitService } from './bot-page-rate-limit.service';
 import { BotPageService } from './bot-page.service';
 import { WidgetSitesService } from './widget-sites.service';
-import { ChatbotRole } from '../access/chatbot-role.decorator';
+import { AssistantScope, ChatbotRole } from '../access/chatbot-role.decorator';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
 const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
@@ -89,6 +89,24 @@ export class BotPageAdminController {
     const existing = await this.pages.findForChatbot(chatbot.id);
     rejectRetiredPageFields(dto, existing?.slug ?? null);
     return this.pages.save(chatbot, dto);
+  }
+
+  /**
+   * FX20 T20-12: why a chat link answers "not available", for its own team. The public page says
+   * the same to every visitor whatever the reason (`findAvailable`); a member signed in to the
+   * dashboard asks here, and gets 404 like anyone else when not on the bot.
+   */
+  @Get('page-off-reason/:key')
+  @AssistantScope('service')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary: 'Why this chat link is not available, for the bot’s own team',
+  })
+  async offReason(@Param('key') key: string) {
+    const found = await this.pages.offReason(key);
+    if (!found) throw new NotFoundException();
+    await this.access.assert(found.chatbotId);
+    return { reason: found.reason };
   }
 
   // Stage 7: `GET :id/page/slug-available` is gone. The address is Ally's and can't be edited.

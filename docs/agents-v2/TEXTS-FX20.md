@@ -67,3 +67,10 @@ The rest of the risk families (check-in, taken back, step down, not likely, othe
 ## K. Booking replies
 
 No new text. A Hinglish or Marathi yes ("haan, kar do", "ho") is now read as a yes; it is input, not a text anyone reads.
+
+## J. One-offs. Drafts, waiting for approval
+
+| Id | Where | Text |
+|---|---|---|
+| J1 | Bot page, staff only (signed in to the dashboard), under the visitor's text, when the platform is off | This bot's platform isn't switched on yet |
+| J2 | Channels → website bubble, a count of one | About {n} load |

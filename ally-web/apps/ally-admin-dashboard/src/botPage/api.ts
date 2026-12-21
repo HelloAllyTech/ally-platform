@@ -12,6 +12,10 @@ import type {
   VisitorEvent,
 } from "./types";
 
+/** The dashboard's sign-in (`LOCAL_STORAGE_KEYS.ADMIN_ACCESS_TOKEN`); not imported, to keep this
+ * entry free of the dashboard's constants. */
+const ADMIN_ACCESS_TOKEN = "adminAccessToken";
+
 let API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "";
 
 /** Stage 7: on a custom domain the API is proxied on the page's own origin. */
@@ -119,6 +123,32 @@ export const botPageApi = {
   },
 
   page: (slug: string) => call<PublicBotPage>(url(slug)),
+  /**
+   * FX20 T20-12: why a link answered "not available", asked only by the bot's own team. The one
+   * call that sends the dashboard's token, and only when the dashboard is signed in on this
+   * origin (never in the widget or on a custom domain); a visitor has none, so it asks nothing.
+   * Any failure is null: the visitor's text stays as it is.
+   */
+  async staffOffReason(slug: string): Promise<string | null> {
+    let token: string | null = null;
+    try {
+      token = window.localStorage.getItem(ADMIN_ACCESS_TOKEN);
+    } catch {
+      return null;
+    }
+    if (!token || embed) return null;
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/v1/chatbots/page-off-reason/${encodeURIComponent(slug)}`,
+        { headers: { Authorization: `Bearer ${token}` }, credentials: "omit" },
+      );
+      if (!response.ok) return null;
+      const body = (await response.json()) as { reason?: unknown };
+      return typeof body.reason === "string" ? body.reason : null;
+    } catch {
+      return null;
+    }
+  },
 
   session: (slug: string, body: { email?: string; turnstileToken?: string } = {}) =>
     call<PublicSession>(url(slug, "/session"), {

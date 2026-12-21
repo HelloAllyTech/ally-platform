@@ -9,6 +9,7 @@ import {
 import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { EDITABLE_FIELDS } from '../../bot-draft/working-copy/staged-fields';
 import { HOME_FIELDS } from '../../bot-draft/home/home-fields';
+import { LEVER_CATALOGUE, ownFields } from '../levers/lever-catalogue';
 
 describe('config registry fields', () => {
   it('names every field once', () => {
@@ -121,5 +122,40 @@ describe('config registry fields', () => {
       costNoteFor(limits, { messagesPerDay: 10 }, { messagesPerDay: null }),
     ).toMatch(/spend more/);
     expect(costNoteFor(configField('tone')!, 'a', 'b')).toBeNull();
+  });
+
+  /**
+   * FX20 T20-12: "Who it serves (age)" showed `includes_minors` in a text box, because its row
+   * listed no choices. A setting whose lever is a fixed choice lists those choices as its hint, so
+   * the form draws a choice in words. The fields below still don't: each is drawn by its own control
+   * or needs its words written first (FX20 open, listed in the notes); the list only shrinks.
+   */
+  it('lists the choices of every setting that is a fixed choice', () => {
+    const notYet = new Set([
+      'retrieval',
+      'knowledgeSource',
+      'safetyPack',
+      'runMode',
+      'pageStatus',
+      'model',
+      'modelChoice',
+      'successMeasure',
+    ]);
+    const missing: string[] = [];
+    for (const lever of LEVER_CATALOGUE) {
+      const value = (lever as { value?: { kind?: string; values?: string[] } })
+        .value;
+      if (value?.kind !== 'choice' || !value.values) continue;
+      for (const name of ownFields(lever)) {
+        if (notYet.has(name)) continue;
+        const hint = configField(name)?.hint ?? '';
+        const choices = hint.split(' | ').map((c) => c.trim());
+        if (!value.values.every((v) => choices.includes(v))) missing.push(name);
+      }
+    }
+    expect(missing).toEqual([]);
+    expect(configField('audienceAge')?.hint).toBe(
+      'unstated | adults | includes_minors',
+    );
   });
 });

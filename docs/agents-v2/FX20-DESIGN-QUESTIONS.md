@@ -27,3 +27,34 @@ The brief asks that a list the bot fills has labels for each bot language. Lists
 ## G3. Credits "conversations" vs Usage "Answering"
 
 The Credits page groups spend by who paid (a bot's budget: "conversations"), and Usage groups it by what it was for ("Answering" includes Try it and checkups on the answering model). Both are right for their question, but they read as the same thing. Options: (a) rename Usage's group "Answering (conversations and tests)"; (b) split Usage's Answering into "Conversations" (what Credits and the limit count) and "Tests". Recommendation: (b), one figure per meaning, from the cap counters' scope rule.
+
+## T20-24. Granting clinical sign-off to yourself
+
+**Seen (20 Dec):** an admin with user management gave themselves the clinical sign-off toggle (`PATCH /users/:id/feature-toggles`) and then signed off a shelf part. Not built: the brief says propose only.
+
+**Proposal:** a clinical sign-off grant takes two people.
+- Granting the clinical sign-off toggle to **anyone** makes a pending grant, not a live one. A second admin who already holds clinical sign-off approves it. The person who asked can never approve it, and neither can the person it is for.
+- **The first holder:** while nobody holds it yet, a platform owner grants it directly, and the grant is logged as such.
+- Removing the toggle stays one-person and immediate. Taking a power away is always safe.
+- **Audit:** who asked, who approved and when go in the existing audit log. The Users screen shows "Waiting for a second approval".
+- **Cost:** a `feature_toggle_grants` table (a migration, so a pause), one endpoint to approve, and one line on the Users screen.
+
+**Options:**
+1. **Two people** (recommended). Clinical sign-off says a clinician checked what a person at risk may read, so one admin shouldn't be able to make themselves that clinician.
+2. **No self-grant only:** anyone else can grant it alone, but nobody can grant it to themselves. Cheaper and needs no migration, but two admins can still grant it to each other.
+3. **Leave as is** and rely on the audit log.
+
+**Decision needed from Shehbaz:** 1, 2 or 3.
+
+## T20-11. A shelf part's update
+
+**Cause:** there is no update path. The update row opens the add card, and adding installs a second copy with renamed keys (`events_2`).
+
+**Proposal** (no migration):
+- **Server:** `GET/POST /shelf/:bot/updates/:useId`.
+  - The preview shows the installed version against the current one, list by list: fields added, changed and removed, plus rule changes.
+  - Apply edits the installed part in place. Fields go through `ListDefinitionsService.addField`/`updateField`/`archiveField`, and a field that holds values is archived, never dropped. Rules are overwritten by key and steps are replaced. Then the same use's `version` is bumped.
+  - On a live bot the update waits for Publish, like an add.
+- **Web:** an update card with before and after. The update row never opens the add card.
+- **Guard:** an update never saves a new use, never installs lists, never makes `_2` keys, and the card shows both versions.
+- **Size:** about a day, with tests. **Decision needed from Shehbaz:** build it in FX20, or in a later chunk.

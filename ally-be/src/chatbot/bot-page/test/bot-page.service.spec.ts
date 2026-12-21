@@ -88,6 +88,34 @@ describe('BotPageService', () => {
     );
   });
 
+  // FX20 T20-12: a link off because of the platform switch said only "isn't available".
+  describe('offReason (the bot’s own team only)', () => {
+    const page = {
+      chatbotId: 'bot-1',
+      slug: 'sunrise-mind',
+      publicId: 'k7x2',
+      status: BotPageStatus.ON,
+      access: BotPageAccess.INVITE,
+      settings: {},
+    };
+
+    it('names the platform switch when it is off, and nothing when the link works', async () => {
+      pages.findOne.mockResolvedValue(page);
+      globalSettings = { ...globalSettings, enabled: false };
+      expect(await service.offReason('k7x2')).toEqual({
+        chatbotId: 'bot-1',
+        reason: 'platform_off',
+      });
+      globalSettings = { ...globalSettings, enabled: true };
+      expect(await service.offReason('k7x2')).toBeNull();
+    });
+
+    it('is null for a link that never existed', async () => {
+      pages.findOne.mockResolvedValue(null);
+      expect(await service.offReason('nope')).toBeNull();
+    });
+  });
+
   describe('before the first save', () => {
     it('has no address before the first save, and prefills the crisis disclaimer', async () => {
       const view = await service.view(bot);

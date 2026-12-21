@@ -263,6 +263,15 @@ export const en = {
   },
 };
 
+/**
+ * FX20 T20-12: what the bot's own team sees under "This chat link isn't available" (never a
+ * visitor). English only: it is for staff signed in to the dashboard.
+ */
+export const STAFF_OFF_REASON: Readonly<Record<string, string>> = {
+  // COPY: draft, TEXTS-FX20 J (T20-12)
+  platform_off: "This bot's platform isn't switched on yet",
+};
+
 /** Same keys, any words: what `hi.ts` must provide. */
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 export type BotPageCopy = Shape<typeof en>;

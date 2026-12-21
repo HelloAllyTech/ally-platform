@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { BotPageApiError, type botPageApi } from "../api";
+import { BotPageApiError, botPageApi as realApi, type botPageApi } from "../api";
 import { BotPageApp } from "../BotPageApp";
 import { parseSse } from "../../hooks/chatStream/sse";
 import type { PublicBotPage, PublicSession } from "../types";
@@ -209,6 +209,49 @@ describe("BotPageApp", () => {
     });
     render(<BotPageApp slug="gone" api={api} />);
     expect(await screen.findByRole("heading", { name: /isn't available/ })).toBeInTheDocument();
+  });
+
+  // FX20 T20-12: with the platform switch off the link said "isn't available" and nothing else.
+  it("tells the bot's own team why a link is off, and the visitor only what they saw before", async () => {
+    const gone = () => vi.fn().mockRejectedValue(new BotPageApiError("BOT_PAGE_NOT_FOUND", 404));
+    const staff = fakeApi({
+      page: gone(),
+      staffOffReason: vi.fn().mockResolvedValue("platform_off"),
+    });
+    const { unmount } = render(<BotPageApp slug="kisan" api={staff} />);
+    expect(await screen.findByTestId("bp-staff-note")).toHaveTextContent(
+      "This bot's platform isn't switched on yet",
+    );
+    expect(screen.getByRole("heading", { name: /isn't available/ })).toBeInTheDocument();
+    expect(staff.staffOffReason).toHaveBeenCalledWith("kisan");
+    unmount();
+
+    // A visitor (no dashboard sign-in: no reason) sees the same text as before, and nothing more.
+    const visitor = fakeApi({ page: gone(), staffOffReason: vi.fn().mockResolvedValue(null) });
+    render(<BotPageApp slug="kisan" api={visitor} />);
+    expect(await screen.findByRole("heading", { name: /isn't available/ })).toBeInTheDocument();
+    expect(screen.queryByTestId("bp-staff-note")).toBeNull();
+  });
+
+  it("asks for the reason only with the dashboard's sign-in, and sends the token only then", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    window.localStorage.removeItem("adminAccessToken");
+    expect(await realApi.staffOffReason("kisan")).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    window.localStorage.setItem("adminAccessToken", "t0k");
+    fetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify({ reason: "platform_off" }), { status: 200 }),
+    );
+    expect(await realApi.staffOffReason("kisan")).toBe("platform_off");
+    const [input, init] = fetchSpy.mock.calls[0];
+    expect(String(input)).toContain("/api/v1/chatbots/page-off-reason/kisan");
+    expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer t0k");
+    // Not on the bot (404) or any failure: nothing to say.
+    fetchSpy.mockResolvedValueOnce(new Response("{}", { status: 404 }));
+    expect(await realApi.staffOffReason("kisan")).toBeNull();
+    window.localStorage.removeItem("adminAccessToken");
+    fetchSpy.mockRestore();
   });
 
   // TF1 F11: a paused link said only "isn't available", with no crisis information.
