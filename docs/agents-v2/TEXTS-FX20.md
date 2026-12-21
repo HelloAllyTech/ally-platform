@@ -72,6 +72,7 @@ No new text. A Hinglish or Marathi yes ("haan, kar do", "ho") is now read as a y
 
 | Id | Where | Text |
 |---|---|---|
-| J1 | Bot page, staff only (signed in to the dashboard), under the visitor's text, when the platform is off | This bot's platform isn't switched on yet |
+| J1 (withdrawn 22 Dec) | Bot page, staff only, when the platform is off: not shipped (bot page size budget; see FIXES T20-12) | ~~This bot's platform isn't switched on yet~~ |
+| J1b (proposed, not built) | Share → Chat page, under "Your page is on", when the page is on but people can't open it, by `live.reason` | platform_off: "People can't open it yet: Ally hasn't switched chat pages on here." · public_blocked: "People can't open it yet: \"Anyone with the link\" isn't allowed here. Choose who can chat in Safety." |
 | J2 | Channels → website bubble, a count of one | About {n} load |
 | J3 (proposed, not built) | A list write's confirmation question, Marathi (today a Marathi chat gets the Hindi or English one) | मी {name} साठी {when} बुक करू का? / मी {name} साठी अर्ज पाठवू का? (wording to the native-speaker check with A's texts) |

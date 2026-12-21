@@ -630,27 +630,6 @@ export class BotPageService {
     return chatbot && reason ? { chatbot, reason } : null;
   }
 
-  /**
-   * FX20 T20-12: why the page at `key` isn't reachable (`liveness`), or null when it is, or there
-   * is no such page. For the bot's own team only: the caller checks membership.
-   */
-  async offReason(key: string): Promise<{
-    chatbotId: string;
-    reason: NonNullable<BotPageView['live']['reason']>;
-  } | null> {
-    const page = await this.findByKey(key);
-    if (!page) return null;
-    const chatbot = await this.chatbotRepository.findOne({
-      where: { id: page.chatbotId },
-    });
-    if (!chatbot) return null;
-    const botSettings = await this.settingsService.getForChatbot(chatbot);
-    const live = BotPageService.liveness(page, chatbot, botSettings);
-    return live.ok || !live.reason
-      ? null
-      : { chatbotId: chatbot.id, reason: live.reason };
-  }
-
   /** `key`: the page's address, its legacy slug, or a verified custom domain (`findByKey`). */
   async findAvailable(key: string): Promise<AvailableBotPage | null> {
     const page = await this.findByKey(key);

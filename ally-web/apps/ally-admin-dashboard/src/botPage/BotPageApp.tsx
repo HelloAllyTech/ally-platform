@@ -4,7 +4,6 @@ import { BotPageApiError, botPageApi } from "./api";
 import { BLOCKED_CODES, blockedNotice } from "./blocked";
 import { Turnstile } from "./components/Turnstile";
 import { fill, pickCopy, type BotPageCopy } from "./copy";
-import { STAFF_OFF_REASON } from "./copy/en";
 import { bridge, type EmbedContext, type ToLoader } from "./embed";
 import { useLiveSteps } from "./liveSteps";
 import { loadFont, loadScriptsFor } from "./look/fonts";
@@ -38,14 +37,7 @@ interface Loaded {
 
 type Stage =
   | { kind: "loading" }
-  | {
-      kind: "error";
-      message: string;
-      restart: boolean;
-      final?: boolean;
-      /** FX20 T20-12: why it's off, for the bot's own team only (never a visitor). */
-      staffNote?: string;
-    }
+  | { kind: "error"; message: string; restart: boolean; final?: boolean }
   | { kind: "cover" }
   | { kind: "email" }
   | { kind: "code"; email: string }
@@ -98,24 +90,6 @@ export function errorText(copy: BotPageCopy, error: unknown, page?: PublicBotPag
     minutes: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60)),
     max: Number(error.details?.max ?? page?.maxMessageChars ?? 1000),
   });
-}
-
-/**
- * FX20 T20-12: a bare "not available" (no off message) asks, for the bot's own team only, why. The
- * visitor's text never changes; a reason with no words here adds nothing.
- */
-async function staffNoteFor(
-  api: typeof botPageApi,
-  slug: string,
-  err: unknown,
-  framed: boolean,
-): Promise<{ staffNote?: string }> {
-  if (framed || !(err instanceof BotPageApiError) || err.code !== "BOT_PAGE_NOT_FOUND") return {};
-  if (err.details?.assistantOff) return {};
-  // An older fake or wiring without the call: nothing to add.
-  const reason = api.staffOffReason ? await api.staffOffReason(slug).catch(() => null) : null;
-  const note = reason ? STAFF_OFF_REASON[reason] : undefined;
-  return note ? { staffNote: note } : {};
 }
 
 /**
@@ -245,12 +219,7 @@ export function BotPageApp({
       loaded = await api.page(slug);
     } catch (err) {
       return {
-        stage: {
-          kind: "error",
-          message: errorText(pickCopy("auto"), err),
-          restart: false,
-          ...(await staffNoteFor(api, slug, err, framed)),
-        },
+        stage: { kind: "error", message: errorText(pickCopy("auto"), err), restart: false },
       };
     }
     try {
@@ -474,11 +443,6 @@ export function BotPageApp({
             onAction={stage.final ? undefined : reload}
             crisis={page?.crisis}
           />
-          {stage.staffNote && (
-            <p className="bp-pad bp-muted" data-testid="bp-staff-note">
-              {stage.staffNote}
-            </p>
-          )}
         </div>
       );
     }
