@@ -74,3 +74,4 @@ No new text. A Hinglish or Marathi yes ("haan, kar do", "ho") is now read as a y
 |---|---|---|
 | J1 | Bot page, staff only (signed in to the dashboard), under the visitor's text, when the platform is off | This bot's platform isn't switched on yet |
 | J2 | Channels → website bubble, a count of one | About {n} load |
+| J3 (proposed, not built) | A list write's confirmation question, Marathi (today a Marathi chat gets the Hindi or English one) | मी {name} साठी {when} बुक करू का? / मी {name} साठी अर्ज पाठवू का? (wording to the native-speaker check with A's texts) |

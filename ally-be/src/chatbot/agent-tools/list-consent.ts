@@ -80,11 +80,18 @@ export const OFFER_TTL_S = 24 * 60 * 60;
 // ---- a plain yes -------------------------------------------------------------------------------
 
 const YES =
-  /(?:^|[\s,.!])(?:yes|yeah|yep|yup|ya|yea|sure|ok|okay|okk?|confirm(?:ed)?|correct|right|perfect|great|fine|go ahead|book it|do it|please do|sounds good|that works|done|haan|haa|han|ha|haanji|ji|jee|theek hai|thik hai|thik h|chalega|kar do|kardo|kar dijiye|हाँ|हां|हा|जी|ठीक है|कर दो|कर दीजिए|कीजिए|बुक कर दो|बुक कर दीजिए)(?=$|[\s,.!])/iu;
+  /(?:^|[\s,.!])(?:yes|yeah|yep|yup|ya|yea|sure|ok|okay|okk?|confirm(?:ed)?|correct|right|perfect|great|fine|go ahead|book it|do it|please do|sounds good|that works|done|haan|haa|han|ha|haanji|ji|jee|theek hai|thik hai|thik h|chalega|kar do|kardo|kar dijiye|हाँ|हां|हा|जी|ठीक है|कर दो|कर दीजिए|कीजिए|बुक कर दो|बुक कर दीजिए|चालेल|ठीक आहे|बरोबर|करा|बुक करा|पाठवा)(?=$|[\s,.!।])/iu;
+
+/**
+ * FX20 J3: Marathi's yes, "हो" or "होय". Bots reply in Marathi and the person answers the
+ * question in it; before, "हो" wasn't a yes and the card asked again. Only as the reply's first
+ * word: inside a Hindi sentence "हो" means "be" ("हो सकता है").
+ */
+const MR_YES_FIRST = /^\s*(?:हो|होय)(?=$|[\s,.!।])/u;
 
 /** Anything that adds or changes a detail, or says no: then it isn't a yes to the question. */
 const NOT_YES =
-  /\?|\d|[०-९]|(?:^|[\s,.!])(?:no|not|nope|don'?t|cancel|instead|but|change|another|different|other|then|rather|later|also|and|except|wait|nahi|nahin|nai|mat|na|o'?clock|baje|नहीं|मत|बदल|लेकिन|पर|बजे)(?=$|[\s,.!])/iu;
+  /\?|\d|[०-९]|(?:^|[\s,.!])(?:no|not|nope|don'?t|cancel|instead|but|change|another|different|other|then|rather|later|also|and|except|wait|nahi|nahin|nai|mat|na|o'?clock|baje|नहीं|मत|बदल|लेकिन|पर|बजे|नाही|नको|पण|बदला|वाजता|दुसरा|दुसरी|दुसरं)(?=$|[\s,.!।])/iu;
 
 /** At most this many words: "Yes please, go ahead and book it." */
 const MAX_YES_WORDS = 8;
@@ -110,9 +117,12 @@ export function isPlainYes(
   if (action === 'cancel') {
     if (CANCEL_ALONE.test(said)) return true;
     const rest = ` ${said} `.replace(CANCEL_WORDS, ' ');
-    return YES.test(rest) && !NOT_YES.test(rest);
+    return (YES.test(rest) || MR_YES_FIRST.test(rest)) && !NOT_YES.test(rest);
   }
-  return YES.test(` ${said} `) && !NOT_YES.test(` ${said} `);
+  return (
+    (YES.test(` ${said} `) || MR_YES_FIRST.test(said)) &&
+    !NOT_YES.test(` ${said} `)
+  );
 }
 
 /** The words of a cancel, which agree with a cancel question (FIX-14DEC P9). */
