@@ -52,7 +52,7 @@ def test_shipped_config_loads(config: BugHunterConfig) -> None:
     assert config.models.defaults.timeout_s == 120
     assert config.models.defaults.max_retries == 2
     assert config.limits.run.max_fix_attempts == 3
-    assert config.limits.sweep.max_prs_per_day == 3
+    assert config.limits.sweep.max_prs_per_day == 10
     assert config.limits.sweep.max_runs_per_day == 5
     assert config.limits.approval.expiry_days == 7
     assert config.model_overrides == {}

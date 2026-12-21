@@ -232,6 +232,8 @@ class BugState(BaseModel):
     stop_reason: str | None = None  # budget exceeded, cannot reproduce, …
     # output_mode auto: why the strict gate kept this fix from opening a PR (chunk 11)
     pr_gate_blockers: list[str] = Field(default_factory=list)
+    # PR by default (2026-12-21): what a person should look at in the draft PR
+    pr_concerns: list[str] = Field(default_factory=list)
     pr_url: str | None = None
     pr_branch: str | None = None
     approval_id: str | None = None

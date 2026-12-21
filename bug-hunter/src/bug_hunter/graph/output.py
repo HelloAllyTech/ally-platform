@@ -5,14 +5,6 @@ from __future__ import annotations
 
 from bug_hunter.graph.state import BugState
 
-# The repo's Product Manual check (.github/workflows/manual-trailer.yml) fails a PR
-# without a Manual line. A Bug Hunter fix restores behaviour the manual already
-# describes, so it never proposes a manual change; a person can edit the line.
-MANUAL_LINE = (
-    "Manual: none — Bug Hunter bug fix: restores the intended behaviour, "
-    "no new screen, label, setting or flow"
-)
-
 
 def pr_title(state: BugState) -> str:
     title = state.finding.title if state.finding else "bug fix"
@@ -23,8 +15,21 @@ def pr_body(state: BugState) -> str:
     f, r, p, v = state.finding, state.repro, state.patch, state.verification
     assert f and r and p and v
     box = lambda ok: "[x]" if ok else "[ ]"  # noqa: E731
+    careful = (
+        ["## Needs a careful look"]
+        + [f"- {c}" for c in state.pr_concerns]
+        + [
+            "",
+            "Bug Hunter opened this draft PR anyway (PR by default); check the "
+            "points above before you merge.",
+            "",
+        ]
+        if state.pr_concerns
+        else []
+    )
     return "\n".join(
         [
+            *careful,
             "## Bug",
             f"{f.title} · app: {state.app} · severity: {f.severity} · source: "
             f"{state.signal.source} {state.signal.ref}",
@@ -60,8 +65,6 @@ def pr_body(state: BugState) -> str:
             "hunter learns from it.",
             "",
             f"_Run `{state.run_id}` · bug-hunter v2_",
-            "",
-            MANUAL_LINE,
         ]
     )
 
