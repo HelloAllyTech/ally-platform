@@ -263,6 +263,33 @@ Behind `MANAGER_ENABLED` (off by default; read per call). Off, nothing here is r
 
 **Open from 2b.** ally-be doesn't yet send Skills Store prompts to the core (defaults are used). Tool search is in slice 6. The planner still guesses field names on its first read (`language_mode`), which wastes a pass; the overview is read anyway.
 
+### Slice 4: the four shared pieces, as thin adapters (22 Dec)
+
+FX20's branch was still `ed06494eee` when the slice started, so none of its pieces could be merged. Each piece below is built at the published interface (§7) over today's services, with no rule of its own. FX20's versions replace the bodies; callers don't change.
+
+| Piece | Where | Over what | Used by |
+|---|---|---|---|
+| A. Language picker | `chatbot/languages/picker/pick-language.ts`: `pickLanguage`, `checkTextLanguage`, `languagePickOf`, `languageNameOf` | The core's detector. One addition: a Devanagari message with none of the detector's marker words ("इस महीने कितना खर्च हुआ?") is Hindi, or Marathi when a Marathi letter or ending shows (`ळ`, `काय`, `किती`, `-तात`). Before this, both went to English and the whole turn answered in English | The relay: the turn's language, and the language hook's check |
+| B. Permission | `chatbot/access/permission/`: `ACTION_CATALOGUE`, `allowedActionsOf` (pure), `toolsAllowed`, `PermissionService.allowedActions` / `assertMay` | The member's roles (`ROLE_CAPABILITIES`), the bot's creator (wallet parts), the cost lock (cost parts, editors only), owner-only loosening of safety (`author_only_loosen`). Going live and the terms are `by_hand`. The org rule (`orgScoped`) is recorded but not read until FX20's `mayActInOwnOrg` lands. `GET /v1/me/allowed-actions` is FX20 C2's | Gateway: `get_allowed_actions`, the context's `tools`, and every tool call (a tool whose action isn't allowed is refused with the reason and who can) |
+| C. Readiness | `bot-draft/home/readiness/readiness.ts`: `readinessOf` (pure), `ReadinessService.get` | `GoLiveGateService.checklist`, so the count is the gate's. Each item says who closes it (a card here, its own screen, or the owner by hand) | Gateway tool `get_readiness` (J51, J52) |
+| D. Usage | `billing/usage/usage-query.ts`: `usageFigureOf` (pure), `UsageQueryService.usage` | `WalletService.usageReport` for the creator's account, read for one bot. Amounts go to the creator only; `complete: false` while embeddings are unmetered (TR-27). The sandbox has no usage records, so every eval bot reads "nothing recorded" | Gateway tool `get_usage` (J45) |
+
+**Also in this slice.**
+- Plan rules 16–18 (readiness, money, allowed actions), and rule 11 now says never to write a read's keys ("left_to_do", "true").
+- A fact names its read in the person's language. The five read names are new texts for the native check (relay `SOURCE`).
+- R-11 ("I can't do this yet; you can do it on the {screen} screen") was shown with blanks. The plan now gives `screen` and `detail`, and both pass the language hook. Missing ones are hook `not_yet_without_screen`.
+- The scorer reads Devanagari digits (३) as numbers (3).
+
+**Smoke (22 Dec, about $0.6 in all, three runs).**
+
+| Run | Cases | Pass | Notes |
+|---|---|---|---|
+| `813eb423` | 29 (23 slice 4 cases plus 6 earlier passes) | 19 | English turns for Hindi and Marathi messages; English read names; raw keys in replies |
+| `fbdfa037` | the same 29 | 23 | Of the 6 misses: J22 and J23 need slice 6's tools; J49 en-03 read the purpose note instead of the audience (it varies between runs) |
+| `6a8800cf` | the 23 slice 4 cases | **23** | After the read names, the Marathi hints and rule 11 |
+
+All of J45 (usage), J48 (allowed actions), J51 and J52 (readiness) pass in en, hi, mr and Hinglish. Spend so far is about $9.1 of $14.
+
 ## For the fix pass
 
 ### Screen-side findings from the reference run (for FX20)
@@ -348,9 +375,9 @@ Either way there is **one of each**. Whoever builds a piece first builds it at t
 | Piece | Folder | Interface (what callers use) | State on 21 Dec |
 |---|---|---|---|
 | **A. Language picker** | `ally-be/src/chatbot/languages/` | FX20's `turnLanguage(input): string` and `fixedTextLanguage(input)` in `turn-language.ts` stay the one decision. AF1 adds `languages/picker/pick-language.ts`, with `pickLanguage(input): LanguagePick` (`{code, script, mixed, source, confidence}`) and `checkTextLanguage(text, expected)`. `pickLanguage` **calls `turnLanguage`** and only adds script, mixed and source, so the Copilot and the bot can never disagree. With no bot (`chatbot` omitted), the Copilot gets the builder's language as written | Built by FX20 (`07e400c433`). AF1 merges it, then adds the wrapper |
-| **B. Permission check with allowed actions** | `ally-be/src/chatbot/access/permission/` | `PermissionService.allowedActions(userId, {chatbotId?, tenantId?}): AllowedActions` and `assertMay(userId, action, scope)`, over `ACTION_CATALOGUE` (action → capability, `orgScoped`, switch, `owner_only`/`creator_only`/`cost_lock`/`person_only`). For any `orgScoped` action, the org rule **is** FX20's `FeatureToggleService.mayActInOwnOrg(userId, featureKey, permissions)`, and the route guard keeps using `@OwnOrgRoute`. `GET /v1/me/allowed-actions?chatbotId=` serves the screens | The own-org rule is built by FX20 (C1). The catalogue and allowed actions are not built yet |
-| **C. Readiness function** | `ally-be/src/bot-draft/home/readiness/` | `readinessOf(snapshot): Readiness` (pure) and `ReadinessService.get(chatbotId)`. `Readiness = {items[], leftToDo, canGoLive, purposeFrom:'saved_bot'}`. Each item is `{key, state: done/todo/blocked/failed, who, action?, reason?, lists?: ListReadiness[]}`. `checklist.ts`, `go-live-gate.ts` and the web `leftToDo()` become readers | Not built |
-| **D. Usage query** | `ally-be/src/billing/usage/` | `UsageQuery.usage({viewerUserId, payerAccountId?, chatbotId?, period:{from,to,tz}, scopes?, groupBy?}): UsageFigure` (`{totalMicros, calls, ownKeyMicros, rows[], source:'usage_events', scopes, complete}`). It wraps `WalletService.usageReport`. Scopes: customer, try_it, building, rehearsal, bench. Y3 above: the Copilot's own calls must reach it | Not built |
+| **B. Permission check with allowed actions** | `ally-be/src/chatbot/access/permission/` | `PermissionService.allowedActions(userId, {chatbotId?, tenantId?}): AllowedActions` and `assertMay(userId, action, scope)`, over `ACTION_CATALOGUE` (action → capability, `orgScoped`, switch, `owner_only`/`creator_only`/`cost_lock`/`person_only`). For any `orgScoped` action, the org rule **is** FX20's `FeatureToggleService.mayActInOwnOrg(userId, featureKey, permissions)`, and the route guard keeps using `@OwnOrgRoute`. `GET /v1/me/allowed-actions?chatbotId=` serves the screens | The own-org rule is built by FX20 (C1). Catalogue and allowed actions: AF1 slice 4 (22 Dec), org rule not read yet |
+| **C. Readiness function** | `ally-be/src/bot-draft/home/readiness/` | `readinessOf(snapshot): Readiness` (pure) and `ReadinessService.get(chatbotId)`. `Readiness = {items[], leftToDo, canGoLive, purposeFrom:'saved_bot'}`. Each item is `{key, state: done/todo/blocked/failed, who, action?, reason?, lists?: ListReadiness[]}`. `checklist.ts`, `go-live-gate.ts` and the web `leftToDo()` become readers | Thin adapter over the gate: AF1 slice 4 (22 Dec) |
+| **D. Usage query** | `ally-be/src/billing/usage/` | `UsageQuery.usage({viewerUserId, payerAccountId?, chatbotId?, period:{from,to,tz}, scopes?, groupBy?}): UsageFigure` (`{totalMicros, calls, ownKeyMicros, rows[], source:'usage_events', scopes, complete}`). It wraps `WalletService.usageReport`. Scopes: customer, try_it, building, rehearsal, bench. Y3 above: the Copilot's own calls must reach it | Thin adapter over `usageReport`: AF1 slice 4 (22 Dec) |
 
 The letters here are the design's order. FX20's causes name them A (language), C (permission), D (readiness) and G (usage).
 

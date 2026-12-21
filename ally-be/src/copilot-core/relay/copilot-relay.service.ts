@@ -13,7 +13,12 @@ import {
   type CopilotCoreCard,
 } from '../gateway/copilot-gateway.service';
 import { CopilotRunTokenService } from '../gateway/copilot-run-token.service';
-import { detectLanguage } from '../language/detect-language';
+import {
+  checkTextLanguage,
+  languageNameOf,
+  languagePickOf,
+  pickLanguage,
+} from 'src/chatbot/languages/picker/pick-language';
 import { interviewTag } from 'src/assistant-copilot/service/assistant-copilot-interview.service';
 import {
   type AgentQuestion,
@@ -50,10 +55,8 @@ export interface CopilotRunResult {
 }
 
 /** A line the detector can place, in another language than the turn's. Names and numbers pass. */
-const wrongLanguage = (text: string, language: CopilotTextLanguage) => {
-  const found = detectLanguage(text);
-  return found !== 'unknown' && found !== language;
-};
+const wrongLanguage = (text: string, language: CopilotTextLanguage) =>
+  !checkTextLanguage(text, languagePickOf(language)).ok;
 
 const CORE_FAILED =
   'Something went wrong on our side, and nothing changed. Send your message again in a moment.';
@@ -90,6 +93,40 @@ const REASON: Record<string, Record<CopilotTextLanguage, string>> = {
 };
 
 /** The person's words for who may do a refused action, per language (R-1's {who}). */
+/** The name of a read a fact came from (ally-ai's READ_LABELS), in the person's language. */
+const SOURCE: Record<string, Record<CopilotTextLanguage, string>> = {
+  "your bot's settings": {
+    en: "your bot's settings",
+    hi: 'आपके बॉट की सेटिंग्स',
+    hinglish: 'aapke bot ki settings',
+    mr: 'तुमच्या बॉटची सेटिंग्ज',
+  },
+  'what you may do': {
+    en: 'what you may do',
+    hi: 'आप क्या कर सकते हैं',
+    hinglish: 'aap kya kar sakte hain',
+    mr: 'तुम्ही काय करू शकता',
+  },
+  History: {
+    en: 'History',
+    hi: 'बदलावों का इतिहास',
+    hinglish: 'badlaavon ki history',
+    mr: 'बदलांचा इतिहास',
+  },
+  'the go-live checklist': {
+    en: 'the go-live checklist',
+    hi: 'लाइव होने की सूची',
+    hinglish: 'live hone ki list',
+    mr: 'लाईव्ह होण्याची यादी',
+  },
+  'the usage records': {
+    en: 'the usage records',
+    hi: 'खर्च का रिकॉर्ड',
+    hinglish: 'kharch ka record',
+    mr: 'खर्चाची नोंद',
+  },
+};
+
 const WHO: Record<string, Record<CopilotTextLanguage, string>> = {
   creator: {
     en: 'the person who made this bot',
@@ -111,10 +148,13 @@ const ACTION: Record<CopilotTextLanguage, string> = {
   mr: 'हा बदल',
 };
 
-const languageOf = (text: string, fallback: CopilotTextLanguage) => {
-  const found = detectLanguage(text);
-  return found === 'unknown' ? fallback : (found as CopilotTextLanguage);
-};
+const languageOf = (text: string, fallback: CopilotTextLanguage) =>
+  languageNameOf(
+    pickLanguage({
+      text,
+      fallback: languagePickOf(fallback).code,
+    }),
+  ) as CopilotTextLanguage;
 
 /**
  * AF1: with MANAGER_ENABLED on, the Copilot's turns run on the new core in ally-ai. This relays a
@@ -157,6 +197,10 @@ export class CopilotRelayService {
           values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
             language
           ];
+        }
+        if (line.text_id === 'L-1') {
+          const source = String(values.source ?? '');
+          values.source = SOURCE[source]?.[language] ?? source;
         }
         if (line.text_id === 'R-10') {
           values.name =
@@ -345,6 +389,14 @@ export class CopilotRelayService {
             : null;
       if (key && typeof values[key] === 'string') {
         values[key] = await this.relanguage(String(values[key]), language);
+      }
+      // R-11's screen and what it needs are the model's words too.
+      if (line.text_id === 'R-11') {
+        for (const k of ['screen', 'what']) {
+          if (typeof values[k] === 'string' && values[k]) {
+            values[k] = await this.relanguage(String(values[k]), language);
+          }
+        }
       }
       if (line.text_id === 'ASK' && Array.isArray(values.options)) {
         const options: string[] = [];

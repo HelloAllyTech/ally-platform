@@ -38,6 +38,7 @@ import { SpendCap } from './entity/spend-cap.entity';
 import { CapSpend } from './entity/cap-spend.entity';
 import { AccountModelKey } from './entity/account-model-key.entity';
 import { WalletService } from './service/wallet.service';
+import { UsageQueryService } from './usage/usage-query';
 import { BotWalletFieldsService } from './service/bot-wallet-fields.service';
 import { InProcessUsageListener } from './service/in-process-usage.listener';
 import { CapAlertService } from './service/cap-alert.service';
@@ -133,6 +134,8 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     InProcessUsageListener,
     WalletService,
     BotWalletFieldsService,
+    // AF1 §7d: one bot's spend, over the wallet's usage report.
+    UsageQueryService,
     CreditsCutoverService,
     BlockedCrisisService,
     LedgerCreditsStateService,
@@ -158,6 +161,7 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     CapAlertService,
     WalletService,
     BotWalletFieldsService,
+    UsageQueryService,
     CREDITS_STATE,
     CREDITS_GATE,
   ],

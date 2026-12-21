@@ -162,6 +162,9 @@ export class CopilotEvalRunnerService {
       registry: stores.registry as unknown as CopilotCoreDeps['registry'],
       changes: stores.changes as unknown as CopilotCoreDeps['changes'],
       interview: sandbox.interview as unknown as CopilotCoreDeps['interview'],
+      permission: stores.permission,
+      readiness: stores.readiness,
+      usage: stores.usage,
     };
   }
 

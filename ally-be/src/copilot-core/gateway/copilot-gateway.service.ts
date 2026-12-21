@@ -30,7 +30,18 @@ import { topicById } from 'src/assistant-copilot/config/interview.config';
 import { COPILOT_CORE } from '../copilot-core.constants';
 import { isCloser } from '../interview/closers';
 import { copilotFence } from './copilot-fence';
-import { CopilotCoreDeps, CopilotSandboxes } from './copilot-deps';
+import { PermissionService } from 'src/chatbot/access/permission/permission.service';
+import {
+  COPILOT_TOOL_ACTIONS,
+  toolsAllowed,
+} from 'src/chatbot/access/permission/action-catalogue';
+import { ReadinessService } from 'src/bot-draft/home/readiness/readiness';
+import { UsageQueryService } from 'src/billing/usage/usage-query';
+import {
+  CopilotCoreDeps,
+  CopilotSandboxes,
+  liveSharedDeps,
+} from './copilot-deps';
 import {
   CopilotRunClaims,
   CopilotRunTokenService,
@@ -50,11 +61,20 @@ export type CopilotRefusalCode =
   | 'closer'
   | 'refused';
 
+/** Who closes a go-live item, in words the plan can say (not a role name to copy). */
+const CLOSED_BY = {
+  copilot: 'can be done here, on a card',
+  builder: 'done on its own screen',
+  owner: "the owner's own step on the screen",
+} as const;
+
 /** Look tools: read only, any number of times. */
 export const COPILOT_LOOK_TOOLS = [
   'read_bot',
   'get_allowed_actions',
   'read_history',
+  'get_readiness',
+  'get_usage',
 ] as const;
 /** Change tools: proposed as a card first, written only from an accepted card. */
 export const COPILOT_CHANGE_TOOLS = ['set_field', 'undo_change'] as const;
@@ -159,6 +179,9 @@ export class CopilotGatewayService {
     private readonly sessions: AssistantCopilotSessionRepository,
     private readonly registry: ConfigRegistryService,
     private readonly changeEvents: ChangeEventService,
+    private readonly permission: PermissionService,
+    private readonly readiness: ReadinessService,
+    private readonly usage: UsageQueryService,
     @Optional() private readonly calls?: AgentGatewayCallStore,
     @Optional() private readonly interviews?: AssistantCopilotInterviewService,
   ) {}
@@ -180,6 +203,11 @@ export class CopilotGatewayService {
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,
+      ...liveSharedDeps({
+        permission: this.permission,
+        readiness: this.readiness,
+        usage: this.usage,
+      }),
     };
   }
 
@@ -226,7 +254,10 @@ export class CopilotGatewayService {
         // rather than answered by changing a different part (J45).
         creator_only: isCreator ? [] : CREATOR_ONLY_FIELDS,
       },
-      tools: claims.tools,
+      tools: toolsAllowed(
+        claims.tools,
+        await deps.permission.allowedActions(claims.chatbotId, claims.userId),
+      ),
       waiting,
       interview: await this.interviewView(deps, claims),
     });
@@ -292,11 +323,30 @@ export class CopilotGatewayService {
     const deps = this.depsOf(claims);
     if (!deps) return { refused: 'This run has ended.', code: 'gone' };
     try {
+      // The token's tools, cut to what this person may do now (§7b).
+      const allowed = await deps.permission.allowedActions(
+        claims.chatbotId,
+        claims.userId,
+      );
+      if (!toolsAllowed([name], allowed).length) {
+        const action = COPILOT_TOOL_ACTIONS[name];
+        const denied = action ? allowed.denied[action] : undefined;
+        return copilotFence({
+          refused: 'This person may not do that here.',
+          code: 'role',
+          reason: denied?.reason ?? 'role',
+          who: denied?.who ?? null,
+        });
+      }
       switch (name) {
         case 'read_bot':
           return copilotFence(await this.readBot(deps, claims, args));
         case 'get_allowed_actions':
           return copilotFence(await this.allowedActions(deps, claims));
+        case 'get_readiness':
+          return copilotFence(await this.getReadiness(deps, claims));
+        case 'get_usage':
+          return copilotFence(await this.getUsage(deps, claims));
         case 'read_history':
           return copilotFence(await this.readHistory(deps, claims, args));
         case 'set_field':
@@ -395,33 +445,65 @@ export class CopilotGatewayService {
     };
   }
 
-  /**
-   * A thin adapter until the permission piece (§7b) lands: the role from the membership, and the
-   * creator and cost-lock rules the registry's own `assertMayWrite` applies. No rule is decided here.
-   */
+  /** What this person may do on this bot, from the permission catalogue (§7b). */
   private async allowedActions(
     deps: CopilotCoreDeps,
     claims: CopilotRunClaims,
   ) {
+    await deps.access.assertMember(claims.chatbotId, claims.userId);
+    const allowed = await deps.permission.allowedActions(
+      claims.chatbotId,
+      claims.userId,
+    );
+    return { ok: true, ...allowed };
+  }
+
+  /**
+   * What is left before going live, as the go-live gate counts it (§7c). Going live and the terms
+   * are the owner's own steps on the screen: `who` says so.
+   */
+  private async getReadiness(deps: CopilotCoreDeps, claims: CopilotRunClaims) {
+    await deps.access.assertMember(claims.chatbotId, claims.userId);
+    const readiness = await deps.readiness.get(claims.chatbotId);
+    return {
+      ok: true,
+      left_to_do: readiness.leftToDo,
+      can_go_live: readiness.canGoLive,
+      items: readiness.items.map((i) => ({
+        key: i.key,
+        state: i.state,
+        closed_by: CLOSED_BY[i.who],
+        reason: i.reason,
+      })),
+    };
+  }
+
+  /**
+   * This bot's spend this month from the usage records (§7d). Amounts go to its creator only; an
+   * empty record is said as such, never filled in.
+   */
+  private async getUsage(deps: CopilotCoreDeps, claims: CopilotRunClaims) {
     const member = await deps.access.assertMember(
       claims.chatbotId,
       claims.userId,
     );
-    const isCreator =
-      member.chatbot.createdBy != null &&
-      Number(member.chatbot.createdBy) === Number(claims.userId);
-    const allowed = ['bot.read', 'field.write'];
-    const denied: Record<string, { reason: string; who?: string }> = {};
-    if (isCreator) allowed.push('limit.set', 'recipe.write');
-    else {
-      denied['limit.set'] = { reason: 'creator_only', who: 'creator' };
-      denied['recipe.write'] = { reason: 'creator_only', who: 'creator' };
-    }
+    const figure = await deps.usage.usage({
+      chatbotId: claims.chatbotId,
+      viewerUserId: claims.userId,
+      creatorUserId: member.chatbot.createdBy ?? null,
+    });
     return {
       ok: true,
-      role: member.isAuthor ? 'owner' : 'editor',
-      allowed,
-      denied,
+      recorded: figure.recorded,
+      amounts: figure.amounts,
+      ...(figure.who ? { who: figure.who } : {}),
+      period: figure.period,
+      currency: figure.currency,
+      bot_usd: figure.botMicros == null ? null : figure.botMicros / 1_000_000,
+      account_usd:
+        figure.accountMicros == null ? null : figure.accountMicros / 1_000_000,
+      complete: figure.complete,
+      where: 'Usage',
     };
   }
 

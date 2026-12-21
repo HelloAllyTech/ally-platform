@@ -1,0 +1,129 @@
+import {
+  detectLanguage,
+  type DetectedLanguage,
+} from 'src/copilot-core/language/detect-language';
+
+/**
+ * AF1 §7a: the language picker's published interface. For now a thin adapter over the Copilot
+ * core's detector (en, hi, mr, Hinglish). FX20 A's `turnLanguage` replaces the body when it lands;
+ * the callers keep these two functions.
+ */
+export type PickedLanguageCode = 'en' | 'hi' | 'mr';
+export type PickedScript = 'Latn' | 'Deva';
+
+export interface LanguagePick {
+  code: PickedLanguageCode;
+  script: PickedScript;
+  /** Hinglish is `{ code: 'hi', script: 'Latn', mixed: true }`. */
+  mixed: boolean;
+  source: 'message' | 'previous' | 'bot_setting' | 'default';
+  confidence: number;
+}
+
+export interface PickLanguageInput {
+  text: string;
+  /** Short replies ("ok", "haan", "👍", three words or fewer) inherit it. */
+  previous?: LanguagePick | null;
+  /** A bot's enabled languages; omit for the Copilot. */
+  allowed?: readonly PickedLanguageCode[];
+  fallback: PickedLanguageCode;
+}
+
+const SHORT_REPLY_WORDS = 3;
+
+/** The pick for one of the core's four reply languages. */
+export function languagePickOf(
+  language: Exclude<DetectedLanguage, 'unknown'>,
+  source: LanguagePick['source'] = 'message',
+): LanguagePick {
+  switch (language) {
+    case 'hinglish':
+      return { code: 'hi', script: 'Latn', mixed: true, source, confidence: 1 };
+    case 'hi':
+      return {
+        code: 'hi',
+        script: 'Deva',
+        mixed: false,
+        source,
+        confidence: 1,
+      };
+    case 'mr':
+      return {
+        code: 'mr',
+        script: 'Deva',
+        mixed: false,
+        source,
+        confidence: 1,
+      };
+    default:
+      return {
+        code: 'en',
+        script: 'Latn',
+        mixed: false,
+        source,
+        confidence: 1,
+      };
+  }
+}
+
+/** The core's name for a pick (Hinglish by its script). */
+export function languageNameOf(
+  pick: LanguagePick,
+): Exclude<DetectedLanguage, 'unknown'> {
+  if (pick.code === 'hi') return pick.script === 'Latn' ? 'hinglish' : 'hi';
+  return pick.code;
+}
+
+/** Letters, words and endings found in Marathi and not in Hindi ("काय", "किती", "होतात", "ळ"). */
+const MARATHI_HINTS =
+  /ळ|काय|किती|ंय|ल्या|च्या|आहे|नाही|झाल|तात(?![\u0900-\u097F])/;
+
+/**
+ * A Devanagari message without any of the detector's marker words ("इस महीने कितना खर्च हुआ?") is
+ * still not English: Hindi, or Marathi when a Marathi letter or ending shows. Half confidence.
+ */
+function devanagariPick(text: string): LanguagePick | null {
+  const deva = (String(text ?? '').match(/[\u0900-\u097F]/g) ?? []).length;
+  const latin = (String(text ?? '').match(/[A-Za-z]/g) ?? []).length;
+  if (deva < 4 || deva < latin) return null;
+  return {
+    ...languagePickOf(MARATHI_HINTS.test(text) ? 'mr' : 'hi'),
+    confidence: 0.5,
+  };
+}
+
+/** Pure, no model. An unlisted language goes to the fallback, never to another Indian language. */
+export function pickLanguage(input: PickLanguageInput): LanguagePick {
+  const words = String(input.text ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (input.previous && words.length <= SHORT_REPLY_WORDS) {
+    return { ...input.previous, source: 'previous' };
+  }
+  const found = detectLanguage(input.text);
+  const byScript = found === 'unknown' ? devanagariPick(input.text) : null;
+  if (found === 'unknown' && !byScript) {
+    if (input.previous) return { ...input.previous, source: 'previous' };
+    return { ...languagePickOf(input.fallback, 'default'), confidence: 0 };
+  }
+  const pick =
+    byScript ?? languagePickOf(found as Exclude<DetectedLanguage, 'unknown'>);
+  if (input.allowed && !input.allowed.includes(pick.code)) {
+    return { ...languagePickOf(input.fallback, 'bot_setting'), confidence: 0 };
+  }
+  return pick;
+}
+
+/** A line is wrong only when the detector can place it in another language. Names and numbers pass. */
+export function checkTextLanguage(
+  text: string,
+  expected: LanguagePick,
+): { ok: boolean; found: LanguagePick | null } {
+  const found = detectLanguage(text);
+  if (found === 'unknown') return { ok: true, found: null };
+  return {
+    ok: found === languageNameOf(expected),
+    found: languagePickOf(found),
+  };
+}

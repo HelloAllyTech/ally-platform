@@ -26,7 +26,13 @@ logger = logging.getLogger(__name__)
 MAX_PASSES = 6
 #: How much of the turn's reads the planner sees (a whole settings overview fits).
 READS_CHARS = 9000
-LOOK_TOOLS = ("read_bot", "get_allowed_actions", "read_history")
+LOOK_TOOLS = (
+    "read_bot",
+    "get_allowed_actions",
+    "read_history",
+    "get_readiness",
+    "get_usage",
+)
 CHANGE_TOOLS = ("set_field", "undo_change")
 LANGUAGE_NAMES = {
     "en": "English",
@@ -54,6 +60,14 @@ CLOSERS = {
     "ठीक आहे",
     "बस्स",
     "नाही, एवढंच",
+}
+#: How a fact's source is named, by the tool that read it.
+READ_LABELS = {
+    "read_bot": "your bot's settings",
+    "get_allowed_actions": "what you may do",
+    "read_history": "History",
+    "get_readiness": "the go-live checklist",
+    "get_usage": "the usage records",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).
 REFUSAL_TEXTS = {
@@ -114,6 +128,8 @@ class PlanAction(BaseModel):
     options: List[str] = Field(default_factory=list)
     reason_key: Optional[str] = None
     detail: Optional[str] = None
+    #: A "not_yet" refusal's screen, where the person can do it themselves.
+    screen: Optional[str] = None
     facts: List[Fact] = Field(default_factory=list)
     #: An "ask" that is the interview's next question: its question_id.
     topic: Optional[str] = None
@@ -267,6 +283,19 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
         if action.action == "refuse":
             text_id = REFUSAL_TEXTS.get(action.reason_key or "", "R-13")
             who = "creator" if action.reason_key == "creator_only" else "author"
+            if text_id == "R-11":
+                # R-11 names the screen and what it needs: never shown with blanks.
+                if not (action.screen and action.detail):
+                    hooks.append({"hook": "plan", "decision": "not_yet_without_screen"})
+                outward.append(
+                    _line(
+                        text_id,
+                        "plan",
+                        screen=action.screen or "Settings",
+                        what=action.detail or "",
+                    )
+                )
+                break
             outward.append(_line(text_id, "plan", who=who, action=""))
             break
         if action.action == "answer":
@@ -301,9 +330,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
         if tool in LOOK_TOOLS:
             args = action.args.as_dict()
             result = await gateway.look(tool, args)
-            label = result.get("label") or (
-                "your bot's settings" if tool == "read_bot" else "what you may do"
-            )
+            label = result.get("label") or READ_LABELS.get(tool, tool)
             reads.append(
                 {"tool": tool, "args": args, "result": result, "source": label}
             )

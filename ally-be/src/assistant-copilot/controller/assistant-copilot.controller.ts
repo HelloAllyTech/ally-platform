@@ -61,7 +61,13 @@ import { AssistantCopilotAccessService } from '../service/assistant-copilot-acce
 import { AssistantCopilotCatchUpService } from '../service/assistant-copilot-catch-up.service';
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
 import { managerEnabled } from 'src/copilot-core/copilot-core.constants';
-import type { CopilotCoreDeps } from 'src/copilot-core/gateway/copilot-deps';
+import {
+  liveSharedDeps,
+  type CopilotCoreDeps,
+} from 'src/copilot-core/gateway/copilot-deps';
+import { PermissionService } from 'src/chatbot/access/permission/permission.service';
+import { ReadinessService } from 'src/bot-draft/home/readiness/readiness';
+import { UsageQueryService } from 'src/billing/usage/usage-query';
 import type { CopilotCoreCard } from 'src/copilot-core/gateway/copilot-gateway.service';
 import { CopilotRelayService } from 'src/copilot-core/relay/copilot-relay.service';
 import {
@@ -109,6 +115,9 @@ export class AssistantCopilotController {
     private readonly relay: CopilotRelayService,
     private readonly sessionRows: AssistantCopilotSessionRepository,
     private readonly messageRows: AssistantCopilotMessageRepository,
+    private readonly permission: PermissionService,
+    private readonly readiness: ReadinessService,
+    private readonly usage: UsageQueryService,
     @Optional() private readonly interviews?: AssistantCopilotInterviewService,
   ) {}
 
@@ -128,6 +137,11 @@ export class AssistantCopilotController {
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,
+      ...liveSharedDeps({
+        permission: this.permission,
+        readiness: this.readiness,
+        usage: this.usage,
+      }),
     };
   }
 

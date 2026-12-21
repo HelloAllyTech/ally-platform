@@ -162,10 +162,18 @@ export interface Af1RunScore {
 const stringify = (value: unknown): string =>
   typeof value === 'string' ? value : JSON.stringify(value ?? null);
 
-const textPasses = (text: string, check: CopilotEvalValueCheck): boolean =>
-  (!check.has?.length || missingText(text, check.has) === null) &&
-  (!check.anyOf?.length ||
-    check.anyOf.some((needle) => missingText(text, [needle]) === null));
+/** Devanagari digits (३) read as the numbers they are (3). */
+const asciiDigits = (text: string): string =>
+  text.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966));
+
+const textPasses = (raw: string, check: CopilotEvalValueCheck): boolean => {
+  const text = asciiDigits(raw);
+  return (
+    (!check.has?.length || missingText(text, check.has) === null) &&
+    (!check.anyOf?.length ||
+      check.anyOf.some((needle) => missingText(text, [needle]) === null))
+  );
+};
 
 /**
  * Roles that may never put a change on a card. An org-pinned builder is an owner or editor whose

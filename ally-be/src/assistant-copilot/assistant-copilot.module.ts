@@ -1,3 +1,5 @@
+import { PermissionService } from 'src/chatbot/access/permission/permission.service';
+import { ReadinessService } from 'src/bot-draft/home/readiness/readiness';
 import { Module } from '@nestjs/common';
 import { ShelfModule } from 'src/shelf/shelf.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -130,6 +132,9 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     // MESH4: the Copilot's model and cost tools.
     CopilotModelsService,
     CopilotGatewayService,
+    // AF1 §7b–c: the permission catalogue and readiness, over the access service and the gate.
+    PermissionService,
+    ReadinessService,
   ],
   exports: [
     ChangeEventService,

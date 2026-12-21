@@ -40,6 +40,14 @@ import {
   setByAlly,
 } from '../../config/lever-merges';
 import { byLine } from '../../history/change-sentence';
+import { allowedActionsOf } from 'src/chatbot/access/permission/action-catalogue';
+import { ROLE_CAPABILITIES } from 'src/chatbot/access/chatbot-roles';
+import { ChatbotMemberRole } from 'src/chatbot/enum/chatbot.enum';
+import {
+  readinessOf,
+  type GoLiveChecklist,
+} from 'src/bot-draft/home/readiness/readiness';
+import { usageFigureOf } from 'src/billing/usage/usage-query';
 import { leverGroupOf, leverGroupViews } from '../../levers/lever-groups';
 import {
   ownerOnlyLoosen,
@@ -1033,6 +1041,48 @@ export class CopilotEvalStores {
         languages: [],
         liveLanguages: [],
       };
+    },
+  };
+
+  // ── AF1 shared pieces (§7b–d), by the same pure rules as live ──────────
+
+  readonly permission = {
+    allowedActions: async (chatbotId: string, userId: number) => {
+      this.assertBot(chatbotId);
+      const role = this.bot.builderIsOwner
+        ? ChatbotMemberRole.OWNER
+        : ChatbotMemberRole.EDITOR;
+      return allowedActionsOf({
+        capabilities: ROLE_CAPABILITIES[role],
+        role: this.bot.builderIsOwner ? 'owner' : 'editor',
+        isCreator: Number(userId) === Number(this.ownerId),
+        costLocked: this.sessionRow.costLocked,
+      });
+    },
+  };
+
+  readonly readiness = {
+    get: async (chatbotId: string) =>
+      readinessOf(
+        chatbotId,
+        (await this.goLive.checklist(chatbotId)) as GoLiveChecklist,
+      ),
+  };
+
+  /** A made-up bot has no usage records: nothing is recorded, as for a new live bot. */
+  readonly usage = {
+    usage: async (req: {
+      chatbotId: string;
+      viewerUserId: number;
+      creatorUserId: number | null;
+    }) => {
+      this.assertBot(req.chatbotId);
+      return usageFigureOf(
+        null,
+        req.chatbotId,
+        req.creatorUserId != null &&
+          Number(req.creatorUserId) === Number(req.viewerUserId),
+      );
     },
   };
 

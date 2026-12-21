@@ -1,6 +1,9 @@
 import type { AssistantChangeView } from 'src/assistant-copilot/type/change-event.type';
 import type { InterviewState } from 'src/assistant-copilot/util/interview-state.util';
 import { Injectable } from '@nestjs/common';
+import type { AllowedActions } from 'src/chatbot/access/permission/action-catalogue';
+import type { Readiness } from 'src/bot-draft/home/readiness/readiness';
+import type { UsageFigure } from 'src/billing/usage/usage-query';
 import type {
   ConfigSnapshot,
   ConfigWriteOptions,
@@ -80,6 +83,20 @@ export interface CopilotCoreDeps {
       userId: number,
     ): Promise<ConfigWriteResult>;
   };
+  /** What this person may do on this bot (the permission catalogue, §7b). */
+  permission: {
+    allowedActions(chatbotId: string, userId: number): Promise<AllowedActions>;
+  };
+  /** What is left before going live, as the go-live gate counts it (§7c). */
+  readiness: { get(chatbotId: string): Promise<Readiness> };
+  /** This bot's spend from the usage records; amounts for its creator only (§7d). */
+  usage: {
+    usage(req: {
+      chatbotId: string;
+      viewerUserId: number;
+      creatorUserId: number | null;
+    }): Promise<UsageFigure>;
+  };
   /** The setup interview, when the bot has one running (the interview screen's own service). */
   interview: {
     snapshot(
@@ -116,4 +133,25 @@ export class CopilotSandboxes {
   get(evalRunId: string): CopilotCoreDeps | undefined {
     return this.open.get(evalRunId);
   }
+}
+
+/** The live services behind the shared pieces (§7b–d), as the core's deps call them. */
+export function liveSharedDeps(services: {
+  permission: {
+    allowedActions(
+      userId: number,
+      scope: { chatbotId: string },
+    ): Promise<AllowedActions>;
+  };
+  readiness: CopilotCoreDeps['readiness'];
+  usage: CopilotCoreDeps['usage'];
+}): Pick<CopilotCoreDeps, 'permission' | 'readiness' | 'usage'> {
+  return {
+    permission: {
+      allowedActions: (chatbotId, userId) =>
+        services.permission.allowedActions(userId, { chatbotId }),
+    },
+    readiness: services.readiness,
+    usage: services.usage,
+  };
 }
