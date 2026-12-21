@@ -254,7 +254,22 @@ async def run_generator(
             unlearned.append({"f": f, "theme": theme})
         new_notes = [n.id for n in req.notes if n.id not in seen]
         drafting = req.mode == "draft_candidates"
-        if not drafting and not new_notes and not unlearned and not req.fresh_look:
+        # Cards come from every source, not notes alone (12-21: the first weekly card
+        # run was skipped as quiet because no note was new): a candidate run is quiet
+        # only when no signal is new either. Draft runs keep the notes-only rule.
+        new_signals: List[str] = []
+        if req.mode == "candidates":
+            seen_sigs = set(await mem.seen_signals(store))
+            new_signals = [
+                s.source_ref for s in req.signals if s.source_ref not in seen_sigs
+            ]
+        if (
+            not drafting
+            and not new_notes
+            and not new_signals
+            and not unlearned
+            and not req.fresh_look
+        ):
             status, note = "quiet", QUIET
         elif run.guard.remaining_usd <= 0:
             status, note = "budget_spent", "The run's cap is zero."
@@ -436,6 +451,7 @@ async def _remember(
         )
     await _learn(store, run, state, unlearned)
     await mem.mark_seen(store, [n.id for n in req.notes])
+    await mem.mark_signals_seen(store, [s.source_ref for s in req.signals])
 
 
 async def _learn(
