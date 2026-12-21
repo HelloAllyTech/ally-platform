@@ -81,8 +81,17 @@ const build = (
     ]),
     updateScenario: jest.fn(async () => true),
   };
+  let transactionError: Error | null = null;
+  const failTransaction = () => {
+    transactionError = new Error('violates check constraint');
+  };
   const service = new RoleplayLabConvertService(
-    { transaction: async (fn: any) => fn({ getRepository: repoFor }) } as any,
+    {
+      transaction: async (fn: any) => {
+        if (transactionError) throw transactionError;
+        return fn({ getRepository: repoFor });
+      },
+    } as any,
     { findOne: jest.fn(async () => release) } as any,
     {
       findOne: jest.fn(async () => scenario),
@@ -95,7 +104,14 @@ const build = (
     scenarioService as any,
     { forget: jest.fn(async () => undefined) } as any,
   );
-  return { service, scenarioService, scenarioUpdates, txUpdates, events };
+  return {
+    service,
+    scenarioService,
+    scenarioUpdates,
+    txUpdates,
+    events,
+    failTransaction,
+  };
 };
 
 describe('RoleplayLabConvertService', () => {
@@ -136,14 +152,27 @@ describe('RoleplayLabConvertService', () => {
     });
   });
 
-  it('puts the engine back when the Studio update fails', async () => {
+  it('puts the Lab roleplay back exactly when the Studio update fails', async () => {
     const { service, scenarioService, scenarioUpdates } = build();
     scenarioService.updateScenario.mockRejectedValueOnce(new Error('nope'));
     await expect(service.convert(7, 12)).rejects.toThrow('nope');
-    expect(scenarioUpdates).toEqual([
-      { engine: ScenarioEngine.SIMULATION },
-      { engine: ScenarioEngine.ROLEPLAY_LAB },
-    ]);
+    expect(scenarioUpdates[0]).toEqual({ engine: ScenarioEngine.SIMULATION });
+    expect(scenarioUpdates[1]).toMatchObject({
+      engine: ScenarioEngine.ROLEPLAY_LAB,
+      metadata: { labRoleplay: { id: 'arjun-laid-off', code: 'LAB-002' } },
+    });
+  });
+
+  it('puts the Lab roleplay back when marking the release fails after the fields were written', async () => {
+    const { service, scenarioService, scenarioUpdates, failTransaction } =
+      build();
+    failTransaction();
+    await expect(service.convert(7, 12)).rejects.toThrow('check constraint');
+    expect(scenarioService.updateScenario).toHaveBeenCalled();
+    expect(scenarioUpdates[1]).toMatchObject({
+      engine: ScenarioEngine.ROLEPLAY_LAB,
+      metadata: { labRoleplay: { id: 'arjun-laid-off', code: 'LAB-002' } },
+    });
   });
 
   it('refuses a roleplay already converted, or withdrawn', async () => {

@@ -167,51 +167,65 @@ export class RoleplayLabConvertService {
       feedbackTabs: scenario.metadata?.feedbackTabs,
     } as UpdateScenarioDto;
 
-    // The engine flips first: updateScenario refuses a Lab shell. Put back if the update fails.
+    // The engine flips first: updateScenario refuses a Lab shell. If anything after that fails,
+    // the row goes back to a Lab roleplay exactly as it was (its engine and metadata): a Lab
+    // roleplay plays from its release and the Lab's code, so any fields already written are
+    // inert, and trying again writes them afresh.
+    const before = {
+      engine: ScenarioEngine.ROLEPLAY_LAB,
+      metadata: scenario.metadata,
+    };
     await this.scenarios.update(scenarioId, {
       engine: ScenarioEngine.SIMULATION,
     });
     try {
       await this.scenarioService.updateScenario(scenarioId, dto, actorId);
-    } catch (error) {
-      await this.scenarios.update(scenarioId, {
-        engine: ScenarioEngine.ROLEPLAY_LAB,
+      await this.dataSource.transaction(async (manager) => {
+        const fresh = await manager
+          .getRepository(Scenarios)
+          .findOne({ where: { id: scenarioId } });
+        const metadata = { ...(fresh?.metadata ?? {}) };
+        delete metadata.labRoleplay;
+        metadata.convertedFromLab = {
+          roleplayId: release.roleplayId,
+          code: handover.code ?? release.roleplayCode,
+          version: handover.version,
+          convertedAt: new Date().toISOString(),
+          convertedBy: actorId,
+        };
+        await manager.getRepository(Scenarios).update(scenarioId, { metadata });
+        await manager
+          .getRepository(RoleplayLabRelease)
+          .update(release.id, { status: 'converted' });
+        await manager.getRepository(RoleplayLabReleaseEvent).save(
+          manager.getRepository(RoleplayLabReleaseEvent).create({
+            scenarioId,
+            roleplayId: release.roleplayId,
+            action: 'converted',
+            actorId,
+            tenantId: null,
+            detail: {
+              version: handover.version,
+              languages: Object.keys(languageVoices),
+              competencyIds: matched.ids,
+            },
+          }),
+        );
       });
+    } catch (error) {
+      await this.scenarios
+        .update(scenarioId, before as any)
+        .catch((undo) =>
+          this.logger.error(
+            `[LAB_CONVERT] scenario ${scenarioId}: could not put the Lab roleplay back`,
+            undo,
+          ),
+        );
+      this.logger.warn(
+        `[LAB_CONVERT] scenario ${scenarioId} (${release.roleplayId}) not converted, put back as a Lab roleplay: ${(error as Error).message}`,
+      );
       throw error;
     }
-
-    await this.dataSource.transaction(async (manager) => {
-      const fresh = await manager
-        .getRepository(Scenarios)
-        .findOne({ where: { id: scenarioId } });
-      const metadata = { ...(fresh?.metadata ?? {}) };
-      delete metadata.labRoleplay;
-      metadata.convertedFromLab = {
-        roleplayId: release.roleplayId,
-        code: handover.code ?? release.roleplayCode,
-        version: handover.version,
-        convertedAt: new Date().toISOString(),
-        convertedBy: actorId,
-      };
-      await manager.getRepository(Scenarios).update(scenarioId, { metadata });
-      await manager
-        .getRepository(RoleplayLabRelease)
-        .update(release.id, { status: 'converted' });
-      await manager.getRepository(RoleplayLabReleaseEvent).save(
-        manager.getRepository(RoleplayLabReleaseEvent).create({
-          scenarioId,
-          roleplayId: release.roleplayId,
-          action: 'converted',
-          actorId,
-          tenantId: null,
-          detail: {
-            version: handover.version,
-            languages: Object.keys(languageVoices),
-            competencyIds: matched.ids,
-          },
-        }),
-      );
-    });
     await this.availability.forget().catch(() => undefined);
     this.logger.info(
       `[LAB_CONVERT] scenario ${scenarioId} (${release.roleplayId}) is now a normal roleplay, by user ${actorId}`,
