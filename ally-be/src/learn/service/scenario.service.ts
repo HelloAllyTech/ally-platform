@@ -3687,39 +3687,19 @@ export class ScenarioService {
           });
         }
 
-        const toCreate: Array<any> = [];
-        const toUpdate: Array<any> = [];
-
-        for (const t of translatedList) {
-          const existingRow = existingTranslations.find(
-            (r) => Number(r.languageId) === Number(t.languageId),
-          );
-          const mergedMetadata = {
-            ...(existingRow?.metadata ?? {}),
-            ...this.omitOpeningStatementsFromTranslationMetadata(
-              t.metadata as Partial<MetadataShape>,
-            ),
-          } as MetadataShape;
-          const entry = {
-            scenarioId: t.scenarioId,
-            languageId: t.languageId,
-            metadata: mergedMetadata,
-          };
-          if (existingLanguageIdSet.has(Number(t.languageId)))
-            toUpdate.push(entry);
-          else toCreate.push(entry);
-        }
-
-        // Persist creates first
-        if (toCreate.length) {
-          await this.scenarioTranslationsRepository.createScenarioTranslations(
-            toCreate,
-          );
-        }
-
-        if (toUpdate.length) {
-          await this.scenarioTranslationsRepository.updateScenarioTranslations(
-            toUpdate,
+        // Merged into each row in the database, not read-then-written: a save running alongside
+        // (publishing a new language writes its opening lines and reminders) creates and fills
+        // the same rows while this translates. Opening lines are never auto-translated here.
+        const merges = translatedList.map((t) => ({
+          scenarioId: t.scenarioId,
+          languageId: t.languageId,
+          metadata: this.omitOpeningStatementsFromTranslationMetadata(
+            t.metadata as Partial<MetadataShape>,
+          ) as MetadataShape,
+        }));
+        if (merges.length) {
+          await this.scenarioTranslationsRepository.mergeScenarioTranslations(
+            merges,
           );
         }
 
@@ -3734,7 +3714,7 @@ export class ScenarioService {
         });
       } catch (outerErr) {
         this.logger?.error?.(
-          `[persistTranslationsForScenarios] unexpected error processing scenario ${scenario.id}`,
+          `[persistTranslationsForScenarios] unexpected error processing scenario ${scenario.id}: ${(outerErr as Error)?.message ?? String(outerErr)}`,
           { outerErr },
         );
         emitProgress?.(ScenarioTranslationStatus.FAILED, {

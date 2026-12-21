@@ -45,6 +45,31 @@ export class ScenarioTranslationsRepository extends Repository<ScenarioTranslati
     };
   }
 
+  /**
+   * Adds keys to each language's translation row, creating the row when there is none, in one
+   * statement per row. Keys the row holds and the entry doesn't (the opening lines and reminders
+   * a save writes while a background translation runs) are kept. Reading the rows first and
+   * then creating or replacing them lost those keys, or failed on the unique
+   * (scenarioId, languageId) index when the save created the row in between.
+   */
+  async mergeScenarioTranslations(
+    scenarioTranslations: Array<CreateScenarioTranslation>,
+    manager?: EntityManager,
+  ): Promise<SuccessResponse> {
+    const run = manager ?? this.manager;
+    for (const { scenarioId, languageId, metadata } of scenarioTranslations) {
+      await run.query(
+        `INSERT INTO "scenario_translations" ("scenarioId", "languageId", "metadata")
+         VALUES ($1, $2, $3::jsonb)
+         ON CONFLICT ("scenarioId", "languageId") DO UPDATE
+           SET "metadata" = COALESCE("scenario_translations"."metadata", '{}'::jsonb) || EXCLUDED."metadata",
+               "updatedAt" = now()`,
+        [scenarioId, languageId, JSON.stringify(metadata ?? {})],
+      );
+    }
+    return { success: true };
+  }
+
   async updateScenarioTranslations(
     scenarioTranslations: Array<UpdateScenarioTranslation>,
     manager?: EntityManager,
