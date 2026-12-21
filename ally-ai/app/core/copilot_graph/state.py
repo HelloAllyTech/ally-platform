@@ -14,7 +14,9 @@ Level = Literal["look", "change_draft", "reaches_money", "approval"]
 #: Levels that only an accepted card for this very step may carry out (hook 2).
 CARD_LEVELS = frozenset({"change_draft", "reaches_money", "approval"})
 
-StepStatus = Literal["planned", "proposed", "done", "declined", "failed", "superseded"]
+StepStatus = Literal[
+    "planned", "proposed", "done", "declined", "failed", "superseded", "refused"
+]
 CardStatus = Literal["waiting", "accepted", "declined", "superseded", "stale", "done"]
 
 

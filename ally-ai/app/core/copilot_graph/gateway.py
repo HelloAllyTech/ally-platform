@@ -16,11 +16,28 @@ class StaleCard(Exception):
 
 
 class Refused(Exception):
-    """ally-be refused the write; `reason` is a plain sentence for P-8."""
+    """ally-be refused the card or the write.
 
-    def __init__(self, reason: str):
+    `reason` is a plain sentence for P-8. `code` is the permission check's own code when
+    the refusal is about who is asking (`role`, `creator_only`, `locked`): then `who`
+    names the person who can, and `action` what they can do. `propose` and `act` call
+    the same permission function, so a card Confirm would refuse is refused at
+    propose and never shown.
+    """
+
+    def __init__(
+        self,
+        reason: str,
+        *,
+        code: str = "refused",
+        who: str = "",
+        action: str = "",
+    ):
         super().__init__(reason)
         self.reason = reason
+        self.code = code
+        self.who = who
+        self.action = action
 
 
 class CopilotGateway(Protocol):

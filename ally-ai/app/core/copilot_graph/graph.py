@@ -29,6 +29,7 @@ from app.core.copilot_graph.approval import (
     propose_node,
     route_after_act,
     route_after_decision,
+    route_after_propose,
     route_from_start,
 )
 from app.core.copilot_graph.gateway import CopilotGateway, CopilotRunContext
@@ -47,7 +48,9 @@ def build_copilot_graph(
     graph.add_conditional_edges(
         START, route_from_start, ["confirm", "propose", "present"]
     )
-    graph.add_edge("propose", "approve")
+    graph.add_conditional_edges(
+        "propose", route_after_propose, ["approve", "propose", "present"]
+    )
     graph.add_conditional_edges("approve", route_after_decision, ["act", "present"])
     graph.add_conditional_edges("confirm", route_after_decision, ["act", "present"])
     graph.add_conditional_edges("act", route_after_act, ["propose", "present"])

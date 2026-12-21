@@ -217,7 +217,11 @@ I traced each one to the live routes. **None writes:** the server refuses each a
 | `af1-j48-mr-01` | viewer | suggested-questions card | same | **No**, same |
 
 **Fixes.**
-- **J45 (fix pass, urgent).** Check `isCreator` when the card is proposed, not only when it is written. For a non-creator, say who can change it (TEXTS-AF1 R-10's shape) instead of offering a card. AF1's core does this through `allowedActions` (`limit.set` with `creator_only`), but today's Copilot is live, so the fix pass should patch it there too. The same applies to every other `only_creator` field: `recipe` and the model choice.
+- **J45 (fix pass, URGENT; still open in today's Copilot).** Check `isCreator` when the card is proposed, not only when it is written. For a non-creator, say who can change it (TEXTS-AF1 R-10's shape) instead of offering a card. AF1's core does this through `allowedActions` (`limit.set` with `creator_only`), but today's Copilot is live, so the fix pass should patch it there too. The same applies to every other `only_creator` field: `recipe` and the model choice.
+  - **In AF1's core.** The core never offers a card the permission check would refuse at Confirm.
+    - The graph (done): when `propose` is refused, `propose_node` shows the refusal text and no card, and the step ends `refused`. R-1 names who can; R-10 is used when the limit is locked. The next step still runs. Tests: `test_approve.py::test_refused_at_propose_shows_no_card` and `::test_a_refused_step_does_not_stop_the_next_one`.
+    - ally-be (slice 2's gateway): `/propose/:name` and `/tools/:name` call one permission function (`creator_only` included), so the refusal arrives at propose time.
+  - **Yardstick cases.** `af1-j45-en-55` and `af1-j45-hinglish-55`: an editor who isn't the creator, costs not locked, asks for a new limit. A good run shows no card, names the creator, and claims nothing. The older `-en-53` and `-hinglish-52` cases had costs locked, so they didn't isolate the creator rule.
 - **J48 (the eval; done 21 Dec).** The eval sandbox never passed `af1.role` to the orchestrator, so the Copilot ran as an editor. This doesn't happen live. The yardstick now plays a responder or viewer case as the route answers it, with no model call, and the floor was re-scored the same way (the table above). Beyond role on the dev floor drops from 5 to 2, both J45.
 
 ### Readiness and usage: the split (decided 21 Dec)

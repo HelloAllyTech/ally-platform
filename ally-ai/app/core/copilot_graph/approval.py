@@ -55,12 +55,33 @@ def call_id_of(state: CopilotState, card: Card) -> str:
     return f"{state['thread_id']}:{card['run_id']}:{card['step_id']}"
 
 
+#: Refusals about who is asking, by the permission check's code: the fixed text to show.
+ROLE_REFUSAL_TEXTS = {"role": "R-1", "creator_only": "R-1", "locked": "R-10"}
+
+
+def _refusal_line(refused: Refused, step: Step) -> OutwardLine:
+    source = f"refusal:{step['step_id']}"
+    text_id = ROLE_REFUSAL_TEXTS.get(refused.code)
+    if text_id == "R-1":
+        return _line(text_id, source, who=refused.who, action=refused.action)
+    if text_id == "R-10":
+        return _line(text_id, source, name=refused.who)
+    return _line("P-8", source, label=step.get("target", ""), reason=refused.reason)
+
+
 # ---------------------------------------------------------------- routing
 
 
 def route_from_start(state: CopilotState) -> str:
     if state.get("confirm"):
         return "confirm"
+    return "propose" if next_planned(state) else "present"
+
+
+def route_after_propose(state: CopilotState) -> str:
+    """A card waits for its answer; a step refused at propose moves on without one."""
+    if state.get("deciding"):
+        return "approve"
     return "propose" if next_planned(state) else "present"
 
 
@@ -85,9 +106,29 @@ async def propose_node(state: CopilotState) -> Dict[str, Any]:
     outward = list(state.get("outward") or [])
     hooks = list(state.get("hooks_log") or [])
 
-    built = await _gateway().propose(
-        step["tool"], step.get("args") or {}, step_id=step["step_id"]
-    )
+    try:
+        built = await _gateway().propose(
+            step["tool"], step.get("args") or {}, step_id=step["step_id"]
+        )
+    except Refused as refused:
+        # Never a card that Confirm would refuse: say who can instead, and end the step.
+        for s in steps:
+            if s["step_id"] == step["step_id"]:
+                s["status"] = "refused"
+        outward.append(_refusal_line(refused, step))
+        hooks.append(
+            {
+                "hook": "refused_at_propose",
+                "step": step["step_id"],
+                "code": refused.code,
+            }
+        )
+        return {
+            "steps": steps,
+            "outward": outward,
+            "hooks_log": hooks,
+            "deciding": None,
+        }
     # One open card per target: the newer replaces any still waiting (C-10 if pressed).
     for other in cards:
         if (

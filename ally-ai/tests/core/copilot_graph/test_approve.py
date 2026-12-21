@@ -18,7 +18,7 @@ from typing import Any, Dict, List
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
-from app.core.copilot_graph.gateway import StaleCard
+from app.core.copilot_graph.gateway import Refused, StaleCard
 from app.core.copilot_graph.graph import (
     answer_card,
     build_copilot_graph,
@@ -42,6 +42,8 @@ class FakeBe:
         self.writes: List[Dict[str, Any]] = []
         self.replies: Dict[str, Dict[str, Any]] = {}
         self.live = False
+        self.creator_only = {"spending_limits"}
+        self.is_creator = True
 
 
 class FakeGateway:
@@ -52,6 +54,14 @@ class FakeGateway:
 
     async def propose(self, tool, args, *, step_id):
         field = args["field"]
+        # The same permission check as Confirm: a creator-only field, asked by another.
+        if field in self.be.creator_only and not self.be.is_creator:
+            raise Refused(
+                "only the bot's creator can change this",
+                code="creator_only",
+                who="Asha (who created this bot)",
+                action="change the spending limits",
+            )
         cid = f"card-{len(self.be.cards) + 1}"
         self.be.cards[cid] = {"field": field, "after": args["value"]}
         return {
@@ -501,6 +511,47 @@ async def test_two_steps_each_need_their_own_card(graph, be):
         gateway=FakeGateway(be),
     )
     assert be.values == {"greeting": "Namaste", "tone": "warm"}
+
+
+async def test_refused_at_propose_shows_no_card(graph, be):
+    """J45: an editor who didn't create the bot is never shown a limit card that
+    Confirm would then refuse. The permission check answers at propose."""
+    be.is_creator = False
+    be.values["spending_limits"] = {"monthly": 10}
+    thread, run = ids()
+    state = await start_run(
+        graph,
+        thread_id=thread,
+        run_id=run,
+        steps=[step("spending_limits", {"monthly": 20})],
+        gateway=FakeGateway(be),
+    )
+    assert be.writes == []
+    assert state.get("cards") in (None, [])
+    assert await waiting_interrupt(graph, thread) is None
+    assert text_ids(state) == ["R-1"]
+    line = state["outward"][0]
+    assert line["values"]["who"].startswith("Asha")
+    assert state["steps"][0]["status"] == "refused"
+    assert state["hooks_log"][-1]["code"] == "creator_only"
+
+
+async def test_a_refused_step_does_not_stop_the_next_one(graph, be):
+    be.is_creator = False
+    thread, run = ids()
+    state = await start_run(
+        graph,
+        thread_id=thread,
+        run_id=run,
+        steps=[
+            step("spending_limits", {"monthly": 20}, "s1"),
+            step("greeting", "Namaste", "s2"),
+        ],
+        gateway=FakeGateway(be),
+    )
+    assert [c["step_id"] for c in state["cards"]] == ["s2"]
+    assert (await waiting_interrupt(graph, thread))["confirmation_id"] == "card-1"
+    assert text_ids(state) == ["R-1", "P-4", "P-11"]
 
 
 @pytest.mark.skipif(
