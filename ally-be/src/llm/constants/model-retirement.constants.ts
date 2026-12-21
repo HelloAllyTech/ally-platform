@@ -74,16 +74,6 @@ export function daysToRetirement(
   return Math.round((Date.parse(`${date}T00:00:00Z`) - start) / DAY_MS);
 }
 
-/** Whether the model retires within `days` of `today` (or already has). */
-export function retiresWithin(
-  model: string | null | undefined,
-  days: number,
-  today: Date,
-): boolean {
-  const left = daysToRetirement(model, today);
-  return left !== null && left <= days;
-}
-
 /**
  * A dated, named exception to the CI guard while a move waits on a decision. Each lists the exact
  * uses it covers: a new use of the model fails at once. It lapses `RETIREMENT_WAIVER_MARGIN_DAYS`
