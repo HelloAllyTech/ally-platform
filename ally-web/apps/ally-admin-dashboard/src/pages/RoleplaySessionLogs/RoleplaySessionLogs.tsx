@@ -3,7 +3,6 @@ import { FC, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  Select,
   SelectItem,
   Table,
   TableBody,
@@ -14,6 +13,7 @@ import {
 } from "@ally-ui-mono/ui-shared";
 import { useGetScenarioLanguagesQuery } from "@api";
 import { Button, EmptyState } from "@components";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
 import { RoleplaySessionLogRow, RoleplaySessionStatus } from "@types";

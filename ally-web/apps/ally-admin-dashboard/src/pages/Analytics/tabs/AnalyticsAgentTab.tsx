@@ -23,8 +23,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tag,
-  TextArea,
   Tile,
 } from "@ally-ui-mono/ui-shared";
 import {
@@ -37,6 +35,7 @@ import {
 import { sharedMarkdownComponents } from "@components";
 import { LineChart, ScatterChart, SimpleBarChart, StackedBarChart } from "@components/charts";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   AnalyticsAgentConversationDetail,

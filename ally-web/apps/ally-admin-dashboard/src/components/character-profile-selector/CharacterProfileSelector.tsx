@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Controller } from "react-hook-form";
 
-import { TextInput } from "@ally-ui-mono/ui-shared";
 import { useGetCharactersQuery } from "@api";
 import { ArrowSolid } from "@assets";
 import { CustomDropdownField, InputField } from "@components";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import {
   GENDER_OPTIONS,
   GENDER_IDENTITY_OPTIONS,
@@ -13,7 +13,6 @@ import {
   PROMPT_VARIABLE_MANDATORY_MAP,
   en,
   CUSTOM_CHARACTER_ID,
-  FORM_FIELD_IDS,
 } from "@constants";
 import { useClickOutside, useIsPlaceholderUsed } from "@hooks";
 import { CharacterData } from "@types";

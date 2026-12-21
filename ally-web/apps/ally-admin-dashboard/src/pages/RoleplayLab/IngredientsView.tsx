@@ -3,13 +3,14 @@ import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Select, SelectItem, Tag } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabIngredientsQuery,
   type RoleplayLabIngredient,
   type RoleplayLabIngredientStatus,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Select, Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { CopyRef } from "./CopyRef";

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
-import { Tag } from "@ally-ui-mono/ui-shared";
 import { useGetPmAgentCardQuery } from "@api";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import type { PmCard, PmRecommendationPayload } from "@types";
 
 import { copy } from "./copy";

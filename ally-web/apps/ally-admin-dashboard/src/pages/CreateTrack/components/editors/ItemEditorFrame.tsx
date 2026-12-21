@@ -3,10 +3,11 @@ import { FC, ReactNode, useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { TextArea, TextInput, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useCreateComponentTemplateMutation } from "@api";
 import { Save, TooltipIcon, Trash } from "@assets";
 import { ActionConfirmationPopup, ToggleSwitch } from "@components";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import {
   en,

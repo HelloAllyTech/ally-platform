@@ -10,7 +10,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TextArea,
 } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideDelegationQuery, useSetAllyGuideDelegationMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
@@ -18,6 +17,7 @@ import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";

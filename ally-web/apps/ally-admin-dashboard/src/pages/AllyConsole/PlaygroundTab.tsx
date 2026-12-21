@@ -1,13 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import {
-  Checkbox,
-  InlineNotification,
-  Select,
-  SelectItem,
-  TextArea,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
+import { InlineNotification, SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetAllyGuideReleasesQuery,
   useGetTenantsQuery,
@@ -18,6 +11,12 @@ import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import {
+  Checkbox,
+  Select,
+  TextArea,
+  TextInput,
+} from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuidePlaygroundIntent, AllyGuideRelease } from "@types";

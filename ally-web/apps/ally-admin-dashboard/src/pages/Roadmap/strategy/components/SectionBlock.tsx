@@ -2,9 +2,9 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Tag, TextArea } from "@ally-ui-mono/ui-shared";
 import { useCommentStrategySectionMutation, useEditStrategySectionMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyChangeNote, StrategyElement, StrategySection } from "@types";
 import { getErrorMessage } from "@utils";
 

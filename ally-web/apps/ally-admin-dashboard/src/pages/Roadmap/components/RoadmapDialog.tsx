@@ -1,7 +1,7 @@
 import React from "react";
 
-import { Modal } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Modal } from "@components/design-system-v2/adapters/Controls";
 
 import { BottomSheet } from "./BottomSheet";
 

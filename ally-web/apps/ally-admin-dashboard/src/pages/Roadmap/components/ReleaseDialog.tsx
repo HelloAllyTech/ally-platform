@@ -4,14 +4,13 @@ import { toast } from "sonner";
 
 import {
   InlineNotification,
-  Modal,
   RadioButton,
   RadioButtonGroup,
   SkeletonText,
-  Tag,
 } from "@ally-ui-mono/ui-shared";
 import { useGetRoadmapReleasePlanQuery, useReleaseRoadmapServiceMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Modal, Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapReleasePlan, RoadmapReleaseService } from "@types";
 import { ROADMAP_RELEASE_SERVICES } from "@types";

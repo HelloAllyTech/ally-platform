@@ -6,7 +6,6 @@ import {
   ComboBox,
   DatePicker,
   DatePickerInput,
-  Select,
   SelectItem,
   Table,
   TableBody,
@@ -16,6 +15,7 @@ import {
   TableRow,
 } from "@ally-ui-mono/ui-shared";
 import { Button, EmptyState } from "@components";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { AwsLogLevel, AwsLogService } from "@types";
 import { formatDate } from "@utils";

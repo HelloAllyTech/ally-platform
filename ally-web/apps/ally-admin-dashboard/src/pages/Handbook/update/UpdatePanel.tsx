@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import {
   usePreviewHandbookUpdateMutation,
   useStartHandbookUpdateMutation,
   type HandbookPreview,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { capProblem, usdRange } from "../handbookRun";

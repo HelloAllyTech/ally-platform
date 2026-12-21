@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 
-import { TextArea } from "@ally-ui-mono/ui-shared";
 import { useAddRoleplayLabFeedbackMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { feedbackPayload } from "./labRuns";

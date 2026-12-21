@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading, Tabs } from "@ally-ui-mono/ui-shared";
+import { Tabs } from "@ally-ui-mono/ui-shared";
 import {
   useCreateSimulationMutation,
   useDeleteCoverImageMutation,
@@ -39,6 +39,7 @@ import {
   PublishBlockers,
 } from "@components";
 import { useDebriefOptionsVisible } from "@components/debrief-roleplay-options";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { LabRoleplayStudioPanel } from "@components/lab-roleplay-studio";
 import { ButtonVariant } from "@components/types";
 import {

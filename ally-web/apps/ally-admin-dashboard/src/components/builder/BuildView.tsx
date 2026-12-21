@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { LogoGithub, PullRequest as PullRequestIcon } from "@icons";
 import { toast } from "sonner";
 
-import { ActionableNotification, Tag } from "@ally-ui-mono/ui-shared";
+import { ActionableNotification } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderMilestonesQuery,
   useGetBuilderPullRequestsQuery,
@@ -16,6 +16,7 @@ import {
   useLazyGetBuilderRunEventsQuery,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useBuilderSocket } from "@hooks";
 import {

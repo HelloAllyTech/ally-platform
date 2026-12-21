@@ -7,9 +7,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tag,
 } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ToggleSwitch } from "@components/toggle-switch";
 import { en } from "@constants";
 

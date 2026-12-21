@@ -1,6 +1,6 @@
 import { FC, ReactNode } from "react";
 
-import { Tag } from "@ally-ui-mono/ui-shared";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { formatDateTime } from "@utils";
 
 import { MobileReleaseStatusDisplay } from "../mobileReleaseStatus";

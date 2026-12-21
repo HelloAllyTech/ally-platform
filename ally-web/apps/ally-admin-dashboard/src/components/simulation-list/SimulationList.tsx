@@ -1,6 +1,5 @@
 import React from "react";
 
-import { Tag } from "@ally-ui-mono/ui-shared";
 import { Add, Edit, Eye, Unpublish, Archive, Delete, Play, Unarchive, Copy } from "@assets";
 import {
   DataList,
@@ -9,6 +8,7 @@ import {
   SimulationListSkeleton,
   EmptyState,
 } from "@components";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en, getSimulationCategoryLabel } from "@constants";
 import { Simulation, SimulationStatus } from "@types";
 import {

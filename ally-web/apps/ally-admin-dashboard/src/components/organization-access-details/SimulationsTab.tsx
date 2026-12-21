@@ -1,8 +1,8 @@
 import { useEffect, useState, FC } from "react";
 
-import { Tag } from "@ally-ui-mono/ui-shared";
 import { useGetSimulationsQuery, type RoleplayLabOrgReleaseItem } from "@api";
 import { ListToolbar, EmptyState, EntityToggleCard } from "@components";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en, SORT_BY, SORT_ORDER } from "@constants";
 import { AccessFilterValue, Simulation, SimulationStatus } from "@types";
 import { isNonEmptyArray, toAssignmentStatus } from "@utils";

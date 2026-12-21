@@ -4,7 +4,6 @@ import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
-  Checkbox,
   SidePanel,
   Table,
   TableBody,
@@ -12,7 +11,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TextArea,
 } from "@ally-ui-mono/ui-shared";
 import {
   useClaimAllyGuideReviewMutation,
@@ -26,6 +24,7 @@ import { InfoTip } from "@components/ally-guide/InfoTip";
 import { lazyCopy } from "@components/ally-guide/lazyCopy";
 import { Pill } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { RootState } from "@store";
 import { AllyGuideReviewDetail, AllyGuideRubricVerdict } from "@types";

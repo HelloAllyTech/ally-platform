@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, PauseIcon, PlayIcon, Refresh, TrashCan } from "@icons";
 import { toast } from "sonner";
 
-import { InlineNotification, SkeletonText, Tag, TextInput } from "@ally-ui-mono/ui-shared";
+import { InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
 import {
   useArchiveWaTemplateMutation,
   useCustomiseWaTemplateMutation,
@@ -18,6 +18,7 @@ import {
   EntityTable,
   EntityTableColumn,
 } from "@components";
+import { Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { WaTemplate, WaTemplateKind, WaTemplateState } from "@types";

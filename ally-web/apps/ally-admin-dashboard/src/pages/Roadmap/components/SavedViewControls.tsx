@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 
-import { Modal, OverflowMenu, OverflowMenuItem, TextInput } from "@ally-ui-mono/ui-shared";
+import { OverflowMenu, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Modal, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapSavedView } from "@types";
 

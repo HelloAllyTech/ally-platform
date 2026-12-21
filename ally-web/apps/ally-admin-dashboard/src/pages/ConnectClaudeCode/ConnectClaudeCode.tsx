@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Checkbox, Tag, TextInput } from "@ally-ui-mono/ui-shared";
 import {
   useCreateAllyMcpKeyMutation,
   useGetAllyMcpKeysQuery,
@@ -11,6 +10,7 @@ import {
 } from "@api";
 import type { AllyMcpKey, AllyMcpToolsetId } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox, Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ApiEndpoints, en } from "@constants";
 import { formatDate, formatRelativeTime } from "@utils";
 
