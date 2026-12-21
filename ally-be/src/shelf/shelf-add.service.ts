@@ -1,3 +1,4 @@
+import { listPurpose } from '../chatbot/lists/list-purpose';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { ChatbotMemberRole } from '../chatbot/enum/chatbot.enum';
@@ -105,6 +106,15 @@ export class ShelfAddService {
       },
       body: part,
       clashes: clashesOf(part, has),
+      // FX20 D1: what the bot will be able to do with each list, as it installs (the card says so).
+      abilities:
+        part.body.kind === 'list'
+          ? part.body.lists.map((list) => ({
+              list: list.key,
+              name: list.name,
+              purpose: listPurpose(list),
+            }))
+          : [],
       waitsForPublish: ctx.live,
       needsAnswers:
         part.body.kind === 'exact_answers' &&

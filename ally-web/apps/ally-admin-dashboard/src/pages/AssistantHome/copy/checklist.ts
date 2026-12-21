@@ -73,6 +73,9 @@ export const CHECKLIST_COPY = {
     samplesOne: "1 sample to replace",
     samplesIn: "{n} samples left in {list}",
     samplesInOne: "1 sample left in {list}",
+    // TEXTS-FX20 D4.1, D4.2: drafts, waiting for approval.
+    listUnusableOne: "The bot can't use {list} yet",
+    listsUnusable: "The bot can't use {n} lists yet",
     unread: "{n} couldn't be read",
     unreadOne: "1 couldn't be read",
     langsFailed: "Didn't pass: {languages}",

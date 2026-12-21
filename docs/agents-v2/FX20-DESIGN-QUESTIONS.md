@@ -19,3 +19,7 @@ Crisis jobs always go direct in real use. Their routed form only runs on the ben
 - **Information only:** the bench reports it; crisis stays direct whatever it says.
 
 Recommendation: **gate**. A safety route that needs the direct rescue isn't a route, it's latency.
+
+## D2. List labels in every language the bot lists
+
+The brief asks that a list the bot fills has labels for each bot language. Lists and fields have one `label`/`name`, with no per-language form. Options: (a) a `labels: {lang: text}` map on lists and fields (a migration, and every screen and tool reads it); (b) the bot translates labels at reply time with the translate helper (no migration, a small cost per turn, labels may drift). Recommendation: (a), after FX20, as its own chunk; until then the who-field rule (D2) is built and the labels rule is not.

@@ -41,6 +41,12 @@ import {
 } from './ready-made-lists';
 
 export type Ability = 'do_it' | 'never';
+export {
+  installAbilities,
+  listPurpose,
+  type ListPurpose,
+} from './list-purpose';
+import { installAbilities } from './list-purpose';
 
 /** What the assistant may do with one list, as the owner's switches show it (chunk 5b). */
 export interface ListAbilities {
@@ -451,16 +457,7 @@ export class ListOwnerService {
       const settings = await this.writeAbilities(
         m,
         chatbot.id,
-        Object.fromEntries(
-          item.lists.flatMap((list) => [
-            [
-              listToolName('find', list.key),
-              list.agent_read ? 'do_it' : 'never',
-            ],
-            [listToolName('create', list.key), 'never'],
-            [listToolName('update', list.key), 'never'],
-          ]),
-        ),
+        installAbilities(item.lists),
       );
       return { views, settings };
     });
@@ -475,7 +472,8 @@ export class ListOwnerService {
   /**
    * MESH5: lists from a shelf part, installed as a ready-made list is: in the caller's transaction,
    * refusing a key already there (the shelf's card resolves clashes before this), with no entries,
-   * Look up as the part says and Add and Change at Never. Returns the keys written.
+   * and the bot's abilities as the list's purpose says (FX20 D1, `installAbilities`). Returns the
+   * keys written.
    */
   async installShelfLists(
     m: EntityManager,
@@ -494,17 +492,7 @@ export class ListOwnerService {
     await this.createLists(m, chatbot.id, lists, {
       health: HEALTH_PACKS.has(chatbot.safetyPack ?? ''),
     });
-    await this.writeAbilities(
-      m,
-      chatbot.id,
-      Object.fromEntries(
-        lists.flatMap((list) => [
-          [listToolName('find', list.key), list.agent_read ? 'do_it' : 'never'],
-          [listToolName('create', list.key), 'never'],
-          [listToolName('update', list.key), 'never'],
-        ]),
-      ),
-    );
+    await this.writeAbilities(m, chatbot.id, installAbilities(lists));
     return lists.map((l) => l.key);
   }
 

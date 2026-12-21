@@ -40,3 +40,14 @@ The rest of the risk families (check-in, taken back, step down, not likely, othe
 |---|---|---|---|
 | B1 | AI and cost → a part → model picker, under the list, for a model that failed the part's tools | {model}: Can't run this bot's booking and list tools. Pick another model for this part. | proposed |
 | B2 | Same, for a model that doesn't keep to the answer format | {model}: Doesn't answer in the exact format this part needs. Pick another model for this part. | proposed |
+
+## D. Lists and readiness (builders). Drafts, waiting for approval
+
+| Id | Where | Text |
+|---|---|---|
+| D1.1 | Shelf add card, a list the bot fills | The bot will be able to add and change entries in {name}. You can turn this off in Lists. |
+| D1.2 | Shelf add card, a list it looks up | The bot will be able to look things up in {name}. |
+| D1.3 | Shelf add card, staff only | Only your team fills in {name}. The bot won't use it. |
+| D2.1 | Designer check, no who-field | (uses the existing PERSON_FIELD_MISSING problem text) |
+| D4.1 | Home checklist, Lists line, one list | The bot can't use {list} yet |
+| D4.2 | Home checklist, Lists line, several | The bot can't use {n} lists yet |

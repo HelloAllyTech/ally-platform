@@ -3169,6 +3169,7 @@ export class ChatbotEngineService {
       session:
         (session?.mode === 'running' && answersStep) || sessionCrisisLines,
       refused: ranResponse?.retrieval?.decline_kind === 'refused',
+      question: turn.text,
     });
     // TF1 round 2 (Sahyog N-6): the channel adds no memory notice or name notice to it.
     return upset ? { ...filed, upset: true } : filed;

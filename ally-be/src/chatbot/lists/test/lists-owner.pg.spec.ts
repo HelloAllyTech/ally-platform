@@ -1,3 +1,5 @@
+import { installAbilities } from '../list-purpose';
+import { listsNamedBy } from '../../sentences/rules-naming';
 import { DataSource } from 'typeorm';
 import {
   closeTestDataSource,
@@ -69,7 +71,9 @@ describePg('Lists, the owner’s section (Postgres)', () => {
 
   describe('ready-made lists', () => {
     it.each(READY_MADE.map((item) => [item.name]))(
-      '%s installs with its rules and no entries, Add and Change at Never',
+      // FX20 D1 (T20-6): Add and Change follow what the list is for (`installAbilities`), no
+      // longer always Never.
+      '%s installs with its rules and no entries, its abilities matching its purpose',
       async (name) => {
         const item = READY_MADE.find((i) => i.name === name)!;
         const { lists } = await owner.install(await chatbot(), name);
@@ -77,17 +81,17 @@ describePg('Lists, the owner’s section (Postgres)', () => {
         for (const [i, list] of lists.entries()) {
           expect(list.rules).toHaveLength(item.lists[i].rules?.length ?? 0);
           expect(list.record_count).toBe(0);
-          expect(list.abilities.create).toBe('never');
-          expect(list.abilities.update).toBe('never');
-          expect(list.abilities.find).toBe(
-            item.lists[i].agent_read ? 'do_it' : 'never',
-          );
+          const want = installAbilities([item.lists[i]]);
+          expect(list.abilities.create).toBe(want[`create_${list.key}`]);
+          expect(list.abilities.update).toBe(want[`update_${list.key}`]);
+          expect(list.abilities.find).toBe(want[`find_${list.key}`]);
           expect(list.time_zone).toBe('Asia/Kolkata');
         }
         const stored = await abilities();
+        const want = installAbilities(item.lists);
         for (const list of item.lists) {
-          expect(stored[`create_${list.key}`]).toBe('never');
-          expect(stored[`update_${list.key}`]).toBe('never');
+          expect(stored[`create_${list.key}`]).toBe(want[`create_${list.key}`]);
+          expect(stored[`update_${list.key}`]).toBe(want[`update_${list.key}`]);
         }
       },
     );
@@ -244,24 +248,28 @@ describePg('Lists, the owner’s section (Postgres)', () => {
       const view = await owner.setAbilities(bot, 'appointments', {
         create: 'do_it',
       });
+      // FX20 D1: Change comes from the install, which follows what the list is for (a list the bot
+      // fills gets Change too); only Add was set here.
       expect(view.abilities).toEqual({
         find: 'do_it',
         create: 'do_it',
-        update: 'never',
+        update: 'do_it',
       });
       expect(view.agent_read).toBe(true);
       expect(view.agent_write).toBe(true);
       const stored = await abilities();
       expect(stored).toMatchObject({
         create_appointments: 'do_it',
-        update_appointments: 'never',
+        update_appointments: 'do_it',
         hand_over: 'never',
         find_other: 'do_it',
       });
 
+      // Every switch off (Change too, which the install turned on): the agent switches go off.
       const off = await owner.setAbilities(bot, 'appointments', {
         create: 'never',
         find: 'never',
+        update: 'never',
       });
       expect(off.agent_read).toBe(false);
       expect(off.agent_write).toBe(false);
@@ -332,6 +340,44 @@ describePg('Lists, the owner’s section (Postgres)', () => {
     await owner.install(await chatbot(), 'appointments');
     const deleted = await definitions.deleteList(bot, 'appointments');
     expect(deleted.also_deleted).toEqual([]);
+  });
+
+  // FX20 D5 guard (T20-6): deleting a list leaves no rule pointing to it; restoring brings them back.
+  it('deleting a list removes every rule that names it, and a restore brings them back', async () => {
+    await owner.install(await chatbot(), 'appointments');
+    const rule = (key: string, scope: object, definition: object) =>
+      ds.query(
+        `INSERT INTO assistant_sentences (chatbot_id, key, scope, definition, hard, "on", position, mode)
+         VALUES ($1, $2, $3, $4, false, true, 0, 'live')`,
+        [bot, key, JSON.stringify(scope), JSON.stringify(definition)],
+      );
+    await rule('scoped', { list: 'appointments' }, { when: { id: 'always' } });
+    await rule(
+      'named',
+      { bot: true },
+      { when: { id: 'row_added', settings: { list: 'appointments' } } },
+    );
+    await rule('other', { bot: true }, { when: { id: 'always' } });
+    const live = async () =>
+      (await ds.query(
+        `SELECT key, scope, definition FROM assistant_sentences
+            WHERE chatbot_id = $1 AND deleted_at IS NULL ORDER BY key`,
+        [bot],
+      )) as { key: string; scope: never; definition: never }[];
+
+    const deleted = await definitions.deleteList(bot, 'appointments');
+    const left = await live();
+    expect(left.map((r) => r.key)).toEqual(['other']);
+    expect(
+      left.flatMap((r) => listsNamedBy(r)).filter((k) => k === 'appointments'),
+    ).toEqual([]);
+
+    await definitions.restoreList(bot, deleted.id);
+    expect((await live()).map((r) => r.key)).toEqual([
+      'named',
+      'other',
+      'scoped',
+    ]);
   });
 
   describe('Repeat weekly until', () => {
