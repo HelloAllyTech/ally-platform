@@ -13,6 +13,7 @@ import {
 } from "@api/productHubDraftNotes";
 
 import { draftCopy } from "../copy";
+import { Button } from "../HubButton";
 
 const c = draftCopy.margin;
 
@@ -36,8 +37,6 @@ export const useDraftNotes = (ideaId: string) => {
 };
 
 const card = "flex flex-col gap-1.5 border border-solid bg-white px-3.5 py-3";
-const link =
-  "cursor-pointer border-0 bg-transparent p-0 text-xs text-primary-500 underline hover:text-primary-600";
 
 /**
  * The draft's margin (canvas "Draft"): what the Hub researched, a box for the selected text (ask the
@@ -78,13 +77,14 @@ export const DraftMargin: React.FC<{
         <Thread key={n.id} ideaId={ideaId} note={n} />
       ))}
       {resolved.length > 0 && (
-        <button
-          type="button"
-          className={`${link} self-start`}
+        <Button
+          kind="ghost"
+          size="sm"
+          className="self-start"
           onClick={() => setShowResolved(v => !v)}
         >
           {showResolved ? c.hideResolved : c.resolved(resolved.length)}
-        </button>
+        </Button>
       )}
       {showResolved && resolved.map(n => <Thread key={n.id} ideaId={ideaId} note={n} />)}
       <span className="px-0.5 py-1 text-xs text-typography-700">{c.hint}</span>
@@ -142,17 +142,12 @@ const NoteComposer: React.FC<{
       />
       <div className="flex items-center gap-3">
         <span className="flex-1 text-xs text-typography-700">{hub ? c.toHub : c.forPeople}</span>
-        <button type="button" className={link} onClick={onDone}>
+        <Button kind="ghost" size="sm" onClick={onDone}>
           {c.cancel}
-        </button>
-        <button
-          type="button"
-          disabled={!body.trim() || adding.isLoading}
-          onClick={send}
-          className="h-8 cursor-pointer border-0 bg-primary-500 px-3 text-xs text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-typography-700"
-        >
+        </Button>
+        <Button kind="primary" size="sm" disabled={!body.trim() || adding.isLoading} onClick={send}>
           {hub ? c.ask : c.comment}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -214,29 +209,29 @@ const Thread: React.FC<{ ideaId: string; note: HubDraftNote }> = ({ ideaId, note
             className="resize-none border-0 border-b border-solid border-gray-500 bg-background-secondary p-2 text-sm outline-none focus:border-primary-500"
           />
           <div className="flex justify-end gap-3">
-            <button type="button" className={link} onClick={() => setReplying(false)}>
+            <Button kind="ghost" size="sm" onClick={() => setReplying(false)}>
               {c.cancel}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              kind="primary"
+              size="sm"
               disabled={!body.trim() || sending.isLoading}
               onClick={send}
-              className="h-8 cursor-pointer border-0 bg-primary-500 px-3 text-xs text-white disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-typography-700"
             >
               {c.reply}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         !n.resolvedAt && (
           <div className="flex gap-3">
-            <button type="button" className={link} onClick={() => setReplying(true)}>
+            <Button kind="ghost" size="sm" onClick={() => setReplying(true)}>
               {c.reply}
-            </button>
+            </Button>
             {n.canResolve && (
-              <button
-                type="button"
-                className={link}
+              <Button
+                kind="ghost"
+                size="sm"
                 onClick={() =>
                   void resolve({ ideaId, noteId: n.id })
                     .unwrap()
@@ -244,7 +239,7 @@ const Thread: React.FC<{ ideaId: string; note: HubDraftNote }> = ({ ideaId, note
                 }
               >
                 {c.resolve}
-              </button>
+              </Button>
             )}
           </div>
         )

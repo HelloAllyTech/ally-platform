@@ -28,6 +28,10 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { ChatbotCan } from 'src/chatbot/access/chatbot-role.decorator';
 import { ChatbotCapability } from 'src/chatbot/enum/chatbot.enum';
+import {
+  OPT_IN_SWITCHES,
+  optInSwitchFromEnv,
+} from 'src/chatbot/safety/switches';
 import { RedisService } from 'src/redis/service/redis.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { streamAgentTurnOverSse } from 'src/llm-agent/runtime/agent-sse.util';
@@ -98,7 +102,7 @@ export class AssistantCopilotController {
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
   @ApiOperation({
     summary:
-      "The assistant's copilot thread, whether the copilot is on, and this person's last visit",
+      "The assistant's copilot thread, whether the copilot is on (and PL1's parts layout), and this person's last visit",
   })
   async open(
     @Param('id', ParseUUIDPipe) id: string,
@@ -108,7 +112,12 @@ export class AssistantCopilotController {
       this.thread.open(id, user.id),
       this.orchestrator.enabled(),
     ]);
-    return { ...thread, enabled };
+    // PL1: whether the page shows the part list, on the response the page already reads.
+    return {
+      ...thread,
+      enabled,
+      partsLayout: optInSwitchFromEnv(OPT_IN_SWITCHES.pl1PartsLayout),
+    };
   }
 
   @Post(':id/copilot/messages/stream')

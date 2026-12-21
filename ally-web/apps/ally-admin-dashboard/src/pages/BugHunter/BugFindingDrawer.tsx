@@ -4,15 +4,7 @@ import { Launch, ThreeDot } from "@icons";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import {
-  Button,
-  Checkbox,
-  OverflowMenu,
-  OverflowMenuItem,
-  Select,
-  SelectItem,
-  SidePanel,
-} from "@ally-ui-mono/ui-shared";
+import { OverflowMenu, OverflowMenuItem, SelectItem, SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useApproveBugFindingMutation,
   useGetBugFindingDecisionsQuery,
@@ -24,6 +16,8 @@ import {
 } from "@api";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { AgentAvatar } from "@components/agent-avatar";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox, Select } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import {
   BUG_FINDING_FIX_SESSION_START_STATUSES,

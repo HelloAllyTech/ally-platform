@@ -3,6 +3,7 @@ import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools
 import { ConfirmRequired } from '../service/config-registry.service';
 import { configField } from '../config/config-fields';
 import { visibleLeak } from '../util/owner-leak';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 function setup(
   write: (...args: any[]) => Promise<any>,
@@ -25,7 +26,9 @@ function setup(
     { notes: jest.fn(async () => []), addNote: jest.fn() } as never,
     {
       findOne: jest.fn(async () => ({ metadata: {} })),
-      patchMetadata: jest.fn(async (_id, patch) => patched.push(patch)),
+      ...withConfirmationWrites(
+        jest.fn(async (_id, patch) => patched.push(patch)),
+      ),
     } as never,
     {
       checklist: jest.fn(async () => ({

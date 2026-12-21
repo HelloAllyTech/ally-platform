@@ -7,7 +7,6 @@ import { Link } from "react-router-dom";
 import {
   Accordion,
   AccordionItem,
-  Button,
   CarbonTabs,
   SidePanel,
   SkeletonText,
@@ -21,6 +20,7 @@ import {
   useGetRoadmapItemQuery,
   useMarkRoadmapItemReadMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import type { RoadmapItemDetail } from "@types";

@@ -12,6 +12,7 @@ import {
 } from '../type/agent-llm.type';
 import { flattenSystem } from '../util/agent-system.util';
 import { IAgentLlmProvider } from './agent-llm-provider.interface';
+import { toStrictJsonSchema } from '../util/strict-schema.util';
 
 const STOP_REASONS: Record<string, AgentStopReason> = {
   stop: 'end_turn',
@@ -56,6 +57,8 @@ export interface OpenAiCompatibleOptions {
   wireModel: (model: string) => string;
   /** Extra request fields (OpenRouter's `provider` preferences). */
   extraBody?: Record<string, unknown>;
+  /** Headers on every request (OpenRouter's app name and referer). */
+  defaultHeaders?: Record<string, string>;
 }
 
 export class OpenAiAgentProvider implements IAgentLlmProvider {
@@ -75,6 +78,9 @@ export class OpenAiAgentProvider implements IAgentLlmProvider {
       new OpenAI({
         apiKey: this.apiKey,
         ...(this.compatible ? { baseURL: this.compatible.baseURL } : {}),
+        ...(this.compatible?.defaultHeaders
+          ? { defaultHeaders: this.compatible.defaultHeaders }
+          : {}),
       });
 
     const stream = await client.chat.completions.create(
@@ -107,7 +113,8 @@ export class OpenAiAgentProvider implements IAgentLlmProvider {
                 type: 'json_schema' as const,
                 json_schema: {
                   name: 'output',
-                  schema: request.outputSchema,
+                  // RO1 A: the strict form, the same rule ally-ai sends with.
+                  schema: toStrictJsonSchema(request.outputSchema),
                   strict: true,
                 },
               },

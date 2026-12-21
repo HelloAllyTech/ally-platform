@@ -7,6 +7,7 @@ import type { HubChecksRail, HubPassedCard, HubQuestionCard } from "@api/product
 
 import { DecisionCard, type DecisionDraft, type DecisionOption } from "../components/DecisionCard";
 import { historyCopy as h, interviewCopy as ic, needsYouCopy } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { cardOptions, WorkedRow } from "./AnswerFirst";
 
@@ -364,13 +365,9 @@ export const RoundReplay: React.FC<{ round: SentRound; note: string | null }> = 
         <span className="h-px flex-1 bg-border-light" aria-hidden="true" />
       </div>
       {hidden > 0 && (
-        <button
-          type="button"
-          onClick={() => setAll(true)}
-          className="cursor-pointer self-start border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
-        >
+        <Button kind="ghost" size="sm" onClick={() => setAll(true)} className="self-start">
           {h.showEarlier(hidden)}
-        </button>
+        </Button>
       )}
       {items.slice(hidden).map(it =>
         it.kind === "card" ? (
@@ -433,14 +430,9 @@ export const AskedLine: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
           {h.youAsked} {turn.words}
         </span>
         {turn.reply && (
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen(v => !v)}
-            className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
-          >
+          <Button kind="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
             {open ? h.hideReply : h.seeReply}
-          </button>
+          </Button>
         )}
       </div>
       {open && <HubReplyBlock text={turn.reply} />}
@@ -497,16 +489,17 @@ export const AskedMidRound: React.FC<{
       </>
     ) : (
       onContinue && (
-        <button
-          type="button"
+        <Button
+          kind="primary"
+          size="sm"
           data-testid="continue-interview"
           onClick={onContinue}
-          className="cursor-pointer self-start border-0 bg-primary-500 px-4 py-[9px] text-sm text-white hover:bg-primary-600"
+          className="self-start"
         >
           <span className="md:hidden">{h.continueShort(waiting)}</span>
           <span className="hidden md:inline">{h.continueInterview(waiting)}</span>{" "}
           <span aria-hidden="true">{"↑"}</span>
-        </button>
+        </Button>
       )
     )}
   </section>

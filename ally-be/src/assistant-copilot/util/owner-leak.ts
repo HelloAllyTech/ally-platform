@@ -8,7 +8,7 @@ const LEAKS: readonly [string, RegExp][] = [
   ['json', /[[{]\s*"/],
   ['id', /\bea_[0-9a-f]{8}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-/],
   ['validator', /\/\^.*\$\/|regular expression/],
-  ['transcript', /selected ids:|answers question/],
+  ['transcript', /selected ids:|answers question|typed while question/],
 ];
 
 /** The kind of machine text `text` holds, or null when it reads as plain words. */

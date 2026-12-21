@@ -1,7 +1,7 @@
 import React from "react";
 
-import { Button, Tag } from "@ally-ui-mono/ui-shared";
 import {
+  useGetRoleplayLabPracticeCallsQuery,
   useGetRoleplayLabRoleplaysQuery,
   type RoleplayLabCaseLine,
   type RoleplayLabFocusSkill,
@@ -9,6 +9,8 @@ import {
   type RoleplayLabTestCase,
   type RoleplayLabTests,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -97,7 +99,71 @@ const RoleplayTests: React.FC<{ roleplay: RoleplayLabRoleplay }> = ({ roleplay }
           <TestCases tests={tests} skills={roleplay.focusSkills} />
         )}
       </section>
+      <PracticeCalls roleplayId={roleplay.id} />
     </article>
+  );
+};
+
+/** A typical whole call for each practice player, from the release scorecard. */
+const PracticeCalls: React.FC<{ roleplayId: string }> = ({ roleplayId }) => {
+  const t = en.roleplayLab.tests.practice;
+  const { data, isLoading, error } = useGetRoleplayLabPracticeCallsQuery(roleplayId);
+  const none = (error as { status?: number } | undefined)?.status === 404;
+  return (
+    <section aria-label={t.title} className="flex flex-col gap-3">
+      <h3 className="text-base text-typography-900 font-secondary">{t.title}</h3>
+      <p className="text-sm text-typography-700 max-w-[80ch]">{t.intro}</p>
+      {isLoading ? (
+        <p className="text-sm text-typography-500">{t.loading}</p>
+      ) : none ? (
+        <p className="text-sm text-typography-500">{t.none}</p>
+      ) : error || !data ? (
+        <ErrorNote>{t.failed}</ErrorNote>
+      ) : (
+        <>
+          {data.ranAt && data.turns ? (
+            <p className="text-xs text-typography-500">
+              {t.ranOn(formatDateTime(data.ranAt), data.turns)}
+            </p>
+          ) : null}
+          {!data.current && <p className="text-xs text-typography-500">{t.outOfDate}</p>}
+          <ul className="flex flex-col gap-3">
+            {data.calls.map(call => (
+              <li
+                key={call.player}
+                className="flex flex-col gap-2 rounded border border-outline-200 p-3"
+              >
+                <span className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-typography-900">{call.name}</span>
+                  <Tag
+                    type={call.role === "good" ? "green" : "warm-gray"}
+                    size="sm"
+                    className="!m-0"
+                  >
+                    {call.role === "good" ? t.good : t.poor}
+                  </Tag>
+                  {call.average !== null && (
+                    <span className="text-xs text-typography-500">{t.average(call.average)}</span>
+                  )}
+                </span>
+                {call.example ? (
+                  <details>
+                    <summary className="cursor-pointer text-sm text-typography-700">
+                      {t.read(call.example.score)}
+                    </summary>
+                    <div className="pt-2">
+                      <Lines lines={call.example.lines} />
+                    </div>
+                  </details>
+                ) : (
+                  <p className="text-xs text-typography-500">{t.noExample}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 };
 
@@ -213,7 +279,7 @@ const TestCases: React.FC<{
   );
 };
 
-const Lines: React.FC<{ lines: RoleplayLabCaseLine[] }> = ({ lines }) => {
+export const Lines: React.FC<{ lines: RoleplayLabCaseLine[] }> = ({ lines }) => {
   const t = en.roleplayLab.tests;
   return (
     <ol className="flex flex-col gap-2">

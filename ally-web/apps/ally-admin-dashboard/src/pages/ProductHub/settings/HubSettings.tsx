@@ -2,17 +2,19 @@ import React, { Suspense, lazy } from "react";
 
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubSettingsQuery } from "@api/productHub";
 
 import { hubCopy } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { HubAgentRunPage, HubAgentSettings } from "./HubAgentSettings";
+import { ModelsSettings } from "./ModelsSettings";
 import { OldRoadmap } from "./OldRoadmap";
 import { PeopleSettings } from "./PeopleSettings";
 import { PiecesSettings } from "./PiecesSettings";
 import { SettingsTabs } from "./SettingsTabs";
 import { TypesSettings } from "./TypesSettings";
+import { InlineLoading } from "../HubControls";
 import { useManualAccess } from "../manual/access";
 
 const s = hubCopy.settings;
@@ -93,6 +95,17 @@ export const HubSettings: React.FC = () => {
               )
             }
           />
+          {/* 12-17: Settings › Models, for people who edit Settings only. */}
+          <Route
+            path="models"
+            element={
+              readOnly ? (
+                <Navigate to={hubPath.settings("people")} replace />
+              ) : (
+                <ModelsSettings settings={data} />
+              )
+            }
+          />
           <Route
             path="hub-agent/runs/:id"
             element={
@@ -109,7 +122,7 @@ export const HubSettings: React.FC = () => {
     <div className="flex min-h-full flex-col">
       {/* 12-15: the sections and the tools as tabs across the top, each at the page's full width. */}
       <SettingsTabs />
-      <div className="flex min-w-0 flex-col gap-4 px-6 pb-8 pt-4">{body}</div>
+      <div className="flex min-w-0 flex-col gap-4 px-6 pb-8 pt-4 max-md:px-3">{body}</div>
     </div>
   );
 };

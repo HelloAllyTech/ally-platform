@@ -2,14 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import {
-  Button,
-  ContentSwitcher,
-  SkeletonText,
-  Switch,
-  Tag,
-  Tooltip,
-} from "@ally-ui-mono/ui-shared";
+import { ContentSwitcher, SkeletonText, Switch, Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useGetHandbookFlagsQuery,
   useSetHandbookChapterHiddenMutation,
@@ -18,6 +11,8 @@ import {
   type HandbookFlagStatus,
   type HandbookNode,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { shortDate } from "../handbookRun";

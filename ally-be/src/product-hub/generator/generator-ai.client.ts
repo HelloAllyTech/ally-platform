@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import type { PackedSignal } from './signal-connectors';
 import axios, { AxiosError } from 'axios';
 import { AppConfigService } from 'src/config/config.service';
+import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import { GENERATOR_LIMITS } from './generator.constants';
 import type { PackedOpportunity } from './generator.store';
 
@@ -18,6 +20,12 @@ export interface GenerationRunRequest {
   explorationShare: number;
   evidenceBar: { minSignals: number; minPersonNotes: number };
   sources: string[];
+  /** The read tools the researcher may call (never the submit or renew tools). */
+  tools: {
+    name: string;
+    description: string;
+    input_schema: Record<string, unknown>;
+  }[];
   notes: {
     id: string;
     source: string;
@@ -26,6 +34,8 @@ export interface GenerationRunRequest {
     body: string;
     createdAt: string;
   }[];
+  /** Piece 7 (12-18): signals from every other source, in one shape. */
+  signals?: PackedSignal[];
   feedback: {
     decisionId: string;
     origin: string;
@@ -38,8 +48,55 @@ export interface GenerationRunRequest {
   people: { userId: number; name: string; expertise: string[] }[];
   strategy: { goals: { id: string; statement: string }[] };
   prdSections: string[];
+  /** Piece 12: the Opportunity case's criteria; drafts answer these in place of prdSections. */
+  caseCriteria?: {
+    key: string;
+    label: string;
+    check: string;
+    required: boolean;
+  }[];
+  /** Piece 12: Settings' idea types; a draft picks one. */
+  types?: { key: string; name: string }[];
   /** Run now: look at every input again, even with nothing new since the last run. */
   freshLook?: boolean;
+  /**
+   * 12-17: each generator role's model and its one retry (Settings › Models, or the role's prompt
+   * in the Skills Store). Absent: ally-ai's own defaults.
+   */
+  roles?: Record<string, { model: string; backupModel: string | null }>;
+  /** 12-17: the price of every model in `roles`, so the run guard never meets an unpriced one. */
+  prices?: Record<string, { input_per_m: number; output_per_m: number }>;
+  /**
+   * Pieces 8-9 (12-18): `candidates` proposes one-card candidates by bucket; `draft_candidates`
+   * drafts the 👍 ones in `candidates`; `drafts` (absent) writes drafts as before.
+   */
+  mode?: 'drafts' | 'candidates' | 'draft_candidates';
+  /** Piece 8: lanes (decided bets, measures, the aspiration) and the decided non-goals. */
+  goalSpec?: {
+    lanes: { id: string; statement: string; kind: string; status: string }[];
+    nonGoals: { id: string; statement: string }[];
+  };
+  maxCandidates?: number;
+  bucketShares?: { lane: number; emerging: number; wildcard: number };
+  sourceWeights?: Record<string, number>;
+  themeBuckets?: Record<string, string>;
+  candidates?: {
+    draftId: string;
+    themeKey: string;
+    title: string;
+    problem: string;
+    bucket: string;
+    laneId: string | null;
+    signals: {
+      ref: string;
+      source: string;
+      sourceRef: string;
+      noteId: string | null;
+      seenAt: string;
+      quote: string | null;
+      authorUserId: number | null;
+    }[];
+  }[];
 }
 
 export interface GeneratorAiPort {
@@ -51,12 +108,17 @@ export const GENERATOR_AI = Symbol('GENERATOR_AI');
 
 @Injectable()
 export class GeneratorAiClient implements GeneratorAiPort {
-  constructor(private readonly config: AppConfigService) {}
+  constructor(
+    private readonly config: AppConfigService,
+    private readonly privacy: HubPrivacyFence,
+  ) {}
 
   async start(body: GenerationRunRequest): Promise<void> {
+    // No end user's personal data reaches a model (owner, 12-16).
+    const safe = await this.privacy.scrubBody(body);
     const { apiUrl, outboundApiKey } = this.config.ai;
     try {
-      await axios.post(`${apiUrl}/api/v1/product-hub/generation-runs`, body, {
+      await axios.post(`${apiUrl}/api/v1/product-hub/generation-runs`, safe, {
         headers: { 'x-api-key': outboundApiKey },
         timeout: GENERATOR_LIMITS.START_TIMEOUT_MS,
       });

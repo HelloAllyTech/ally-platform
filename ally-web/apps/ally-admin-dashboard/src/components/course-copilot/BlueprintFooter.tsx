@@ -2,7 +2,8 @@ import React from "react";
 
 import { TooltipIcon, WarningAlt } from "@icons";
 
-import { Button, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { CourseBlueprintEstimate, CourseCopilotBudget } from "@types";
 

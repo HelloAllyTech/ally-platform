@@ -40,10 +40,10 @@ import {
   RoadmapBugsRoute,
   RoadmapFrame,
   RoadmapGate,
-  RoadmapSuggestedPage,
   RoadmapNewIdeaPage,
   RoadmapIdeaPage,
   RoadmapLegacyRedirect,
+  RoadmapSuggestedRoute,
   RoadmapPickPage,
   RoadmapQueuePage,
   ProductUpdatesRoute,
@@ -171,8 +171,8 @@ const RoadmapManualPage = lazy(() =>
 // Lazy-loaded: Roadmap → Strategy carries the question cards, the document with its history and
 // diffs, and markdown, none of which the other Roadmap pages need.
 const RoadmapStrategyPage = lazy(() =>
-  import("../pages/Roadmap/strategy/RoadmapStrategyPage").then(module => ({
-    default: module.RoadmapStrategyPage,
+  import("../pages/Roadmap/strategy/RoadmapStrategyRoute").then(module => ({
+    default: module.RoadmapStrategyRoute,
   })),
 );
 
@@ -220,14 +220,8 @@ const AssistantsAdmin = lazy(() =>
   import("../pages/AssistantsAdmin").then(module => ({ default: module.AssistantsAdmin })),
 );
 
-// Public design-system gallery. Lazy-loaded (kept out of the eager @pages
-// barrel) so this browse-only showcase never weighs on the main admin bundle.
-const DesignSystem = lazy(() =>
-  import("../pages/DesignSystem/DesignSystem").then(module => ({ default: module.DesignSystem })),
-);
-
-// Agents v2 component gallery (chunk 20d): development builds only, so it never ships.
-const DevV2Components = import.meta.env.DEV ? lazy(() => import("../pages/DevV2Components")) : null;
+// The one design system's read-only tab. Lazy so its tokens and fonts load only on this route.
+const DesignSystemTab = lazy(() => import("../pages/DesignSystemTab/DesignSystemTab"));
 // Onboarding's screens from fixtures, for review and the Playwright tests (chunk 20d).
 const DevOnboarding = import.meta.env.DEV ? lazy(() => import("../pages/DevOnboarding")) : null;
 const DevInbox = import.meta.env.DEV ? lazy(() => import("../pages/DevInbox")) : null;
@@ -296,14 +290,10 @@ export const RouteLayout: React.FC = () => {
         <Route path={ROUTES.TERMS} element={<Terms />} />
         <Route path={ROUTES.PRIVACY} element={<Privacy />} />
 
-        {/* Design-system gallery — fully public, no login required */}
+        {/* The old public gallery lived here; the design system is now one admin tab. */}
         <Route
-          path={ROUTES.DESIGN_SYSTEM}
-          element={
-            <Suspense fallback={null}>
-              <DesignSystem />
-            </Suspense>
-          }
+          path={ROUTES.DESIGN_SYSTEM_LEGACY}
+          element={<Navigate to={ROUTES.DESIGN_SYSTEM} replace />}
         />
 
         {DevOnboarding && (
@@ -332,16 +322,6 @@ export const RouteLayout: React.FC = () => {
             element={
               <Suspense fallback={null}>
                 <DevAssistantHome />
-              </Suspense>
-            }
-          />
-        )}
-        {DevV2Components && (
-          <Route
-            path="/dev/v2-components"
-            element={
-              <Suspense fallback={null}>
-                <DevV2Components />
               </Suspense>
             }
           />
@@ -1022,6 +1002,17 @@ export const RouteLayout: React.FC = () => {
               </PrivateLayout>
             }
           />
+          {/* The one design system, read-only: every platform admin, same gate as Connect Claude Code. */}
+          <Route
+            path={ROUTES.DESIGN_SYSTEM}
+            element={
+              <PrivateLayout requiredPermissions={ALLY_MCP_PERMISSIONS}>
+                <Suspense fallback={null}>
+                  <DesignSystemTab />
+                </Suspense>
+              </PrivateLayout>
+            }
+          />
           {/* Connect Claude Code: every platform admin, the same gate as ally-be's key routes. */}
           <Route
             path={ROUTES.CONNECT_CLAUDE_CODE}
@@ -1142,7 +1133,7 @@ export const RouteLayout: React.FC = () => {
               >
                 <RoadmapGate fallback={<NotFound />}>
                   <RoadmapFrame>
-                    <RoadmapSuggestedPage />
+                    <RoadmapSuggestedRoute />
                   </RoadmapFrame>
                 </RoadmapGate>
               </PrivateLayout>

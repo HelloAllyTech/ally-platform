@@ -392,3 +392,20 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* MESH4: model, cost and test cards. Two sides at most, stacked on a narrow panel. */
+.ally-copilot__ai-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.ally-copilot__ai-list > li + li {
+  margin-top: 8px;
+}
+.ally-copilot__ai-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.ally-copilot__ai-sides p {
+  overflow-wrap: anywhere;
+}

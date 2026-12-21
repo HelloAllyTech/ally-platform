@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { fenceScrub } from 'src/strategy-agent/util/strategy-fence.util';
+import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import {
@@ -16,6 +18,7 @@ import {
   type ComposerLabel,
 } from './front-door.constants';
 import { readClassifier } from './front-door.rules';
+import { HubModelsService, pickHubModel } from '../hub-models';
 
 export interface Classification {
   label: ComposerLabel;
@@ -57,6 +60,10 @@ export class LlmHubClassifier implements HubClassifier {
   constructor(
     private readonly prompts: PromptSharedService,
     private readonly completion: LlmCompletionService,
+    /** 12-16: no end user's personal data reaches the model (absent in older specs: emails and phones only). */
+    @Optional() private readonly privacy?: HubPrivacyFence,
+    /** 12-17: Settings › Models (absent in older specs: today's models). */
+    @Optional() private readonly models?: HubModelsService,
   ) {}
 
   async classify(
@@ -78,11 +85,24 @@ export class LlmHubClassifier implements HubClassifier {
       (await this.prompts.getPromptByCode(PRODUCT_HUB_COMPOSER_INTENT.code)) ??
       '';
     const system = renderPrompt(PRODUCT_HUB_COMPOSER_INTENT, template, {
-      words: input.slice(0, FRONT_DOOR_LIMITS.CLASSIFY_INPUT_CHARS),
+      words: (this.privacy
+        ? (await this.privacy.ready(), this.privacy.scrub(input))
+        : fenceScrub(input)
+      ).slice(0, FRONT_DOOR_LIMITS.CLASSIFY_INPUT_CHARS),
       labels: labelsForPrompt(labels),
     });
     let lastError: string | null = null;
-    for (const model of [CLASSIFIER_MODEL, CLASSIFIER_BACKUP_MODEL]) {
+    // 12-17: the prompt's model, else Settings › Models' drafter; then the backup.
+    const pick = this.models
+      ? await pickHubModel(this.models, {
+          taskId: PRODUCT_HUB_COMPOSER_INTENT_TASK_ID,
+          role: 'drafter',
+          promptCode: PRODUCT_HUB_COMPOSER_INTENT.code,
+        })
+      : { model: CLASSIFIER_MODEL, backup: CLASSIFIER_BACKUP_MODEL };
+    for (const model of [pick.model, pick.backup].filter(
+      (m): m is string => !!m,
+    )) {
       try {
         const result = await this.completion.complete({
           taskId: PRODUCT_HUB_COMPOSER_INTENT_TASK_ID,

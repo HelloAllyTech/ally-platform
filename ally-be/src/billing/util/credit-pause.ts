@@ -52,17 +52,3 @@ export const KB_PAUSED_MESSAGES: Record<CreditPauseKind, string> = {
 
 /** The prefix every paused status message carries. */
 export const KB_PAUSED_PREFIX = 'Paused:';
-
-/** Owner-side work refused before any AI call (`credits_required`), by reason. */
-// COPY: needs approval
-export const OWNER_CREDITS_MESSAGES: Record<CreditPauseKind, string> = {
-  // FX2 M19: the same sentence as Try it's (OWNER_CREDITS_TEXT).
-  out_of_credits:
-    'Your free balance is too low for this. Contact Ally to add credits.',
-  feed_off:
-    'Usage tracking is temporarily unavailable, so this cannot run right now. Try again in a few minutes.',
-  no_payer:
-    'This good bot has no billing account yet, so this cannot run. Ally will set one up.',
-  ledger_unavailable:
-    'Credits could not be checked just now. Try again in a few minutes.',
-};

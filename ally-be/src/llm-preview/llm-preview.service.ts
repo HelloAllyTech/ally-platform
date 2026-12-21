@@ -10,7 +10,10 @@ import { AgentLlmProviderFactory } from 'src/llm-agent/service/agent-llm.factory
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import { LlmPreviewResult } from './providers/llm-provider.interface';
 import { describeProviderError } from './providers/provider-error.util';
-import { assertPreviewable } from './providers/preview-target.util';
+import {
+  assertPreviewable,
+  PreviewableLlmProvider,
+} from './providers/preview-target.util';
 
 /**
  * Smallest prompt that still proves the round trip: the model has to read an
@@ -174,7 +177,12 @@ export class LlmPreviewService {
     // vendor says comes back as data. Without this the two would be
     // indistinguishable to an admin — a blank environment would read as "the
     // model is broken".
-    if (!this.agentFactory.isConfigured(normalised)) {
+    // OpenRouter's key lives in the router settings (screen or env); a missing one comes
+    // back from the call itself as the test's result, in plain words.
+    if (
+      normalised !== PreviewableLlmProvider.OPENROUTER &&
+      !this.agentFactory.isConfigured(normalised)
+    ) {
       throw new BadRequestException(
         `Provider ${normalised} is not configured on this environment. Please contact your administrator.`,
       );

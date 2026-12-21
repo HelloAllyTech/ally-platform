@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
 import {
-  Button,
   Table,
   TableBody,
   TableCell,
@@ -14,6 +13,7 @@ import { useGetAllyGuideReleasesQuery, useGetAllyGuideRollbackTargetQuery } from
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideRelease } from "@types";

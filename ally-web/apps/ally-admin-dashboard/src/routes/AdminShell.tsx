@@ -3,10 +3,11 @@ import React, { Suspense, useEffect, useState } from "react";
 import { Menu } from "@icons";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 // Direct paths, not the @components barrel: suites mock these two on their own.
 import { AssistantOnlyHeader } from "@components/assistant-only/AssistantOnlyHeader";
 import { CommandPaletteProvider } from "@components/command-palette/CommandPaletteProvider";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
+import { DesignSystemV2Scope } from "@components/design-system-v2/DesignSystemV2Scope";
 import { ErrorBoundary } from "@components/error-boundary";
 import { NotificationBell } from "@components/notification-bell/NotificationBell";
 import ReportUploadProgressDialog from "@components/report-upload-progress-dialog/ReportUploadProgressDialog";
@@ -15,6 +16,7 @@ import { Sidebar } from "@components/sidebar";
 import { LOCAL_STORAGE_KEYS, ROUTES, en } from "@constants";
 import { useAdminPageView } from "@hooks/useAdminAnalytics";
 import { useAssistantOnly } from "@hooks/useAssistantOnly";
+import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 import { UploadDockHost } from "@pages/ContextLibrary/upload/UploadDock";
 import { DirectoryHeader } from "@pages/Directory/DirectoryHeader";
 import { Login } from "@pages/Login/Login";
@@ -70,6 +72,10 @@ const SignedInShell: React.FC = () => {
   // Usage tracking: one `admin_page_viewed` per route change (route pattern only, never ids).
   useAdminPageView(pathname);
   const { assistantOnly } = useAssistantOnly();
+  // New design system (toggle `design_system_v2`): the shell takes the paper-and-serif look and
+  // the tokens; with the toggle off nothing here changes.
+  const v2 = useDesignSystemV2();
+  const Look = v2 ? DesignSystemV2Scope : React.Fragment;
   // The assistants area (the list and every page under it: New assistant, one assistant's home,
   // onboarding) shows no side navigation, for anyone. `/assistants-x` is not under it.
   const inDirectory = pathname === ROUTES.DIRECTORY || pathname.startsWith(`${ROUTES.DIRECTORY}/`);
@@ -133,71 +139,77 @@ const SignedInShell: React.FC = () => {
     <ShellContext.Provider value>
       <ScenarioReportsSocketProvider>
         <CommandPaletteProvider>
-          <div className="flex h-dvh bg-white">
-            <a
-              href="#admin-main-content"
-              className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[1001] focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:shadow"
+          <Look>
+            <div
+              className={
+                v2 ? "flex h-dvh bg-ds-paper font-ds-serif text-ds-ink" : "flex h-dvh bg-white"
+              }
             >
-              {en.nav.skipToContent}
-            </a>
-            {!hideSidebar && (
-              <Sidebar
-                isMobileOpen={isMobileNavOpen}
-                onMobileClose={() => setIsMobileNavOpen(false)}
-              />
-            )}
-            {/* Single scroll container for the whole app shell: main never scrolls, the padded
+              <a
+                href="#admin-main-content"
+                className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[1001] focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:shadow"
+              >
+                {en.nav.skipToContent}
+              </a>
+              {!hideSidebar && (
+                <Sidebar
+                  isMobileOpen={isMobileNavOpen}
+                  onMobileClose={() => setIsMobileNavOpen(false)}
+                />
+              )}
+              {/* Single scroll container for the whole app shell: main never scrolls, the padded
                 wrapper is the one scroll area. A page that sets its own overflow fills the wrapper
                 exactly; a tall page with no own overflow scrolls the wrapper — one scrollbar either
                 way. `relative` makes it the containing block for absolutely-positioned
                 descendants (Carbon's `cds--visually-hidden` labels would otherwise stretch the
                 page's scroll height). */}
-            <main
-              id="admin-main-content"
-              tabIndex={-1}
-              className="flex min-w-0 flex-1 flex-col overflow-hidden outline-none"
-            >
-              {/* Phone only: the menu button is the one way into navigation there. */}
-              {!hideSidebar && (
-                <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border-light bg-white px-2 md:hidden">
-                  <button
-                    type="button"
-                    onClick={() => setIsMobileNavOpen(true)}
-                    aria-label={en.common.openMenu}
-                    aria-expanded={isMobileNavOpen}
-                    aria-controls="admin-nav-sidebar"
-                    data-testid="admin-mobile-menu-button"
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-background-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-                  >
-                    <Menu size={24} aria-hidden="true" />
-                  </button>
-                  <div className="ml-auto">
-                    <NotificationBell placement="below" />
-                  </div>
-                </div>
-              )}
-              {/* The assistants area has no Sidebar, so no account menu: the slim header carries
-                  Credits and Log out, and no link out to the rest of Ally admin. */}
-              {hideSidebar && (inDirectory ? <DirectoryHeader /> : <AssistantOnlyHeader />)}
-              {/* Full-bleed pages draw their own frame to the edges, so no trail above them. */}
-              {meta.known && !meta.fullBleed && <PageBreadcrumbs crumbs={meta.crumbs} />}
-              <div
-                className={`relative min-h-0 flex-1 overflow-y-auto ${meta.fullBleed ? "" : "p-4 lg:p-6"}`}
+              <main
+                id="admin-main-content"
+                tabIndex={-1}
+                className="flex min-w-0 flex-1 flex-col overflow-hidden outline-none"
               >
-                {/* The barrier sits inside the shell, not around it: a page that throws should
+                {/* Phone only: the menu button is the one way into navigation there. */}
+                {!hideSidebar && (
+                  <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border-light bg-white px-2 md:hidden">
+                    <button
+                      type="button"
+                      onClick={() => setIsMobileNavOpen(true)}
+                      aria-label={en.common.openMenu}
+                      aria-expanded={isMobileNavOpen}
+                      aria-controls="admin-nav-sidebar"
+                      data-testid="admin-mobile-menu-button"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-background-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
+                    >
+                      <Menu size={24} aria-hidden="true" />
+                    </button>
+                    <div className="ml-auto">
+                      <NotificationBell placement="below" />
+                    </div>
+                  </div>
+                )}
+                {/* The assistants area has no Sidebar, so no account menu: the slim header carries
+                  Credits and Log out, and no link out to the rest of Ally admin. */}
+                {hideSidebar && (inDirectory ? <DirectoryHeader /> : <AssistantOnlyHeader />)}
+                {/* Full-bleed pages draw their own frame to the edges, so no trail above them. */}
+                {meta.known && !meta.fullBleed && <PageBreadcrumbs crumbs={meta.crumbs} />}
+                <div
+                  className={`relative min-h-0 flex-1 overflow-y-auto ${meta.fullBleed ? "" : "p-4 lg:p-6"}`}
+                >
+                  {/* The barrier sits inside the shell, not around it: a page that throws should
                     cost the admin that page, not the sidebar and their way out of it. */}
-                <ErrorBoundary resetKey={pathname}>
-                  <Suspense fallback={<PageFallback />}>
-                    <Outlet />
-                  </Suspense>
-                </ErrorBoundary>
-              </div>
-            </main>
-            <ReportUploadProgressDialog />
-            {/* Context Library's upload dock: draws nothing until documents are added, then keeps
+                  <ErrorBoundary resetKey={pathname}>
+                    <Suspense fallback={<PageFallback />}>
+                      <Outlet />
+                    </Suspense>
+                  </ErrorBoundary>
+                </div>
+              </main>
+              <ReportUploadProgressDialog />
+              {/* Context Library's upload dock: draws nothing until documents are added, then keeps
                 following them on every admin page. */}
-            <UploadDockHost />
-          </div>
+              <UploadDockHost />
+            </div>
+          </Look>
         </CommandPaletteProvider>
       </ScenarioReportsSocketProvider>
     </ShellContext.Provider>

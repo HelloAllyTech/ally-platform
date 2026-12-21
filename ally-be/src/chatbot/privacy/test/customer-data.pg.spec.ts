@@ -480,10 +480,21 @@ describePg('Assistants stage 5: customer data (Postgres)', () => {
       const [global] = await ds.query(
         `SELECT id FROM wa_keyword_templates WHERE chatbot_id IS NULL AND name = 'Crisis'`,
       );
+      // FX17 A: a push reaching many bots needs their count confirmed first.
+      await expect(
+        service.pushLocked(
+          global.id,
+          { responseText: 'Help: {helpline_numbers}' },
+          1,
+        ),
+      ).rejects.toMatchObject({
+        response: { errorCode: 'confirm_required' },
+      });
       const result = await service.pushLocked(
         global.id,
         { responseText: 'Help: {helpline_numbers}' },
         1,
+        { confirm: 1 },
       );
       expect(result.copies).toBe(1);
       const [copy] = await ds.query(

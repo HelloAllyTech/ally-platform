@@ -1,0 +1,390 @@
+import React from "react";
+
+import {
+  Button as DsButton,
+  Checkbox as DsCheckbox,
+  Dialog,
+  Field,
+  Input,
+  Select as DsSelect,
+  Skeleton,
+  Tag as DsTag,
+  Textarea,
+  type TagTone,
+} from "@ally-ui-mono/design-system";
+import {
+  Checkbox as OldCheckbox,
+  InlineLoading as OldInlineLoading,
+  Modal as OldModal,
+  Select as OldSelect,
+  Tag as OldTag,
+  TextArea as OldTextArea,
+  TextInput as OldTextInput,
+} from "@ally-ui-mono/ui-shared";
+import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
+
+/**
+ * The Hub's form controls. They take the old controls' props, so a Hub file only changes its
+ * import; with the `design_system_v2` toggle on they draw the design-system control instead
+ * (label above, hairline border, no extra classes). Gone when the toggle is promoted.
+ */
+
+type Text = Record<string, unknown> & {
+  className?: string;
+  id?: string;
+  labelText?: React.ReactNode;
+  value?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  maxLength?: number;
+  rows?: number;
+  helperText?: React.ReactNode;
+  invalid?: boolean;
+  invalidText?: React.ReactNode;
+  onChange?: React.ChangeEventHandler<HTMLInputElement & HTMLTextAreaElement>;
+};
+
+const asText = (n: React.ReactNode): string | undefined =>
+  typeof n === "string" ? n : typeof n === "number" ? String(n) : undefined;
+
+/**
+ * True when every prop is one the new control understands (or an aria-/data- attribute, which is
+ * passed through). Anything else (a ref, an icon, a render prop...) keeps the old control, so
+ * widening an adapter to the whole admin never drops behaviour a screen relies on.
+ */
+const supports = (props: Record<string, unknown>, allowed: readonly string[]): boolean =>
+  Object.keys(props).every(
+    k => allowed.includes(k) || k.startsWith("aria-") || k.startsWith("data-"),
+  );
+const passAttrs = (props: Record<string, unknown>, names: readonly string[]) =>
+  Object.fromEntries(
+    Object.entries(props).filter(
+      ([k, v]) =>
+        v !== undefined && (names.includes(k) || k.startsWith("aria-") || k.startsWith("data-")),
+    ),
+  );
+/** Keeps the old control's margin and width classes around the new one. */
+const Wrap: React.FC<{ className?: unknown; children: React.ReactNode }> = ({
+  className,
+  children,
+}) =>
+  typeof className === "string" && className.trim() ? (
+    <div className={className}>{children}</div>
+  ) : (
+    <>{children}</>
+  );
+
+const TEXT_ALLOWED = [
+  "id",
+  "labelText",
+  "helperText",
+  "invalid",
+  "invalidText",
+  "value",
+  "defaultValue",
+  "placeholder",
+  "disabled",
+  "maxLength",
+  "rows",
+  "onChange",
+  "onBlur",
+  "onFocus",
+  "onKeyDown",
+  "name",
+  "type",
+  "autoComplete",
+  "readOnly",
+  "required",
+  "min",
+  "max",
+  "step",
+  "size",
+  "light",
+  "className",
+] as const;
+const TEXT_PASS = [
+  "value",
+  "defaultValue",
+  "placeholder",
+  "disabled",
+  "maxLength",
+  "onChange",
+  "onBlur",
+  "onFocus",
+  "onKeyDown",
+  "name",
+  "type",
+  "autoComplete",
+  "readOnly",
+  "min",
+  "max",
+  "step",
+] as const;
+const textOk = (p: Record<string, unknown>): boolean =>
+  supports(p, TEXT_ALLOWED) &&
+  typeof p.labelText === "string" &&
+  (p.helperText === undefined || typeof p.helperText === "string") &&
+  (p.invalidText === undefined || typeof p.invalidText === "string") &&
+  (p.type === undefined ||
+    ["text", "number", "email", "url", "tel", "password", "search"].includes(String(p.type)));
+
+export const TextInput: React.FC<React.ComponentProps<typeof OldTextInput>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as Text;
+  if (!v2 || !textOk(p)) return <OldTextInput {...props} />;
+  return (
+    <Wrap className={p.className}>
+      <Field
+        label={p.labelText as string}
+        hint={asText(p.helperText)}
+        error={p.invalid ? (asText(p.invalidText) ?? "Check this field") : undefined}
+      >
+        <Input {...passAttrs(p, TEXT_PASS)} />
+      </Field>
+    </Wrap>
+  );
+};
+
+export const TextArea: React.FC<React.ComponentProps<typeof OldTextArea>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as Text;
+  if (!v2 || !textOk(p)) return <OldTextArea {...props} />;
+  return (
+    <Wrap className={p.className}>
+      <Field
+        label={p.labelText as string}
+        hint={asText(p.helperText)}
+        error={p.invalid ? (asText(p.invalidText) ?? "Check this field") : undefined}
+      >
+        <Textarea {...(passAttrs(p, TEXT_PASS) as object)} rows={p.rows} />
+      </Field>
+    </Wrap>
+  );
+};
+
+export const Checkbox: React.FC<React.ComponentProps<typeof OldCheckbox>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as {
+    labelText?: React.ReactNode;
+    checked?: boolean;
+    defaultChecked?: boolean;
+    disabled?: boolean;
+    onChange?: (e: unknown, state: { checked: boolean; id: string }) => void;
+    id?: string;
+    className?: string;
+  };
+  if (
+    !v2 ||
+    typeof p.labelText !== "string" ||
+    !supports(p as Record<string, unknown>, [
+      "id",
+      "labelText",
+      "checked",
+      "defaultChecked",
+      "disabled",
+      "onChange",
+      "className",
+    ])
+  )
+    return <OldCheckbox {...props} />;
+  return (
+    <Wrap className={p.className}>
+      <DsCheckbox
+        label={p.labelText}
+        checked={p.checked}
+        defaultChecked={p.defaultChecked}
+        disabled={p.disabled}
+        onCheckedChange={checked => p.onChange?.(undefined, { checked, id: p.id ?? "" })}
+      />
+    </Wrap>
+  );
+};
+
+// Carbon's tag colours in the design system's words: green is good, red is bad, the cool colours
+// are the accent, everything else is quiet.
+const TONE: Record<string, TagTone> = {
+  green: "success",
+  red: "danger",
+  magenta: "danger",
+  blue: "accent",
+  cyan: "accent",
+  teal: "accent",
+  purple: "accent",
+  "warm-gray": "warning",
+};
+
+export const Tag: React.FC<React.ComponentProps<typeof OldTag>> = props => {
+  const v2 = useDesignSystemV2();
+  if (!v2 || !supports(props as Record<string, unknown>, ["type", "children", "size"]))
+    return <OldTag {...props} />;
+  const { type, children } = props as { type?: string; children?: React.ReactNode };
+  return <DsTag tone={TONE[type ?? ""] ?? "neutral"}>{children}</DsTag>;
+};
+
+// Radix selects cannot hold an empty value, and screens use "" for "nothing chosen yet" (an "Add
+// person…" row, a "Choose a tag" row), so it travels as a stand-in and is turned back on the way out.
+const EMPTY = "__empty__";
+
+/**
+ * The admin's select. Carbon style: `SelectItem` children with `value` and `text`, and an `onChange`
+ * that reads `event.target.value`. With the toggle on it draws the design-system select and calls
+ * `onChange` with the same shape, so the page's handler is untouched. `hideLabel` keeps the label
+ * for screen readers only. Uncontrolled selects and unusual children keep the old select.
+ */
+export const Select: React.FC<React.ComponentProps<typeof OldSelect>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as {
+    id?: string;
+    labelText?: React.ReactNode;
+    hideLabel?: boolean;
+    value?: string;
+    disabled?: boolean;
+    children?: React.ReactNode;
+    className?: string;
+    onChange?: (e: { target: { value: string } }) => void;
+  };
+  const kids = React.Children.toArray(p.children);
+  const kidsOk = kids.every(
+    c => React.isValidElement(c) && typeof (c.props as { text?: unknown }).text === "string",
+  );
+  if (
+    !v2 ||
+    typeof p.labelText !== "string" ||
+    typeof p.value !== "string" ||
+    !kidsOk ||
+    !supports(p as Record<string, unknown>, [
+      "id",
+      "labelText",
+      "hideLabel",
+      "value",
+      "disabled",
+      "children",
+      "onChange",
+      "size",
+      "light",
+      "className",
+    ])
+  )
+    return <OldSelect {...props} />;
+  const label = p.labelText;
+  const options = kids.flatMap(c =>
+    React.isValidElement(c)
+      ? [
+          {
+            value: String((c.props as { value?: string }).value ?? ""),
+            label: String((c.props as { text?: string }).text ?? ""),
+            disabled: Boolean((c.props as { disabled?: boolean }).disabled),
+          },
+        ]
+      : [],
+  );
+  const select = (
+    <DsSelect
+      id={p.id}
+      aria-label={label}
+      disabled={p.disabled}
+      value={p.value === "" ? EMPTY : p.value}
+      options={options.map(o => ({ ...o, value: o.value === "" ? EMPTY : o.value }))}
+      onValueChange={v => p.onChange?.({ target: { value: v === EMPTY ? "" : v } })}
+    />
+  );
+  return (
+    <Wrap className={p.className}>
+      {p.hideLabel ? select : <Field label={label}>{select}</Field>}
+    </Wrap>
+  );
+};
+
+/** The admin's loading line: a quiet skeleton with the words kept for screen readers. */
+export const InlineLoading: React.FC<React.ComponentProps<typeof OldInlineLoading>> = props => {
+  const v2 = useDesignSystemV2();
+  const q = props as Record<string, unknown>;
+  if (
+    !v2 ||
+    !supports(q, ["description", "status"]) ||
+    (q.status !== undefined && q.status !== "active")
+  )
+    return <OldInlineLoading {...props} />;
+  const words = asText((props as { description?: React.ReactNode }).description) ?? "Loading";
+  return (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">{words}</span>
+      <Skeleton lines={1} />
+    </div>
+  );
+};
+
+/**
+ * The admin's dialog. Carbon style props in (`modalHeading`, `primaryButtonText`,
+ * `onRequestSubmit`, `onRequestClose`...), the design-system dialog out when the toggle is on, with
+ * its two buttons in the footer. A dialog with other props keeps the old one.
+ */
+export const Modal: React.FC<React.ComponentProps<typeof OldModal>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as {
+    open?: boolean;
+    modalHeading?: React.ReactNode;
+    modalLabel?: React.ReactNode;
+    primaryButtonText?: React.ReactNode;
+    secondaryButtonText?: React.ReactNode;
+    primaryButtonDisabled?: boolean;
+    passiveModal?: boolean;
+    danger?: boolean;
+    onRequestSubmit?: () => void;
+    onRequestClose?: () => void;
+    onSecondarySubmit?: () => void;
+    children?: React.ReactNode;
+  };
+  const title = asText(p.modalHeading);
+  if (
+    !v2 ||
+    title === undefined ||
+    !supports(p as Record<string, unknown>, [
+      "open",
+      "modalHeading",
+      "modalLabel",
+      "primaryButtonText",
+      "secondaryButtonText",
+      "primaryButtonDisabled",
+      "passiveModal",
+      "danger",
+      "onRequestSubmit",
+      "onRequestClose",
+      "onSecondarySubmit",
+      "children",
+      "size",
+      "closeButtonLabel",
+    ])
+  )
+    return <OldModal {...props} />;
+  return (
+    <Dialog
+      open={Boolean(p.open)}
+      onOpenChange={o => {
+        if (!o) p.onRequestClose?.();
+      }}
+      title={title}
+      description={asText(p.modalLabel)}
+      footer={
+        p.passiveModal ? undefined : (
+          <>
+            {p.secondaryButtonText !== undefined && (
+              <DsButton variant="secondary" onClick={p.onSecondarySubmit ?? p.onRequestClose}>
+                {p.secondaryButtonText}
+              </DsButton>
+            )}
+            <DsButton
+              variant={p.danger ? "danger" : "primary"}
+              disabled={p.primaryButtonDisabled}
+              onClick={p.onRequestSubmit}
+            >
+              {p.primaryButtonText}
+            </DsButton>
+          </>
+        )
+      }
+    >
+      {p.children}
+    </Dialog>
+  );
+};

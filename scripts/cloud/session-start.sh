@@ -11,6 +11,19 @@ for app in ally-be ally-web ally-ai ally-ai-learn ally-mobile; do
   setsid nohup bash "$root/scripts/cloud/prepare.sh" "$app" >/dev/null 2>&1 </dev/null &
 done
 
+# The Roleplay Lab lives in a private repository (HelloAllyTech/ally-private, named ally-changelog
+# until its rename; folder roleplay-lab/). When the session has it checked out beside this repo,
+# link it into the voice worker so its tests, tools and skills work; without it everything else
+# works and Lab rooms and routes say "Roleplay Lab not installed".
+for dir in "${ALLY_LAB_DIR:-}" "$root/../ally-private" "$root/../ally-changelog"; do
+  lab="$dir/roleplay-lab/scripts/link.sh"
+  [ -n "$dir" ] && [ -x "$lab" ] || continue
+  bash "$lab" "$root/ally-ai-learn" >/dev/null 2>&1 \
+    && echo "Roleplay Lab: linked into ally-ai-learn from $dir. Before building or changing a roleplay, read $dir/roleplay-lab/AGENTS.md." \
+    || echo "Roleplay Lab: linking failed; run $lab by hand to see why."
+  break
+done
+
 cat <<'MSG'
 Cloud session: every app's dependencies are installing in the background. Run app commands through
 `scripts/cloud/run.sh <app> <command...>`; it waits for that app's install, which can take several

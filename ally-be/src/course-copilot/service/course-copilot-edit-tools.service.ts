@@ -1043,18 +1043,21 @@ export class CourseCopilotEditToolsService {
       // copies content → rule, so both must move together.
       // A quiz or annotation without settings keeps none (nothing is invented); a scenario
       // quiz's pass mark lives only in its settings, so it always gets one.
+      // Content can also be a list (a scenario's steps): a list has no settings, and spreading it
+      // into an object would scramble it, so it is left as it is.
+      const content = Array.isArray(item.content) ? undefined : item.content;
       if (
         rule.passScore !== undefined &&
-        item.content &&
+        content &&
         (((item.type === TrackItemType.QUIZ ||
           item.type === TrackItemType.ANNOTATED_ARTIFACT) &&
-          item.content.settings) ||
+          content.settings) ||
           item.type === TrackItemType.BRANCHING_SCENARIO)
       ) {
         item.content = {
-          ...item.content,
+          ...content,
           settings: {
-            ...(item.content.settings ?? {}),
+            ...(content.settings ?? {}),
             passScore: rule.passScore,
           },
         };

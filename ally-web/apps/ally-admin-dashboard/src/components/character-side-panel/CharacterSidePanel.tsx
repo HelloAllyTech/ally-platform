@@ -2,7 +2,6 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 
 import { toast } from "sonner";
 
-import { TextArea, TextInput } from "@ally-ui-mono/ui-shared";
 import {
   useCreateCharacterMutation,
   useGetAvailableLanguageVoicesQuery,
@@ -17,6 +16,7 @@ import {
   DropdownField,
   FileUpload,
 } from "@components";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import {
   IMAGE_STUDIO_COPY,
   LazyCastSheetsSection,

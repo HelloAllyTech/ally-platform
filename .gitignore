@@ -8,6 +8,14 @@
 .claude/projects/
 .wiki-tmp/
 
+# Roleplay Lab skills, linked here from the private Lab repository by its link.sh (so a session started
+# at the monorepo root finds them). None of them may be committed here.
+/.claude/skills/create-roleplay
+/.claude/skills/tune-roleplay
+/.claude/skills/roleplay-lab
+/.claude/skills/improve-ingredients
+/.claude/skills/builder-benchmark
+
 # Subrepo .git backups (kept locally during migration cutover window)
 .git-subrepo-backups/
 

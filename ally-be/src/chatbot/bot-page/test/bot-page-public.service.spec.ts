@@ -1309,7 +1309,7 @@ describe('BotPagePublicService', () => {
       h.setVisitor({});
       const result = await h.service.askForPerson('sunrise', h.req);
       expect(result.reply).toBe(
-        "I've asked the team to join. They usually reply within a few hours.",
+        "I've asked the team to join. They'll reply as soon as they can.",
       );
       expect(h.stored[0]).toMatchObject({
         direction: 'outbound',

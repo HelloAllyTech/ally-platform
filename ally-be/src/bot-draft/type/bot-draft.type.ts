@@ -61,6 +61,16 @@ export interface BotDraft {
    * gone live (published by Publish changes). Absent until the working copy first syncs with live.
    */
   pageLook?: import('../../chatbot/bot-page/page-look-value').PageLook;
+  /**
+   * MESH3: the parts' AI and cost settings a builder staged (`{ parts, bot? }`), published by Apply.
+   * Absent until first set; the live bot's `chatbots.recipe` is the source otherwise.
+   */
+  recipe?: Record<string, unknown> | null;
+  /**
+   * MESH5: shelf and designed parts added to a live bot, waiting for Publish
+   * (`shelf/pending-parts.ts`). Absent until a part is added.
+   */
+  pendingParts?: import('../../shelf/pending-parts').PendingPart[];
   branding: BotPageBranding;
   access: {
     mode: BotDraftAccessMode;

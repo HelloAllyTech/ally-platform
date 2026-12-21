@@ -215,15 +215,14 @@ describe('Assistants stage 5 (pure parts)', () => {
       ).toBe(false);
     });
 
-    it('composes the no-answer reply by mode, always ending with the crisis link', () => {
+    it('composes the no-answer reply by mode, with no crisis footer of its own (FX17 C5)', () => {
       const both = noAnswerReply('say_unknown_offer_person', 'en');
       expect(both).toMatch(/^I don't know/);
       expect(both).toContain('a person from the team');
-      expect(both).toContain('https://findahelpline.com');
+      // The footer follows the crisis check, never the reply type (T16-2).
+      expect(both).not.toContain('findahelpline');
       expect(noAnswerReply('say_unknown', 'en')).not.toContain('person');
-      expect(
-        noAnswerReply('offer_person', 'hi', { helplineNumbers: '14416' }),
-      ).toContain('14416');
+      expect(noAnswerReply('offer_person', 'hi')).not.toContain('14416');
       expect(
         noAnswerReply('offer_person', 'en', { personAvailable: false }),
       ).toContain('contact the organisation');

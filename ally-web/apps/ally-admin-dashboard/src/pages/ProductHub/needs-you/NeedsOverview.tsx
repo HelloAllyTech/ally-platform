@@ -7,9 +7,13 @@ import { hubErrorMessage } from "@api/productHub";
 import { type HubNeedsYou, useReadHubUpdatesMutation } from "@api/productHubNeedsYou";
 
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
+import { Button } from "../HubButton";
+import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
-import { DecisionsList } from "./DecisionsList";
+import { useCandidateCards } from "./CandidateCards";
+import { useDecisionRows } from "./decisionRows";
+import { NeedsHead } from "./NeedsHead";
 import { useReadOne } from "./needsLocal";
 import {
   MarkReadButton,
@@ -20,6 +24,7 @@ import {
   splitNeeds,
   updateHref,
 } from "./needsModel";
+import { useProposalCards } from "./ProposalCards";
 import { type WaitingCard, useWaitingCards } from "./useWaitingCards";
 
 const q = c.line;
@@ -141,9 +146,38 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
       {answeredLines}
       {/* 12-15 (HP11): Decisions — one list, each row naming its kind. A question answered
           here a moment ago (Undo still open) stays out of it. */}
-      <DecisionsList data={data} hidden={isAnswered} detail={rows} />
+      <NeedsQueue data={data} hidden={isAnswered} detail={rows} inline={items} />
       <NeedsUpdates data={data} />
     </div>
+  );
+};
+
+/** The first thing that waits on me, as one card (owner, 2026-12-19: no list). */
+const NeedsQueue: React.FC<{
+  data: HubNeedsYou;
+  hidden: (id: string) => boolean;
+  detail: Map<string, { title: string; meta: string; why: string | null }>;
+  inline: WaitingCard[];
+}> = ({ data, hidden, detail, inline }) => {
+  const base = useDecisionRows(data, hidden, detail);
+  // Pieces 8-10: the Hub agent's ideas and what it learned are cards in the same stream.
+  const ideas = useCandidateCards();
+  const learned = useProposalCards();
+  // The product owner's rows come first: wait for them, so the order doesn't jump.
+  if (base.loading) return <HubLoadingLine />;
+  return (
+    <>
+      {[...ideas.notes, ...learned.notes].map(note => (
+        <p key={note} role="status" className="m-0 text-sm text-success-600">
+          {note}
+        </p>
+      ))}
+      <NeedsHead
+        rows={[...base.rows, ...ideas.rows, ...learned.rows]}
+        inline={[...inline, ...ideas.cards, ...learned.cards]}
+        markSeen={base.markSeen}
+      />
+    </>
   );
 };
 
@@ -273,10 +307,10 @@ const NeedsUpdates: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
           {dc.needs.updatesTitle(shownUpdates.length)}
         </h2>
         {shownUpdates.length > 0 && (
-          <button
-            type="button"
+          <Button
+            kind="ghost"
+            size="sm"
             disabled={readingAll.isLoading}
-            className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50"
             onClick={() => {
               shownUpdates.forEach(u => markRead(u.id));
               void readAll()
@@ -285,7 +319,7 @@ const NeedsUpdates: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
             }}
           >
             {dc.needs.markAllRead}
-          </button>
+          </Button>
         )}
       </div>
       {shownUpdates.length === 0 ? (

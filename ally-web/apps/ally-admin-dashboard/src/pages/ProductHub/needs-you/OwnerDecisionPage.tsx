@@ -3,7 +3,6 @@ import React, { useId, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, useGetHubPeopleOptionsQuery } from "@api/productHub";
 import {
   useAcceptHubOwnerDecisionMutation,
@@ -16,14 +15,12 @@ import { ROUTES } from "@constants";
 import { homeCopy, ownerDecisionCopy, shortDate } from "../copy";
 import { HubComposerBox, appendSpoken } from "../home/HubComposerBox";
 import { DraftChangeTurns, IdeaDraftDocument, useDraftChange } from "../home/OwnerDecision";
+import { Button } from "../HubButton";
+import { Modal } from "../HubControls";
 import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 
 const d = ownerDecisionCopy.decide;
-const primary =
-  "inline-flex min-h-10 cursor-pointer items-center border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
-const outline =
-  "inline-flex min-h-10 cursor-pointer items-center border border-solid border-border-medium bg-white px-4 text-sm text-typography-900 hover:bg-background-secondary disabled:opacity-50";
 
 /**
  * 12-15 (plan.md HP11, canvas "Product owner decides"): one manual Opportunity waiting on the
@@ -112,12 +109,12 @@ export const OwnerDecisionPage: React.FC = () => {
                 </div>
                 {r.canDecide && (
                   <div className="flex flex-wrap gap-2" data-testid="owner-decision-actions">
-                    <button type="button" className={primary} onClick={() => setDialog("accept")}>
+                    <Button kind="primary" size="sm" onClick={() => setDialog("accept")}>
                       {d.accept}
-                    </button>
-                    <button type="button" className={outline} onClick={() => setDialog("reject")}>
+                    </Button>
+                    <Button kind="tertiary" size="sm" onClick={() => setDialog("reject")}>
                       {d.reject}
-                    </button>
+                    </Button>
                   </div>
                 )}
                 {r.canDecide && <p className="m-0 text-xs text-typography-700">{d.firstWins}</p>}

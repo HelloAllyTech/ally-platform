@@ -212,6 +212,11 @@ export interface ValidatedTurnAgent {
    */
   rewriteReply?: (message: string, problemKeys: string[]) => string | null;
   /**
+   * FX15 F8: a failed call that was the model's own mistake (an empty settings call, a wrong
+   * tool), not an edit that failed: the unrepaired-edit check passes over it.
+   */
+  isModelMistake?: (result: Record<string, any>) => boolean;
+  /**
    * FX15 B-C2: the problems a rewrite settles (it took the claim out): shown as no warning when
    * the reply was rewritten. Others stay on the receipt.
    */

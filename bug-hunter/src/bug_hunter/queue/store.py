@@ -464,7 +464,12 @@ class PostgresQueue:
             "pr_url",
             "pr_number",
             "pr_opened_by",
+            "payload",  # a staff report's next app keeps the apps already tried
         }
+        if "payload" in fields:
+            from psycopg.types.json import Jsonb
+
+            fields = {**fields, "payload": Jsonb(fields["payload"])}
         sets = ["status = %(status)s", "finished_at = now()", "updated_at = now()"]
         sets += [f"{k} = %({k})s" for k in fields if k in allowed]
         if fields.get("pr_url"):

@@ -4,7 +4,6 @@ import { useDispatch } from "react-redux";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading, Modal } from "@ally-ui-mono/ui-shared";
 import {
   type ProductUpdateSource,
   baseAPI,
@@ -23,17 +22,12 @@ import {
 import { StatusStrip } from "@pages/ProductUpdates/StatusStrip";
 import { useProductUpdatesAutomation } from "@pages/ProductUpdates/useProductUpdates";
 
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { updatesCopy as c } from "./copy";
 import { UpdatesList } from "./UpdatesList";
 import { useCanSeeUpdates } from "./useHubUpdates";
-
-const btn = {
-  primary:
-    "cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-primary-500 px-3.5 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50",
-  ghost:
-    "cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-white px-3.5 py-2 text-sm text-primary-500 disabled:cursor-not-allowed disabled:opacity-50",
-};
+import { InlineLoading, Modal } from "../HubControls";
 
 const Card: React.FC<{ title: string; testId?: string; children: React.ReactNode }> = ({
   title,
@@ -81,13 +75,9 @@ const UpdatesStrip: React.FC = () => {
         isError={isStatusError}
         className="border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:px-6"
         trailing={
-          <button
-            type="button"
-            onClick={() => setEmailOpen(true)}
-            className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:text-primary-600 hover:underline"
-          >
+          <Button kind="ghost" size="sm" onClick={() => setEmailOpen(true)}>
             {c.dailyEmail}
-          </button>
+          </Button>
         }
       />
       <Modal
@@ -114,10 +104,10 @@ export const UpdatesHome: React.FC = () => {
   return (
     <div className="flex h-full flex-col" data-testid="hub-updates-home">
       <UpdatesStrip />
-      <div className="flex min-h-0 flex-1 md:hidden">
+      <div className="flex min-h-0 flex-1 lg:hidden">
         <UpdatesList phone />
       </div>
-      <p className="m-0 hidden p-6 text-sm text-typography-700 md:block">{c.pick}</p>
+      <p className="m-0 hidden p-6 text-sm text-typography-700 lg:block">{c.pick}</p>
     </div>
   );
 };
@@ -196,22 +186,17 @@ export const UpdatePage: React.FC = () => {
               </p>
             )}
             <div className="mt-3.5 flex gap-2">
-              <button
-                type="button"
-                className={btn.primary}
+              <Button
+                kind="primary"
+                size="sm"
                 disabled={!dirty || Boolean(invalidReason) || isSaving}
                 onClick={() => void save()}
               >
                 {isSaving ? c.saving : c.save}
-              </button>
-              <button
-                type="button"
-                className={btn.ghost}
-                disabled={!dirty || isSaving}
-                onClick={reset}
-              >
+              </Button>
+              <Button kind="tertiary" size="sm" disabled={!dirty || isSaving} onClick={reset}>
                 {c.cancel}
-              </button>
+              </Button>
             </div>
           </Card>
           <Card title={`${c.sections.merges} (${update.sourceCount})`} testId="hub-update-merges">
@@ -243,13 +228,9 @@ export const UpdatePage: React.FC = () => {
       <p className="m-0 p-6 text-sm text-typography-700">
         {missing ? c.notFound : c.loadFailed}{" "}
         {!missing && (
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="border-0 bg-transparent p-0 text-sm text-primary-500 underline"
-          >
+          <Button kind="ghost" size="sm" onClick={() => void refetch()}>
             {c.retry}
-          </button>
+          </Button>
         )}
       </p>
     );
@@ -266,7 +247,7 @@ export const UpdatePage: React.FC = () => {
       <UpdatesStrip />
       <Link
         to={hubPath.updates()}
-        className="mx-4 mt-3 inline-block text-sm text-primary-500 no-underline md:hidden"
+        className="mx-4 mt-3 inline-block text-sm text-primary-500 no-underline lg:hidden"
       >
         {c.back}
       </Link>

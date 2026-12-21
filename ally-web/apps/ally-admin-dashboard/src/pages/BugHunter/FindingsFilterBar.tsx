@@ -1,6 +1,7 @@
 import { FC, ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 
-import { Button, Search } from "@ally-ui-mono/ui-shared";
+import { Search } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { BugFindingSeverity, BugFindingSource } from "@types";
 

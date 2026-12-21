@@ -42,12 +42,51 @@ const build = () => {
     forRoleplay: jest.fn().mockResolvedValue({ override: null, history: [] }),
     previewAudio: jest.fn().mockResolvedValue(Buffer.from('mp3')),
   };
+  const builds = {
+    list: jest.fn().mockResolvedValue({ builds: [], builderOn: true }),
+    create: jest.fn().mockResolvedValue({ id: 'abcd1234' }),
+    read: jest.fn().mockResolvedValue({ id: 'abcd1234', turns: [] }),
+    say: jest.fn().mockResolvedValue({ sent: true }),
+    abort: jest.fn().mockResolvedValue({ aborted: true }),
+    discard: jest.fn().mockResolvedValue({ discarded: true }),
+    verify: jest.fn().mockResolvedValue({ status: 'running' }),
+  };
+  const reviews = {
+    list: jest.fn().mockResolvedValue({ waiting: [], decided: [] }),
+    get: jest.fn().mockResolvedValue({ id: 'r1' }),
+    approve: jest.fn().mockResolvedValue({ version: 1 }),
+    reject: jest.fn().mockResolvedValue({ messageSent: true }),
+  };
+  const briefs = {
+    write: jest.fn().mockResolvedValue({ title: 'T', brief: 'B' }),
+  };
+  const suggestions = {
+    forBuild: jest
+      .fn()
+      .mockResolvedValue({ turn: 'm2', replies: ['Yes, go ahead.'] }),
+  };
+  const readAudit = { log: jest.fn().mockResolvedValue(undefined) };
   const controller = new RoleplayLabController(
     lab as never,
     runs as never,
     voices as never,
+    builds as never,
+    reviews as never,
+    briefs as never,
+    suggestions as never,
+    readAudit as never,
   );
-  return { controller, lab, runs, voices };
+  return {
+    controller,
+    lab,
+    runs,
+    voices,
+    builds,
+    reviews,
+    briefs,
+    suggestions,
+    readAudit,
+  };
 };
 
 describe('RoleplayLabController', () => {
@@ -64,8 +103,27 @@ describe('RoleplayLabController', () => {
     'setVoice',
     'listVoices',
     'previewVoice',
+    'writeBrief',
+    'suggestReplies',
   ] as const)('%s is gated by the Roleplay Lab toggle', (handler) => {
     expect(featureKeyOf(handler)).toBe(FeatureToggleKey.ROLEPLAY_LAB);
+  });
+
+  it('suggests replies to the build', async () => {
+    const { controller, suggestions } = build();
+    await expect(controller.suggestReplies('b1')).resolves.toEqual({
+      turn: 'm2',
+      replies: ['Yes, go ahead.'],
+    });
+    expect(suggestions.forBuild).toHaveBeenCalledWith('b1');
+  });
+
+  it("writes a brief from the trainer's idea", async () => {
+    const { controller, briefs } = build();
+    await expect(controller.writeBrief({ idea: 'A teacher' })).resolves.toEqual(
+      { title: 'T', brief: 'B' },
+    );
+    expect(briefs.write).toHaveBeenCalledWith('A teacher');
   });
 
   it('wraps the catalog and passes the caller to the session', async () => {
@@ -90,7 +148,7 @@ describe('RoleplayLabController', () => {
   });
 
   it('shows staff names on runs and feedback in the admin', async () => {
-    const { controller, runs } = build();
+    const { controller, runs, readAudit } = build();
     await controller.listRuns({ code: 'LAB-001', mine: true }, {
       id: 7,
     } as never);
@@ -99,8 +157,11 @@ describe('RoleplayLabController', () => {
       { userId: 7 },
       { names: true },
     );
-    await controller.run('LAB-001-R12');
+    await controller.run('LAB-001-R12', { id: 7 } as never);
     expect(runs.detail).toHaveBeenCalledWith('LAB-001-R12', { names: true });
+    expect(readAudit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ via: 'admin', userId: 7, tool: 'run' }),
+    );
   });
 
   it('records feedback as the caller', async () => {

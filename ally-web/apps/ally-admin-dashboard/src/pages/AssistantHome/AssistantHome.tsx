@@ -57,6 +57,7 @@ import { CHECKLIST_TARGET, ChecklistPill, NextStepCard, targetOf } from "./ui/Ch
 import { HomeMenu } from "./ui/HomeMenu";
 import { LiveState } from "./ui/LiveState";
 import { MoreMenu } from "./ui/Menu";
+import { PartsMenu } from "./ui/PartsMenu";
 import { Sheet } from "./ui/Sheet";
 import { ResumeNow, TurnOnNow } from "./ui/TurnOnNow";
 import { useRestoreAssistant } from "./ui/useRestoreAssistant";
@@ -190,7 +191,6 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const [panel, setPanel] = useState<Panel>(fromUrl.tryIt && !readOnly ? "try" : null);
   // Split: whether the form (the menu and the page it has open) is shown between the two.
   const [form, setForm] = useState(false);
-  const [copilotShown, setCopilotShown] = useState(true);
   const [tryQuestion, setTryQuestion] = useState<string | undefined>();
   const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(null);
 
@@ -297,8 +297,8 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       split: wantSplit,
       form,
       setForm,
-      copilot: copilotShown,
-      setCopilot: setCopilotShown,
+      copilot: !form,
+      setCopilot: (shown: boolean) => setForm(!shown),
     }),
     [
       screen,
@@ -311,7 +311,6 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       attach,
       wantSplit,
       form,
-      copilotShown,
     ],
   );
 
@@ -440,34 +439,17 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const actions = canEdit ? (
     split ? (
       <>
-        <Button
-          variant="secondary"
-          type="button"
-          aria-expanded={copilotShown}
-          onClick={() => {
-            // FIX-14DEC 12 (UI5): the middle is never empty; hiding the Copilot with the settings
-            // hidden opens the settings.
-            if (copilotShown && !form) setForm(true);
-            setCopilotShown(!copilotShown);
-          }}
-          data-testid="header-copilot"
-        >
-          {copilotShown
-            ? WORKSPACE_COPY.shell.toggle.hideCopilot
-            : WORKSPACE_COPY.shell.toggle.showCopilot}
-        </Button>
+        {/* FX15 F8 (D-16, D-7, N11): two columns, never three. Settings opens in the Copilot's
+            place; the same button brings the Copilot back. */}
         <Button
           variant="secondary"
           type="button"
           aria-expanded={form}
-          onClick={() => {
-            if (form && !copilotShown) setCopilotShown(true);
-            setForm(!form);
-          }}
+          onClick={() => setForm(!form)}
           data-testid="header-form"
         >
           {form
-            ? WORKSPACE_COPY.shell.toggle.hideSettings
+            ? WORKSPACE_COPY.shell.toggle.backToCopilot
             : WORKSPACE_COPY.shell.toggle.showSettings}
         </Button>
         <MoreMenu
@@ -641,8 +623,26 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       phone={shellPhone}
       onScreen={openScreen}
       onPage={(id, next) => go(id, next)}
+      // PL1: the part list's Preview opens Try it (FX2 R1: editors only, it spends credits).
+      onTry={canEdit ? () => tryIt() : undefined}
+      partsLayout={Boolean(copilotThread.data?.partsLayout)}
     />
   ) : null;
+
+  // PL1: with the parts layout on, the part list is the split's left column on Edit.
+  const partsNode =
+    shellOn && copilotThread.data?.partsLayout ? (
+      <PartsMenu
+        chatbotId={bot.id}
+        screen={section === "build" ? screen : null}
+        section={section}
+        part={part}
+        phone={shellPhone}
+        onScreen={id => openScreen(id)}
+        onPage={(id, next) => go(id, next)}
+        onTry={canEdit ? () => tryIt() : undefined}
+      />
+    ) : null;
 
   const liveHome = bot.status === ChatbotStatus.LIVE;
   const overviewCard =
@@ -777,6 +777,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                       <WorkspaceSlotsContext.Provider
                         value={{
                           menu: menuNode,
+                          parts: partsNode,
                           formOverride:
                             section === "build" ? undefined : (
                               <>

@@ -30,7 +30,16 @@ export interface GeneratedDraftDecisionPort {
       decidedBy: number;
       leaderUserId: number;
     },
-  ): Promise<{ opportunityId: string; code: string; title: string }>;
+  ): Promise<{
+    opportunityId: string;
+    code: string;
+    title: string;
+    /** Piece 12: the idea it made, and whether it got pieces and evidence like a manual one. */
+    ideaId?: string;
+    pinned?: boolean;
+  }>;
+  /** Piece 12: after the accept commits (the PRD writer reads the pieces it locked). */
+  afterAccept?(out: { ideaId?: string; pinned?: boolean }): void;
   /** Mark the draft rejected. Nobody reopens a generated draft; the feedback stays on the row. */
   reject(
     m: EntityManager,

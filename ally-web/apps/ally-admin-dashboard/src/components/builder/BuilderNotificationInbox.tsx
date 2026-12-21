@@ -2,8 +2,8 @@ import { FC, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { useGetBuilderNotificationsQuery, useMarkBuilderNotificationsReadMutation } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
 import { BuilderNotification } from "@types";
 import { formatDateTime } from "@utils";

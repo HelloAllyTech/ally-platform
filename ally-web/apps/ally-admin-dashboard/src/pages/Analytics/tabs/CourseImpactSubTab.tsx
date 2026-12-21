@@ -1,7 +1,8 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 
-import { Button, CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
+import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import { useGetCourseImpactQuery, useGetTenantsQuery } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 
 import { asOfStamp } from "../analyticsFilters";
 import { useAnalyticsOrgScope } from "../analyticsOrgScope";

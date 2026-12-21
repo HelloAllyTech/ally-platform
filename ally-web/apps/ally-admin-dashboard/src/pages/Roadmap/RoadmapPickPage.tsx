@@ -3,10 +3,10 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle } from "@icons";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { usePickRoadmapPairMutation } from "@api";
 import { Button } from "@components";
 import { getButtonStyles } from "@components/button/buttonStyles";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES, en } from "@constants";
 import type { RoadmapPairPickResponse } from "@types";

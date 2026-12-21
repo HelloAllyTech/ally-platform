@@ -17,6 +17,7 @@ import {
   useWriteHubPrdDocumentMutation,
 } from "@api/productHubRoadmap";
 
+import { Button } from "../HubButton";
 import { AddSection, Lock, download, prdSections } from "./Prd";
 import { DecisionCard } from "../components/DecisionCard";
 import { InfoDetails } from "../components/InfoDetails";
@@ -471,9 +472,6 @@ const EditedBody: React.FC<{ markdown: string }> = ({ markdown }) => (
   </div>
 );
 
-const quiet =
-  "cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:underline disabled:cursor-default disabled:opacity-50";
-
 /** Edit, in place: the section's Markdown, a line on what changed, Save and Cancel. */
 const SectionEditor: React.FC<{
   code: string;
@@ -533,13 +531,9 @@ const SectionEditor: React.FC<{
         />
       </label>
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="h-8 cursor-pointer border-0 bg-primary-500 px-4 text-base text-white hover:bg-primary-600 disabled:opacity-50"
-        >
+        <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
           {isLoading ? d.saving : d.save}
-        </button>
+        </Button>
         <button
           type="button"
           onClick={onClose}
@@ -654,14 +648,9 @@ const EditedNote: React.FC<{
             {" · "}
             <span className="text-warning-500">{d.hubHasNew}</span>
             {" · "}
-            <button
-              type="button"
-              className={`${quiet} text-xs`}
-              aria-expanded={open}
-              onClick={() => setOpen(o => !o)}
-            >
+            <Button kind="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(o => !o)}>
               {open ? d.hideReview : d.review}
-            </button>
+            </Button>
           </>
         )}
       </p>
@@ -899,14 +888,9 @@ export const PrdDocumentView: React.FC<{
           {doc.status === "failed" && (
             <p role="alert" className="m-0 text-base text-typography-900">
               {d.failed} ·{" "}
-              <button
-                type="button"
-                disabled={retrying}
-                onClick={onRetry}
-                className="cursor-pointer border-0 bg-transparent p-0 text-base text-primary-500 hover:underline disabled:opacity-50"
-              >
+              <Button kind="ghost" size="sm" disabled={retrying} onClick={onRetry}>
                 {retrying ? liveCopy.saving : liveCopy.retry}
-              </button>
+              </Button>
             </p>
           )}
           {doc.status === "empty" && (
@@ -942,15 +926,16 @@ export const PrdDocumentView: React.FC<{
         const ids = v.sectionSources[s.key] ?? [];
         const editButton =
           editable && editing !== s.key ? (
-            <button
-              type="button"
-              className={`${quiet} ml-auto [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:hover)]:group-hover:opacity-100`}
+            <Button
+              kind="ghost"
+              size="sm"
+              className="ml-auto"
               aria-label={d.editLabel(s.heading)}
               onClick={() => setEditing(s.key)}
               data-testid={`prd-edit-${s.key}`}
             >
               {d.edit}
-            </button>
+            </Button>
           ) : null;
         const head = (
           <div className="flex flex-wrap items-baseline gap-2.5">

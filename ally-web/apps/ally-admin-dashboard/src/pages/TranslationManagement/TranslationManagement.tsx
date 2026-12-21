@@ -4,7 +4,6 @@ import { Download, Info, Plus, RefreshCw, RotateCcw, UploadCloud } from "@icons"
 import { toast } from "sonner";
 
 import {
-  Select,
   SelectItem,
   Table,
   TableBody,
@@ -12,7 +11,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TextArea,
 } from "@ally-ui-mono/ui-shared";
 import {
   useAutoTranslateI18nMutation,
@@ -24,6 +22,7 @@ import {
   useUpdateI18nTranslationsMutation,
 } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
+import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { Permissions } from "@constants";
 import { useUser } from "@hooks";

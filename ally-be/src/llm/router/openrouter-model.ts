@@ -14,6 +14,21 @@ const VENDOR_PREFIX =
   /^(openai|anthropic|google|meta-llama|mistralai|x-ai|qwen|deepseek|openrouter)\//i;
 
 /**
+ * Whether a model id names an OpenRouter model (`vendor/model`). 12-17: a catalog row whose id
+ * has a vendor prefix is called through OpenRouter; a bare id goes to its vendor directly, so
+ * the same model can be listed twice and picked either way.
+ */
+export const isOpenRouterModel = (model: string | null | undefined): boolean =>
+  VENDOR_PREFIX.test(String(model ?? '').trim());
+
+/**
+ * Whether two ids are the same underlying model, whichever way each is reached:
+ * `google/gemini-2.5-flash` and `gemini-2.5-flash` are one model.
+ */
+export const sameModel = (a: string, b: string): boolean =>
+  bareModelId(a).toLowerCase() === bareModelId(b).toLowerCase();
+
+/**
  * Our own spelling of an OpenRouter id, as the vendor's API takes it:
  * `openai/gpt-5.4` → `gpt-5.4`, `anthropic/claude-sonnet-5.5` → `claude-sonnet-5-5`.
  */

@@ -28,6 +28,19 @@
 /ally-mobile/.docs-map.yml                          @HelloAllyTech/helloallydevs
 /ally-mobile/.github/pull_request_template.md       @HelloAllyTech/helloallydevs
 
+# The one design system: the library, the tokens, the guard and its baseline, and the rules.
+# Any change needs the owners; see ally-web/apps/ally-admin-dashboard/src/design-system/README.md.
+/ally-web/apps/ally-admin-dashboard/src/design-system/       @HelloAllyTech/helloallydevs
+/ally-web/apps/ally-helpline-dashboard/src/design-system/       @HelloAllyTech/helloallydevs
+/ally-web/apps/ally-admin-dashboard/tailwind.config.js       @HelloAllyTech/helloallydevs
+/ally-web/apps/ally-admin-dashboard/dark-mode.tailwind.js    @HelloAllyTech/helloallydevs
+/ally-web/apps/ally-admin-dashboard/src/styles.css           @HelloAllyTech/helloallydevs
+/ally-web/apps/ally-admin-dashboard/src/components/v2/core/tokens.css @HelloAllyTech/helloallydevs
+/ally-web/libs/ui-shared/                                    @HelloAllyTech/helloallydevs
+/ally-web/libs/design-system/                                @HelloAllyTech/helloallydevs
+/docs/design-system/                                         @HelloAllyTech/helloallydevs
+/.github/CODEOWNERS                                          @HelloAllyTech/helloallydevs
+
 # The wiki (published to tech.helloally.ai)
 /helloallytech.github.io/wiki/                      @ajeygore @gksoriginals @sandeepmalhotragithub @shubhambhoite502
 /helloallytech.github.io/scripts/                   @ajeygore @gksoriginals @sandeepmalhotragithub @shubhambhoite502

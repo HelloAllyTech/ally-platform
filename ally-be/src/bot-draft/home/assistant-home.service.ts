@@ -1,6 +1,6 @@
 import { FACT_CORRECTION_KIND } from '../../assistant-copilot/service/change-event.service';
 import { isLiveDraft } from '../working-copy/staged-fields';
-import { syncDraftPack } from '../safety-pack/sync-draft-pack';
+import { setBotPack } from '../safety-pack/bot-pack';
 import { LedgerService } from '../../billing/service/ledger.service';
 import { afterGoLive, assertMayGoLive } from '../../chatbot/service/go-live';
 import { knowledgeStalenessOf } from '../../chatbot/knowledge/knowledge-freshness.service';
@@ -16,6 +16,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { crisisHelplines } from '../../chatbot/engine/crisis-helplines';
+import { safetySettingsOf } from '../../chatbot/safety/safety-settings';
 import { ListToolsService } from '../../chatbot/agent-tools/list-tools.service';
 import type { ListPlaybook } from '../../chatbot/agent-tools/list-tools';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -275,6 +276,7 @@ export class AssistantHomeService {
       // Q4 G7: exactly what's sent, so only a number the owner confirmed.
       helplineNumbers: crisisHelplines(effective),
       india: isIndiaAssistant(chatbot.settings),
+      aboutChildren: safetySettingsOf(effective as never).aboutChildren,
     });
   }
 
@@ -603,16 +605,7 @@ export class AssistantHomeService {
         at: new Date().toISOString(),
         by: userId() ?? null,
       };
-      await manager.getRepository(Chatbot).update(
-        { id: chatbotId },
-        {
-          safetyPack: next.id,
-          safetyPackVersion: next.version,
-          rules: { ...(chatbot.rules ?? { never: [] }), packChange: change },
-          updatedBy: userId(),
-        },
-      );
-      await syncDraftPack(manager, chatbotId, next.id, change);
+      await setBotPack(manager, chatbotId, next.id, change, userId());
       return safetyView(next.id, chatbot.rules?.never ?? [], change);
     });
     if (change) {

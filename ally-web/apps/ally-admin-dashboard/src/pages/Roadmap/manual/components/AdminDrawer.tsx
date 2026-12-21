@@ -3,13 +3,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   CarbonToggle,
   NumberInput,
   ProgressBar,
   SidePanel,
   SkeletonText,
-  Tag,
 } from "@ally-ui-mono/ui-shared";
 import {
   useDismissManualProposalMutation,
@@ -21,6 +19,8 @@ import {
   useUpdateManualAdminSettingsMutation,
 } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { ManualImportPage, ManualImportResult, ManualState } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";

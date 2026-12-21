@@ -1,0 +1,285 @@
+import React from "react";
+
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/** Decisions as the one inbox: the card an agent posted, one at a time, in its own format. */
+const api = vi.hoisted(() => ({
+  next: { current: null as unknown },
+  others: { current: 0 },
+  nextArgs: [] as Array<{ exclude: string[] }>,
+  history: { current: [] as unknown[] },
+  answer: vi.fn(),
+  skip: vi.fn(),
+  reopen: vi.fn(),
+}));
+
+vi.mock("@api/productHub", () => ({
+  hubErrorMessage: (_e: unknown, fallback: string) => fallback,
+}));
+vi.mock("@api/productHubDecisionCards", () => ({
+  useGetHubDecisionNextQuery: (arg: { exclude: string[] }) => {
+    api.nextArgs.push(arg);
+    return { data: api.next.current, isLoading: false, isError: false, refetch: vi.fn() };
+  },
+  useGetHubDecisionHistoryQuery: () => ({ data: api.history.current }),
+  useAnswerHubDecisionCardMutation: () => [api.answer, { isLoading: false }],
+  useSkipHubDecisionCardMutation: () => [api.skip, { isLoading: false }],
+  useReopenHubDecisionCardMutation: () => [api.reopen, { isLoading: false }],
+}));
+vi.mock("../needs-you/decisionRows", () => ({ useOtherWaitingCount: () => api.others.current }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
+
+const { DecisionStream } = await import("../needs-you/DecisionStream");
+
+const base = {
+  id: "c1",
+  source: "pm_agent",
+  title: "Keep the weekly cadence?",
+  context: "Runs are weekly today.",
+  format: "pick_one",
+  formatConfig: null,
+  options: [
+    { key: "keep", label: "Keep it", consequence: "Runs stay weekly." },
+    { key: "drop", label: "Drop it", consequence: "Runs become monthly." },
+  ],
+  recommendedKey: "keep",
+  recommendedReason: "Weekly keeps the evidence fresh.",
+  sources: [
+    { label: "Strategy statement", url: "/product-hub/strategy" },
+    { label: "Run log", url: "https://example.com/run" },
+  ],
+  allowFreeText: false,
+  allowNotSure: false,
+  priority: "blocking",
+  status: "open",
+  answer: null,
+  answeredAt: null,
+  createdAt: "2026-12-18T09:00:00Z",
+};
+const abc = [
+  { key: "a", label: "Helplines" },
+  { key: "b", label: "Schools" },
+  { key: "c", label: "Clinics" },
+];
+
+const show = (over: Record<string, unknown> = {}) => {
+  api.next.current = { card: { ...base, ...over }, position: 1, total: 3 };
+};
+const renderIt = () =>
+  render(
+    <MemoryRouter>
+      <DecisionStream whenEmpty={<p>old needs page</p>} />
+    </MemoryRouter>,
+  );
+const decide = () => fireEvent.click(screen.getByRole("button", { name: "Decide" }));
+/** Lets the Undo moment pass, so the held answer is sent. */
+const sendHeld = async () => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(9000);
+  });
+};
+
+describe("Decisions, one card at a time", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.nextArgs.length = 0;
+    api.others.current = 0;
+    api.history.current = [];
+    show();
+    api.answer.mockReturnValue({ unwrap: () => Promise.resolve(base) });
+    api.skip.mockReturnValue({ unwrap: () => Promise.resolve({ ok: true }) });
+    api.reopen.mockReturnValue({ unwrap: () => Promise.resolve(base) });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("counts what waits elsewhere (old kinds, the Hub agent's ideas) in Card 1 of N", () => {
+    api.others.current = 4;
+    show();
+    renderIt();
+    expect(screen.getByText(/Card 1 of 7 · PM Agent/)).toBeTruthy();
+  });
+
+  it("shows one card with where it stands, who asked, and what it looked at", () => {
+    renderIt();
+    expect(screen.getAllByTestId("product-hub-stream-card")).toHaveLength(1);
+    expect(screen.getByText(/Card 1 of 3 · PM Agent/)).toBeTruthy();
+    expect(screen.getByText(/An agent is waiting on this/)).toBeTruthy();
+    expect(screen.getByText("Run log").closest("a")?.getAttribute("target")).toBe("_blank");
+    expect(screen.getByText("Strategy statement").closest("a")?.getAttribute("href")).toBe(
+      "/product-hub/strategy",
+    );
+  });
+
+  it("says so when the agent could not use the earlier answer and the card came back", () => {
+    show({ resumeError: "That question was already answered or replaced." });
+    renderIt();
+    expect(screen.getByText(/Your earlier answer could not be used/)).toBeTruthy();
+  });
+
+  it("starts on the recommended option; Decide folds the card to Decided with Undo and sends after the Undo moment", async () => {
+    vi.useFakeTimers();
+    renderIt();
+    decide();
+    expect(screen.getByTestId("decision-answered").textContent).toMatch(/Decided:.*Keep it/);
+    expect(api.answer).not.toHaveBeenCalled();
+    await sendHeld();
+    expect(api.answer).toHaveBeenCalledWith({ id: "c1", optionKey: "keep", text: undefined });
+  });
+
+  it("asks for the next card without the one it just decided", () => {
+    renderIt();
+    decide();
+    expect(api.nextArgs.at(-1)?.exclude).toEqual(["c1"]);
+  });
+
+  it("Undo within the moment means the agent is never told", async () => {
+    vi.useFakeTimers();
+    renderIt();
+    decide();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await sendHeld();
+    expect(api.answer).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("decision-answered")).toBeNull();
+  });
+
+  it("says so, and takes the folded line away, when the decision doesn't go through", async () => {
+    vi.useFakeTimers();
+    api.answer.mockReturnValue({ unwrap: () => Promise.reject(new Error("no")) });
+    renderIt();
+    decide();
+    await sendHeld();
+    expect(toast.error).toHaveBeenCalled();
+    expect(screen.queryByTestId("decision-answered")).toBeNull();
+  });
+
+  it("Later moves it to the back of the queue", async () => {
+    renderIt();
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    await waitFor(() => expect(api.skip).toHaveBeenCalledWith("c1"));
+  });
+
+  it("offers Not sure only when the card allows it, and sends it as Not sure", async () => {
+    renderIt();
+    expect(screen.queryByRole("button", { name: "Not sure" })).toBeNull();
+    show({ allowNotSure: true });
+    vi.useFakeTimers();
+    renderIt();
+    fireEvent.click(screen.getByRole("button", { name: "Not sure" }));
+    await sendHeld();
+    expect(api.answer).toHaveBeenCalledWith({ id: "c1", notSure: true, text: undefined });
+  });
+
+  it("pre-picks nothing when the agent has no recommendation, and waits for a choice", async () => {
+    vi.useFakeTimers();
+    show({ recommendedKey: null, recommendedReason: null, source: "strategy" });
+    renderIt();
+    expect((screen.getByRole("button", { name: "Decide" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByText("Drop it"));
+    decide();
+    await sendHeld();
+    expect(api.answer).toHaveBeenCalledWith({ id: "c1", optionKey: "drop", text: undefined });
+  });
+
+  it("rank: Decide waits until the options are put in order, then sends the order", async () => {
+    vi.useFakeTimers();
+    show({ format: "rank", options: abc, recommendedKey: null, recommendedReason: null });
+    renderIt();
+    expect((screen.getByRole("button", { name: "Decide" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Move Helplines down" }));
+    decide();
+    await sendHeld();
+    expect(api.answer).toHaveBeenCalledWith({ id: "c1", order: ["b", "a", "c"], text: undefined });
+  });
+
+  it("scale: names the ends, and sends the value chosen", async () => {
+    vi.useFakeTimers();
+    show({
+      format: "scale",
+      options: [],
+      formatConfig: { min: 1, max: 5, minLabel: "Not at all", maxLabel: "Completely" },
+      recommendedKey: null,
+      recommendedReason: null,
+    });
+    renderIt();
+    expect(screen.getByText(/1 = Not at all/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Decide" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "4" }));
+    decide();
+    await sendHeld();
+    expect(api.answer).toHaveBeenCalledWith({ id: "c1", value: 4, text: undefined });
+  });
+
+  it("allocate: shows the running total and sends once the points add up to 100", async () => {
+    vi.useFakeTimers();
+    show({ format: "allocate", options: abc, recommendedKey: null, recommendedReason: null });
+    renderIt();
+    const set = (label: string, n: string) =>
+      fireEvent.change(screen.getByLabelText(`Points for ${label}`), { target: { value: n } });
+    set("Helplines", "60");
+    set("Schools", "30");
+    expect(screen.getByTestId("decision-allocate-total").textContent).toBe("90 of 100 points");
+    expect((screen.getByRole("button", { name: "Decide" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    set("Clinics", "10");
+    decide();
+    await sendHeld();
+    expect(api.answer).toHaveBeenCalledWith({
+      id: "c1",
+      allocation: { a: 60, b: 30, c: 10 },
+      text: undefined,
+    });
+  });
+
+  it("pick several: sends every option picked", async () => {
+    vi.useFakeTimers();
+    show({
+      format: "pick_several",
+      options: abc,
+      formatConfig: { maxPicks: 2 },
+      recommendedKey: null,
+      recommendedReason: null,
+    });
+    renderIt();
+    expect(screen.getByText("Pick up to 2.")).toBeTruthy();
+    fireEvent.click(screen.getByText("Helplines"));
+    fireEvent.click(screen.getByText("Clinics"));
+    decide();
+    await sendHeld();
+    expect(api.answer).toHaveBeenCalledWith({ id: "c1", optionKeys: ["a", "c"], text: undefined });
+  });
+
+  it("falls through to what Decisions showed before when no card waits", () => {
+    api.next.current = { card: null, position: 0, total: 0 };
+    renderIt();
+    expect(screen.getByText("old needs page")).toBeTruthy();
+    expect(screen.queryByTestId("product-hub-stream-card")).toBeNull();
+  });
+
+  it("History offers Reopen only for an agent that can take an answer back", () => {
+    api.history.current = [
+      {
+        ...base,
+        id: "h1",
+        title: "Reopenable one",
+        answer: { optionKey: "keep" },
+        canReopen: true,
+      },
+      { ...base, id: "h2", title: "Acted once", answer: { optionKey: "drop" }, canReopen: false },
+    ];
+    renderIt();
+    fireEvent.click(screen.getByRole("button", { name: "Decided" }));
+    expect(screen.getAllByRole("button", { name: "Reopen" })).toHaveLength(1);
+    expect(screen.getByText(/Already acted on/)).toBeTruthy();
+    expect(screen.getByText(/Reopenable one · Keep it/)).toBeTruthy();
+  });
+});

@@ -113,5 +113,3 @@ export const RoadmapStrategyPage: React.FC = () => {
     </div>
   );
 };
-
-export default RoadmapStrategyPage;

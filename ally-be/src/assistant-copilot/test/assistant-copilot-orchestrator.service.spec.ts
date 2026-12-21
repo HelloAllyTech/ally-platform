@@ -1,4 +1,5 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
+import { partScreens } from '../models/part-screens';
 import {
   AssistantCopilotOrchestratorService,
   INTERVIEW_REQUEST_FIRST,
@@ -23,6 +24,10 @@ function setup(
     gate?: () => Promise<void>;
     toolResults?: Record<string, any>;
     interview?: boolean;
+    /** FX15 F8: the interview state the checks read (else snapshot throws, as before). */
+    interviewState?: Record<string, any>;
+    history?: any[];
+    markAnswered?: jest.Mock;
   } = {},
 ) {
   const passes = [...(options.passes ?? [])];
@@ -46,7 +51,7 @@ function setup(
   };
   const messages = {
     closeInterruptedMessages: jest.fn(),
-    listBySession: jest.fn(async () => []),
+    listBySession: jest.fn(async () => options.history ?? []),
     appendMessage: jest.fn(async (_s, row) => {
       const saved = { id: `m${rows.length + 1}`, seq: rows.length + 1, ...row };
       rows.push(saved);
@@ -101,6 +106,18 @@ function setup(
                 line: "I can't do that from here. It's done in Safety.",
                 button: 'Open Safety',
               },
+            },
+          ],
+        };
+      }
+      if (name === 'ask_author') {
+        return {
+          modelResult: { ok: true, delivered: true },
+          summary: 'Asked',
+          events: [
+            {
+              event: 'question',
+              data: { id: 'q9', prompt: 'How should it sound?' },
             },
           ],
         };
@@ -175,7 +192,11 @@ function setup(
       ? ({
           applyTurnInput: async () => undefined,
           active: async () => true,
+          markAnswered:
+            options.markAnswered ?? jest.fn(async () => ({ ok: true })),
           snapshot: async () => {
+            if (options.interviewState)
+              return { state: options.interviewState, values: {}, meta: null };
             throw new Error('no state in this spec');
           },
         } as never)
@@ -217,6 +238,8 @@ describe('AssistantCopilotOrchestratorService', () => {
     expect(out[0].data).toEqual({
       code: ASSISTANT_COPILOT_ERROR_CODES.CREDITS_REQUIRED,
       message: ZERO_CREDITS_MESSAGE,
+      // FX17 F4: the reason travels with the refusal.
+      why: 'balance',
     });
     expect(ZERO_CREDITS_MESSAGE).toMatch(/Undo/);
     expect(t.rows[0]).toMatchObject({ role: 'user', authorName: 'Asha' });
@@ -268,6 +291,41 @@ describe('AssistantCopilotOrchestratorService', () => {
       streaming: false,
       changes: [expect.anything()],
     });
+  });
+
+  it('FX15 F8 (D-14): the page closing mid-turn settles the row, never leaves it "Thinking"', async () => {
+    const t = setup({
+      passes: [
+        {
+          content: [
+            tool('c1', 'change_setting', { field: 'tone', value: 'formal' }),
+          ],
+          stopReason: 'tool_use',
+        },
+        {
+          content: [tool('f1', 'finish_turn', { message: 'Done.' })],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    // The SSE helper stops reading when the client goes (`break` returns the generator).
+    const stream = t.service.streamTurn(
+      'bot',
+      { message: 'make it formal' },
+      5,
+    );
+    for await (const frame of stream) {
+      if (frame.event === 'change') break;
+    }
+    const assistant = t.rows[1];
+    expect(assistant.metadata).toMatchObject({
+      streaming: false,
+      errored: true,
+      errorCode: 'interrupted',
+      changes: [expect.anything()],
+    });
+    expect(assistant.metadata.errorMessage).toMatch(/page closed/);
+    expect(assistant.metadata.receipt.changed).toEqual(['Tone updated']);
   });
 
   it('RX1 C6: keeps a refusal and an opened screen on the turn, so the owner sees the line and its button', async () => {
@@ -408,6 +466,178 @@ describe('AssistantCopilotOrchestratorService', () => {
     );
   });
 
+  it('FX15 F8 (D-14): in the interview, a turn that asks nothing is sent back to ask NEXT', async () => {
+    const topic = {
+      id: 'tone',
+      label: 'How it sounds',
+      stage: 'essentials',
+      done: false,
+      later: false,
+      skipped: false,
+    };
+    const t = setup({
+      interview: true,
+      interviewState: {
+        started: true,
+        finished: false,
+        unlocked: true,
+        waitingOnCard: false,
+        canFinish: false,
+        essentials: [topic],
+        templateQuestions: [],
+        deeper: [],
+        next: { ...topic, ask: 'how it should sound', revisit: false },
+      },
+      passes: [
+        {
+          content: [
+            tool('f1', 'finish_turn', {
+              message:
+                'Saved. The next step is the tone, so I’ll ask that next.',
+            }),
+          ],
+          stopReason: 'tool_use',
+        },
+        {
+          content: [
+            tool('a1', 'ask_author', {
+              topic: 'tone',
+              kind: 'freeText',
+              prompt: 'How should it sound?',
+              message: 'Saved.',
+            }),
+          ],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    const out = await frames(
+      t.service.streamTurn('bot', { message: 'Arjun', questionId: 'q1' }, 5),
+    );
+    expect(t.requests).toHaveLength(2);
+    expect(JSON.stringify(t.requests[1].messages)).toContain(
+      'End with the next question: ask about',
+    );
+    expect(out.filter((f) => f.event === 'question')).toHaveLength(1);
+    const receipt = out.find((f) => f.event === 'receipt').data;
+    expect(JSON.stringify(receipt.warnings ?? [])).not.toContain(
+      'next question',
+    );
+  });
+
+  it('FX15 F8: choosing an interview card’s option marks its topic answered', async () => {
+    const markAnswered = jest.fn(async () => ({ ok: true }));
+    const t = setup({
+      interview: true,
+      markAnswered,
+      history: [
+        {
+          id: 'm0',
+          role: 'assistant',
+          content: 'It answers only from your documents. Is that still right?',
+          metadata: {
+            questions: [
+              {
+                id: 'q9',
+                kind: 'singleSelect',
+                interview: { topic: 'answerMode', stage: 'deeper' },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    await frames(
+      t.service.streamTurn(
+        'bot',
+        {
+          message: 'Keep only documents',
+          questionId: 'q9',
+          answer: { selectedOptionIds: ['documents_only'] },
+        },
+        5,
+      ),
+    );
+    expect(markAnswered).toHaveBeenCalledWith('bot', 5, 'answerMode');
+  });
+
+  it('FX15 F8: a typed answer leaves the topic to the Copilot', async () => {
+    const markAnswered = jest.fn(async () => ({ ok: true }));
+    const t = setup({
+      interview: true,
+      markAnswered,
+      history: [
+        {
+          id: 'm0',
+          role: 'assistant',
+          metadata: {
+            questions: [{ id: 'q9', interview: { topic: 'greeting' } }],
+          },
+        },
+      ],
+    });
+    await frames(
+      t.service.streamTurn('bot', { message: 'Warm', questionId: 'q9' }, 5),
+    );
+    expect(markAnswered).not.toHaveBeenCalled();
+  });
+
+  it('FX17 F1 (T17-3): a request typed while the answer-mode card waits is a request, not its answer', async () => {
+    const t = setup({
+      interview: true,
+      history: [
+        {
+          id: 'm0',
+          role: 'assistant',
+          content: 'It answers only from your documents. Is that still right?',
+          metadata: {
+            questions: [
+              {
+                id: 'q9',
+                kind: 'singleSelect',
+                interview: { topic: 'answerMode', stage: 'deeper' },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    await frames(
+      t.service.streamTurn(
+        'bot',
+        {
+          message: 'When it answers from my documents, use openai/gpt-6-luna',
+          questionId: 'q9',
+        },
+        5,
+      ),
+    );
+    const live = JSON.stringify(t.requests[0].messages);
+    // Never framed as the card's answer: the model is told it may be a request of its own.
+    expect(live).not.toContain('answers question q9');
+    expect(live).toContain('typed while question q9 waits');
+    expect(live).toContain('<request kind=\\"typed\\"');
+    expect(live).toContain('do not record it as the answer');
+  });
+
+  it('FX17 F1: choosing a card option is still its answer', async () => {
+    const t = setup({ interview: true });
+    await frames(
+      t.service.streamTurn(
+        'bot',
+        {
+          message: 'Keep only documents',
+          questionId: 'q9',
+          answer: { selectedOptionIds: ['documents_only'] },
+        },
+        5,
+      ),
+    );
+    const live = JSON.stringify(t.requests[0].messages);
+    expect(live).toContain('answers question q9');
+    expect(live).not.toContain('<request kind');
+  });
+
   it('RX1 C3: outside the interview nothing is added', async () => {
     const t = setup();
     await frames(t.service.streamTurn('bot', { message: 'publish it' }, 5));
@@ -447,6 +677,41 @@ describe('AssistantCopilotOrchestratorService', () => {
     expect(sent).toContain('read_knowledge first');
     expect(sent).toContain('never by its section heading');
     expect(sent).toContain('You cannot edit or move knowledge here');
+  });
+
+  it('MESH4: names the open part in <where>, from the one section → part map', async () => {
+    const finish = () => ({
+      content: [tool('f1', 'finish_turn', { message: 'Done.' })],
+      stopReason: 'tool_use',
+    });
+    const t = setup({ passes: [finish(), finish(), finish()] });
+    let on = true;
+    (t.service as any).copilotModels = {
+      enabled: () => on,
+      parts: async () =>
+        partScreens([{ key: 'services', name: 'Services' }], false),
+    };
+    const turn = (screen: string) =>
+      frames(
+        t.service.streamTurn(
+          'bot',
+          { message: 'What would this cost?', context: { screen } },
+          5,
+        ),
+      );
+    await turn('knowledge');
+    await turn('lists:services');
+    on = false;
+    await turn('knowledge');
+    const sent = t.requests.map((r: unknown) => JSON.stringify(r)).join('\n');
+    expect(sent).toContain(
+      '<where screen=\\"knowledge\\" part=\\"knowledge\\" />',
+    );
+    expect(sent).toContain(
+      '<where screen=\\"lists:services\\" part=\\"tables:services\\" />',
+    );
+    // With the model tools off, the tag is as before.
+    expect(sent).toContain('<where screen=\\"knowledge\\" />');
   });
 
   it('with the knowledge book on, the passage hint points at the knowledge tools (K10)', async () => {

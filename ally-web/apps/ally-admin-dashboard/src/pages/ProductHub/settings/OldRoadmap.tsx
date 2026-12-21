@@ -3,7 +3,6 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   OLD_ROADMAP_LANDINGS,
@@ -37,6 +36,8 @@ import {
   usd,
   usdSmall,
 } from "../copy";
+import { Button } from "../HubButton";
+import { InlineLoading } from "../HubControls";
 
 /** How often a running check is re-read. Owner-only screen, one small read each. */
 const POLL_MS = 4000;
@@ -251,14 +252,14 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
             {item.overrideLanding ? c.landsAsChanged : c.reason[item.landingReason]}
           </div>
         </div>
-        <label className="flex items-center gap-2">
-          <span>{c.landsAs}</span>
+        <label className="flex min-w-0 max-w-full items-center gap-2">
+          <span className="shrink-0">{c.landsAs}</span>
           <select
             aria-label={c.landsAs}
             value={item.overrideLanding ?? ""}
             disabled={saving}
             onChange={e => save({ landsAs: (e.target.value || null) as OldRoadmapLanding | null })}
-            className="min-h-9 border border-border-medium bg-white px-3 text-base"
+            className="min-h-9 min-w-0 max-w-full border border-border-medium bg-white px-3 text-base"
           >
             <option value="">{c.landsAsAuto(c.landing[item.landing])}</option>
             {OLD_ROADMAP_LANDINGS.filter(l => l !== item.landing).map(l => (
@@ -495,7 +496,7 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
           <div
             role="toolbar"
             aria-label={c.filter}
-            className="flex gap-1.5 overflow-x-auto whitespace-nowrap px-4 py-3"
+            className="flex gap-1.5 overflow-x-auto whitespace-nowrap px-4 py-3 max-md:flex-wrap max-md:overflow-visible"
           >
             {filters.map(f => {
               const active = filter === f.key;

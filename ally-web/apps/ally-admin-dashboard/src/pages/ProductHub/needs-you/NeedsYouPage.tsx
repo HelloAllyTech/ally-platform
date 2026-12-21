@@ -2,15 +2,16 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 
 import { needsYouCopy as c } from "../copy";
+import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
+import { useOtherWaitingCount } from "./decisionRows";
 import { NEEDS_DECISION_PARAM, splitNeeds } from "./needsModel";
 import { NeedsOverview } from "./NeedsOverview";
 import { isNeedsShow, NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
-import { linkButton } from "./PassPanels";
+import { InlineLoading } from "../HubControls";
 
 /**
  * Needs you (chunk 07; revamp R3, canvas board 3): what only you can answer as a list, each one
@@ -22,6 +23,7 @@ import { linkButton } from "./PassPanels";
 export const NeedsYouPage: React.FC = () => {
   const { data, isLoading, isError, refetch } = useGetHubNeedsYouQuery(undefined, hubWatch(false));
   const [params] = useSearchParams();
+  const others = useOtherWaitingCount();
 
   if (isLoading)
     return (
@@ -34,9 +36,9 @@ export const NeedsYouPage: React.FC = () => {
     return (
       <div className="flex flex-wrap items-center gap-3 p-6 text-sm">
         <span className="text-typography-900">{c.loadFailed}</span>
-        <button type="button" className={linkButton} onClick={() => refetch()}>
+        <Button kind="ghost" size="sm" onClick={() => refetch()}>
           {c.retry}
-        </button>
+        </Button>
       </div>
     );
 
@@ -67,7 +69,8 @@ export const NeedsYouPage: React.FC = () => {
     data.ready?.length ||
     data.stuck?.length ||
     data.edits?.length ||
-    data.replies?.length;
+    data.replies?.length ||
+    others;
 
   return (
     <div data-testid="product-hub-needs-you" className="flex min-h-full bg-background-secondary">

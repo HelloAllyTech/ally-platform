@@ -7,7 +7,11 @@ from typing import Any, Dict, List
 import pytest
 
 from app.core.debrief_graph.circuit import reset_model_circuits
-from app.core.product_hub.hub_agent import build_hub_agent_graph, clean_answer
+from app.core.product_hub.hub_agent import (
+    answer_graph,
+    build_hub_agent_graph,
+    clean_answer,
+)
 from app.core.product_hub.hub_agent_runner import run_hub_agent
 from app.core.product_hub.schemas import HubAgentRunRequest
 from app.core.strategy_agent.schemas import ModelPrice, RoleSpec, ToolDef
@@ -112,6 +116,41 @@ async def test_a_blank_answer_fails_the_run():
     )
     out = await run(FakeGateway({}), model)
     assert out["status"] == "failed" and out["answer"] is None
+
+
+@pytest.mark.asyncio
+async def test_home_answers_on_the_shared_answer_graph(_usage):
+    """13g G5: Home calls the one answer graph the generator's researcher runs, with
+    Home's job: its tools, `submit_answer`, an answer cleaned to text and refs."""
+    from app.api.v1.endpoints import product_hub as endpoint
+    from app.core.product_hub.generator import researcher
+
+    assert answer_graph() is answer_graph()
+    assert researcher.answer_graph is answer_graph
+    assert endpoint.answer_graph is answer_graph
+    gw = FakeGateway({"hub_search": {"hits": [{"ref": "opportunity:OPP-0002"}]}})
+    model = chat(
+        "gpt-4o-mini",
+        script=[
+            tool_call("hub_search", {"query": "offline"}),
+            tool_call(
+                "submit_answer",
+                {"text": "Yes: OPP-0002.", "refs": ["opportunity:OPP-0002", 7]},
+                1,
+            ),
+        ],
+    )
+    out = await run_hub_agent(
+        answer_graph(),
+        request(),
+        gateway=gw,
+        models_factory=lambda n, t: {"gpt-4o-mini": model}.get(n),
+    )
+    assert out["status"] == "finished"
+    assert out["answer"] == {"text": "Yes: OPP-0002.", "refs": ["opportunity:OPP-0002"]}
+    assert gw.calls == [("hub_search", {"query": "offline"})]
+    assert [s["name"] for s in out["steps"]] == ["answer"]
+    assert {r["task"] for r in _usage} == {"product_hub_agent"}
 
 
 def test_clean_answer_keeps_only_string_refs():

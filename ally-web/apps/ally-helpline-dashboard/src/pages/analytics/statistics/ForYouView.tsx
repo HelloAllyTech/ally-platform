@@ -331,7 +331,7 @@ export const ForYouView: FunctionComponent<ForYouViewProps> = ({
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="min-h-11 rounded border border-[#264d8e] bg-white px-4 text-sm font-medium text-[#264d8e]"
+              className="min-h-9 rounded border border-border-light bg-white px-3 text-sm font-medium text-[#264d8e] hover:border-[#264d8e]"
               data-testid="statistics-customise"
             >
               {t("statisticsLibrary.customise")}

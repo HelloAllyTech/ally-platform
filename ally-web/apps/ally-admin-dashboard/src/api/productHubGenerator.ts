@@ -16,7 +16,14 @@ export type HubAgentSource =
   | "issue_reports"
   | "web"
   /** Roadmap ideas nobody has started, read as their owner's notes. Off by default. */
-  | "roadmap_ideas";
+  | "roadmap_ideas"
+  /** Piece 7 (12-18): every source can start a theme; on by default. */
+  | "strategy_questions"
+  | "shipped"
+  | "draft_answers"
+  | "hub_questions"
+  | "quality_judges"
+  | "org_usage";
 
 export interface HubAgentSettings {
   enabled: boolean;
@@ -34,13 +41,63 @@ export interface HubAgentSettings {
   sources: Record<HubAgentSource, boolean>;
   /** What one run may spend: a quarter of the month. */
   runCapUsd?: number;
+  /** Pieces 8-10 (12-18): weekly candidate cards; only 👍 ones are drafted. */
+  candidateCards?: boolean;
+  candidatesPerRun?: number;
+  /** The split in percent; the three add up to 100. */
+  bucketLane?: number;
+  bucketEmerging?: number;
+  bucketWildcard?: number;
+  laneHypotheses?: boolean;
+  promotionAccepts?: number;
+  promotionSources?: number;
+  strategyAskAgainWeeks?: number;
+  laneSilentWeeks?: number;
+  sourceWeights?: Partial<Record<HubAgentSource, number>>;
+  themeBuckets?: Record<string, "lane" | "emerging" | "out">;
 }
+
+/** Pieces 8-9: a candidate card waiting on a product owner. */
+export interface HubCandidate {
+  id: string;
+  title: string;
+  problem: string;
+  why: string;
+  size: string;
+  evidence: string;
+  labels: string[];
+  since: string;
+  signals: {
+    source: string;
+    quote: string | null;
+    authorName: string | null;
+    seenAt: string | null;
+  }[];
+}
+
+export interface HubCandidates {
+  candidates: HubCandidate[];
+  declineReasons: { key: string; label: string }[];
+}
+
+export type HubCandidateReaction = "up" | "down" | "later";
+
+/** Piece 10: a suggestion from what the product owners decided, or a strategy question. */
+export interface HubAgentProposal {
+  id: string;
+  kind: "bar" | "source_weight" | "theme_bucket" | "strategy";
+  subject: string;
+  payload: Record<string, unknown>;
+  choices: HubAgentProposalChoice[];
+  since: string;
+}
+export type HubAgentProposalChoice = "apply" | "dismiss" | "make_bet" | "not_strategy" | "not_yet";
 
 export type HubAgentRunStatus = "running" | "finished" | "failed" | "skipped";
 
 export interface HubAgentRun {
   id: string;
-  trigger: "schedule" | "manual";
+  trigger: "schedule" | "manual" | "candidate";
   requestedBy: { userId: number; name: string | null } | null;
   status: HubAgentRunStatus;
   stopReason: string | null;
@@ -54,7 +111,16 @@ export interface HubAgentRun {
   written?: number;
 }
 
-export type HubGeneratedDraftState = "asking" | "with_owner" | "accepted" | "rejected" | "dropped";
+export type HubGeneratedDraftState =
+  | "candidate"
+  | "declined"
+  | "later"
+  | "lapsed"
+  | "asking"
+  | "with_owner"
+  | "accepted"
+  | "rejected"
+  | "dropped";
 
 export interface HubAgentRunDetail extends HubAgentRun {
   report: {
@@ -99,6 +165,11 @@ export interface HubDraftQuestionRow {
 
 export interface HubGeneratedDraft {
   id: string;
+  /** Piece 12: a draft that answers the Opportunity case: its criteria and the type it picked. */
+  case?: {
+    criteria: { key: string; label: string; required: boolean }[];
+    typeName: string | null;
+  } | null;
   runId: string;
   title: string;
   summary: string;
@@ -134,6 +205,8 @@ export interface HubGeneratedDraft {
     recipients: { userId: number; name: string | null; why: string }[];
     /** Waiting on me now. */
     mine: boolean;
+    /** Piece 12: the Opportunity case criterion its answer would settle. */
+    criterionKey?: string | null;
   }[];
 }
 
@@ -162,6 +235,36 @@ export const productHubGeneratorApi = baseAPI.injectEndpoints({
     getHubDraftQuestions: builder.query<HubDraftQuestionRow[], void>({
       query: () => ({ url: P.HUB_AGENT_QUESTIONS, method: HttpMethod.GET }),
       providesTags: all,
+    }),
+    getHubCandidates: builder.query<HubCandidates, void>({
+      query: () => ({ url: P.HUB_AGENT_CANDIDATES, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    reactToHubCandidate: builder.mutation<
+      { id: string; reaction: HubCandidateReaction; state: string; drafting: boolean },
+      { id: string; reaction: HubCandidateReaction; reason?: string; note?: string }
+    >({
+      query: ({ id, ...body }) => ({
+        url: P.HUB_AGENT_CANDIDATE_REACTION(id),
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    getHubAgentProposals: builder.query<HubAgentProposal[], void>({
+      query: () => ({ url: P.HUB_AGENT_PROPOSALS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    decideHubAgentProposal: builder.mutation<
+      { id: string; status: string; filed?: boolean },
+      { id: string; choice: HubAgentProposalChoice }
+    >({
+      query: ({ id, choice }) => ({
+        url: P.HUB_AGENT_PROPOSAL(id),
+        method: HttpMethod.POST,
+        body: { choice },
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : [tag, TAG_TYPES.PRODUCT_HUB_SETTINGS]),
     }),
     getHubDraftPassOptions: builder.query<{ userId: number; name: string | null }[], void>({
       query: () => ({ url: P.HUB_AGENT_PASS_OPTIONS, method: HttpMethod.GET }),
@@ -202,6 +305,10 @@ export const {
   useGetHubAgentRunQuery,
   useGetHubDraftQuestionsQuery,
   useGetHubDraftPassOptionsQuery,
+  useGetHubCandidatesQuery,
+  useReactToHubCandidateMutation,
+  useGetHubAgentProposalsQuery,
+  useDecideHubAgentProposalMutation,
   useGetHubGeneratedDraftQuery,
   useAnswerHubDraftQuestionMutation,
   usePassHubDraftQuestionMutation,

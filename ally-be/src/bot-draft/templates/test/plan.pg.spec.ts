@@ -180,7 +180,14 @@ describePg('Plan card after a real install (Postgres)', () => {
     expect(row).toEqual({
       blank: false,
       touched: true,
-      template: { id: 'helpline', version: 0, name: expect.any(String) },
+      // FX17 B4: the built-in it stands for and the lists it made, for the welcome's counts.
+      template: {
+        id: 'helpline',
+        version: 0,
+        name: expect.any(String),
+        base: 'helpline',
+        lists: ['Callback requests'],
+      },
     });
   });
 

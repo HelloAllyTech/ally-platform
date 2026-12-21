@@ -8,6 +8,7 @@ import { hubCopy } from "./copy";
 import { hubPath } from "./hubRoutes";
 import { useCanSeeInterviews } from "./interviews/InterviewsList";
 import { WithRoadmapRole, useManualAccess } from "./manual/access";
+import { useHubPmAgent } from "./pm-agent/access";
 import { useHubStrategy } from "./strategy/access";
 import { useCanSeeUpdates } from "./updates/useHubUpdates";
 
@@ -49,6 +50,7 @@ export const useToolLinks = (): HubToolLink[] => {
   const { permissions, features } = useRoadmapAccess();
   const old = hubToolLinks(permissions, features);
   const strategy = useHubStrategy().see;
+  const pmAgent = useHubPmAgent().see;
   const interviews = useCanSeeInterviews();
   const manual = useManualAccess().see;
   const updates = useCanSeeUpdates().allowed;
@@ -59,6 +61,13 @@ export const useToolLinks = (): HubToolLink[] => {
       label: t.strategy,
       about: t.about.strategy,
       to: hubPath.strategy(),
+      leaves: false,
+    },
+    pmAgent && {
+      key: "pm-agent",
+      label: t.pmAgent,
+      about: t.about.pmAgent,
+      to: hubPath.pmAgent(),
       leaves: false,
     },
     interviews && {

@@ -1,6 +1,9 @@
 import { versionOf } from '../home/home-fields';
+import { recipeEnabled } from '../../llm/router/recipe/recipe-switch';
+import { parseRecipe } from '../../llm/router/recipe/recipe.types';
 import type { BotDraft } from '../type/bot-draft.type';
 import { packRulesOf } from '../safety-pack/owner-rules';
+import { pendingPartsOf } from '../../shelf/pending-parts';
 import { BotDraftStatus } from '../enum/bot-draft.enum';
 import { ChatbotStatus } from '../../chatbot/enum/chatbot.enum';
 import {
@@ -21,6 +24,26 @@ export function isLiveDraft(
     draft.status === BotDraftStatus.PUBLISHED ||
     chatbot.status !== ChatbotStatus.DRAFT
   );
+}
+
+/**
+ * MESH3: the part of a recipe a builder stages (parts and the bot's limits), as both sides read
+ * it; null while the recipe is off or nothing is set, so it is never a pending change then.
+ * Safety, embedding and conversion are never staged: Apply keeps the live bot's.
+ */
+export function builderRecipeOf(
+  value: unknown,
+): Record<string, unknown> | null {
+  if (!recipeEnabled() || value == null) return null;
+  const recipe = parseRecipe(value);
+  const parts = Object.fromEntries(
+    Object.entries(recipe.parts).filter(([ref]) => !ref.startsWith('safety')),
+  );
+  return {
+    parts,
+    ...(recipe.bot ? { bot: recipe.bot } : {}),
+    ...(recipe.helpers?.length ? { helpers: recipe.helpers } : {}),
+  };
 }
 
 /** Exact answers as the live side reads them; an unreadable list reads as none. */
@@ -58,6 +81,12 @@ export const STAGED_FIELDS = [
   'packRules',
   // CP1: the chat page's look (Share → Chat page → Look). Not safety-relevant: no check, no cost.
   'pageLook',
+  // MESH3: each part's model, when it runs and its steps, and the bot's reply time (the parts' AI
+  // and cost blocks; creator only). Null while MESH_RECIPE_ENABLED is off, so never pending then.
+  'recipe',
+  // MESH5 decision 1: shelf and designed parts (lists, rules, steps) added to a live bot, waiting
+  // for Publish. Always empty while MESH_SHELF_ENABLED is off, so never pending then.
+  'pendingParts',
 ] as const;
 export type StagedField = (typeof STAGED_FIELDS)[number];
 
@@ -93,7 +122,11 @@ export const SAFETY_RELEVANT: ReadonlySet<string> = new Set<string>([
  * owner could already patch on the draft except `access`, which is an operational control.
  */
 export const EDITABLE_FIELDS = [
-  ...STAGED_FIELDS,
+  // MESH5: `pendingParts` is staged but never edited by hand or by the copilot (the shelf only).
+  ...(STAGED_FIELDS.filter((f) => f !== 'pendingParts') as Exclude<
+    StagedField,
+    'pendingParts'
+  >[]),
   'topics',
   'prechat',
   'branding',
@@ -116,7 +149,9 @@ export function workingValue(config: BotDraft, field: StagedField): unknown {
   // GR1: read as the engine reads it, so "no changes" and an empty state are the same value.
   if (field === 'packRules') return packRulesOf(config.packRules);
   if (field === 'pageLook') return config.pageLook ?? null;
+  if (field === 'recipe') return builderRecipeOf(config.recipe);
   if (field === 'exactAnswers') return exactAnswersOf(config.exactAnswers);
+  if (field === 'pendingParts') return pendingPartsOf(config.pendingParts);
   const value = config[field];
   if (typeof value === 'string') return value.trim();
   if (Array.isArray(value)) return [...value];
@@ -187,7 +222,10 @@ export function mergeWithLive(
     const b = base[field];
     // TE1 findings (#10): a look never set in the working copy (null) is no change: it follows the
     // live look. Read as a change, it failed every Publish with `The look's "preset" isn't valid`.
-    if (field === 'pageLook' && working[field] == null) {
+    if (
+      (field === 'pageLook' || field === 'recipe') &&
+      working[field] == null
+    ) {
       nextBase[field] = l;
       continue;
     }

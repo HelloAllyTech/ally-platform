@@ -203,6 +203,25 @@ class SessionResult(BaseModel):
     next_text: Optional[str] = None
 
 
+class RecipeLimits(BaseModel):
+    """MESH3: the recipe's limits for one run (ally-be's `recipe_limits`)."""
+
+    steps: Optional[int] = Field(None, ge=1, le=6)
+    #: Tool steps while a part leads, by part ref (``tables:<key>``, ...).
+    parts: Dict[str, int] = Field(default_factory=dict)
+    #: Questions in the person's message, by ally-be's question counter (TE1).
+    questions: Optional[int] = Field(None, ge=0, le=50)
+
+    @field_validator("parts")
+    @classmethod
+    def _clamp_parts(cls, value: Dict[str, int]) -> Dict[str, int]:
+        return {
+            str(k)[:90]: max(1, min(6, int(v)))
+            for k, v in list(value.items())[:50]
+            if isinstance(v, int)
+        }
+
+
 class AgentRunRequest(KnowledgeAnswerRequest):
     conversation_id: str = Field(
         ...,
@@ -308,6 +327,15 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             "health and mental-health assistants. Absent: Tele-MANAS."
         ),
     )
+    helpers: List[Literal["fact_check"]] = Field(
+        default_factory=list,
+        max_length=1,
+        description=(
+            "MESH5: the starter helpers that run inside the run. Only the "
+            "fact-checker does (the last step of the reply check); ally-be runs "
+            "the others. Empty: today's run."
+        ),
+    )
     recent_campaign: Optional[RecentCampaign] = Field(
         None,
         description=(
@@ -356,6 +384,23 @@ class AgentRunRequest(KnowledgeAnswerRequest):
         description=(
             "SS1 S4: the guided session this conversation is in. Absent for every "
             "assistant that isn't a session assistant: the run is exactly as before."
+        ),
+    )
+    recipe_limits: Optional[RecipeLimits] = Field(
+        None,
+        description=(
+            "MESH3: the recipe's step limits and the question count ally-be read. They "
+            "only lower the run's caps. Absent: today's limits, exactly."
+        ),
+    )
+    embedding_model: Optional[
+        Literal["text-embedding-3-small", "text-embedding-3-large"]
+    ] = Field(
+        None,
+        description=(
+            "MESH3: the embedding model this bot's knowledge is read with. ally-be "
+            "sends it only once every document the bot reads has been re-read with "
+            "it. Absent: 3-small, as before."
         ),
     )
 
@@ -409,6 +454,9 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             bot["mood"] = self.mood
             if self.support_helplines:
                 bot["support_helplines"] = self.support_helplines
+        # MESH5: only when asked for, so every other run is today's.
+        if self.helpers:
+            bot["helpers"] = list(self.helpers)
         # Chunk 8a: each only when present, so a run without them is today's.
         if self.memory is not None:
             bot["memory"] = self.memory.model_dump(mode="json")
@@ -436,6 +484,8 @@ class AgentRunRequest(KnowledgeAnswerRequest):
         # SS1: each only when sent, so every other run is today's.
         if self.pinned_passages:
             bot["pinned_passages"] = [p.model_dump() for p in self.pinned_passages]
+        if self.recipe_limits is not None:
+            bot["recipe_limits"] = self.recipe_limits.model_dump(exclude_none=True)
         if self.session is not None:
             bot["session"] = self.session.model_dump(mode="json")
         return bot

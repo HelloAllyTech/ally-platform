@@ -4,8 +4,8 @@ import { Close } from "@icons";
 import { AnimatePresence, PanInfo, motion, useMotionValue, useTransform } from "framer-motion";
 import { createPortal } from "react-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { useGetRoadmapItemQuery } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 

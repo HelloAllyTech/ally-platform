@@ -5,6 +5,7 @@ import { LlmUsageService } from 'src/analytics/service/llm-usage.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { callConfigForAiTask } from 'src/llm/constants/ai-task-registry.constants';
 import {
+  inferProvider,
   LlmTargetResolverService,
   LlmTargetSource,
   ResolvedLlmTarget,
@@ -32,7 +33,7 @@ import {
   ownAllowlist,
   OwnKeyRoute,
 } from 'src/llm/router/model-router-settings.service';
-import { openRouterProviderPrefs } from 'src/llm/router/privacy';
+import { openRouterProviderPrefs, strictTagsFor } from 'src/llm/router/privacy';
 import { toOpenRouterModel } from 'src/llm/router/openrouter-model';
 import {
   errorCodeOf,
@@ -285,7 +286,17 @@ export class LlmCompletionService {
       });
     } catch (error) {
       const fallbackModel = job.fallbackModel ?? target.tierModel;
+      // RO1 D: a Strict retry is pinned like the first call; a fallback with no provider that
+      // keeps nothing is not tried through OpenRouter.
+      const fallbackTags =
+        decision.privacy === PrivacyLevel.STRICT && fallbackModel
+          ? strictTagsFor(
+              toOpenRouterModel(fallbackModel),
+              state.unavailable?.strictProviders,
+            )
+          : undefined;
       if (
+        (decision.privacy === PrivacyLevel.STRICT && !fallbackTags) ||
         // MESH2: a refused own key is the builder's to fix; never retried, never on Ally's key.
         ownKeyErrorCode(decision, error) ||
         job.neverFallback ||
@@ -304,7 +315,7 @@ export class LlmCompletionService {
         ...decision,
         model: fallbackModel,
         openRouterModel: toOpenRouterModel(fallbackModel),
-        providerPrefs: openRouterProviderPrefs(decision.privacy),
+        providerPrefs: openRouterProviderPrefs(decision.privacy, fallbackTags),
       };
       const result = await this.run(
         request,
@@ -433,8 +444,11 @@ export class LlmCompletionService {
     if (!target.fallbackEnabled) return undefined;
     if (target.model === target.tierModel) return undefined;
 
-    const provider = 'openai';
-    if (!this.factory.isConfigured(provider)) return undefined;
+    // The floor's own provider (12-17: a Gemini or OpenRouter floor is no longer sent to OpenAI).
+    const provider = inferProvider(target.tierModel);
+    if (provider !== 'openrouter' && !this.factory.isConfigured(provider)) {
+      return undefined;
+    }
 
     return {
       ...target,
@@ -447,13 +461,34 @@ export class LlmCompletionService {
     };
   }
 
+  /**
+   * The adapter for one target. 12-17: an OpenRouter catalog model (`google/gemini-2.5-flash`)
+   * goes through OpenRouter with Ally's key (Good Bots admin → Models & routing, else the env
+   * key) at the Standard privacy level: no provider that trains on the data. Every other model
+   * goes to its vendor, as before.
+   */
+  private async adapterFor(
+    target: ResolvedLlmTarget,
+  ): Promise<IAgentLlmProvider> {
+    if (target.provider !== 'openrouter') {
+      return this.factory.create(target.provider, target.model);
+    }
+    const openRouter = this.routerSettings
+      ? await this.routerSettings.openRouter()
+      : this.factory.envOpenRouter;
+    return this.factory.createOpenRouter(
+      openRouter,
+      openRouterProviderPrefs(PrivacyLevel.STANDARD),
+    );
+  }
+
   private async run(
     request: LlmCompletionRequest,
     target: ResolvedLlmTarget,
     routing?: RoutingContext,
   ): Promise<LlmCompletionResult> {
     if (routing) return this.runLogged(request, target, routing);
-    const provider = this.factory.create(target.provider, target.model);
+    const provider = await this.adapterFor(target);
 
     const stream = provider.stream({
       model: target.model,
@@ -546,7 +581,7 @@ export class LlmCompletionService {
                 )
               : await this.routerSettings!.openRouter(),
           )
-        : this.factory.create(target.provider, model);
+        : await this.adapterFor({ ...target, model });
     } catch (error) {
       void this.modelCalls?.record({
         id,

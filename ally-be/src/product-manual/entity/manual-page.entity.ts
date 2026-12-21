@@ -74,6 +74,22 @@ export class ManualPage {
   @Column({ name: 'last_attempt_at', type: 'timestamptz', nullable: true })
   lastAttemptAt?: Date | null;
 
+  /**
+   * Path prefixes or globs of the code this page describes (docs/product-manual-sync). Empty means
+   * "use the page's surface folders". Metadata, not page text: changing it makes no revision.
+   */
+  @Column({
+    name: 'code_anchors',
+    type: 'text',
+    array: true,
+    default: () => "'{}'",
+  })
+  codeAnchors!: string[];
+
+  /** The master commit this page was last brought up to by the sync. */
+  @Column({ name: 'synced_sha', type: 'varchar', length: 40, nullable: true })
+  syncedSha?: string | null;
+
   @Column({ name: 'created_by', type: 'int', nullable: true })
   createdBy?: number | null;
 

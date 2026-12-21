@@ -252,6 +252,20 @@ describe("Analytics Component", () => {
       expect(await screen.findByTestId("organization-metrics-section")).toBeInTheDocument();
     });
 
+    it("lets the native section flow with the page, with no fixed-height box of its own", async () => {
+      mockDashboardsData = [{ externalId: "d1", analyticsType: AnalyticsType.CallLog }];
+      mockPermissions = ["view:organization-metrics"];
+      render(<Analytics />);
+      fireEvent.click(screen.getByTestId(`toggle-${AnalyticsType.Org}`));
+      await screen.findByTestId("organization-metrics-section");
+      const page = screen.getByTestId("analytics-page");
+      const content = screen.getByTestId("analytics-content");
+      expect(page.className).not.toContain("overflow-hidden");
+      expect(page.className).not.toContain("100dvh");
+      expect(content.className).not.toContain("90vh");
+      expect(content.className).not.toContain("overflow");
+    });
+
     it("does not add the Org tab for admins without the permission and no org Metabase dashboard", () => {
       mockDashboardsData = [
         { externalId: "d1", analyticsType: AnalyticsType.CallLog },

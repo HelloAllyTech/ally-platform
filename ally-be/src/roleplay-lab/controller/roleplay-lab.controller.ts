@@ -1,3 +1,4 @@
+import { RoleplayLabReadAuditService } from '../wisdom/service/roleplay-lab-read-audit.service';
 import {
   Body,
   Controller,
@@ -25,11 +26,25 @@ import { ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL } from '../constants/roleplay-lab.c
 import {
   AddRoleplayLabCommentDto,
   AddRoleplayLabFeedbackDto,
+  CreateRoleplayLabBuildDto,
   ListRoleplayLabRunsDto,
   PreviewRoleplayLabVoiceDto,
+  RejectRoleplayLabReviewDto,
+  SendRoleplayLabBuildMessageDto,
+  WriteRoleplayLabBriefDto,
   SetRoleplayLabVoiceDto,
   StartRoleplayLabSessionDto,
 } from '../dto/roleplay-lab.dto';
+import {
+  RoleplayLabBrief,
+  RoleplayLabBriefService,
+} from '../service/roleplay-lab-brief.service';
+import { RoleplayLabBuildService } from '../service/roleplay-lab-build.service';
+import {
+  RoleplayLabReplySuggestions,
+  RoleplayLabSuggestionsService,
+} from '../service/roleplay-lab-suggestions.service';
+import { RoleplayLabReviewService } from '../service/roleplay-lab-review.service';
 import { RoleplayLabRunService } from '../service/roleplay-lab-run.service';
 import { RoleplayLabVoiceService } from '../service/roleplay-lab-voice.service';
 import { RoleplayLabService } from '../service/roleplay-lab.service';
@@ -38,6 +53,7 @@ import {
   RoleplayLabCommentItem,
   RoleplayLabFeedbackItem,
   RoleplayLabIngredientCatalog,
+  RoleplayLabPracticeCalls,
   RoleplayLabRoleplayVoice,
   RoleplayLabRunDetail,
   RoleplayLabRunPage,
@@ -58,6 +74,11 @@ export class RoleplayLabController {
     private readonly lab: RoleplayLabService,
     private readonly runs: RoleplayLabRunService,
     private readonly voices: RoleplayLabVoiceService,
+    private readonly builds: RoleplayLabBuildService,
+    private readonly reviews: RoleplayLabReviewService,
+    private readonly briefs: RoleplayLabBriefService,
+    private readonly suggestions: RoleplayLabSuggestionsService,
+    private readonly readAudit: RoleplayLabReadAuditService,
   ) {}
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
@@ -83,6 +104,16 @@ export class RoleplayLabController {
       'Cache-Control': ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL,
     });
     res.send(image.bytes);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('roleplays/:id/practice-calls')
+  @ApiOperation({
+    summary:
+      "One whole call per practice player from a roleplay's release scorecard; 404 before it has been run",
+  })
+  practiceCalls(@Param('id') id: string): Promise<RoleplayLabPracticeCalls> {
+    return this.lab.practiceCalls(id);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
@@ -176,8 +207,19 @@ export class RoleplayLabController {
   @ApiOperation({
     summary: 'One run (LAB-001-R12, R12 or its id) with its log and feedback',
   })
-  run(@Param('ref') ref: string): Promise<RoleplayLabRunDetail> {
-    return this.runs.detail(ref, { names: true });
+  async run(
+    @Param('ref') ref: string,
+    @CurrentUser() user: TokenUser,
+  ): Promise<RoleplayLabRunDetail> {
+    const run = await this.runs.detail(ref, { names: true });
+    // Raw play: nothing is returned without a record of who read which run.
+    await this.readAudit.log({
+      via: 'admin',
+      userId: user.id,
+      tool: 'run',
+      runRefs: [run.ref],
+    });
+    return run;
   }
 
   @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
@@ -203,5 +245,168 @@ export class RoleplayLabController {
     @CurrentUser() user: TokenUser,
   ): Promise<RoleplayLabCommentItem> {
     return this.runs.addComment(ref, user.id, dto);
+  }
+
+  // -- Build: a person chats, a coding agent writes the roleplay -------------
+  // ally-ai-learn answers 404 on all of these until its builder is switched on.
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('builds')
+  @ApiOperation({ summary: 'The builds, newest first' })
+  listBuilds(): Promise<unknown> {
+    return this.builds.list();
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds')
+  @ApiOperation({
+    summary:
+      'Start a build: its own copy of the service, and a coding agent to chat with',
+  })
+  createBuild(
+    @Body() dto: CreateRoleplayLabBuildDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<unknown> {
+    return this.builds.create(user, dto.title);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/brief')
+  @ApiOperation({
+    summary:
+      "Write a brief for the builder from a trainer's rough idea (nothing is built)",
+  })
+  writeBrief(@Body() dto: WriteRoleplayLabBriefDto): Promise<RoleplayLabBrief> {
+    return this.briefs.write(dto.idea);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('builds/:id')
+  @ApiOperation({
+    summary: 'A build: its conversation, the files it changed and its check',
+  })
+  readBuild(@Param('id') id: string): Promise<unknown> {
+    return this.builds.read(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('builds/:id/preview')
+  @ApiOperation({
+    summary:
+      'The roleplay a build has written so far: who the character is, what they keep back, the twists, the agents and the test situations',
+  })
+  previewBuild(@Param('id') id: string): Promise<unknown> {
+    return this.builds.preview(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('builds/:id/suggestions')
+  @ApiOperation({
+    summary:
+      "One-click replies to the builder's last message, while it waits for the trainer",
+  })
+  suggestReplies(
+    @Param('id') id: string,
+  ): Promise<RoleplayLabReplySuggestions> {
+    return this.suggestions.forBuild(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/:id/messages')
+  @ApiOperation({ summary: 'Say something to the build’s agent' })
+  sayToBuild(
+    @Param('id') id: string,
+    @Body() dto: SendRoleplayLabBuildMessageDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<unknown> {
+    return this.builds.say(user, id, dto.text);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/:id/abort')
+  @ApiOperation({ summary: 'Stop what the build’s agent is doing' })
+  abortBuild(@Param('id') id: string): Promise<unknown> {
+    return this.builds.abort(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/:id/discard')
+  @ApiOperation({
+    summary:
+      'Throw away an open build that will not be finished (not one in review or published)',
+  })
+  discardBuild(@Param('id') id: string): Promise<unknown> {
+    return this.builds.discard(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/:id/verify')
+  @ApiOperation({
+    summary:
+      'Check the build without trusting its agent (runs in the background)',
+  })
+  verifyBuild(@Param('id') id: string): Promise<unknown> {
+    return this.builds.verify(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('builds/:id/review')
+  @ApiOperation({
+    summary:
+      "Send the build's roleplay for review: its files are frozen as they passed the check, and its chat closes until a reviewer decides",
+  })
+  submitBuild(
+    @Param('id') id: string,
+    @CurrentUser() user: TokenUser,
+  ): Promise<{ reviewId: string; code: string; roleplayId: string }> {
+    return this.builds.submit(user, id);
+  }
+
+  // -- Review: roleplays waiting for a person's yes, before they go live -------
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('reviews')
+  @ApiOperation({
+    summary: 'Roleplays waiting for review, oldest first, and recent decisions',
+  })
+  listReviews(): Promise<unknown> {
+    return this.reviews.list();
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Get('reviews/:id')
+  @ApiOperation({
+    summary:
+      'A roleplay waiting for review: its test results, practice calls, persona and check',
+  })
+  readReview(@Param('id', ParseUUIDPipe) id: string): Promise<unknown> {
+    return this.reviews.get(id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('reviews/:id/approve')
+  @ApiOperation({
+    summary:
+      'Approve: publish the roleplay exactly as it was tested, and sign off its story version',
+  })
+  approveReview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TokenUser,
+  ): Promise<{ roleplayId: string; code: string; version: number }> {
+    return this.reviews.approve(user, id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB)
+  @Post('reviews/:id/reject')
+  @ApiOperation({
+    summary:
+      'Send it back to its build with a reason, which its agent gets and the wisdom store keeps',
+  })
+  rejectReview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RejectRoleplayLabReviewDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<{ messageSent: boolean; failure: string | null }> {
+    return this.reviews.reject(user, id, dto);
   }
 }

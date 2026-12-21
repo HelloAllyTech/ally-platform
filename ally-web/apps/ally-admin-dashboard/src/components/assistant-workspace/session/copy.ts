@@ -11,9 +11,9 @@ export const SESSION_COPY = {
   language: "Language of the steps",
   // FX15 N10: what `{name}` reads as in the preview while the bot has no name (ally-be's words).
   unnamedOrg: "the organisation",
-  // FX15 N10: under a step that uses {name}. COPY: needs approval (FX15)
+  // FX15 N10: under a step that uses {name}. COPY: approved by Shehbaz 16 Dec (FX15)
   nameBecomes: "{token} becomes “{org}” when it is sent, and follows a rename.",
-  // FX15 N10: never a code. COPY: needs approval (FX15)
+  // FX15 N10: never a code. COPY: approved by Shehbaz 16 Dec (FX15)
   languageHint: "People writing in another language get the steps translated.",
   steps: "Steps",
   step: "Step {n}",

@@ -68,6 +68,18 @@ export class BenchConfigDto {
   @IsString({ each: true })
   @MaxLength(16, { each: true })
   languages?: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'MESH5: models to run one by one, on the wisdom jobs chosen (model wisdom on only)',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(4)
+  @IsString({ each: true })
+  @MaxLength(160, { each: true })
+  models?: string[];
 }
 
 export class StartBenchDto extends BenchConfigDto {

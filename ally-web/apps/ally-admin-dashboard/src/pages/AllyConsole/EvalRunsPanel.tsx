@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 
 import {
-  Button,
   SidePanel,
   Table,
   TableBody,
@@ -21,6 +20,7 @@ import { formatUsd, releaseVersionLabel } from "@components/ally-guide/allyGuide
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideEvalResult, AllyGuideEvalRun } from "@types";

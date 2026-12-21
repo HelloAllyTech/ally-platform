@@ -83,6 +83,18 @@ export const ASSISTANTS_ADMIN_COPY = {
           label: "Test bench",
           hint: "Run the crisis suite, answer checks and building checks through each route and compare them: crisis first, then quality, time and cost per job.",
         },
+        proposals: {
+          label: "Proposals",
+          hint: "Which model does best for each job, from the test bench and real use. Approve, reject or snooze a proposed change to Ally's default; roll one back in one click.",
+        },
+        safetyModels: {
+          label: "Safety models",
+          hint: "Change the model behind one Assistant's crisis check or safety judges. Every change is checked with the crisis suite in each of its languages first.",
+        },
+        rehearsal: {
+          label: "Dress rehearsal",
+          hint: "Convert Assistants to the new per-part settings on copies first, and see what would change before anything goes live.",
+        },
       },
     },
     safety: {
@@ -109,6 +121,14 @@ export const ASSISTANTS_ADMIN_COPY = {
         library: {
           label: "Knowledge library",
           hint: "Shared documents any chatbot can draw on, including the curated pool.",
+        },
+        shelf: {
+          label: "Shelf",
+          hint: "Ready-made parts builders can add: seed them from the templates, sign off the ones that need a clinician, take one off.",
+        },
+        shelfSuggestions: {
+          label: "Shelf suggestions",
+          hint: "Parts builders offered to Ally. Accept one into the shelf, or decline it with a note.",
         },
         templates: {
           label: "Templates",
@@ -239,4 +259,30 @@ export const ASSISTANTS_ADMIN_COPY = {
       view: "data",
     },
   ] as { id: string; label: string; section: string; view?: string }[],
+  /** MESH5: the official shelf and builders' suggestions. // COPY: needs approval (MESH5 Stop 3) */
+  shelf: {
+    lede: "Parts every builder can add: lists, sessions, rules and exact answers made from Ally's templates. A part that touches health or young people waits for a clinician's sign-off before builders see it.",
+    off: "The shelf is off. Turn on MESH_SHELF_ENABLED to use it.",
+    seed: "Add the template parts the shelf doesn't have yet",
+    seeded: "Parts added:",
+    part: "Part",
+    kind: "Kind",
+    status: "Status",
+    needsClinician: "needs a clinician",
+    awaiting: "Awaiting review",
+    published: "On the shelf",
+    reviewedBy: "Clinician reviewed by",
+    retired: "Taken off the shelf",
+    draft: "Draft",
+    signOff: "Sign off as clinician",
+    retire: "Take off the shelf",
+    failed: "That didn't work. Try again.",
+    suggestionsLede:
+      "Parts builders suggested. Names, numbers and links were taken out before they reached you. Accepting adds a copy to the official shelf; the builder's own part doesn't change.",
+    noSuggestions: "No suggestions waiting.",
+    note: "Why not (the builder sees this)",
+    acceptClinician: "Accept, needs a clinician",
+    accept: "Accept",
+    decline: "Decline",
+  },
 } as const;

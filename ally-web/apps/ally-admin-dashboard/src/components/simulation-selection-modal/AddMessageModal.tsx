@@ -2,8 +2,8 @@ import { FC } from "react";
 
 import { useForm } from "react-hook-form";
 
-import { TextArea } from "@ally-ui-mono/ui-shared";
 import { PopupWrapper, Button } from "@components";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { addMessageModalFields, en } from "@constants";
 import { MessageFields } from "@types";

@@ -202,6 +202,23 @@ export interface AgentGatewayBlock {
 }
 
 export interface AgentRunRequest extends KnowledgeAnswerRequest {
+  /** MESH5: the helpers ally-ai runs inside the run (only the fact-checker). */
+  helpers?: 'fact_check'[];
+  /**
+   * MESH3: the recipe's step limits: per reply, and while a part leads (by part ref). They lower
+   * the run's caps, never raise them. Absent: today's limits.
+   */
+  /**
+   * MESH3: the embedding model the bot's knowledge is read with, sent only once every document it
+   * reads has been re-read with it. Absent: 3-small, as before.
+   */
+  embedding_model?: 'text-embedding-3-small' | 'text-embedding-3-large';
+  recipe_limits?: {
+    steps?: number;
+    parts?: Record<string, number>;
+    /** Questions in the person's message (TE1's counter): two or more make a turn hard. */
+    questions?: number;
+  };
   /**
    * The checkpointer's thread id: the conversation, or a `preview-…` thread.
    * 1–200 characters.

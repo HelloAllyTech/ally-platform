@@ -60,7 +60,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export const isPreviewConversation = (conversationId: string): boolean =>
   conversationId.startsWith('preview-') ||
-  conversationId.startsWith('checkup-');
+  conversationId.startsWith('checkup-') ||
+  // MESH3: the dress rehearsal replays past messages; no list write may stay.
+  conversationId.startsWith('rehearsal-');
 
 /**
  * The agent's list tools at run time (chunk 6): which a run is offered, and each call, through 5a's

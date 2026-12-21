@@ -1,6 +1,6 @@
 import { isDefaultName, realName } from '../name-placeholders';
 import { withTemplateVoice } from '../../chatbot/voice/template-voices';
-import { syncDraftPack } from '../safety-pack/sync-draft-pack';
+import { setBotPack } from '../safety-pack/bot-pack';
 import {
   BadRequestException,
   ForbiddenException,
@@ -23,6 +23,7 @@ import { Chatbot } from '../../chatbot/entity/chatbot.entity';
 import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
 import { ListOwnerService } from '../../chatbot/lists/list-owner.service';
 import { ListRecordsService } from '../../chatbot/lists/list-records.service';
+import { ListRefusalException } from '../../chatbot/lists/list-refusals';
 import { HEALTH_PACKS } from '../../chatbot/lists/ready-made-lists';
 import { loadList } from '../../chatbot/lists/list-store';
 import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.service';
@@ -555,18 +556,35 @@ export class TemplateService {
           if (!isFresh && (entry.example || had.some((h) => same(h, entry))))
             continue;
           if (!isFresh && !(await loadList(m, chatbotId, use.key))) continue;
-          await this.records.create(
-            chatbotId,
-            use.key,
-            {
-              kind: 'template',
-              templateId: template.id,
-              example: entry.example,
-            },
-            entry.values,
-            { manager: m },
-          );
-          if (!entry.example) entries += 1;
+          try {
+            await this.records.create(
+              chatbotId,
+              use.key,
+              {
+                kind: 'template',
+                templateId: template.id,
+                example: entry.example,
+              },
+              entry.values,
+              { manager: m },
+            );
+          } catch (error) {
+            // FX15 D-12: "Use your recommendation" failed whole with "That method is already
+            // taken": an answer naming an entry the list already has (by its one-per detail)
+            // is already there. The check runs before any write, so the rest goes ahead.
+            if (
+              error instanceof ListRefusalException &&
+              error.refusal.code === 'unique_taken'
+            ) {
+              continue;
+            }
+            throw error;
+          }
+          if (!entry.example) {
+            entries += 1;
+            // FX15 D-12: the owner's entry takes the place of the example it names.
+            await replaceExample(m, chatbotId, use.key, entry.values);
+          }
         }
       }
 
@@ -717,6 +735,8 @@ export class TemplateService {
             id: template.id,
             version: version ?? 0,
             name: template.name,
+            base: template.id,
+            lists: [...result.added, ...result.skipped],
           },
         },
         draftConfig: {
@@ -757,6 +777,17 @@ export class TemplateService {
     }
     if (starterDocuments) {
       result.documents = await this.addStarterDocuments(template, fresh);
+      if (result.documents.length && fresh.source?.template) {
+        fresh = await this.drafts.update(fresh, {
+          source: {
+            ...fresh.source,
+            template: {
+              ...fresh.source.template,
+              documents: result.documents.length,
+            },
+          },
+        });
+      }
     }
     // Last, so the registry writes on top of the draft as the template left it.
     const levers = await this.applyLevers(
@@ -1001,13 +1032,8 @@ export class TemplateService {
           at: new Date().toISOString(),
           by: userId,
         };
-        await m.getRepository(Chatbot).update({ id: chatbotId }, {
-          safetyPack: next.id,
-          safetyPackVersion: next.version,
-          rules: { ...(row.rules ?? { never: [] }), packChange },
-        } as never);
         // TF1 S3: publishing writes the working copy's pack, so it carries this one too.
-        await syncDraftPack(m, chatbotId, next.id, packChange as never);
+        await setBotPack(m, chatbotId, next.id, packChange, userId);
       }
 
       // Starter checkup questions: the assistant's own, kept when questions are generated again.
@@ -1314,4 +1340,29 @@ export function withExactAnswers(
     else out.push(next);
   }
   return out;
+}
+
+/**
+ * FX15 D-12: an untouched template example with the owner's entry's title ("Cheque" in Ways to
+ * give) is removed once the owner's own is in, so the list holds theirs, not both.
+ */
+async function replaceExample(
+  m: EntityManager,
+  chatbotId: string,
+  listKey: string,
+  values: Record<string, unknown>,
+): Promise<void> {
+  const titleField = listDefinition(listKey)?.settings?.title_field;
+  const title = titleField ? values[titleField] : undefined;
+  if (!titleField || typeof title !== 'string' || !title.trim()) return;
+  await m.query(
+    `UPDATE collection_records r SET deleted_at = now()
+       FROM collections c
+      WHERE c.id = r.collection_id AND c.chatbot_id = $1 AND c.key = $2
+        AND c.deleted_at IS NULL AND r.deleted_at IS NULL
+        AND COALESCE(r.created_by, '{}'::jsonb) @> '{"example": true}'::jsonb
+        AND r.version <= 1
+        AND lower(trim(r.data->>$3)) = lower(trim($4))`,
+    [chatbotId, listKey, titleField, title],
+  );
 }

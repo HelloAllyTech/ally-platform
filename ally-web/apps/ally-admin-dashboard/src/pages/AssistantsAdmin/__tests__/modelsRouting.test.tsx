@@ -208,6 +208,18 @@ describe("Models & routing", () => {
       expect(embedding).toHaveTextContent("Always direct");
     });
 
+    it("has no switch on a crisis job the safety catalogue doesn't route (RO1 C)", () => {
+      const data = baseOverview();
+      data.jobs = data.jobs.map((j: any) => (j.crisis ? { ...j, alwaysDirect: true } : j));
+      overview = { ...overview, data };
+      render(<ModelMapPanel />);
+      const crisis = screen.getByTestId("mr-job-whatsapp-crisis-classify");
+      expect(within(crisis).queryByRole("checkbox")).toBeNull();
+      expect(crisis).toHaveTextContent("Always direct");
+      const step = screen.getByTestId("mr-job-whatsapp-agent-step");
+      expect(within(step).getByRole("checkbox")).toBeInTheDocument();
+    });
+
     it("maps a job to a model and a fallback from the list", async () => {
       render(<ModelMapPanel />);
       const row = screen.getByTestId("mr-job-whatsapp-agent-step");
@@ -281,6 +293,31 @@ describe("Models & routing", () => {
     it("says when there were no calls", () => {
       render(<ModelsLivePanel />);
       expect(screen.getByText("No Assistant model calls in this window.")).toBeInTheDocument();
+    });
+
+    it("shows one row per job and route (RO1 F)", () => {
+      const row = (route: string, calls: number) => ({
+        job: "whatsapp-agent-step",
+        route,
+        calls,
+        failed: 0,
+        fallbacks: 0,
+        viaOpenRouter: route === "openrouter" ? calls : 0,
+        directRescues: 0,
+        p50Ms: 800,
+        p95Ms: 2000,
+        costUsd: 0.01,
+        topModel: "gpt-5.4-mini",
+        topProvider: route === "openrouter" ? "Azure" : "openai",
+        lastCall: null,
+      });
+      live.data = { window: "1h", jobs: [row("openrouter", 3), row("direct", 5)], errors: [] };
+      render(<ModelsLivePanel />);
+      const rows = within(screen.getByTestId("mr-live-table")).getAllByRole("row");
+      // The header and one row per route.
+      expect(rows).toHaveLength(3);
+      expect(rows[1]).toHaveTextContent("OpenRouter");
+      expect(rows[2]).toHaveTextContent("Direct");
     });
 
     it("shows calls per job and flags a job failing 10% or more", () => {

@@ -76,7 +76,8 @@ class HubAgentGuard(AgentMiddleware):
         handler: Callable[[ModelRequest], Awaitable[ModelResponse]],
     ):
         run = self.run
-        role = run.roles["agent"]
+        role_name = "scout" if run.request.mode == "candidates" else "agent"
+        role = run.roles[role_name]
         if run.stopped_for_budget or not run.guard.can_start(
             self.names, _chars(request), role.max_tokens
         ):
@@ -86,7 +87,7 @@ class HubAgentGuard(AgentMiddleware):
         response = await handler(request)
         raw = response.result[-1] if response.result else None
         call = run.guard.book(
-            "agent", role, raw, self.names, int((time.monotonic() - started) * 1000)
+            role_name, role, raw, self.names, int((time.monotonic() - started) * 1000)
         )
         calls = [c.get("name") for c in (getattr(raw, "tool_calls", None) or [])]
         run.step(
@@ -163,7 +164,10 @@ def build_backend(store: BaseStore) -> CompositeBackend:
 
 
 def build_subagents(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]) -> List[Any]:
-    return [
+    # Piece 9: the weekly candidates run only groups and researches; code picks the
+    # candidates, and the owner's 👍 ones are drafted in a run of their own.
+    scouting = run.request.mode == "candidates"
+    subs: List[Any] = [
         CompiledSubAgent(
             name="grouping",
             description=(
@@ -181,29 +185,35 @@ def build_subagents(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]) -> Li
             ),
             runnable=build_researcher_graph(run),
         ),
-        CompiledSubAgent(
-            name="drafter",
-            description=(
-                "Writes a draft Opportunity (PRD, summary, claims, questions) per "
-                "theme. Name the theme keys to draft, best first."
+    ]
+    if not scouting:
+        subs += [
+            CompiledSubAgent(
+                name="drafter",
+                description=(
+                    "Writes a draft Opportunity (PRD, summary, claims, questions) per "
+                    "theme. Name the theme keys to draft, best first."
+                ),
+                runnable=build_drafter_graph(run),
             ),
-            runnable=build_drafter_graph(run),
-        ),
-        CompiledSubAgent(
-            name="reviewer",
-            description=(
-                "Checks each draft against the goal spec; code drops a failing draft "
-                "with its reason. Name the drafted theme keys."
+            CompiledSubAgent(
+                name="reviewer",
+                description=(
+                    "Checks each draft against the goal spec; code drops a failing "
+                    "draft with its reason. Name the drafted theme keys."
+                ),
+                runnable=build_reviewer_graph(run, memory_themes),
             ),
-            runnable=build_reviewer_graph(run, memory_themes),
-        ),
+        ]
+    subs.append(
         {
             "name": STUB,
             "description": "Not available in this run: never call it.",
             "system_prompt": STUB_REFUSAL,
             "tools": [],
-        },
-    ]
+        }
+    )
+    return subs
 
 
 def build_hub_agent(
@@ -214,7 +224,8 @@ def build_hub_agent(
     checkpointer: Optional[BaseCheckpointSaver] = None,
 ):
     """The weekly run's Deep Agent. Raises when no priced Google model can run here."""
-    built = run.guard.models_for(run.roles["agent"])
+    role = run.roles["scout" if run.request.mode == "candidates" else "agent"]
+    built = run.guard.models_for(role)
     if not built:
         raise RuntimeError("no priced model of the agent role can run here")
     names = [n for n, _ in built]
@@ -224,7 +235,7 @@ def build_hub_agent(
     return create_deep_agent(
         model=built[0][1],
         tools=[finish],
-        system_prompt=run.roles["agent"].system,
+        system_prompt=role.system,
         middleware=middleware,
         subagents=build_subagents(run, memory_themes),
         memory=[MEMORY_FILE],

@@ -13,7 +13,9 @@ import type { GeneratedDraftState } from '../generator/generator.constants';
  * summary and questions. `asking` while its questions wait on people, `with_owner` once it went to
  * the product owners (an `agent` row in `product_hub_owner_decisions`), then `accepted` (linked to
  * the Opportunity it became) or `rejected` (never reopened). `dropped`: the gate refused it, with
- * the reason. Hub content (rule 1).
+ * the reason. Pieces 8-9 (12-18): a weekly run proposes one-card `candidate`s first; a 👍 one is
+ * drafted (`asking`), a 👎 one is `declined`, `later` waits for a later run, and one nobody reacted
+ * to is `lapsed` when the next weekly run starts. Hub content (rule 1).
  */
 @Entity('product_hub_generated_drafts')
 @Index('idx_product_hub_generated_drafts_run', ['runId'])
@@ -70,6 +72,47 @@ export class ProductHubGeneratedDraft {
 
   @Column({ type: 'uuid', nullable: true })
   opportunityId?: string | null;
+
+  /** Piece 12: the idea type the draft picked (its pieces are pinned on accept). */
+  @Column({ type: 'uuid', nullable: true })
+  typeId?: string | null;
+
+  /** Piece 12: the Opportunity case criteria version the draft's `prd` answers, by key. */
+  @Column({ type: 'uuid', nullable: true })
+  caseCriteriaSetId?: string | null;
+
+  /** Piece 8: lane, emerging or wildcard. Stored for learning, never shown to the owner. */
+  @Column({ type: 'varchar', length: 12, nullable: true })
+  bucket?: 'lane' | 'emerging' | 'wildcard' | null;
+
+  /** Piece 8: the Strategy statement (a bet or measure) a lane theme serves. */
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  laneId?: string | null;
+
+  /** Piece 9: a candidate's card: problem, why it matters, size, evidence line, labels, score. */
+  @Column({ type: 'jsonb', nullable: true })
+  card?: Record<string, unknown> | null;
+
+  /** Piece 9: the product owner's reaction to the candidate (👍 up, 👎 down, later). */
+  @Column({ type: 'varchar', length: 8, nullable: true })
+  reaction?: 'up' | 'down' | 'later' | null;
+
+  /** Piece 9: a 👎's reason, from the fixed list, and its free text. */
+  @Column({ type: 'varchar', length: 32, nullable: true })
+  reactionReason?: string | null;
+
+  @Column({ type: 'varchar', length: 1000, nullable: true })
+  reactionNote?: string | null;
+
+  @Column({ type: 'integer', nullable: true })
+  reactedBy?: number | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  reactedAt?: Date | null;
+
+  /** Piece 9: the run that drafted this candidate after its 👍 (`runId` found it). */
+  @Column({ type: 'uuid', nullable: true })
+  draftRunId?: string | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;

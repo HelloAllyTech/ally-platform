@@ -269,6 +269,7 @@ export class MyCreditsController {
       dto.period,
       dto.usd,
       user.id,
+      { acceptBelowSpend: dto.acceptBelowSpend },
     );
     return this.wallet().accountCaps(account);
   }
@@ -333,6 +334,13 @@ export class MyCreditsController {
       usage: await this.wallet().botUsage(chatbotId),
       ...ai,
       pricePerReplyMicros: prices,
+      // MESH3-FX E: the card's "about $x a reply", from the same estimator as each part's block.
+      replyEstimate: ai.answeringModel
+        ? {
+            model: ai.answeringModel,
+            micros: await this.wallet().pricePerReplyMicros(ai.answeringModel),
+          }
+        : null,
     };
   }
 
@@ -355,6 +363,7 @@ export class MyCreditsController {
         'month',
         dto.monthUsd,
         user.id,
+        { acceptBelowSpend: dto.acceptBelowSpend },
       );
     }
     if (dto.conversationUsd !== undefined) {

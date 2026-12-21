@@ -159,6 +159,47 @@ export const OPT_IN_SWITCHES = {
    * builder's own OpenRouter key. Off: no new screen, field or check, and the ledger is CR4's.
    */
   meshWallet: 'MESH_WALLET_ENABLED',
+  /**
+   * MESH3: the recipe. A model, limits and a cost per part of a bot, the reply time limit, the
+   * embedding re-read, the converter and its dress rehearsal, and the staff-only safety-model path.
+   * Off: `chatbots.recipe` is never read, and every route, limit and screen is today's.
+   */
+  meshRecipe: 'MESH_RECIPE_ENABLED',
+  /**
+   * MESH4: the Copilot's model and cost tools (model options, cost by part, cost preview, tests on
+   * past chats, head-to-head compares, roll back). Needs `meshRecipe` and `meshWallet` on too. Off:
+   * the Copilot is offered none of them and their routes answer `{ enabled: false }`.
+   */
+  meshCopilotModels: 'MESH_COPILOT_MODELS_ENABLED',
+  /**
+   * PL1: the parts layout. The bot page's left menu becomes the part list (✓ / ! per part, the
+   * checklist's "N left to do" merged in), each part opening its own screen. Off: today's menu.
+   * Needs nothing else on; the part list's AI and cost slots appear only with `meshCopilotModels`.
+   */
+  pl1PartsLayout: 'PL1_PARTS_LAYOUT_ENABLED',
+  /**
+   * MESH5: the shelf. Ally official parts and each account's own parts, "+ Add from shelf" in the
+   * part list (with `pl1PartsLayout`), "Save this part", "Suggest to Ally", and staff's shelf
+   * screens. Off: the shelf tables are never read, every shelf route is 404, nothing draws.
+   */
+  meshShelf: 'MESH_SHELF_ENABLED',
+  /**
+   * MESH5 §2c: the four starter helpers (fact-checker, translator, tone polisher, summariser) on
+   * the shelf and in chats. Needs `meshShelf` and `meshRecipe` (a helper's model and budget live in
+   * the recipe). Off: no helper is offered and none runs, whatever a recipe says.
+   */
+  meshHelpers: 'MESH_HELPERS_ENABLED',
+  /**
+   * MESH5 §2b: the designer ("Make me a part that…" in the Copilot). Needs `meshShelf` and
+   * `meshCopilotModels` (its test on past chats). Off: the Copilot is offered none of its tools.
+   */
+  meshDesigner: 'MESH_DESIGNER_ENABLED',
+  /**
+   * MESH5 §2e: shared model wisdom. Nightly scores from the call log and the bench, public
+   * benchmarks, proposals Ally approves, and approved suggestions on a part's AI and cost block
+   * (with `meshRecipe`). Off: no nightly job runs, every route is 404, nothing draws.
+   */
+  meshWisdom: 'MESH_WISDOM_ENABLED',
 } as const;
 
 export function optInSwitchOn(

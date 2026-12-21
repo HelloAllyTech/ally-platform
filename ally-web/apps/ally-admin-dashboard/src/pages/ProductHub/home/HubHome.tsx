@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerContext,
-  type HubComposerKind,
+  type HubKindChoice,
   type HubComposerResult,
   useKeepHubReadingMutation,
   useSendHubComposerMutation,
@@ -24,13 +24,13 @@ import { collectBugReportContext } from "@pages/Roadmap/components/bugReportCont
 
 import { homeBugCopy } from "../bugs/copy";
 import { homeCopy as c, historyCopy, interviewCopy, shellCopy } from "../copy";
+import { Button } from "../HubButton";
 import { hubWatch, isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
 import { BugKeptAsNote, BugReply } from "./BugReply";
 import { captureCopy } from "./captureCopy";
-import { CaptureKinds } from "./CaptureKinds";
 import { ChecksChip } from "./ChecksChip";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
@@ -39,6 +39,7 @@ import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
 import { roundsOf } from "./InterviewHistory";
+import { KindChooser } from "./KindChooser";
 import { NoteReply } from "./NoteReply";
 import { WaitingLine } from "./SinceAway";
 import { useHintOnce } from "./useHintOnce";
@@ -50,6 +51,8 @@ interface Turn {
   result: HubComposerResult;
   /** Where it was typed (chunk 10l): shown under a bug the Hub filed, as attached on its own. */
   context?: HubComposerContext;
+  /** 12-18: the one box read its kind, so the reading can be corrected (note ↔ question). */
+  auto?: boolean;
 }
 
 const EXAMPLE_MS = 4000;
@@ -176,9 +179,8 @@ export const HubHome: React.FC = () => {
   const [turns, setTurns] = useState<Turn[]>(() => loadTurns(userId));
   // "Start a new idea instead": the next message is new, not a reply. Reset by each new turn.
   const [fresh, setFresh] = useState(false);
-  // 12-15 (owner): what a new message is, picked on the capture control; no classifier guesses.
-  // Note is picked when Home opens (canvas "Home & capture"); the pick holds for the visit.
-  const [kind, setKind] = useState<HubComposerKind>("note");
+  // 12-18 (owner): one box, no kind tabs. The Hub reads whether a message is a note, a question
+  // or a bug (`auto`); "New Opportunity" is its own button, never guessed.
   const [sendComposer, { isLoading: sending }] = useSendHubComposerMutation();
   const { sendFromComposer, sending: composing, agentOn } = useSendFromComposer();
   const [switchReading, { isLoading: switching }] = useSwitchHubReadingMutation();
@@ -292,13 +294,14 @@ export const HubHome: React.FC = () => {
   };
 
   /** One click: "This was a question" or "Save as an idea". The turn is replaced in place. */
-  const switchTo = async (turn: Turn, to: "idea" | "question") => {
+  const switchTo = async (turn: Turn, to: "idea" | "question" | "note") => {
     try {
       const result = await switchReading({
         decisionId: turn.result.decisionId,
         to,
         words: turn.words,
         ideaId: turn.result.capture?.idea.id,
+        noteId: turn.result.note?.id,
         source: turn.source,
       }).unwrap();
       setTurns(prev =>
@@ -338,6 +341,7 @@ export const HubHome: React.FC = () => {
     from: HubCaptureSource,
     result: HubComposerResult,
     context?: HubComposerContext,
+    auto = false,
   ) => {
     const previous = turns[turns.length - 1];
     // Moving on without undoing keeps the last reading (logged for the classifier's evals).
@@ -349,8 +353,8 @@ export const HubHome: React.FC = () => {
     // as "Earlier today · Open" rows; they are in the Roadmap list.
     setTurns(prev =>
       result.capture
-        ? [{ words, source: from, result, context }]
-        : [...prev, { words, source: from, result, context }],
+        ? [{ words, source: from, result, context, auto }]
+        : [...prev, { words, source: from, result, context, auto }],
     );
     setText("");
     setSource("typed");
@@ -366,7 +370,6 @@ export const HubHome: React.FC = () => {
     const words = text.trim();
     if (!words || isLoading) return;
     setChatting(true);
-    setKind("opportunity");
     try {
       const context = collectBugReportContext(location);
       await addTurn(
@@ -394,19 +397,18 @@ export const HubHome: React.FC = () => {
     // The hint was on screen for this send: it counts as one of its first uses.
     if (hint?.show && !reply.reason) hint.used();
     // 12-15: after the Hub answered a question here, the next question carries that chat on.
-    const chatId =
-      replying || kind !== "question"
-        ? undefined
-        : (latest?.result.answer?.chatId ?? latest?.result.request?.chatId);
+    const chatId = replying
+      ? undefined
+      : (latest?.result.answer?.chatId ?? latest?.result.request?.chatId);
     const out = await sendFromComposer({
       ideaId: replying ? latestIdea?.id : undefined,
       questionId: card?.id,
       chatId,
       text: words,
       source,
-      kind: replying ? undefined : kind,
+      kind: replying ? undefined : "auto",
     });
-    if (out.kind === "captured") await addTurn(words, source, out.result, out.context);
+    if (out.kind === "captured") await addTurn(words, source, out.result, out.context, !replying);
     // The agent's reply (and any idea it started, with Undo) shows in the chat below.
     else if (out.kind === "answered" || out.kind === "agent") {
       setText("");
@@ -423,8 +425,42 @@ export const HubHome: React.FC = () => {
     }
   };
 
-  const kinds = showKinds ? (
-    <CaptureKinds value={kind} onChange={setKind} disabled={isLoading} />
+  /**
+   * 12-18: the one box was not sure, so nothing was done: the same words go again as the kind
+   * the person picks, and that reply takes the unsure turn's place.
+   */
+  const pickKind = async (turn: Turn, picked: HubKindChoice) => {
+    try {
+      const context = collectBugReportContext(location);
+      const result = await sendComposer({
+        words: turn.words,
+        source: turn.source,
+        context,
+        kind: picked,
+      }).unwrap();
+      setTurns(prev => prev.filter(t => t.result.decisionId !== turn.result.decisionId));
+      await addTurn(turn.words, turn.source, result, context);
+    } catch (error) {
+      toast.error(hubErrorMessage(error, c.sendFailed));
+    }
+  };
+
+  // "New Opportunity": an explicit button (owner, 12-18), never guessed from the words.
+  const newOpportunity = showKinds ? (
+    <div className="-mt-1.5 flex items-center justify-between gap-3 text-xs text-typography-700">
+      {/* A phone has room for the whole sentence on two lines (12-18); a wide screen, one. */}
+      <span className="min-w-0 md:truncate">{captureCopy.auto.hint}</span>
+      <button
+        type="button"
+        disabled={isLoading || !text.trim()}
+        onClick={() => void sendNew()}
+        title={captureCopy.auto.newOpportunityHelp}
+        data-testid="new-opportunity"
+        className="min-h-8 shrink-0 border border-primary-500 bg-white px-3 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50"
+      >
+        {captureCopy.auto.newOpportunity}
+      </button>
+    </div>
   ) : null;
 
   const composer = (
@@ -446,7 +482,7 @@ export const HubHome: React.FC = () => {
               ? shellCopy.hints.replyPlaceholder
               : c.replyPlaceholder
             : showKinds
-              ? captureCopy.placeholders[kind]
+              ? captureCopy.auto.placeholder
               : freshThread
                 ? c.act.placeholder
                 : c.examples[example]
@@ -470,13 +506,9 @@ export const HubHome: React.FC = () => {
                   : null))}
           </span>
           {fresh ? (
-            <button
-              type="button"
-              onClick={() => setFresh(false)}
-              className="border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
-            >
+            <Button kind="ghost" size="sm" onClick={() => setFresh(false)}>
               {c.replyInstead}
-            </button>
+            </Button>
           ) : (
             <button
               type="button"
@@ -499,8 +531,6 @@ export const HubHome: React.FC = () => {
         className="h-full overflow-y-auto bg-background-secondary"
       >
         <div className="mx-auto flex w-full max-w-[820px] flex-col gap-4 px-4 pb-10 pt-8 md:pt-16">
-          {/* 12-15: the capture control sits directly above the "N things need you" line. */}
-          {kinds}
           {/* Serif, like the page's other titles (board K); a plain greeting while it reads. */}
           <h2
             data-testid="home-today"
@@ -510,9 +540,7 @@ export const HubHome: React.FC = () => {
           </h2>
           <div className="flex flex-col gap-3">
             {composer}
-            {kind === "note" && (
-              <p className="m-0 text-center text-sm text-typography-700">{captureCopy.noteHint}</p>
-            )}
+            {newOpportunity}
           </div>
           {needs.data && <HomeNeeds key={freshHome ?? 0} data={needs.data} />}
         </div>
@@ -530,7 +558,7 @@ export const HubHome: React.FC = () => {
       >
         <div className="shrink-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            {/* Board K: the greeting is a title, so Serif (body text stays Plex Sans). */}
+            {/* Board K: the greeting is a title, set in Serif. */}
             <h1 className="m-0 font-serif text-xl font-normal text-typography-900 md:text-2xl">
               {c.greeting(name)}
             </h1>
@@ -582,8 +610,22 @@ export const HubHome: React.FC = () => {
                   <span className="sr-only">{c.you}: </span>
                   {latest.words}
                 </div>
-                {latest.result.note ? (
-                  <NoteReply note={latest.result.note} />
+                {latest.result.reading === "unsure" && latest.result.choices ? (
+                  <KindChooser
+                    choices={latest.result.choices}
+                    busy={isLoading}
+                    onPick={kind => void pickKind(latest, kind)}
+                  />
+                ) : latest.result.note ? (
+                  <NoteReply
+                    note={latest.result.note}
+                    busy={isLoading}
+                    onWasQuestion={
+                      latest.auto && latest.result.reading === "note"
+                        ? () => void switchTo(latest, "question")
+                        : undefined
+                    }
+                  />
                 ) : latest.result.fromBug && latest.result.capture ? (
                   <BugKeptAsNote
                     idea={latest.result.capture.idea}
@@ -639,6 +681,7 @@ export const HubHome: React.FC = () => {
                       reply={latest.result.answer}
                       saving={isLoading}
                       onSaveAsIdea={() => void switchTo(latest, "idea")}
+                      onSaveAsNote={latest.auto ? () => void switchTo(latest, "note") : undefined}
                     />
                     {threadIdea && <ContinueOnIdea idea={threadIdea} />}
                   </>
@@ -650,8 +693,10 @@ export const HubHome: React.FC = () => {
 
         <div className="flex shrink-0 flex-col gap-2">
           <WaitingLine />
-          {kinds}
-          <div className="flex flex-col gap-3">{composer}</div>
+          <div className="flex flex-col gap-3">
+            {composer}
+            {newOpportunity}
+          </div>
         </div>
       </section>
     </main>

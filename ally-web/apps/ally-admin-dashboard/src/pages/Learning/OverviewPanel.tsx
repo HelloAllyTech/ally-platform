@@ -2,8 +2,9 @@ import React, { useMemo } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { ClickableTile, SkeletonText, Tag } from "@ally-ui-mono/ui-shared";
+import { ClickableTile, SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useGetCourseCopilotSessionsQuery } from "@api";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SIDEBAR_ITEMS } from "@constants";
 import { useUser } from "@hooks";
 

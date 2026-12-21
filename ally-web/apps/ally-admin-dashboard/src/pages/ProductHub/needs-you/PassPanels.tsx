@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubPassPerson,
@@ -12,14 +11,9 @@ import {
 
 import { DecisionCard, type DecisionOption } from "../components/DecisionCard";
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
+import { Button } from "../HubButton";
+import { InlineLoading } from "../HubControls";
 import { pickerLabeller } from "../pickerLabels";
-
-export const linkButton =
-  "min-h-11 border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
-export const quietButton =
-  "min-h-11 border-0 bg-transparent p-0 text-sm text-typography-700 underline-offset-2 hover:underline disabled:opacity-50";
-export const primaryButton =
-  "min-h-10 border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
 
 const countsWord = (p: HubPassPerson) =>
   p.counts === "all"
@@ -82,9 +76,9 @@ export const PassPanel: React.FC<{
       >
         <p className="m-0 text-sm text-typography-700">{c.pass.nobody}</p>
         {whenNobody}
-        <button type="button" className={`${quietButton} self-start`} onClick={onCancel}>
+        <Button kind="ghost" size="sm" className="self-start" onClick={onCancel}>
           {c.cancel}
-        </button>
+        </Button>
       </div>
     );
   return (
@@ -99,13 +93,9 @@ export const PassPanel: React.FC<{
       busy={passing.isLoading}
       after={
         !shown && options.length > 4 ? (
-          <button
-            type="button"
-            className={`${quietButton} min-h-0 self-start`}
-            onClick={() => setShown(true)}
-          >
+          <Button kind="ghost" size="sm" className="self-start" onClick={() => setShown(true)}>
             {c.pass.everyone} ({options.length - 4})
-          </button>
+          </Button>
         ) : null
       }
       primary={{

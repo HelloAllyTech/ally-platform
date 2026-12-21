@@ -11,7 +11,11 @@ import {
   modelsFrom,
   RouterModelFinding,
   RouterModelUse,
+  servedByStrictProvider,
+  StrictProvider,
+  strictProvidersFrom,
 } from './model-router-check.util';
+import { FAILED_CALL_SQL, LIVE_CALL_SQL } from './model-call-sql';
 import { ModelRouterConfigService } from './model-router-config.service';
 import { ModelRouterSettingsService } from './model-router-settings.service';
 import { BUILDER_MODEL_ALLOWLIST, toOpenRouterModel } from './openrouter-model';
@@ -62,6 +66,14 @@ export class ModelRouterCheckService implements OnModuleInit {
     scheduledTaskRegistry.register('hourly', 'model-call-failure-rate', () =>
       this.checkFailures().then(() => undefined),
     );
+    scheduledTaskRegistry.register('hourly', 'model-call-unpriced', () =>
+      this.checkUnpriced().then(() => undefined),
+    );
+    scheduledTaskRegistry.register(
+      'hourly',
+      'model-router-strict-providers',
+      () => this.checkStrictProviders().then(() => undefined),
+    );
   }
 
   async checkModels(now = new Date()): Promise<RouterModelFinding[]> {
@@ -81,8 +93,17 @@ export class ModelRouterCheckService implements OnModuleInit {
       );
       return [];
     }
-    const findings = assessRouterModels(await this.uses(), catalogue, now);
+    const uses = await this.uses();
+    const findings = assessRouterModels(uses, catalogue, now);
+    // RO1 D: the Strict providers of every model the router may send at Strict.
+    const strictProviders: Record<string, StrictProvider[]> = {};
+    for (const use of uses) {
+      const providers = catalogue.strictProviders.get(use.model);
+      if (use.levels.has(PrivacyLevel.STRICT) && providers?.length)
+        strictProviders[use.model] = providers;
+    }
     await this.settings.setUnavailableModels({
+      strictProviders,
       expired: findings.filter((f) => f.status === 'gone').map((f) => f.model),
       noStrictProvider: findings
         .filter((f) => f.status === 'no_provider')
@@ -105,8 +126,10 @@ export class ModelRouterCheckService implements OnModuleInit {
     const rows: Array<{ job: string; calls: string; failed: string }> =
       await this.dataSource
         .query(
-          `SELECT job, count(*) AS calls, count(*) FILTER (WHERE NOT ok) AS failed
+          // RO1 F (M12-4): live traffic only; a hedge's cancelled loser is not a failure.
+          `SELECT job, count(*) AS calls, count(*) FILTER (WHERE ${FAILED_CALL_SQL}) AS failed
              FROM model_calls WHERE occurred_at > now() - interval '1 hour'
+              AND ${LIVE_CALL_SQL}
             GROUP BY job`,
         )
         .catch(() => []);
@@ -126,6 +149,85 @@ export class ModelRouterCheckService implements OnModuleInit {
       );
     }
     return failing;
+  }
+
+  /**
+   * RO1 E (M12-9): a model call with no price is an alert, never a silent $0. Counts by route and
+   * model for the last hour (completions that answered and used tokens); never a message.
+   */
+  async checkUnpriced(now = new Date()) {
+    const rows: Array<{ route: string; model: string | null; calls: string }> =
+      await this.dataSource
+        .query(
+          `SELECT route, coalesce(model_served, model_requested) AS model, count(*) AS calls
+             FROM model_calls
+            WHERE occurred_at > now() - interval '1 hour'
+              AND kind = 'completion' AND ok AND cost_micros IS NULL
+              AND input_tokens + output_tokens > 0
+            GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 20`,
+        )
+        .catch(() => []);
+    if (rows.length) {
+      this.alert(
+        'model-call-unpriced',
+        'Model calls with no price',
+        rows
+          .map(
+            (row) =>
+              `${row.model ?? 'unknown model'} via ${row.route}: ${Number(row.calls)} calls`,
+          )
+          .join('; '),
+        now,
+      );
+    }
+    return rows;
+  }
+
+  /**
+   * RO1 D (M12-6): every Strict call routed in the last hour was served by one of its model's
+   * Strict providers, as the model check listed them. One alert names each model and provider
+   * outside the list, with a count: never a message, a bot or a person.
+   */
+  async checkStrictProviders(now = new Date()) {
+    const rows: Array<{
+      model: string;
+      provider: string | null;
+      calls: string;
+    }> = await this.dataSource
+      .query(
+        `SELECT coalesce(model_requested, model_served) AS model,
+                  provider_served AS provider, count(*) AS calls
+             FROM model_calls
+            WHERE occurred_at > now() - interval '1 hour'
+              AND route = 'openrouter' AND privacy_level = 'strict' AND ok
+            GROUP BY 1, 2`,
+      )
+      .catch(() => []);
+    if (!rows.length) return [];
+    const pins =
+      (await this.settings.unavailableModels()).strictProviders ??
+      new Map<string, readonly StrictProvider[]>();
+    const outside = rows.filter(
+      (row) =>
+        !servedByStrictProvider(
+          row.provider,
+          pins.get(toOpenRouterModel(row.model)) ?? [],
+        ),
+    );
+    if (outside.length) {
+      this.alert(
+        'model-router-strict-providers',
+        'Strict call served outside the Strict list',
+        outside
+          .map(
+            (row) =>
+              `${toOpenRouterModel(row.model)} served by ${row.provider ?? 'an unnamed provider'} (${Number(row.calls)} calls)`,
+          )
+          .join('; '),
+        now,
+      );
+    }
+    return outside;
   }
 
   /** Every model the router may send, and the levels each is used at. */
@@ -196,6 +298,7 @@ export class ModelRouterCheckService implements OnModuleInit {
           (row: { model_id?: string }) => row.model_id ?? '',
         ),
       ),
+      strictProviders: strictProvidersFrom(zdr.data ?? []),
     };
   }
 

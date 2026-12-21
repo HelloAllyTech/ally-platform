@@ -1,0 +1,47 @@
+name: Product Manual sync notify
+
+# Every push to master tells the Product Manual's sync queue "this commit exists", signed with a shared
+# secret. The body is the repo and commit sha only: no manual text, and no diff (ally-be reads the diff from
+# GitHub itself). Nobody has to remember anything; a missed call is caught by ally-be's nightly reconcile.
+# Needs two repository secrets: MANUAL_SYNC_URL (the full notify URL) and MANUAL_SYNC_SECRET.
+# Docs: docs/product-manual-sync/CONTEXT.md
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-sync-notify-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send the signed notification
+        env:
+          MANUAL_SYNC_URL: ${{ secrets.MANUAL_SYNC_URL }}
+          MANUAL_SYNC_SECRET: ${{ secrets.MANUAL_SYNC_SECRET }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MANUAL_SYNC_URL:-}" ] || [ -z "${MANUAL_SYNC_SECRET:-}" ]; then
+            echo "::warning::MANUAL_SYNC_URL / MANUAL_SYNC_SECRET not set; skipping. The nightly reconcile will still queue this commit."
+            exit 0
+          fi
+          ts=$(( $(date +%s) * 1000 ))
+          body=$(printf '{"repo":"%s","sha":"%s","ref":"%s","timestamp":%s}' "$REPO_NAME" "$SHA" "$REF" "$ts")
+          sig="sha256=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$MANUAL_SYNC_SECRET" -hex | sed 's/^.* //')"
+          for attempt in 1 2 3 4; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$MANUAL_SYNC_URL" \
+              -H 'Content-Type: application/json' -H "X-Ally-Signature: $sig" --data "$body" || echo 000)
+            if [ "$code" = "202" ]; then echo "Queued ($code)."; exit 0; fi
+            echo "Attempt $attempt got $code"; sleep $((attempt * 10))
+          done
+          # Not a failed build: the nightly reconcile queues this commit anyway.
+          echo "::warning::Could not notify the manual sync; the nightly reconcile will catch it."

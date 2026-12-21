@@ -1,6 +1,5 @@
 import React from "react";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import {
   formatMs,
   releaseVersionLabel,
@@ -8,6 +7,8 @@ import {
 } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyGuidePlaygroundResult } from "@types";
 

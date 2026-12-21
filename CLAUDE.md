@@ -82,18 +82,17 @@ folder; a cloud session reads `ALLY_MCP_URL` and `ALLY_MCP_KEY` (the `ally-cloud
 `.mcp.json`). Details:
 [Working with the Context Library](https://tech.helloally.ai/#/wiki/contributing/planning-with-context-library.md).
 
-## Keep the Product Manual current
+## The Product Manual keeps itself current
 
 The **Product Manual** (admin → Roadmap → Product Manual) is Ally's guide to the whole product for
 non-technical staff. It lives **only in the database** — never write manual text into this repo, the
-wiki or a PR; the repo is public. When your change alters what a person can see or do (a screen, label,
-route, role or toggle gate, setting, notification, limit, or the way a feature works), call the
-Product Manual's `propose_manual_change` tool on the Ally MCP (after `search_manual` / `read_manual_page` to find the
-page it affects). You propose; you never edit a page — a weekly agent applies proposals. Then put
-**one** line in the PR description: `Manual: proposal <id>` (the tool returns it), or
-`Manual: none — <why nothing a user sees changed>`. A CI check requires that line (no AI, no token cost).
-Setup: the same one key as the Context Library, with the Product Manual ticked. Details:
-[`ally-be/docs/product-manual.md`](ally-be/docs/product-manual.md).
+wiki, a PR or a comment; the repo is public. **You do not have to update it.** Every merge to `master` is
+queued by `.github/workflows/manual-sync-notify.yml`, and a sync agent reads the diff and edits the
+affected pages (each edit is a revision with one-click revert). There is no `Manual:` line to write in a
+PR. To make the manual's job easier you may still call the Product Manual's `propose_manual_change` tool
+on the Ally MCP to leave a note of intent; it is optional. Details:
+[`ally-be/docs/product-manual.md`](ally-be/docs/product-manual.md) and
+[`docs/product-manual-sync/CONTEXT.md`](docs/product-manual-sync/CONTEXT.md).
 
 ## Every AI call gets a row in the AI task registry
 
@@ -108,6 +107,15 @@ synthesis, image generation) adds or updates its row in
 [`helloallytech.github.io/wiki/product/`](helloallytech.github.io/wiki/product/) was superseded by the
 Context Library: nothing in it is a gate, don't add to it and don't renumber it. Details:
 [Working with the Context Library](https://tech.helloally.ai/#/wiki/contributing/planning-with-context-library.md).
+
+## Building Roleplay Lab roleplays
+
+A **Lab roleplay** is a code-authored practice phone call (`LAB-001`…), not a Scenario or Simulation. Its code,
+playbooks and quality guide live in the private Lab repository (`HelloAllyTech/ally-private`, still named
+`ally-changelog`; folder `roleplay-lab/`), never here. Before building or changing one, check out that repo
+beside this one and read the `AGENTS.md` in its `roleplay-lab` folder, then its `QUALITY.md`; the Ally MCP key needs the Roleplay
+Lab tool set (and **Lab write** to change anything). A cloud session with both repos is linked at start by
+`scripts/cloud/session-start.sh`, which also puts the Lab's skills in this root's `.claude/skills`. Never write Lab content into this public repo.
 
 ## Cloud sessions (claude.ai/code and the Claude phone app)
 
@@ -127,8 +135,9 @@ from anyone's laptop. It is how to work from a phone with your computer off.
 - **MCP servers** come from this root `.mcp.json`: one, `ally-cloud`, which needs only `ALLY_MCP_URL` and
   `ALLY_MCP_KEY` from the cloud environment's variables. One key (admin → profile menu → Connect Claude
   Code) carries the Context Library, Product Manual, Roleplay Lab and Blog tools.
-- **GitHub:** commit to the session's own branch and open a PR; never push to `master`, which has no
-  protection. `gh pr …` and `gh issue …` get 403 through the cloud proxy; use the REST API
+- **GitHub:** commit to the session's own branch and open a PR; never push to `master`, which is protected by a
+  ruleset (a PR, 1 approval, code-owner review, resolved conversations, seven required checks; see
+  [Release Process](helloallytech.github.io/wiki/contributing/release-process.md#master-protection)). `gh pr …` and `gh issue …` get 403 through the cloud proxy; use the REST API
   (`gh api repos/HelloAllyTech/ally-platform/pulls …`) instead.
 - Setting up a cloud environment: [`scripts/cloud/README.md`](scripts/cloud/README.md).
 

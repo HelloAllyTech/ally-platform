@@ -3,9 +3,9 @@ import React, { useCallback, useContext, useEffect, useRef, useState } from "rea
 import { setupListeners } from "@reduxjs/toolkit/query/react";
 import { ReactReduxContext } from "react-redux";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
-
 import { liveCopy as c } from "./copy";
+import { Button } from "./HubButton";
+import { InlineLoading } from "./HubControls";
 
 /**
  * How the Hub keeps what's on screen current (audit 12-10). Hub reads share one cache tag, so the
@@ -140,13 +140,9 @@ export const HubLoadFailed: React.FC<{
 }> = ({ label = c.failed, onRetry, className = "" }) => (
   <p role="alert" className={`m-0 text-sm text-typography-900 ${className}`}>
     {label}{" "}
-    <button
-      type="button"
-      onClick={() => void onRetry()}
-      className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
-    >
+    <Button kind="ghost" size="sm" onClick={() => void onRetry()}>
       {c.retry}
-    </button>
+    </Button>
   </p>
 );
 

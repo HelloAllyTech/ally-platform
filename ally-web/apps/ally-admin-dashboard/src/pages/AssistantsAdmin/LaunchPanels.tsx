@@ -2,7 +2,8 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
-import { InlineNotification, Tag, Tile } from "@ally-ui-mono/ui-shared";
+import { InlineNotification, Tile } from "@ally-ui-mono/ui-shared";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES } from "@constants";
 
 import { assistantsAdminPath, type SectionId } from "./sections";
@@ -350,14 +351,14 @@ const JOBS: Job[] = [
   {
     title: "Unpublish backfill",
     what: "Pauses live chatbots that fail the go-live gate. Not destructive: each owner goes live again through the gate.",
-    run: "POST /v1/staff/assistants/unpublish-backfill   (dry run is the default; ?dryRun=false to apply)",
+    run: 'POST /v1/staff/assistants/unpublish-backfill   (dry run is the default; it returns "confirm")  then  ?dryRun=false  {"confirm": <count>, "confirmToken": "<token>"}',
     kind: "visible",
     needs: "Run last: it is the change customers see.",
   },
   {
     title: "Delete memory stored before consent",
     what: "Deletes stored memory (D7). A second run deletes nothing.",
-    run: 'POST /v1/staff/memory-cutover   {"dryRun": true}  then  {"dryRun": false}',
+    run: 'POST /v1/staff/memory-cutover   {"dryRun": true}  then  {"dryRun": false, "confirm": <count>, "confirmToken": "<token>"}',
     kind: "final",
     needs: "Counts equal the last dry run. Restore is snapshot only.",
   },

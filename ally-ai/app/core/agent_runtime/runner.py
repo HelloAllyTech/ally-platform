@@ -29,6 +29,7 @@ from app.core.agent_runtime.session import session_result
 from app.core.agent_runtime.state import AgentState
 from app.core.agent_runtime.trace import STREAMED, status_event
 from app.core.config import settings
+from app.core.knowledge_base.embedding_models import set_embedding_model
 from app.core.llm.dispatch import SDK_RETRIES
 from app.exceptions.custom_exceptions import (
     EmbeddingFailedException,
@@ -111,6 +112,8 @@ async def execute(
         payload.run_timeout_s or settings.AGENT_RUNTIME.RUN_TIMEOUT_SECONDS, 60.0
     )
     RUN_CAP_S.set(cap_s)
+    # MESH3: the bot's knowledge is read with this model for the whole run.
+    set_embedding_model(payload.embedding_model)
     # Each model call gets the time left of the cap and no SDK retries (chunk H1).
     SDK_RETRIES.set(0)
     streamed = {"any": False}

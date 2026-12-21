@@ -54,10 +54,15 @@ export const hubCopy = {
     openMenu: "Open the menu",
     closeMenu: "Close the menu",
     somethingWaits: "Something is waiting on you",
+    /** Phone (12-18): the drawer's list of the Hub's sections, and Decisions' list picker. */
+    sections: "Hub sections",
+    show: "Show",
   },
   header: {
     /** Phone: the title row's button that opens the Hub's panel as a drawer (board K §4). */
     menu: "Menu",
+    /** Phone (12-18): the app bar's arrow back to the page above. */
+    back: (page: string) => `Back to ${page}`,
     /** The trail's last step on an idea, until its title has loaded. */
     idea: "Idea",
     // Audit #25: every Tools link leaves the Hub; the menu says so before you pick.
@@ -73,12 +78,15 @@ export const hubCopy = {
   tools: {
     oldRoadmap: "Old Roadmap",
     strategy: "Strategy",
+    pmAgent: "PM Agent",
     interviews: "Interviews",
     manual: "Manual",
     updates: "Updates",
     /** One line under each tool in the Tools menu (canvas "Revamp · act first", board 2). */
     about: {
       strategy: "Vision, bets and won’t-do. Opportunities are checked against it.",
+      pmAgent:
+        "Its questions, what it filed and how those did. Its questions also show in Decisions.",
       interviews: "Upload and read user-interview notes.",
       manual: "What the product does today, page by page.",
       updates: "What shipped, as release notes.",
@@ -102,6 +110,7 @@ export const hubCopy = {
     manual: "Manual",
     updates: "Updates",
     strategy: "Strategy",
+    pmAgent: "PM Agent",
     settings: "Settings",
   },
   empty: {
@@ -130,6 +139,8 @@ export const hubCopy = {
       oldRoadmap: "Old Roadmap import",
       manual: "Manual",
     },
+    /** Phone (12-18): the Manual's settings as their own entry in the Settings picker. */
+    manualSettings: "Manual settings",
     /** 12-15: the Manual tab's switch between the Manual and its settings. */
     manualPair: "The Manual or its settings",
     readOnly:
@@ -1981,6 +1992,9 @@ export const boardCopy = {
   notStarted: (n: number) => `Not started · ${n}`,
   /** 12-15: the board's columns as tabs on a phone. */
   columnsLabel: "Board columns",
+  /** 12-18: a phone's column picker, and the button its filters fold under. */
+  columnLabel: "Column",
+  filters: "Filters",
   days: (n: number) => `${n}d`,
   empty: "No ideas or Opportunities yet. An idea becomes one once its interview is done.",
   column: {
@@ -2740,6 +2754,9 @@ export const ownerDecisionCopy = {
       // Chunk 13g: the Hub agent's drafts.
       draftQuestion: "Question on a generated draft",
       generated: "Generated draft",
+      // Decisions is the one place: the Hub agent's ideas and suggestions are cards too.
+      candidate: "Idea from the Hub agent",
+      proposal: "Suggestion from the Hub agent",
     },
     actions: {
       decide: "Decide",
@@ -2772,12 +2789,52 @@ export const ownerDecisionCopy = {
  * proposes Opportunities as draft PRDs with questions; the product owners decide. Plain words only:
  * no run ids, no source refs, no gate.
  */
+/** 12-17: Settings › Models. */
+export const hubModelsCopy = {
+  tab: "Models",
+  title: "Models",
+  intro:
+    "Which AI model the Hub uses for each job. A job left on its default keeps the model it uses today.",
+  promptWins:
+    "A model set on one of the Hub's prompts in the Skills Store still wins, for that one step.",
+  addModels: "Add or turn off models in Providers › Language Models.",
+  roles: {
+    drafter: {
+      label: "Writing and research",
+      hint: "Interviews, the Hub agent, Home, capture, PRDs and the weekly drafts.",
+    },
+    critic: {
+      label: "Grading",
+      hint: "Checks interview answers against the criteria. Must be a different model from writing and research.",
+    },
+    backup: {
+      label: "Backup",
+      hint: "Tried once when a call on the main model fails.",
+    },
+  },
+  defaultOption: (label: string) => `Default: ${label}`,
+  sameModel: "Grading must use a different model from writing and research.",
+  /** 12-17: an OpenRouter catalog model, labelled so it reads apart from the same model direct. */
+  viaOpenRouter: (label: string) => `${label} · via OpenRouter`,
+  backupSameRoute:
+    "Writing and Backup both go through OpenRouter, so if OpenRouter is down both fail. Pick a direct model for Backup.",
+  noChoices:
+    "No models to pick yet. Models need a price and must run in both the AI service and the backend.",
+  save: "Save",
+  saving: "Saving…",
+  saved: "Models saved. New Hub calls use them from now on.",
+  failed: "Couldn't save the models. Try again.",
+};
+
 export const hubAgentCopy = {
   written: "Written by the Hub agent",
   from: "From the Hub agent",
   draft: {
     notFound: "We couldn't find that draft.",
     proposed: (when: string) => `Proposed ${when} · draft PRD, not yet accepted`,
+    /** Piece 12: the one provenance line on a draft that answers the Opportunity case. */
+    proposedBy: (when: string, type: string | null) =>
+      `Proposed by the Hub agent, ${when}${type ? ` · ${type}` : ""} · not yet accepted`,
     sections: {
       summary: "Summary",
       problem: "Problem",
@@ -2790,6 +2847,7 @@ export const hubAgentCopy = {
     } as Record<string, string>,
     sources: (n: number) => (n === 1 ? "1 source" : `${n} sources`),
     noSource: "No source yet",
+    notAnswered: "Not answered yet",
     trying: "Trying something new",
     why: "Why the Hub agent wrote it",
     answers: "Answers",
@@ -2813,6 +2871,12 @@ export const hubAgentCopy = {
       roadmap_ideas: "Roadmap idea",
       feedback: "Earlier feedback",
       opportunity: "Opportunity",
+      strategy_questions: "Strategy question",
+      shipped: "Shipped",
+      draft_answers: "Answer to a draft",
+      hub_questions: "Asked in the Hub",
+      quality_judges: "Quality judges",
+      org_usage: "Usage by organisation",
     } as Record<string, string>,
     openCode: (code: string) => `Open ${code}`,
     /** "2 notes, 1 web page": how many sources of each kind a draft cites. */
@@ -2827,6 +2891,12 @@ export const hubAgentCopy = {
         roadmap_ideas: ["Roadmap idea", "Roadmap ideas"],
         feedback: ["earlier feedback", "earlier feedback"],
         opportunity: ["Opportunity", "Opportunities"],
+        strategy_questions: ["Strategy question", "Strategy questions"],
+        shipped: ["shipped change", "shipped changes"],
+        draft_answers: ["answer to a draft", "answers to drafts"],
+        hub_questions: ["question asked in the Hub", "questions asked in the Hub"],
+        quality_judges: ["quality figure", "quality figures"],
+        org_usage: ["usage change", "usage changes"],
       }[kind] ?? ["source", "sources"];
       return `${n} ${n === 1 ? one : many}`;
     },
@@ -2882,6 +2952,62 @@ export const hubAgentCopy = {
     firstWins:
       "Any product owner can decide; the first decision settles it and the card leaves the others' Decisions.",
   },
+  /** Pieces 8-9: the weekly candidate cards. */
+  candidates: {
+    title: (n: number) => (n === 1 ? "1 idea from the Hub agent" : `${n} ideas from the Hub agent`),
+    sub: "Say which are worth a draft. It drafts only the ones you like, with questions for the people who know.",
+    why: "Why it matters",
+    size: "Size",
+    evidence: "Evidence",
+    showEvidence: "See the evidence",
+    hideEvidence: "Hide the evidence",
+    up: "👍 Draft it",
+    down: "👎 Not this",
+    later: "Later",
+    downTitle: "Why not?",
+    downReason: "Reason",
+    downPick: "Pick a reason",
+    downNote: "A few words (optional with a reason)",
+    downGo: "Send",
+    cancel: "Cancel",
+    drafting: "Liked. The Hub agent is drafting it now; its questions come to you here.",
+    queued: "Liked. The Hub agent drafts it when the run going now finishes.",
+    declined: "Turned down. The Hub agent reads your reason before it proposes anything like it.",
+    deferred: "Saved for later. A later run may bring it back.",
+    failed: "That didn't go through. Try again.",
+    from: (who: string | null) => (who ? `— ${who}` : ""),
+  },
+  /** Piece 10: what it learned, for a product owner to confirm. */
+  proposals: {
+    title: "Suggestions from the Hub agent",
+    sub: "From what the product owners liked and turned down. Nothing changes until one of you says so.",
+    bar: (from: number, to: number, pct: number, all: number) =>
+      `Ask for ${to} sources instead of ${from}: ideas with only ${from} were liked ${pct}% of the time, against ${all}% overall.`,
+    weight: (source: string, from: number, to: number, pct: number, all: number) =>
+      `Count ${source} as ${to} instead of ${from} when ranking: ideas citing it were liked ${pct}% of the time, against ${all}% overall.`,
+    themeOut: (theme: string, n: number) =>
+      `Stop proposing “${theme}”: it was turned down as off strategy ${n} times and never liked.`,
+    strategyTitle: "Could this be a strategy?",
+    strategy: (theme: string, accepts: number, kinds: number) =>
+      `“${theme}” has ${accepts} accepted Opportunities from ${kinds} kinds of evidence, outside every current bet.`,
+    choices: {
+      apply: "Apply",
+      dismiss: "Dismiss",
+      make_bet: "Make it a bet",
+      not_strategy: "Not strategy",
+      not_yet: "Not yet",
+    } as Record<string, string>,
+    done: {
+      applied: "Applied. It's in Settings › Hub agent.",
+      dismissed: "Dismissed.",
+      made_bet: "It counts as a lane now, and the Strategy owner has a card to decide the bet.",
+      made_bet_unfiled:
+        "It counts as a lane now. The Strategy owner doesn't hold the Hub, so tell them yourself.",
+      not_strategy: "Kept out of the strategy.",
+      not_yet: "It will ask again in a few weeks.",
+    } as Record<string, string>,
+    failed: "That didn't go through. Try again.",
+  },
   decisions: {
     question: "Question on a generated draft",
     generated: "Generated draft",
@@ -2917,7 +3043,38 @@ export const hubAgentCopy = {
       issue_reports: "Report an issue (titles only, never who reported)",
       web: "The web",
       roadmap_ideas: "Roadmap ideas nobody has started (read as their owner's notes)",
+      strategy_questions: "Open Strategy questions",
+      shipped: "What shipped (product updates and Builder changes)",
+      draft_answers: "Answers to the Hub agent's questions and Hub interviews",
+      hub_questions: "Questions people ask the Hub",
+      quality_judges: "Quality judges (figures by language, never a session)",
+      org_usage: "Usage by organisation (counts only)",
     } as Record<string, string>,
+    cardsTitle: "Candidate cards",
+    cards: "Propose candidate cards first; draft only the ones a product owner likes",
+    cardsNote:
+      "Each week the product owners get short cards in Decisions and react with 👍, 👎 or Later. Off: it writes drafts straight away, as before.",
+    perRun: "Cards per week",
+    split: "Each week's mix (percent)",
+    splitNote:
+      "Strategy lanes serve a decided bet or measure; emerging has strong evidence outside them; wildcards are deliberately unusual. Feedback never changes this mix; only you do.",
+    lane: "Strategy lanes",
+    emerging: "Emerging",
+    wildcard: "Wildcard",
+    splitSum: (n: number) => `These add up to ${n}; they must add up to 100.`,
+    hypotheses: "Count hypothesis bets as lanes too",
+    weightsTitle: "How much each source counts when ranking (0 to 3; 1 is normal)",
+    promoteTitle: "Strategy questions",
+    promoteAccepts: "Accepted Opportunities before asking “Could this be a strategy?”",
+    promoteSources: "…from at least this many kinds of source",
+    askAgain: "Weeks before “Not yet” asks again",
+    laneSilent: "Weeks before a quiet lane is reported to Strategy",
+    movesTitle: "Theme moves you confirmed",
+    moveTo: { lane: "Counts as a lane", emerging: "Counts as emerging", out: "Left out" } as Record<
+      string,
+      string
+    >,
+    undoMove: "Undo",
     save: "Save",
     saving: "Saving…",
     saved: "Hub agent settings saved.",
@@ -2971,6 +3128,9 @@ export const hubAgentCopy = {
       start_failed:
         "Didn't start: the Hub agent turned the run down. Nothing was spent; an engineer needs to look.",
       no_submit: "Didn't finish in time",
+      candidates_written: "Finished: candidate cards are in the product owners' Decisions",
+      no_candidates: "Finished: nothing was worth a card",
+      nothing_to_draft: "Skipped: the liked candidates were already taken by another run",
     } as Record<string, string>,
     /** Why the Hub's checks didn't write a draft, in plain words. */
     dropped: {
@@ -2987,4 +3147,75 @@ export const hubAgentCopy = {
     },
     result: (written: number) => (written === 1 ? "1 draft written" : `${written} drafts written`),
   },
+};
+
+// ---------------------------------------------------------------------------------------------
+// Decisions as the one inbox: a card any agent posts, one at a time
+// (docs/product-hub/decisions-inbox-plan.md).
+// ---------------------------------------------------------------------------------------------
+
+export const decisionStreamCopy = {
+  loading: "Loading your next decision…",
+  loadFailed: "Couldn't load your decisions.",
+  retry: "Try again",
+  /** "Card 2 of 5 · Strategy Agent". */
+  position: (i: number, n: number, source: string) => `Card ${i} of ${n} · ${source}`,
+  source: {
+    strategy: "Strategy Agent",
+    pm_agent: "PM Agent",
+    bug_hunter: "Bug Hunter",
+    hub_agent: "Hub agent",
+    agents_v2: "Agents v2",
+    other: "An agent",
+  } as Record<string, string>,
+  blocking: "An agent is waiting on this",
+  /** On a card that came back because the agent could not use the earlier answer. */
+  answerNotUsed: "Your earlier answer could not be used, so it is asked again.",
+  recommended: (why: string) => `Recommended: ${why}`,
+  box: "Add a note, or answer in your own words",
+  note: "Add a note (optional)",
+  sources: "What it looked at",
+  confirm: "Decide",
+  skip: "Later",
+  skipped: "Moved to the back of the queue.",
+  decided: "Decided:",
+  failed: "Couldn't record your decision. Try again.",
+  skipFailed: "Couldn't move it. Try again.",
+  undoFailed: "Couldn't undo that. It may already be on its way.",
+  reopened: "Reopened. It is back in your queue.",
+  historyTitle: "Decided",
+  historyShow: (n: number) => (n === 0 ? "Decided" : `Decided (${n})`),
+  historyEmpty: "Nothing decided yet.",
+  historyHide: "Hide",
+  reopen: "Reopen",
+  yourNote: "Your note:",
+};
+
+/** The card formats beyond picking one: rank, scale, allocate, pick several, and "Not sure". */
+export const decisionFormatCopy = {
+  notSure: "Not sure",
+  notSureSent: "Noted as not sure.",
+  rankHelp: "Put them in order, best first.",
+  moveUp: (label: string) => `Move ${label} up`,
+  moveDown: (label: string) => `Move ${label} down`,
+  rankFirst: "First",
+  scaleHelp: "Choose one.",
+  allocateHelp: "Share 100 points between the options.",
+  points: (label: string) => `Points for ${label}`,
+  allocateTotal: (n: number) => `${n} of 100 points`,
+  pickSeveralHelp: (max?: number) => (max ? `Pick up to ${max}.` : "Pick any that apply."),
+  /** The history line: what was decided, in words. */
+  ranked: (order: string) => `Ranked: ${order}`,
+  scaled: (v: number) => `Scale: ${v}`,
+  allocated: (parts: string) => `Points: ${parts}`,
+  picked: (labels: string) => `Chose: ${labels}`,
+  unsure: "Not sure",
+  reopenGone: "Already acted on, so it can't be reopened.",
+};
+
+/** Decisions shows what waits on me one at a time, whichever kind it is (owner, 2026-12-19). */
+export const needsHeadCopy = {
+  /** "Card 1 of 4 · Edit to review". */
+  position: (n: number, kind: string) => `Card 1 of ${n} · ${kind}`,
+  later: "Later",
 };

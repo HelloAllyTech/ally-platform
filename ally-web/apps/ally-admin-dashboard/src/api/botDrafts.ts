@@ -47,7 +47,18 @@ export interface WorkingCopyView {
   blank: boolean;
   touched: boolean;
   buildMode: BuildMode | null;
-  template: { id: string; version: number | string; name: string } | null;
+  /**
+   * The template it started from. FX17 B4: `base` is the gallery's use-case id; `lists` and
+   * `documents` are what the install made (older bots don't have them).
+   */
+  template: {
+    id: string;
+    version: number | string;
+    name: string;
+    base?: string;
+    lists?: string[];
+    documents?: number;
+  } | null;
   fields: Record<string, WorkingCopyField>;
   settingsHash: string;
   updatedAt: string | null;

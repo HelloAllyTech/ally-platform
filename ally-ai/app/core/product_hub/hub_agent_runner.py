@@ -1,4 +1,5 @@
-"""Run one Hub agent run (chunk 10c). Never traced to LangSmith."""
+"""Run one Hub agent run from Home (chunk 10c): the shared answer graph, called
+directly with Home's job. Never traced to LangSmith."""
 
 from __future__ import annotations
 
@@ -8,10 +9,15 @@ from langgraph.graph.state import CompiledStateGraph
 from langsmith.run_helpers import tracing_context
 
 from app.core.llm_usage.tasks import LLMTask
-from app.core.product_hub.hub_agent import HubAgentContext
+from app.core.product_hub.hub_agent import home_input, home_job
 from app.core.product_hub.schemas import HubAgentRunRequest
 from app.core.strategy_agent.gateway import HttpStrategyGateway, StrategyGateway
-from app.core.strategy_agent.guard import RunGuard, default_models_factory
+from app.core.strategy_agent.guard import (
+    RunGuard,
+    default_models_factory,
+    models_in,
+    warm_openrouter_key,
+)
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -37,11 +43,14 @@ async def run_hub_agent(
     gateway: Optional[StrategyGateway] = None,
     models_factory: Callable = default_models_factory,
 ) -> Dict[str, Any]:
+    # 12-17: an OpenRouter model's key is fetched before the run (its model builder
+    # cannot wait).
+    await warm_openrouter_key(models_in(req.model_dump()))
     own_gateway = gateway is None
     gw = gateway or HttpStrategyGateway(req.gateway_url, req.token, renew_after_s=None)
-    ctx = HubAgentContext(
-        request=req,
-        guard=RunGuard(
+    ctx = home_job(
+        req,
+        RunGuard(
             req.run_id,
             req.cap_usd,
             req.prices,
@@ -49,12 +58,12 @@ async def run_hub_agent(
             usage_task=LLMTask.PRODUCT_HUB_AGENT.value,
             feature="product-hub",
         ),
-        gateway=gw,
+        gw,
     )
     try:
         with tracing_context(enabled=False):
             state = await graph.ainvoke(
-                {"steps": []},
+                home_input(req),
                 {
                     "recursion_limit": 12,
                     "run_name": f"product_hub_agent_{req.mode}",

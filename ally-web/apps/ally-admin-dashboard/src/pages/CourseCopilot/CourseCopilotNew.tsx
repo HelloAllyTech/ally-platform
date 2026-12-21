@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { Button, InlineLoading, InlineNotification } from "@ally-ui-mono/ui-shared";
+import { InlineNotification } from "@ally-ui-mono/ui-shared";
 import { useCreateCourseCopilotSessionMutation } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 
 import { errorMessageFrom, errorStatusOf } from "./courseCopilotErrors";

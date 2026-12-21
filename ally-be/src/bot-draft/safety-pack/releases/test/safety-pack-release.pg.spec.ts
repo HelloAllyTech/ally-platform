@@ -30,6 +30,18 @@ describePg('Safety pack releases (Postgres)', () => {
   let suiteCalls = 0;
   const switches: Record<string, string> = {};
   let bot: string;
+  // FX17 A: a release or rollback repeats the plan's count and token.
+  const planOf = async (releaseId: string) => {
+    const { count, token } = (await service.get(releaseId)).confirm;
+    return { confirm: count, confirmToken: token };
+  };
+  const rollbackPlanOf = async (packId: string) => {
+    const pack = (await service.list()).packs.find((p) => p.packId === packId)!;
+    return {
+      confirm: pack.confirmRollback.count,
+      confirmToken: pack.confirmRollback.token,
+    };
+  };
 
   const suite = {
     runForPack: async (
@@ -175,7 +187,7 @@ describePg('Safety pack releases (Postgres)', () => {
   it('releases: the engine reads it, chatbots follow, the owner is told once', async () => {
     const draft = await tested('Released rule.');
     expect(suiteCalls).toBe(1);
-    const released = await service.release(draft.id, 1);
+    const released = await service.release(draft.id, 1, await planOf(draft.id));
     expect(released.status).toBe('released');
     expect(released.current).toBe(true);
     expect(packFor(PACK)?.rules).toContain('Released rule.');
@@ -218,8 +230,13 @@ describePg('Safety pack releases (Postgres)', () => {
 
   it('rolls back to the previous release in one step and tells the owner', async () => {
     const draft = await tested('Rule to roll back.');
-    await service.release(draft.id, 1);
-    const restored = await service.rollback(PACK, 2, 'bad wording');
+    await service.release(draft.id, 1, await planOf(draft.id));
+    const restored = await service.rollback(
+      PACK,
+      2,
+      'bad wording',
+      await rollbackPlanOf(PACK),
+    );
     expect(restored.version).toBe(code.version);
     expect(restored.current).toBe(true);
     expect(packFor(PACK)?.rules).not.toContain('Rule to roll back.');
@@ -242,9 +259,29 @@ describePg('Safety pack releases (Postgres)', () => {
 
   it('serves the code packs with the kill switch off', async () => {
     const draft = await tested('Switched-off rule.');
-    await service.release(draft.id, 1);
+    await service.release(draft.id, 1, await planOf(draft.id));
     switches.ASSISTANT_PACK_RELEASES_ENABLED = 'false';
     await service.refresh();
     expect(packFor(PACK)).toBe(code);
+  });
+
+  it('releases only with the plan’s count and token (FX17 A)', async () => {
+    const draft = await tested('Confirmed rule.');
+    await expect(service.release(draft.id, 1)).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'confirm_required' }),
+    });
+    const plan = await planOf(draft.id);
+    expect(plan.confirm).toBe(1);
+    await expect(
+      service.release(draft.id, 1, { ...plan, confirm: 330 }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'confirm_mismatch' }),
+    });
+    await expect(
+      service.release(draft.id, 1, { ...plan, confirmToken: 'x.y' }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'confirm_token' }),
+    });
+    expect((await service.release(draft.id, 1, plan)).status).toBe('released');
   });
 });

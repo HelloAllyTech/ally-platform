@@ -12,8 +12,10 @@ import {
   useTestOwnKeyMutation,
 } from "@api";
 import type { AccountLimits, CapView, OwnKeyStatus, OwnKeyTest, UsageReport } from "@api";
+import { useConfirm } from "@components/confirm-dialog";
 import { Button, Input } from "@components/v2";
 
+import { saveAskingBelowSpend } from "./belowSpend";
 import { BUDGET_COPY, CREDITS_COPY } from "./copy";
 import { fromMicros, moneyMicros, parseDollars, shortDay } from "./format";
 import {
@@ -92,15 +94,21 @@ const LimitForm: React.FC<{ period: "month" | "quarter"; label: string; cap: Cap
   const start = fromMicros(cap.capMicros);
   const [value, setValue] = useState(start === null ? "" : String(start));
   const [note, setNote] = useState<Note>(null);
+  const { confirm, dialog } = useConfirm();
   const id = `account-limit-${period}`;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const usd = parseDollars(value);
     if (Number.isNaN(usd)) return setNote({ ok: false, text: BUDGET_COPY.failed });
+    setNote(null);
     try {
-      await save({ period, usd }).unwrap();
-      setNote({ ok: true, text: BUDGET_COPY.saved });
+      // FX17 A4: below this period's spend, the server's sentence is shown and the builder asked.
+      const saved = await saveAskingBelowSpend(
+        acceptBelowSpend => save({ period, usd, acceptBelowSpend }).unwrap(),
+        confirm,
+      );
+      if (saved) setNote({ ok: true, text: BUDGET_COPY.saved });
     } catch (error) {
       setNote({ ok: false, text: serverMessage(error) });
     }
@@ -108,6 +116,7 @@ const LimitForm: React.FC<{ period: "month" | "quarter"; label: string; cap: Cap
 
   return (
     <form onSubmit={submit} noValidate data-testid={id}>
+      {dialog}
       <label className="ally-field__label" htmlFor={id + "-input"}>
         {label}
       </label>

@@ -1,3 +1,4 @@
+import type { ShelfPart } from 'src/shelf/part-format';
 import { TemplateService } from '../../bot-draft/templates/template.service';
 import {
   EXACT_ANSWER_CRISIS,
@@ -37,6 +38,10 @@ import { ChatbotExactAnswersService } from 'src/chatbot/exact-answers/chatbot-ex
 import { randomUUID } from 'crypto';
 import { GoLiveGateService } from 'src/chatbot/safety/go-live-gate.service';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
+import { ModelRouterSettingsService } from 'src/llm/router/model-router-settings.service';
+import { partWaitsFor } from 'src/llm/router/recipe/recipe-resolve';
+import type { PartWaitsFor } from 'src/llm/router/recipe/recipe-resolve';
+import { parseRecipe } from 'src/llm/router/recipe/recipe.types';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { AgentToolDefinition } from 'src/llm-agent/type/agent-llm.type';
 import {
@@ -105,10 +110,17 @@ import {
 } from './assistant-copilot-interview.service';
 import {
   ActionTool,
+  isActionTool,
   AssistantCopilotActionsService,
   PendingAction,
 } from './assistant-copilot-actions.service';
 import { readyRecipes } from '../recipes/recipes';
+import { CopilotModelsService } from '../models/copilot-models.service';
+import {
+  isModelTool,
+  modelToolDefinitions,
+  runModelTool,
+} from '../models/copilot-models.tools';
 
 /** What a turn's tools run with. Fixed for the turn. */
 export interface CopilotToolContext {
@@ -127,6 +139,10 @@ export interface CopilotToolContext {
    * times, phone numbers) must come from here, never from the notes.
    */
   personWords?: string;
+  /** MESH4: the screen the builder has open (`<where screen>`), to scope the model tools. */
+  screen?: string | null;
+  /** MESH4: work started after the turn's last save (a test run), so the two never race. */
+  afterTurn?: Array<() => void>;
 }
 
 /**
@@ -466,7 +482,10 @@ const changeSettingTool = (): AgentToolDefinition => ({
  * OX1 §2a: the grouped tools, one per area. Each proposes one card per field; nothing is written
  * until the person approves. `chatbotId` is the MG1 seam: OX1 only ever passes the current one.
  */
-const groupedDefinition = (tool: GroupedTool): AgentToolDefinition => ({
+const groupedDefinition = (
+  tool: GroupedTool,
+  recipeParts?: readonly string[],
+): AgentToolDefinition => ({
   name: tool.name,
   description:
     `${tool.purpose} Proposes a change card for each field (a confirm card for safety, ` +
@@ -488,7 +507,9 @@ const groupedDefinition = (tool: GroupedTool): AgentToolDefinition => ({
         properties: Object.fromEntries(
           tool.fields.map((name) => [
             name,
-            { description: configField(name)?.label ?? name },
+            name === 'recipe' && recipeParts
+              ? recipeSchema(recipeParts)
+              : { description: configField(name)?.label ?? name },
           ]),
         ),
         additionalProperties: false,
@@ -499,16 +520,53 @@ const groupedDefinition = (tool: GroupedTool): AgentToolDefinition => ({
   },
 });
 
+/**
+ * MESH3-FX C (M3-3): `recipe.parts` takes only this bot's own part ids, so a model can't be aimed
+ * at a part (or a MESH2 group) the bot doesn't have.
+ */
+const recipeSchema = (parts: readonly string[]) => ({
+  type: 'object',
+  description:
+    (configField('recipe')?.label ?? 'recipe') +
+    '. Start from the current value and change only what was asked.',
+  properties: {
+    parts: {
+      type: 'object',
+      description: "A part's model and when it runs. Only this bot's parts.",
+      properties: Object.fromEntries(
+        parts.map((ref) => [
+          ref,
+          {
+            type: 'object',
+            properties: {
+              model: { type: ['string', 'null'] },
+              when: { type: 'string', enum: ['always', 'hard', 'asked'] },
+              steps: { type: 'integer', minimum: 1, maximum: 6 },
+            },
+          },
+        ]),
+      ),
+      additionalProperties: false,
+    },
+    bot: { type: 'object', properties: { time_s: { type: 'number' } } },
+  },
+});
+
 /** SS1: a field waiting for a platform switch is left out of its tool while the switch is off. */
-const groupedDefinitions = (): AgentToolDefinition[] =>
+const groupedDefinitions = (
+  recipeParts?: readonly string[],
+): AgentToolDefinition[] =>
   GROUPED_TOOLS.map((tool) =>
-    groupedDefinition({
-      ...tool,
-      fields: tool.fields.filter((name) => {
-        const field = configField(name);
-        return Boolean(field && fieldAvailable(field));
-      }),
-    }),
+    groupedDefinition(
+      {
+        ...tool,
+        fields: tool.fields.filter((name) => {
+          const field = configField(name);
+          return Boolean(field && fieldAvailable(field));
+        }),
+      },
+      recipeParts,
+    ),
   );
 
 const SET_STATUS: AgentToolDefinition = {
@@ -617,8 +675,10 @@ const CHECK_UPGRADE: AgentToolDefinition = {
 const REFUSE: AgentToolDefinition = {
   name: 'refuse',
   description:
-    "Say plainly that you can't do it. `reason`: crisis_floor, locked_rule, crisis_text, " +
-    'terms_or_clinical, ally_admin, above_own_role, author_only_loosen, no_access, publish.',
+    "Say plainly that you can't do it, with the reason that is true. `reason`: " +
+    `${REFUSAL_REASONS.join(', ')}. switched_off: the setting isn't on for this bot; ` +
+    "not_on_list: that model isn't on the bot's list; not_a_setting: no setting does that. " +
+    'above_own_role is only for giving a team member more access than the person has.',
   input_schema: {
     type: 'object',
     properties: { reason: { type: 'string', enum: REFUSAL_REASONS } },
@@ -765,6 +825,21 @@ const LIST_CHAPTERS: AgentToolDefinition = {
     "List the knowledge book's own chapters: id, title, what each covers, how many passages. " +
     'Name passages to the author by their chapter, never by a section heading.',
   input_schema: { type: 'object', properties: {} },
+};
+
+/** Equal values, whatever the order of an object's keys. */
+export const sameValue = (a: unknown, b: unknown): boolean => {
+  const stable = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(stable)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(
+            Object.keys(v as Record<string, unknown>)
+              .sort()
+              .map((k) => [k, stable((v as Record<string, unknown>)[k])]),
+          )
+        : v;
+  return JSON.stringify(stable(a)) === JSON.stringify(stable(b));
 };
 
 const ADD_PASSAGE: AgentToolDefinition = {
@@ -956,7 +1031,24 @@ export class AssistantCopilotToolsService {
     @Optional() private readonly templates?: TemplateService,
     // RX1 C8h: Hindi and Hinglish answers for an exact answer the copilot proposes.
     @Optional() private readonly drafts?: ExactAnswerDraftService,
+    // MESH4: the model and cost tools. Optional for specs and the eval sandbox.
+    @Optional() private readonly models?: CopilotModelsService,
+    // FX17 F3 (D5): whether a part model the copilot set waits for model routing.
+    @Optional() private readonly routerSettings?: ModelRouterSettingsService,
   ) {}
+
+  /** FX17 F3 (D5): 'routing' when a recipe with a part model won't reach calls until routing is on. */
+  private async recipeWaitsFor(after: unknown): Promise<PartWaitsFor | null> {
+    if (!this.routerSettings) return null;
+    if (!Object.values(parseRecipe(after).parts).some((p) => p.model)) {
+      return null;
+    }
+    try {
+      return partWaitsFor(await this.routerSettings.routing());
+    } catch {
+      return null;
+    }
+  }
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
   async bookEnabled(chatbotId: string): Promise<boolean> {
@@ -970,7 +1062,11 @@ export class AssistantCopilotToolsService {
   }
 
   definitions(
-    options: { book?: boolean } & Pick<CopilotToolContext, 'interview'> = {},
+    options: {
+      book?: boolean;
+      /** MESH3-FX C: this bot's part ids, for the `recipe` field's schema. */
+      recipeParts?: readonly string[];
+    } & Pick<CopilotToolContext, 'interview'> = {},
   ): AgentToolDefinition[] {
     const knowledge = options.book
       ? [
@@ -1001,7 +1097,7 @@ export class AssistantCopilotToolsService {
       CATCH_UP,
       // The onboarding interview saves each answer with change_setting (interview.txt).
       ...(options.interview && this.interview ? [changeSettingTool()] : []),
-      ...groupedDefinitions(),
+      ...groupedDefinitions(options.recipeParts),
       SET_STATUS,
       RECORD_DECISION,
       offerTryItTool(),
@@ -1009,6 +1105,10 @@ export class AssistantCopilotToolsService {
       SET_EXACT_ANSWER,
       proposeChangesTool(),
       ...(this.actions?.definitions() ?? []),
+      // MESH4: only while MESH_COPILOT_MODELS_ENABLED (and the recipe and wallet) are on.
+      ...(this.models?.enabled()
+        ? modelToolDefinitions(options.recipeParts)
+        : []),
       REFUSE,
       OPEN_SCREEN,
       EXPLAIN_BUILDER,
@@ -1111,6 +1211,33 @@ export class AssistantCopilotToolsService {
     input: Record<string, any>,
     ctx: CopilotToolContext,
   ): Promise<AgentToolOutcome> {
+    // MESH3-FX C (M3-3): grouped and action tools dispatch from the same lists their offer is
+    // built from, so a tool the copilot is offered can never come back `unknown_tool`.
+    const grouped = groupedTool(name);
+    if (grouped) return this.groupedChange(grouped, input, ctx);
+    if (isActionTool(name)) return this.actionTool(name, input, ctx);
+    if (isModelTool(name)) {
+      if (!this.models) {
+        return {
+          modelResult: { ok: false, error: 'unavailable' },
+          summary: 'Not available',
+        };
+      }
+      return runModelTool(name, input, {
+        models: this.models,
+        chatbotId: ctx.chatbotId,
+        userId: ctx.userId,
+        messageId: ctx.messageId,
+        screen: ctx.screen ?? null,
+        afterTurn: (ctx.afterTurn ??= []),
+        proposeRecipe: (value, reason) =>
+          this.groupedChange(
+            groupedTool('set_ai_and_costs')!,
+            { changes: { recipe: value }, reason },
+            ctx,
+          ),
+      });
+    }
     switch (name) {
       case 'read_config':
         return this.readConfig(input, ctx);
@@ -1369,23 +1496,6 @@ export class AssistantCopilotToolsService {
         return this.proposeStatus(input, ctx);
       case 'propose_changes':
         return this.proposeChanges(input, ctx);
-      case 'set_list':
-      case 'set_test_questions':
-      case 'manage_team':
-      case 'set_quick_replies':
-      case 'fix_learned_fact':
-      case 'set_media_when':
-      case 'set_helplines':
-        return this.actionTool(name, input, ctx);
-      case 'set_profile':
-      case 'set_answer_style':
-      case 'set_hours_and_contact':
-      case 'set_topics_and_rules':
-      case 'set_chat_page':
-      case 'set_access':
-      case 'set_safety_settings':
-      case 'edit_knowledge':
-        return this.groupedChange(groupedTool(name)!, input, ctx);
       case 'record_decision': {
         const note = await this.thread.addNote(
           ctx.chatbotId,
@@ -1703,9 +1813,26 @@ export class AssistantCopilotToolsService {
         events: [{ event: 'change', data: change }],
       };
     } catch (error) {
-      const message =
-        (error as { response?: { message?: string } })?.response?.message ??
-        (error as Error).message;
+      const response = (
+        error as { response?: { message?: string; errorCode?: string } }
+      )?.response;
+      // FX15 F8: a key that isn't one of the example's questions (the donors run sent "rules"
+      // five times) is the model's mistake, and it is told where that answer goes instead.
+      if (response?.errorCode === 'unknown_question') {
+        return {
+          modelResult: {
+            ok: false,
+            error: 'unknown_question',
+            message:
+              `"${key}" is not one of this example's questions. Answer here only the ` +
+              'topics the interview names "template:<key>", with that key. Save anything ' +
+              'else, such as its own rules or what it says when it cannot answer, with ' +
+              'change_setting.',
+          },
+          summary: `Not saved: ${key}`,
+        };
+      }
+      const message = response?.message ?? (error as Error).message;
       return {
         modelResult: { ok: false, error: 'not_saved', message },
         summary: `Not saved: ${key}`,
@@ -2084,6 +2211,19 @@ export class AssistantCopilotToolsService {
       results.push({ field, ...outcome.modelResult });
       summaries.push(outcome.summary);
       events.push(...(outcome.events ?? []));
+      // MESH4: a recipe card shows its cost per reply and per month, before and after.
+      if (
+        field === 'recipe' &&
+        outcome.modelResult?.ok !== false &&
+        this.models?.enabled()
+      ) {
+        const previews = await this.models
+          .previewRecipe(ctx.chatbotId, value, ctx.messageId)
+          .catch(() => []);
+        for (const card of previews) {
+          events.push({ event: 'ai_cost', data: card as never });
+        }
+      }
       endTurn = endTurn || Boolean(outcome.endTurn);
     }
     return {
@@ -2150,6 +2290,27 @@ export class AssistantCopilotToolsService {
         summary: `Refused: ${proposal.refuse}`,
       };
     }
+    if ('refuseLine' in proposal) {
+      // MESH5: the designer's fixed line, in the person's language; the model doesn't repeat it.
+      return {
+        modelResult: {
+          ok: false,
+          error: proposal.refuseLine.reason,
+          shown: true,
+          note: 'The fixed line is shown to the person. Do not repeat or soften it.',
+        },
+        summary: `Refused: ${proposal.refuseLine.reason}`,
+        events: [
+          {
+            event: 'refusal',
+            data: {
+              reason: proposal.refuseLine.reason,
+              line: proposal.refuseLine.line,
+            },
+          },
+        ],
+      };
+    }
     if (!proposal.ok) {
       return {
         modelResult: {
@@ -2174,7 +2335,64 @@ export class AssistantCopilotToolsService {
       requestedBy: ctx.userId,
       at: new Date().toISOString(),
     };
-    return this.keepCard(pending, ctx);
+    const kept = await this.keepCard(pending, ctx);
+    if (name === 'design_part') {
+      return this.testDesignedPart(
+        kept,
+        (proposal.card.action.args as { part: ShelfPart }).part,
+        input,
+        ctx,
+      );
+    }
+    return kept;
+  }
+
+  /**
+   * MESH5 §2b: beside the designer's card, its test on past chats (the builder pays, cost first:
+   * under the confirm amount it starts after the turn, above it the card's Run button starts it),
+   * then the crisis suite on the bot with the part (Ally pays). Nothing is added here.
+   */
+  private async testDesignedPart(
+    kept: AgentToolOutcome,
+    part: ShelfPart,
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    const models = this.models;
+    if (!models?.enabled()) return kept;
+    const card = await models.planPartTest(
+      ctx.chatbotId,
+      part,
+      input.chats,
+      ctx.messageId,
+    );
+    if (card.test.status === 'needs_confirm' && card.test.plan.gate === 'run') {
+      card.test = { ...card.test, status: 'running' };
+      (ctx.afterTurn ??= []).push(() =>
+        models.start(card, card.test.plan.chats),
+      );
+    } else if (
+      card.test.status === 'no_chats' ||
+      card.test.status === 'refused'
+    ) {
+      // No test on past chats can run: the crisis check still does (MESH5 browser check).
+      card.crisis = { status: 'running', languages: [] };
+      (ctx.afterTurn ??= []).push(() => models.startCrisisOnly(card));
+    }
+    return {
+      ...kept,
+      modelResult: {
+        ...(kept.modelResult as Record<string, unknown>),
+        test: `test card (${card.test.status})`,
+        note:
+          'The change card and its test card are shown. Say in one line that it is tested on ' +
+          'past chats and against the crisis checks before they publish; never give a number.',
+      },
+      events: [
+        ...(kept.events ?? []),
+        { event: 'ai_cost', data: card as never },
+      ],
+    };
   }
 
   /**
@@ -2440,6 +2658,24 @@ export class AssistantCopilotToolsService {
         summary: `Not changed: ${field}`,
       };
     }
+    // FX15: "Chat page limits: saved with no change" and a time zone card Asia/Kolkata →
+    // Asia/Kolkata. A value it already has is no change: nothing is written and no card shown.
+    const held = await Promise.resolve()
+      .then(() => this.registry.read(ctx.chatbotId, field))
+      .then((r) => r?.value)
+      .catch(() => undefined);
+    if (held !== undefined && sameValue(held, input.value)) {
+      return {
+        modelResult: {
+          ok: true,
+          unchanged: true,
+          note: 'It already has that value: nothing changed. Do not say it changed.',
+        },
+        summary: `Not changed: ${configField(field)?.label ?? field} already set`,
+        // Confirming a value it already has still answers its interview question.
+        ...(await this.coverInterviewTopic(ctx, field)),
+      };
+    }
     try {
       const result = await this.registry.write(
         ctx.chatbotId,
@@ -2455,6 +2691,10 @@ export class AssistantCopilotToolsService {
         },
       );
       const nameIn = await this.nameFor(ctx, result.before, result.after);
+      const waitsFor =
+        result.field === 'recipe'
+          ? await this.recipeWaitsFor(result.after)
+          : null;
       const change = withWords(
         {
           eventId: result.event.id,
@@ -2466,6 +2706,7 @@ export class AssistantCopilotToolsService {
           staged: result.staged,
           costNote: result.costNote,
           tryIt: result.tryIt,
+          ...(waitsFor ? { waitsFor } : {}),
           // The History's words; the card shows live or waiting beside them.
           summary: withoutState(result.event.summary),
         },
@@ -2481,6 +2722,12 @@ export class AssistantCopilotToolsService {
             : { note: 'Applied. The author has an Undo.' }),
           ...(result.costNote ? { costNote: result.costNote } : {}),
           ...(result.tryIt ? { offerTryIt: true } : {}),
+          ...(waitsFor
+            ? {
+                waitsFor:
+                  'Saved, and it takes effect when model routing is on. Say so; do not say it is in use now.',
+              }
+            : {}),
         },
         summary: change.summary,
         events: [{ event: 'change', data: change }],
@@ -2765,17 +3012,7 @@ export class AssistantCopilotToolsService {
     pending: PendingConfirmation,
     ctx: CopilotToolContext,
   ): Promise<void> {
-    const session = await this.sessions.findOne({
-      where: { id: ctx.sessionId },
-    });
-    const confirmations = {
-      ...((session?.metadata?.confirmations as Record<
-        string,
-        PendingConfirmation
-      >) ?? {}),
-      [pending.id]: pending,
-    };
-    await this.sessions.patchMetadata(ctx.sessionId, { confirmations });
+    await this.sessions.keepConfirmation(ctx.sessionId, pending);
   }
 
   /**

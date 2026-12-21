@@ -17,6 +17,8 @@ import {
 import { CreateLlmModelDto, UpdateLlmModelDto } from '../dto/llm-model.dto';
 import { LlmModels } from '../entity/llm-models.entity';
 import { LlmModelsRepository } from '../repository/llm-models.repository';
+import { isOpenRouterModel } from '../router/openrouter-model';
+import { computeCostUsd } from 'src/analytics/constants/llm-pricing.constants';
 
 /**
  * Serves the model catalog, reading `llm_models` and falling back to the
@@ -26,6 +28,21 @@ import { LlmModelsRepository } from '../repository/llm-models.repository';
  * client keeps working: `runtimes` is joined in from the in-code
  * provider×runtime matrix rather than stored per row.
  */
+/** 12-17: what OpenRouter's public model list says about one id. */
+export interface OpenRouterModelCheck {
+  model: string;
+  found: boolean;
+  /** OpenRouter's name for it, when found. */
+  name: string | null;
+  /** OpenRouter's price per million tokens, when found. */
+  inputPerMUsd: number | null;
+  outputPerMUsd: number | null;
+  /** Whether Ally's own price table prices it (the Hub only offers priced models). */
+  priced: boolean;
+  /** Set when OpenRouter could not be reached. */
+  error: string | null;
+}
+
 @Injectable()
 export class LlmModelService {
   private readonly logger = LoggerService.getInstance(LlmModelService.name);
@@ -60,9 +77,66 @@ export class LlmModelService {
     );
   }
 
+  /** 12-17: look a model id up in OpenRouter's public model list. */
+  async checkOpenRouterModel(model: string): Promise<OpenRouterModelCheck> {
+    const id = String(model ?? '').trim();
+    const priced = computeCostUsd(id, 1_000_000, 0).priced;
+    const base = {
+      model: id,
+      found: false,
+      name: null,
+      inputPerMUsd: null,
+      outputPerMUsd: null,
+      priced,
+      error: null,
+    };
+    if (!isOpenRouterModel(id)) {
+      return {
+        ...base,
+        error: 'Not an OpenRouter id: it names its maker first.',
+      };
+    }
+    try {
+      const baseUrl =
+        process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1';
+      const response = await fetch(`${baseUrl}/models`, {
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const body = (await response.json()) as {
+        data?: {
+          id?: string;
+          name?: string;
+          pricing?: Record<string, string>;
+        }[];
+      };
+      const row = (body.data ?? []).find((m) => m.id === id);
+      if (!row) return base;
+      const perM = (v?: string) => {
+        const n = Number(v);
+        return Number.isFinite(n) && n >= 0
+          ? +(n * 1_000_000).toFixed(4)
+          : null;
+      };
+      return {
+        ...base,
+        found: true,
+        name: row.name ?? null,
+        inputPerMUsd: perM(row.pricing?.prompt),
+        outputPerMUsd: perM(row.pricing?.completion),
+      };
+    } catch (error) {
+      return {
+        ...base,
+        error: `OpenRouter could not be reached (${(error as Error).message}).`,
+      };
+    }
+  }
+
   async createModel(dto: CreateLlmModelDto): Promise<LlmModels> {
     const provider = this.assertRunnableProvider(dto.provider);
     const model = this.assertModel(dto.model);
+    this.assertRouteMatches(provider, model);
     await this.assertNotDuplicate(provider, model);
 
     return this.llmModelsRepository.save(
@@ -89,6 +163,7 @@ export class LlmModelService {
     const model =
       dto.model === undefined ? existing.model : this.assertModel(dto.model);
 
+    this.assertRouteMatches(provider, model);
     if (provider !== existing.provider || model !== existing.model) {
       await this.assertNotDuplicate(provider, model, id);
     }
@@ -138,6 +213,25 @@ export class LlmModelService {
       );
     }
     return normalised;
+  }
+
+  /**
+   * 12-17: the model id says the route. An OpenRouter row needs OpenRouter's own id
+   * (`google/gemini-2.5-flash`); a direct row must not carry one, or a call would go through
+   * OpenRouter while the catalog says direct.
+   */
+  private assertRouteMatches(provider: string, model: string): void {
+    const viaOpenRouter = isOpenRouterModel(model);
+    if (provider === 'openrouter' && !viaOpenRouter) {
+      throw new BadRequestException(
+        `An OpenRouter model id names its maker first, as OpenRouter lists it: "google/${model}", "openai/${model}".`,
+      );
+    }
+    if (provider !== 'openrouter' && viaOpenRouter) {
+      throw new BadRequestException(
+        `"${model}" is an OpenRouter id. Choose OpenRouter as the provider, or use the maker's own id.`,
+      );
+    }
   }
 
   private assertModel(model: string): string {

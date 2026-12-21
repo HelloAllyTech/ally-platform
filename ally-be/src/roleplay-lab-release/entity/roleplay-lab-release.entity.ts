@@ -6,7 +6,11 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-export type RoleplayLabReleaseStatus = 'released' | 'withdrawn';
+/**
+ * `converted`: staff turned the released copy into a normal Studio roleplay
+ * (RoleplayLabConvertService); the Lab can no longer send or withdraw it.
+ */
+export type RoleplayLabReleaseStatus = 'released' | 'withdrawn' | 'converted';
 
 /**
  * A Roleplay Lab roleplay Ally staff released to organizations. It shows in

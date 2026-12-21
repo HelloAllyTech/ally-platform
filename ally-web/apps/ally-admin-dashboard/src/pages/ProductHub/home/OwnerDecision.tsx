@@ -16,6 +16,7 @@ import {
 } from "@api/productHubOwnerDecisions";
 
 import { ownerDecisionCopy as o } from "../copy";
+import { Button } from "../HubButton";
 import { HubQueryState, hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { PrdDocumentView } from "../roadmap/PrdDocument";
@@ -39,8 +40,6 @@ const agentBubble =
   "max-w-[85%] self-start whitespace-pre-wrap border border-border-light bg-white px-4 py-3 text-md leading-normal text-typography-900";
 const ownBubble =
   "max-w-[85%] self-end whitespace-pre-wrap bg-primary-500 px-4 py-3 text-md leading-normal text-white";
-const primary =
-  "inline-flex min-h-10 cursor-pointer items-center border-0 bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600 disabled:opacity-50";
 const secondary =
   "inline-flex min-h-10 cursor-pointer items-center border border-solid border-primary-500 bg-transparent px-4 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50";
 
@@ -107,9 +106,9 @@ export const OwnerDecisionNext: React.FC<{ ideaId: string; mine: boolean }> = ({
       <section className={`${agentBubble} flex flex-col gap-3`} data-testid="owner-send-again">
         <p className="m-0">{o.chat.sendAgainAsk}</p>
         <div>
-          <button
-            type="button"
-            className={primary}
+          <Button
+            kind="primary"
+            size="sm"
             disabled={sending.isLoading}
             onClick={() =>
               sendAgain(ideaId)
@@ -119,7 +118,7 @@ export const OwnerDecisionNext: React.FC<{ ideaId: string; mine: boolean }> = ({
             }
           >
             {sending.isLoading ? o.chat.sendingAgain : o.chat.sendAgain}
-          </button>
+          </Button>
         </div>
       </section>
     );

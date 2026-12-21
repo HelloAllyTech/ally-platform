@@ -8,6 +8,8 @@ import { CareTeamController } from './care-team/care-team.controller';
 import { SessionService } from './sessions/session.service';
 import { PracticeModelService } from './sessions/practice-model.service';
 import { OutputScreenService } from './safety/output-screen.service';
+import { HelperRunnerService } from '../shelf/helpers/helper-runner.service';
+import { HelperSummaryService } from '../shelf/helpers/helper-summary.service';
 import { RiskAskService } from './risk-ladder/risk-ask.service';
 import { SessionResultsService } from './sessions/session-results.service';
 import { SessionSuggestService } from './sessions/session-suggest.service';
@@ -38,6 +40,7 @@ import { ChatbotConversation } from './entity/chatbot-conversation.entity';
 import { ChatbotMessage } from './entity/chatbot-message.entity';
 import { AgentRuntimeAlertThrottle } from './service/agent-runtime-alert-throttle.service';
 import { ChatbotAccessService } from './service/chatbot-access.service';
+import { RecipeKnowledgeModule } from 'src/llm/router/recipe/recipe-knowledge.module';
 import { CostLockService } from './service/cost-lock.service';
 import { ChatbotAudienceService } from './service/chatbot-audience.service';
 import { ChatbotReplyService } from './service/chatbot-reply.service';
@@ -200,6 +203,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     // S3 for the media library, inbox attachments, and retention and erasure of stored files.
     // Their S3Service is @Optional, so without this import it was silently undefined.
     AwsModule,
+    // MESH3-FX A: the agent runner reads the bot's embedding model and re-reads missing documents.
+    RecipeKnowledgeModule,
   ],
   controllers: [
     RulesController,
@@ -252,6 +257,9 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     PracticeModelService,
     // Good Bots phase 5: the output screen (inert unless GOOD_BOTS_OUTPUT_SCREEN_ENABLED is on).
     OutputScreenService,
+    // MESH5: the starter helpers run inside the engine's answer (off unless MESH_HELPERS_ENABLED).
+    HelperRunnerService,
+    HelperSummaryService,
     // Good Bots phase 5: the risk ladder's ask-first question, waiting for its answer.
     RiskAskService,
     SessionResultsService,

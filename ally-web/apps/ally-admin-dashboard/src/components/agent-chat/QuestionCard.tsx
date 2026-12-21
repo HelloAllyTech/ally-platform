@@ -57,6 +57,12 @@ export interface QuestionCardProps {
    */
   compact?: boolean;
   /**
+   * FX15 F8 (D-15): the host's own message box answers this card (the bot Copilot), so the card
+   * draws no box of its own: no free-text box and no "Something else" field. Options and their
+   * buttons stay as shortcuts.
+   */
+  answerOutside?: boolean;
+  /**
    * Move focus to the question's prompt when the card appears (accessibility spike Q5). Only the
    * full-screen interview sets it: in a pane beside a form, a new question must never pull focus
    * away from a field the author is typing in. Off by default.
@@ -125,6 +131,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   strings: stringOverrides,
   renderOptions,
   compact = false,
+  answerOutside = false,
   focusOnMount = false,
   onHelpDecide,
   offerRecommendation = false,
@@ -419,6 +426,16 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
       );
     }
 
+    if (!isSelect && answerOutside) {
+      return (
+        <div className="ally-chat__body">
+          <p className="ally-chat__hint" data-testid="question-answer-below">
+            {strings.answerBelow}
+          </p>
+        </div>
+      );
+    }
+
     if (!isSelect) {
       return (
         <div className="ally-chat__body">
@@ -571,7 +588,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               </Button>
             )}
           </div>
-          {question.allowCustom && renderCustomEntry(submitSingleCustom)}
+          {question.allowCustom && !answerOutside && renderCustomEntry(submitSingleCustom)}
         </>
       );
     }
@@ -596,7 +613,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               />
             ))}
           </div>
-          {question.allowCustom && renderCustomEntry(addCustomValue)}
+          {question.allowCustom && !answerOutside && renderCustomEntry(addCustomValue)}
           {customValues.length > 0 && <p className="ally-chat__hint">{customValues.join(", ")}</p>}
           {renderNoneOption()}
           {renderConfirmRow()}
@@ -629,7 +646,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           />
         ))}
         {renderNoneOption()}
-        {question.allowCustom && renderCustomEntry(addCustomValue)}
+        {question.allowCustom && !answerOutside && renderCustomEntry(addCustomValue)}
         {renderConfirmRow()}
       </div>
     );

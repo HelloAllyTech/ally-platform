@@ -314,6 +314,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
   };
   // Connect Claude Code: for every platform admin (each can carry the Ally admin tools at least).
   const canConnectClaudeCode = ALLY_MCP_PERMISSIONS.every(p => permissions?.includes(p));
+  const handleDesignSystemClick = () => {
+    setIsUserMenuOpen(false);
+    navigate(ROUTES.DESIGN_SYSTEM);
+  };
   const handleConnectClaudeCodeClick = () => {
     setIsUserMenuOpen(false);
     navigate(ROUTES.CONNECT_CLAUDE_CODE);
@@ -653,6 +657,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                 <ManageAccounts />
                 <span>{en.auth.profileSettings}</span>
               </button>
+              {canConnectClaudeCode && (
+                <button
+                  role="menuitem"
+                  onClick={handleDesignSystemClick}
+                  className="flex flex-row items-center w-full px-4 py-2 gap-2 text-left text-sm text-typography-900 hover:bg-background-secondary"
+                >
+                  <Template size={20} />
+                  <span>{en.designSystem.menuItem}</span>
+                </button>
+              )}
               {canConnectClaudeCode && (
                 <button
                   role="menuitem"

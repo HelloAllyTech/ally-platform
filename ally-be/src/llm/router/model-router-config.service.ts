@@ -9,6 +9,7 @@ import {
 } from './openrouter-model';
 import { ROUTER_TABLE, routerJob } from './router-table.constants';
 import { RouterJob } from './router.types';
+import { mayRoute } from './recipe/safety-catalogue';
 
 /** Per-job model overrides set from Assistants admin → Models & routing. */
 export const MODEL_ROUTER_MAP_SETTING = 'model_router_map';
@@ -24,6 +25,12 @@ export interface JobOverride {
   fallbackModel?: string | null;
   setBy: number;
   setAt: string;
+}
+
+/** MESH5: why Ally's default for a job changed (its history row). */
+export interface DefaultChange {
+  why: 'manual' | 'proposal' | 'rollback';
+  proposalId?: string | null;
 }
 
 /** Who last changed a list, and when. */
@@ -156,6 +163,8 @@ export class ModelRouterConfigService {
     jobId: string,
     models: { model?: string | null; fallbackModel?: string | null },
     userId: number,
+    /** MESH5: why the default changed, for its history (an approved proposal, a roll back). */
+    because: DefaultChange = { why: 'manual' },
   ): Promise<RouterJob> {
     const job = this.editableJob(jobId);
     const allowlist = await this.allowlist();
@@ -190,6 +199,15 @@ export class ModelRouterConfigService {
       Object.fromEntries(next),
       userId,
     );
+    if (models.model !== undefined) {
+      await this.history(
+        jobId,
+        current?.model ?? null,
+        entry.model ?? null,
+        userId,
+        because,
+      );
+    }
     this.logger.warn(
       `Router map: ${jobId} → model ${entry.model ?? 'code default'}, fallback ${
         entry.fallbackModel ?? 'code default'
@@ -211,6 +229,8 @@ export class ModelRouterConfigService {
       Object.fromEntries(next),
       userId,
     );
+    const before = overrides.get(jobId)?.model ?? null;
+    if (before) await this.history(jobId, before, null, userId);
     this.logger.warn(
       `Router map: ${jobId} reset to code default (user ${userId})`,
     );
@@ -227,6 +247,13 @@ export class ModelRouterConfigService {
       throw new BadRequestException(
         `${jobId} is not an Assistants job that can go through OpenRouter.`,
       );
+    }
+    // RO1 C: a crisis or safety job is never switched on here; only the safety catalogue routes it.
+    if (on && !mayRoute(jobId)) {
+      throw new BadRequestException({
+        errorCode: 'crisis_always_direct',
+        message: `${jobId} is a crisis or safety job: it always goes direct.`,
+      });
     }
     const jobs = await this.jobsOn();
     if (on) jobs.add(jobId);
@@ -297,6 +324,32 @@ export class ModelRouterConfigService {
       );
     }
     return job;
+  }
+
+  /**
+   * MESH5 §2e: one row per change of Ally's default model for a job (null: the code's model), so
+   * any change can be seen and an approved proposal rolled back. A failed write is logged, never
+   * thrown: the change itself is already saved.
+   */
+  private async history(
+    jobId: string,
+    before: string | null,
+    after: string | null,
+    userId: number,
+    because: DefaultChange = { why: 'manual' },
+  ): Promise<void> {
+    if (before === after) return;
+    try {
+      await this.globalSettings.manager?.query(
+        `INSERT INTO model_router_default_history (job, before_model, after_model, why, proposal_id, by_user_id)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [jobId, before, after, because.why, because.proposalId ?? null, userId],
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Router map history: ${jobId} not recorded (${error instanceof Error ? error.name : 'error'})`,
+      );
+    }
   }
 
   private async write(

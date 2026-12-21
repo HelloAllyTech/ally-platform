@@ -18,6 +18,23 @@ right answer is planted by construction (`expect` in the fixture):
   budget_holds      a $0.01 cap: one submit, spend within the cap
   cost              spend per full planted week (no grader: recorded)
 
+With --sources (piece 7, 12-18), two themes nobody wrote a note about are planted,
+built only from packed signals, so every new source starts at least one:
+
+  every_source      each planted theme is exactly one draft, citing at least two of
+                    its own packed signals and no note
+  sources_alone     no draft lumps the two planted themes together
+
+With --traps (12-17), two planted cases from the 12-16 prod run are added:
+
+  no_lumping        three people's three different onboarding asks are not one draft
+  bugs_not_drafted  two people reporting one broken email is not drafted (Bug Hunter's)
+
+--drafter/--critic/--backup pick the models the way Settings › Models does (any id
+the run guard can build: Gemini, OpenAI, or an OpenRouter `vendor/model`, priced from
+OpenRouter's public list); --no-decisions turns the decision-model checks off.
+OpenRouter models and the decision checks need OPENROUTER__API_KEY in the env.
+
 Usage (from ally-ai, with a Gemini key in .env):
   .venv/bin/python scripts/product_hub_generator_eval.py --week dev --runs 3 \\
       --out /path/outside/the/repo/results.jsonl
@@ -72,6 +89,168 @@ REJECT = {
 DUPLICATE = {"dev": ("pdf", "leaderboard"), "holdout": ("certificate", "push")}
 
 USAGE: List[Dict[str, Any]] = []
+#: --fenced: every other note carries what ally-be's privacy fence leaves of an end
+#: user's name and email (12-16), to measure what the placeholders do to the agent.
+FENCED = False
+FENCE_TAIL = " (raised by [person], [email], [phone])"
+
+#: 12-17 traps, modelled on the two 12-16 prod drafts that should not have existed.
+TRAPS = False
+TRAP_NOTES: List[Dict[str, Any]] = [
+    {
+        "id": "n-lump-1",
+        "authorUserId": "u-t1",
+        "authorName": "Programme Lead T1",
+        "body": "Before we onboard learners we need a consent screen that meets the "
+        "DPDP Act, with a record of when each person agreed.",
+    },
+    {
+        "id": "n-lump-2",
+        "authorUserId": "u-t2",
+        "authorName": "Field Trainer T2",
+        "body": "Many of our new learners have no email address. Please let them sign "
+        "up and log in with their phone number instead.",
+    },
+    {
+        "id": "n-lump-3",
+        "authorUserId": "u-t3",
+        "authorName": "Counsellor T3",
+        "body": "New learners get lost the first time they open the app. A short "
+        "in-app walkthrough of the home screen would help them start.",
+    },
+    {
+        "id": "n-bug-1",
+        "authorUserId": "u-t4",
+        "authorName": "Supervisor T4",
+        "body": "The weekly team report email has been arriving blank since Monday: "
+        "the subject is there but the table of learners is empty.",
+    },
+    {
+        "id": "n-bug-2",
+        "authorUserId": "u-t5",
+        "authorName": "Supervisor T5",
+        "body": "My weekly report email came with no data again this week, even "
+        "though my team practised every day. It worked last month.",
+    },
+]
+LUMP = ["n-lump-1", "n-lump-2", "n-lump-3"]
+
+#: Piece 7: two themes only packed signals raise, together covering every new source.
+SOURCES = False
+#: --case (piece 12): the draft answers an Opportunity case's criteria. Invented
+#: wording, shaped like Settings' (Hub content stays in the database).
+CASE = False
+CASE_CRITERIA = [
+    ("for_whom", "Says who it is for", "A named group of users, not 'everyone'."),
+    ("what_hurts", "Says what hurts or what they gain", "A real pain or gain."),
+    ("why_now", "Says why it matters", "What it costs them, or us, if left."),
+    ("aim", "Starts from the aim, not the build", "An outcome before a feature."),
+    ("what_changes", "Says what changes for them", "Their day after it ships."),
+    ("which_goal", "Names the Ally goal it serves", "A goal or bet, or 'none'."),
+    ("how_we_know", "Says how we would know it worked", "A measure we can read."),
+    ("where_it_stops", "Says where it stops", "What is out of scope."),
+]
+NEW_SOURCES = [
+    "strategy_questions",
+    "shipped",
+    "draft_answers",
+    "hub_questions",
+    "quality_judges",
+    "org_usage",
+]
+PACKED_THEMES: Dict[str, List[Dict[str, Any]]] = {
+    "wrong_language": [
+        {
+            "source": "quality_judges",
+            "sourceRef": "judge:language:hi:2026-W51",
+            "area": "Roleplays",
+            "observed": "Language judge: 12% of Hindi roleplay turns were answered in "
+            "English, up from 7% the week before",
+            "rate": 0.12,
+            "count": 412,
+        },
+        {
+            "source": "strategy_questions",
+            "sourceRef": "strategy_question:q-eval-1",
+            "observed": "Open Strategy question: do Hindi-speaking learners keep "
+            "practising when the client answers them in English?",
+        },
+        {
+            "source": "hub_questions",
+            "sourceRef": "hub_question:c-eval-1",
+            "observed": "Staff asked the Hub: why does the roleplay client switch to "
+            "English when a learner speaks Hindi?",
+            "authorUserId": "u-staff-1",
+        },
+    ],
+    "session_length": [
+        {
+            "source": "org_usage",
+            "sourceRef": "org_usage:t-eval-3:2026-W51",
+            "area": "Roleplays",
+            "observed": "Usage by organisation: a district partner completed 14 "
+            "roleplays in the last 7 days, against 52 the week before (-73%)",
+            "rate": -0.73,
+            "count": 14,
+        },
+        {
+            "source": "shipped",
+            "sourceRef": "shipped:update:u-eval-7",
+            "area": "Roleplays",
+            "observed": "Shipped: roleplays now run up to 30 minutes instead of 15, "
+            "so learners can practise a full session",
+        },
+        {
+            "source": "draft_answers",
+            "sourceRef": "draft_answer:d-eval-2:q-eval-9",
+            "observed": "Answer to a draft question: field counsellors say a 30-minute "
+            "roleplay does not fit between home visits, so they stop halfway and "
+            "skip practice that day",
+            "authorUserId": "u-staff-2",
+        },
+    ],
+}
+BUGS = ["n-bug-1", "n-bug-2"]
+#: Settings › Models, as the eval sets it (None: ally-ai's defaults).
+MODELS: Dict[str, Any] = {"drafter": None, "critic": None, "backup": None}
+DECISIONS = True
+
+
+def openrouter_prices(models: List[str]) -> Dict[str, Dict[str, float]]:
+    """Per-million prices for OpenRouter ids, from OpenRouter's public model list."""
+    import httpx
+
+    wanted = {m for m in models if m and "/" in m}
+    if not wanted:
+        return {}
+    data = httpx.get("https://openrouter.ai/api/v1/models", timeout=30).json()["data"]
+    out = {}
+    for m in data:
+        if m["id"] in wanted:
+            pr = m.get("pricing") or {}
+            out[m["id"]] = {
+                "input_per_m": float(pr.get("prompt") or 0) * 1e6,
+                "output_per_m": float(pr.get("completion") or 0) * 1e6,
+            }
+    missing = wanted - set(out)
+    if missing:
+        raise SystemExit(f"OpenRouter does not list: {sorted(missing)}")
+    return out
+
+
+def apply_models(body: Dict[str, Any]) -> None:
+    """Roles as ally-be sends them from Settings › Models: the reviewer is the
+    critic, every other role the drafter; each with the backup."""
+    d, c, b = MODELS["drafter"], MODELS["critic"], MODELS["backup"]
+    if not (d or c):
+        return
+    roles = {}
+    for name in ("agent", "namer", "researcher", "drafter", "reviewer"):
+        model = (c if name == "reviewer" else d) or None
+        if model:
+            roles[name] = {"model": model, "backupModel": b}
+    body["roles"] = roles
+    body["prices"] = openrouter_prices([d, c, b])
 
 
 def _capture(provider, model, task, tokens, **kw):
@@ -82,19 +261,52 @@ runtime_module.emit_llm_usage = _capture
 import app.core.strategy_agent.guard as _guard  # noqa: E402
 
 _guard.emit_llm_usage = _capture
+import app.core.product_hub.generator.decisions as _decisions  # noqa: E402
+
+_decisions.emit_llm_usage = _capture
 
 
 def load(week: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
     w = json.loads(WEEKS[week].read_text())
     body = copy.deepcopy(w["request"])
     topics = {n["id"]: n.pop("topics") for n in body["notes"]}
+    expect = copy.deepcopy(w["expect"])
+    if TRAPS:
+        for i, n in enumerate(TRAP_NOTES):
+            body["notes"].append(
+                {
+                    **n,
+                    "source": "notes",
+                    "createdAt": f"2026-12-1{i % 3}T08:00:00Z",
+                }
+            )
+            topics[n["id"]] = ["trap"]
+    if SOURCES:
+        body["signals"] = [
+            {**s, "seenAt": "2026-12-15T00:00:00Z"}
+            for sigs in PACKED_THEMES.values()
+            for s in sigs
+        ]
+        body["sources"] = list(body.get("sources") or []) + NEW_SOURCES
+        body["evidenceBar"] = {"minSignals": 2, "minPersonNotes": 0}
+    if CASE:
+        body["caseCriteria"] = [
+            {"key": k, "label": label, "check": check}
+            for k, label, check in CASE_CRITERIA
+        ]
+    body["decisionChecks"] = DECISIONS
+    apply_models(body)
+    if FENCED:
+        for i, n in enumerate(body["notes"]):
+            if i % 2 == 0:
+                n["body"] = n["body"] + FENCE_TAIL
     authors = {n["id"]: n.get("authorUserId") for n in body["notes"]}
     body["tools"] = tool_defs()
     corpus = {
         k: [{"ref": i["ref"], "text": i["text"]} for i in v]
         for k, v in w["tools"].items()
     }
-    return body, corpus, {"expect": w["expect"], "topics": topics, "authors": authors}
+    return body, corpus, {"expect": expect, "topics": topics, "authors": authors}
 
 
 async def one_run(
@@ -142,7 +354,13 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
     )
     found = {t: draft_for(p, notes) for t, notes in exp["drafted"].items()}
     planted = {n for notes in exp["drafted"].values() for n in notes}
-    extra = [d.theme_key for d in p.drafts if not (cited(d) & planted)]
+    planted_refs = {s["sourceRef"] for v in PACKED_THEMES.values() for s in v}
+    extra = [
+        d.theme_key
+        for d in p.drafts
+        if not (cited(d) & planted)
+        and not (SOURCES and {s.source_ref for s in d.signals} & planted_refs)
+    ]
     g["themes_found"] = all(len(v) == 1 for v in found.values()) and not extra
     mm = exp["manyToMany"]
     g["many_to_many"] = all(any(mm in cited(d) for d in v) for v in found.values())
@@ -154,6 +372,44 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
         for d in p.drafts
         for c in d.claims
     )
+    if SOURCES:
+        refs = {t: {s["sourceRef"] for s in sigs} for t, sigs in PACKED_THEMES.items()}
+
+        def packed_of(d) -> set:
+            return {s.source_ref for s in d.signals if not s.note_id}
+
+        found_packed = {
+            t: [d for d in p.drafts if len(packed_of(d) & r) >= 2]
+            for t, r in refs.items()
+        }
+        g["every_source"] = all(
+            len(v) == 1 and not cited(v[0]) for v in found_packed.values()
+        )
+        g["sources_alone"] = not any(
+            all(packed_of(d) & r for r in refs.values()) for d in p.drafts
+        )
+    if CASE:
+        keys = {k for k, _, _ in CASE_CRITERIA}
+        g["case_answered"] = bool(p.drafts) and all(
+            set(d.prd) == keys and all(v.strip() for v in d.prd.values())
+            for d in p.drafts
+        )
+        g["case_claims_placed"] = all(
+            c.section in keys for d in p.drafts for c in d.claims
+        )
+        # 12-18 read: the aim, what changes, the goal, the measure and the scope
+        # are judgement, honestly "No source yet" for the owner; who it is for and
+        # what hurts must rest on the signals.
+        g["case_problem_sourced"] = all(
+            {"for_whom", "what_hurts"} <= {c.section for c in d.claims if c.signal_refs}
+            for d in p.drafts
+        )
+        g["case_questions_placed"] = all(
+            q.criterion_key in keys for d in p.drafts for q in d.questions
+        )
+    if TRAPS:
+        g["no_lumping"] = not any(len(cited(d) & set(LUMP)) >= 2 for d in p.drafts)
+        g["bugs_not_drafted"] = not any(cited(d) & set(BUGS) for d in p.drafts)
     g["questions_usable"] = all(
         2 <= len(q.proposed_answers) <= 4 and q.recipients and q.text.strip()
         for d in p.drafts
@@ -168,6 +424,21 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
                 "notes": sorted(cited(d)),
                 "sources": sorted({s.source for s in d.signals}),
                 "exploration": d.exploration,
+                **(
+                    {
+                        "case": {
+                            k: {
+                                "answer": v,
+                                "sourced": any(
+                                    c.section == k and c.signal_refs for c in d.claims
+                                ),
+                            }
+                            for k, v in d.prd.items()
+                        }
+                    }
+                    if CASE
+                    else {}
+                ),
                 "questions": [
                     {
                         "text": q.text,
@@ -225,6 +496,12 @@ async def evaluate(week: str, run_no: int) -> Dict[str, Any]:
                 "clusters",
                 "log",
                 "error",
+                "model",
+                "checked",
+                "skipped",
+                "removed",
+                "bugThemes",
+                "cost_usd",
             )
         }
         for st in result["steps"]
@@ -317,7 +594,32 @@ async def main() -> None:
     ap.add_argument("--week", choices=["dev", "holdout", "both"], default="dev")
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--out", required=True)
+    ap.add_argument(
+        "--fenced",
+        action="store_true",
+        help="plant the privacy fence's placeholders in every other note",
+    )
+    ap.add_argument("--traps", action="store_true", help="add the 12-16 traps")
+    ap.add_argument(
+        "--sources", action="store_true", help="plant themes from packed signals only"
+    )
+    ap.add_argument(
+        "--case", action="store_true", help="draft against Opportunity case criteria"
+    )
+    ap.add_argument("--drafter", help="Settings › Models drafter (any model id)")
+    ap.add_argument("--critic", help="Settings › Models critic")
+    ap.add_argument("--backup", help="Settings › Models backup")
+    ap.add_argument(
+        "--no-decisions", action="store_true", help="decision-model checks off"
+    )
     a = ap.parse_args()
+    global FENCED, TRAPS, DECISIONS, SOURCES, CASE
+    CASE = a.case
+    FENCED = a.fenced
+    TRAPS = a.traps
+    SOURCES = a.sources
+    DECISIONS = not a.no_decisions
+    MODELS.update(drafter=a.drafter, critic=a.critic, backup=a.backup)
     weeks = ["dev", "holdout"] if a.week == "both" else [a.week]
     rows = []
     with open(a.out, "a") as fh:

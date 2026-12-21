@@ -150,6 +150,9 @@ export const useAssistantCopilotStream = (chatbotId: string, onTurnDone?: () => 
         case "heads_up":
           dispatch(actions.addHeadsUp({ chatbotId, headsUp: event.data }));
           return;
+        case "ai_cost":
+          dispatch(actions.addAiCard({ chatbotId, card: event.data }));
+          return;
         case "quotes":
           dispatch(actions.addQuotes({ chatbotId, quotes: event.data?.quotes ?? [] }));
           return;
@@ -163,6 +166,7 @@ export const useAssistantCopilotStream = (chatbotId: string, onTurnDone?: () => 
               message: event.data.message,
               retryable: RETRYABLE.has(event.data.code),
               code: event.data.code,
+              why: event.data.why,
             }),
           );
           return;

@@ -15,8 +15,11 @@ export interface BenchRoute {
   route: 'direct' | 'openrouter';
   /** The level the bench measures at; the bench bot's own level is ignored. */
   privacy: PrivacyLevel;
-  /** `openrouter/auto` (bench only) or null for each job's usual model. */
-  model: typeof OPENROUTER_AUTO | null;
+  /**
+   * `openrouter/auto` (bench only), one model for a per-model route (MESH5), or null for each
+   * job's usual model.
+   */
+  model: typeof OPENROUTER_AUTO | string | null;
   /** Router-table job ids the bench measures. */
   jobs: ReadonlySet<string>;
 }

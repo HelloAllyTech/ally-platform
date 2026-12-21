@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { Button, Select, SelectItem } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   HUB_REQUIREMENTS,
   HubMatrixCell,
@@ -12,8 +12,10 @@ import {
   useSaveHubMatrixMutation,
 } from "@api/productHub";
 
+import { Button } from "../HubButton";
 import { SaveNotice, SaveNoticeState } from "./SaveNotice";
 import { hubCopy, personName, pieceShownName, requirementLabel, shortDate } from "../copy";
+import { Select } from "../HubControls";
 
 const t = hubCopy.types;
 
@@ -120,9 +122,14 @@ export const TypesSettings: React.FC<{ settings: HubSettings; readOnly: boolean 
       {types.length === 0 ? (
         <p className="m-0 border border-border-light bg-white p-5 text-base">{t.empty}</p>
       ) : (
-        <div className="overflow-x-auto border border-border-light bg-white">
-          <table className="w-full border-collapse text-base" data-testid="hub-matrix">
-            <thead>
+        // 12-18: on a phone each type is a card, its pieces one per line with their choice
+        // (nothing scrolls sideways); from md, the matrix.
+        <div className="relative border border-border-light bg-white md:overflow-x-auto max-md:border-0 max-md:bg-transparent">
+          <table
+            className="w-full border-collapse text-base max-md:flex max-md:flex-col max-md:gap-3"
+            data-testid="hub-matrix"
+          >
+            <thead className="max-md:hidden">
               <tr className="bg-gray-200 text-left">
                 <th className="sticky left-0 bg-gray-200 px-4 py-2.5 font-semibold">{t.type}</th>
                 {pieces.map(piece => (
@@ -132,12 +139,15 @@ export const TypesSettings: React.FC<{ settings: HubSettings; readOnly: boolean 
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:contents">
               {types.map(type => (
-                <tr key={type.id} className="border-t border-border-light">
+                <tr
+                  key={type.id}
+                  className="border-t border-border-light max-md:flex max-md:flex-col max-md:gap-2 max-md:border max-md:bg-white max-md:p-4"
+                >
                   <th
                     scope="row"
-                    className="sticky left-0 whitespace-nowrap bg-white px-4 py-2 text-left font-normal"
+                    className="sticky left-0 whitespace-nowrap bg-white px-4 py-2 text-left font-normal max-md:static max-md:p-0 max-md:text-lg max-md:font-semibold"
                   >
                     {type.name}
                   </th>
@@ -146,7 +156,8 @@ export const TypesSettings: React.FC<{ settings: HubSettings; readOnly: boolean 
                     return (
                       <td
                         key={piece.id}
-                        className={readOnly ? "px-3 py-2" : "min-w-[13rem] px-2 py-1.5"}
+                        data-label={pieceShownName(piece)}
+                        className={`${readOnly ? "px-3 py-2" : "min-w-[13rem] px-2 py-1.5"} max-md:flex max-md:min-w-0 max-md:flex-col max-md:gap-1 max-md:p-0 max-md:before:text-sm max-md:before:text-typography-700 max-md:before:content-[attr(data-label)]`}
                       >
                         {readOnly ? (
                           <span className={value === "not_used" ? "text-typography-700" : ""}>

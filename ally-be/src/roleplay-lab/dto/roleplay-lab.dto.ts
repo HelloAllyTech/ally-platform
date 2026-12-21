@@ -18,6 +18,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { REASON_MAX, REASON_MIN } from '../service/roleplay-lab-review.service';
 import {
   ROLEPLAY_LAB_CODE_PATTERN,
   ROLEPLAY_LAB_LIMITS,
@@ -240,4 +241,54 @@ export class PreviewRoleplayLabVoiceDto {
   @IsString()
   @MaxLength(ROLEPLAY_LAB_LIMITS.VOICE_PREVIEW_TEXT_MAX)
   text?: string;
+}
+
+/** POST /v1/roleplay-lab/builds. */
+export class CreateRoleplayLabBuildDto {
+  @ApiPropertyOptional({ example: 'A widow in Chennai' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  title?: string;
+}
+
+/** POST /v1/roleplay-lab/builds/brief. */
+export class WriteRoleplayLabBriefDto {
+  @ApiProperty({
+    example: 'A teacher who cannot sleep after a student was married off',
+  })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(4000)
+  idea!: string;
+}
+
+/** POST /v1/roleplay-lab/builds/:id/messages. */
+export class SendRoleplayLabBuildMessageDto {
+  @ApiProperty({ example: 'She should use a few Tamil phrases.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(8000)
+  text!: string;
+}
+
+/** POST /v1/roleplay-lab/reviews/:id/reject. */
+export class RejectRoleplayLabReviewDto {
+  @ApiProperty({
+    example:
+      'She opens up about the loan far too early; keep it back until trust is earned.',
+  })
+  @IsString()
+  @MinLength(REASON_MIN)
+  @MaxLength(REASON_MAX)
+  reason!: string;
+
+  @ApiPropertyOptional({
+    example: 'opened_too_fast',
+    description: 'The kind of problem (FAILURE_KINDS); "other" when left out',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  kind?: string;
 }

@@ -460,6 +460,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       },
     );
     if (!decided) throw await this.alreadyDecided(row.id);
+    port.afterAccept?.(decided.out);
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] accepted decision=${row.id} draft=${draftId} by=${userId} assignee=${assignee}${assigneeUserId ? `:${assigneeUserId}` : ''} code=${decided.out.code}`,
     );

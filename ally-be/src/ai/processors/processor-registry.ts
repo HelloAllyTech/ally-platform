@@ -11,6 +11,7 @@ import { StartMetricsProcessor } from 'src/learn/processor/start-metrics.process
 import { LlmUsageProcessor } from 'src/learn/processor/llm-usage.processor';
 import { SessionMemoryProcessor } from 'src/learn/processor/session-memory.processor';
 import { SupervisorNoteProcessor } from 'src/learn/processor/supervisor-note.processor';
+import { IntegrityReportProcessor } from 'src/learn/processor/integrity-report.processor';
 import { RetrievalLogProcessor } from 'src/knowledge-base/processor/retrieval-log.processor';
 import { WmRecallProcessor } from 'src/learn/processor/wm-recall.processor';
 import { ModelCallProcessor } from 'src/llm/processor/model-call.processor';
@@ -31,6 +32,7 @@ export class ProcessorRegistry {
     private readonly llmUsageProcessor: LlmUsageProcessor,
     private readonly sessionMemoryProcessor: SessionMemoryProcessor,
     private readonly supervisorNoteProcessor: SupervisorNoteProcessor,
+    private readonly integrityReportProcessor: IntegrityReportProcessor,
     private readonly retrievalLogProcessor: RetrievalLogProcessor,
     private readonly wmRecallProcessor: WmRecallProcessor,
     @Optional() private readonly modelCallProcessor?: ModelCallProcessor,
@@ -48,6 +50,7 @@ export class ProcessorRegistry {
     this.registerProcessor(this.llmUsageProcessor);
     this.registerProcessor(this.sessionMemoryProcessor);
     this.registerProcessor(this.supervisorNoteProcessor);
+    this.registerProcessor(this.integrityReportProcessor);
     this.registerProcessor(this.retrievalLogProcessor);
     this.registerProcessor(this.wmRecallProcessor);
     if (this.modelCallProcessor) {

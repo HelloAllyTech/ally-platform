@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { toast } from "sonner";
 
-import { Button, InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
 import {
   useAcceptPmAgentCardMutation,
   useAnswerPmAgentCardMutation,
@@ -16,6 +16,7 @@ import {
   useSkipPmAgentCardMutation,
   useUndoPmAgentCardMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import type { PmAgentStateResponse, PmCard, PmReasonChip } from "@types";
 
 import { usePmAgentAccess } from "./access";
@@ -574,15 +575,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           <SkeletonText paragraph lineCount={4} />
         </div>
       ) : visible.length === 0 ? (
-        <>
-          <EmptyPanel
-            state={state}
-            disabled={actionsDisabled}
-            running={controls.running}
-            canConfigure={canConfigure}
-            onRunNow={controls.runNow}
-          />
-        </>
+        <EmptyPanel
+          state={state}
+          disabled={actionsDisabled}
+          running={controls.running}
+          canConfigure={canConfigure}
+          onRunNow={controls.runNow}
+        />
       ) : (
         <div className={focus ? "block" : "lg:grid lg:grid-cols-[18rem_1fr] lg:gap-4"}>
           {!focus && (

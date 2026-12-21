@@ -7,6 +7,7 @@ import {
 } from "@api/productHubFrontDoor";
 
 import { activityCopy as c, eventWhen } from "./copy";
+import { Button } from "./HubButton";
 
 const who = (item: HubActivityItem): string =>
   item.actor.kind === "person"
@@ -27,13 +28,9 @@ export const ActivityList: React.FC<{
     return (
       <p role="alert" className="m-0 flex items-center gap-3 text-sm">
         {c.failed}
-        <button
-          type="button"
-          onClick={refetch}
-          className="border-0 bg-transparent p-0 text-primary-500 underline"
-        >
+        <Button kind="ghost" size="sm" onClick={refetch}>
           {c.retry}
-        </button>
+        </Button>
       </p>
     );
   if (!items?.length) return <p className="m-0 text-sm text-typography-700">{c.empty}</p>;
@@ -76,14 +73,9 @@ export const OpportunityActivity: React.FC<{ code: string; className?: string }>
   const q = useGetHubOpportunityActivityQuery(code, { skip: !open });
   return (
     <section className={className} data-testid="opportunity-activity">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(v => !v)}
-        className="cursor-pointer border-0 bg-transparent p-0 text-base text-primary-500"
-      >
+      <Button kind="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(v => !v)}>
         {open ? c.hide : c.title}
-      </button>
+      </Button>
       {open && (
         <div className="mt-3">
           <ActivityList

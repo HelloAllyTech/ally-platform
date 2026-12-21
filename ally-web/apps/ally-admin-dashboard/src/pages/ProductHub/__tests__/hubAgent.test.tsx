@@ -25,7 +25,7 @@ vi.mock("@api/productHub", () => ({
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
-const { DecisionsList } = await import("../needs-you/DecisionsList");
+const { useDecisionRows } = await import("../needs-you/decisionRows");
 const { GeneratedDraftPage } = await import("../needs-you/GeneratedDraftPage");
 const { HubAgentSettings, HubAgentRunPage } = await import("../settings/HubAgentSettings");
 
@@ -120,6 +120,23 @@ beforeEach(() => {
   ownerApi.detail.current = undefined;
 });
 
+// Decisions shows one card at a time now; this lists every row the hook builds so the kinds,
+// titles and links can still be checked together.
+const RowsProbe = () => {
+  const { rows } = useDecisionRows(empty as never);
+  return (
+    <ul>
+      {rows.map(r => (
+        <li key={r.id} data-testid="hub-decision-row" data-kind={r.kind}>
+          <span>{r.title}</span>
+          <span>{r.meta}</span>
+          <a href={r.to}>{r.action}</a>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 describe("Hub agent (chunk 13g)", () => {
   it("Decisions lists a question on a generated draft and a generated draft, each opening the draft", () => {
     generatorApi.questions.current = [
@@ -152,17 +169,15 @@ describe("Hub agent (chunk 13g)", () => {
     };
     render(
       <MemoryRouter>
-        <DecisionsList data={empty as never} />
+        <RowsProbe />
       </MemoryRouter>,
     );
     const rows = screen.getAllByTestId("hub-decision-row");
     const byKind = Object.fromEntries(rows.map(r => [r.dataset.kind, r]));
-    expect(within(byKind.generated).getByText("Generated draft")).toBeTruthy();
     expect(within(byKind.generated).getByText(/From the Hub agent/)).toBeTruthy();
     expect(
       within(byKind.generated).getByRole("link", { name: "Decide" }).getAttribute("href"),
     ).toBe("/product-hub/needs-you/drafts/d2");
-    expect(within(byKind.draftQuestion).getByText("Question on a generated draft")).toBeTruthy();
     expect(
       within(byKind.draftQuestion).getByRole("link", { name: "Answer" }).getAttribute("href"),
     ).toBe("/product-hub/needs-you/drafts/d1");
@@ -197,6 +212,48 @@ describe("Hub agent (chunk 13g)", () => {
     );
     // Not waiting on the owners: no Accept or Reject.
     expect(screen.queryByTestId("hub-generated-decide")).toBeNull();
+  });
+
+  it("12-18 (piece 12): a draft that answers the Opportunity case reads by criterion, with sources beside each claim or No source yet", () => {
+    generatorApi.draft.current = draft({
+      case: {
+        typeName: "Feature",
+        criteria: [
+          { key: "who_it_affects", label: "Says who it affects", required: true },
+          { key: "pain_or_gain", label: "Names the pain", required: true },
+          { key: "scope_boundary", label: "Says where it stops", required: true },
+        ],
+      },
+      prd: { who_it_affects: "New counsellors", pain_or_gain: "Setup is slow" },
+      claims: [
+        { section: "who_it_affects", text: "New counsellors stall", signalRefs: ["s1", "s2"] },
+      ],
+    });
+    render(
+      <MemoryRouter initialEntries={["/d/d1"]}>
+        <Routes>
+          <Route path="/d/:id" element={<GeneratedDraftPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const rows = screen.getAllByTestId("hub-case-criterion");
+    expect(rows.map(r => r.querySelector("h3")?.textContent)).toEqual([
+      "Says who it affects",
+      "Names the pain",
+      "Says where it stops",
+    ]);
+    // The claim carries its two sources beside it; the next answer has none yet.
+    expect(within(rows[0]).getByText("New counsellors stall")).toBeTruthy();
+    expect(within(rows[0]).getAllByTestId("hub-case-source")).toHaveLength(2);
+    expect(within(rows[0]).getByText("Note · Ajey")).toBeTruthy();
+    expect(within(rows[1]).getByTestId("hub-case-no-source")).toBeTruthy();
+    expect(within(rows[2]).getByText("Not answered yet")).toBeTruthy();
+    // One line says who proposed it, and the type.
+    expect(screen.getByTestId("hub-case-proposed").textContent).toMatch(
+      /^Proposed by the Hub agent, .* · Feature · not yet accepted$/,
+    );
+    // The sources sit beside their claims, so the separate list is not shown.
+    expect(screen.queryAllByTestId("hub-draft-signal")).toHaveLength(0);
   });
 
   it("while it waits on the product owners, an owner accepts it for a person", async () => {

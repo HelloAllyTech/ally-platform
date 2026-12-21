@@ -84,6 +84,9 @@ const build = () => {
       groups: [{ key: 'skills', title: 'Skills', summary: 'What it trains.' }],
       ingredients: [{ code: 'ING-001', name: 'Skills vocabulary' }],
     }),
+    getRoleplayLabPracticeCalls: jest
+      .fn()
+      .mockResolvedValue({ ranAt: null, current: true, turns: 12, calls: [] }),
     getRoleplayLabPortrait: jest.fn().mockResolvedValue({
       bytes: Buffer.from('webp'),
       contentType: 'image/webp',
@@ -589,6 +592,42 @@ describe('RoleplayLabService', () => {
       );
       await expect(
         service.portrait('priya-exam-anxiety'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+  });
+
+  describe('practice calls', () => {
+    it("relays the worker's calls", async () => {
+      const { service, ai } = build();
+      await expect(
+        service.practiceCalls('priya-exam-anxiety'),
+      ).resolves.toMatchObject({ turns: 12, calls: [] });
+      expect(ai.getRoleplayLabPracticeCalls).toHaveBeenCalledWith(
+        'priya-exam-anxiety',
+      );
+    });
+
+    it('is a 404 before the scorecard has run, or for an id no roleplay could have', async () => {
+      const { service, ai } = build();
+      ai.getRoleplayLabPracticeCalls.mockRejectedValue(
+        new AiUpstreamError('none', ErrorCode.AI_SERVICE_UNAVAILABLE, 404),
+      );
+      await expect(
+        service.practiceCalls('priya-exam-anxiety'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        service.practiceCalls('../../secrets'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(ai.getRoleplayLabPracticeCalls).toHaveBeenCalledTimes(1);
+    });
+
+    it('is a 503 when the worker cannot be reached', async () => {
+      const { service, ai } = build();
+      ai.getRoleplayLabPracticeCalls.mockRejectedValue(
+        new AiUpstreamError('down', ErrorCode.AI_SERVICE_UNAVAILABLE),
+      );
+      await expect(
+        service.practiceCalls('priya-exam-anxiety'),
       ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
   });

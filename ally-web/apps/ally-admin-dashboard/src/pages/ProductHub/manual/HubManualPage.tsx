@@ -4,13 +4,7 @@ import { Search } from "@carbon/icons-react";
 import { ReactReduxContext } from "react-redux";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import {
-  Button,
-  InlineLoading,
-  OverflowMenu,
-  OverflowMenuItem,
-  SkeletonText,
-} from "@ally-ui-mono/ui-shared";
+import { OverflowMenu, OverflowMenuItem, SkeletonText } from "@ally-ui-mono/ui-shared";
 import { productManualAPI, useGetManualPageQuery, useGetManualStateQuery } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette";
 import { TAG_TYPES, en } from "@constants";
@@ -37,10 +31,12 @@ import type { ManualPageDetail, ManualState } from "@types";
 import "../../../components/v2/core/tokens.css";
 import "../../Roadmap/manual/manual.css";
 import { shortDate } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { useManualAccess } from "./access";
 import { manualCopy as c } from "./copy";
 import { setHubManualUi, useHubManualData, useHubManualUi } from "./useHubManual";
+import { InlineLoading } from "../HubControls";
 
 const p = () => en.productManual;
 
@@ -214,13 +210,9 @@ const AskBar: React.FC<{
         </Button>
       </div>
       {stream.state.messages.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:underline"
-        >
+        <Button kind="ghost" size="sm" onClick={() => setOpen(true)}>
           {c.ask.reopen}
-        </button>
+        </Button>
       )}
     </form>
   );
@@ -563,7 +555,7 @@ const HubManualReader: React.FC = () => {
       >
         <StateBanner state={manualState} />
         {/* On a phone the panel (and its search field) is in the drawer: search sits here too. */}
-        <div className="flex shrink-0 justify-end border-0 border-b border-solid border-border-light bg-white px-4 py-1.5 md:hidden">
+        <div className="flex shrink-0 justify-end border-0 border-b border-solid border-border-light bg-white px-4 py-1.5 lg:hidden">
           <Button
             kind="ghost"
             size="sm"

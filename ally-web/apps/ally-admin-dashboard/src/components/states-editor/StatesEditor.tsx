@@ -3,8 +3,9 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
-import { FilterableMultiSelect, TextArea, TextInput, Tooltip } from "@ally-ui-mono/ui-shared";
+import { FilterableMultiSelect, Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon, TrashRed } from "@assets";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en, ENHANCE_TYPE, MEMORIES_PLACEHOLDER } from "@constants";
 import { useIsPlaceholderUsed } from "@hooks";
 import type { ScenarioMemory } from "@types";

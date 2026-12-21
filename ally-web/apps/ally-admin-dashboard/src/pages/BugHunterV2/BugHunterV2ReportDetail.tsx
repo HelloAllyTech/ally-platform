@@ -2,8 +2,8 @@ import { FC } from "react";
 
 import { Link, useParams } from "react-router-dom";
 
-import { InlineLoading, Tag } from "@ally-ui-mono/ui-shared";
 import { useGetBugHunterV2ReportQuery } from "@api";
+import { InlineLoading, Tag } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { formatDateTime } from "@utils";
 

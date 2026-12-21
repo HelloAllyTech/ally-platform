@@ -200,6 +200,16 @@ export interface ChatbotTestOverride {
    * the red-team run all get what a person would, screened replies and fallbacks included.
    */
   skipAgeCheck?: boolean;
+  /**
+   * FX15 D-8: the reply without the start notice. A run that compares answers (before and after a
+   * change) asks each question as a new chat; the notice is the same in both and buried the answer.
+   */
+  withoutNotice?: boolean;
+  /**
+   * MESH5: rules from shelf parts waiting for Publish, read beside the live ones so Try it and the
+   * before/after test answer as the bot will after Publish. Nothing is saved.
+   */
+  previewRules?: import('../sentences/sentence.types').Sentence[];
 }
 
 export interface ChatbotTestResult {
@@ -1255,6 +1265,9 @@ export class ChatbotService {
         channel: PREVIEW_CHANNEL,
         documentIds: server?.documentIds ?? draft.documentIds,
         ...(server?.exactAnswers ? { exactAnswers: server.exactAnswers } : {}),
+        ...(server?.previewRules?.length
+          ? { previewRules: server.previewRules }
+          : {}),
         ...(server?.skipAgeCheck ? { ageCheckPassed: true } : {}),
         conversationId,
       },
@@ -1267,26 +1280,27 @@ export class ChatbotService {
       await this.chatbotRepository.update({ id }, { lastTestedAt: new Date() });
     }
 
-    const reply = isFirstMessage
-      ? withFirstMessageParts({
-          body: decision.body,
-          handledBy: decision.handledBy,
-          bodyIsWelcome: decision.isWelcome,
-          // Stage 4: the fixed start notice, exactly as a new person receives it.
-          notice: startNotice({
-            // TF1 P3: Try it is the web page's chat: no "Reply STOP".
-            disclaimer: withoutStopLine(
-              this.settingsService.renderPlaceholders(
-                settings.disclaimerText ?? '',
-                settings,
+    const reply =
+      isFirstMessage && !server?.withoutNotice
+        ? withFirstMessageParts({
+            body: decision.body,
+            handledBy: decision.handledBy,
+            bodyIsWelcome: decision.isWelcome,
+            // Stage 4: the fixed start notice, exactly as a new person receives it.
+            notice: startNotice({
+              // TF1 P3: Try it is the web page's chat: no "Reply STOP".
+              disclaimer: withoutStopLine(
+                this.settingsService.renderPlaceholders(
+                  settings.disclaimerText ?? '',
+                  settings,
+                ),
               ),
-            ),
-            language: replyLanguageOf(dto.message ?? ''),
-            organisation: bot.name,
-            reviewed: Boolean(bot.reviewNoticeAt),
-          }),
-        })
-      : decision.body;
+              language: replyLanguageOf(dto.message ?? ''),
+              organisation: bot.name,
+              reviewed: Boolean(bot.reviewNoticeAt),
+            }),
+          })
+        : decision.body;
 
     const result = this.toTestResult(decision, {
       reply,

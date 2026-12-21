@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useDispatch } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 
-import { Tabs, Tag, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tabs, Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   handbookApi,
   handbookRunSettledTags,
@@ -12,6 +12,7 @@ import {
   useGetHandbookSourcesQuery,
   type HandbookRun,
 } from "@api";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { useFilePicker } from "./DropZone";

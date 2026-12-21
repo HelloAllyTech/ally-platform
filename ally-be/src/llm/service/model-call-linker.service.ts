@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 import { ModelCallService } from './model-call.service';
+import { replyLanguageOf } from 'src/chatbot/engine/reply-language';
 
 /** How far back each hourly pass looks. Overlaps the last pass; every update is idempotent. */
 const LINK_WINDOW_HOURS = 48;
@@ -83,6 +84,8 @@ export class ModelCallLinkerService implements OnModuleInit {
       this.linkAskedAgain(),
     );
     counts.thumbs = await this.step('thumbs', () => this.linkThumbs());
+    // MESH5: the person's language (not in the counts, which keep their shape).
+    await this.step('person language', () => this.linkPersonLanguage());
     return counts;
   }
 
@@ -204,6 +207,51 @@ export class ModelCallLinkerService implements OnModuleInit {
         [THUMBS_WINDOW_DAYS],
       ),
     );
+  }
+
+  /**
+   * MESH5: the person's language on every call of a reply's run, from the person's message that
+   * led to the reply (the answering call's `message_id`, linked above). The text is read here and
+   * only the code (en, hi, hi-latn) is written; nothing of the message leaves this step.
+   */
+  private async linkPersonLanguage(): Promise<number> {
+    const rows: Array<{ run_id: string; text: string | null }> =
+      await this.dataSource.query(
+        `SELECT DISTINCT ON (mc.run_id) mc.run_id, u.text
+           FROM model_calls mc
+           JOIN chatbot_messages a ON a.id = mc.message_id
+           JOIN LATERAL (
+             SELECT m.text FROM chatbot_messages m
+              WHERE m.conversation_id = a.conversation_id AND m.role = 'user'
+                AND m."createdAt" <= a."createdAt"
+              ORDER BY m."createdAt" DESC LIMIT 1
+           ) u ON true
+          WHERE mc.person_language IS NULL AND mc.run_id IS NOT NULL
+            AND mc.message_id IS NOT NULL
+            AND mc.occurred_at > now() - make_interval(hours => $1)
+          ORDER BY mc.run_id
+          LIMIT 5000`,
+        [LINK_WINDOW_HOURS],
+      );
+    const byLanguage = new Map<string, string[]>();
+    for (const row of rows) {
+      const language = replyLanguageOf(row.text ?? '');
+      byLanguage.set(language, [
+        ...(byLanguage.get(language) ?? []),
+        row.run_id,
+      ]);
+    }
+    let n = 0;
+    for (const [language, runs] of byLanguage) {
+      n += this.affected(
+        await this.dataSource.query(
+          `UPDATE model_calls SET person_language = $1
+            WHERE run_id = ANY($2::text[]) AND person_language IS NULL`,
+          [language, runs],
+        ),
+      );
+    }
+    return n;
   }
 
   private affected(result: unknown): number {
