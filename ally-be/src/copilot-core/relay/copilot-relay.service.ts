@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import axios from 'axios';
 import { randomUUID } from 'crypto';
+import { configField } from 'src/assistant-copilot/config/config-fields';
 import { AssistantCopilotRole } from 'src/assistant-copilot/enum/assistant-copilot.enum';
 import { AppConfigService } from 'src/config/config.service';
 import type { AgentTurnFrame } from 'src/llm-agent/runtime/agent-turn.types';
@@ -45,6 +46,37 @@ export interface CopilotRunResult {
 
 const CORE_FAILED =
   'Something went wrong on our side, and nothing changed. Send your message again in a moment.';
+
+/**
+ * P-8's {reason}, by the gateway's code, in the person's language. New AF1 words: on the native
+ * check list with the rest of TEXTS-AF1 before merge.
+ */
+const REASON: Record<string, Record<CopilotTextLanguage, string>> = {
+  unchanged: {
+    en: 'it already has that value',
+    hi: 'इसमें पहले से यही है',
+    hinglish: 'isme pehle se yahi hai',
+    mr: 'यात आधीच हेच आहे',
+  },
+  wrong_shape: {
+    en: "that value doesn't fit this setting",
+    hi: 'यह मान इस सेटिंग में नहीं बैठता',
+    hinglish: 'yeh value is setting me fit nahi hoti',
+    mr: 'हे मूल्य या सेटिंगमध्ये बसत नाही',
+  },
+  stale: {
+    en: 'it changed after the card was made',
+    hi: 'कार्ड बनने के बाद यह बदल गया',
+    hinglish: 'card banne ke baad yeh badal gaya',
+    mr: 'कार्ड बनल्यानंतर हे बदललं',
+  },
+  refused: {
+    en: "that didn't work on our side",
+    hi: 'हमारी तरफ़ से यह नहीं हो पाया',
+    hinglish: 'humari taraf se yeh nahi ho paaya',
+    mr: 'आमच्याकडून हे होऊ शकलं नाही',
+  },
+};
 
 /** The person's words for who may do a refused action, per language (R-1's {who}). */
 const WHO: Record<string, Record<CopilotTextLanguage, string>> = {
@@ -95,10 +127,25 @@ export class CopilotRelayService {
     return lines
       .map((line) => {
         const values = { ...(line.values ?? {}) };
+        // A question the plan wrote, in the person's language, with its options.
+        if (line.text_id === 'ASK') {
+          const options = Array.isArray(values.options) ? values.options : [];
+          return [String(values.text ?? ''), ...options.map((o) => `• ${o}`)]
+            .filter(Boolean)
+            .join('\n');
+        }
         if (line.text_id === 'R-1') {
           values.who =
             WHO[String(values.who)]?.[language] ?? WHO.author[language];
           values.action = ACTION[language];
+        }
+        if (line.text_id === 'P-8') {
+          const target = String(values.label ?? '');
+          const name = target.startsWith('field:') ? target.slice(6) : target;
+          values.label = configField(name)?.label ?? name;
+          values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
+            language
+          ];
         }
         if (line.text_id === 'R-10') {
           values.name =
@@ -171,9 +218,22 @@ export class CopilotRelayService {
       return;
     }
 
-    const reply = this.render(result.outward ?? [], language);
+    // A refusal is the panel's own fixed-line notice (as today's Copilot sends it), not reply text.
+    const outward = result.outward ?? [];
+    // R-13 ("which part do you mean?") is a question, not a no.
+    const isRefusal = (l: CopilotOutwardLine) =>
+      /^R-\d+$/.test(l.text_id) && l.text_id !== 'R-13';
+    const reply = this.render(
+      outward.filter((l) => !isRefusal(l)),
+      language,
+    );
+    const refusals = outward.filter(isRefusal).map((l) => ({
+      reason: l.text_id,
+      line: this.render([l], language),
+    }));
     const confirmations = await this.cardsOf(deps, chatbotId, userId, result);
     if (reply) yield { event: 'token', data: { delta: reply } };
+    for (const refusal of refusals) yield { event: 'refusal', data: refusal };
     for (const card of confirmations) yield { event: 'confirm', data: card };
     const changed = (result.receipts ?? []).flatMap((r) =>
       r.diff.map((d) => d.label),
@@ -186,6 +246,7 @@ export class CopilotRelayService {
         runId,
         language,
         ...(confirmations.length ? { confirmations } : {}),
+        ...(refusals.length ? { refusals } : {}),
       },
     });
     yield {

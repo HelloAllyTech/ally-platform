@@ -1433,6 +1433,47 @@ class BuilderDraftInputs(PromptInputs):
     tone_hint: str
 
 
+class CopilotGraphClassifyInputs(PromptInputs):
+    """`copilot_graph/classify.txt` (AF1, TEXTS-AF1.md P1)."""
+
+    prompt = PromptInfo(
+        code="ally_ai_copilot_graph_classify",
+        name="Copilot core: sort a builder's message",
+        description=(
+            "AF1's new Copilot core: when code can't tell, sorts a builder's message"
+            " into request, answer, closer or correction, with its intent."
+        ),
+        category="copilot",
+    )
+
+    bot_summary: str
+    open_question: str
+    message: str
+
+
+class CopilotGraphPlanInputs(PromptInputs):
+    """`copilot_graph/plan.txt` (AF1, TEXTS-AF1.md P2): one JSON action per pass."""
+
+    prompt = PromptInfo(
+        code="ally_ai_copilot_graph_plan",
+        name="Copilot core: plan the next action",
+        description=(
+            "AF1's new Copilot core: chooses one validated action at a time (read,"
+            " change on a card, ask, refuse, answer from reads) for a message."
+        ),
+        category="copilot",
+    )
+
+    language_name: str
+    bot_summary: str
+    allowed_actions: str
+    open_question: str
+    tools: str
+    reads: str
+    notes_head: str
+    message: str
+
+
 def _collect_contracts() -> dict[str, type[PromptInputs]]:
     """Every PromptInputs subclass that declares a prompt, keyed by its code."""
     found: dict[str, type[PromptInputs]] = {}

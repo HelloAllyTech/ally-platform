@@ -1,0 +1,53 @@
+"""The model side of `understand`: the classify (P1) and plan (P2) prompts, each one
+structured call validated against its schema (AF1-LOOP-DESIGN.md §10a, option B)."""
+
+from __future__ import annotations
+
+from typing import Any, Dict, Optional
+
+from app.core.copilot_graph.understand import Classified, PlanAction
+from app.core.llm.dispatch import generate_structured
+from app.core.llm_usage.tasks import LLMTask
+from app.prompts.resolver import get_backend_llm_overrides, load_and_format
+
+CLASSIFY_PATH = "copilot_graph/classify"
+PLAN_PATH = "copilot_graph/plan"
+CLASSIFY_MODEL = "gpt-6-luna"
+PLAN_MODEL = "gpt-5.4-mini"
+
+
+class ModelPlanner:
+    def __init__(self, prompts: Optional[Dict[str, Any]] = None):
+        self._prompts = prompts
+
+    async def _call(self, path: str, schema, task: str, default_model: str, inputs):
+        provider, model, temperature = get_backend_llm_overrides(path, self._prompts)
+        prompt = load_and_format(path, prompts=self._prompts, **inputs)
+        result, _usage = await generate_structured(
+            schema=schema,
+            prompt=prompt,
+            task=task,
+            provider=provider,
+            model=model or default_model,
+            temperature=temperature if temperature is not None else 0.0,
+            max_tokens=600,
+            timeout=30.0,
+        )
+        return result
+
+    async def classify(self, inputs: Dict[str, str]) -> Classified:
+        try:
+            return await self._call(
+                CLASSIFY_PATH,
+                Classified,
+                LLMTask.COPILOT_GRAPH_CLASSIFY.value,
+                CLASSIFY_MODEL,
+                inputs,
+            )
+        except Exception:  # noqa: BLE001 - a failed sort is a request, never a stop
+            return Classified(kind="request")
+
+    async def plan(self, inputs: Dict[str, str]) -> PlanAction:
+        return await self._call(
+            PLAN_PATH, PlanAction, LLMTask.COPILOT_GRAPH_PLAN.value, PLAN_MODEL, inputs
+        )

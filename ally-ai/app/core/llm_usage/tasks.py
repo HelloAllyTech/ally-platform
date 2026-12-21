@@ -153,6 +153,10 @@ class LLMTask(str, Enum):
     MODEL_CALL_JUDGE = "model_call_judge"
     HELPLINE_RISK_CLASSIFY = "helpline_risk_classify"
     HELPLINE_COPILOT_TURN = "helpline_copilot_turn"
+    # AF1: the builder Copilot's new core (behind MANAGER_ENABLED). Classify runs only
+    # when code can't sort a message; plan runs once per action (1-5 per turn).
+    COPILOT_GRAPH_CLASSIFY = "copilot_graph_classify"
+    COPILOT_GRAPH_PLAN = "copilot_graph_plan"
     # Knowledge embeddings (CR1): the query embedded on each knowledge search, and
     # the passages embedded when a document is indexed. Separate because one runs
     # per reply and the other per upload. Matching members in ally-be's LlmTask.

@@ -50,6 +50,8 @@ export interface ShownItem {
   kind?: string | null;
   status?: string | null;
   reason?: string | null;
+  /** AF1: a refusal's fixed line, as the person read it. */
+  line?: string | null;
   screen?: string | null;
   /** Good Bots phase 3: a Heads-up card's mistake, and whether it blocks going live. */
   key?: string | null;

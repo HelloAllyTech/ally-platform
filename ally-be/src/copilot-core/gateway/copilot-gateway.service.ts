@@ -18,6 +18,7 @@ import {
 } from 'src/assistant-copilot/service/assistant-copilot-tools.service';
 import { ConfigRegistryService } from 'src/assistant-copilot/service/config-registry.service';
 import { LoggerService } from 'src/logger/logger.service';
+import { CONFIG_FIELDS } from 'src/assistant-copilot/config/config-fields';
 import { COPILOT_CORE } from '../copilot-core.constants';
 import { copilotFence } from './copilot-fence';
 import { CopilotCoreDeps, CopilotSandboxes } from './copilot-deps';
@@ -53,6 +54,22 @@ export type CopilotCoreCard = PendingConfirmation & {
     stepId: string;
     beforeHash: string;
   };
+};
+
+/** The wallet's parts (limits, the AI each part uses): the registry lets only the creator write them. */
+const CREATOR_ONLY_FIELDS = CONFIG_FIELDS.filter(
+  (f) => f.source === 'wallet',
+).map((f) => ({ field: f.name, label: f.label }));
+
+const PREVIEW_CHARS = 60;
+/** A short look at a value for the overview; the full value comes from `read_bot {field}`. */
+const preview = (value: unknown): unknown => {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'number' || typeof value === 'boolean') return value;
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  if (text.length <= PREVIEW_CHARS) return value;
+  // Never a stand-in the plan could copy back as a value: say plainly it is cut.
+  return `(cut; read this field for its full value) ${text.slice(0, PREVIEW_CHARS)}…`;
 };
 
 const refusalOf = (
@@ -141,6 +158,9 @@ export class CopilotGatewayService {
       claims.chatbotId,
       claims.userId,
     );
+    const isCreator =
+      member.chatbot.createdBy != null &&
+      Number(member.chatbot.createdBy) === Number(claims.userId);
     const snapshot = await deps.registry.snapshot(
       claims.chatbotId,
       claims.userId,
@@ -164,10 +184,11 @@ export class CopilotGatewayService {
       actor: {
         user_id: claims.userId,
         role: member.isAuthor ? 'owner' : 'editor',
-        is_creator:
-          member.chatbot.createdBy != null &&
-          Number(member.chatbot.createdBy) === Number(claims.userId),
+        is_creator: isCreator,
         cost_locked: snapshot.costLocked,
+        // Parts only the bot's creator may change, by name, so a request for one is refused
+        // rather than answered by changing a different part (J45).
+        creator_only: isCreator ? [] : CREATOR_ONLY_FIELDS,
       },
       tools: claims.tools,
       waiting,
@@ -279,11 +300,12 @@ export class CopilotGatewayService {
     return {
       ok: true,
       live: snapshot.live,
+      // The overview stays small enough that no field is cut off: values are previews, and
+      // `read_bot {field}` reads one in full.
       fields: snapshot.fields.map((f) => ({
         field: f.name,
         label: f.label,
-        value: f.value,
-        version: f.version,
+        value: preview(f.value),
       })),
     };
   }
@@ -329,6 +351,18 @@ export class CopilotGatewayService {
     // The write's own permission check, first: never a card Confirm would refuse (J45).
     await deps.registry.assertMayWrite(claims.chatbotId, field, claims.userId);
     const read = await deps.registry.read(claims.chatbotId, field);
+    // A value of the wrong shape (text for a list, a list for text) is never put on a card.
+    if (
+      read.value != null &&
+      Array.isArray(read.value) !== Array.isArray(args.value)
+    ) {
+      return {
+        refused: Array.isArray(read.value)
+          ? 'This setting is a list: send the whole list.'
+          : 'This setting is not a list.',
+        code: 'wrong_shape',
+      };
+    }
     if (same(read.value, args.value)) {
       return { refused: 'It already has that value.', code: 'unchanged' };
     }

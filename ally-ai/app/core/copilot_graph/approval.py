@@ -66,7 +66,8 @@ def _refusal_line(refused: Refused, step: Step) -> OutwardLine:
         return _line(text_id, source, who=refused.who, action=refused.action)
     if text_id == "R-10":
         return _line(text_id, source, name=refused.who)
-    return _line("P-8", source, label=step.get("target", ""), reason=refused.reason)
+    # The code, not the gateway's English words: the relay says it in their language.
+    return _line("P-8", source, label=step.get("target", ""), reason=refused.code)
 
 
 # ---------------------------------------------------------------- routing
@@ -75,6 +76,8 @@ def _refusal_line(refused: Refused, step: Step) -> OutwardLine:
 def route_from_start(state: CopilotState) -> str:
     if state.get("confirm"):
         return "confirm"
+    if state.get("message"):
+        return "understand"
     return "propose" if next_planned(state) else "present"
 
 
@@ -247,7 +250,7 @@ async def act_node(state: CopilotState) -> Dict[str, Any]:
     except Refused as refused:
         mine["status"] = "declined"
         step["status"] = "failed"
-        outward.append(_line("P-8", mine["confirmation_id"], reason=refused.reason))
+        outward.append(_line("P-8", mine["confirmation_id"], reason=refused.code))
         hooks.append(
             {"hook": "gateway", "decision": "refuse", "card": mine["confirmation_id"]}
         )

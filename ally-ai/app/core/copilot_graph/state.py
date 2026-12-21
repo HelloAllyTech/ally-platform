@@ -62,7 +62,10 @@ class Decision(TypedDict, total=False):
 class CopilotState(TypedDict, total=False):
     thread_id: str
     run_id: str
-    language: Dict[str, Any]
+    #: The person's language for every outward line: en, hi, mr or hinglish.
+    language: str
+    #: This run's builder message, for `understand` (run-scoped).
+    message: Optional[str]
     steps: List[Step]
     #: Every card this thread has proposed and what became of it. Thread-scoped: a card
     #: left waiting while another message ran can still be confirmed later.
@@ -78,4 +81,11 @@ class CopilotState(TypedDict, total=False):
 
 
 #: Keys a new run starts empty; everything else belongs to the thread.
-RUN_SCOPED_KEYS = ("confirm", "deciding", "decision", "outward", "hooks_log")
+RUN_SCOPED_KEYS = (
+    "confirm",
+    "deciding",
+    "decision",
+    "outward",
+    "hooks_log",
+    "message",
+)

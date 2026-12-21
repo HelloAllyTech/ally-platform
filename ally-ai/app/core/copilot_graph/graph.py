@@ -34,20 +34,23 @@ from app.core.copilot_graph.approval import (
 )
 from app.core.copilot_graph.gateway import CopilotGateway, CopilotRunContext
 from app.core.copilot_graph.state import RUN_SCOPED_KEYS, CopilotState, Step
+from app.core.copilot_graph.understand import understand_node
 
 
 def build_copilot_graph(
     checkpointer: Optional[BaseCheckpointSaver],
 ) -> CompiledStateGraph:
     graph = StateGraph(CopilotState, context_schema=CopilotRunContext)
+    graph.add_node("understand", understand_node)
     graph.add_node("propose", propose_node)
     graph.add_node("approve", approve_node)
     graph.add_node("confirm", confirm_node)
     graph.add_node("act", act_node)
     graph.add_node("present", present_node)
     graph.add_conditional_edges(
-        START, route_from_start, ["confirm", "propose", "present"]
+        START, route_from_start, ["confirm", "understand", "propose", "present"]
     )
+    graph.add_conditional_edges("understand", route_after_act, ["propose", "present"])
     graph.add_conditional_edges(
         "propose", route_after_propose, ["approve", "propose", "present"]
     )
@@ -66,10 +69,14 @@ def _config(thread_id: str, run_id: str) -> Dict[str, Any]:
     }
 
 
-async def _invoke(graph, payload, config, gateway) -> CopilotState:
+async def _invoke(graph, payload, config, gateway, planner=None) -> CopilotState:
     # Never traced to LangSmith: builders' messages and bot content stay in Ally.
     with tracing_context(enabled=False):
-        await graph.ainvoke(payload, config, context=CopilotRunContext(gateway=gateway))
+        await graph.ainvoke(
+            payload,
+            config,
+            context=CopilotRunContext(gateway=gateway, planner=planner),
+        )
     return (await graph.aget_state(config)).values
 
 
@@ -81,6 +88,8 @@ async def start_run(
     steps: List[Step],
     gateway: CopilotGateway,
     language: Optional[str] = None,
+    message: Optional[str] = None,
+    planner: Any = None,
 ) -> CopilotState:
     """A builder's message, planned into `steps`. Stops at the first card's interrupt.
 
@@ -106,10 +115,11 @@ async def start_run(
         run_id=run_id,
         steps=earlier + added,
         **({"language": language} if language else {}),
+        message=message or None,
         outward=[],
         hooks_log=[],
     )
-    return await _invoke(graph, inputs, config, gateway)
+    return await _invoke(graph, inputs, config, gateway, planner)
 
 
 async def waiting_interrupt(

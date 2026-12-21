@@ -8,7 +8,7 @@ in state, so its run token is never checkpointed.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Protocol
+from typing import Any, Dict, Optional, Protocol
 
 
 class StaleCard(Exception):
@@ -41,6 +41,12 @@ class Refused(Exception):
 
 
 class CopilotGateway(Protocol):
+    async def context(self) -> Dict[str, Any]:
+        """Who is asking, about which bot, the tools they may use, cards waiting."""
+
+    async def look(self, tool: str, args: Dict[str, Any]) -> Dict[str, Any]:
+        """A look tool's answer (refusals are answers)."""
+
     async def propose(
         self, tool: str, args: Dict[str, Any], *, step_id: str
     ) -> Dict[str, Any]:
@@ -69,3 +75,5 @@ class CopilotRunContext:
     """LangGraph runtime context: per run, never checkpointed."""
 
     gateway: CopilotGateway
+    #: The model side of `understand` (`planner.ModelPlanner`); None plans nothing.
+    planner: Optional[Any] = None

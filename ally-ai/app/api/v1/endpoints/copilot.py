@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from app.core.agent_runtime import checkpointer as runtime_checkpointer
 from app.core.copilot_graph.client import HttpCopilotGateway
 from app.core.copilot_graph.graph import answer_card, build_copilot_graph, start_run
+from app.core.copilot_graph.planner import ModelPlanner
 
 router = APIRouter()
 
@@ -41,6 +42,8 @@ class CopilotRunRequest(BaseModel):
     steps: List[Dict[str, Any]] = Field(default_factory=list)
     gateway_url: str = Field(max_length=300)
     token: str = Field(max_length=4000)
+    #: The Skills Store's live prompt texts and model settings, as ally-be sends them.
+    prompts: Optional[Dict[str, Any]] = None
 
 
 class CopilotResumeRequest(BaseModel):
@@ -93,6 +96,8 @@ async def copilot_run(req: CopilotRunRequest) -> Dict[str, Any]:
             steps=req.steps,  # type: ignore[arg-type]
             gateway=gateway,
             language=req.language,
+            message=None if req.steps else req.message,
+            planner=None if req.steps else ModelPlanner(req.prompts),
         )
     finally:
         await gateway.aclose()
