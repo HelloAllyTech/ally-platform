@@ -49,3 +49,23 @@
 .ds-v2-scope .bg-primary-50 {
   background-color: var(--ds-accent-soft);
 }
+
+/* Shell and navigation classes: hover fills, secondary text and neutral chips. */
+.ds-v2-scope .bg-secondary-50,
+.ds-v2-scope .bg-background-secondary,
+.ds-v2-scope .hover\:bg-background-secondary:hover,
+.ds-v2-scope .bg-neutral-100 {
+  background-color: var(--ds-paper);
+}
+.ds-v2-scope .text-typography-600,
+.ds-v2-scope .text-typography-800 {
+  color: var(--ds-ink);
+}
+.ds-v2-scope .text-typography-placeholder {
+  color: var(--ds-muted);
+}
+
+/* Owner decision: no rounded corners anywhere. Spinners keep their circle. */
+.ds-v2-scope [class*="rounded"]:not(.animate-spin) {
+  border-radius: 0;
+}

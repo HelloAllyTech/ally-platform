@@ -3,6 +3,8 @@ import { MemoryRouter, Link, Route, Routes, useLocation, useNavigate } from "rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mounts = vi.hoisted(() => ({ sidebar: 0 }));
+const toggle = vi.hoisted(() => ({ v2: false }));
+vi.mock("@hooks/useDesignSystemV2", () => ({ useDesignSystemV2: () => toggle.v2 }));
 
 vi.mock("@components/error-boundary", () => ({
   ErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -86,9 +88,21 @@ describe("AdminShell", () => {
   beforeEach(() => {
     access.assistantOnly = false;
     mounts.sidebar = 0;
+    toggle.v2 = false;
     pageViewSpy.mockClear();
     localStorage.setItem("adminIsAuthenticated", "true");
     document.title = "";
+  });
+
+  it("takes the paper-and-serif look only when the new design system toggle is on", () => {
+    renderShell("/manage-prompts");
+    expect(document.querySelector(".h-dvh")).toHaveClass("bg-white");
+    expect(document.querySelector(".ds-v2-scope")).toBeNull();
+    cleanup();
+    toggle.v2 = true;
+    renderShell("/manage-prompts");
+    expect(document.querySelector(".h-dvh")).toHaveClass("bg-ds-paper", "font-ds-serif");
+    expect(document.querySelector(".ds-v2-scope")).not.toBeNull();
   });
 
   it("shows a signed-out visitor the login screen, not the page or the sidebar", () => {
