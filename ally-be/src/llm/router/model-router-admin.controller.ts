@@ -40,7 +40,9 @@ import { ModelRouterSettingsService } from './model-router-settings.service';
 import { BUILDER_MODEL_ALLOWLIST } from './openrouter-model';
 import { ROUTER_TABLE } from './router-table.constants';
 import { routerStage } from './router-stages';
-import { mayRoute } from './recipe/safety-catalogue';
+import { mayRoute, safetyAllyModel } from './recipe/safety-catalogue';
+import { allyModelFor } from './recipe/ally-model';
+import { retiresOn } from '../constants/model-retirement.constants';
 
 export class SetJobModelsDto {
   @ApiPropertyOptional({
@@ -154,6 +156,9 @@ export class ModelRouterAdminController {
           model: job.model,
           fallbackModel: job.fallbackModel,
           codeModel: code.get(job.id)?.model ?? null,
+          // FX20 H: the model Ally runs the job on today and its end date, on every row.
+          runsOn: runsOn(job.id, job, table),
+          retiresOn: retiresOn(runsOn(job.id, job, table)),
           codeFallbackModel: code.get(job.id)?.fallbackModel ?? null,
           changedBy: override?.setBy ?? null,
           changedAt: override?.setAt ?? null,
@@ -166,6 +171,10 @@ export class ModelRouterAdminController {
         codeList: BUILDER_MODEL_ALLOWLIST,
         expired: [...unavailable.expired],
         noStrictProvider: [...unavailable.noStrictProvider],
+        // FX20 H: the end date of each listed model that has one.
+        retiresOn: Object.fromEntries(
+          allowlist.map((m) => [m, retiresOn(m)] as const).filter(([, d]) => d),
+        ),
       },
     };
   }
@@ -310,4 +319,17 @@ export class ModelRouterAdminController {
       sendAllDirectChangedAt: global.updatedAt ?? null,
     };
   }
+}
+
+/** FX20 H: the model a job runs on as Ally runs it (safety catalogue, mapping, code, registry). */
+function runsOn(
+  jobId: string,
+  job: { model?: string | null; crisis?: boolean; safety?: boolean },
+  table: ReadonlyArray<{ id: string; model?: string | null }>,
+): string | null {
+  const safety = job.crisis || job.safety ? safetyAllyModel(jobId) : null;
+  return (
+    safety ??
+    allyModelFor(jobId, new Map(table.map((j) => [j.id, { model: j.model }])))
+  );
 }

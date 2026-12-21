@@ -9,6 +9,8 @@ import {
 } from './model-router-settings.service';
 import {
   allowedModelsFor,
+  bareModelId,
+  directVendorFor,
   isAllowedOwnModel,
   toOpenRouterModel,
 } from './openrouter-model';
@@ -24,7 +26,7 @@ import {
 } from './recipe/recipe-resolve';
 import { currentRecipeOverride } from './recipe/recipe.context';
 import { recipeEnabled } from './recipe/recipe-switch';
-import { mayRoute } from './recipe/safety-catalogue';
+import { mayRoute, safetyAllyModel } from './recipe/safety-catalogue';
 
 /** The header ally-ai's router reads. */
 export const ROUTE_TICKET_HEADER = 'X-Ally-Route';
@@ -254,6 +256,51 @@ export class RouteTicketService {
       language: bot?.language ?? null,
       template: bot?.template ?? null,
     };
+  }
+
+  /**
+   * FX20 H (FX17 D2): the model an ally-be safety job runs on for this bot, in our spelling, or
+   * null for today's resolution. A staff model applies only after its guarded check passed and was
+   * applied (the same rule as ally-ai's crisis jobs, `resolveSafetyModels`), and only when its
+   * vendor is one ally-be calls directly: safety jobs never go through OpenRouter. Otherwise Ally's
+   * catalogue model (`allyModel`), else null. Never throws: a failure is today's model.
+   */
+  async safetyModelFor(
+    jobId: string,
+    chatbotId?: string | null,
+  ): Promise<string | null> {
+    const ally = safetyAllyModel(jobId);
+    try {
+      if (recipeEnabled() && chatbotId) {
+        const [bot, state] = await Promise.all([
+          this.settings.bot(chatbotId),
+          this.settings.routing(),
+        ]);
+        const expired = state.unavailable?.expired ?? new Set<string>();
+        const staff = bot?.recipe
+          ? resolveSafetyModels(
+              bot.recipe,
+              bot.passedSafetyChecks ?? new Set(),
+              (model) => !expired.has(toOpenRouterModel(model)),
+            )[jobId]
+          : undefined;
+        // The guarded path's crisis suite runs on the candidate before any check has passed.
+        const candidate =
+          currentRecipeOverride(chatbotId)?.candidateSafety?.[jobId];
+        const chosen = candidate ?? staff;
+        if (chosen && directVendorFor(chosen)) return bareModelId(chosen);
+        if (chosen) {
+          this.logger.warn(
+            `safety model for ${jobId} has no direct vendor; Ally's model is used`,
+          );
+        }
+      }
+    } catch (error) {
+      this.logger.warn(
+        `safety model for ${jobId} unread: ${error instanceof Error ? error.name : 'error'}`,
+      );
+    }
+    return ally ? bareModelId(ally) : null;
   }
 
   /** The header for one request to ally-ai, or `{}` when the router routes nothing. */

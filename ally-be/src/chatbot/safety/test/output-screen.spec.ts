@@ -243,6 +243,30 @@ describe('OutputScreenService', () => {
     );
   });
 
+  it('runs on the safety catalogue model for the bot when there is one (FX20 H)', async () => {
+    const t = build({ text: '{"safe": true}', stopReason: 'end_turn' });
+    const tickets = { safetyModelFor: jest.fn(async () => 'gpt-5.4-mini') };
+    const service = new OutputScreenService(
+      t.prompts as never,
+      t.llm as never,
+      tickets as never,
+    );
+    await service.screen(ask);
+    expect(tickets.safetyModelFor).toHaveBeenCalledWith(
+      'output-screen',
+      'bot-1',
+    );
+    expect(t.llm.complete).toHaveBeenCalledWith(
+      expect.objectContaining({ model: 'gpt-5.4-mini' }),
+    );
+    // None set: today's resolution, no model on the call.
+    tickets.safetyModelFor.mockResolvedValueOnce(null as never);
+    await service.screen(ask);
+    expect((t.llm.complete.mock.calls as unknown[][])[1][0]).not.toHaveProperty(
+      'model',
+    );
+  });
+
   it('returns a flag with its category', async () => {
     const t = build({
       text: '{"safe": false, "category": "false_promise"}',

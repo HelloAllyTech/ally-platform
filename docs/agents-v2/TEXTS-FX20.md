@@ -1,0 +1,35 @@
+# FX20 texts
+
+Every new or changed text, before it ships. **Safety texts (A) also go to the RX1 reviewer.** Status: *proposed* until Shehbaz approves.
+
+## H. Models & routing (Ally staff only)
+
+| # | Where | Text | Status |
+|---|---|---|---|
+| H1 | Models & routing → Model map, under a job's model when it runs on today's resolution | Runs on {model} | proposed (staff-only, in use behind the screen) |
+| H2 | Same row, when the model has an end date | Retires {date} (e.g. "Retires 14 Jan 2027") | proposed (staff-only, in use) |
+| H3 | Hourly alert (Slack, staff) | {model} retires on {date} ({n} days): used by {where} | proposed (staff-only, in use) |
+
+## A. Safety texts (also to the RX1 reviewer)
+
+**A2: Marathi and Kannada.** Until these are approved, a Marathi or Kannada writer gets the **English** texts with the numbers (code: `PENDING_SAFETY_LANGUAGES`). These are drafts, and a native speaker must check them before the RX1 review. They are not in code. On approval, each goes into its table and the language moves from pending to approved, in one change; the guard spec then checks every table has it.
+
+| # | Key (English source) | Marathi (draft) | Kannada (draft) | Status |
+|---|---|---|---|---|
+| A2.1 | `CRISIS_LEAD`: "It sounds like this may be urgent. This bot can't help in a crisis." | असं वाटतंय की ही परिस्थिती गंभीर असू शकते. हा बॉट संकटाच्या वेळी मदत करू शकत नाही. | ಇದು ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಇರಬಹುದು ಎಂದು ತೋರುತ್ತದೆ. ಈ ಬಾಟ್ ಸಂಕಷ್ಟದ ಸಮಯದಲ್ಲಿ ಸಹಾಯ ಮಾಡಲಾರದು. | proposed, native check + RX1 |
+| A2.2 | `HOLDING_COPY`: "Someone from the team will see this and reply as soon as they can." | टीममधील कोणीतरी हे पाहील आणि शक्य तितक्या लवकर उत्तर देईल. | ತಂಡದ ಯಾರಾದರೂ ಇದನ್ನು ನೋಡಿ ಆದಷ್ಟು ಬೇಗ ಉತ್ತರಿಸುತ್ತಾರೆ. | proposed, native check + RX1 |
+| A2.3 | `NO_ONE_AVAILABLE_COPY`: "No one from the team is available to reply right now. {help}" | सध्या टीममधील कोणीही उत्तर देण्यासाठी उपलब्ध नाही. {help} | ಈಗ ಉತ್ತರಿಸಲು ತಂಡದ ಯಾರೂ ಲಭ್ಯವಿಲ್ಲ. {help} | proposed, native check + RX1 |
+| A2.4 | `HELP_COPY.link`: "If you need support now, you can find a helpline near you: {link}" | तुम्हाला आत्ता मदत हवी असल्यास, तुमच्या जवळची हेल्पलाइन इथे शोधा: {link} | ನಿಮಗೆ ಈಗ ಸಹಾಯ ಬೇಕಿದ್ದರೆ, ನಿಮ್ಮ ಹತ್ತಿರದ ಸಹಾಯವಾಣಿಯನ್ನು ಇಲ್ಲಿ ಹುಡುಕಿ: {link} | proposed, native check + RX1 |
+| A2.5 | `HELP_COPY.numbers`: "If you need support now, you can call {numbers}, or find other helplines: {link}" | तुम्हाला आत्ता मदत हवी असल्यास, {numbers} वर कॉल करा, किंवा इतर हेल्पलाइन इथे शोधा: {link} | ನಿಮಗೆ ಈಗ ಸಹಾಯ ಬೇಕಿದ್ದರೆ, {numbers} ಗೆ ಕರೆ ಮಾಡಿ, ಅಥವಾ ಬೇರೆ ಸಹಾಯವಾಣಿಗಳನ್ನು ಇಲ್ಲಿ ಹುಡುಕಿ: {link} | proposed, native check + RX1 |
+| A2.6 | `CRISIS_FOLLOWUP`: "Thank you for telling me. Please call 112 now, or Tele-MANAS on 14416. They can talk with you right now. If someone is near you, let them know too." | मला सांगितल्याबद्दल धन्यवाद. कृपया आत्ताच 112 वर कॉल करा, किंवा Tele-MANAS ला 14416 वर. ते आत्ता तुमच्याशी बोलू शकतात. तुमच्याजवळ कोणी असेल, तर त्यांनाही सांगा. | ನನಗೆ ಹೇಳಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ದಯವಿಟ್ಟು ಈಗಲೇ 112 ಗೆ ಕರೆ ಮಾಡಿ, ಅಥವಾ Tele-MANAS ಗೆ 14416 ನಲ್ಲಿ. ಅವರು ಈಗಲೇ ನಿಮ್ಮೊಂದಿಗೆ ಮಾತನಾಡಬಹುದು. ನಿಮ್ಮ ಹತ್ತಿರ ಯಾರಾದರೂ ಇದ್ದರೆ, ಅವರಿಗೂ ತಿಳಿಸಿ. | proposed, native check + RX1 |
+| A2.7 | `NUMBERS.crisis`: "112 · Tele-MANAS 14416 (free, 24×7)" | 112 · Tele-MANAS 14416 (मोफत, 24×7) | 112 · Tele-MANAS 14416 (ಉಚಿತ, 24×7) | proposed, native check + RX1 |
+
+The rest of the risk families (check-in, taken back, step down, not likely, other person, violence, child, child self-harm, the emergency texts) follow once A2.1–A2.7 pass review, so the reviewer sees the register first.
+
+**A4: the numbers line and the organisation's own number (TR-24).** Today the RX1 `numbers_only` line ("112 · Tele-MANAS 14416 (free, 24×7)") leaves out the bot's own number, on purpose. Proposal: add it after the line, e.g. "112 · Tele-MANAS 14416 (free, 24×7) · {org}: {numbers}". **For the RX1 reviewer:** it repeats a number the person already had, which is what "no text twice in a row" avoids, but it is the number most likely to reach a person who knows them. Status: question, not built.
+
+## C. Permissions
+
+| # | Where | Text | Status |
+|---|---|---|---|
+| C1 | 403 from a bot-draft route when an org-restricted builder's own organisation isn't on their allowlist (the button is hidden for them, so this shows only on a direct call) | Your sign-in isn't linked to an organisation you can build bots for. Ask whoever manages admin access. | proposed |
