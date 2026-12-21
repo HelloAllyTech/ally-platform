@@ -4,9 +4,12 @@ import { UseFormReturn } from "react-hook-form";
 
 import {
   useEnhanceFieldMutation,
+  useGenerateAgentBuilderFieldMutation,
   useGetAvailableLanguageVoicesQuery,
+  useGetTriggerWarningsQuery,
   useRevisePlanMutation,
 } from "@api";
+import type { AgentBuilderAssessment } from "@api";
 import {
   ALLOWED_FILLER_WORDS_FIELD,
   ALLOWED_FILLER_WORDS_MAX,
@@ -14,6 +17,8 @@ import {
   uniqueFillerNamesPreserveOrder,
 } from "@components/linguistic-style-samples/scenarioLanguageUtils";
 import { en } from "@constants";
+import { applyAgentBuilderField, readEstablishedContext } from "@utils/agentBuilderApply";
+import { assessmentSummary } from "@utils/agentBuilderAssessment";
 
 import { useCoverMaker } from "./useCoverMaker";
 import { scriptName, scriptOf, writtenIn } from "../../utils/agentBuilderCarryOn";
@@ -394,9 +399,19 @@ export const readRevisableFields = (
   catalog: CatalogLanguage[] = [],
 ) => buildTargets(formMethods, catalog).map(({ id, label, value }) => ({ id, label, value }));
 
-export const useAgentBuilderRevision = (formMethods: UseFormReturn<any>) => {
+export const useAgentBuilderRevision = (
+  formMethods: UseFormReturn<any>,
+  options: {
+    /** A scoring design's events, placed in the roleplay's events table by the page. */
+    onAssessmentEvents?: (events: AgentBuilderAssessment["events"]) => void;
+  } = {},
+) => {
+  const { onAssessmentEvents } = options;
   const [requestPlan] = useRevisePlanMutation();
   const [enhanceField] = useEnhanceFieldMutation();
+  const [generateField] = useGenerateAgentBuilderFieldMutation();
+  // The trigger warnings a roleplay can carry (the form's picker list).
+  const { data: warningCatalog } = useGetTriggerWarningsQuery({ limit: 100 });
   // The same cover the wizard makes for a new roleplay.
   const makeCoverImage = useCoverMaker();
   const { data: voiceCatalog } = useGetAvailableLanguageVoicesQuery({
@@ -741,6 +756,85 @@ export const useAgentBuilderRevision = (formMethods: UseFormReturn<any>) => {
               ),
             ),
           );
+        } else if (suggestion.kind === "warnings") {
+          const choices = (Array.isArray(warningCatalog) ? warningCatalog : []).filter(warning =>
+            text(warning?.name),
+          );
+          if (!choices.length) {
+            setRow("warnings", { status: "error", error: strings.warningsNoList });
+          } else {
+            await write(
+              "warnings",
+              {
+                // Read from the role instruction: a warning is for what the call involves,
+                // including what the client holds back.
+                fieldName: "text",
+                fieldLabel: strings.warningsLabel,
+                currentValue: "none chosen yet",
+                guidance: strings.guidance.warnings(
+                  choices.map(warning => warning.name).join("\n"),
+                  prompt,
+                ),
+              },
+              content => {
+                const wanted = new Set(
+                  splitLines(content).map(line =>
+                    line
+                      .replace(/^[-*•\d.)\s]+/, "")
+                      .trim()
+                      .toLowerCase(),
+                  ),
+                );
+                // Only names on the list are kept: a made-up warning has no id to save.
+                const picked = choices.filter(warning =>
+                  wanted.has(warning.name.trim().toLowerCase()),
+                );
+                if (!picked.length) return strings.warningsNone;
+                set(
+                  "triggerWarningIds",
+                  picked.map(warning => ({ id: warning.id, name: warning.name })),
+                );
+                return picked.map(warning => warning.name).join(", ");
+              },
+            );
+          }
+        } else if (suggestion.kind === "assessment") {
+          // The same scoring design a new build runs, from the roleplay as it is built.
+          const competency = formMethods.getValues("competency") as
+            | { id?: string; name?: string }
+            | undefined;
+          const competencies = (formMethods.getValues("competencies") ?? []) as {
+            id?: string;
+            name?: string;
+          }[];
+          const scored = competency?.id ? competency : competencies[0];
+          const brief = [
+            text(formMethods.getValues("agentBuilderDescription")),
+            text(formMethods.getValues("description")).replace(/<[^>]*>/g, " "),
+            prompt ? `Role instruction:\n${prompt}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n\n");
+          const established = readEstablishedContext(formMethods);
+          try {
+            const response = await generateField({
+              field: "assessment",
+              actorDescription: brief,
+              ...(scored?.name ? { competency: scored.name } : {}),
+              ...(scored?.id ? { competencyId: scored.id } : {}),
+              ...(established ? { establishedContext: established } : {}),
+            }).unwrap();
+            const assessment = response.value as AgentBuilderAssessment;
+            if (
+              !applyAgentBuilderField("assessment", assessment, formMethods, { validate: false })
+            ) {
+              throw new Error(strings.assessmentEmpty);
+            }
+            if (assessment.events?.length) onAssessmentEvents?.(assessment.events);
+            setRow("assessment", { status: "done", detail: assessmentSummary(assessment) });
+          } catch (err) {
+            setRow("assessment", { status: "error", error: errorMessage(err) });
+          }
         } else if (suggestion.kind === "cover") {
           const plain = (value: unknown, max: number) =>
             String(value ?? "")
@@ -878,7 +972,16 @@ export const useAgentBuilderRevision = (formMethods: UseFormReturn<any>) => {
         setBusy(false);
       }
     },
-    [formMethods, enhanceField, patchLast, voiceCatalog, makeCoverImage],
+    [
+      formMethods,
+      enhanceField,
+      patchLast,
+      voiceCatalog,
+      makeCoverImage,
+      warningCatalog,
+      generateField,
+      onAssessmentEvents,
+    ],
   );
 
   const resetRevisions = useCallback(() => setRevisions([]), []);

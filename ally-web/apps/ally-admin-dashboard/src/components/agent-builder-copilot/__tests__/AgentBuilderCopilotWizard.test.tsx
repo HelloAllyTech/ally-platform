@@ -22,6 +22,10 @@ const mocks = vi.hoisted(() => ({
   generation_: null as any,
   enhance: vi.fn(),
   makeCover: vi.fn(),
+  generateField: vi.fn(),
+  warnings: [] as { id: string; name: string }[],
+  mappedEvents: undefined as { data: unknown[] } | undefined,
+  onAssessmentEvents: vi.fn(),
   saveCharacter: vi.fn(() => ({
     unwrap: () => Promise.resolve({ brief: { savedCharacter: { id: "c-1", name: "Arjun" } } }),
   })),
@@ -84,6 +88,9 @@ vi.mock("@api", () => ({
   useRevisePlanMutation: () => [mocks.revisePlan],
   useEnhanceFieldMutation: () => [mocks.enhance],
   useGetPromptsByTypeQuery: () => ({ data: [] }),
+  useGenerateAgentBuilderFieldMutation: () => [mocks.generateField],
+  useGetTriggerWarningsQuery: () => ({ data: mocks.warnings }),
+  useGetMappedScenarioEventsQuery: () => ({ data: mocks.mappedEvents }),
 }));
 
 vi.mock("../../memories/useMemoriesAutoMap", () => ({
@@ -588,6 +595,100 @@ describe("AgentBuilderCopilotWizard on a roleplay built without it", () => {
     expect(mocks.setValue).toHaveBeenCalledWith("coverImageUrl", "https://img/deepa.png", {
       shouldDirty: true,
     });
+  });
+
+  it("picks trigger warnings from the list only, and writes scoring events the page places", async () => {
+    const carry = en.agentBuilderCarryOn;
+    mocks.formValues = {
+      ...mocks.formValues,
+      title: "Deepa, a night call",
+      description: "<p>Deepa, 19, rings a helpline.</p>",
+      agentBuilderDescription: "A student calls a night helpline.",
+      name: "Deepa",
+      gender: "female",
+      prompt: "You are Deepa. You have thought about ending your life.",
+      characterProfileText: "x".repeat(400),
+      openingStatements: "one\ntwo\nthree",
+      reminders: "Listen",
+      languageVoices: { "1": "v-en" },
+      linguisticStyleSamples: { "1": ["a"] },
+      allowedFillerWords: { "1": ["Hmm"] },
+      profession: "student",
+      currentLocation: "Bhopal",
+      coverImageUrl: "https://img/c.png",
+      competencies: [{ id: "c-1", name: "Suicide risk assessment" }],
+      triggerWarningIds: [],
+    };
+    mocks.warnings = [
+      { id: "tw-1", name: "Suicidal ideation" },
+      { id: "tw-2", name: "Domestic conflict" },
+      { id: "tw-3", name: "Substance use" },
+    ];
+    mocks.mappedEvents = { data: [] };
+    // One listed name, one with a bullet and other case, and one not on the list.
+    mocks.enhance.mockImplementation(() => ({
+      unwrap: () =>
+        Promise.resolve({ content: "Suicidal ideation\n- domestic conflict\nSelf-blame" }),
+    }));
+    const events = [{ id: "e-1", name: "Suicide risk", reason: "She hints at it" }];
+    mocks.generateField.mockImplementation(() => ({
+      unwrap: () =>
+        Promise.resolve({
+          value: {
+            behaviours: [
+              {
+                id: "b-1",
+                name: "Asks directly about suicide",
+                category: "SHOULD_DO",
+                score: 2,
+                moment: "",
+                created: false,
+              },
+            ],
+            events,
+            linkedToCompetency: false,
+          },
+        }),
+    }));
+    render(
+      <AgentBuilderCopilotWizard
+        formMethods={form()}
+        scenarioId={13}
+        onAssessmentEvents={mocks.onAssessmentEvents}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: carry.warnings }));
+    });
+    const asked = mocks.enhance.mock.calls[mocks.enhance.mock.calls.length - 1][0];
+    expect(asked.guidance).toContain("Suicidal ideation\nDomestic conflict\nSubstance use");
+    // The role instruction is read: a warning covers what the client holds back too.
+    expect(asked.guidance).toContain("thought about ending your life");
+    expect(mocks.setValue).toHaveBeenCalledWith(
+      "triggerWarningIds",
+      [
+        { id: "tw-1", name: "Suicidal ideation" },
+        { id: "tw-2", name: "Domestic conflict" },
+      ],
+      { shouldDirty: true },
+    );
+    // Asked once.
+    expect(screen.queryByRole("button", { name: carry.warnings })).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: carry.assessment }));
+    });
+    expect(mocks.generateField).toHaveBeenCalledWith(
+      expect.objectContaining({
+        field: "assessment",
+        competency: "Suicide risk assessment",
+        competencyId: "c-1",
+        actorDescription: expect.stringContaining("A student calls a night helpline."),
+      }),
+    );
+    expect(mocks.onAssessmentEvents).toHaveBeenCalledWith(events);
+    expect(screen.queryByRole("button", { name: carry.assessment })).toBeNull();
   });
 
   it("still interviews for a new roleplay, or one with only the default instruction", () => {

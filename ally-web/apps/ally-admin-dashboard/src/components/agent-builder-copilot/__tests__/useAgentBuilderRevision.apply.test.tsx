@@ -8,6 +8,8 @@ vi.mock("@api", () => ({
   useEnhanceFieldMutation: () => [mocks.enhance],
   useGetAvailableLanguageVoicesQuery: () => ({ data: [] }),
   useRevisePlanMutation: () => [mocks.plan],
+  useGenerateAgentBuilderFieldMutation: () => [vi.fn()],
+  useGetTriggerWarningsQuery: () => ({ data: [] }),
 }));
 vi.mock("@constants", () => ({
   en: {

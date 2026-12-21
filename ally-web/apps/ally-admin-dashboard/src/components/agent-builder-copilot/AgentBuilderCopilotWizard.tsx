@@ -13,6 +13,7 @@ import {
   RoleplayMode,
   useGetAgentTestCasesQuery,
   useGetAvailableLanguageVoicesQuery,
+  useGetMappedScenarioEventsQuery,
   useGetPromptsByTypeQuery,
   useLazyGetCharacterByIdQuery,
   useLazyGetRoleplayDesignQuery,
@@ -442,7 +443,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     carryOn,
     busy: revising,
     resetRevisions,
-  } = useAgentBuilderRevision(formMethods);
+  } = useAgentBuilderRevision(formMethods, { onAssessmentEvents });
 
   // A new character the roleplay agent wrote goes into the Character Library once the roleplay is
   // generated, so the next roleplay can reuse it. Later changes ("make her older") change only
@@ -580,8 +581,14 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   // not say them ("Nothing new found"), asking again finds nothing again. Every other step goes
   // away once its field is filled, and stays on offer to retry if it failed.
   const [triedCarryOn, setTriedCarryOn] = useState<string[]>([]);
+  // Scoring events live in their own table, not on the form: offered only once known to be none.
+  const { data: mappedEvents } = useGetMappedScenarioEventsQuery(
+    { id: String(scenarioId ?? "") },
+    { skip: !continuing || !scenarioId },
+  );
+  const scoringEvents = Array.isArray(mappedEvents?.data) ? mappedEvents.data.length : undefined;
   const offered = continuing
-    ? suggestCarryOn(formMethods.getValues(), languageCatalog)
+    ? suggestCarryOn(formMethods.getValues(), languageCatalog, scoringEvents)
     : { languages: [], steps: [] };
   const carryOnSuggestions = {
     languages: offered.languages,
@@ -589,7 +596,11 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   };
   const runCarryOn = async (suggestion: CarryOnSuggestion) => {
     await carryOn(suggestion, carryOnLabel(suggestion));
-    if (suggestion.kind === "details") setTriedCarryOn(previous => [...previous, suggestion.key]);
+    // Asked once: a second try finds the same nothing (details, warnings), or would add a
+    // second set of scoring events on top of the first.
+    if (["details", "warnings", "assessment"].includes(suggestion.kind)) {
+      setTriedCarryOn(previous => [...previous, suggestion.key]);
+    }
   };
   const spokenLanguages = languageCatalog
     .filter(l => {

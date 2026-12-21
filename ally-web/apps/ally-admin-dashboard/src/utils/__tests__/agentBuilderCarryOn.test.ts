@@ -101,8 +101,21 @@ describe("suggestCarryOn", () => {
       "reminders",
       "backstory",
       "details",
+      "warnings",
     ]);
     expect(steps[0]).toMatchObject({ languageIds: ["1"] });
+  });
+
+  it("offers scoring events only with a competency and once the roleplay is known to have none", () => {
+    const withCompetency = { ...converted, competencies: [{ id: "c-1", name: "Empathy" }] };
+    const kinds = (values: Record<string, unknown>, events?: number) =>
+      suggestCarryOn(values, catalog, events).steps.map(s => s.kind);
+    expect(kinds(withCompetency, 0)).toContain("assessment");
+    // Not yet loaded, or already scored: not offered.
+    expect(kinds(withCompetency)).not.toContain("assessment");
+    expect(kinds(withCompetency, 2)).not.toContain("assessment");
+    // Nothing to score against.
+    expect(kinds(converted, 0)).not.toContain("assessment");
   });
 
   it("stops offering what is already filled", () => {
@@ -117,6 +130,7 @@ describe("suggestCarryOn", () => {
         characterProfileText: "x".repeat(400),
         profession: "Software engineer",
         currentLocation: "Bengaluru",
+        triggerWarningIds: [{ id: "tw-1", name: "Financial hardship" }],
       },
       catalog,
     );

@@ -21,6 +21,8 @@ export type CarryOnSuggestion =
   | { kind: "styleSamples"; key: string; languageIds: string[] }
   | { kind: "fillers"; key: string; languageIds: string[] }
   | { kind: "reminders"; key: string }
+  | { kind: "warnings"; key: string }
+  | { kind: "assessment"; key: string }
   | { kind: "cover"; key: string }
   | { kind: "openingLines"; key: string }
   | { kind: "backstory"; key: string }
@@ -105,6 +107,8 @@ export const voiceForCharacter = (
 export const suggestCarryOn = (
   values: Record<string, unknown>,
   catalog: CarryOnLanguage[],
+  /** How many scoring events the roleplay has, once loaded; unknown, scoring isn't offered. */
+  scoringEvents?: number,
 ): { languages: CarryOnSuggestion[]; steps: CarryOnSuggestion[] } => {
   const voices = (values.languageVoices ?? {}) as Record<string, unknown>;
   const voiced = Object.entries(voices)
@@ -159,6 +163,18 @@ export const suggestCarryOn = (
   }
   if (prompt && (!text(values.profession) || !text(values.currentLocation))) {
     steps.push({ kind: "details", key: "details" });
+  }
+  // A converted roleplay never had the interview that sets these two for a new build.
+  const warnings = values.triggerWarningIds;
+  if (prompt && !(Array.isArray(warnings) && warnings.length > 0)) {
+    steps.push({ kind: "warnings", key: "warnings" });
+  }
+  const competency = values.competency as { id?: unknown } | undefined;
+  const competencies = values.competencies;
+  const hasCompetency =
+    Boolean(text(competency?.id)) || (Array.isArray(competencies) && competencies.length > 0);
+  if (prompt && hasCompetency && scoringEvents === 0) {
+    steps.push({ kind: "assessment", key: "assessment" });
   }
   // Last: the cover is drawn from the title, description and persona the steps above fill. The
   // upload field's empty value is `{}`, so only a URL counts as a cover.

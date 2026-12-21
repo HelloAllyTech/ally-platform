@@ -17394,6 +17394,13 @@ export const en = {
     styleSamplesLabel: (language: string) =>
       `Sample lines in ${language}: short things the client says on the call, one per line`,
     detailsUnchanged: "Nothing new found in the role instruction.",
+    warnings: "Add trigger warnings",
+    warningsLabel:
+      "Trigger warnings a learner sees before this call, chosen from the list, one per line",
+    warningsNone: "None of the trigger warnings fit this roleplay.",
+    warningsNoList: "No trigger warnings are set up to choose from.",
+    assessment: "Write scoring events",
+    assessmentEmpty: "came back without any behaviours to score",
     cover: "Make a cover image",
     coverFlagged: "Its image check flagged it: look at it before publishing.",
     coverForbidden: "You don't have permission to generate cover images.",
@@ -17420,6 +17427,14 @@ export const en = {
           ? "Write them in Latin letters."
           : `Write every filler in ${script} script only, with no other letters at all: the voice reads ` +
             "other letters out one by one.") +
+        "\n\nRole instruction:\n" +
+        prompt,
+      warnings: (list: string, prompt: string) =>
+        "Choose the trigger warnings a learner should see before this practice call: only topics the " +
+        "call really involves, said or held back by the client. Choose only from the list below, " +
+        'written exactly as listed, one per line, nothing else. If none fit, write "none".' +
+        "\n\nList:\n" +
+        list +
         "\n\nRole instruction:\n" +
         prompt,
       wrongScript: (script: string) =>
