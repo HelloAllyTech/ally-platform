@@ -278,6 +278,34 @@ export interface RoleplayLabCallLine {
  * a good counselor and with poor ones. `example` is null for a scorecard run
  * before calls were kept.
  */
+/**
+ * A Lab roleplay as plain data (the worker's `/roleplays/{id}/handover`), for
+ * turning a released copy into a normal Studio roleplay: `instructions` is the
+ * character's first-turn prompt (persona, starting feelings, speaking rules).
+ */
+export interface RoleplayLabHandover {
+  id: string;
+  code: string | null;
+  version: string;
+  title: string;
+  summary: string;
+  brief: string;
+  setting: string;
+  languages: string[];
+  /** Lab skill codes (`MS-05`), in the roleplay's order. */
+  focusSkills: string[];
+  character: string;
+  about: string;
+  openingLine: string;
+  instructions: string;
+  voice: {
+    gender: 'female' | 'male';
+    googleSpeaker: string;
+    name?: string | null;
+    provider?: string | null;
+  } | null;
+}
+
 export interface RoleplayLabPracticeCalls {
   ranAt: string | null;
   current: boolean;

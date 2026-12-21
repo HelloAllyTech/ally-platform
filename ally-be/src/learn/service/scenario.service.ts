@@ -4,6 +4,7 @@ import { lastStateStart } from 'src/track/util/roleplay-pass-score.util';
 import { ImageAssetService } from 'src/image-studio/service/image-asset.service';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
@@ -536,6 +537,12 @@ export class ScenarioService {
         triggerWarnings: item.triggerWarnings,
         isPreviewEnabled,
         isPublic: item.scenario_isPublic,
+        // A released Lab roleplay (its row only lists it; it plays from the Lab) and the Lab
+        // code a normal roleplay was turned from, for the list's Lab tag.
+        engine: item.scenario_engine ?? ScenarioEngine.SIMULATION,
+        labRoleplayCode: item.scenario_metadata?.labRoleplay?.code ?? null,
+        convertedFromLabCode:
+          item.scenario_metadata?.convertedFromLab?.code ?? null,
         availableLanguages: languageVoiceIds.length
           ? languageVoiceIds
               .map((languageId) => availableLanguagesMap.get(languageId))
@@ -1874,6 +1881,16 @@ export class ScenarioService {
     await this.pruneStatesIfPromptNotStateful(updateScenarioDto);
 
     const scenario = await this.validateUpdateScenario(id, updateScenarioDto);
+
+    // A released Lab roleplay plays from the Lab's code: its row only lists it. Saving the
+    // Studio form over it would leave a roleplay that plays nothing and, as a draft, take it
+    // away from learners. It is changed in Studio only after it is turned into a normal
+    // roleplay (POST /v1/learn/lab-roleplays/:scenarioId/convert).
+    if (scenario.engine === ScenarioEngine.ROLEPLAY_LAB) {
+      throw new ConflictException(
+        'This roleplay is built in the Roleplay Lab. Turn it into a normal roleplay before changing it here.',
+      );
+    }
 
     const isMultiTenantAdmin =
       await this.permissionsService.isMultiTenantAdmin(userId);
