@@ -33,3 +33,10 @@ The rest of the risk families (check-in, taken back, step down, not likely, othe
 | # | Where | Text | Status |
 |---|---|---|---|
 | C1 | 403 from a bot-draft route when an org-restricted builder's own organisation isn't on their allowlist (the button is hidden for them, so this shows only on a direct call) | Your sign-in isn't linked to an organisation you can build bots for. Ask whoever manages admin access. | proposed |
+
+## B. Model picker (builders)
+
+| # | Where | Text | Status |
+|---|---|---|---|
+| B1 | AI and cost → a part → model picker, under the list, for a model that failed the part's tools | {model}: Can't run this bot's booking and list tools. Pick another model for this part. | proposed |
+| B2 | Same, for a model that doesn't keep to the answer format | {model}: Doesn't answer in the exact format this part needs. Pick another model for this part. | proposed |

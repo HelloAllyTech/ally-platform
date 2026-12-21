@@ -16,6 +16,11 @@ import {
 /** One call, as a caller reports it. No text field exists, on purpose. */
 export interface ModelCallRecord {
   job: string;
+  /**
+   * FX20 B4: a failed or cancelled call's input, estimated from what was sent (the vendor may bill
+   * it). Priced as input only, `cost_source = 'estimated'`. Never on a call that answered.
+   */
+  estimatedInputTokens?: number | null;
   kind?: 'completion' | 'embedding' | 'transcription';
   route: string;
   privacyLevel?: string | null;
@@ -144,13 +149,16 @@ export class ModelCallService {
   toRow(call: ModelCallRecord): Partial<ModelCall> {
     // RO1 E: the one per-call price (OpenRouter's real figure, else tokens × our table, else
     // none: never a silent $0).
-    const price = priceModelCall({
-      reportedUsd: call.costUsd,
-      model: call.modelServed ?? call.modelRequested,
-      inputTokens: call.inputTokens,
-      outputTokens: call.outputTokens,
-      cachedTokens: call.cachedTokens,
-    });
+    const estimate = estimatedInputOf(call);
+    const price = estimate
+      ? estimatedPrice(call.modelServed ?? call.modelRequested, estimate)
+      : priceModelCall({
+          reportedUsd: call.costUsd,
+          model: call.modelServed ?? call.modelRequested,
+          inputTokens: call.inputTokens,
+          outputTokens: call.outputTokens,
+          cachedTokens: call.cachedTokens,
+        });
     const costMicros =
       price.usd === null ? null : String(Math.round(price.usd * 1_000_000));
     const costSource = price.source;
@@ -179,7 +187,7 @@ export class ModelCallService {
       privacyLevel: short(call.privacyLevel, 16),
       ownModel: Boolean(call.ownModel),
       ownModelOverridden: short(call.ownModelOverridden, 120),
-      inputTokens: Math.max(0, Math.round(call.inputTokens ?? 0)),
+      inputTokens: Math.max(0, Math.round(estimate ?? call.inputTokens ?? 0)),
       outputTokens: Math.max(0, Math.round(call.outputTokens ?? 0)),
       cachedTokens: call.cachedTokens ?? null,
       reasoningTokens: call.reasoningTokens ?? null,
@@ -256,3 +264,34 @@ export class ModelCallService {
 }
 
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, Number(n) || 0));
+
+/**
+ * FX20 B4: the estimate stands only for a failed call that reported no tokens and no price of its
+ * own: a vendor's own figure always wins.
+ */
+function estimatedInputOf(call: ModelCallRecord): number | null {
+  const est = call.estimatedInputTokens;
+  if (call.ok || typeof est !== 'number' || !Number.isFinite(est) || est <= 0)
+    return null;
+  if ((call.inputTokens ?? 0) > 0 || (call.outputTokens ?? 0) > 0) return null;
+  if (typeof call.costUsd === 'number' && call.costUsd > 0) return null;
+  return Math.round(est);
+}
+
+function estimatedPrice(
+  model: string | null | undefined,
+  inputTokens: number,
+): { usd: number | null; source: string | null } {
+  const price = priceModelCall({ model, inputTokens, outputTokens: 0 });
+  return price.usd === null
+    ? { usd: null, source: null }
+    : { usd: price.usd, source: 'estimated' };
+}
+
+/** FX20 B4: about four characters a token; an estimate, marked as one. */
+export function estimateTokens(
+  ...texts: (string | null | undefined)[]
+): number {
+  const chars = texts.reduce((n, t) => n + (t?.length ?? 0), 0);
+  return Math.ceil(chars / 4);
+}

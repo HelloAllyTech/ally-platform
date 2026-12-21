@@ -1,3 +1,4 @@
+import { cannotRunJob } from './model-job-fit.constants';
 import { Injectable } from '@nestjs/common';
 import { usageContext } from 'src/billing/context/usage-context';
 import { LoggerService } from 'src/logger/logger.service';
@@ -122,7 +123,9 @@ export class RouteTicketService {
           own &&
           builderMayChoose(job) &&
           isAllowedOwnModel(own, allowlist) &&
-          !refused(own)
+          !refused(own) &&
+          // FX20 B2: never a model that failed this job.
+          !cannotRunJob(own, job.id)
         ) {
           models[job.id] = own;
         }

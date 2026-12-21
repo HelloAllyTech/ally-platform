@@ -1,3 +1,4 @@
+import { cannotRunJob } from './model-job-fit.constants';
 import type { BenchRoute } from './bench-route.context';
 import { builderMayChoose, routerJob } from './router-table.constants';
 import {
@@ -205,7 +206,9 @@ export const decideRoute = (input: RouteInput): RouteDecision => {
         own,
         input.allowlist ?? allowedModelsFor(input.accountId, input.chatbotId),
       ) &&
-      usable(own)
+      usable(own) &&
+      // FX20 B2: never a model that failed this job.
+      !cannotRunJob(own, job.id)
     ) {
       model = bareModelId(own);
       ownModel = true;

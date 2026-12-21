@@ -37,6 +37,7 @@ import { openRouterProviderPrefs, strictTagsFor } from 'src/llm/router/privacy';
 import { toOpenRouterModel } from 'src/llm/router/openrouter-model';
 import {
   errorCodeOf,
+  estimateTokens,
   ModelCallService,
 } from 'src/llm/service/model-call.service';
 
@@ -276,7 +277,66 @@ export class LlmCompletionService {
       }
     }
 
-    // OpenRouter: the standard path. One fallback, at the same privacy level.
+    // OpenRouter: the standard path. One fallback, at the same privacy level; then, FX20 B1
+    // (T20-1), today's direct path, so the person gets an answer.
+    try {
+      return await this.routedWithRetry(
+        request,
+        target,
+        job,
+        decision,
+        state,
+        bot,
+        ownKey,
+      );
+    } catch (error) {
+      if (!this.mayGoDirect(job, decision, error)) throw error;
+      this.logger.warn(
+        `[ROUTER-DIRECT-FALLBACK] ${request.taskId}: OpenRouter failed ` +
+          `(${errorCodeOf(error)}); answering on today's path`,
+      );
+      const result = await this.completeToday(request, {
+        decision: { ...decision, route: RouteTaken.DIRECT },
+        bot,
+        fallbackUsed: true,
+      });
+      return {
+        ...result,
+        fellBackFrom: {
+          provider: 'openrouter',
+          model: decision.model,
+          reason: errorCodeOf(error),
+        },
+      };
+    }
+  }
+
+  /**
+   * FX20 B1: whether a failed routed call may go direct with today's default. Never after a
+   * refused own key or on a bot's own-key route (Ally's key would pay), never for a
+   * `neverFallback` job. Any failure counts: an error, a timeout or output that doesn't fit.
+   */
+  private mayGoDirect(
+    job: NonNullable<ReturnType<typeof routerJob>>,
+    decision: RouteDecision,
+    error: unknown,
+  ): boolean {
+    if (job.neverFallback) return false;
+    if (decision.keySource === 'own') return false;
+    if (ownKeyErrorCode(decision, error)) return false;
+    return true;
+  }
+
+  /** MESH1: the routed call and its one OpenRouter retry, unchanged. */
+  private async routedWithRetry(
+    request: LlmCompletionRequest,
+    target: ResolvedLlmTarget,
+    job: NonNullable<ReturnType<typeof routerJob>>,
+    decision: RouteDecision,
+    state: Awaited<ReturnType<ModelRouterSettingsService['routing']>>,
+    bot: BotRouteSettings | null,
+    ownKey: OwnKeyRoute | null,
+  ): Promise<LlmCompletionResult> {
     try {
       return await this.run(request, target, {
         decision,
@@ -594,6 +654,12 @@ export class LlmCompletionService {
         chatbotId: bot?.chatbotId ?? null,
         modelRequested: decision.model,
         ok: false,
+        estimatedInputTokens: estimateTokens(
+          request.system,
+          request.prompt,
+          // Length only: the text is never stored.
+          request.messages ? JSON.stringify(request.messages) : null,
+        ),
         errorCode: ownKeyErrorCode(decision, error) ?? errorCodeOf(error),
       });
       throw error;
@@ -654,6 +720,12 @@ export class LlmCompletionService {
         providerServed: routed ? null : provider.name,
         latencyMs: Date.now() - started,
         ok: false,
+        estimatedInputTokens: estimateTokens(
+          request.system,
+          request.prompt,
+          // Length only: the text is never stored.
+          request.messages ? JSON.stringify(request.messages) : null,
+        ),
         errorCode: ownKeyErrorCode(decision, error) ?? errorCodeOf(error),
       });
       throw error;

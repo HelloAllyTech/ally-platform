@@ -286,7 +286,13 @@ const PartBlock: React.FC<{
             options={[
               { value: "", label: C.default },
               // MESH3-FX D: only the models the server says can be chosen now.
-              ...(part.pickReason ? [] : data.models.filter(m => m.available)).map(m => ({
+              // FX20 B2: and only those this part can run (the rest are named below, with why).
+              ...(part.pickReason
+                ? []
+                : data.models.filter(
+                    m => m.available && !(part.cannotRun ?? []).some(c => c.model === m.model),
+                  )
+              ).map(m => ({
                 value: m.model,
                 label: m.model,
                 hint: amount(m.costPerReplyMicros)
@@ -301,6 +307,15 @@ const PartBlock: React.FC<{
             <p className="ally-field__hint" data-testid={`${testId}-pick-reason`}>
               {C.pickReason[pickReasonFor(part, data)!]}
             </p>
+          )}
+          {!part.pickReason && (part.cannotRun ?? []).length > 0 && (
+            <ul className="ally-field__hint" data-testid={`${testId}-cannot-run`}>
+              {(part.cannotRun ?? []).map(c => (
+                <li key={c.model}>
+                  {c.model}: {c.message}
+                </li>
+              ))}
+            </ul>
           )}
           {!pickReasonFor(part, data) && part.waitsFor === "routing" && (
             <p className="ally-field__hint" data-testid={`${testId}-waits-hint`}>

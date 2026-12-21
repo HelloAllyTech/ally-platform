@@ -55,7 +55,9 @@ The brief's causes A–J, and the trace's findings (`TR-n`) under the cause they
 
 ## For AF1
 
-(Filled in as causes land.)
+- **D4, the Copilot's "fully set up" (T20-12, D-18).** The readiness rule is now one server function: `ChecklistService.get(chatbotId)` (`bot-draft/home/checklist.service.ts`). Its Lists item reads `listReadiness`, and `canTurnOn` says whether it can go live. The Copilot must read this when it says "all done", "fully set up" or "ready to go live", and report the items still open (`items.filter(i => !isDone(i.state))`), never its own view. FX20 didn't wire it, because the Copilot's turn flow and tools are AF1's.
+- **D6.** Declines are now also filed `action` (a list tool ran, or a bare go-ahead). If the Copilot's "Questions it didn't know" reader filters on `declineKind`, `action` is not a knowledge gap.
+- **E (T20-5, T20-12 "All done" with nothing changed)** and **F (T20-14, T17-3)** stay AF1's, as the brief says.
 
 ## Found on the way (not FX20's)
 

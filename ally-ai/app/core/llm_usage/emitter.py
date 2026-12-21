@@ -47,7 +47,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from app.core.config import settings
-from app.core.llm_usage.scope import usage_attribution
+from app.core.llm_usage.scope import scope_ids, usage_attribution
 from app.core.queue.sqs_queue_client import SQSQueueClient
 from app.utils.logger import get_logger
 
@@ -442,6 +442,7 @@ MODEL_CALL_FIELDS = frozenset(
         "own_model",
         "own_model_overridden",
         "input_tokens",
+        "estimated_input_tokens",
         "output_tokens",
         "cached_tokens",
         "reasoning_tokens",
@@ -472,7 +473,8 @@ def _build_model_call_body(record: Dict[str, Any]) -> str:
         env = settings.ENV.ENV
     except Exception:
         env = None
-    attribution = usage_attribution() or {}
+    # FX20 B: the ids only. The call log has no seq, so it never takes one.
+    attribution = scope_ids() or {}
     row = {
         **{k: v for k, v in attribution.items() if k in MODEL_CALL_FIELDS},
         **{k: v for k, v in record.items() if k in MODEL_CALL_FIELDS},

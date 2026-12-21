@@ -1,3 +1,4 @@
+import { cannotRunJobs } from '../model-job-fit.constants';
 import { builderMayChoose, routerJob } from '../router-table.constants';
 import {
   BotLimits,
@@ -57,6 +58,8 @@ export function resolveTicketParts({
       return !!job && builderMayChoose(job) && routed.has(id);
     });
     if (!jobs.length || !usable(part.model)) continue;
+    // FX20 B2: never a model that failed one of this part's jobs (it would fail every turn).
+    if (cannotRunJobs(part.model, jobs)) continue;
     out[ref] = { model: part.model, when: part.when ?? 'always' };
   }
   return out;
