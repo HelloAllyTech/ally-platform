@@ -1,3 +1,4 @@
+import { listToolDefinitions } from '../../agent-tools/list-tools';
 import { installAbilities } from '../list-purpose';
 import { listsNamedBy } from '../../sentences/rules-naming';
 import { DataSource } from 'typeorm';
@@ -86,6 +87,15 @@ describePg('Lists, the owner’s section (Postgres)', () => {
           expect(list.abilities.update).toBe(want[`update_${list.key}`]);
           expect(list.abilities.find).toBe(want[`find_${list.key}`]);
           expect(list.time_zone).toBe('Asia/Kolkata');
+          // FX20 D8 guard: what the screen says is what the bot gets. The tools come from the
+          // list's own switches, the screen from the bot's; an install must set both.
+          const offered = listToolDefinitions(list).map((t) => t.kind);
+          expect(offered.includes('create')).toBe(
+            list.abilities.create === 'do_it',
+          );
+          expect(offered.includes('find')).toBe(
+            list.abilities.find === 'do_it',
+          );
         }
         const stored = await abilities();
         const want = installAbilities(item.lists);

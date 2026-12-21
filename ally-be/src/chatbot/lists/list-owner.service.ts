@@ -415,8 +415,8 @@ export class ListOwnerService {
 
   /**
    * Installs a ready-made list (and the list it points at) in one transaction, with no entries:
-   * definitions, rules, and the assistant's switches (Look up as the catalogue says; Add and
-   * Change at Never). A list with the same key already there is a refusal, not an overwrite.
+   * definitions, rules, and the assistant's switches as the list's purpose says, with the list's
+   * own agent switches to match (`installSwitches`). A list with the same key already there is a refusal, not an overwrite.
    */
   async install(
     chatbot: Pick<Chatbot, 'id' | 'settings'> &
@@ -454,12 +454,12 @@ export class ListOwnerService {
           ]),
         ),
       });
-      const settings = await this.writeAbilities(
-        m,
-        chatbot.id,
-        installAbilities(item.lists),
+      const settings = await this.installSwitches(m, chatbot.id, item.lists);
+      // The views were read before the switches were set: give them the list's own switches too.
+      const fresh = await Promise.all(
+        views.map((v) => this.definitions.getListIn(m, chatbot.id, v.key)),
       );
-      return { views, settings };
+      return { views: fresh, settings };
     });
     return {
       lists: await this.decorate(
@@ -492,8 +492,44 @@ export class ListOwnerService {
     await this.createLists(m, chatbot.id, lists, {
       health: HEALTH_PACKS.has(chatbot.safetyPack ?? ''),
     });
-    await this.writeAbilities(m, chatbot.id, installAbilities(lists));
+    await this.installSwitches(m, chatbot.id, lists);
     return lists.map((l) => l.key);
+  }
+
+  /**
+   * FX20 D8: the switches a list installs with, and the list's own agent read and write to match,
+   * as `setAbilities` keeps them. The bot's tools read the list's (`listToolDefinitions`), the
+   * owner's screen reads the switches: D1 wrote only the switches, so a ready-made Appointments
+   * showed "Add entries: Do it" while the bot had no create tool and every booking was refused.
+   * A list whose details the bot can't fill (a health pack's never-store) gets no write either.
+   */
+  private async installSwitches(
+    m: EntityManager,
+    chatbotId: string,
+    lists: ReadyMadeList[],
+  ): Promise<ChatbotSettingsOverride> {
+    const abilities = installAbilities(lists);
+    for (const { key } of lists) {
+      const list = await loadList(m, chatbotId, key, 'update');
+      if (!list) throw refuse.notFound();
+      const writes =
+        (abilities[listToolName('create', key)] === 'do_it' ||
+          abilities[listToolName('update', key)] === 'do_it') &&
+        list.fields.some((f) => f.agentWrite);
+      if (!writes) {
+        abilities[listToolName('create', key)] = 'never';
+        abilities[listToolName('update', key)] = 'never';
+      }
+      await m.update(
+        Collection,
+        { id: list.collection.id },
+        {
+          agentRead: abilities[listToolName('find', key)] === 'do_it',
+          agentWrite: writes,
+        },
+      );
+    }
+    return this.writeAbilities(m, chatbotId, abilities);
   }
 
   /**
