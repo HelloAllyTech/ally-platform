@@ -33,6 +33,42 @@ Mix: 339 cases over all 52 jobs. AF1's 17 jobs have 246 cases; AF2, AF3 and by-h
 
 The Copilot's build of the same two sources must reach 8/10 on each (AF2-T).
 
+## Stop 2: texts, mock, memory migration (waiting for OK)
+
+**Texts.** [TEXTS-AF1.md](TEXTS-AF1.md) holds every fixed line the new Copilot says, in en, hi, Hinglish and mr (§1–§8), and the four prompts (§10):
+- classify;
+- plan, as one JSON action per pass;
+- lead line;
+- re-language.
+
+The panel's chrome stays English and unchanged.
+
+**Mock.** It shows the plan card and the evidence card inside today's panel:
+- [1440, English](af1-shots/mock-plan-evidence-1440.jpg);
+- [390, Hindi](af1-shots/mock-plan-evidence-390-hi.jpg);
+- redraw with [mock-cards.js](af1-shots/mock-cards.js).
+
+It needs one choice (TEXTS §8): the steps go in the message above the card (no web change), or inside the card (one CSS line).
+
+**Memory migration** `ally-be/src/database/migrations/1996460000000-AddCopilotMemoryFiles.ts`. It is not applied anywhere: migrations don't run at start (`migrationsRun: false`), and AF1's database hasn't been migrated. The dry run was on `ally_af1` (a copy of `ally_local`), in one transaction rolled back at the end:
+
+| Step | Result |
+|---|---|
+| up | `copilot_memory_files` and `copilot_memory_revisions` created, with 3 partial unique indexes (one file per bot, builder and org; Postgres 14 has no `NULLS NOT DISTINCT`) |
+| A NOTES.md for a bot | accepted |
+| A second NOTES.md for the same bot | refused (`uq_copilot_memory_files_bot`) |
+| A bot file that also names a user | refused (`ck_copilot_memory_files_scope`) |
+| ORG.md saved under a builder | refused (scope check: the name must match the scope) |
+| Two revisions with the same version | refused (`uq_copilot_memory_revisions_version`) |
+| down | both tables dropped. 0 left |
+| After ROLLBACK | 0 tables. `ally_af1` unchanged |
+
+**Differences from the loop design §9.**
+- The single unique key became one partial unique index per scope. With a single key, NULLs would let duplicates in.
+- The scope check also fixes each file's name.
+- Each body is capped at 16 KB. About 2 KB is read at `load`; the rest is read on demand.
+- `ON DELETE CASCADE` from the bot, user and tenant.
+
 ---
 
 ## For the fix pass
