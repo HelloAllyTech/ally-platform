@@ -26,6 +26,10 @@ describe("Design System tab", () => {
     const wrapper = container.firstElementChild as HTMLElement;
     fireEvent.click(screen.getByRole("button", { name: /Theme: light/ }));
     expect(wrapper).toHaveAttribute("data-theme", "dark");
+    // Admin opens compact (owner decision); the button switches to comfortable and back.
+    expect(wrapper).toHaveAttribute("data-density", "compact");
+    fireEvent.click(screen.getByRole("button", { name: /Density: compact/ }));
+    expect(wrapper).not.toHaveAttribute("data-density");
     fireEvent.click(screen.getByRole("button", { name: /Density: comfortable/ }));
     expect(wrapper).toHaveAttribute("data-density", "compact");
     expect(document.documentElement).not.toHaveClass("dark");
