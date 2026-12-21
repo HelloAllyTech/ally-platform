@@ -3,8 +3,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, SkeletonText, Tag, Tile } from "@ally-ui-mono/ui-shared";
+import { SkeletonText, Tile } from "@ally-ui-mono/ui-shared";
 import { useAnswerBuilderDecisionMutation, useGetBuilderDecisionsQuery } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { BuilderDecision } from "@types";
 import { formatRelativeTime, getErrorMessage } from "@utils";

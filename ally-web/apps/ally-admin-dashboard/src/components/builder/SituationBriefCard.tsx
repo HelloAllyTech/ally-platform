@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from "react";
 
-import { Button, Tag, TextArea, Tile } from "@ally-ui-mono/ui-shared";
+import { Tile } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type {
   BuilderBriefLine,

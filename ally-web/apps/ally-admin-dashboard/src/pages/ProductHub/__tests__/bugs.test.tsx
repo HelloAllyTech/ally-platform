@@ -272,7 +272,14 @@ describe("Bugs list", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Pick which bugs" }));
     const options = screen.getAllByRole("option").map(o => o.textContent);
-    expect(options).toEqual(["Needs you1", "Failed1", "In progress1", "Backlog0", "Done1"]);
+    expect(options).toEqual([
+      "Needs you1",
+      "Failed1",
+      "In progress1",
+      "Backlog0",
+      "Merged1",
+      "Done0",
+    ]);
     fireEvent.click(screen.getByRole("option", { name: /Failed/ }));
     expect(screen.getAllByTestId("hub-bug-row").map(r => r.textContent)).toEqual([
       expect.stringContaining("Bug v2-2"),
@@ -285,7 +292,7 @@ describe("Bugs list", () => {
       finding("done-2", { status: BugFindingStatus.MERGED }),
     ];
     listAt();
-    expect(screen.getByTestId("hub-bugs-picker").getAttribute("placeholder")).toBe("Done");
+    expect(screen.getByTestId("hub-bugs-picker").getAttribute("placeholder")).toBe("Merged");
     expect(screen.getAllByTestId("hub-bug-row")).toHaveLength(2);
   });
 

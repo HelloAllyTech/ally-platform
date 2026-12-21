@@ -437,13 +437,13 @@ describe("BugFindingsTable — tabs and the one next step", () => {
     mount(mixed(), undefined, "/");
 
     const tabs = screen.getAllByRole("tab").map(tab => tab.textContent);
-    expect(tabs).toEqual(["Needs you2", "Failed1", "In progress2", "Backlog1", "Done1"]);
+    expect(tabs).toEqual(["Needs you2", "Failed1", "In progress2", "Backlog1", "Merged1", "Done0"]);
   });
 
   it("switches tab on click and writes it to the address", () => {
     mount(mixed(), undefined, "/");
 
-    fireEvent.click(screen.getByRole("tab", { name: /Done/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Merged/ }));
     expect(screen.getByText("Bug live")).toBeInTheDocument();
     expect(screen.queryByText("Bug waiting")).not.toBeInTheDocument();
   });

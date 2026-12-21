@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 
-import { Select, SelectItem, TextInput } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { useGetTracksQuery } from "@api";
+import { Select, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 const PAGE = 50;

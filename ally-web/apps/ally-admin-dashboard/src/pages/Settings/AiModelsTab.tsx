@@ -3,10 +3,8 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   CarbonToggle,
   InlineNotification,
-  Select,
   SelectItem,
   SkeletonText,
 } from "@ally-ui-mono/ui-shared";
@@ -16,6 +14,8 @@ import {
   useUpdateBuilderSettingsMutation,
   useUpdateValidatedAgentTurnsMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { ValidatedAgentTurnsSettings } from "@types";
 

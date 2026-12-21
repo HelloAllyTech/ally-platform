@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { TextArea, TextInput } from "@ally-ui-mono/ui-shared";
 import { useCaptureAllyGuideBaselineMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { getErrorMessage } from "@utils";
 

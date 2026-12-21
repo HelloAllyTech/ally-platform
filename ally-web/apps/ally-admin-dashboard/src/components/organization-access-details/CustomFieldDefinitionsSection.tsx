@@ -3,7 +3,7 @@ import { FC, useState, useId } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { Select, SelectItem, TextArea, TextInput } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetCustomFieldDefinitionsQuery,
   useCreateCustomFieldDefinitionMutation,
@@ -11,6 +11,7 @@ import {
   useDeleteCustomFieldDefinitionMutation,
 } from "@api";
 import { Button, ToggleSwitch } from "@components";
+import { Select, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { Permissions, en } from "@constants";
 import { RootState } from "@store";

@@ -100,7 +100,8 @@ class DecisionCardsClient:
     def _ok(res: httpx.Response) -> Any:
         if 400 <= res.status_code < 500:
             try:
-                reason = res.json().get("message")
+                body = res.json()
+                reason = body.get("message") if isinstance(body, dict) else None
             except ValueError:
                 reason = None
             if isinstance(reason, list):

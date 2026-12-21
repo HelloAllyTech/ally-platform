@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 
-import { Select, SelectItem, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { SelectItem, SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useGetStrategyAgentVersionQuery } from "@api";
 import { DiffBlock } from "@components/builder/DiffBlock";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyVersionSummary } from "@types";
 
 import { copy } from "../copy";

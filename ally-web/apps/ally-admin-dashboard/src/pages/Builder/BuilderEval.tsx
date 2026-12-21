@@ -4,13 +4,14 @@ import { Add, Download, Upload } from "@icons";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, InlineNotification, SkeletonText, Tabs } from "@ally-ui-mono/ui-shared";
+import { InlineNotification, SkeletonText, Tabs } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderEvalFixturesQuery,
   useGetBuilderEvalSuitesQuery,
   useLazyExportBuilderEvalFixturesQuery,
   useUpdateBuilderEvalFixtureMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
 import type { BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";

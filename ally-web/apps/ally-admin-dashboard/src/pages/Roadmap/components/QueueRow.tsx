@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { AnimatePresence, PanInfo, motion, useAnimationControls } from "framer-motion";
 
-import { Tag } from "@ally-ui-mono/ui-shared";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 

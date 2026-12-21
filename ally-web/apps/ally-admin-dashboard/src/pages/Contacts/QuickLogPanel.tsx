@@ -2,9 +2,9 @@ import { FC, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { TextArea } from "@ally-ui-mono/ui-shared";
 import { useAddCrmLogMutation, useGetCrmContactsQuery } from "@api";
 import { EntitySidePanel } from "@components";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { ContactPicker } from "./ContactPicker";

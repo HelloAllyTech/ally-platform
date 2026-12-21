@@ -4,7 +4,6 @@ import "@carbon/charts/styles.css";
 import "../Analytics/analytics-carbon.scss";
 
 import {
-  Button,
   CarbonDropdown as Dropdown,
   InlineNotification,
   SkeletonPlaceholder,
@@ -18,6 +17,7 @@ import {
   useStartDriftBackfillMutation,
 } from "@api";
 import { LineChart, SimpleBarChart } from "@components/charts";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { formatVersionLabel } from "@types";
 
 import { AnalyticsTabFilters } from "../Analytics/analyticsFilters";

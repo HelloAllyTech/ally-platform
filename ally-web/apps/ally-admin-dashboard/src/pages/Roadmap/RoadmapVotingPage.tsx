@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { InlineLoading, SidePanel } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useGetNextRoadmapPairQuery,
   usePickRoadmapPairMutation,
@@ -10,6 +10,7 @@ import {
 } from "@api";
 import { Button } from "@components";
 import { getButtonStyles } from "@components/button/buttonStyles";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES, en } from "@constants";
 import type { RoadmapPairIdea, RoadmapVotingPair } from "@types";

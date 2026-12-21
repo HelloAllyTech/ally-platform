@@ -13,13 +13,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tag,
   Tile,
   Tooltip,
 } from "@ally-ui-mono/ui-shared";
 import { useGetWeakPerformingMetricsQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { LineChart, SimpleBarChart } from "@components/charts";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES } from "@constants";
 import {
   AnalyticsRange,

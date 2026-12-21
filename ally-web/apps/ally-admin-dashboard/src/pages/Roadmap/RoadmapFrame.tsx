@@ -4,7 +4,7 @@ import { Close } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 import { motionTransition, useReducedMotionPreference } from "../../motion";

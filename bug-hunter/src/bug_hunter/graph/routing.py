@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bug_hunter.graph.pr_gate import has_working_fix
 from bug_hunter.graph.state import BugState
 
 CLOSED = ("closed_not_bug", "closed_duplicate", "failed")
@@ -55,7 +56,8 @@ def after_verify(state: BugState, max_attempts: int = 3) -> str:
 
 def after_review(state: BugState, max_attempts: int = 3) -> str:
     if state.status == "escalated" or state.review is None:
-        return "escalate"
+        # a working fix still goes to the PR gate (PR by default, 2026-12-21)
+        return "risk_gate" if has_working_fix(state) else "escalate"
     if state.review.verdict == "counterexamples":
         return "challenge"
     if state.review.verdict == "approve":
@@ -67,7 +69,8 @@ def after_review(state: BugState, max_attempts: int = 3) -> str:
         return "risk_gate"
     if state.review.verdict == "request_changes" and state.attempts < max_attempts:
         return "fix"
-    return "escalate"
+    # attempts used up or the review rejected: the last working fix goes to the gate
+    return "risk_gate" if has_working_fix(state) else "escalate"
 
 
 def after_challenge(state: BugState) -> str:

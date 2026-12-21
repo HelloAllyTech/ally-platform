@@ -69,3 +69,65 @@
 .ds-v2-scope [class*="rounded"]:not(.animate-spin) {
   border-radius: 0;
 }
+
+/*
+ * Agents v2 screens (`.ally-v2`, with or without `.ally-gb`): re-point their component variables
+ * at the design-system tokens, so the v2 buttons, fields, chips, cards and notices follow the
+ * toggle. Three classes beat `.ally-v2.ally-gb`. Visitor previews (`.brand-surface`) keep their
+ * own look because they match their own element.
+ */
+.ds-v2-scope .ally-v2.ally-gb,
+.ds-v2-scope .ally-v2:not(.ally-gb) {
+  --ally-font-serif: var(--ds-font-serif);
+  --ally-font-display: var(--ds-font-serif);
+  --ally-font-ui: var(--ds-font-serif);
+  --ally-font-label: var(--ds-font-serif);
+  --ally-font-mono: var(--ds-font-mono);
+  --ally-radius-xs: 0;
+  --ally-radius-sm: 0;
+  --ally-radius-md: 0;
+  --ally-radius-lg: 0;
+  --ally-radius-xl: 0;
+  --ally-radius-pill: 0;
+  --ally-shadow-hover: none;
+  --ally-shadow-float: var(--ds-shadow-float);
+  --ally-bg: var(--ds-paper);
+  --ally-surface: var(--ds-surface);
+  --ally-surface-2: var(--ds-paper);
+  --ally-sunken: var(--ds-sunken);
+  --ally-line: var(--ds-line);
+  --ally-line-strong: var(--ds-line-strong);
+  --ally-ink: var(--ds-ink);
+  --ally-ink-2: var(--ds-ink-2);
+  --ally-muted: var(--ds-muted);
+  --ally-faint: var(--ds-muted);
+  --ally-clay: var(--ds-accent);
+  --ally-accent: var(--ds-accent);
+  --ally-accent-soft: var(--ds-accent-soft);
+  --ally-on-accent: var(--ds-on-accent);
+  --ally-good: var(--ds-success);
+  --ally-good-bg: var(--ds-success-bg);
+  --ally-warn: var(--ds-warning);
+  --ally-warn-bg: var(--ds-warning-bg);
+  --ally-info: var(--ds-ink-2);
+  --ally-info-bg: var(--ds-sunken);
+  --ally-danger: var(--ds-danger);
+  --ally-on-danger: var(--ds-on-danger);
+}
+/* Compact density: the one height for every v2 button and field. */
+.ds-v2-scope .ally-btn,
+.ds-v2-scope .ally-btn--primary,
+.ds-v2-scope .ally-v2.ally-gb .ally-btn--primary {
+  min-height: 32px;
+}
+.ds-v2-scope .ally-input {
+  min-height: 32px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.ds-v2-scope textarea.ally-input {
+  min-height: 80px;
+}
+.ds-v2-scope .ally-chip {
+  min-height: 32px;
+}

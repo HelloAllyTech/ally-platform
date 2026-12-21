@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { TextArea } from "@ally-ui-mono/ui-shared";
 import {
   useEscalateDebriefMutation,
   useGetDebriefModelsQuery,
@@ -13,6 +12,7 @@ import {
 } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { DebriefSessionView, ExpertComment, ExpertCommentDraftAnchor } from "@types";
 import { getErrorMessage } from "@utils";

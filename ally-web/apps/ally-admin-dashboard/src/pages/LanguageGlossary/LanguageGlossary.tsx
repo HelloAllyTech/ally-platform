@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { AutoExpandableTextarea, TextInput } from "@ally-ui-mono/ui-shared";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useAcceptGlossaryProposalMutation,
   useArchiveGlossarySectionMutation,
@@ -17,6 +17,7 @@ import {
   useUpsertGlossarySectionMutation,
 } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
 import { GlossaryInjectionMode, GlossarySectionStatus, LanguageGlossarySection } from "@types";

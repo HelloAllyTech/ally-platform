@@ -4,7 +4,7 @@ import { CheckmarkOutline, Document, Edit, WarningAlt } from "@carbon/icons-reac
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { MarkdownBody } from "./MarkdownBody";

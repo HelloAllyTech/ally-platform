@@ -177,8 +177,12 @@ def test_v4_reject_is_only_for_drift(config, repo, tmp_path) -> None:
         {},
     )
     _, state = _run(deps)
-    assert state.status == "escalated"
-    assert state.stop_reason.startswith("review rejected (drift):")
+    # a working fix is not dropped: it ends as a fix with the drift as its concern
+    assert state.status == "suggested_fix"
+    assert state.pr_concerns == [
+        "the review did not approve: finding drifted from the report: …",
+        "risk is medium",
+    ]
 
 
 def test_counterexamples_that_prove_nothing_are_dropped(config, repo, tmp_path) -> None:

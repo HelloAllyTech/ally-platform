@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Button, Checkbox, Tag, TextInput, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabReleaseHistoryQuery,
   useGetRoleplayLabReleasesQuery,
@@ -12,6 +12,8 @@ import {
   type RoleplayLabReleaseItem,
 } from "@api";
 import { TooltipIcon } from "@assets";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox, Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -119,14 +121,17 @@ const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
         <td className={cell}>
           <span className="block">{releaseSummary(release)}</span>
           <span className="mt-1 flex flex-wrap gap-1">
-            <Button
-              kind="ghost"
-              size="sm"
-              disabled={!item.gate.ok}
-              onClick={() => setOpen(open === "send" ? "none" : "send")}
-            >
-              {live ? t.change : release ? t.sendAgain : t.send}
-            </Button>
+            {/* A converted roleplay is Studio's now: the Lab refuses to send or change it. */}
+            {release?.status !== "converted" ? (
+              <Button
+                kind="ghost"
+                size="sm"
+                disabled={!item.gate.ok}
+                onClick={() => setOpen(open === "send" ? "none" : "send")}
+              >
+                {live ? t.change : release ? t.sendAgain : t.send}
+              </Button>
+            ) : null}
             {release ? (
               <Button
                 kind="ghost"

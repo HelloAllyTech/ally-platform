@@ -1,6 +1,5 @@
 import React from "react";
 
-import { Button, Tag } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabPracticeCallsQuery,
   useGetRoleplayLabRoleplaysQuery,
@@ -10,6 +9,8 @@ import {
   type RoleplayLabTestCase,
   type RoleplayLabTests,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 

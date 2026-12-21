@@ -1,6 +1,7 @@
 import React from "react";
 
-import { Button, InlineNotification } from "@ally-ui-mono/ui-shared";
+import { InlineNotification } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 interface AiLabErrorStateProps {

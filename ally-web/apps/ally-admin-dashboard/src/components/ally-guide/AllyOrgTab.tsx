@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { Button, CarbonToggle, TextArea, TextInput } from "@ally-ui-mono/ui-shared";
+import { CarbonToggle } from "@ally-ui-mono/ui-shared";
 import {
   useGetAllyGuideOrgCrisisResponsesQuery,
   useDeleteAllyGuideOrgCrisisResponseMutation,
@@ -12,6 +12,8 @@ import {
   useSaveAllyGuideOrgProfileMutation,
 } from "@api";
 import { ContextCollectionLink } from "@components/context-collection-link";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";

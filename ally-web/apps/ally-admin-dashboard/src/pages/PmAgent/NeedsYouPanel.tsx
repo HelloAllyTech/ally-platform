@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import type { PmCard } from "@types";
 
 import { copy } from "./copy";

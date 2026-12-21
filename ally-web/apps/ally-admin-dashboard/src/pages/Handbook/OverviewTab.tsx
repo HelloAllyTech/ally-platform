@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Button, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import {
   useCancelHandbookUpdateMutation,
   useGetHandbookVersionsQuery,
@@ -8,6 +8,7 @@ import {
   type HandbookRun,
   type HandbookVersionRow,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 import { ConfirmDialog } from "./ConfirmDialog";

@@ -24,7 +24,9 @@ import { BugFinding, BugFindingStatus } from "@types";
  * A PR waiting for review sits under **In progress** rather than its own tab:
  * it is still Bug Hunter's case, and the row's own Merge button is how a human
  * step on it is offered. MERGED moved to **Done**: the fix is on master, and
- * the drawer's Release button is where shipping it is decided.
+ * the drawer's Release button is where shipping it is decided. Since 2026-12-21
+ * MERGED and RELEASED have their own **Merged** tab (user: "one more tab for
+ * merged PRs"), so the fixes that landed are not mixed with closed bugs.
  *
  * Releasable merged fixes are deliberately *not* under Needs you. Whether a
  * merge can be released is decided per bug by the backend (repo-to-app mapping,
@@ -55,7 +57,9 @@ export type LifecycleBucket =
   | "in_progress"
   /** Recorded, nobody is blocked, and it hasn't been started. */
   | "backlog"
-  /** Over: merged, live, or closed without a fix. */
+  /** The fix is on master: merged, or merged and released. */
+  | "merged"
+  /** Over without a merged fix: dismissed, rejected, cancelled or no bug. */
   | "done";
 
 /**
@@ -69,6 +73,7 @@ export const LIFECYCLE_BUCKETS: LifecycleBucket[] = [
   "failed",
   "in_progress",
   "backlog",
+  "merged",
   "done",
 ];
 
@@ -136,6 +141,8 @@ export const bucketOfStatus = (status: BugFindingStatus): LifecycleBucket => {
 
     case BugFindingStatus.MERGED:
     case BugFindingStatus.RELEASED:
+      return "merged";
+
     case BugFindingStatus.DISMISSED:
     case BugFindingStatus.REJECTED:
     case BugFindingStatus.CANCELLED:
@@ -171,7 +178,7 @@ export const LEGACY_BUCKETS: Record<string, LifecycleBucket> = {
   queued: "backlog",
   in_flight: "in_progress",
   in_review: "in_progress",
-  shipped: "done",
+  shipped: "merged",
   closed: "done",
 };
 

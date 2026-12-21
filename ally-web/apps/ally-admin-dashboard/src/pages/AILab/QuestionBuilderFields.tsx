@@ -3,9 +3,10 @@ import React, { useCallback, useState } from "react";
 import { Delete } from "@icons";
 import { toast } from "sonner";
 
-import { Select, SelectItem } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { useGetQuestionSetsQuery, useLazyGetQuestionSetQuery } from "@api";
 import { Button } from "@components";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { LabEvalQuestionType } from "@types";

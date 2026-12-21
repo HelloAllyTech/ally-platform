@@ -1893,6 +1893,10 @@ export const ApiEndpoints = {
       `/v1/roleplay-lab/releases/${scenarioId}/organizations/${encodeURIComponent(tenantId)}/audience`,
     RELEASE_WITHDRAW: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/withdraw`,
     RELEASE_DEBRIEF: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/debrief`,
+    /** What the Lab built for a released roleplay, for Studio's view and edit pages. */
+    STUDIO_DETAILS: (scenarioId: number) => `/v1/learn/lab-roleplays/${scenarioId}/studio-details`,
+    /** Turn a released Lab roleplay into a normal roleplay (stays live). */
+    CONVERT: (scenarioId: number) => `/v1/learn/lab-roleplays/${scenarioId}/convert`,
     // Staff sign-off on a Lab roleplay's story version (any staff with Lab access).
     RELEASE_SIGNOFFS: "/v1/roleplay-lab/releases/signoffs",
     RELEASE_SIGNOFF_HISTORY: (roleplayId: string) =>

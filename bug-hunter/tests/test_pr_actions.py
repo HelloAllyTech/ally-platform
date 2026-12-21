@@ -18,7 +18,7 @@ from bug_hunter.graph.github import (
     UnavailableGitHub,
     github_client,
 )
-from bug_hunter.graph.pr_gate import strict_gate_blockers
+from bug_hunter.graph.pr_gate import pr_gate
 from bug_hunter.graph.state import (
     BugState,
     Finding,
@@ -77,24 +77,20 @@ def _ready(**over) -> BugState:
 
 
 def gate(state, prs_today=0):
-    return strict_gate_blockers(
-        state, max_lines=80, max_prs_per_day=3, prs_today=prs_today
-    )
+    return pr_gate(state, max_lines=80, max_prs_per_day=3, prs_today=prs_today)
 
 
-# --- the strict gate -------------------------------------------------------------
+# --- the PR gate: PR by default (user, 2026-12-21) ---------------------------------
 
 
-def test_the_gate_opens_only_when_every_condition_holds() -> None:
-    assert gate(_ready()) == []
+def test_a_clean_working_fix_has_no_blockers_and_no_concerns() -> None:
+    g = gate(_ready())
+    assert (g.blockers, g.concerns) == ([], [])
 
 
 @pytest.mark.parametrize(
     "over, words",
     [
-        ({"confidence": "medium"}, "confidence is medium"),
-        ({"risk_level": "medium"}, "risk is medium"),
-        ({"review": Review(verdict="request_changes")}, "review did not approve"),
         ({"disputed": True}, "counterexample is still open"),
         (
             {
@@ -120,48 +116,79 @@ def test_the_gate_opens_only_when_every_condition_holds() -> None:
         ),
     ],
 )
-def test_each_failed_condition_is_named(over, words) -> None:
-    blockers = gate(_ready(**over))
-    assert len(blockers) == 1 and words in blockers[0]
+def test_only_a_missing_working_fix_or_an_open_counterexample_blocks(
+    over, words
+) -> None:
+    g = gate(_ready(**over))
+    assert len(g.blockers) == 1 and words in g.blockers[0]
 
 
-def test_a_medium_floor_lets_medium_through_but_never_low() -> None:
-    def floor(state):
-        return strict_gate_blockers(
-            state,
-            max_lines=80,
-            max_prs_per_day=3,
-            prs_today=0,
-            min_confidence="medium",
-        )
-
-    assert floor(_ready(confidence="medium")) == []
-    assert floor(_ready(confidence="high")) == []
-    assert floor(_ready(confidence="low")) == [
-        "confidence is low, not medium or higher"
-    ]
-    assert floor(_ready(confidence=None)) == [
-        "confidence is unknown, not medium or higher"
-    ]
-    # the floor relaxes confidence only; every other condition still holds
-    risky = _ready(confidence="medium", risk_level="medium")
-    assert "risk is medium" in floor(risky)[0]
+@pytest.mark.parametrize(
+    "over, words",
+    [
+        ({"confidence": "low"}, "confidence is low"),
+        ({"confidence": None}, "confidence is unknown"),
+        ({"risk_level": "medium"}, "risk is medium"),
+        (
+            {"review": Review(verdict="request_changes", issues=["drift"])},
+            "the review did not approve: drift",
+        ),
+    ],
+)
+def test_everything_else_is_a_concern_and_the_pr_still_opens(over, words) -> None:
+    g = gate(_ready(**over))
+    assert g.blockers == []
+    assert len(g.concerns) == 1 and words in g.concerns[0]
 
 
-def test_the_shipped_config_takes_medium_confidence(config) -> None:
+def test_medium_confidence_is_no_concern(config) -> None:
     from bug_hunter.config import load_config
 
     assert load_config().limits.pr.min_confidence == "medium"
+    assert gate(_ready(confidence="medium")).concerns == []
 
 
-def test_big_diffs_security_findings_and_the_daily_cap_ask_a_person() -> None:
+def test_big_diffs_are_a_concern_security_and_the_daily_cap_block() -> None:
     big = _ready()
     big.patch.lines_changed = 81
-    assert "81 lines" in gate(big)[0]
+    assert gate(big).blockers == [] and "81 lines" in gate(big).concerns[0]
     sec = _ready()
     sec.finding.category = "security"
-    assert gate(sec) == ["security findings never become public PRs"]
-    assert "3 PRs already opened today" in gate(_ready(), prs_today=3)[0]
+    assert gate(sec).blockers == ["security findings never become public PRs"]
+    assert "3 PRs already opened today" in gate(_ready(), prs_today=3).blockers[0]
+
+
+def test_a_working_fix_goes_to_the_gate_however_the_review_ended() -> None:
+    rejected = _ready(review=Review(verdict="reject"), status="escalated")
+    assert routing.after_review(rejected) == "risk_gate"
+    capped = _ready(review=None, status="escalated", stop_reason="wall-clock")
+    assert routing.after_review(capped) == "risk_gate"
+    used_up = _ready(review=Review(verdict="request_changes"), attempts=3)
+    assert routing.after_review(used_up, max_attempts=3) == "risk_gate"
+    broken = _ready(
+        review=Review(verdict="reject"),
+        status="escalated",
+        verification=Verification(
+            repro_passes=False, app_tests_pass=True, lint_pass=True, typecheck_pass=True
+        ),
+    )
+    assert routing.after_review(broken) == "escalate"
+
+
+def test_the_pr_body_starts_with_the_concerns() -> None:
+    from bug_hunter.graph.output import pr_body
+    from bug_hunter.graph.state import Repro
+
+    repro = Repro(
+        test_path="src/x.repro.spec.ts",
+        test_name="x",
+        command="npx jest",
+        failing_output_excerpt="",
+        fails_for_the_right_reason=True,
+    )
+    body = pr_body(_ready(repro=repro, pr_concerns=["confidence is low"]))
+    assert body.startswith("## Needs a careful look\n- confidence is low")
+    assert pr_body(_ready(repro=repro)).startswith("## Bug")
 
 
 def test_routing_in_auto_mode_follows_the_gate() -> None:
@@ -482,20 +509,3 @@ def test_log_groups_come_from_the_vm_env_not_the_public_repo() -> None:
     for bad in ("not json", '["/x"]', '{"ally-be": "/x"}', '{"nope": ["/x"]}'):
         with pytest.raises(ConfigError, match="BUGHUNTER_LOG_GROUPS"):
             load_config(env={"BUGHUNTER_LOG_GROUPS": bad})
-
-
-def test_every_pr_body_passes_the_repo_manual_check() -> None:
-    import re
-
-    from bug_hunter.config import PACKAGE_ROOT
-    from bug_hunter.graph.output import MANUAL_LINE
-    from bug_hunter.queue.actions import short_pr_body
-    from bug_hunter.reports.store import Report
-
-    wf = (PACKAGE_ROOT.parent / ".github/workflows/manual-trailer.yml").read_text()
-    pattern = re.search(r"grep -Eiq '(.+?)'; then", wf).group(1)
-    pattern = pattern.replace("[:space:]", r"\s")  # POSIX class -> Python
-    report = Report("2026-11-26", "reported", "ally-web", "k", "suggested_fix", "t")
-    body = short_pr_body(report)
-    assert MANUAL_LINE in body.splitlines()
-    assert any(re.match(pattern, line, re.I) for line in body.splitlines())

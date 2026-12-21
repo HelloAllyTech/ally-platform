@@ -2,8 +2,9 @@ import React, { useMemo } from "react";
 
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
-import { Button, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useGetRoadmapMetricsQuery } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import type { RoadmapMetrics } from "@types";
 

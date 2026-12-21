@@ -2,9 +2,9 @@ import { FC, useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { TextArea } from "@ally-ui-mono/ui-shared";
 import { useEnhanceFieldMutation, useGetAutofillModelsQuery } from "@api";
 import { AutofillModelSelect } from "@components/autofill-model-select";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { DEFAULT_AUTOFILL_MODEL, FALLBACK_AUTOFILL_MODEL_OPTIONS, en } from "@constants";
 
 import { AutofillButton } from "../autofill-button";
