@@ -258,3 +258,37 @@ async def test_draft_candidates_drafts_only_what_it_is_sent(usage, decide):
     assert d.bucket == "lane" and d.lane_id == "bet-field"
     cited = {r for c in d.claims for r in c.signal_refs}
     assert cited <= {s.ref for s in offline.signals}
+
+
+@pytest.mark.asyncio
+async def test_first_card_run_is_not_quiet_when_only_signals_are_new(usage, decide):
+    """12-21 prod: the first weekly card run came after draft runs had seen every
+    note, and was skipped as quiet with 148 signals it had never looked at. A card
+    run is quiet only when no note, decision or signal is new."""
+    import copy
+
+    from tests.core.product_hub.test_generator import PACKED
+
+    store = InMemoryStore()
+    await run_week(store, week())  # a draft run: every note seen, signals not tracked
+    calls = len(usage)
+    first, _, _ = await run_week(
+        store, candidates_week(runId="run-cards-1", signals=copy.deepcopy(PACKED))
+    )
+    assert first["status"] != "quiet", first
+    assert len(usage) > calls, "the card run looked at the signals"
+    assert set(await mem.seen_signals(store)) >= {s["sourceRef"] for s in PACKED}
+    calls = len(usage)
+    again, gw, _ = await run_week(
+        store, candidates_week(runId="run-cards-2", signals=copy.deepcopy(PACKED))
+    )
+    assert again["status"] == "quiet"
+    assert "nothing to propose" in submitted(gw).report.inputs["note"]
+    assert len(usage) == calls
+    newer = copy.deepcopy(PACKED) + [
+        {**copy.deepcopy(PACKED[0]), "sourceRef": "shipped:new-thing"}
+    ]
+    third, _, _ = await run_week(
+        store, candidates_week(runId="run-cards-3", signals=newer)
+    )
+    assert third["status"] != "quiet"
