@@ -4,7 +4,6 @@ import { toast } from "sonner";
 
 import {
   ContentSwitcher,
-  Select,
   SelectItem,
   Switch,
   Table,
@@ -27,6 +26,7 @@ import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/Con
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideEvalCase, AllyGuideEvalCaseStatus } from "@types";

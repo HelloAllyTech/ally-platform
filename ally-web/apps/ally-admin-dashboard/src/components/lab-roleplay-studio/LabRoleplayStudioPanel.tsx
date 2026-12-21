@@ -3,10 +3,10 @@ import { FC, ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading, Tag } from "@ally-ui-mono/ui-shared";
 import { useConvertLabRoleplayMutation, useGetLabRoleplayStudioDetailsQuery } from "@api";
 import { Button } from "@components/button";
 import { ConfirmDialog } from "@components/confirm-dialog";
+import { InlineLoading, Tag } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants/common";
 import { en } from "@constants/en";

@@ -2,9 +2,10 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Select, SelectItem } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { useSetStrategyTargetsFocusMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyTargetFocus, StrategyTargetsSummary } from "@types";
 import { getErrorMessage } from "@utils";
 

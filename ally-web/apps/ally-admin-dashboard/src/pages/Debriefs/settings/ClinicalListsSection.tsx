@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { TextInput } from "@ally-ui-mono/ui-shared";
 import { useGetDebriefClinicalListsQuery, useUpdateDebriefClinicalListMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefClinicalListKind } from "@types";
 import { getErrorMessage } from "@utils";

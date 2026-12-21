@@ -4,7 +4,6 @@ import { Menu } from "@icons";
 import { useDispatch } from "react-redux";
 import { useLocation } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import {
   useGetUserQuery,
   useGetPermissionsQuery,
@@ -12,6 +11,7 @@ import {
   useGetCharacterLibraryEnabledQuery,
 } from "@api";
 import { Sidebar, AccessDenied, ErrorBoundary } from "@components";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { NotificationBell } from "@components/notification-bell/NotificationBell";
 import ReportUploadProgressDialog from "@components/report-upload-progress-dialog/ReportUploadProgressDialog";
 import { ScenarioReportsSocketProvider } from "@components/scenario-reports-socket-provider/ScenarioReportsSocketProvider";

@@ -1,6 +1,6 @@
 import { FC, useId } from "react";
 
-import { TextArea, TextInput } from "@ally-ui-mono/ui-shared";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 
 import { TextFieldProps } from "../types";
 

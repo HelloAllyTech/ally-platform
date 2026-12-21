@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { SidePanel, TextInput } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabRoleplayVoiceQuery,
   useGetRoleplayLabVoicesQuery,
@@ -10,6 +10,7 @@ import {
   type RoleplayLabVoice,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useVoicePreview } from "@hooks/useVoicePreview";
 import { formatDateTime } from "@utils";

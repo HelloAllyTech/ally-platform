@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Add, Close, Send, StopFilledAlt, TrashCan } from "@carbon/icons-react";
 import { toast } from "sonner";
 
-import { Modal, OverflowMenu, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { OverflowMenu, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import {
   useDeleteManualConversationMutation,
   useGetManualConversationsQuery,
@@ -11,6 +11,7 @@ import {
   useLazyGetManualConversationQuery,
   useRevertManualPageMutation,
 } from "@api";
+import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { ManualChatMessageView } from "./ChatMessage";

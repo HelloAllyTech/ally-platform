@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
-import { Tag, TextInput } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
 import type { PmCard, PmQuestionPayload } from "@types";
 
 import { copy } from "./copy";

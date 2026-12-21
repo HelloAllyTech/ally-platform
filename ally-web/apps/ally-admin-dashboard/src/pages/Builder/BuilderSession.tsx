@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineNotification, SidePanel, SkeletonText, Tag } from "@ally-ui-mono/ui-shared";
+import { InlineNotification, SidePanel, SkeletonText } from "@ally-ui-mono/ui-shared";
 import {
   useCancelBuilderSessionMutation,
   useGetBuilderMilestonesQuery,
@@ -39,6 +39,7 @@ import {
   nextChainRepo,
 } from "@components/builder";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ErrorBoundary } from "@components/error-boundary";
 import { en, ROUTES } from "@constants";
 import { useBuilderStream } from "@hooks";

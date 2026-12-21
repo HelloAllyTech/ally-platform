@@ -9,7 +9,6 @@ import {
   NumberInput,
   RadioButton,
   RadioButtonGroup,
-  Select,
   SelectItem,
   SkeletonText,
   Tooltip,
@@ -23,6 +22,7 @@ import {
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { BuilderAutonomyLevel, BuilderSettings as BuilderSettingsType } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";

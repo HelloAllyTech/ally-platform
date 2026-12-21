@@ -1,7 +1,7 @@
 import React from "react";
 
-import { Tag } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderBuildRun, BuilderMilestone, BuilderPrFeedback, BuilderPullRequest } from "@types";
 

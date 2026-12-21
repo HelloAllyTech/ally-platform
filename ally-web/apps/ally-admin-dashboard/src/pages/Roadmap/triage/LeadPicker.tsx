@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 
-import { RadioButton, RadioButtonGroup, SkeletonText, Tag } from "@ally-ui-mono/ui-shared";
+import { RadioButton, RadioButtonGroup, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { useGetRoadmapLeadSuggestionsQuery } from "../../../api/roadmapV2Flow";

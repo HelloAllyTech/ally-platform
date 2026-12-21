@@ -1,14 +1,7 @@
 import { FC, useEffect, useMemo, useState } from "react";
 
-import {
-  Checkbox,
-  CarbonToggle,
-  ComboBox,
-  Modal,
-  Select,
-  SelectItem,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
+import { CarbonToggle, ComboBox, SelectItem } from "@ally-ui-mono/ui-shared";
+import { Checkbox, Modal, Select, TextInput } from "@components/design-system-v2/adapters/Controls";
 
 import {
   blankLandingPageForm,

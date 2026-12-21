@@ -5,13 +5,13 @@ import { toast } from "sonner";
 import {
   FilterableMultiSelect,
   InlineNotification,
-  Modal,
   SkeletonText,
   Tooltip,
 } from "@ally-ui-mono/ui-shared";
 import { useListRoadmapRolesQuery, useSetRoadmapRoleForMutation } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapRoleEntry } from "@types";
 

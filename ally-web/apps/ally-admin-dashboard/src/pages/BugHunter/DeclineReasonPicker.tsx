@@ -1,6 +1,6 @@
 import { FC } from "react";
 
-import { TextArea } from "@ally-ui-mono/ui-shared";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BUG_FINDING_DECISION_NOTE_MAX_LENGTH, BugFindingDecisionReason } from "@types";
 

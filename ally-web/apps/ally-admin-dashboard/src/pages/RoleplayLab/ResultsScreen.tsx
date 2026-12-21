@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { CarbonTabs, Tab, TabList, TabPanel, TabPanels, Tag } from "@ally-ui-mono/ui-shared";
+import { CarbonTabs, Tab, TabList, TabPanel, TabPanels } from "@ally-ui-mono/ui-shared";
 import { useGetRoleplayLabRunQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { CommentableTranscript } from "./CommentableTranscript";

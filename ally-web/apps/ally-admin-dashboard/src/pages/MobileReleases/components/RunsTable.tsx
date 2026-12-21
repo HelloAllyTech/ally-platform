@@ -9,9 +9,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tag,
 } from "@ally-ui-mono/ui-shared";
 import { EmptyState } from "@components";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { MobileReleaseRun } from "@types";
 import { formatDateTime, openLinkInNewTab } from "@utils";
 

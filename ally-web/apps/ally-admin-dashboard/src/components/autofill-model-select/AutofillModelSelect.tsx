@@ -1,7 +1,8 @@
 import { FC } from "react";
 
-import { Select, SelectItem, SelectItemGroup } from "@ally-ui-mono/ui-shared";
+import { SelectItem, SelectItemGroup } from "@ally-ui-mono/ui-shared";
 import { useGetAutofillModelsQuery } from "@api";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import { DEFAULT_AUTOFILL_MODEL, FALLBACK_AUTOFILL_MODEL_OPTIONS } from "@constants";
 import { AutofillModelOption } from "@types";
 

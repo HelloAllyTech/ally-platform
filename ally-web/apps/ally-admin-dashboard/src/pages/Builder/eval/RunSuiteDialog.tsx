@@ -2,9 +2,10 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Checkbox, Modal, Select, SelectItem } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { useStartBuilderEvalSuiteMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox, Modal, Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";

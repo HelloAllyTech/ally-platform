@@ -3,13 +3,14 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { SkeletonText, Tag } from "@ally-ui-mono/ui-shared";
+import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import {
   useGetStrategyAgentDocumentQuery,
   useGetStrategyAgentVersionsQuery,
   useMarkStrategyDocumentSeenMutation,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { sharedMarkdownComponents } from "@components/markdown";
 import type { StrategyChangeNote, StrategyIssueSeverity, StrategyOpenIssue } from "@types";
 

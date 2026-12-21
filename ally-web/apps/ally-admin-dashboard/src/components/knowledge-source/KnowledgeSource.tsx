@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { toast } from "sonner";
 
-import { TextArea, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { Close, Delete, Plus, Search } from "@assets";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en, ENHANCE_TYPE } from "@constants";
 import { useIsPlaceholderUsed } from "@hooks";
 

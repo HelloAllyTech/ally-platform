@@ -14,11 +14,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tag,
   Tile,
 } from "@ally-ui-mono/ui-shared";
 import { useGetLearnerFeedbackQuery, useGetTenantsQuery } from "@api";
 import { Button } from "@components";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { FeatureToggleKey, ROUTES } from "@constants";
 import { RootState } from "@store";

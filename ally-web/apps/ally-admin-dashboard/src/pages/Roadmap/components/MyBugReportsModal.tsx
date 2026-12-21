@@ -1,7 +1,8 @@
 import React from "react";
 
-import { Modal, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useGetMyRoadmapBugReportsQuery } from "@api";
+import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { shortDate } from "../utils/copy";

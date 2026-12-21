@@ -2,12 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import {
-  AutoExpandableTextarea,
-  ContentSwitcher,
-  Switch,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
+import { AutoExpandableTextarea, ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
 import {
   useCreateKbDocumentMutation,
   useGetKbDocumentQuery,
@@ -17,6 +12,7 @@ import {
   useUpdateKbDocumentMutation,
 } from "@api";
 import { EntityField, EntitySidePanel } from "@components";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { DOCUMENT_MAX_PASTE_CHARS, en } from "@constants";
 import { KbCorpus, KbDocument, KbDocumentSourceType } from "@types";
 

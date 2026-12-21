@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Controller } from "react-hook-form";
 
-import { ImageUpload, Tabs, TextArea } from "@ally-ui-mono/ui-shared";
+import { ImageUpload, Tabs } from "@ally-ui-mono/ui-shared";
 import {
   Button,
   DropdownwithTag,
@@ -11,6 +11,7 @@ import {
   ProfileCard,
   ToggleSwitch,
 } from "@components";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en, FieldOptions, KeyboardKeys, USER_MODAL_FIELDS_IDS, UserRole } from "@constants";
 import { UserModalProps, FieldProps } from "@types";
 

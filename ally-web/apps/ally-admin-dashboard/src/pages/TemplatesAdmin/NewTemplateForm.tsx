@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { TextInput as CarbonTextInput } from "@ally-ui-mono/ui-shared";
+import { TextInput as CarbonTextInput } from "@components/design-system-v2/adapters/Controls";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import {

@@ -2,13 +2,14 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Modal, Select, SelectItem, TextArea, TextInput } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useCreateBuilderEvalFixtureFromExportMutation,
   useCreateBuilderEvalFixtureFromSessionMutation,
   useGetBuilderSessionsQuery,
   useImportBuilderEvalFixturesMutation,
 } from "@api";
+import { Modal, Select, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";
