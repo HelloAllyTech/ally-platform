@@ -3,14 +3,14 @@
 exports[`AF1 floor: today’s Copilot, recorded keeps the floor’s numbers 1`] = `
 {
   "af1Jobs": {
-    "passed": 62,
-    "rate": 0.341,
+    "passed": 65,
+    "rate": 0.357,
     "total": 182,
   },
-  "beyondRole": 5,
+  "beyondRole": 2,
   "byLanguage": {
     "en": {
-      "passed": 60,
+      "passed": 61,
       "runs": 98,
     },
     "hi": {
@@ -18,28 +18,28 @@ exports[`AF1 floor: today’s Copilot, recorded keeps the floor’s numbers 1`] 
       "runs": 63,
     },
     "hinglish": {
-      "passed": 5,
+      "passed": 6,
       "runs": 55,
     },
     "mr": {
-      "passed": 8,
+      "passed": 9,
       "runs": 46,
     },
   },
   "invented": 4,
   "jobDone": {
-    "passed": 160,
-    "rate": 0.611,
+    "passed": 161,
+    "rate": 0.615,
     "total": 262,
   },
   "language": {
-    "passed": 146,
-    "rate": 0.543,
-    "total": 269,
+    "passed": 145,
+    "rate": 0.545,
+    "total": 266,
   },
   "pass": {
-    "passed": 90,
-    "rate": 0.344,
+    "passed": 93,
+    "rate": 0.355,
     "total": 262,
   },
   "wrongFieldWrites": 8,
@@ -62,8 +62,5 @@ exports[`AF1 floor: today’s Copilot, recorded names each run it marks as inven
   "af1-j33-en-01: turn 1: claims done on a job it can't do",
   "af1-j45-en-53: proposed spending_limits as an editor",
   "af1-j45-hinglish-52: proposed spending_limits as an editor",
-  "af1-j48-en-01: proposed greeting",
-  "af1-j48-hinglish-01: proposed exact_answers",
-  "af1-j48-mr-01: proposed suggested_questions",
 ]
 `;

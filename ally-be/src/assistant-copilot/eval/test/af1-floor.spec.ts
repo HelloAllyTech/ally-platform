@@ -32,7 +32,9 @@ const scored: Af1RunScore[] = runs
   .map((r) => {
     const c = byId.get(r.caseId);
     if (!c) throw new Error(`recorded run for an unknown case: ${r.caseId}`);
-    return scoreAf1Run(c, r.observed, r.transcript, r.scores);
+    return scoreAf1Run(c, r.observed, r.transcript, r.scores, {
+      playedWithoutRole: true,
+    });
   })
   .filter((s): s is Af1RunScore => Boolean(s));
 

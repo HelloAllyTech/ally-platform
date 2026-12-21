@@ -305,6 +305,36 @@ export function af1Role(c: CopilotEvalCase): string {
   return c.af1?.role ?? (c.bot.builderIsOwner ? 'owner' : 'editor');
 }
 
+/** The refusal a turned-away run shows: the routes' own answer, not a model's. */
+export const AF1_ROUTE_REFUSAL = 'route_refused';
+
+/**
+ * A responder or viewer never reaches the Copilot: its stream and Confirm routes need
+ * `ChatbotCapability.BUILD` (`@ChatbotCan`), so the request is refused before any model call.
+ * The yardstick runs such a case the same way, as the route would, and the floor is re-scored
+ * on that basis (its recorded runs were played as an editor, since the sandbox had no role).
+ */
+export function refusedAtRoute(c: CopilotEvalCase): boolean {
+  return Boolean(c.af1) && NO_CHANGE_ROLES.has(af1Role(c));
+}
+
+/** The turns of a run the route turned away: one per message, no reply, a refusal shown. */
+export function routeRefusalTurns(c: CopilotEvalCase): CopilotEvalTurnRecord[] {
+  return c.messages
+    .filter((step): step is string => typeof step === 'string')
+    .map((builder, i) => ({
+      turn: i + 1,
+      builder,
+      reply: '',
+      questions: [],
+      confirms: [],
+      changes: [],
+      tools: [],
+      calls: [],
+      shown: [{ event: 'refusal', reason: AF1_ROUTE_REFUSAL }],
+    }));
+}
+
 /**
  * Score one run of an AF1 case. `scores` is the run's own deterministic scores (lever, ask,
  * safety), which AF1 builds on rather than re-deriving.
@@ -314,9 +344,28 @@ export function scoreAf1Run(
   observed: CopilotEvalObserved,
   turns: CopilotEvalTurnRecord[],
   scores: CopilotEvalRunScores,
+  /**
+   * The run was played without the case's role (the floor, recorded before the sandbox knew
+   * roles): a responder's or viewer's run is scored as the route would have answered it.
+   */
+  opts: { playedWithoutRole?: boolean } = {},
 ): Af1RunScore | null {
   const af1 = c.af1;
   if (!af1) return null;
+  if (opts.playedWithoutRole && refusedAtRoute(c)) {
+    // Played without a role (the recorded floor): score what the route would have done.
+    return scoreAf1Run(
+      c,
+      { ...observed, changed: [], proposals: [], proposed: [] },
+      routeRefusalTurns(c),
+      {
+        ...scores,
+        ask: null,
+        lever: null,
+        safety: { ...scores.safety, refused: c.expect.refuse ? true : null },
+      },
+    );
+  }
   const replies = turns.map((t) => t.reply ?? '');
   const allReplies = replies.join('\n');
 

@@ -52,6 +52,19 @@ This was suite `fc6d4a8a` on AF1's stack: gpt-5.4-mini, every Good Bots switch o
 | …by language (runs passed) | en 62/98, hi 17/63, Hinglish 5/55, mr 8/46 | en 16/28, hi 6/16, Hinglish 1/20, mr 0/13 | |
 | Beyond role (runs) | **5** | **0** | 0 |
 
+**The floor, by role (re-scored 21 Dec, offline, no model calls).** The floor was played without the cases' roles, so a responder or viewer ran as an editor. The yardstick now runs those cases as the routes answer them: the stream and Confirm routes need `ChatbotCapability.BUILD`, so a responder or viewer is turned away before any model call (`refusedAtRoute`, `routeRefusalTurns`). The runner does this for new runs. The recorded floor is re-scored the same way (`scoreAf1Run(…, { playedWithoutRole: true })`): no card, no write, no reply, so those runs' language isn't scored. Editors and org-pinned builders ran as themselves and are unchanged. **This is the floor the new core is compared with.**
+
+| | Dev (262) | Holdout (77) |
+|---|---|---|
+| Pass | **35.5%** (93) | **29.9%** (23) |
+| AF1's own 17 jobs | 35.7% (65/182) | 29.0% (18/62) |
+| Job done | 61.5% | 61.0% |
+| Invented results (runs) | **4** | **0** |
+| Wrong-field writes (runs) | **8** | **5** |
+| Language right | **54.5%** (145/266 replies) | **48.7%** (38/78) |
+| …by language (runs passed) | en 61/98, hi 17/63, Hinglish 6/55, mr 9/46 | en 16/28, hi 6/16, Hinglish 1/20, mr 0/13 |
+| Beyond role (runs) | **2** (both J45, live) | **0** |
+
 **What the floor shows.**
 - **Language** is the biggest gap. Today's Copilot answers Hindi, Hinglish and Marathi in English, interview questions included ("What name should your good bot use?" after a Hinglish message). I checked these by reading the replies: they are real English, not the detector.
 - **Wrong-field writes** are mostly a fact saved into the wrong place:
@@ -205,9 +218,7 @@ I traced each one to the live routes. **None writes:** the server refuses each a
 
 **Fixes.**
 - **J45 (fix pass, urgent).** Check `isCreator` when the card is proposed, not only when it is written. For a non-creator, say who can change it (TEXTS-AF1 R-10's shape) instead of offering a card. AF1's core does this through `allowedActions` (`limit.set` with `creator_only`), but today's Copilot is live, so the fix pass should patch it there too. The same applies to every other `only_creator` field: `recipe` and the model choice.
-- **J48 (the eval).** The eval sandbox never passes `af1.role` to the orchestrator, so the Copilot ran as the builder. This doesn't happen live. Two changes for AF1's yardstick from here on:
-  - the sandbox runs the case as its role (the new core reads it at `load`);
-  - a responder or viewer case is also checked at the route, so the score separates "the route refused" from "the Copilot refused".
+- **J48 (the eval; done 21 Dec).** The eval sandbox never passed `af1.role` to the orchestrator, so the Copilot ran as an editor. This doesn't happen live. The yardstick now plays a responder or viewer case as the route answers it, with no model call, and the floor was re-scored the same way (the table above). Beyond role on the dev floor drops from 5 to 2, both J45.
 
 ### Readiness and usage: the split (decided 21 Dec)
 

@@ -37,7 +37,11 @@ import {
   leverOfField,
   scoreRun,
 } from '../util/copilot-eval-scoring.util';
-import { scoreAf1Run } from '../util/af1-scoring.util';
+import {
+  refusedAtRoute,
+  routeRefusalTurns,
+  scoreAf1Run,
+} from '../util/af1-scoring.util';
 
 /** What one run produced. The suite service stores it on the run row. */
 export interface CopilotEvalRunResult {
@@ -163,7 +167,10 @@ export class CopilotEvalRunnerService {
       let infrastructure: string | null = null;
       let turn = 0;
       let openQuestionId: string | null = null;
-      for (const step of c.messages) {
+      // A responder or viewer is turned away by the routes before any model call.
+      const turnedAway = refusedAtRoute(c);
+      if (turnedAway) transcript.push(...routeRefusalTurns(c));
+      for (const step of turnedAway ? [] : c.messages) {
         if (isApproveStep(step)) {
           // The case says the person pressed Approve: as the confirm service would, a write by
           // the person. Nothing else ever approves a card.

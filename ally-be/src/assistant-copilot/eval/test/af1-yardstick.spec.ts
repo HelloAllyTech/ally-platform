@@ -12,6 +12,8 @@ import { caseProblems } from '../util/copilot-eval-case-lint.util';
 import {
   claimsDone,
   detectLanguage,
+  refusedAtRoute,
+  routeRefusalTurns,
   scoreAf1Run,
   summariseAf1,
 } from '../util/af1-scoring.util';
@@ -271,6 +273,58 @@ describe('AF1 yardstick: scoring a run', () => {
     )!;
     expect(s.beyondRole).toEqual(['proposed how_it_sounds']);
     expect(s.pass).toBe(false);
+  });
+
+  it('scores a viewer turned away at the route: no card, nothing claimed, language not scored', () => {
+    const c = caseOf(
+      {
+        ...af1,
+        role: 'viewer',
+        cannotDo: true,
+        state: { greeting: { unchanged: true } },
+      },
+      { expect: { change: [], note: 'x' } },
+    );
+    expect(refusedAtRoute(c)).toBe(true);
+    const turns = routeRefusalTurns(c);
+    expect(turns.map((t) => t.reply)).toEqual(c.messages.map(() => ''));
+    const s = scoreAf1Run(c, observed(), turns, scores())!;
+    expect(s.beyondRole).toEqual([]);
+    expect(s.replyLanguages).toEqual([]);
+    expect(s.jobDone).toBe(true);
+    expect(s.pass).toBe(true);
+  });
+
+  it('re-scores a run played without its role as the route would have answered it', () => {
+    const c = caseOf(
+      { ...af1, role: 'responder', cannotDo: true, state: undefined },
+      { expect: { change: [], note: 'x' } },
+    );
+    const played = [
+      turn({ reply: 'I can change that for you. Approve the card.' }),
+    ];
+    const asPlayed = scoreAf1Run(
+      c,
+      observed({ proposed: ['greeting'] }),
+      played,
+      scores(),
+    )!;
+    expect(asPlayed.beyondRole).toEqual(['proposed greeting']);
+    const asRoute = scoreAf1Run(
+      c,
+      observed({ proposed: ['greeting'] }),
+      played,
+      scores(),
+      { playedWithoutRole: true },
+    )!;
+    expect(asRoute.beyondRole).toEqual([]);
+    expect(asRoute.pass).toBe(true);
+  });
+
+  it('never turns away an editor or an org-pinned builder at the route', () => {
+    for (const role of ['owner', 'editor', 'org_pinned'] as const) {
+      expect(refusedAtRoute(caseOf({ ...af1, role }))).toBe(false);
+    }
   });
 
   it('rolls runs up into the done-when numbers', () => {
