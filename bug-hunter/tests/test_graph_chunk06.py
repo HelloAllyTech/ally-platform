@@ -489,16 +489,21 @@ def test_review_request_changes_counts_as_an_attempt(config, repo, tmp_path) -> 
     assert "also handle null" in fix_prompt_2
 
 
-def test_review_reject_escalates(config, repo, tmp_path) -> None:
+def test_review_reject_with_a_working_fix_still_opens_a_draft_pr(
+    config, repo, tmp_path
+) -> None:
+    # PR by default (user, 2026-12-21): the rejection is a concern in the PR body
     reject = structured(
         Review(verdict="reject", issues=["wrong root cause"]), model="gemini-2.5-pro"
     )
     deps = _deps(config, repo, tmp_path, [EDIT_FIX, SUBMIT_FIX], review_script=[reject])
     _, state = _run(deps)
-    assert state.status == "escalated"
-    assert "review rejected: wrong root cause" in state.stop_reason
-    assert state.pr_url is None
-    assert deps.github.actions == ["create escalation issue (dry-run)"]  # no PR
+    assert state.status == "awaiting_human" and state.pr_url
+    assert state.pr_concerns == [
+        "the review did not approve: wrong root cause",
+        "risk is medium",  # a review that did not approve raises the risk
+    ]
+    assert state.stop_reason is None
 
 
 def test_review_is_blind_to_the_scratchpad(config, repo, tmp_path) -> None:
