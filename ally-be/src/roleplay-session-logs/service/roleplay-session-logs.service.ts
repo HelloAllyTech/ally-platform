@@ -4,6 +4,8 @@ import {
   ListRoleplaySessionLogsResponseDto,
   RoleplaySessionActorEvaluationDto,
   RoleplaySessionGlossaryDto,
+  RoleplaySessionIntegrityDto,
+  RoleplaySessionIntegrityLevel,
   RoleplaySessionLatencyDto,
   RoleplaySessionLogDetailDto,
   RoleplaySessionScoringV2Dto,
@@ -121,6 +123,7 @@ export class RoleplaySessionLogsService {
       glossaryAdherence,
       scoringV2Raw,
       internalMonologue,
+      integrityRaw,
     ] = await Promise.all([
       withReportingQuerySlot(() =>
         this.roleplaySessionLogsRepository.findSummary(id),
@@ -179,6 +182,9 @@ export class RoleplaySessionLogsService {
       withReportingQuerySlot(() =>
         this.roleplaySessionLogsRepository.findInternalMonologue(id),
       ),
+      withReportingQuerySlot(() =>
+        this.roleplaySessionLogsRepository.findIntegrity(id),
+      ),
     ]);
 
     // Suspected mid-session freeze: had a conversation and either the agent
@@ -217,6 +223,7 @@ export class RoleplaySessionLogsService {
         : null,
       actorEvaluation: this.buildActorEvaluation(row),
       runConfig,
+      integrity: this.buildIntegrity(integrityRaw),
       drift,
       weakMetrics: this.buildWeakMetrics(weakMetricsRaw),
       // The client's per-turn reasoning, so an admin can reopen a finished
@@ -373,6 +380,14 @@ export class RoleplaySessionLogsService {
       ...(r.v2Percent !== undefined
         ? { v2Percent: this.toNumberOrNull(r.v2Percent) }
         : {}),
+      ...(r.integrityLevel !== undefined
+        ? {
+            integrityLevel:
+              (r.integrityLevel as RoleplaySessionIntegrityLevel | null) ??
+              null,
+            integrityScore: this.toNumberOrNull(r.integrityScore),
+          }
+        : {}),
       platform: r.platform ?? null,
       language: r.language ?? null,
       createdAt: r.createdAt,
@@ -380,6 +395,30 @@ export class RoleplaySessionLogsService {
       estimatedCostUsd: usage ? usage.estimatedCostUsd : null,
       costPriced: usage ? usage.priced : true,
       isV2VTest: r.isV2VTest === true,
+    };
+  }
+
+  /**
+   * The integrity monitor's read, shaped for the admin detail. Null when the session
+   * was not monitored. numeric columns arrive as strings from pg, so they are
+   * converted here; signals are stored whole as jsonb.
+   */
+  private buildIntegrity(
+    raw: Record<string, any> | null,
+  ): RoleplaySessionIntegrityDto | null {
+    if (!raw) return null;
+    return {
+      level: raw.level as RoleplaySessionIntegrityLevel,
+      score: this.toNumberOrNull(raw.score) ?? 0,
+      signals: Array.isArray(raw.signals) ? raw.signals : [],
+      learnerTurns: Number(raw.learnerTurns) || 0,
+      longReplies: Number(raw.longReplies) || 0,
+      latencySamples: Number(raw.latencySamples) || 0,
+      latencyMedianS: this.toNumberOrNull(raw.latencyMedianS),
+      latencyCv: this.toNumberOrNull(raw.latencyCv),
+      final: raw.final === true,
+      language: raw.language ?? null,
+      updatedAt: raw.updatedAt,
     };
   }
 

@@ -24,6 +24,9 @@ export interface RoleplaySessionLogRawRow {
   score: number | string | null;
   /** Scoring v2 (shadow) percent; only the list query selects it. */
   v2Percent?: number | string | null;
+  /** Integrity monitor rating (flag for review); only the list query selects it. */
+  integrityLevel?: string | null;
+  integrityScore?: number | string | null;
   platform: string | null;
   /** Display label of the session's language (e.g. 'English'), resolved via `languages`. */
   language: string | null;
@@ -201,6 +204,12 @@ export class RoleplaySessionLogsRepository {
       });
     }
 
+    if (filters.integrityLevel) {
+      qb.andWhere('i."level" = :integrityLevel', {
+        integrityLevel: filters.integrityLevel,
+      });
+    }
+
     if (filters.isV2VTest === true) {
       qb.andWhere(`(ss.metadata->>'v2vTest')::boolean = true`);
     } else if (filters.isV2VTest === false) {
@@ -242,6 +251,8 @@ export class RoleplaySessionLogsRepository {
            ORDER BY j."createdAt" DESC LIMIT 1)`,
         'v2Percent',
       )
+      .addSelect('i."level"', 'integrityLevel')
+      .addSelect('i."score"', 'integrityScore')
       .addSelect(`ss.metadata->>'platform'`, 'platform')
       .addSelect(`COALESCE(lang."label", lang."value")`, 'language')
       .addSelect('d."callDuration"', 'callDuration')
@@ -268,6 +279,12 @@ export class RoleplaySessionLogsRepository {
         'languages',
         'lang',
         `lang.id = NULLIF(ss.metadata->>'languageId', '')::int`,
+      )
+      // Integrity monitor's rating: one row per session at most (unique index).
+      .leftJoin(
+        'scenario_session_integrity',
+        'i',
+        'i."scenarioSessionId" = ss.id',
       );
 
     this.applyFilters(dataQb, filters);
@@ -296,6 +313,12 @@ export class RoleplaySessionLogsRepository {
         'languages',
         'lang',
         `lang.id = NULLIF(ss.metadata->>'languageId', '')::int`,
+      )
+      // The integrityLevel filter reads this join, so the count must have it too.
+      .leftJoin(
+        'scenario_session_integrity',
+        'i',
+        'i."scenarioSessionId" = ss.id',
       );
 
     this.applyFilters(countQb, filters);
@@ -435,6 +458,23 @@ export class RoleplaySessionLogsRepository {
       .getRawOne<{ summary: Record<string, any> | null }>();
 
     return row?.summary ?? null;
+  }
+
+  /**
+   * The integrity monitor's read on a session (flag for review only), or null when
+   * the session was not monitored (text chat, previews, sessions before it shipped).
+   */
+  async findIntegrity(id: string): Promise<Record<string, any> | null> {
+    const [row] = await this.dataSource.query(
+      `SELECT "level", "score", "signals", "learnerTurns", "longReplies",
+              "latencySamples", "latencyMedianS", "latencyCv", "final",
+              "language", "updatedAt"
+         FROM scenario_session_integrity
+        WHERE "scenarioSessionId" = $1
+        LIMIT 1`,
+      [id],
+    );
+    return row ?? null;
   }
 
   /**
