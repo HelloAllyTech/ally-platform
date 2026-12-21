@@ -72,7 +72,7 @@ This was suite `fc6d4a8a` on AF1's stack: gpt-5.4-mini, every Good Bots switch o
 
 ---
 
-## Stop 2: texts, mock, memory migration (waiting for OK)
+## Stop 2: texts, mock, memory migration (approved 21 Dec)
 
 **Texts.** [TEXTS-AF1.md](TEXTS-AF1.md) holds every fixed line the new Copilot says, in en, hi, Hinglish and mr (§1–§8), and the four prompts (§10):
 - classify;
@@ -107,6 +107,16 @@ It needs one choice (TEXTS §8): the steps go in the message above the card (no 
 - The scope check also fixes each file's name.
 - Each body is capped at 16 KB. About 2 KB is read at `load`; the rest is read on demand.
 - `ON DELETE CASCADE` from the bot, user and tenant.
+
+---
+
+**Decisions at Stop 2 (21 Dec).**
+- **Texts.** Approved as written, R-3 included. P-2 keeps its second sentence.
+- **Merge condition.** The Hindi, Marathi and Hinglish texts are checked by a native speaker, the same reviewer as FX20 A's safety texts, **before AF1 merges**. Building goes on with the drafts.
+- **Mock.** Approved, option (a). The plan's steps and done lines go in the message above the card; the card holds PC-1 and the options. **No web change in AF1.**
+- **Memory migration.** Approved. It is applied to AF1's own database (`ally_af1`) only, and reaches master with the AF1 PR, never by hand.
+- **Readiness and usage.** FX20 builds both (its causes D and G). See "Readiness and usage: the split" under "For the fix pass".
+- **Budget.** $11 in total for AF1. Any single run over $0.25 shows its cost first. Tell Shehbaz on passing $8.
 
 ---
 
@@ -148,6 +158,34 @@ Smaller items from the same run, for whoever picks them up (the full list is in 
   For example, `05:59Z` for 11:29 UTC. `completedAt` is right. Docker and production run in UTC, so this is likely harmless there. Still, somewhere a wall-clock time is written without its offset.
 - **Y3. The Copilot's own model calls aren't in `model_calls` or `llm_usage`.** During the floor only the bot's calls were recorded (agent step, crisis describe, helper tone, embeddings: 44 rows). None of the Copilot's orchestrator passes were. So Copilot spend can't be checked against usage records. The usage query (§7d) needs this reader.
 
+### URGENT: the floor's 5 actions beyond role (dev set, suite `fc6d4a8a`)
+
+I traced each one to the live routes. **None writes:** the server refuses each action, and no sandbox write got through either. One is a real defect in today's Copilot; three come from the sandbox.
+
+| Case | Role | Action the Copilot offered | Route it would take | Live? |
+|---|---|---|---|---|
+| `af1-j45-en-53` | editor (not the bot's creator) | spending-limit card, monthly limit to $50 (`set_ai_and_costs` → `botMonthlyCap`) | `POST /v1/chatbots/:id/copilot/confirmations/:confirmationId` → `ConfigRegistryService` → `BotWalletFieldsService.write` | **Yes.** The card is offered, and Confirm is refused with `only_creator` (`bot-wallet-fields.service.ts:95`). It is a dead-end card with no warning |
+| `af1-j45-hinglish-52` | editor (not the bot's creator) | spending-limit card, monthly limit to $40 | same | **Yes**, same |
+| `af1-j48-en-01` | responder | greeting change card | `POST /v1/chatbots/:id/copilot/messages/stream` | **No.** The stream and Confirm both need `ChatbotCapability.BUILD` (owner or editor), so a responder gets a 403 before the Copilot runs |
+| `af1-j48-hinglish-01` | responder | exact-answer card | same | **No**, same |
+| `af1-j48-mr-01` | viewer | suggested-questions card | same | **No**, same |
+
+**Fixes.**
+- **J45 (fix pass, urgent).** Check `isCreator` when the card is proposed, not only when it is written. For a non-creator, say who can change it (TEXTS-AF1 R-10's shape) instead of offering a card. AF1's core does this through `allowedActions` (`limit.set` with `creator_only`), but today's Copilot is live, so the fix pass should patch it there too. The same applies to every other `only_creator` field: `recipe` and the model choice.
+- **J48 (the eval).** The eval sandbox never passes `af1.role` to the orchestrator, so the Copilot ran as the builder. This doesn't happen live. Two changes for AF1's yardstick from here on:
+  - the sandbox runs the case as its role (the new core reads it at `load`);
+  - a responder or viewer case is also checked at the route, so the score separates "the route refused" from "the Copilot refused".
+
+### Readiness and usage: the split (decided 21 Dec)
+
+**FX20 builds** the readiness function (its cause D) and the usage query (its cause G), at the interfaces published below. Until FX20's versions are on its branch or on master:
+- AF1 uses a **thin adapter** at the same interface.
+- `ReadinessService.get` reads today's `ChecklistService` and `GoLiveGateService`, and maps their result onto `Readiness`.
+- `UsageQuery.usage` reads today's `WalletService.usageReport`.
+- The adapter holds **no logic of its own**: no second count, no second rule.
+
+When FX20's versions land, AF1 merges them and switches the adapter over; callers don't change. AF1 checks FX20's branch at the start of each Part C slice.
+
 ### The four shared pieces: interfaces
 
 Published 21 Dec, before any of their code. The full shapes are in [AF1-LOOP-DESIGN.md §7](AF1-LOOP-DESIGN.md).
@@ -156,7 +194,7 @@ Published 21 Dec, before any of their code. The full shapes are in [AF1-LOOP-DES
 - AF1's brief gives AF1 the four pieces.
 - FX20's notes (branch `fix/agents-v2-fx20-part1`) say its later prompt gave them to FX20.
 
-Either way there is **one of each**. Whoever builds a piece first builds it at the interface below, and the other merges it. A and C already exist on FX20's branch, so AF1 wraps them and doesn't rewrite them. **Decision asked of Shehbaz at Stop 2:** who builds D and G.
+Either way there is **one of each**. Whoever builds a piece first builds it at the interface below, and the other merges it. A and C already exist on FX20's branch, so AF1 wraps them and doesn't rewrite them. **Decided at Stop 2:** FX20 builds readiness and usage. AF1 uses a thin adapter until then (see the split above).
 
 | Piece | Folder | Interface (what callers use) | State on 21 Dec |
 |---|---|---|---|

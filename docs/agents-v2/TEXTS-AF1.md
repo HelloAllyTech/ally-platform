@@ -1,6 +1,6 @@
 # TEXTS-AF1: the new Copilot's fixed texts and prompts
 
-This is Stop 2 in `PROMPT-AF1-FULL.md`. Every text below is a draft until it is approved.
+This is Stop 2 in `PROMPT-AF1-FULL.md`. Approved at Stop 2 (21 Dec). The Hindi, Marathi and Hinglish texts need a native speaker's check before AF1 merges.
 
 ## 0. Rules for these texts
 
@@ -187,8 +187,8 @@ AF1 uses them only for J51 ("do what's left") and for multi-step changes of 2–
 
 Run `mock-cards.js` in the console to redraw it. It changes only that browser page.
 
-**One choice for you.** Today's question-card prompt doesn't keep line breaks. There are two ways to show the steps:
-- **(a)** The steps and their done lines go in the message just above the card, as a list (it renders today). The card holds PC-1 and the options. **No web change.** This is the default.
+**Decided at Stop 2: (a).** Today's question-card prompt doesn't keep line breaks. The two options were:
+- **(a)** The steps and their done lines go in the message just above the card, as a list (it renders today). The card holds PC-1 and the options. **No web change.** Chosen.
 - **(b)** The steps go inside the card, as the mock shows. This takes one CSS line (`white-space: pre-line` on `.ally-chat__prompt`), the only web change in AF1.
 
 | Id | Part | en | hi | hinglish | mr |
