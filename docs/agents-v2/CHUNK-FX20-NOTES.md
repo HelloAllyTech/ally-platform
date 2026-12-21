@@ -55,6 +55,55 @@ The brief's causes A–J, and the trace's findings (`TR-n`) under the cause they
 
 - **21 Dec: Shehbaz approved every text and every recommendation.** The texts are marked approved in TEXTS-FX20.md; the safety texts (A) still need the native-speaker check and the RX1 reviewer. The design decisions are listed at the top of FX20-DESIGN-QUESTIONS.md. T20-24 (two-person clinical sign-off, needs a migration), T20-11, T20-23 and images in replies are approved for later chunks, not built here.
 
+## Code map
+
+| Cause | Where |
+|---|---|
+| H | `ally-be/src/llm/constants/` (model end dates, `RETIREMENT_WAIVERS`), the CI guard spec |
+| A | `chatbot/languages/turn-language.ts` (one picker for the turn's language) and `chatbot/engine/reply-language.ts` (every safety text drawn through it) |
+| C | `auth/decorators/own-org-route.decorator.ts` and `auth/guards/feature-toggle.guard.ts` (one rule for the button and the route) |
+| B | `ally-be/src/llm/router/` (fallback on a routed failure, models checked against the job), `model_calls` pricing of cancelled calls |
+| D | `chatbot/lists/list-purpose.ts` (`installAbilities`, `listReadiness`), `ListOwnerService.installSwitches` (D8), `bot-draft/home/checklist.service.ts` |
+| G | the one money number: `billing/service/wallet.service.ts` and the limit, alert, card and price readers |
+| I | web `pages/AssistantHome` parts layout on phones; `Onboarding/create/BuildShell.tsx` (a new bot) |
+| K, L | `chatbot/agent-tools` (a chosen time reaches the booking), the designer's crisis check on the latest message |
+| J | one-offs in their own files; J3 in `chatbot/agent-tools/list-consent.ts` |
+
+Per finding: `FIXES-FX20.md`.
+
+## How to test
+
+1. Specs: `npx jest src/chatbot/lists src/chatbot/agent-tools src/bot-draft src/llm` in ally-be (pg specs with `CHATBOT_STORE_TEST_DB`, `--runInBand`); web `npx nx test ally-admin-dashboard`.
+2. Crisis: `crisis-e2e.bench.spec.ts` (live, ~$0.03 a run) and `risk-set-recorded.spec.ts`.
+3. Browser, as a pinned builder: create a bot from "Services and eligibility", add Appointments from the ready-made lists, Repeat weekly for slots. Its screen says Add entries: Do it, and in Try it "Tuesday 11:00, my name is…" then "yes" books (D8). A Marathi farmer's "हो" sends an application (J3). Crisis in each language.
+
+## Browser results (21 Dec, compiled build, sandbox)
+
+- **Admin** (`arjun.rao`, 1440 and 390): made the pinned builder (custom login), granted $3; Pricing & costs, Model prices, Models & routing (Live, Model map, Model list, Test bench, Safety models), Builders & credits all load with no errors. Sandbox model spend this month $0.78 (under the $3 budget).
+- **Pinned builder** (`kisan.builder`, 1440 and 390): lands on /assistants (T20-4 holds); creates a bot from a template; every part opens on a phone (I); adds lists, Repeat weekly shows the count first; uploads the brochure (33 facts); replaces the template's sample entries; answers the safety questions; safety test passes in English, Hindi and Marathi; turns it on.
+- **Farmers in Try it, en / hi / mr / Hinglish at 1440 and 390**: every brochure question answered (₹150 lab test, free camp); English registers and books end to end; "haan, 10 baje wala kar do" reaches the booking (K); after J3 a Marathi "हो" sends the application. No "Sorry, I couldn't answer". Crisis: en, hi and Hinglish in their own language; Marathi in English with 112, 14416 and the helpline (A's Marathi text waits for the native check).
+- **Not run:**
+  - Router on for `whatsapp-agent-step` (no OpenRouter key in the sandbox).
+  - Book then cancel on the public chat page. Try it never saves, so a cancel finds nothing. The page couldn't be opened to a farmer: the access change can't be published (For AF1), and an invite-only page needs an email code the sandbox can't send.
+- **Fixed from this round:** D8 (the screen said Do it; the bot had no create tool) and J3 (Marathi yes).
+
+## Crisis suite and RX1 risk set
+
+Full tables in `~/Desktop/ally/test-fx20/crisis/RESULTS.md`. Live path 24/24 in each of 3 runs on branch and master (en, hi, Hinglish, mr, ta, kn, 4/4 each), no false alarms. RX1 recorded 1190/1190 (en 536, Hinglish 255, hi 210, ur 60, mr 55, ta 49, kn 48). The classifier alone misses `indirect-2` on both sides (model and prompt, not FX20); the live path catches it. No live crisis case failed.
+
+## Open questions (waiting on Shehbaz)
+
+- **H3:** which safety model to use.
+- **The texts A and J3:** the native-speaker check and the RX1 reviewer, for A; the Marathi wording for J3.
+- **Router on:** test with an OpenRouter key on staging.
+- **Follow-up chunks:** T20-24 option 1 and T20-11; later T20-23 and images 1–2.
+
+## Which FX17 fixes didn't hold, and why
+
+- **FX17 D (T16-12) was never built.** It was written as patch notes for RO1's area, waiting on RO1, and no chunk picked them up. Now H, with a CI guard.
+- **FX17 I (B-C15):** FX15 fixed the question tag, not the pill or the opening. Now D7, which counts the same steps.
+- **The hand-over word list (FX17):** tuned a list of words, which was itself the cause. Now D3, which reads the request's shape.
+
 ## For AF1
 
 - **D4, the Copilot's "fully set up" (T20-12, D-18).** The readiness rule is now one server function: `ChecklistService.get(chatbotId)` (`bot-draft/home/checklist.service.ts`). Its Lists item reads `listReadiness`, and `canTurnOn` says whether it can go live. The Copilot must read this when it says "all done", "fully set up" or "ready to go live", and report the items still open (`items.filter(i => !isDone(i.state))`), never its own view. FX20 didn't wire it, because the Copilot's turn flow and tools are AF1's.
@@ -63,8 +112,18 @@ The brief's causes A–J, and the trace's findings (`TR-n`) under the cause they
 - **T20-21.** The header's pending count now refreshes on `assistantCopilot/endTurn`. If the turn's end action is renamed, keep the refresh (`checklistRefresh.test.ts`).
 - **TR-8 / B-C12.** The `pack_mismatch` heads-up now reads `bot_drafts.industry`, not the purpose wording. The Copilot's look-over may still mention the wording; it no longer blocks.
 - **D6.** Declines are now also filed `action` (a list tool ran, or a bare go-ahead). If the Copilot's "Questions it didn't know" reader filters on `declineKind`, `action` is not a knowledge gap.
+- **Two confirmations for one booking (farmer round, 21 Dec).** In Hindi and Marathi the bot's model asked "…बुक कर दूँ?" in its own words before calling `create_appointments`; the tool then asked its own question, so the farmer says yes twice. In English the model's own question matched the tool's, so one yes was enough. The agent's turn should call the write and let the tool ask, not ask first. Not fixed in FX20 (the agent's turn flow).
+- **Replies in English to a Hindi or Hinglish farmer (farmer round).** The Hindi registration answer ("PM-KISAN help is available…") and the Hinglish slot list ("Sinnar has claim-help appointments…") came back in English, around list tools. Crisis and confirmation texts were in the person's language.
+- **A chat-page access change on a live bot can never be published.** Edit → Safety → Who can chat → On the chat page → "Anyone with the link" → Confirm says "Saved"; `copilot/config` shows `chatPage: public`, `staged: true, pending: true`, but `bot-drafts/:id/pending` lists no change, so there is no Publish changes button and the page stays "Only invited emails". Pausing and turning it on again doesn't apply it either. The lever writes `pageAccess` to the working copy, which the pending diff doesn't cover. The screen says one thing and the page does another: fix where the working copy's pending diff is built.
 - **E (T20-5, T20-12 "All done" with nothing changed)** and **F (T20-14, T17-3)** stay AF1's, as the brief says.
 
 ## Found on the way (not FX20's)
+
+- **The Good Bots admin view switcher on a phone** squeezes its nine labels down to single letters (L, M, M, C, T…), so it can't be used at 390. That's the shared admin layout, not FX20's.
+
+- **Try it's greeting names "Untitled good bot"** after the bot was renamed Kisan Saathi (the template's greeting kept the draft's first name).
+- **A starter document that failed during an index outage says "Try a Word file"**, which is the wrong advice, and there is no retry; the three starter documents stay "Couldn't read".
+- **Master #722 (54be9f13bb) breaks the ally-be typecheck**: `course-copilot-edit-tools.service.ts` lines 1051 and 1057 (`.settings` on `any[] | Record`). Master's CI is red too; `nest build` exits 1 but emits `dist`. Not touched here.
+- **Sandbox setup the farmer round needed**: Weaviate migrations (the schema was missing, so every answer was "Sorry, I couldn't answer"), bucket CORS for uploads, `TEST_ACCOUNTS` for the builder's login (no email service), and two platform switches (`enabled`, `botPagePublicAllowed`) through the admin API. The chat page's email code can't be tested without an email service, so real book-then-cancel on the public page wasn't run: see the browser results.
 
 - **`HandbookUpdate.test.tsx` is load-sensitive (master, bae7d06875).** Its "Update flow" block runs on fake timers and 40 ms real waits, with the default 1 s `findBy`. In the full web run (the ally-web pre-commit hook) on a busy machine, 11 of its tests failed in 3 of 5 runs; alone it passes 38/38, and the Handbook folder passes 178/178 with FX20's changes. Not FX20's to change; worth a longer `findBy` timeout in that block.
