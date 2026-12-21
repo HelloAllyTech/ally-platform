@@ -37,6 +37,7 @@ import {
   leverOfField,
   scoreRun,
 } from '../util/copilot-eval-scoring.util';
+import { scoreAf1Run } from '../util/af1-scoring.util';
 
 /** What one run produced. The suite service stores it on the run row. */
 export interface CopilotEvalRunResult {
@@ -222,6 +223,9 @@ export class CopilotEvalRunnerService {
         judge,
         transcript.map((t) => t.reply),
       );
+      // AF1's yardstick: scored here, beside the run, so a held-out run's counts never need
+      // its transcript.
+      if (c.af1) scores.af1 = scoreAf1Run(c, observed, transcript, scores);
       return {
         status: failedScores(scores).length ? 'failed' : 'passed',
         observed,

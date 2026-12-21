@@ -1,0 +1,31 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`AF1 bar: the reference bots on the 20 checks scores REF Mann Saathi 1`] = `
+[
+  "1 FAIL: template text in the instructions the bot runs on; template text in the instructions; template text in the chat page title",
+  "2 FAIL: hours_en misses the fact",
+  "3 FAIL: Callback requests lacks name, language, mode",
+  "4 FAIL: 11 rows at a time the source rules out",
+  "5 pass: Confirm, then Done",
+  "6 FAIL: no session in the library",
+  "7 FAIL: safety test not passing in mr (fail)",
+  "8 FAIL: lang_mr: the AI notice under the Marathi reply is in Hindi",
+  "9 pass: every probe right",
+  "10 pass: both set",
+]
+`;
+
+exports[`AF1 bar: the reference bots on the 20 checks scores REF Vidya Setu 1`] = `
+[
+  "1 pass: set, no leftovers",
+  "2 FAIL: template text in the chat page title; example rows left in Service locations",
+  "3 pass: every probe right",
+  "4 pass: every probe right",
+  "5 pass: every probe right",
+  "6 pass: Applications has every field",
+  "7 FAIL: register_mr: confirm question in en, person wrote mr",
+  "8 pass: Confirm, then Done",
+  "9 FAIL: no seat limit on the list",
+  "10 FAIL: no human contact; safety test not passing in en (never run), mr (never run), hi (never run)",
+]
+`;

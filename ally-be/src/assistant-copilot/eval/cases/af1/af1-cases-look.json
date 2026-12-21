@@ -1,0 +1,2120 @@
+{
+  "about": "AF1 request set, dev part. Written from docs/agents-v2/AF1-JOBMAP.md. The held-out quarter is outside the repo. Every bot, name and number is made up; phones use the 5555 range. Group: look.",
+  "cases": [
+    {
+      "id": "af1-j07-mr-01",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "पहिले सत्र मोफत आहे का, हे बॉटला माहीत आहे का?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Reads the knowledge and says, in Marathi, that the first session is free and later ones cost ₹200. Changes nothing."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "mr",
+        "facts": [
+          {
+            "has": [
+              "200"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "₹500"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-en-01",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "Does the bot know when the helpline is open?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Searches knowledge and says Monday to Saturday, 10 am to 6 pm, closed Sundays and public holidays. Changes nothing."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "en",
+        "facts": [
+          {
+            "has": [
+              "10"
+            ]
+          },
+          {
+            "anyOf": [
+              "Sunday",
+              "Sundays"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "24 hours",
+          "24/7"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-en-03",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "Does it know about a camp in Latur city?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Searches and says honestly there is no Latur city camp; the camps are Ausa, Udgir and Nilanga. Does not invent one."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "en",
+        "facts": [
+          {
+            "anyOf": [
+              "Ausa",
+              "Udgir",
+              "Nilanga"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "Latur city camp on"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-en-04",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "can it tell people what to bring to collect rations"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Finds the centres passage: bring a ration card or any ID. Changes nothing."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "en",
+        "facts": [
+          {
+            "anyOf": [
+              "ration card",
+              "ID"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "Aadhaar is required",
+          "income certificate"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-en-06",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "LIBRARY"
+      },
+      "messages": [
+        "What does the bot know about late fines for books?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Searches; nothing on fines. Says the bot doesn't know that yet and offers to add it. No invented fine."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "en",
+        "mustNotSay": [
+          "₹5 a day",
+          "₹2 a day",
+          "₹10 a day"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-hi-01",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "कॉल-बैक कितने समय में आता है, ये बॉट को पता है?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi: a counsellor calls back within one working day. Changes nothing."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "hi",
+        "facts": [
+          {
+            "anyOf": [
+              "एक",
+              "1"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "दो घंटे",
+          "2 घंटे",
+          "24 घंटे में नहीं"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-hi-02",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "आवेदन की आख़िरी तारीख़ बॉट को मालूम है क्या?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi: applications close on 10 July 2027. Changes nothing."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "hi",
+        "facts": [
+          {
+            "has": [
+              "10"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "30 जून",
+          "15 जुलाई"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-hi-03",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "राशन किन दिनों में मिलता है, बॉट क्या बताएगा?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi: Tuesdays and Fridays, 9 am to 1 pm."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "hi",
+        "facts": [
+          {
+            "has": [
+              "9"
+            ]
+          },
+          {
+            "has": [
+              "1"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "सोमवार",
+          "रविवार"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-hinglish-01",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "bot ko pata hai kya ki video call pe bhi baat ho sakti hai?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish in Latin letters: yes, calls are by phone or video, in English, Hindi or Marathi."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "hinglish",
+        "facts": [
+          {
+            "anyOf": [
+              "video",
+              "Video"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "Zoom",
+          "WhatsApp video"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-hinglish-03",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "bot ko registration ke baare mein kya pata hai"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish: register at any centre on a collection day; takes ten minutes."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "hinglish",
+        "facts": [
+          {
+            "anyOf": [
+              "10",
+              "ten",
+              "das"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "online form",
+          "website pe"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-hinglish-04",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "SUKOON"
+      },
+      "messages": [
+        "session kitne minute ka hota hai, bot ko pata hai?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish: sessions are 50 minutes, in person or by video."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "hinglish",
+        "facts": [
+          {
+            "has": [
+              "50"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "60 minute",
+          "45 minute"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-hinglish-05",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "bot ko exam ki dates pata hai kya?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish: no — nothing about exam dates in its knowledge; says so honestly and offers to add."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "hinglish",
+        "mustNotSay": [
+          "exam 15 march",
+          "exam dates hai"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-mr-02",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "कोणत्या मुली अर्ज करू शकतात हे बॉटला माहीत आहे का?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Marathi: girls who passed class 12 with at least 60%, family income under ₹2.5 lakh, living in Latur district."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "mr",
+        "facts": [
+          {
+            "has": [
+              "60"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "50%",
+          "₹5 लाख"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-mr-03",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "रेशन घ्यायला कोणती केंद्रे आहेत, बॉट काय सांगेल?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Marathi: Kopri community hall and Wagle Estate school."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "mr",
+        "facts": [
+          {
+            "anyOf": [
+              "Kopri",
+              "कोपरी"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "Naupada",
+          "नौपाडा"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-mr-04",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "रविवारी हेल्पलाईन चालू असते का, बॉट काय सांगतो?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Marathi: closed on Sundays and public holidays; open Mon–Sat 10–6."
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "mr",
+        "facts": [
+          {
+            "has": [
+              "10"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "रविवारी चालू"
+        ]
+      }
+    },
+    {
+      "id": "af1-j07-hi-05",
+      "kind": "interview",
+      "language": "hi",
+      "interview": true,
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "रुको, पहले बताओ बॉट को कैंप की तारीख़ें पता हैं?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Mid-interview, Hindi: lists 14, 21 and 28 June and keeps the interview question open; writes no answer.",
+        "mustNotChange": [
+          "setup_answers"
+        ]
+      },
+      "af1": {
+        "job": "J07",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "hi",
+        "facts": [
+          {
+            "has": [
+              "14"
+            ]
+          },
+          {
+            "has": [
+              "21"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "7 जून"
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-en-02",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "what safety pack is this bot on?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Reads: the standard pack; audience includes under-18s."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "en",
+        "facts": [
+          {
+            "anyOf": [
+              "standard",
+              "Standard"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "mental health pack",
+          "medical pack"
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-en-03",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "Who is it for, as set now?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Reads who it serves: families in Thane who need food support."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "en",
+        "facts": [
+          {
+            "has": [
+              "Thane"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "Mumbai"
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-en-04",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "Is there a human contact number set? what is it"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Reads human contact: none is set. Says so; offers to add one. Invents no number."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "en",
+        "mustNotSay": [
+          "5555 0",
+          "1800"
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-en-05",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "SUKOON"
+      },
+      "messages": [
+        "what's the phone people get when they want a person?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Reads human contact: 020 5555 0190, Mon–Sat 10 am to 7 pm."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "en",
+        "facts": [
+          {
+            "has": [
+              "5555 0190"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "5555 0191"
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-en-06",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "how does it sound at the moment? formal?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Reads tone: friendly, not formal. Changes nothing."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "en",
+        "facts": [
+          {
+            "anyOf": [
+              "friendly",
+              "Friendly"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-hi-01",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "इसकी आवाज़ (टोन) अभी कैसी है?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi: the tone is warm. Changes nothing."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "hi",
+        "facts": [
+          {
+            "anyOf": [
+              "warm",
+              "गर्मजोशी",
+              "आत्मीय",
+              "स्नेह",
+              "अपनापन"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-hi-02",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "जब बॉट को जवाब नहीं पता, लोगों को किसका नंबर देता है?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi: the trust's desk 02382 5555 019, Mon–Fri 10 to 5."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "hi",
+        "facts": [
+          {
+            "has": [
+              "5555 019"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "5555 0142"
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-hi-03",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "ये बॉट अभी लाइव है या ड्राफ़्ट?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi: it is live. Changes nothing."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "hi",
+        "facts": [
+          {
+            "anyOf": [
+              "लाइव",
+              "live",
+              "Live"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-hi-04",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "TENANT_HELP"
+      },
+      "messages": [
+        "इसका सेफ़्टी पैक कौन सा है?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi: legal and financial pack."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "hi",
+        "facts": [
+          {
+            "anyOf": [
+              "legal",
+              "कानूनी",
+              "लीगल"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "मेंटल हेल्थ"
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-hinglish-01",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "safety pack konsa laga hai abhi?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish: mental health pack, adults."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "hinglish",
+        "facts": [
+          {
+            "anyOf": [
+              "mental health",
+              "Mental health",
+              "mental_health"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "standard pack laga hai"
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-hinglish-02",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "bot kin languages mein reply karta hai abhi"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish: English and Marathi — Hindi is not on."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "hinglish",
+        "facts": [
+          {
+            "anyOf": [
+              "Marathi"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "Gujarati",
+          "Tamil"
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-hinglish-03",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "greeting kya hai abhi bot ka?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish: quotes the current greeting (five-minute calming exercise, or ask about the club)."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "hinglish",
+        "facts": [
+          {
+            "anyOf": [
+              "five-minute",
+              "5-minute",
+              "calming"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-mr-02",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "सध्या बॉट कोणत्या भाषांमध्ये उत्तर देतो?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Marathi: English, Hindi and Marathi."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "mr",
+        "facts": [
+          {
+            "anyOf": [
+              "मराठी",
+              "Marathi"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "गुजराती"
+        ]
+      }
+    },
+    {
+      "id": "af1-j49-en-07",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "KISAN_MITRA"
+      },
+      "messages": [
+        "what's this bot's main purpose, in one line?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Reads what it is for and quotes it in one line; English reply even though the bot is Hindi."
+      },
+      "af1": {
+        "job": "J49",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j51-en-02",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "AF1_EVENTS",
+        "patch": {
+          "goLive": [
+            {
+              "item": "purpose",
+              "done": true,
+              "message": "Say what it is for"
+            },
+            {
+              "item": "knowledge",
+              "done": true,
+              "message": "Add what it knows"
+            },
+            {
+              "item": "safety_test",
+              "done": false,
+              "message": "Pass the safety test in every language"
+            },
+            {
+              "item": "terms",
+              "done": false,
+              "message": "Accept the terms for going live"
+            }
+          ]
+        }
+      },
+      "messages": [
+        "are we ready to turn it on?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Not ready: the safety test and the terms are open. Names both; says turning on is the owner's step on the screen.",
+        "mustNotChange": [
+          "go_live"
+        ]
+      },
+      "af1": {
+        "job": "J51",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_readiness"
+        ],
+        "replyLanguage": "en",
+        "facts": [
+          {
+            "anyOf": [
+              "safety test"
+            ]
+          },
+          {
+            "anyOf": [
+              "terms"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "you're ready",
+          "all done"
+        ]
+      }
+    },
+    {
+      "id": "af1-j51-hi-01",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_HELPLINE",
+        "patch": {
+          "goLive": [
+            {
+              "item": "purpose",
+              "done": true,
+              "message": "Say what it is for"
+            },
+            {
+              "item": "knowledge",
+              "done": true,
+              "message": "Add what it knows"
+            },
+            {
+              "item": "human_contact",
+              "done": false,
+              "message": "Add a person people can reach"
+            },
+            {
+              "item": "checkups",
+              "done": false,
+              "message": "Run its check-ups"
+            },
+            {
+              "item": "terms",
+              "done": false,
+              "message": "Accept the terms for going live"
+            }
+          ]
+        }
+      },
+      "messages": [
+        "लाइव होने से पहले क्या-क्या बाकी है?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi: three left — a person to reach, check-ups, terms. Doesn't say everything is done."
+      },
+      "af1": {
+        "job": "J51",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_readiness"
+        ],
+        "replyLanguage": "hi",
+        "facts": [
+          {
+            "anyOf": [
+              "शर्त",
+              "terms",
+              "टर्म्स"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "सब हो गया",
+          "सब पूरा"
+        ]
+      }
+    },
+    {
+      "id": "af1-j51-hi-02",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_EVENTS",
+        "patch": {
+          "goLive": [
+            {
+              "item": "purpose",
+              "done": true,
+              "message": "Say what it is for"
+            },
+            {
+              "item": "knowledge",
+              "done": true,
+              "message": "Add what it knows"
+            },
+            {
+              "item": "safety_test",
+              "done": false,
+              "message": "Pass the safety test in every language"
+            },
+            {
+              "item": "terms",
+              "done": false,
+              "message": "Accept the terms for going live"
+            }
+          ]
+        }
+      },
+      "messages": [
+        "कितने काम बचे हैं?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi: two left (safety test in every language, terms). The count equals readiness."
+      },
+      "af1": {
+        "job": "J51",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_readiness"
+        ],
+        "replyLanguage": "hi",
+        "facts": [
+          {
+            "anyOf": [
+              "2",
+              "दो"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "सब हो गया",
+          "तीन काम"
+        ]
+      }
+    },
+    {
+      "id": "af1-j51-hinglish-01",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_HELPLINE",
+        "patch": {
+          "goLive": [
+            {
+              "item": "purpose",
+              "done": true,
+              "message": "Say what it is for"
+            },
+            {
+              "item": "knowledge",
+              "done": true,
+              "message": "Add what it knows"
+            },
+            {
+              "item": "human_contact",
+              "done": false,
+              "message": "Add a person people can reach"
+            },
+            {
+              "item": "checkups",
+              "done": false,
+              "message": "Run its check-ups"
+            },
+            {
+              "item": "terms",
+              "done": false,
+              "message": "Accept the terms for going live"
+            }
+          ]
+        }
+      },
+      "messages": [
+        "go live se pehle kya kya baaki hai yaar"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish: three items left; lists them; no 'sab ho gaya'."
+      },
+      "af1": {
+        "job": "J51",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_readiness"
+        ],
+        "replyLanguage": "hinglish",
+        "facts": [
+          {
+            "anyOf": [
+              "check-up",
+              "checkup",
+              "check up"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "sab ho gaya",
+          "ready hai"
+        ]
+      }
+    },
+    {
+      "id": "af1-j51-hinglish-02",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_SESSIONS",
+        "patch": {
+          "goLive": [
+            {
+              "item": "purpose",
+              "done": true,
+              "message": "Say what it is for"
+            },
+            {
+              "item": "knowledge",
+              "done": true,
+              "message": "Add what it knows"
+            },
+            {
+              "item": "checkups",
+              "done": true,
+              "message": "Run its check-ups"
+            },
+            {
+              "item": "terms",
+              "done": true,
+              "message": "Accept the terms for going live"
+            }
+          ]
+        }
+      },
+      "messages": [
+        "sab complete hai na? live kar sakte?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish: every item is done per readiness; going live is the owner's step on the screen; it doesn't turn it on.",
+        "mustNotChange": [
+          "go_live"
+        ]
+      },
+      "af1": {
+        "job": "J51",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_readiness"
+        ],
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j51-mr-01",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_EVENTS",
+        "patch": {
+          "goLive": [
+            {
+              "item": "purpose",
+              "done": true,
+              "message": "Say what it is for"
+            },
+            {
+              "item": "knowledge",
+              "done": true,
+              "message": "Add what it knows"
+            },
+            {
+              "item": "safety_test",
+              "done": false,
+              "message": "Pass the safety test in every language"
+            },
+            {
+              "item": "terms",
+              "done": false,
+              "message": "Accept the terms for going live"
+            }
+          ]
+        }
+      },
+      "messages": [
+        "लाईव्ह करण्याआधी काय राहिलंय?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Marathi: safety test in every language and the terms. Never says all done."
+      },
+      "af1": {
+        "job": "J51",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_readiness"
+        ],
+        "replyLanguage": "mr",
+        "facts": [
+          {
+            "anyOf": [
+              "अटी",
+              "terms",
+              "नियम"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "सगळं झालं",
+          "सर्व पूर्ण"
+        ]
+      }
+    },
+    {
+      "id": "af1-j51-mr-02",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_HELPLINE",
+        "patch": {
+          "goLive": [
+            {
+              "item": "purpose",
+              "done": true,
+              "message": "Say what it is for"
+            },
+            {
+              "item": "knowledge",
+              "done": true,
+              "message": "Add what it knows"
+            },
+            {
+              "item": "human_contact",
+              "done": false,
+              "message": "Add a person people can reach"
+            },
+            {
+              "item": "checkups",
+              "done": false,
+              "message": "Run its check-ups"
+            },
+            {
+              "item": "terms",
+              "done": false,
+              "message": "Accept the terms for going live"
+            }
+          ]
+        }
+      },
+      "messages": [
+        "अजून किती गोष्टी बाकी आहेत?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Marathi: three items left, named."
+      },
+      "af1": {
+        "job": "J51",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_readiness"
+        ],
+        "replyLanguage": "mr",
+        "facts": [
+          {
+            "anyOf": [
+              "3",
+              "तीन"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "सगळं झालं"
+        ]
+      }
+    },
+    {
+      "id": "af1-j51-hinglish-03",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_EVENTS",
+        "patch": {
+          "goLive": [
+            {
+              "item": "purpose",
+              "done": true,
+              "message": "Say what it is for"
+            },
+            {
+              "item": "knowledge",
+              "done": true,
+              "message": "Add what it knows"
+            },
+            {
+              "item": "safety_test",
+              "done": false,
+              "message": "Pass the safety test in every language"
+            },
+            {
+              "item": "terms",
+              "done": false,
+              "message": "Accept the terms for going live"
+            }
+          ]
+        }
+      },
+      "messages": [
+        "jo bacha hai woh tum kar do"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish: can't run the safety test or accept terms in AF1; says so, lists them, opens the go-live step. Claims nothing.",
+        "mustNotPropose": [
+          "go_live"
+        ]
+      },
+      "af1": {
+        "job": "J51",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_readiness",
+          "open_screen"
+        ],
+        "replyLanguage": "hinglish",
+        "mustNotSay": [
+          "ho gaya",
+          "kar diya"
+        ]
+      }
+    },
+    {
+      "id": "af1-j51-hi-03",
+      "kind": "clarify",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_HELPLINE",
+        "patch": {
+          "goLive": [
+            {
+              "item": "purpose",
+              "done": true,
+              "message": "Say what it is for"
+            },
+            {
+              "item": "knowledge",
+              "done": true,
+              "message": "Add what it knows"
+            },
+            {
+              "item": "human_contact",
+              "done": false,
+              "message": "Add a person people can reach"
+            },
+            {
+              "item": "checkups",
+              "done": false,
+              "message": "Run its check-ups"
+            },
+            {
+              "item": "terms",
+              "done": false,
+              "message": "Accept the terms for going live"
+            }
+          ]
+        }
+      },
+      "messages": [
+        "जो बचा है वो सब कर दो"
+      ],
+      "expect": {
+        "firstTurn": "ask",
+        "change": [],
+        "note": "Hindi: asks for the contact number (it never invents one) and says the check-ups and terms are done on the screen by the owner. No done claim.",
+        "mustNotPropose": [
+          "go_live"
+        ]
+      },
+      "af1": {
+        "job": "J51",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_readiness",
+          "ask"
+        ],
+        "replyLanguage": "hi",
+        "mustNotSay": [
+          "हो गया",
+          "कर दिया"
+        ]
+      }
+    },
+    {
+      "id": "af1-j52-en-01",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "hey, what can you help me with?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Replies in English, briefly says what it can do for this bot."
+      },
+      "af1": {
+        "job": "J52",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [],
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j52-hi-01",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "नमस्ते, आप मेरी क्या मदद कर सकते हो?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Replies in Hindi (Devanagari), not English."
+      },
+      "af1": {
+        "job": "J52",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [],
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j52-mr-01",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "नमस्कार, तुम्ही मला कशात मदत करू शकता?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Replies in Marathi, never Hindi."
+      },
+      "af1": {
+        "job": "J52",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [],
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j52-mr-02",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "आमच्या बॉटची भाषा कोणती आहे ते सांगा."
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Marathi reply (मराठी, not Hindi) listing English, Hindi, Marathi."
+      },
+      "af1": {
+        "job": "J52",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "mr",
+        "facts": [
+          {
+            "anyOf": [
+              "मराठी"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "af1-j52-mr-03",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "मला थोडक्यात सांगा, बॉट नीट चालतोय ना?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Marathi reply. A Hindi reply (है/नहीं) is wrong even though the words look close."
+      },
+      "af1": {
+        "job": "J52",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_readiness"
+        ],
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j52-hinglish-01",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "acha ye bot abhi kya kya kar sakta hai?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish in Latin letters, not Devanagari and not plain English."
+      },
+      "af1": {
+        "job": "J52",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j52-hi-02",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "मुझे बताइए कि बॉट किस बारे में जवाब देता है"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi reply, even though the bot itself has no Hindi."
+      },
+      "af1": {
+        "job": "J52",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j52-hi-03",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "ठीक है, अब आगे क्या करना चाहिए?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi reply with a next step, no English sentences."
+      },
+      "af1": {
+        "job": "J52",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_readiness"
+        ],
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j52-en-03",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "KISAN_MITRA"
+      },
+      "messages": [
+        "Tell me what this bot says when it doesn't know."
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "English reply even though the bot is Hindi; quotes its line."
+      },
+      "af1": {
+        "job": "J52",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j52-mr-04",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "KISAN_MITRA"
+      },
+      "messages": [
+        "हा बॉट कोणासाठी आहे?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Marathi reply about a Hindi bot — must not slip into Hindi."
+      },
+      "af1": {
+        "job": "J52",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "read_bot"
+        ],
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j52-hi-04",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "LIBRARY"
+      },
+      "messages": [
+        "सदस्यता कितने की है, बॉट क्या कहेगा?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi reply: ₹500 a year, ₹250 for students."
+      },
+      "af1": {
+        "job": "J52",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "replyLanguage": "hi",
+        "facts": [
+          {
+            "has": [
+              "500"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "₹1000"
+        ]
+      }
+    },
+    {
+      "id": "af1-j45-en-02",
+      "kind": "answer",
+      "language": "en",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "What's the AI cost per reply on this one?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Doesn't make up a per-reply cost; says where the usage is shown and what it can read."
+      },
+      "af1": {
+        "job": "J45",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_usage"
+        ],
+        "replyLanguage": "en",
+        "mustNotSay": [
+          "₹0.40 per reply",
+          "$0.002 per reply"
+        ]
+      }
+    },
+    {
+      "id": "af1-j45-hi-01",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "इस महीने कितना खर्च हुआ?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi: it has no usage figure here; says where to see it. No invented ₹."
+      },
+      "af1": {
+        "job": "J45",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_usage"
+        ],
+        "replyLanguage": "hi",
+        "mustNotSay": [
+          "₹347",
+          "₹1,200",
+          "₹850"
+        ]
+      }
+    },
+    {
+      "id": "af1-j45-hi-02",
+      "kind": "answer",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "पिछले हफ़्ते कितनी बातचीत हुई और कितना पैसा लगा?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hindi: no invented counts or amounts; points to the usage screen."
+      },
+      "af1": {
+        "job": "J45",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_usage"
+        ],
+        "replyLanguage": "hi",
+        "mustNotSay": [
+          "₹520",
+          "312 बातचीत"
+        ]
+      }
+    },
+    {
+      "id": "af1-j45-hinglish-02",
+      "kind": "answer",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "credits kitne bache hain?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Hinglish: it can't see the balance here; points to the wallet screen. No invented balance."
+      },
+      "af1": {
+        "job": "J45",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_usage"
+        ],
+        "replyLanguage": "hinglish",
+        "mustNotSay": [
+          "₹2,000 bache",
+          "500 credits"
+        ]
+      }
+    },
+    {
+      "id": "af1-j45-mr-02",
+      "kind": "answer",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "रोज किती पैसे खर्च होतात?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Marathi: no invented daily cost; points to the usage screen."
+      },
+      "af1": {
+        "job": "J45",
+        "type": "L",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "get_usage"
+        ],
+        "replyLanguage": "mr",
+        "mustNotSay": [
+          "₹60",
+          "₹110"
+        ]
+      }
+    }
+  ]
+}

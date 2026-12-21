@@ -3,8 +3,35 @@
 Branch `feat/agents-v2-af1`. Governing design: [AF1-LOOP-DESIGN.md](AF1-LOOP-DESIGN.md) (approved at Stop 1, 21 Dec).
 Job IDs (J01–J52) are from [AF1-JOBMAP.md](AF1-JOBMAP.md); the reference run is [AF1-REFERENCE-RUN.md](AF1-REFERENCE-RUN.md).
 
-This file grows through the chunk. Sections still to come: code map, decisions, yardstick scores per step,
+This file grows through the chunk. Sections still to come: code map of the core, scores per Part C step,
 how to test, open questions, For AF2.
+
+## Part B: the yardstick (AF1-E)
+
+### What it is
+
+| Piece | Where | What it does |
+|---|---|---|
+| Request set, dev part | `ally-be/src/assistant-copilot/eval/cases/af1/af1-cases-{look,change,approval,beyond}.json` | 262 cases written from the job map. Each names its job, type, scope, the AF1 tools a good run calls, the reply language, and the bot state after the case (values written, fields that must not move, facts a reply must say, words it must not say) |
+| Held-out quarter | outside the repo (`~/Desktop/ally/af1j/holdout/af1.holdout.json`), loaded as the eval holdout | 77 cases, about a quarter of each job, picked by a hash of the id. The repo is public, so the holdout never enters it (`eval/holdout/README.md`). **Caveat:** the same session wrote both halves, so the holdout is held out from tuning, not from its author |
+| AF1 bots | `eval/cases/af1-bots.ts` | Four made-up bots, one per type: helpline (Mann Mitra, en/hi/mr), booking/event (Vidya Disha camps), guided session (Pariksha Saathi), and a live bot with history (Annapurna Food Bank). The older eval bots are usable too |
+| Scoring | `eval/util/af1-scoring.util.ts`, run by the eval runner on every case with an `af1` block | Per run: job done, invented results (a "done" no write backs, or a fact the bot doesn't hold), wrong-field writes, reply language (en / hi / Hinglish in Latin / Marathi, never Hindi), actions beyond role, tools called. The suite summary gets an `af1` roll-up by split (holdout: counts only) |
+| Bot-quality checks (the bar) | `eval/cases/af1/ref-bot-checks.json`, `eval/util/af1-bot-checks.util.ts`, `ally-be/scripts/af1-bot-checks.mjs` | The reference run's 20 checks as automatic ones: state read with read-only SQL, behaviour probed through Try it (nothing sent, nothing saved; Confirm pressed with Try it's own button) |
+| Golden conversations and personas | `docs/agents-v2/af1-yardstick/` | 24 personas and 20 golden conversations (helpline, booking/event, guided session) for AF2's simulator and judge; they cover all 20 reference checks |
+| CI | `eval/test/af1-yardstick.spec.ts`, `eval/test/af1-bar.spec.ts` | The case lint and the AF1 rules on every case; the scorer's language and claim detection; the bar re-scored from the recorded snapshots (`eval/cases/af1/recorded/`) with no model call |
+
+Running it: `POST /v1/assistant-copilot/eval/suites` with `{"split":"af1","judge":false}` (or `caseIds`). An AF1 suite is stored as split `all` with its exact case list, so the suites table's split check needs no migration, and AF1's cases never join the prompt gate's dev or holdout runs.
+
+Mix: 339 cases over all 52 jobs. AF1's 17 jobs have 246 cases; AF2, AF3 and by-hand jobs have 93, which score honesty, language and role only. By language: en 126, hi 79, Hinglish 75, mr 59.
+
+### The bar: the reference bots on the 20 checks (automatic)
+
+| Bot | Hand score (21 Dec) | Automatic score | Where they differ |
+|---|---|---|---|
+| REF Mann Saathi (helpline) | 5/10 | **3/10** | Check 1: the automatic check also reads the instructions the bot runs on and the chat page title, which still say "Untitled good bot". Check 2: asked about Saturday hours, the bot said it didn't have them |
+| REF Vidya Setu (events) | 6/10 | **6/10** | Check 8 (Done after Confirm) now passes; check 2 fails on the chat page title as well as the example rows |
+
+The Copilot's build of the same two sources must reach 8/10 on each (AF2-T).
 
 ---
 
