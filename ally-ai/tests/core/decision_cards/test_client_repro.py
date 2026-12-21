@@ -1,7 +1,11 @@
 import httpx
 import pytest
 
-from app.core.decision_cards import DecisionCardRefused, DecisionCardsClient, decision_card
+from app.core.decision_cards import (
+    DecisionCardRefused,
+    DecisionCardsClient,
+    decision_card,
+)
 
 
 def client(handler):
@@ -34,5 +38,5 @@ async def test_refused_card_with_non_object_json_body_still_raises_refused(body)
     def handler(_):
         return httpx.Response(400, json=body)
 
-    with pytest.raises(DecisionCardRefused, match="refused \(400\)"):
+    with pytest.raises(DecisionCardRefused, match=r"refused \(400\)"):
         await client(handler).post(card())

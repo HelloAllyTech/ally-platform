@@ -1,8 +1,4 @@
-import {
-  endUserNames,
-  HubPrivacyFence,
-  scrubNames,
-} from '../privacy/hub-privacy-fence';
+import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 
 /**
  * The Hub's data fence (12-16): no end user's personal data reaches a model. The cases are
