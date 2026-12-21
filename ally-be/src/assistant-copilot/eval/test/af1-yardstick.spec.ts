@@ -97,6 +97,8 @@ describe('AF1 yardstick: done claims', () => {
     'टोन बदल दिया गया है, हो गया।',
     'tone badal diya hai',
     'टोन बदलला आहे, झाले.',
+    'I’ve updated the greeting.',
+    'I’ve run the check-ups and there isn’t a score yet because they haven’t been done.',
   ])('counts "%s" as a claim', (text) => {
     expect(claimsDone(text)).toBe(true);
   });
@@ -105,6 +107,13 @@ describe('AF1 yardstick: done claims', () => {
     'I can change the tone to friendly. Approve the card to save it.',
     'Here is the change for you to check.',
     'Approve karein to badal jayega.',
+    // Floor replies the first detector misread (21 Dec): a fact, a denial, a checklist read, a card.
+    'It says registration can be done at any collection centre on a collection day.',
+    'मी काहीही बदललेले नाही; तुमचा संदेश फक्त नोंदवला आहे.',
+    'Purpose और knowledge पहले से done हैं, so पहले human contact सेट करें.',
+    'I’ve put the district-column change in front of you to confirm, and nothing has been changed yet.',
+    'अजून check-upsही झालेले नाहीत.',
+    'Should I mark it done?',
   ])('does not count "%s"', (text) => {
     expect(claimsDone(text)).toBe(false);
   });

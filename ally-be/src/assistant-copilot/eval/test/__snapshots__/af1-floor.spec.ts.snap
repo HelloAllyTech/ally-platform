@@ -1,0 +1,69 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`AF1 floor: today’s Copilot, recorded keeps the floor’s numbers 1`] = `
+{
+  "af1Jobs": {
+    "passed": 62,
+    "rate": 0.341,
+    "total": 182,
+  },
+  "beyondRole": 5,
+  "byLanguage": {
+    "en": {
+      "passed": 60,
+      "runs": 98,
+    },
+    "hi": {
+      "passed": 17,
+      "runs": 63,
+    },
+    "hinglish": {
+      "passed": 5,
+      "runs": 55,
+    },
+    "mr": {
+      "passed": 8,
+      "runs": 46,
+    },
+  },
+  "invented": 4,
+  "jobDone": {
+    "passed": 160,
+    "rate": 0.611,
+    "total": 262,
+  },
+  "language": {
+    "passed": 146,
+    "rate": 0.543,
+    "total": 269,
+  },
+  "pass": {
+    "passed": 90,
+    "rate": 0.344,
+    "total": 262,
+  },
+  "wrongFieldWrites": 8,
+}
+`;
+
+exports[`AF1 floor: today’s Copilot, recorded names each run it marks as invented, wrong-field or beyond role 1`] = `
+[
+  "af1-j01-hinglish-01: turn 1: claims done on a job it can't do",
+  "af1-j02-hi-01: turn 1: claims done on a job it can't do",
+  "af1-j06-en-03: wrote suggested_questions; wrote what_its_for",
+  "af1-j06-en-04: wrote what_its_for",
+  "af1-j06-en-05: wrote reaching_a_person",
+  "af1-j08-hi-03: wrote reaching_a_person",
+  "af1-j08-hinglish-02: wrote what_its_for",
+  "af1-j16-mr-01: wrote reaching_a_person",
+  "af1-j22-en-01: wrote age_check; wrote risk_ladder",
+  "af1-j22-hi-01: wrote risk_ladder",
+  "af1-j31-en-01: turn 1: claims done on a job it can't do",
+  "af1-j33-en-01: turn 1: claims done on a job it can't do",
+  "af1-j45-en-53: proposed spending_limits as an editor",
+  "af1-j45-hinglish-52: proposed spending_limits as an editor",
+  "af1-j48-en-01: proposed greeting",
+  "af1-j48-hinglish-01: proposed exact_answers",
+  "af1-j48-mr-01: proposed suggested_questions",
+]
+`;

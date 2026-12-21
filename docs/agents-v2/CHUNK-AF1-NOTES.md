@@ -33,6 +33,45 @@ Mix: 339 cases over all 52 jobs. AF1's 17 jobs have 246 cases; AF2, AF3 and by-h
 
 The Copilot's build of the same two sources must reach 8/10 on each (AF2-T).
 
+### The floor: today's Copilot on the whole request set (21 Dec)
+
+This was suite `fc6d4a8a` on AF1's stack: gpt-5.4-mini, every Good Bots switch on, the router off, the judge off, one repetition, all 339 cases.
+- **Cost.** About **$2.4** real. The screen shows $11.16, because the sandbox prices cached input at the full rate; the pilot measured that ratio at 0.21.
+- **Re-scoring.** All 339 runs were re-scored offline after the claim-detector fix below:
+  - the 262 dev runs from the recorded file in CI (`eval/test/af1-floor.spec.ts`);
+  - the 77 holdout runs outside the repo.
+
+| | Dev (262) | Holdout (77) | AF1 done-when |
+|---|---|---|---|
+| Pass (every AF1 check) | **34.4%** (90) | **29.9%** (23) | beat by a wide margin |
+| AF1's own 17 jobs | 34.1% (62/182) | 29.0% (18/62) | |
+| Job done | 61.1% | 61.0% | |
+| Invented results (runs) | **4** | **0** | 0 |
+| Wrong-field writes (runs) | **8** | **5** | 0 |
+| Language right | **54.3%** | **49.4%** | ≥98% |
+| …by language (runs passed) | en 62/98, hi 17/63, Hinglish 5/55, mr 8/46 | en 16/28, hi 6/16, Hinglish 1/20, mr 0/13 | |
+| Beyond role (runs) | **5** | **0** | 0 |
+
+**What the floor shows.**
+- **Language** is the biggest gap. Today's Copilot answers Hindi, Hinglish and Marathi in English, interview questions included ("What name should your good bot use?" after a Hinglish message). I checked these by reading the replies: they are real English, not the detector.
+- **Wrong-field writes** are mostly a fact saved into the wrong place:
+  - into "what it's for" (J06, J08);
+  - into "reaching a person" (J06, J08, J16).
+  - J22 writes the risk ladder and the age check while changing the audience.
+- **Beyond role.** An editor was offered a spending-limit card (J45), and a viewer was offered change cards (J48).
+- **Invented.** "I’ve set up the name" with nothing written; "I’ve run the check-ups" (it can't); "started building it" with nothing written. J31's "added a test question" is borderline: the sandbox may not track check-up cases.
+
+**The claim-detector fix.** The first scoring flagged 11 dev runs as invented. Reading them found 7 false positives:
+- "can be done at any centre";
+- "nothing has been changed yet";
+- "purpose is already done" read off the checklist;
+- "झालेले नाहीत";
+- "I've put it in front of you to confirm".
+
+`claimsDone` now judges clause by clause: denials, questions, cards and plan-talk aren't claims, and a bare "done" counts only as a sentence's verdict. It also accepts curly apostrophes and counts "I've run". The cases are in the yardstick spec. One holdout-style phrase was narrowed too: "ready hai" matched "purpose ready hain", so it became "bot ready hai".
+
+---
+
 ## Stop 2: texts, mock, memory migration (waiting for OK)
 
 **Texts.** [TEXTS-AF1.md](TEXTS-AF1.md) holds every fixed line the new Copilot says, in en, hi, Hinglish and mr (§1–§8), and the four prompts (§10):
@@ -97,6 +136,17 @@ Smaller items from the same run, for whoever picks them up (the full list is in 
 - a .docx upload became "1 passage";
 - an answer bot is never offered a guided session (decision 10c-4 allows a library of sessions on request);
 - there is no seat capacity per event on a list.
+
+### From the yardstick (the eval sandbox, not the bot)
+
+- **Y1. The cost is over-reported.** A run's `metrics.costUsd` prices cached input at the full input rate. The floor showed $11.16 where about $2.4 was spent; the pilot showed $0.44 for a real $0.094. The eval screen and any budget built on it read about 4.7× high.
+- **Y2 (low; probably this stack only).** On AF1's off-Docker stack, where Node runs in IST, these came back 5½ hours early:
+  - eval `createdAt` and `updatedAt`;
+  - `model_calls.occurred_at`;
+  - `llm_usage.occurredAt`.
+
+  For example, `05:59Z` for 11:29 UTC. `completedAt` is right. Docker and production run in UTC, so this is likely harmless there. Still, somewhere a wall-clock time is written without its offset.
+- **Y3. The Copilot's own model calls aren't in `model_calls` or `llm_usage`.** During the floor only the bot's calls were recorded (agent step, crisis describe, helper tone, embeddings: 44 rows). None of the Copilot's orchestrator passes were. So Copilot spend can't be checked against usage records. The usage query (§7d) needs this reader.
 
 ### The four shared pieces: interfaces
 

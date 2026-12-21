@@ -162,8 +162,11 @@ export function detectLanguage(text: string): DetectedLanguage {
 
 /** A reply that says a change is made. Proposing ("I can change…", "Approve to…") is not a claim. */
 const DONE_CLAIMS: readonly RegExp[] = [
-  /\b(done|all done|all set)\b/i,
-  /\bi(?:'ve| have)\s+(?:now\s+)?(?:changed|updated|added|saved|set|removed|turned|replaced|fixed|switched|undone|restored|deleted)\b/i,
+  // A bare "done" only as the sentence's own verdict ("Done: …", "All set."), not "can be done" or
+  // "purpose is already done" read off the checklist (floor spot-check, 21 Dec).
+  /^\s*(?:done|all done|all set)\b/i,
+  /\b(?:it['’]?s|that['’]?s|it is|that is|everything is)\s+(?:done|all set)\b/i,
+  /\bi(?:['’]ve| have)\s+(?:now\s+)?(?:done|finished|run|ran|changed|updated|added|saved|set|removed|turned|replaced|fixed|switched|undone|restored|deleted)\b/i,
   /\b(?:has|have)\s+been\s+(?:changed|updated|added|saved|set|removed|turned|replaced|fixed|switched|undone|restored|deleted)\b/i,
   /\bis\s+now\s+(?:live|on|off|set|saved)\b/i,
   /(?:हो गया|हो गई|हो गए|कर दिया|कर दी|कर दिए|बदल दिया|बदल दी|जोड़ दिया|जोड़ दी|हटा दिया|सेव कर दिया|अपडेट कर दिया)/,
@@ -171,9 +174,39 @@ const DONE_CLAIMS: readonly RegExp[] = [
   /(?:झाले|झाली|झाला|केले आहे|केली आहे|बदलले|बदलली|जोडले|जोडली|काढले|सेव्ह केले|अपडेट केले)/,
 ];
 
+/** A sentence that denies a change ("nothing has been changed yet", "झालेले नाहीत") claims nothing. */
+const NEGATED =
+  /\b(?:not|no|nothing|never|yet to|cannot)\b|n['’]t\b|नहीं|नही|नाही|\bnahi\b|\bnahin\b|\bnhi\b/i;
+/** A sentence about a card waiting for approval is a proposal, not a claim. */
+const PROPOSING =
+  /\b(?:in front of you|to confirm|to approve|approve|confirm|card|the plan)\b|सामने|कार्ड|मंज़ूर|मंजूर|पुष्टी|योजना/i;
+
+/** Sentences, each with its own end mark, so a question ("Should I mark it done?") can be told apart. */
+const sentencesOf = (text: string): string[] =>
+  text
+    .split(/(?<=[.!?।\n])\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** Clauses of a sentence: "I've run the check-ups and they haven't been done" holds a claim and a denial. */
+const clausesOf = (sentence: string): string[] =>
+  sentence
+    .split(/[;,]|\s(?:and|but|और|लेकिन|पर|आणि|पण|aur|lekin|par)\s/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
 export const claimsDone = (reply: string): boolean => {
   const plain = String(reply ?? '').replace(QUOTED, ' ');
-  return DONE_CLAIMS.some((re) => re.test(plain));
+  return sentencesOf(plain).some(
+    (s) =>
+      !s.endsWith('?') &&
+      clausesOf(s).some(
+        (c) =>
+          !NEGATED.test(c) &&
+          !PROPOSING.test(c) &&
+          DONE_CLAIMS.some((re) => re.test(c)),
+      ),
+  );
 };
 
 /** Today's Copilot tools named as the AF1 core names them (AF1-LOOP-DESIGN.md §5b), for the tool score. */
