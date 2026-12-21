@@ -118,6 +118,38 @@ It needs one choice (TEXTS §8): the steps go in the message above the card (no 
 - **Readiness and usage.** FX20 builds both (its causes D and G). See "Readiness and usage: the split" under "For the fix pass".
 - **Budget.** $11 in total for AF1. Any single run over $0.25 shows its cost first. Tell Shehbaz on passing $8.
 
+
+## Part C: the core, slice by slice
+
+### Slice 1: the approve node (21 Dec)
+
+The code is `ally-ai/app/core/copilot_graph/`:
+- `state.py`: steps and cards on the thread; outward lines are fixed-text ids.
+- `gateway.py`: the protocol the graph needs from ally-be, plus the `StaleCard` and `Refused` errors.
+- `approval.py`: the propose, approve (`interrupt()`), confirm, act and present nodes.
+- `graph.py`: `build_copilot_graph`, `start_run` and `answer_card`.
+
+The tests are `ally-ai/tests/core/copilot_graph/test_approve.py`: **13 passed**, one of them on a real Postgres (AF1's runtime database, schema `copilot_graph_test`).
+
+| Case | What the test proves |
+|---|---|
+| Propose | The run pauses on the card's `interrupt()`. Nothing is written. P-4 and P-11 are sent |
+| Resume with Confirm | One write, with key `thread:proposing-run:step`. The reply is P-1 from the receipt (P-2 on a live bot). The interrupt clears |
+| Not now | Nothing is written and P-5 is sent. Confirm pressed later writes and claims nothing |
+| Superseded card | A newer card on the same target marks the old one superseded. Confirm on the old one gives C-10 and no write. The newer one writes |
+| Stale before-value | The value was edited on the screen meanwhile, so nothing is written. C-9 is sent and the card is proposed again with the current value. A second stale ends in P-8, not a loop |
+| Restart between propose and approve | The graph and the client are rebuilt on the same checkpointer, in memory and on Postgres. The card is still waiting and writes once |
+| Double Confirm | One write: the call id is stable and the gateway replays |
+| A card left waiting while other messages ran | It is no longer the thread's interrupt. It is confirmed through the `confirm` entry and writes with its own proposing run's key. The newer card is unaffected |
+| Unknown card id, or two steps | No write for an unknown id. Each step needs its own card |
+
+**Decisions in the slice.**
+- LangGraph keeps one interrupt per thread. A Confirm for the card the thread is paused on resumes it (`Command(resume=…)`). A Confirm for any other card starts a run at `confirm`, which reads the card from thread state. So a card can wait for hours, across other messages and restarts.
+- The idempotency key uses the run that **proposed** the card, not the one that confirmed it. A double Confirm, or a resume after a restart, then replays the write instead of making a second.
+- Steps and cards belong to the thread. The first version replaced `steps` with each new message, so an older card's step was gone and hook 2 refused the write (safe, but wrong). That was caught by the "left waiting" test and fixed.
+
+**Yardstick.** Not run for this slice. The eval reaches the Copilot through ally-be, and the new graph is first reachable from ally-be in slice 2 (the gateway and the stream relay). The floor stands as the comparison: 34.4% dev and 29.9% holdout. **FX20's branch** was checked at the start of the slice (`fix/agents-v2-fx20-part1`, still `ed06494eee`). Nothing in it touches the graph.
+
 ---
 
 ## For the fix pass
@@ -156,6 +188,7 @@ Smaller items from the same run, for whoever picks them up (the full list is in 
   - `llm_usage.occurredAt`.
 
   For example, `05:59Z` for 11:29 UTC. `completedAt` is right. Docker and production run in UTC, so this is likely harmless there. Still, somewhere a wall-clock time is written without its offset.
+- **Y4. An ally-ai test depends on the machine's `.env`.** `tests/core/llm_usage/test_metering_map.py::…::test_scope_step_and_seq_reach_the_metadata` fails (seq `[1, 3, 5]`, not `[1, 2, 3]`) whenever `LLM_USAGE__QUEUE_URL` is set, as on any local stack. It fails the same way on master, and CI passes because CI has no queue URL. The test should clear the setting itself. AF1's commits run the hook with it cleared.
 - **Y3. The Copilot's own model calls aren't in `model_calls` or `llm_usage`.** During the floor only the bot's calls were recorded (agent step, crisis describe, helper tone, embeddings: 44 rows). None of the Copilot's orchestrator passes were. So Copilot spend can't be checked against usage records. The usage query (§7d) needs this reader.
 
 ### URGENT: the floor's 5 actions beyond role (dev set, suite `fc6d4a8a`)
