@@ -304,19 +304,21 @@ describe("countTabs", () => {
       failed: 0,
       in_progress: 0,
       backlog: 1,
-      done: 1,
+      merged: 1,
+      done: 0,
     });
   });
 
-  // A search typed on Needs you whose match lives in Done says so on the Done
-  // tab, rather than leaving an empty table and a shrug.
+  // A search typed on Needs you whose match lives in Merged says so on the
+  // Merged tab, rather than leaving an empty table and a shrug.
   it("follows the search box and the facets", () => {
     expect(countTabs(findings, { ...EMPTY_FILTERS, bucket: "needs_you", search: "auth" })).toEqual({
       needs_you: 1,
       failed: 0,
       in_progress: 0,
       backlog: 0,
-      done: 1,
+      merged: 1,
+      done: 0,
     });
   });
 });

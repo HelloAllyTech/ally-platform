@@ -41,8 +41,15 @@ describe("bucketOfStatus", () => {
     statuses.forEach(status => expect(LIFECYCLE_BUCKETS).toContain(bucketOfStatus(status)));
   });
 
-  it("puts the five tabs in the order a reader asks them", () => {
-    expect(LIFECYCLE_BUCKETS).toEqual(["needs_you", "failed", "in_progress", "backlog", "done"]);
+  it("puts the six tabs in the order a reader asks them", () => {
+    expect(LIFECYCLE_BUCKETS).toEqual([
+      "needs_you",
+      "failed",
+      "in_progress",
+      "backlog",
+      "merged",
+      "done",
+    ]);
   });
 
   it("puts the two statuses that stop dead on a human decision under Needs you, and nothing else", () => {
@@ -67,14 +74,11 @@ describe("bucketOfStatus", () => {
     expect(statusesInBucket("backlog").sort()).toEqual(
       [BugFindingStatus.NEW, BugFindingStatus.APPROVED, BugFindingStatus.BLOCKED].sort(),
     );
+    expect(statusesInBucket("merged").sort()).toEqual(
+      [BugFindingStatus.MERGED, BugFindingStatus.RELEASED].sort(),
+    );
     expect(statusesInBucket("done").sort()).toEqual(
-      [
-        BugFindingStatus.MERGED,
-        BugFindingStatus.RELEASED,
-        BugFindingStatus.DISMISSED,
-        BugFindingStatus.REJECTED,
-        BugFindingStatus.CANCELLED,
-      ].sort(),
+      [BugFindingStatus.DISMISSED, BugFindingStatus.REJECTED, BugFindingStatus.CANCELLED].sort(),
     );
   });
 
@@ -92,8 +96,10 @@ describe("bucketOfStatus", () => {
 
   // Only six of eighty-eight merged fixes on prod were releasable, and the list
   // payload can't tell which — so a merge is history, not a question for you.
-  it("files a merged fix under Done, not Needs you", () => {
-    expect(bucketOfStatus(BugFindingStatus.MERGED)).toBe("done");
+  // Since 2026-12-21 that history has its own tab, apart from closed bugs.
+  it("files a merged or released fix under Merged, not Needs you or Done", () => {
+    expect(bucketOfStatus(BugFindingStatus.MERGED)).toBe("merged");
+    expect(bucketOfStatus(BugFindingStatus.RELEASED)).toBe("merged");
   });
 });
 
@@ -108,7 +114,7 @@ describe("parseBucket", () => {
     expect(parseBucket("queued")).toBe("backlog");
     expect(parseBucket("in_flight")).toBe("in_progress");
     expect(parseBucket("in_review")).toBe("in_progress");
-    expect(parseBucket("shipped")).toBe("done");
+    expect(parseBucket("shipped")).toBe("merged");
     expect(parseBucket("closed")).toBe("done");
   });
 
@@ -136,7 +142,14 @@ describe("countByBucket", () => {
     const total = LIFECYCLE_BUCKETS.reduce((sum, bucket) => sum + counts[bucket], 0);
 
     expect(total).toBe(findings.length);
-    expect(counts).toEqual({ needs_you: 2, failed: 1, in_progress: 1, backlog: 0, done: 3 });
+    expect(counts).toEqual({
+      needs_you: 2,
+      failed: 1,
+      in_progress: 1,
+      backlog: 0,
+      merged: 2,
+      done: 1,
+    });
   });
 
   it("reports zeroes rather than omitting empty tabs, so the strip never reflows", () => {
