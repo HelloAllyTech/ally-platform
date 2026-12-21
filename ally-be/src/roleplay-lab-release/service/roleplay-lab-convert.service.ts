@@ -26,6 +26,18 @@ import {
 } from './lab-convert-mapping';
 
 /** What the admin screens show about a released Lab roleplay, before and after it is converted. */
+/** CreateScenarioDto.characterProfileText's @MaxLength. */
+const MAX_BACKSTORY_CHARS = 2500;
+
+/** The Lab voice's gender as a Studio gender; none when the Lab records none we know. */
+const genderFrom = (gender?: string | null): Gender | undefined => {
+  const value = (gender ?? '').toLowerCase();
+  if (value === 'male') return Gender.MALE;
+  if (value === 'female') return Gender.FEMALE;
+  if (value === 'non-binary') return Gender.NON_BINARY;
+  return undefined;
+};
+
 export interface LabRoleplayDetails {
   scenarioId: number;
   roleplayId: string;
@@ -152,13 +164,14 @@ export class RoleplayLabConvertService {
       prompt: handover.instructions,
       name: handover.character,
       ...(ageFrom(handover.about) ? { age: ageFrom(handover.about) } : {}),
-      ...(handover.voice?.gender
-        ? {
-            gender:
-              handover.voice.gender === 'male' ? Gender.MALE : Gender.FEMALE,
-          }
+      ...(genderFrom(handover.voice?.gender)
+        ? { gender: genderFrom(handover.voice?.gender) }
         : {}),
-      characterProfileText: handover.about,
+      // CreateScenarioDto's @MaxLength(2500): a longer one would fail every later Studio save.
+      characterProfileText: (handover.about ?? '').slice(
+        0,
+        MAX_BACKSTORY_CHARS,
+      ),
       agentBuilderDescription: handover.brief,
       openingStatements: [handover.openingLine],
       languageVoices,
@@ -175,9 +188,16 @@ export class RoleplayLabConvertService {
       engine: ScenarioEngine.ROLEPLAY_LAB,
       metadata: scenario.metadata,
     };
-    await this.scenarios.update(scenarioId, {
-      engine: ScenarioEngine.SIMULATION,
-    });
+    // Claimed atomically: of two conversions at once, only one flips the engine.
+    const claimed = await this.scenarios.update(
+      { id: scenarioId, engine: ScenarioEngine.ROLEPLAY_LAB },
+      { engine: ScenarioEngine.SIMULATION },
+    );
+    if (!claimed.affected) {
+      throw new ConflictException(
+        'This roleplay is already a normal roleplay.',
+      );
+    }
     try {
       await this.scenarioService.updateScenario(scenarioId, dto, actorId);
       await this.dataSource.transaction(async (manager) => {
@@ -194,9 +214,18 @@ export class RoleplayLabConvertService {
           convertedBy: actorId,
         };
         await manager.getRepository(Scenarios).update(scenarioId, { metadata });
-        await manager
+        // Only from released: a Lab withdraw that landed meanwhile wins, and this is undone.
+        const marked = await manager
           .getRepository(RoleplayLabRelease)
-          .update(release.id, { status: 'converted' });
+          .update(
+            { id: release.id, status: 'released' },
+            { status: 'converted' },
+          );
+        if (!marked.affected) {
+          throw new ConflictException(
+            'This roleplay was changed in the Lab while it was being converted. Try again.',
+          );
+        }
         await manager.getRepository(RoleplayLabReleaseEvent).save(
           manager.getRepository(RoleplayLabReleaseEvent).create({
             scenarioId,

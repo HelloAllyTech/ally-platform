@@ -9,6 +9,8 @@ import { AuthPermissions } from 'src/auth/decorators/auth-permissions.decorator'
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
+import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
   LabRoleplayDetails,
   RoleplayLabConvertService,
@@ -37,7 +39,11 @@ export class LabRoleplayStudioController {
     return this.convertService.details(scenarioId);
   }
 
-  @AuthPermissions([PERMISSIONS.EDIT_SCENARIO])
+  // Ally staff only, like every other Lab release change: a Lab roleplay is shared by every
+  // organization it is released to, so an organization's own admin must not convert it for all.
+  @RequireFeatureToggle(FeatureToggleKey.ROLEPLAY_LAB, {
+    permissions: [PERMISSIONS.SYSTEM_ACCESS, PERMISSIONS.EDIT_SCENARIO_TENANT],
+  })
   @Post(':scenarioId/convert')
   @ApiOperation({
     summary:

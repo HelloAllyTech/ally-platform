@@ -22,7 +22,13 @@ const handover = {
 };
 
 const build = (
-  overrides: { release?: any; scenario?: any; competencies?: any[] } = {},
+  overrides: {
+    release?: any;
+    scenario?: any;
+    competencies?: any[];
+    claimLost?: boolean;
+    releaseChanged?: boolean;
+  } = {},
 ) => {
   const release = overrides.release ?? {
     id: 'rel-1',
@@ -57,9 +63,14 @@ const build = (
         ...scenario,
         metadata: { ...scenario.metadata, languageVoices: { '1': 'in-m' } },
       })),
-      update: jest.fn(async (_id: any, patch: any) =>
-        txUpdates[name]?.push(patch),
-      ),
+      update: jest.fn(async (_id: any, patch: any) => {
+        txUpdates[name]?.push(patch);
+        // A Lab withdraw that landed during the conversion: the release is no longer released.
+        return {
+          affected:
+            overrides.releaseChanged && name === 'RoleplayLabRelease' ? 0 : 1,
+        };
+      }),
       create: jest.fn((row: any) => row),
       save: jest.fn(async (row: any) => events.push(row)),
     };
@@ -95,9 +106,11 @@ const build = (
     { findOne: jest.fn(async () => release) } as any,
     {
       findOne: jest.fn(async () => scenario),
-      update: jest.fn(async (_id: any, patch: any) =>
-        scenarioUpdates.push(patch),
-      ),
+      update: jest.fn(async (_id: any, patch: any) => {
+        scenarioUpdates.push(patch);
+        // Another conversion flipped the engine first.
+        return { affected: overrides.claimLost ? 0 : 1 };
+      }),
     } as any,
     { createQueryBuilder: jest.fn(() => qb) } as any,
     { handover: jest.fn(async () => handover) } as any,
@@ -115,6 +128,22 @@ const build = (
 };
 
 describe('RoleplayLabConvertService', () => {
+  it('refuses a second conversion running at the same time, without touching the roleplay', async () => {
+    const { service, scenarioService } = build({ claimLost: true });
+    await expect(service.convert(7, 12)).rejects.toThrow(
+      'already a normal roleplay',
+    );
+    expect(scenarioService.updateScenario).not.toHaveBeenCalled();
+  });
+
+  it('is undone when the Lab withdrew the roleplay while it was converting', async () => {
+    const { service, scenarioUpdates } = build({ releaseChanged: true });
+    await expect(service.convert(7, 12)).rejects.toThrow('changed in the Lab');
+    expect(scenarioUpdates[scenarioUpdates.length - 1]).toMatchObject({
+      engine: ScenarioEngine.ROLEPLAY_LAB,
+    });
+  });
+
   it('fills the normal fields from the Lab, keeps it live and marks the release converted', async () => {
     const { service, scenarioService, scenarioUpdates, txUpdates, events } =
       build();
