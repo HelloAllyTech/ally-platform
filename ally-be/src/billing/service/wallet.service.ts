@@ -227,25 +227,8 @@ export class WalletService {
         ? period === 'month' || period === 'quarter'
         : period === 'month' || period === 'conversation';
     if (!allowed) throw new BadRequestException('That limit does not exist.');
-    if (usd !== null) {
-      if (!Number.isFinite(usd) || usd <= 0) {
-        throw new BadRequestException(AI_SETTINGS_COPY.capAboveZero);
-      }
-      if (usd < MIN_CAP_USD) {
-        throw new BadRequestException(
-          AI_SETTINGS_COPY.capTooLow(
-            `${BUILDER_CURRENCY.symbol}${MIN_CAP_USD.toFixed(2)}`,
-          ),
-        );
-      }
-      if (usd > MAX_CAP_USD) {
-        throw new BadRequestException(
-          AI_SETTINGS_COPY.capTooHigh(
-            `${BUILDER_CURRENCY.symbol}${MAX_CAP_USD.toLocaleString('en-US')}`,
-          ),
-        );
-      }
-    }
+    const refused = capRefusal(usd);
+    if (refused) throw new BadRequestException(refused);
     // FX17 A4 (T17-5): a limit at or below what this period has already spent stops the bots at
     // once. The builder is asked first; the server refuses until they say yes.
     if (
@@ -587,4 +570,24 @@ export class WalletService {
         .sort((a, b) => b.micros - a.micros),
     };
   }
+}
+
+/**
+ * FX20 TR-11: why a limit can't be set, or null. One rule for the screen, the Copilot's card and
+ * Confirm: before, only Confirm checked, so a card could offer $0.03 and then fail.
+ */
+export function capRefusal(usd: number | null): string | null {
+  if (usd === null) return null;
+  if (!Number.isFinite(usd) || usd <= 0) return AI_SETTINGS_COPY.capAboveZero;
+  if (usd < MIN_CAP_USD) {
+    return AI_SETTINGS_COPY.capTooLow(
+      `${BUILDER_CURRENCY.symbol}${MIN_CAP_USD.toFixed(2)}`,
+    );
+  }
+  if (usd > MAX_CAP_USD) {
+    return AI_SETTINGS_COPY.capTooHigh(
+      `${BUILDER_CURRENCY.symbol}${MAX_CAP_USD.toLocaleString('en-US')}`,
+    );
+  }
+  return null;
 }

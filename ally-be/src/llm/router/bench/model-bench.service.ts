@@ -643,8 +643,10 @@ export class ModelBenchService implements OnModuleInit {
     return {
       calls,
       fallbackCalls,
-      costUsd: round(costUsd, 2),
-      upToUsd: round(Math.max(upToUsd, costUsd), 2),
+      // FX20 TR-30: the same places as each set's cost. Rounded to cents, a $0.0046 crisis set
+      // made the top line say $0.
+      costUsd: round(costUsd),
+      upToUsd: round(Math.max(upToUsd, costUsd)),
       bySet,
     };
   }

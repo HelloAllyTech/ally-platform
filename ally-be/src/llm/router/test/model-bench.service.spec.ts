@@ -289,6 +289,19 @@ describe('ModelBenchService (MESH1 test bench)', () => {
     expect(learned.upToUsd).toBeGreaterThanOrEqual(learned.costUsd);
   });
 
+  // FX20 TR-30 guard: the top line is the sum of the sets, never rounded away to $0.
+  it('the top line is the sum of the sets, to the same places', async () => {
+    const estimate = await build({ key: true }).service.estimate(
+      config() as any,
+    );
+    const sum = Object.values(estimate.bySet).reduce(
+      (total, set) => total + (set?.costUsd ?? 0),
+      0,
+    );
+    expect(estimate.costUsd).toBeCloseTo(sum, 4);
+    if (sum > 0) expect(estimate.costUsd).toBeGreaterThan(0);
+  });
+
   it('stops a run once it has spent more than the confirmed upper bound', async () => {
     const { service, db, crisis } = build({
       key: true,

@@ -354,10 +354,13 @@ def _emit_embedding_blocking(
     task: str,
     texts: List[str],
     metadata: Optional[Dict[str, Any]],
+    call_row: Optional[str] = None,
 ) -> None:
     tokens, method = count_embedding_tokens(model, texts)
     if not tokens:
         return
+    if call_row:
+        _send_blocking(_with_input_tokens(call_row, tokens))
     body = _build_body(
         "llm",
         provider,
@@ -413,6 +416,11 @@ def emit_embedding_usage(
                 },
             )
             _submit(_send_blocking, body)
+            # FX20 TR-27: the call log gets its row too, as every completion does.
+            _submit(
+                _send_blocking,
+                _with_input_tokens(_embedding_call_row(model, task), prompt_tokens),
+            )
             return
         _submit(
             _emit_embedding_blocking,
@@ -421,6 +429,8 @@ def emit_embedding_usage(
             task,
             texts,
             metadata,
+            # Built here, in the caller's context, so the row keeps its bot and run.
+            _embedding_call_row(model, task),
         )
     except Exception:  # noqa: BLE001
         logger.debug("emit_embedding_usage skipped (best-effort)", exc_info=True)
@@ -486,6 +496,33 @@ def _build_model_call_body(record: Dict[str, Any]) -> str:
             "data": {"model_call": {**row, "env": env}},
         }
     )
+
+
+def _embedding_call_row(model: Optional[str], task: str) -> str:
+    """FX20 TR-27: an embedding's call-log row, without its tokens yet. Embeddings
+    always go direct (the router routes completions only); ally-be prices the row
+    from its input tokens. Built in the caller's context, for the usage scope's ids."""
+    from app.core.llm.router import router_version
+
+    return _build_model_call_body(
+        {
+            "job": task,
+            "kind": "embedding",
+            "route": "direct",
+            "model_requested": model or "unknown",
+            "model_served": model or "unknown",
+            "output_tokens": 0,
+            "ok": True,
+            "router_version": router_version(),
+        }
+    )
+
+
+def _with_input_tokens(body: str, tokens: Optional[int]) -> str:
+    """A built call-log row with its input tokens set."""
+    data = json.loads(body)
+    data["data"]["model_call"]["input_tokens"] = int(tokens or 0)
+    return json.dumps(data)
 
 
 def emit_model_call(record: Dict[str, Any]) -> None:

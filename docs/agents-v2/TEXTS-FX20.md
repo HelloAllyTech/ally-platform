@@ -58,6 +58,12 @@ The rest of the risk families (check-in, taken back, step down, not likely, othe
 |---|---|---|
 | G3.1 | AI and costs card, under "This month", when a monthly limit is set | Conversations with people: {amount}. Only these count towards the monthly limit. |
 
+## TR-18. Go live (builders). Draft, waiting for approval
+
+| Id | Where | Text |
+|---|---|---|
+| TR-18.1 | Go-live refusal and checklist item, when the purpose is chosen but not published (Turn on from Home or the status switch) | You chose what it's for, but that change isn't published yet. Publish your changes to go live. |
+
 ## K. Booking replies
 
 No new text. A Hinglish or Marathi yes ("haan, kar do", "ho") is now read as a yes; it is input, not a text anyone reads.

@@ -124,7 +124,8 @@ export const BENCH_COPY = {
 
 const C = BENCH_COPY;
 
-const money = (n: number) => `$${n.toFixed(2)}`;
+// FX20 TR-30: under a cent shows its cents' fraction, never "$0.00".
+const money = (n: number) => (n > 0 && n < 0.01 ? `$${n.toFixed(4)}` : `$${n.toFixed(2)}`);
 const usd = (n: number | null | undefined) =>
   n === null || n === undefined ? "–" : `$${n < 0.01 ? n.toFixed(5) : n.toFixed(4)}`;
 const ms = (n: number | null) =>
