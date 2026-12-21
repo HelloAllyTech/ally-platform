@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as fs from 'fs';
+import { traceDecision, traceOn } from '../../common/trace/llm-trace';
 import * as path from 'path';
 import { PromptsRepository } from '../repository/prompt.repository';
 import {
@@ -81,6 +82,13 @@ export class PromptSharedService {
       }
     }
     for (const row of rows) this.lastGoodRows.set(row.promptCode, row);
+    traceDecision('prompts_for_runtime', { // [TRACE]
+      selector,
+      prompts: rows.map((r) => {
+        const x = r as unknown as Record<string, unknown>;
+        return { code: r.promptCode, version: x.version ?? x.currentVersion ?? null, chars: String(x.prompt ?? '').length };
+      }),
+    });
     if ('promptCodePrefix' in selector) {
       this.completePrefixes.add(selector.promptCodePrefix);
     }
@@ -130,9 +138,13 @@ export class PromptSharedService {
   async resolvePrompt(promptCode: string): Promise<ResolvedPrompt | null> {
     const ttl = this.cacheTtlMs;
     const hit = ttl ? this.cache.get(promptCode) : undefined;
-    if (hit && hit.expires > Date.now()) return hit.value;
+    if (hit && hit.expires > Date.now()) {
+      tracePrompt(promptCode, hit.value, true); // [TRACE]
+      return hit.value;
+    }
     const value = await this.resolveFromStore(promptCode);
     if (ttl) this.cache.set(promptCode, { value, expires: Date.now() + ttl });
+    tracePrompt(promptCode, value, false); // [TRACE]
     return value;
   }
 
@@ -374,4 +386,11 @@ export class PromptSharedService {
 
     return rows;
   }
+}
+
+// [TRACE] which prompt text ran: code, version, hash and where it came from (store, default, file).
+function tracePrompt(code: string, value: ResolvedPrompt | null, cached: boolean): void {
+  if (!traceOn()) return;
+  const { prompt, ...rest } = (value ?? {}) as Record<string, unknown>;
+  traceDecision('prompt_resolved', { code, cached, chars: String(prompt ?? '').length, ...rest });
 }

@@ -21,6 +21,7 @@ import {
   RiskAskService,
 } from '../risk-ladder/risk-ask.service';
 import { handOverIsOn } from '../handover/handover.service';
+import { traceDecision } from '../../common/trace/llm-trace';
 import {
   AGE_ASK_AGAIN,
   AGE_QUESTION,
@@ -665,19 +666,31 @@ export class ChatbotEngineService {
     // CR1: every model call this message causes (crisis check, the run, memory, summary) is
     // attributed to this assistant, conversation and run. Recording happens elsewhere, after.
     return usageContext.run(usageContextFor(turn), async () => {
+      // [TRACE] the message as it arrives, and the language the engine reads it in.
+      traceDecision('turn_in', {
+        chatbot_id: turn.chatbot?.id,
+        conversation_id: turn.conversationId ?? null,
+        text: turn.text ?? null,
+        detected_language: turn.language ?? null,
+        reply_language: replyLanguageOf(turn.text ?? '', turn.language),
+        crisis_language: crisisLanguageOf(turn),
+        channel: (turn as unknown as { channel?: string }).channel ?? null,
+        pack: (turn.chatbot?.settings as { safetyPack?: string } | undefined)?.safetyPack ?? null,
+      });
+      const traceStarted = Date.now();
+      const core = await this.respondInContext(turn, live);
+      traceDecision('turn_core_decision', { ms: Date.now() - traceStarted, decision: core }); // [TRACE]
       const decision = await this.withSessionAfterCrisis(
         turn,
         withCareTeamFooter(
           turn,
           await this.withRiskHandover(
             turn,
-            await this.withTranslatedCrisisHelp(
-              turn,
-              await this.respondInContext(turn, live),
-            ),
+            await this.withTranslatedCrisisHelp(turn, core),
           ),
         ),
       );
+      traceDecision('turn_decision', { ms: Date.now() - traceStarted, decision }); // [TRACE]
       // BT1: a crisis between taps wins. The write a card was waiting on is dropped, so no button
       // shown before the crisis can still write.
       if (decision.handledBy === WaHandledBy.CRISIS && turn.conversationId) {

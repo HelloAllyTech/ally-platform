@@ -11,6 +11,7 @@ from app.core.agent_runtime.graph import close_agent_runtime, open_agent_runtime
 from app.core.ally_core.client import AllyCoreClient
 from app.core.config import settings
 from app.core.constants import ENV, APISettings
+from app.core.llm.trace import TraceRequestsMiddleware, init_llm_trace
 from app.core.llm_usage.emitter import usage_feed_on
 from app.core.model_shutdown import run_model_shutdown_checks
 from app.core.pm_agent.store import close_pm_agent_store, open_pm_agent_store
@@ -18,6 +19,9 @@ from app.core.vector_db.weaviate_client import WeaviateClient
 from app.middleware import get_middlewares
 from app.utils.logger import get_trace_id, logger, logging_config
 from app.utils.startup import initialize_openai_clients
+
+# [TRACE] dev-only; a no-op unless LLM_TRACE_DIR is set.
+_TRACE_ON = init_llm_trace()
 
 
 def warn_if_usage_feed_off() -> None:
@@ -83,6 +87,10 @@ app = FastAPI(
     lifespan=lifespan,
     middleware=get_middlewares(),
 )
+
+
+if _TRACE_ON:  # [TRACE]
+    app.add_middleware(TraceRequestsMiddleware)
 
 
 # Catch-all exception handler so dep-resolution / middleware errors don't

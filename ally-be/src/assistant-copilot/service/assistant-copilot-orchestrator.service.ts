@@ -1,5 +1,6 @@
 import { statesAFigure } from '../models/copilot-models';
 import { RecipeViewService } from 'src/llm/router/recipe/recipe-view.service';
+import { traceDecision } from '../../common/trace/llm-trace';
 import { recipeEnabled } from 'src/llm/router/recipe/recipe-switch';
 import { ModelRouterService } from 'src/llm/router/model-router.service';
 import { exactAnswersOf } from 'src/bot-draft/working-copy/staged-fields';
@@ -618,12 +619,17 @@ export class AssistantCopilotOrchestratorService {
               changed().length > 0 ||
               noted().length > 0 ||
               turn.confirmations.length > 0,
-            rewriteReply: withoutDisprovedClaims,
+            rewriteReply: (...args: Parameters<typeof withoutDisprovedClaims>) => {
+              // [TRACE] the delivery check rewrote a claim the turn didn't back.
+              const out = withoutDisprovedClaims(...args);
+              traceDecision('copilot_claim_rewrite', { before: args[0], after: out });
+              return out;
+            },
             isModelMistake: (result) =>
               isModelMistake(String(result?.error ?? '')),
             rewriteSettles: DISPROVED_CLAIMS,
             checksSpokenAbout: true,
-            extraProblems: async (ending) => [
+            extraProblems: async (ending) => traceProblems(ending, [
               ...assistantCopilotVoiceProblems(ending),
               // MESH4: a cost card carries the figures; the reply never states one itself.
               ...(turn.aiCards.length &&
@@ -639,9 +645,14 @@ export class AssistantCopilotOrchestratorService {
                     cardsThisTurn: turn.confirmations.length,
                   })
                 : []),
-            ],
-            execute: (name, toolInput) =>
-              this.tools.execute(name, toolInput, ctx),
+            ]),
+            execute: async (name, toolInput) => {
+              // [TRACE] each Copilot tool, its input and what it returned.
+              const started = Date.now();
+              const outcome = await this.tools.execute(name, toolInput, ctx);
+              traceDecision('copilot_tool', { tool: name, input: toolInput, ms: Date.now() - started, outcome });
+              return outcome;
+            },
             describeAttempt: describeAssistantCopilotAttempt,
             // Confirm cards wait for the reply, like questions.
             holdUntilDelivered: (frame) =>
@@ -1264,3 +1275,9 @@ const STATED_FIGURE_PROBLEM = {
     'what it means in words ("cheaper", "about the same") and point to the card, with no number.',
   toUser: 'The copilot stated a figure itself; the card shows the real ones.',
 };
+
+// [TRACE] the delivery check at the end of a Copilot turn: what it read, what it found.
+function traceProblems<T>(ending: unknown, problems: T[]): T[] {
+  traceDecision('copilot_delivery_check', { ending, problems });
+  return problems;
+}

@@ -7,6 +7,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { traceDecision } from '../../common/trace/llm-trace';
 import { DataSource, EntityManager } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
@@ -588,6 +589,13 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
    * person's limits would go past its line.
    */
   async reserve(input: ReserveInput): Promise<ReserveResult> {
+    // [TRACE] the hold for a run, with its numbers and the answer.
+    const result = await this.reserveUntraced(input);
+    traceDecision('credit_reserve', { input, result });
+    return result;
+  }
+
+  private async reserveUntraced(input: ReserveInput): Promise<ReserveResult> {
     const now = input.now ?? new Date();
     const estimate = Math.max(1, Math.round(input.estimateMicros));
     let accountId: string | null = null;

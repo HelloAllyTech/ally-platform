@@ -23,6 +23,7 @@ export { ownKeyErrorCode };
 import { benchRouteFor } from './bench-route.context';
 import { decideRoute, ResolvedSource, RouteDecision } from './route-decision';
 import { routerJob } from './router-table.constants';
+import { traceDecision } from '../../common/trace/llm-trace';
 import { PrivacyLevel, RouteTaken } from './router.types';
 
 export interface RoutedProviderRequest {
@@ -89,6 +90,18 @@ export class ModelRouterService {
         const vendor = providerForModel(model);
         return !!vendor && this.factory.isConfigured(vendor);
       },
+    });
+    traceDecision('route_decision', { // [TRACE]
+      job: request.jobId,
+      model_requested: request.model,
+      source: request.source,
+      router_enabled: state.routerEnabled,
+      jobs_on: state.jobsOn,
+      send_all_direct: state.sendAllDirect,
+      privacy: bot?.privacy ?? null,
+      model_choice: bot?.modelChoice ?? null,
+      own_key: !!ownKey,
+      decision,
     });
     return { decision, bot, ownKey };
   }

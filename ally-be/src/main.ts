@@ -12,6 +12,7 @@ import { Request, Response } from 'express';
 import * as express from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { initLlmTrace } from './common/trace/llm-trace';
 import { AppConfigService } from './config/config.service';
 import { appCorsDelegate } from './common/cors/app-cors';
 import { TRUSTED_PROXY_HOPS } from './common/constants/network.constants';
@@ -19,6 +20,7 @@ import { PostHog } from 'posthog-node';
 import { PostHogInterceptor } from 'posthog-node/nestjs';
 
 async function bootstrap() {
+  initLlmTrace(); // [TRACE] dev-only; no-op unless LLM_TRACE_DIR is set
   const logger = new Logger('Bootstrap');
   try {
     const app = await NestFactory.create<NestExpressApplication>(AppModule, {

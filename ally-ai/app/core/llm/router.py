@@ -19,6 +19,7 @@ ticket, a log or a model call's text.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 from contextlib import contextmanager
@@ -701,3 +702,38 @@ def decide(
         key_ref=ticket.key_ref if on_own_key else None,
         **common,
     )
+
+
+# [TRACE] every routing decision, with the job and the ticket ally-be sent.
+_decide_untraced = decide
+
+
+def decide(
+    task, resolved_model, *, explicit=True, can_go_direct=None, fallback_model=None
+):  # noqa: F811
+    result = _decide_untraced(
+        task,
+        resolved_model,
+        explicit=explicit,
+        can_go_direct=can_go_direct,
+        fallback_model=fallback_model,
+    )
+    from app.core.llm.trace import trace_decision, trace_on
+
+    if trace_on():
+        job = job_for_task(task)
+        trace_decision(
+            "ai_route_decision",
+            {
+                "task": task,
+                "job": job.id if job else None,
+                "resolved_model": resolved_model,
+                "explicit": explicit,
+                "decision": (
+                    dataclasses.asdict(result)
+                    if dataclasses.is_dataclass(result)
+                    else (repr(result) if result is not None else None)
+                ),
+            },
+        )
+    return result

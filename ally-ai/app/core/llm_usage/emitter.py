@@ -490,6 +490,12 @@ def emit_model_call(record: Dict[str, Any]) -> None:
     """Send one call-log row (MESH1) to ally-be. Best effort, off the event loop;
     a no-op where usage rows are off. Never raises."""
     try:
+        from app.core.llm.trace import trace_decision  # [TRACE]
+
+        trace_decision("ai_model_call_row", {**record, "usage_feed_on": _enabled()})
+    except Exception:  # noqa: BLE001
+        pass
+    try:
         if not _enabled():
             return
         body = _build_model_call_body(record)

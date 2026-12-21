@@ -1,5 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { traceDecision } from '../../common/trace/llm-trace';
 import { DataSource } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
 import { usageContext } from 'src/billing/context/usage-context';
@@ -117,6 +118,7 @@ export class ModelCallService {
       };
       this.events?.emit(OWN_KEY_REFUSED_EVENT, refused);
     }
+    traceDecision('model_call_row', { ...call }); // [TRACE]
     try {
       await this.dataSource.getRepository(ModelCall).insert(this.toRow(call));
       // MESH2: the ledger's cost wins (it's what was charged), so the call log and the ledger

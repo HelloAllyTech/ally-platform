@@ -7,6 +7,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
+import { traceDecision } from '../../common/trace/llm-trace';
 import { Public } from 'src/auth/decorators/auth.metadata';
 import {
   AgentGatewayResponse,
@@ -33,6 +34,18 @@ export class AgentGatewayController {
     @Headers('authorization') authorization: string | undefined,
     @Body() body: unknown,
   ): Promise<AgentGatewayResponse> {
-    return this.gateway.call(name, { apiKey, authorization }, body);
+    // [TRACE] every tool the agent calls (lists, hand-over, bookings) and what it got back.
+    const started = Date.now();
+    return this.gateway.call(name, { apiKey, authorization }, body).then(
+      (result) => {
+        traceDecision('agent_tool_call', { tool: name, body, ms: Date.now() - started, result });
+        return result;
+      },
+      (error: unknown) => {
+        const e = error as { message?: string; status?: number };
+        traceDecision('agent_tool_call', { tool: name, body, ms: Date.now() - started, error: e?.message ?? String(error), status: e?.status ?? null });
+        throw error;
+      },
+    );
   }
 }
