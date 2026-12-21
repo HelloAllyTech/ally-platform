@@ -429,9 +429,9 @@ export function offerFor(
     if (a.when || a.where) {
       // BT1: the time is named once. An appointment's title is its slot's time, which "on {when}"
       // already says ("Shall I book Sat 28 Nov 2026, 10:00, Antenatal check-up on Sat 28 Nov…").
-      const named = [a.title, ...a.details].filter(
-        (v) => v && !(a.when && a.when.includes(v)),
-      );
+      // FX20 J (T20-16): and every other fact once: "Tue 22 Dec 2026, Niphad, 10:30, Ramesh Patil,
+      // Kherwadi on Tue 22 Dec 2026 (1 place) for Ramesh Patil?" said the day and the name twice.
+      const named = saidOnce([a.title, ...a.details], a);
       return {
         key,
         questions: {
@@ -476,9 +476,7 @@ function askedByKind(
   if (kind !== 'registered' && kind !== 'callback' && kind !== 'application') {
     return null;
   }
-  const what = [a.title, ...a.details]
-    .filter((part) => part && part !== a.person)
-    .join(', ');
+  const what = saidOnce([a.title, ...a.details], a).join(', ');
   if (kind === 'registered') {
     const who = a.person ?? 'you';
     const whoHi = a.person ? `${a.person} को` : 'आपको';
@@ -624,6 +622,39 @@ export function entryName(
     };
   }
   return null;
+}
+
+/**
+ * FX20 J (T20-16): the parts of an entry a confirmation names, each fact once. A part's pieces
+ * ("Tue 22 Dec 2026, Niphad") that the question says anyway are dropped: the day and place ("on
+ * {when}", "at {where}") and the person ("for {person}"), and a piece already named. The
+ * confirmation question and the card are built from the same entry, so the text says each detail
+ * once and the card shows them all.
+ */
+function saidOnce(parts: (string | undefined)[], d: Described): string[] {
+  const norm = (v: string) => v.trim().toLowerCase().replace(/\s+/g, ' ');
+  const when = norm(d.when ?? '');
+  const where = norm(d.where ?? '');
+  // Whole words only: a detail "2" is not said by "Tue 22 Dec".
+  const within = (text: string, p: string) =>
+    ` ${text.replace(/,/g, ' ').replace(/\s+/g, ' ')} `.includes(
+      ` ${p.replace(/,/g, ' ').replace(/\s+/g, ' ')} `,
+    );
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of parts) {
+    if (!part) continue;
+    const pieces = part.split(/,\s+/).filter((piece) => {
+      const p = norm(piece);
+      if (!p || seen.has(p)) return false;
+      if (within(when, p) || within(where, p)) return false;
+      if (d.person && sameName(piece, d.person)) return false;
+      seen.add(p);
+      return true;
+    });
+    if (pieces.length) out.push(pieces.join(', '));
+  }
+  return out;
 }
 
 const sameName = (a: string, b: string): boolean =>

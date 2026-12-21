@@ -393,7 +393,9 @@ export const MemoryPanel: React.FC<{
           {notice}
         </p>
       )}
-      {canEdit && data && data.lines.length > 0 && (
+      {/* FX20 J (T20-18): whenever there is something to forget (a name, a line, a summary),
+          memory on or off. With memory off the name stayed, and the button was hidden. */}
+      {canEdit && data && Boolean(data.lines.length > 0 || data.name || data.summary) && (
         <Button
           variant="bare"
           type="button"

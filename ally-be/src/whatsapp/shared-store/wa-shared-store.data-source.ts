@@ -1,3 +1,5 @@
+// FX20 J (TR-23): `timestamp` columns are UTC on every host, before anything connects.
+import 'src/database/pg-utc';
 import { DataSource } from 'typeorm';
 import { Chatbot } from 'src/chatbot/entity/chatbot.entity';
 import { ChatbotContactIdentity } from 'src/chatbot/entity/chatbot-contact-identity.entity';
