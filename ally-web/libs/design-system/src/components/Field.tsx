@@ -69,7 +69,7 @@ export function Field({ label, hint, error, required = false, children }: FieldP
   );
 }
 
-const useField = () => useContext(Ctx);
+export const useField = () => useContext(Ctx);
 
 const CONTROL = cx(
   "w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact",
