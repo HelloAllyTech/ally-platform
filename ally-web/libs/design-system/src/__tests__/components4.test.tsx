@@ -77,17 +77,48 @@ describe("batch 4", () => {
     expect(screen.getByRole("cell", { name: "5 chats" })).toBeInTheDocument();
     expect(await violations(container)).toEqual([]);
   });
-  it("date field is a labelled native control", () => {
+  it("date field opens a calendar popover and reports the picked day", async () => {
     const fn = vi.fn();
-    render(
+    const { container } = render(
       <Field label="Start">
-        <DateField onChange={fn} />
+        <DateField defaultValue="2026-03-10" onValueChange={fn} locale="en" />
       </Field>,
     );
-    const el = screen.getByLabelText("Start");
-    expect(el).toHaveAttribute("type", "date");
-    fireEvent.change(el, { target: { value: "2026-01-02" } });
-    expect(fn).toHaveBeenCalled();
+    const trigger = screen.getByLabelText("Start");
+    expect(trigger).toHaveTextContent("Mar 10, 2026");
+    fireEvent.click(trigger);
+    expect(screen.getByText("March 2026")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+    expect(screen.getByText("April 2026")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /April 15, 2026/ }));
+    expect(fn).toHaveBeenCalledWith("2026-04-15");
+    expect(screen.getByLabelText("Start")).toHaveTextContent("Apr 15, 2026");
+    expect(await violations(container)).toEqual([]);
+  });
+  it("date field clears, respects min and max, and keeps native time entry", () => {
+    const fn = vi.fn();
+    render(
+      <>
+        <Field label="Due">
+          <DateField
+            defaultValue="2026-03-10"
+            min="2026-03-05"
+            max="2026-03-20"
+            onValueChange={fn}
+            locale="en"
+          />
+        </Field>
+        <Field label="At">
+          <DateField kind="time" />
+        </Field>
+      </>,
+    );
+    expect(screen.getByLabelText("At")).toHaveAttribute("type", "time");
+    fireEvent.click(screen.getByLabelText("Due"));
+    expect(screen.getByRole("button", { name: /March 4, 2026/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /March 21, 2026/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(fn).toHaveBeenCalledWith("");
   });
   it("gamification and media card say their state in text", async () => {
     const click = vi.fn();
