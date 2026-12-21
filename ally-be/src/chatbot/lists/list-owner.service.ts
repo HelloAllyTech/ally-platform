@@ -41,11 +41,6 @@ import {
 } from './ready-made-lists';
 
 export type Ability = 'do_it' | 'never';
-export {
-  installAbilities,
-  listPurpose,
-  type ListPurpose,
-} from './list-purpose';
 import { installAbilities } from './list-purpose';
 
 /** What the assistant may do with one list, as the owner's switches show it (chunk 5b). */
