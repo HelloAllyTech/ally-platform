@@ -207,11 +207,10 @@ export class UpsertTrackItemDto {
 
   @ApiPropertyOptional({
     description:
-      'Inline content JSONB for QUIZ/ARTICLE/VIDEO/JOURNAL items; validated per type in the service layer',
+      'Inline content JSONB for QUIZ/ARTICLE/VIDEO/JOURNAL/BRANCHING_SCENARIO items; validated per type in the service layer',
   })
   @IsOptional()
-  @IsObject()
-  content?: Record<string, any>;
+  content?: Record<string, any> | any[];
 
   @ApiPropertyOptional({ type: UpsertTrackItemCompletionCriteriaDto })
   @IsOptional()
