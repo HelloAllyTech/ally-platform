@@ -53,6 +53,8 @@ The brief's causes A–J, and the trace's findings (`TR-n`) under the cause they
 
 - **H: the CI guard has one dated waiver.** `gpt-4o-mini` retires on 14 Jan 2027, 24 days from today, so the 30-day guard would fail CI now on every job still on it. The waiver (`RETIREMENT_WAIVERS`) names each of the 19 uses exactly, so a new use fails at once, and it lapses on 7 Jan 2027 whatever happens. It goes when Shehbaz picks the replacement (H3).
 
+- **21 Dec: Shehbaz approved every text and every recommendation.** The texts are marked approved in TEXTS-FX20.md; the safety texts (A) still need the native-speaker check and the RX1 reviewer. The design decisions are listed at the top of FX20-DESIGN-QUESTIONS.md. T20-24 (two-person clinical sign-off, needs a migration), T20-11, T20-23 and images in replies are approved for later chunks, not built here.
+
 ## For AF1
 
 - **D4, the Copilot's "fully set up" (T20-12, D-18).** The readiness rule is now one server function: `ChecklistService.get(chatbotId)` (`bot-draft/home/checklist.service.ts`). Its Lists item reads `listReadiness`, and `canTurnOn` says whether it can go live. The Copilot must read this when it says "all done", "fully set up" or "ready to go live", and report the items still open (`items.filter(i => !isDone(i.state))`), never its own view. FX20 didn't wire it, because the Copilot's turn flow and tools are AF1's.
@@ -65,4 +67,4 @@ The brief's causes A–J, and the trace's findings (`TR-n`) under the cause they
 
 ## Found on the way (not FX20's)
 
-(Filled in as found.)
+- **`HandbookUpdate.test.tsx` is load-sensitive (master, bae7d06875).** Its "Update flow" block runs on fake timers and 40 ms real waits, with the default 1 s `findBy`. In the full web run (the ally-web pre-commit hook) on a busy machine, 11 of its tests failed in 3 of 5 runs; alone it passes 38/38, and the Handbook folder passes 178/178 with FX20's changes. Not FX20's to change; worth a longer `findBy` timeout in that block.
