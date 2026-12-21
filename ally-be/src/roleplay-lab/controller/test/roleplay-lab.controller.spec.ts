@@ -48,6 +48,7 @@ const build = () => {
     read: jest.fn().mockResolvedValue({ id: 'abcd1234', turns: [] }),
     say: jest.fn().mockResolvedValue({ sent: true }),
     abort: jest.fn().mockResolvedValue({ aborted: true }),
+    discard: jest.fn().mockResolvedValue({ discarded: true }),
     verify: jest.fn().mockResolvedValue({ status: 'running' }),
   };
   const reviews = {
