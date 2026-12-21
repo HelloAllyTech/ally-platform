@@ -76,3 +76,9 @@ Brief `chunk-fx20.md`. One row per finding ID: cause, fix, guard, how it was tes
 | **T20-19** (G5): stopped bench runs don't feed the estimate | The past-cost floor read finished runs only | `pastCostPerCall`: the set's average cost per call over 30 days, finished **or stopped** runs, floors the estimate and its upper bound | `model-bench.service.spec.ts` "a stopped run's cost per call raises the next estimate" | Specs |
 | **M12-20** (G6): a failed limit email is never retried | FX17 G7 was never built: the warning row is marked, then the email is sent; a failure kept the mark | Mark, send, and on failure give the mark back (`unmark`), so the next spend or refusal sends it. No outbox table needed | pg "a failed alert email leaves the threshold unsent, and the next check sends it" | pg spec |
 | **MESH3-FX open / T20-10** (G7): a part model saved while its job isn't routed says nothing | FX17 D5's `partWaitsFor` checked only the platform switch, not the part's jobs | `partWaitsFor(routing, ref)`: waits while the router is off **or** none of the part's jobs is routed. The part block and the Copilot's change card read it | `server-decides.spec.ts` | Specs |
+
+## I. The phone parts list
+
+| Finding | Cause | Fix | Guard | Re-test |
+|---|---|---|---|---|
+| **T20-8** (I): on a phone the parts list starts folded; the parts can't be found | `PartListView` started folded below the desktop width | The list starts open on every width; a pick folds it, the count reopens it | `pl1PartList.test.tsx` phone case: starts open, all 8 rows, a pick folds it, the count reopens it | Browser 390 |
