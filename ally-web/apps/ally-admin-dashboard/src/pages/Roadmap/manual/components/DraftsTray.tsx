@@ -4,8 +4,9 @@ import { ChevronUp } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-import { Button, TextArea, TextInput } from "@ally-ui-mono/ui-shared";
+import { TextArea, TextInput } from "@ally-ui-mono/ui-shared";
 import { useDismissManualDraftMutation, useSaveManualDraftMutation } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import type { ManualDraftCard } from "@types";
 

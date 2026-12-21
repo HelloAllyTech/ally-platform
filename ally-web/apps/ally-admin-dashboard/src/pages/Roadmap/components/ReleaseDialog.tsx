@@ -3,7 +3,6 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   InlineNotification,
   Modal,
   RadioButton,
@@ -12,6 +11,7 @@ import {
   Tag,
 } from "@ally-ui-mono/ui-shared";
 import { useGetRoadmapReleasePlanQuery, useReleaseRoadmapServiceMutation } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapReleasePlan, RoadmapReleaseService } from "@types";
 import { ROADMAP_RELEASE_SERVICES } from "@types";

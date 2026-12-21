@@ -3,7 +3,6 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   Table,
   TableBody,
   TableCell,
@@ -25,6 +24,7 @@ import {
 import { TooltipIcon } from "@assets";
 import { EmptyState } from "@components";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { ErrorBoundary } from "@components/error-boundary";
 import { useClaimNavSearchSlash } from "@components/sidebar/navSearchShortcut";
 import { en } from "@constants";

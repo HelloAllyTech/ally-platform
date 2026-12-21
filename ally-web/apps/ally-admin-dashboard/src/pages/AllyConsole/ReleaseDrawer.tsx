@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 
 import {
-  Button,
   SidePanel,
   Table,
   TableBody,
@@ -19,6 +18,7 @@ import {
 } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { AllyGuidePromptRef, AllyGuideRelease } from "@types";
 import { formatDateTime } from "@utils";

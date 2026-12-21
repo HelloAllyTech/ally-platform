@@ -7,7 +7,6 @@ import remarkGfm from "remark-gfm";
 import {
   Accordion,
   AccordionItem,
-  Button,
   CarbonDropdown as Dropdown,
   InlineNotification,
   ProgressBar,
@@ -23,6 +22,7 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { sharedMarkdownComponents } from "@components";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import {
   AnalyticsAuditCountKey,

@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   CarbonToggle,
   NumberInput,
   ProgressBar,
@@ -21,6 +20,7 @@ import {
   useUpdateManualAdminSettingsMutation,
 } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { ManualImportPage, ManualImportResult, ManualState } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";

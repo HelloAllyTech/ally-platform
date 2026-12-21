@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, Checkbox, TextArea } from "@ally-ui-mono/ui-shared";
+import { Checkbox, TextArea } from "@ally-ui-mono/ui-shared";
 import {
   useAddDebriefCommentMutation,
   useDeleteDebriefCommentMutation,
@@ -13,6 +13,7 @@ import {
 } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { Pill } from "@components/ally-guide/Pill";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import {
   AgreementMeasure,

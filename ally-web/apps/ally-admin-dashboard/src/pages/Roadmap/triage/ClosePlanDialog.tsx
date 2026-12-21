@@ -2,8 +2,9 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, SkeletonText, TextArea, Tooltip } from "@ally-ui-mono/ui-shared";
+import { SkeletonText, TextArea, Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 

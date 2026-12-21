@@ -3,7 +3,6 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   CarbonToggle,
   ContentSwitcher,
   NumberInput,
@@ -24,6 +23,7 @@ import {
   useRunPmAgentLessonsMutation,
   useUpdatePmAgentMemoryMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import type { PmAgentStateResponse, PmLesson, PmSettingsPatch } from "@types";
 
 import { usePmAgentAccess } from "./access";

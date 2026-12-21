@@ -3,14 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import {
-  Button,
-  Checkbox,
-  NumberInput,
-  Select,
-  SelectItem,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
+import { Checkbox, NumberInput, Select, SelectItem, TextInput } from "@ally-ui-mono/ui-shared";
 import {
   useGetDebriefAutonomyQuery,
   useGetDebriefSettingsQuery,
@@ -18,6 +11,7 @@ import {
   useUpdateDebriefSettingsMutation,
 } from "@api";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { DebriefOwnerSettingSpec, DebriefSettingsView } from "@types";
 import { getErrorMessage } from "@utils";

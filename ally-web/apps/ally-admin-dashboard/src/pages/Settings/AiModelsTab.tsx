@@ -3,7 +3,6 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   CarbonToggle,
   InlineNotification,
   Select,
@@ -16,6 +15,7 @@ import {
   useUpdateBuilderSettingsMutation,
   useUpdateValidatedAgentTurnsMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { ValidatedAgentTurnsSettings } from "@types";
 

@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   Checkbox,
   InlineNotification,
   Select,
@@ -16,6 +15,7 @@ import {
   TableRow,
   TextInput,
 } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { AllyGuideConfigLayerField, AllyGuideConfigLayerView } from "@types";
 import { formatDateTime } from "@utils";

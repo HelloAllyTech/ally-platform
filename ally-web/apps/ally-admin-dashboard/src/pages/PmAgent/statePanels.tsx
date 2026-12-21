@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
-import { Button, NumberInput, TextArea } from "@ally-ui-mono/ui-shared";
+import { NumberInput, TextArea } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import type { PmAgentStateResponse, PmSettingsPatch } from "@types";
 
 import { copy } from "./copy";

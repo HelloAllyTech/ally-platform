@@ -2,8 +2,9 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Button, ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
+import { ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
 import { useGetPmAgentFeedStateQuery, useGetPmAgentMemoryQuery } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 
 import { usePmAgentAccess } from "./access";
 import { AgentView } from "./AgentView";

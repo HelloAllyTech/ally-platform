@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
 import {
-  Button,
   CarbonToggle,
   NumberInput,
   Select,
@@ -11,6 +10,7 @@ import {
 } from "@ally-ui-mono/ui-shared";
 import { useCreateDebriefAgentsChangesMutation, useGetDebriefAgentsConfigQuery } from "@api";
 import { TooltipIcon } from "@assets";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import {
   DebriefAgentAuthor,

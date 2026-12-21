@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
 
-import { Button, TextArea } from "@ally-ui-mono/ui-shared";
+import { TextArea } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabRoleplaysQuery,
   useGetRoleplayLabRunRatingsQuery,
@@ -9,6 +9,7 @@ import {
   type RoleplayLabRunRatings,
   type RoleplayLabTranscriptLine,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 /** The reasons a line is "not real", as ally-be takes them (RATING_REASONS). */

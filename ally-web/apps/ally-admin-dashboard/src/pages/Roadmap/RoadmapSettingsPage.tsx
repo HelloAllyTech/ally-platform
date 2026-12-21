@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import {
   Accordion,
   AccordionItem,
-  Button,
   CarbonToggle,
   Checkbox,
   InlineNotification,
@@ -22,6 +21,7 @@ import {
   useUpdateBuilderSettingsMutation,
   useUpdateRoadmapV2SettingsMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import type { RoadmapV2SettingsFields } from "@types";
 

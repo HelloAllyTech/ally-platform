@@ -2,7 +2,7 @@ import React, { useCallback, useRef } from "react";
 
 import { Upload } from "@carbon/icons-react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 import { DEFAULT_MAX_FILE_BYTES } from "./handbookStatus";

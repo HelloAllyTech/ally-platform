@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, CarbonToggle, Select, SelectItem } from "@ally-ui-mono/ui-shared";
+import { CarbonToggle, Select, SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetAllyGuideSettingsQuery,
   useGetTenantsQuery,
@@ -12,6 +12,7 @@ import { AddItemInput, ChipList } from "@components/ally-guide/ChipList";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock, ViewOnlyNote } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideSwitches, UpdateAllyGuideSwitchesBody } from "@types";

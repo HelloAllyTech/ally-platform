@@ -14,7 +14,6 @@ import remarkGfm from "remark-gfm";
 import {
   Accordion,
   AccordionItem,
-  Button,
   InlineNotification,
   SkeletonPlaceholder,
   Table,
@@ -37,6 +36,7 @@ import {
 } from "@api";
 import { sharedMarkdownComponents } from "@components";
 import { LineChart, ScatterChart, SimpleBarChart, StackedBarChart } from "@components/charts";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import {
   AnalyticsAgentConversationDetail,

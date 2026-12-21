@@ -3,7 +3,6 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   CarbonToggle,
   NumberInput,
   Select,
@@ -18,6 +17,7 @@ import {
   useGetStrategyAgentSettingsQuery,
   useUpdateStrategyAgentSettingsMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import type {
   StrategyAgentState,
   StrategyBudgetView,

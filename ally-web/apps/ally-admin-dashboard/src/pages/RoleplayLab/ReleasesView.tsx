@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Button, Checkbox, Tag, TextInput, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Checkbox, Tag, TextInput, Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabReleaseHistoryQuery,
   useGetRoleplayLabReleasesQuery,
@@ -12,6 +12,7 @@ import {
   type RoleplayLabReleaseItem,
 } from "@api";
 import { TooltipIcon } from "@assets";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
