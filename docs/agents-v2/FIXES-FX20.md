@@ -81,7 +81,8 @@ Brief `chunk-fx20.md`. One row per finding ID: cause, fix, guard, how it was tes
 
 | Finding | Cause | Fix | Guard | Re-test |
 |---|---|---|---|---|
-| **T20-8** (I): on a phone the parts list starts folded; the parts can't be found | `PartListView` started folded below the desktop width | The list starts open on every width; a pick folds it, the count reopens it | `pl1PartList.test.tsx` phone case: starts open, all 8 rows, a pick folds it, the count reopens it | Browser 390 |
+| **T20-8** (I): on a phone the parts list starts folded; the parts can't be found | `PartListView` started folded below the desktop width | The list starts open on every width; a pick folds it, the count reopens it | `pl1PartList.test.tsx` phone case: starts open, all 8 rows, a pick folds it, the count reopens it | Browser 390: held on a bot's page; not on a new bot (next row) |
+| **T20-8** (I, found in the browser round): a **new** bot on a phone still shows the old Section picker | The Create screen (`BuildShell`) draws the same menu as the bot's page but never passed the server's `partsLayout` switch, so it always drew the picker; and its `onPage` did nothing, so Lists (a part on the bot's page) had nowhere to go | `BuildShell` reads `partsLayout` from the Copilot thread, as `AssistantHome` does; a part that lives on a page opens the bot's page there (`?section=knowledge&part=lists`); Preview opens Try it | `BuildShell.test.tsx`: on a phone with the switch on, the part list shows and the picker keeps only the open section and Go live; Lists opens the bot's page | Browser 390 and 1440, compiled build, as an org-pinned builder: every part opens (Lists on the bot's page, Languages in About the bot, shelf in its sheet, Preview in Try it); `I-after-*` |
 
 ## K. A chosen time reaches the booking (TR-1)
 
