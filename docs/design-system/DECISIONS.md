@@ -14,7 +14,7 @@ admin, Good Bots, helpline, visitor and staff screens. Decided by the product ow
 | Accent | One accent: Ally logo blue `#264D8E` (8.9:1 on white). Tint ramp for hover, selected and dark mode is derived from it |
 | Corners | None: square corners everywhere, tags, dots and avatars included (owner change, 2026-12-20; all four radius tokens are 0px) |
 | Depth | Hairline warm-grey borders; shadow only on floating layers (menus, popovers, dialogs) |
-| Density | Two densities from one system: comfortable (40px controls, 16px body) and compact (32px, 14px) for data-heavy admin tables; 44px touch targets on phones |
+| Density | Two densities from one system: comfortable (40px controls, 16px body) and compact (32px, 14px) for data-heavy admin tables (owner decision: compact everywhere in admin, so every admin screen and the Design System tab open compact; learner, visitor and helpline screens stay comfortable); 44px touch targets on phones |
 | Dark mode | Yes, light and dark, user-selectable; every token has a paired value |
 | Icons | Lucide, one set only |
 | Foundation | Radix primitives styled once from our tokens (replaces Carbon React and ui-shared styling) |
