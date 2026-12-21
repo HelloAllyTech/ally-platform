@@ -184,7 +184,7 @@ def _is_model(host: str) -> bool:
     return any(host == h or host.endswith("." + h) for h in MODEL_HOSTS)
 
 
-class _Tee:
+class _TeeBase:
     """Collects a streamed body as the caller reads it; writes the line when it ends."""
 
     def __init__(self, inner: Any, on_done) -> None:
@@ -198,7 +198,7 @@ class _Tee:
             self._done = True
             self._on_done(b"".join(self._chunks))
 
-    def __iter__(self):
+    def _sync_iter(self):
         try:
             for chunk in self._inner:
                 self._chunks.append(chunk)
@@ -206,7 +206,7 @@ class _Tee:
         finally:
             self._finish()
 
-    async def __aiter__(self):
+    async def _async_iter(self):
         try:
             async for chunk in self._inner:
                 self._chunks.append(chunk)
@@ -225,6 +225,17 @@ class _Tee:
         aclose = getattr(self._inner, "aclose", None)
         if aclose:
             await aclose()
+
+
+class _SyncTee(_TeeBase, httpx.SyncByteStream):
+    # httpx checks the stream's type before iterating, so each side needs its own class.
+    def __iter__(self):
+        return self._sync_iter()
+
+
+class _AsyncTee(_TeeBase, httpx.AsyncByteStream):
+    def __aiter__(self):
+        return self._async_iter()
 
 
 def _record(request: httpx.Request, base: Dict[str, Any], started: float):
@@ -291,7 +302,9 @@ def _patch_httpx() -> None:
             done(None, b"", f"{type(exc).__name__}: {exc}")
             raise
         if kwargs.get("stream"):
-            response.stream = _Tee(response.stream, lambda body: done(response, body))
+            response.stream = _AsyncTee(
+                response.stream, lambda body: done(response, body)
+            )
         else:
             done(response, response.content)
         return response
@@ -307,7 +320,7 @@ def _patch_httpx() -> None:
             done(None, b"", f"{type(exc).__name__}: {exc}")
             raise
         if kwargs.get("stream"):
-            response.stream = _Tee(response.stream, lambda body: done(response, body))
+            response.stream = _SyncTee(response.stream, lambda body: done(response, body))
         else:
             done(response, response.content)
         return response
