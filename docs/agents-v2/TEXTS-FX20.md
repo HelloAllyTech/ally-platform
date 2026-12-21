@@ -51,3 +51,9 @@ The rest of the risk families (check-in, taken back, step down, not likely, othe
 | D2.1 | Designer check, no who-field | (uses the existing PERSON_FIELD_MISSING problem text) |
 | D4.1 | Home checklist, Lists line, one list | The bot can't use {list} yet |
 | D4.2 | Home checklist, Lists line, several | The bot can't use {n} lists yet |
+
+## G. Money (builders). Draft, waiting for approval
+
+| Id | Where | Text |
+|---|---|---|
+| G3.1 | AI and costs card, under "This month", when a monthly limit is set | Conversations with people: {amount}. Only these count towards the monthly limit. |

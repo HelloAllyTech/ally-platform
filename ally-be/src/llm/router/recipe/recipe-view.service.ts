@@ -306,8 +306,14 @@ export class RecipeViewService {
       if (!priceCache.has(id)) {
         priceCache.set(
           id,
-          await this.wallet()
-            .pricePerReplyMicros(id)
+          // FX20 G5 (T20-10): priced on this bot's measured tokens per reply (every call of a
+          // reply, helpers included), the same estimate as the card and the Copilot. A price that
+          // can't be worked out shows as none; it never fails the view, even if it throws at once.
+          await Promise.resolve()
+            .then(() =>
+              this.wallet().costEstimate(id, chatbotId, { replies: 0 }),
+            )
+            .then((e) => e.perReplyMicros)
             .catch(() => null),
         );
       }
@@ -353,7 +359,7 @@ export class RecipeViewService {
         setting: recipe.parts[ref] ?? null,
         effective: eff,
         pickReason: has ? partPickReason(ref, state) : null,
-        waitsFor: has ? partWaitsFor(state) : null,
+        waitsFor: has ? partWaitsFor(state, ref) : null,
         costPerReplyMicros: has ? await price(eff.model) : null,
         pricedOn,
         ...(suggestion ? { suggestion } : {}),

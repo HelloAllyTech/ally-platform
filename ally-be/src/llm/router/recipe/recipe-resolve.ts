@@ -166,8 +166,21 @@ export function partPickReason(
 /** FX17 D5: what a saved part model waits for before it reaches calls; null when nothing. */
 export type PartWaitsFor = 'routing';
 
-export function partWaitsFor(routing: {
-  routerEnabled: boolean;
-}): PartWaitsFor | null {
-  return routing.routerEnabled ? null : 'routing';
+/**
+ * FX20 G7 (T20-10, MESH3-FX open item): it waits while the router is off **or** while none of the
+ * part's jobs is routed. FX17 D5 checked only the first, so a part saved with the router on but
+ * its job not routed had no effect and said nothing.
+ */
+export function partWaitsFor(
+  routing: { routerEnabled: boolean; jobsOn?: ReadonlySet<string> },
+  ref?: PartRef,
+): PartWaitsFor | null {
+  if (!routing.routerEnabled) return 'routing';
+  if (
+    ref &&
+    routing.jobsOn &&
+    !jobsForPart(ref).some((j) => routing.jobsOn!.has(j))
+  )
+    return 'routing';
+  return null;
 }

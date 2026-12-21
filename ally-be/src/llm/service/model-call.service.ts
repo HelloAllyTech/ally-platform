@@ -7,6 +7,7 @@ import { ModelCall } from '../entity/model-call.entity';
 import { priceModelCall } from '../util/call-price.util';
 import { currentBenchRoute } from '../router/bench-route.context';
 import { ROUTER_VERSION } from '../router/router-table.constants';
+import { callPart } from '../router/recipe/call-part';
 import {
   OWN_KEY_REFUSED_CODE,
   OWN_KEY_REFUSED_EVENT,
@@ -202,7 +203,8 @@ export class ModelCallService {
       routerVersion: call.routerVersion ?? ROUTER_VERSION,
       botLanguage: short(call.botLanguage, 16),
       templateType: short(call.templateType, 40),
-      part: short(call.part, 90),
+      // FX20 G4: a call that didn't say its part gets its job's (`callPart`).
+      part: short(call.part ?? callPart(call.job), 90),
       benchRunId: uuidOrNull(
         call.benchRunId === undefined
           ? currentBenchRoute()?.runId

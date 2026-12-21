@@ -227,6 +227,48 @@ describePg('MESH2: caps, own key and usage (Postgres)', () => {
     ).rejects.toThrow('at least $0.05');
   });
 
+  // FX20 G1 guard (T20-9): the refusal and the 100% alert are one event.
+  it('a refusal at the bot limit sends the 100% alert at once, below 100% spent, once', async () => {
+    await wallet.setCap('bot', bot, 'month', 0.05, 1);
+    await spend(0.045 * USD);
+    const refused = await turn();
+    expect(refused.reason).toBe('bot_cap');
+    const acc = await account();
+    const sent = await alerts.check(acc, bot, new Date(), { refused: 'bot' });
+    expect(sent.map((a) => [a.kind, a.percent])).toEqual([['bot_month', 100]]);
+    expect(
+      await alerts.check(acc, bot, new Date(), { refused: 'bot' }),
+    ).toEqual([]);
+  });
+
+  // FX20 G6 guard (M12-20): a failed limit email is tried again; the mark follows the send.
+  it('a failed alert email leaves the threshold unsent, and the next check sends it', async () => {
+    const failing = new CapAlertService(
+      dataSource,
+      ledger,
+      {
+        sendEmail: async () => {
+          throw new Error('ses down');
+        },
+      } as never,
+      { emit: () => true } as never,
+    );
+    const acc = await account();
+    await wallet.setCap('account', acc, 'month', 1, 1);
+    await spend(0.55 * USD);
+    await expect(failing.check(acc, bot)).rejects.toThrow('ses down');
+    expect((await alerts.check(acc, bot)).map((a) => a.percent)).toEqual([50]);
+  });
+
+  // FX20 G2 guard (M12-12): a reply holds the bot's measured cost, not the flat worst case.
+  it('a reply holds the recent cost per reply, so a conversation limit is not refused early', async () => {
+    for (let i = 0; i < 4; i++)
+      await spend(0.004 * USD, { conversationId: `old-${i}` });
+    const hold = await ledger.replyEstimateMicros(bot);
+    expect(hold).toBeGreaterThanOrEqual(0.004 * USD);
+    expect(hold).toBeLessThan(0.02 * USD);
+  });
+
   it('alerts fire once at 50, 80 and 100%, not again in the same period', async () => {
     const acc = await account();
     await wallet.setCap('account', acc, 'month', 1, 1);
