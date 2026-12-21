@@ -47,6 +47,7 @@ describePg('Learner data analytics: raw SQL (Postgres)', () => {
     new LearnerDataAnalyticsRepository(db as unknown as DataSource);
 
   interface Seed {
+    bots: string[];
     alice: number;
     bob: number;
     carol: number;
@@ -80,8 +81,10 @@ describePg('Learner data analytics: raw SQL (Postgres)', () => {
       lastActive: string | null = null,
     ): Promise<number> => {
       const [u] = await db.query(
-        `INSERT INTO users (email, name, status, username, tenant_id, "lastActiveAt")
-         VALUES ($1, $2, 'ACTIVE', $1, $3, $4) RETURNING id`,
+        // An explicit id past the largest one: rows left by other specs can sit ahead of the sequence.
+        `INSERT INTO users (id, email, name, status, username, tenant_id, "lastActiveAt")
+         VALUES ((SELECT COALESCE(MAX(id), 0) + 1 FROM users), $1, $2, 'ACTIVE', $1, $3, $4)
+         RETURNING id`,
         [`${key}@learner-data.test`, key, tenant, lastActive],
       );
       await db.query(
@@ -300,19 +303,30 @@ describePg('Learner data analytics: raw SQL (Postgres)', () => {
       lockedItem,
       bot: botId,
       testBot,
+      bots: [botId, testBot, quiet, otherBot],
     };
   };
 
   describe('learner export', () => {
     it('counts learners only: not staff, not a test organisation', async () => {
       await inRollback(async (db) => {
+        // The database may already hold learners from other specs: count what this story adds.
+        const before = await repo(db).countLearners({});
+        const percentBefore = await repo(db).countLearners({ search: '%' });
         await seed(db);
-        expect(await repo(db).countLearners({})).toBe(3);
+        expect((await repo(db).countLearners({})) - before).toBe(3);
         expect(await repo(db).countLearners({ tenantId: ORG })).toBe(2);
         expect(await repo(db).countLearners({ tenantId: 'other-ld' })).toBe(1);
-        expect(await repo(db).countLearners({ search: 'ALI' })).toBe(1);
-        // `%` is a literal in a search, never a wildcard.
-        expect(await repo(db).countLearners({ search: '%' })).toBe(0);
+        expect(
+          await repo(db).countLearners({ search: 'learner-data.test' }),
+        ).toBe(3);
+        expect(await repo(db).countLearners({ search: 'ALICE@LEARNER' })).toBe(
+          1,
+        );
+        // `%` is a literal in a search, never a wildcard: it matches nothing this story added.
+        expect(await repo(db).countLearners({ search: '%' })).toBe(
+          percentBefore,
+        );
       });
     });
 
@@ -489,10 +503,13 @@ describePg('Learner data analytics: raw SQL (Postgres)', () => {
     it('sums the window per bot, busiest first, without test orgs or silent bots', async () => {
       await inRollback(async (db) => {
         const s = await seed(db);
-        const rows = await repo(db).getChatbotUsage({
-          from: '2026-12-01',
-          to: '2026-12-31',
-        });
+        // Other specs may leave daily stats behind: look only at the bots this story made.
+        const rows = (
+          await repo(db).getChatbotUsage({
+            from: '2026-12-01',
+            to: '2026-12-31',
+          })
+        ).filter((r) => s.bots.includes(r.chatbotId));
         expect(rows.map((r) => r.name)).toEqual([
           'Helpline bot',
           'Other org bot',
@@ -519,17 +536,19 @@ describePg('Learner data analytics: raw SQL (Postgres)', () => {
 
     it('narrows to an organisation and to the window', async () => {
       await inRollback(async (db) => {
-        await seed(db);
+        const s = await seed(db);
         const org = await repo(db).getChatbotUsage({
           from: '2026-12-01',
           to: '2026-12-31',
           tenantId: ORG,
         });
         expect(org.map((r) => r.name)).toEqual(['Helpline bot']);
-        const november = await repo(db).getChatbotUsage({
-          from: '2026-11-01',
-          to: '2026-11-30',
-        });
+        const november = (
+          await repo(db).getChatbotUsage({
+            from: '2026-11-01',
+            to: '2026-11-30',
+          })
+        ).filter((r) => s.bots.includes(r.chatbotId));
         expect(november.map((r) => [r.name, r.conversations])).toEqual([
           ['Helpline bot', 50],
         ]);
