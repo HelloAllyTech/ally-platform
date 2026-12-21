@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { en } from "@constants";
+import { DEFAULT_ROLE_INSTRUCTION, en } from "@constants";
 
 /**
  * The wizard's suggestions: actor ideas on the first step, a recommended mode, and what to review
@@ -259,6 +259,64 @@ describe("AgentBuilderCopilotWizard suggestions", () => {
     expect(screen.getByText(modeStrings.goalsUnavailable)).toBeTruthy();
     fireEvent.click(screen.getByText("Generate"));
     expect(mocks.start).toHaveBeenCalledWith(expect.objectContaining({ agentTestCases: "" }));
+  });
+});
+
+describe("AgentBuilderCopilotWizard on a roleplay built without it", () => {
+  const send = async (text: string) => {
+    fireEvent.change(screen.getByLabelText("chat"), { target: { value: text } });
+    await act(async () => {
+      fireEvent.click(screen.getByText(en.agentBuilderChatBox.send));
+    });
+  };
+
+  beforeEach(() => {
+    mocks.goals = { data: { data: [] }, isLoading: false, isError: false };
+    mocks.generation = { phase: "idle", tasks: [], checks: [] };
+  });
+
+  it("carries on from the built fields instead of starting a new interview", async () => {
+    mocks.formValues = {
+      ...mocks.formValues,
+      title: "Arjun, laid off",
+      prompt: "You are Arjun, in a live phone call with a counselor.",
+      openingStatements: "Hi... is this the helpline?",
+    };
+    mocks.revisePlan.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          fields: [{ id: "openingStatements", change: "Warmer." }],
+          reply: "I'll make the opening line warmer.",
+        }),
+    });
+    mocks.enhance.mockImplementation(({ fieldName }: any) => ({
+      unwrap: () => Promise.resolve({ fieldName, content: "Hello... is this the helpline?" }),
+    }));
+    render(
+      <AgentBuilderCopilotWizard
+        formMethods={form()}
+        scenarioId={42}
+        convertedFromLabCode="LAB-002"
+      />,
+    );
+
+    expect(screen.queryByTestId("interview-panel")).toBeNull();
+    const note = screen.getByTestId("continue-built").textContent ?? "";
+    expect(note).toContain("Arjun, laid off");
+    expect(note).toContain("LAB-002");
+
+    await send("make the opening line warmer");
+    await waitFor(() =>
+      expect(screen.getByText("I'll make the opening line warmer.")).toBeTruthy(),
+    );
+    expect(mocks.revisePlan.mock.calls[0][0].instruction).toBe("make the opening line warmer");
+  });
+
+  it("still interviews for a new roleplay, or one with only the default instruction", () => {
+    mocks.formValues = { ...mocks.formValues, title: "Untitled", prompt: DEFAULT_ROLE_INSTRUCTION };
+    render(<AgentBuilderCopilotWizard formMethods={form()} scenarioId={42} />);
+    expect(screen.getByTestId("interview-panel")).toBeTruthy();
+    expect(screen.queryByTestId("continue-built")).toBeNull();
   });
 });
 

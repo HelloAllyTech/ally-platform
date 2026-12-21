@@ -39,6 +39,7 @@ import {
   PublishBlockers,
 } from "@components";
 import { useDebriefOptionsVisible } from "@components/debrief-roleplay-options";
+import { LabRoleplayStudioPanel } from "@components/lab-roleplay-studio";
 import { ButtonVariant } from "@components/types";
 import {
   ADVANCED_EVENTS_LATENCY_THRESHOLD,
@@ -1431,6 +1432,9 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
                     onSafetyBlocking={setSafetyBlocking}
                     safetyBlocking={safetyBlocking}
                     scenarioId={simulationId ? Number(simulationId) : null}
+                    convertedFromLabCode={
+                      adminSimulationByIdData?.metadata?.convertedFromLab?.code ?? null
+                    }
                   />
                 </div>
               </div>
@@ -1524,6 +1528,40 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
     : simulationId
       ? en.simulation.editSimulation
       : en.simulation.createNewSimulation;
+
+  // A released Lab roleplay plays from the Lab's code: its row has none of the form's fields.
+  // Show what the Lab built instead of an empty form, and let an author turn it into a normal
+  // roleplay, which then opens here in the editor with the Roleplay Agent.
+  if (simulationId && adminSimulationByIdData?.engine === "ROLEPLAY_LAB") {
+    return (
+      <div className="md:h-full font-primary flex flex-col">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            variant={ButtonVariant.TEXT}
+            className="text-typography-800 max-md:min-h-10 !px-0"
+            onClick={() => navigate(-1)}
+          >
+            {en.simulation.rolePlays}
+          </Button>
+          <span className="-rotate-90">
+            <ArrowDown />
+          </span>
+          <h1 className="text-xl md:text-2xl text-typography-900 font-secondary">
+            {adminSimulationByIdData.title}
+          </h1>
+        </div>
+        <LabRoleplayStudioPanel
+          scenarioId={Number(simulationId)}
+          title={adminSimulationByIdData.title}
+          canConvert={canAuthorRoleplays}
+          onConverted={() => {
+            void getAdminSimulationByIdQuery(simulationId);
+            if (viewMode) navigate(ROUTES.EDIT_SIMULATION(simulationId), { replace: true });
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     // h-full (not h-[100vh]): the page already lives inside PrivateLayout's

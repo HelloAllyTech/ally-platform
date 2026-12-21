@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Tag } from "@ally-ui-mono/ui-shared";
 import { Add, Edit, Eye, Unpublish, Archive, Delete, Play, Unarchive, Copy } from "@assets";
 import {
   DataList,
@@ -153,8 +154,24 @@ export const SimulationList: React.FC<SimulationListProps> = ({
       label: en.simulation.category,
       width: "w-[12%] lg:w-[10%]",
       render: simulation => {
+        if (simulation.engine === "ROLEPLAY_LAB") {
+          return (
+            <Tag type="purple" size="sm" className="!m-0" data-testid="lab-roleplay-tag">
+              {en.labRoleplayStudio.listTag}
+            </Tag>
+          );
+        }
         const categoryLabel = getSimulationCategoryLabel(simulation.category);
-        if (!categoryLabel) return <span className="text-typography-600">-</span>;
+        const fromLab = simulation.convertedFromLabCode
+          ? en.labRoleplayStudio.convertedTag(simulation.convertedFromLabCode)
+          : null;
+        if (!categoryLabel) {
+          return fromLab ? (
+            <span className="text-xs text-typography-600">{fromLab}</span>
+          ) : (
+            <span className="text-typography-600">-</span>
+          );
+        }
         return (
           <div className="flex flex-col">
             <span className="text-sm text-typography-900">{categoryLabel}</span>
@@ -209,6 +226,9 @@ export const SimulationList: React.FC<SimulationListProps> = ({
     },
   ];
 
+  /** A released Lab roleplay: withdrawn or archived in the Lab, never from this list. */
+  const isLab = (simulation: Simulation) => simulation.engine === "ROLEPLAY_LAB";
+
   // Define actions configuration
   const actions: ActionButton<Simulation>[] = [
     {
@@ -225,7 +245,8 @@ export const SimulationList: React.FC<SimulationListProps> = ({
     {
       icon: <Edit />,
       tooltip: en.simulation.edit,
-      onClick: simulation => onEdit?.(simulation),
+      // A Lab roleplay is turned into a normal one from its page before it can be edited.
+      onClick: simulation => (isLab(simulation) ? onView?.(simulation) : onEdit?.(simulation)),
       show: simulation => isCreatorOrSuperAdmin(simulation),
     },
     {
@@ -233,6 +254,7 @@ export const SimulationList: React.FC<SimulationListProps> = ({
       tooltip: en.simulation.unpublish,
       onClick: simulation => onUnpublish?.(simulation),
       show: simulation =>
+        !isLab(simulation) &&
         simulation.status !== SimulationStatus.DRAFT &&
         simulation.status !== SimulationStatus.ARCHIVED &&
         isCreatorOrSuperAdmin(simulation),
@@ -242,6 +264,7 @@ export const SimulationList: React.FC<SimulationListProps> = ({
       tooltip: en.simulation.archive,
       onClick: simulation => handleArchive(simulation),
       show: simulation =>
+        !isLab(simulation) &&
         simulation.status !== SimulationStatus.DRAFT &&
         simulation.status !== SimulationStatus.ARCHIVED &&
         isCreatorOrSuperAdmin(simulation),
@@ -250,20 +273,22 @@ export const SimulationList: React.FC<SimulationListProps> = ({
       icon: <Copy />,
       tooltip: en.simulation.duplicate,
       onClick: simulation => onDuplicate?.(simulation),
-      show: () => !readOnly,
+      show: simulation => !isLab(simulation) && !readOnly,
     },
     {
       icon: <Unarchive />,
       tooltip: en.simulation.unarchive,
       onClick: simulation => handleArchive(simulation),
       show: simulation =>
-        simulation.status === SimulationStatus.ARCHIVED && isCreatorOrSuperAdmin(simulation),
+        !isLab(simulation) &&
+        simulation.status === SimulationStatus.ARCHIVED &&
+        isCreatorOrSuperAdmin(simulation),
     },
     {
       icon: <Delete />,
       tooltip: en.simulation.delete,
       onClick: simulation => onDelete?.(simulation),
-      show: simulation => isCreatorOrSuperAdmin(simulation),
+      show: simulation => !isLab(simulation) && isCreatorOrSuperAdmin(simulation),
     },
   ];
 

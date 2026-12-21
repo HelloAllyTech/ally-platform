@@ -17361,6 +17361,11 @@ export const en = {
         ? `Generated on ${when}, stopped early: ${applied} of ${total} fields filled. Your edits on the left since then are kept.`
         : `Generated on ${when}: ${applied} of ${total} fields filled. Your edits on the left since then are kept.`,
     startOver: "Start a new generation",
+    /** A roleplay built without the agent (the form, an older build, the Lab): it carries on. */
+    continuing: (title: string) =>
+      `Carrying on with "${title}" as it's built: its fields are on the left. Tell me what to change, for example "make the opening line warmer" or "make her more guarded about her family", and I'll change only those fields.`,
+    continuingFromLab: (code: string) =>
+      `Its character, opening line and instructions came from Lab roleplay ${code}.`,
   },
 
   // Agent Builder wizard: example actor descriptions and what to review after generating.
@@ -18617,6 +18622,41 @@ export const en = {
   // COPY: needs approval (every string in this block)
   // Releasing Lab roleplays to organizations (pages/RoleplayLab/ReleasesView.tsx and the
   // organization page's Simulations tab). Staff only.
+  /** A released Lab roleplay in Studio: what the Lab built, and turning it into a normal one. */
+  labRoleplayStudio: {
+    listTag: "Lab roleplay",
+    convertedTag: (code: string) => `From Lab ${code}`,
+    bannerTitle: "Built in the Roleplay Lab",
+    bannerBody:
+      "This roleplay plays from the Lab's code, so its character, opening line and instructions aren't Studio fields yet. Learners can play it as it is.",
+    convertHint:
+      "To keep building it with the Roleplay Agent, turn it into a normal roleplay. It stays live for learners while you do.",
+    convert: "Turn into a normal roleplay",
+    converting: "Turning it into a normal roleplay…",
+    openInLab: "Open in Lab",
+    confirmTitle: (title: string) => `Turn "${title}" into a normal roleplay?`,
+    confirmBody:
+      "Its character, opening line, instructions, voice and skills are copied from the Lab into Studio's fields, and from then on it plays from those fields. It stays live for learners. It stops playing from the Lab's code, so the Lab's tests, scorecard and live coach no longer apply, and it can't be sent from the Lab again.",
+    confirm: "Turn it into a normal roleplay",
+    cancel: "Cancel",
+    converted: "It's a normal roleplay now. The Roleplay Agent can keep building it.",
+    convertFailed: (message: string) => `Couldn't turn it into a normal roleplay: ${message}`,
+    detailsLoading: "Loading what the Lab built…",
+    detailsFailed: "Couldn't load the Lab's details. The roleplay still plays for learners.",
+    withdrawn: "Withdrawn from the Lab: learners can't start it. Send it again from the Lab first.",
+    fields: {
+      character: "Character",
+      openingLine: "Opening line",
+      brief: "What the learner knows before the call",
+      summary: "Summary",
+      skills: "Skills",
+      noCompetency: "no matching competency",
+      languages: "Languages",
+      voice: "Voice",
+      setting: "Setting",
+      version: "Lab version",
+    },
+  },
   roleplayLabRelease: {
     intro:
       "Send a roleplay to organizations so counselors can play it from Learn → Simulations, marked as a Lab roleplay. A roleplay can be sent, and counselors can start it, only while its whole release scorecard passes: its test cases and the standard checks on the current code, the skill gap, its budgets, and a staff sign-off on its story version. It arrives hidden: nobody in an organization sees it until you pick its groups, or everyone.",

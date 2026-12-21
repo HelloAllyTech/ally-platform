@@ -20,7 +20,12 @@ import {
   useSaveRoleplayInterviewCharacterMutation,
   useSuggestAgentBuilderCharactersMutation,
 } from "@api";
-import { en, FORM_FIELD_IDS, NEW_SIMULATION_MAIN_AGENT_PROMPT_CODE } from "@constants";
+import {
+  DEFAULT_ROLE_INSTRUCTION,
+  en,
+  FORM_FIELD_IDS,
+  NEW_SIMULATION_MAIN_AGENT_PROMPT_CODE,
+} from "@constants";
 import { RoleplayInterviewGeneration } from "@types";
 import { timerForDuration } from "@utils/agentBuilderAssessment";
 import { blockingProblems, reviewProblemLine } from "@utils/agentBuilderReview";
@@ -209,6 +214,8 @@ interface AgentBuilderCopilotWizardProps {
   scenarioId?: number | null;
   /** Where the tab starts: the interview (default) or the six quick steps. */
   defaultFlow?: "interview" | "steps";
+  /** The Lab roleplay this one was turned from, if any: the agent says where it came from. */
+  convertedFromLabCode?: string | null;
 }
 
 /** The questions in order, for the step tracker. */
@@ -335,6 +342,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   safetyBlocking = [],
   scenarioId,
   defaultFlow = "interview",
+  convertedFromLabCode,
 }) => {
   const [step, setStep] = useState<WizardStepId>("describe");
   // The interview (Course Copilot's way) by default; the six quick steps on request.
@@ -536,6 +544,31 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     setGoalTitlesUsed(savedChat.goalTitles ?? []);
     setStep("restored");
   }, [savedChat, step, history.length, description]);
+
+  // Reopening a roleplay built without this agent (the form, an older build, or one turned from
+  // a Lab roleplay): it has no saved conversation, but it is built, so the agent carries on from
+  // its fields (a message changes only what it is about) instead of interviewing from scratch.
+  const builtTitle = useWatch({ control: formMethods.control, name: "title" }) as
+    | string
+    | undefined;
+  const builtPrompt = useWatch({ control: formMethods.control, name: "prompt" }) as
+    | string
+    | undefined;
+  const [continuing, setContinuing] = useState(false);
+  const continueCheckedRef = useRef(false);
+  useEffect(() => {
+    if (continueCheckedRef.current || !scenarioId) return;
+    if (isSavedChat(savedChat) || restoreCheckedRef.current) {
+      continueCheckedRef.current = true;
+      return;
+    }
+    const prompt = (builtPrompt ?? "").trim();
+    if (!prompt || prompt === DEFAULT_ROLE_INSTRUCTION.trim() || !(builtTitle ?? "").trim()) return;
+    continueCheckedRef.current = true;
+    if (step !== "describe" || history.length > 0 || description.trim()) return;
+    setContinuing(true);
+    setStep("restored");
+  }, [scenarioId, savedChat, builtPrompt, builtTitle, step, history.length, description]);
 
   // A finished (or stopped) run is saved on the roleplay with the form, by the page's autosave.
   const savedPhaseRef = useRef<string>("idle");
@@ -979,6 +1012,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     setMode("practice");
     setRecommendation(null);
     setRestored(null);
+    setContinuing(false);
     setSuggestions(null);
     setCharacterChoice(NEW_CHARACTER);
     setCharacter(null);
@@ -1077,6 +1111,20 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
             )}
           </div>
         ))}
+
+        {step === "restored" && !restored && continuing && (
+          <div
+            className="rounded-sm border border-border-light bg-neutral-50 p-3 text-sm text-typography-900"
+            data-testid="continue-built"
+          >
+            <p>{restoredStrings.continuing(builtTitle ?? "")}</p>
+            {convertedFromLabCode && (
+              <p className="mt-1 text-typography-700">
+                {restoredStrings.continuingFromLab(convertedFromLabCode)}
+              </p>
+            )}
+          </div>
+        )}
 
         {step === "restored" && restored && (
           <div className="flex flex-col gap-3" data-testid="restored-chat">
