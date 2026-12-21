@@ -201,7 +201,10 @@ Smaller items from the same run, for whoever picks them up (the full list is in 
   - `llm_usage.occurredAt`.
 
   For example, `05:59Z` for 11:29 UTC. `completedAt` is right. Docker and production run in UTC, so this is likely harmless there. Still, somewhere a wall-clock time is written without its offset.
-- **Y4. An ally-ai test depends on the machine's `.env`.** `tests/core/llm_usage/test_metering_map.py::…::test_scope_step_and_seq_reach_the_metadata` fails (seq `[1, 3, 5]`, not `[1, 2, 3]`) whenever `LLM_USAGE__QUEUE_URL` is set, as on any local stack. It fails the same way on master, and CI passes because CI has no queue URL. The test should clear the setting itself. AF1's commits run the hook with it cleared.
+- **Y4. An ally-ai test depends on the machine's `.env` (unowned; not fixed in AF1).** `tests/core/llm_usage/test_metering_map.py::TestStructuredCallsCarryAttribution::test_scope_step_and_seq_reach_the_metadata` fails (seq `[1, 3, 5]`, not `[1, 2, 3]`) whenever `LLM_USAGE__QUEUE_URL` is set, as on any local stack. It fails the same way on master, and CI passes because CI has no queue URL.
+  - **Not FX20's.** FX20 cause J (branch `fix/agents-v2-fx20-part1`, checked 21 Dec) lists T20-11, B-C12, T20-12, T20-16, T20-18, T20-21, T20-24 and TR-8/16/17/19/20/23/25. This test isn't among them.
+  - **Seen before.** `CHUNK-RO1-NOTES.md` (line 72) recorded the same failure and left it ("noted, not done here"). Nobody owns it.
+  - **Fix for the fix pass.** The test should blank the usage settings itself (`monkeypatch` `LLM_USAGE__QUEUE_URL` to empty, or build its settings without reading `.env`), so a second metering path doesn't add the extra calls that shift `seq`. AF1 leaves it alone and commits with `LLM_USAGE__QUEUE_URL=` cleared for the hook.
 - **Y3. The Copilot's own model calls aren't in `model_calls` or `llm_usage`.** During the floor only the bot's calls were recorded (agent step, crisis describe, helper tone, embeddings: 44 rows). None of the Copilot's orchestrator passes were. So Copilot spend can't be checked against usage records. The usage query (§7d) needs this reader.
 
 ### URGENT: the floor's 5 actions beyond role (dev set, suite `fc6d4a8a`)
