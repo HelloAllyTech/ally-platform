@@ -275,6 +275,14 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 if not isinstance(i, int) or not 0 <= i < len(reads):
                     hooks.append({"hook": "claims", "decision": "fact_without_read"})
                     continue
+                # A read that failed or was refused holds no facts (J52: an error
+                # message once came back as one).
+                got = reads[i].get("result") or {}
+                if got.get("refused") or got.get("ok") is False or got.get("error"):
+                    hooks.append(
+                        {"hook": "claims", "decision": "fact_from_failed_read"}
+                    )
+                    continue
                 outward.append(
                     {
                         "text_id": "L-1",

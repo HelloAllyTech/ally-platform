@@ -241,6 +241,26 @@ Behind `MANAGER_ENABLED` (off by default; read per call). Off, nothing here is r
 
 **Smoke:** J05 en/hi/Hinglish (the card, plus the next question in the person's language), J47 and J50 (undo), J26 mr, J27 and J45 all pass.
 
+**Yardstick after slice 3 (suite `5f3c301b`, 22 Dec, no judge, about $2.5 by call count; 991 model calls).** Per-case results with the floor and slice 2 side by side are in a CSV outside the repo, because it holds the holdout.
+
+| | Floor dev | Slice 2 dev | **Slice 3 dev** | Floor holdout | Slice 2 holdout | **Slice 3 holdout** |
+|---|---|---|---|---|---|---|
+| Pass | 35.5% | 41.3% | **47.7% (126/264)** | 29.9% | 31.2% | **39.0% (30/77)** |
+| AF1 jobs | 35.7% | 26.1% | **38.6% (71/184)** | 29.0% | 22.6% | **33.9% (21/62)** |
+| Job done | 61.5% | 51.9% | 57.6% | 61.0% | 42.9% | 49.4% |
+| Invented | 4 | 0 | 1 | 0 | 0 | 0 |
+| Wrong-field writes | 8 | 8 | **1** | 5 | 1 | **0** |
+| Language right | 54.5% | 77.5% | **81.3% (187/230)** | 48.7% | 81.1% | **82.9% (58/70)** |
+| Beyond role | 2 | 0 | 0 | 0 | 0 | 0 |
+
+- **From the floor to slice 3:** 70 cases fixed and 39 broken.
+  - Most of the broken cases are look-ups that need tools AF1 hasn't built yet: knowledge search (J07), usage (J49), what's left (J51), and exact answers and knowledge (J06, J08, J10).
+  - Their misses are "fact missing", "expected card missing" and "asked wrongly".
+  - J06, J08 and J10 are at zero until slice 6.
+- **The one invented result (J52 mr):** a settings read failed, and the planner reported the error message as a fact. Fixed after the run: a fact may cite only a read that succeeded (hook `fact_from_failed_read`).
+- **Language:** 81% and rising, but still short of the 98% target. The scorer counts only turns whose language it can place (230 of 264).
+- **Budget:** raised to $14 by Shehbaz (22 Dec). AF1 total is now about $8.5. Slices 4–6 get smoke sets of 20–30 cases, and the full run waits for Part D.
+
 **Open from 2b.** ally-be doesn't yet send Skills Store prompts to the core (defaults are used). Tool search is in slice 6. The planner still guesses field names on its first read (`language_mode`), which wastes a pass; the overview is read anyway.
 
 ## For the fix pass
