@@ -128,6 +128,14 @@ export const FormField: FC<FormFieldProps> = ({ config, formMethods, readOnly = 
   // (Challenge Description, Opening Dialogues) render their own EnhanceButton
   // wired to the active tab — see those components.
   const watchedValueForEnhance = formMethods.watch(id);
+  // A role instruction written elsewhere (a roleplay turned from a Lab roleplay runs ~7,000
+  // characters) is longer than the form's own limit, which the backend does not share: capped,
+  // the box would let it be deleted from but not typed into. It keeps no cap instead.
+  const roleInstructionOverLimit =
+    id === "prompt" &&
+    typeof maxLength === "number" &&
+    typeof watchedValueForEnhance === "string" &&
+    watchedValueForEnhance.length > maxLength;
   const enhanceButton = enhanceType ? (
     <EnhanceButton
       enhanceType={enhanceType}
@@ -167,7 +175,7 @@ export const FormField: FC<FormFieldProps> = ({ config, formMethods, readOnly = 
             label={accordion ? "" : label}
             id={id}
             formMethods={formMethods}
-            maxLength={maxLength}
+            maxLength={roleInstructionOverLimit ? undefined : maxLength}
             placeholder={placeholder}
             multiline={multiline}
             isMandatory={isMandatory}

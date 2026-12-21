@@ -51,6 +51,7 @@ import {
   LearnSessionMemoryData,
   LearnStartMetricsData,
   LearnSupervisorNoteData,
+  LearnIntegrityReportData,
   LearnTurnMetricsData,
 } from '../interface/learn-message.interface';
 import { MessageRequest } from 'src/ai/dto/ai.request.dto';
@@ -2838,6 +2839,59 @@ export class ScenarioSessionService {
       })
       .orIgnore()
       .execute();
+  }
+
+  /**
+   * Store the live integrity monitor's read on a session (flag for review only).
+   *
+   * One row per session: the newest report supersedes the older (each carries the
+   * session's worst moment). The write is guarded by `seq` so an SQS redelivery, or a
+   * mid-call flag that arrives after the final report, can never overwrite a newer
+   * one — the same idempotency the supervisor notes get from their unique seq, but as
+   * an upsert because here later is better rather than additional.
+   */
+  async addIntegrityReport(
+    scenarioSession: ScenarioSessions,
+    report: LearnIntegrityReportData,
+  ): Promise<void> {
+    await this.dataSource.query(
+      `INSERT INTO "scenario_session_integrity"
+         ("tenant_id", "scenarioSessionId", "level", "score", "signals",
+          "learnerTurns", "longReplies", "latencySamples", "latencyMedianS",
+          "latencyCv", "final", "seq", "language", "env")
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+       ON CONFLICT ("scenarioSessionId") DO UPDATE SET
+         "level" = EXCLUDED."level",
+         "score" = EXCLUDED."score",
+         "signals" = EXCLUDED."signals",
+         "learnerTurns" = EXCLUDED."learnerTurns",
+         "longReplies" = EXCLUDED."longReplies",
+         "latencySamples" = EXCLUDED."latencySamples",
+         "latencyMedianS" = EXCLUDED."latencyMedianS",
+         "latencyCv" = EXCLUDED."latencyCv",
+         "final" = EXCLUDED."final",
+         "seq" = EXCLUDED."seq",
+         "language" = EXCLUDED."language",
+         "env" = EXCLUDED."env",
+         "updatedAt" = now()
+       WHERE "scenario_session_integrity"."seq" < EXCLUDED."seq"`,
+      [
+        scenarioSession.tenantId,
+        scenarioSession.id,
+        report.level,
+        report.score,
+        JSON.stringify(report.signals ?? []),
+        report.learner_turns ?? 0,
+        report.long_replies ?? 0,
+        report.latency_samples ?? 0,
+        report.latency_median_s ?? null,
+        report.latency_cv ?? null,
+        report.final === true,
+        report.seq,
+        report.language ?? null,
+        report.env ?? null,
+      ],
+    );
   }
 
   /**

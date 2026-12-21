@@ -5,14 +5,9 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
-import {
-  Button,
-  OverflowMenu,
-  OverflowMenuItem,
-  Tag,
-  TextArea,
-  Tooltip,
-} from "@ally-ui-mono/ui-shared";
+import { OverflowMenu, OverflowMenuItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderChatMessage, BuilderPrdDocument, BuilderPrdReadiness } from "@types";
 import { asAgentText, asAgentTextList } from "@utils";

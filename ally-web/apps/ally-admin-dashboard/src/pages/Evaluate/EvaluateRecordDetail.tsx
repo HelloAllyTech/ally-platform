@@ -3,9 +3,9 @@ import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { TextArea } from "@ally-ui-mono/ui-shared";
 import { useGetMyAssignmentQuery, useSubmitEvaluationMutation } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 import { LabEvalQuestion, SubmitEvaluationAnswerInput } from "@types";

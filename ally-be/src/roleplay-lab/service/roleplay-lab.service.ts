@@ -20,6 +20,7 @@ import { StartRoleplayLabSessionDto } from '../dto/roleplay-lab.dto';
 import { RoleplayLabRunVoice } from '../entity/roleplay-lab-run.entity';
 import {
   RoleplayLabDispatchVoice,
+  RoleplayLabHandover,
   RoleplayLabIngredientCatalog,
   RoleplayLabPracticeCalls,
   RoleplayLabRoleplay,
@@ -240,6 +241,32 @@ export class RoleplayLabService {
       );
       throw new ServiceUnavailableException(WORKER_UNREACHABLE);
     }
+  }
+
+  /**
+   * A roleplay as plain data, with the voice staff chose for it in the Lab
+   * (a `scenario_voices` id) if any; 404 when the worker cannot hand it over.
+   */
+  async handover(
+    roleplayId: string,
+  ): Promise<RoleplayLabHandover & { chosenVoiceId: string | null }> {
+    const id = checkedRoleplayId(roleplayId);
+    let data: RoleplayLabHandover;
+    try {
+      data = await this.ai.getRoleplayLabHandover(id);
+    } catch (error) {
+      if (error instanceof AiUpstreamError && error.upstreamStatus === 404) {
+        throw new NotFoundException(
+          "This roleplay can't be turned into a normal roleplay.",
+        );
+      }
+      this.logger.warn(
+        `Roleplay Lab handover unavailable for ${id}: ${(error as Error).message}`,
+      );
+      throw new ServiceUnavailableException(WORKER_UNREACHABLE);
+    }
+    const chosenVoiceId = await this.voices.chosenVoiceId(id).catch(() => null);
+    return { ...data, chosenVoiceId };
   }
 
   async startSession(

@@ -1,12 +1,14 @@
 import React, { useState } from "react";
 
-import { Button, Checkbox, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useGetCohortsQuery,
   useSetRoleplayLabReleaseAudienceMutation,
   type RoleplayLabAudience,
 } from "@api";
 import { TooltipIcon } from "@assets";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import {

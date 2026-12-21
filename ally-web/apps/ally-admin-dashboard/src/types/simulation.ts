@@ -268,7 +268,15 @@ export interface GetSimulationByIdResponse {
   category?: string | null;
   partnerOrgName?: string | null;
   prompt?: string;
+  /**
+   * ROLEPLAY_LAB: a released Lab roleplay. It plays from the Lab's code, so its row has no
+   * prompt or voices; Studio shows what the Lab built and offers to turn it into a normal one.
+   */
+  engine?: "SIMULATION" | "ROLEPLAY_LAB";
   metadata: {
+    labRoleplay?: { id: string; code: string | null };
+    /** The Lab roleplay a normal roleplay was turned from. */
+    convertedFromLab?: { roleplayId: string; code: string | null; convertedAt: string };
     age?: number;
     name?: string;
     context?: string;

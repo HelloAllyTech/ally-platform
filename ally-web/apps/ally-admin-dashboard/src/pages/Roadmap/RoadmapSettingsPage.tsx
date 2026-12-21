@@ -6,14 +6,9 @@ import { toast } from "sonner";
 import {
   Accordion,
   AccordionItem,
-  Button,
   CarbonToggle,
-  Checkbox,
   InlineNotification,
-  Modal,
   SkeletonText,
-  TextArea,
-  TextInput,
 } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderSettingsQuery,
@@ -22,6 +17,13 @@ import {
   useUpdateBuilderSettingsMutation,
   useUpdateRoadmapV2SettingsMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import {
+  Checkbox,
+  Modal,
+  TextArea,
+  TextInput,
+} from "@components/design-system-v2/adapters/Controls";
 import { ROUTES, en } from "@constants";
 import type { RoadmapV2SettingsFields } from "@types";
 

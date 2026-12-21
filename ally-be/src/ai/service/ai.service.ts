@@ -1,6 +1,7 @@
 import { RouteTicketService } from 'src/llm/router/route-ticket.service';
 import type {
   RoleplayLabCatalog,
+  RoleplayLabHandover,
   RoleplayLabPracticeCalls,
   RoleplayLabIngredientCatalog,
 } from 'src/roleplay-lab/type/roleplay-lab.types';
@@ -2162,6 +2163,21 @@ export class AiService {
   ): Promise<RoleplayLabPracticeCalls> {
     return this.makeRequest<RoleplayLabPracticeCalls, undefined>(
       `api/v1/roleplay-lab/roleplays/${encodeURIComponent(roleplayId)}/practice-calls`,
+      undefined,
+      true,
+      'get',
+      undefined,
+      true, // isLearnService — routes to ally-ai-learn
+      15_000,
+    );
+  }
+
+  /** A Lab roleplay as plain data, for turning a released copy into a normal roleplay. */
+  async getRoleplayLabHandover(
+    roleplayId: string,
+  ): Promise<RoleplayLabHandover> {
+    return this.makeRequest<RoleplayLabHandover, undefined>(
+      `api/v1/roleplay-lab/roleplays/${encodeURIComponent(roleplayId)}/handover`,
       undefined,
       true,
       'get',

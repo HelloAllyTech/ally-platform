@@ -6101,6 +6101,8 @@ describe('ScenarioService', () => {
 
       scenarioTranslationsRepository.createScenarioTranslations = jest.fn();
       scenarioTranslationsRepository.updateScenarioTranslations = jest.fn();
+      (scenarioTranslationsRepository as any).mergeScenarioTranslations =
+        jest.fn();
       scenarioTranslationsRepository.getScenarioTranslationsByScenarioId =
         jest.fn();
     });
@@ -6200,7 +6202,7 @@ describe('ScenarioService', () => {
       await persistTranslationsForScenarios(scenarios, metadataExtractor);
 
       expect(
-        scenarioTranslationsRepository.createScenarioTranslations,
+        (scenarioTranslationsRepository as any).mergeScenarioTranslations,
       ).toHaveBeenCalledWith([
         {
           scenarioId: 1,
@@ -6257,7 +6259,7 @@ describe('ScenarioService', () => {
       await persistTranslationsForScenarios(scenarios, metadataExtractor);
 
       expect(
-        scenarioTranslationsRepository.updateScenarioTranslations,
+        (scenarioTranslationsRepository as any).mergeScenarioTranslations,
       ).toHaveBeenCalledWith([
         {
           scenarioId: 1,
@@ -6323,15 +6325,13 @@ describe('ScenarioService', () => {
       await persistTranslationsForScenarios(scenarios, metadataExtractor);
 
       expect(
-        scenarioTranslationsRepository.updateScenarioTranslations,
+        (scenarioTranslationsRepository as any).mergeScenarioTranslations,
       ).toHaveBeenCalledWith([
         expect.objectContaining({
           languageId: 2,
-          metadata: expect.objectContaining({
-            title: 'T-hi',
-            description: 'D-hi',
-            openingStatements: ['manual hi line'],
-          }),
+          // Only the translated keys: the row's own opening lines stay as they are
+          // (mergeScenarioTranslations merges into the row; see its Postgres spec).
+          metadata: { title: 'T-hi', description: 'D-hi' },
         }),
       ]);
     });
@@ -6369,7 +6369,7 @@ describe('ScenarioService', () => {
       await persistTranslationsForScenarios(scenarios, metadataExtractor);
 
       expect(
-        scenarioTranslationsRepository.createScenarioTranslations,
+        (scenarioTranslationsRepository as any).mergeScenarioTranslations,
       ).toHaveBeenCalledTimes(1);
 
       expect(mockLogger.error).toHaveBeenCalledWith(
@@ -6441,7 +6441,7 @@ describe('ScenarioService', () => {
         );
         // Only the voice language gets a scenario_translations row...
         expect(
-          scenarioTranslationsRepository.createScenarioTranslations,
+          (scenarioTranslationsRepository as any).mergeScenarioTranslations,
         ).toHaveBeenCalledWith([expect.objectContaining({ languageId: 2 })]);
         // ...but every app language is merged into scenarios.translations.
         expect(servedCodes()).toEqual(['hi', 'mr', 'ta', 'kn']);
@@ -6506,7 +6506,7 @@ describe('ScenarioService', () => {
 
         // hi has a served title but no scenario_translations row yet.
         expect(
-          scenarioTranslationsRepository.createScenarioTranslations,
+          (scenarioTranslationsRepository as any).mergeScenarioTranslations,
         ).toHaveBeenCalledWith([expect.objectContaining({ languageId: 2 })]);
         expect(servedCodes()).toEqual(['hi']);
       });

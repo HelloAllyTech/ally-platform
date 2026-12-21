@@ -2,12 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import {
-  Button,
-  CarbonDropdown as Dropdown,
-  CarbonToggle,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
+import { CarbonDropdown as Dropdown, CarbonToggle } from "@ally-ui-mono/ui-shared";
 import {
   useGetDebriefScheduleRunsQuery,
   useGetDebriefSchedulesQuery,
@@ -15,6 +10,8 @@ import {
 } from "@api";
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   DebriefScheduleChange,

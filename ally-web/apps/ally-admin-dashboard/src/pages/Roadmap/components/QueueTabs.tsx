@@ -18,7 +18,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { motion } from "framer-motion";
 
-import { Tag } from "@ally-ui-mono/ui-shared";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { motionTransition, useReducedMotionPreference } from "../../../motion";

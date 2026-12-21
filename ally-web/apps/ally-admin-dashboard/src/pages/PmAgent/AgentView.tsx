@@ -3,16 +3,12 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   CarbonToggle,
   ContentSwitcher,
   NumberInput,
-  Select,
   SelectItem,
   SkeletonText,
   Switch,
-  TextArea,
-  TextInput,
 } from "@ally-ui-mono/ui-shared";
 import {
   useConfirmPmAgentLessonMutation,
@@ -24,6 +20,8 @@ import {
   useRunPmAgentLessonsMutation,
   useUpdatePmAgentMemoryMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Select, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import type { PmAgentStateResponse, PmLesson, PmSettingsPatch } from "@types";
 
 import { usePmAgentAccess } from "./access";

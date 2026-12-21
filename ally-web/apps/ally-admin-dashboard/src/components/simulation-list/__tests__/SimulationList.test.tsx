@@ -123,6 +123,10 @@ vi.mock("@constants", () => ({
     common: {
       delete: "Delete",
     },
+    labRoleplayStudio: {
+      listTag: "Lab roleplay",
+      convertedTag: (code: string) => `From Lab ${code}`,
+    },
   },
   SimulationStatus: {
     ACTIVE: "ACTIVE",
@@ -205,6 +209,39 @@ describe("SimulationList", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe("Lab roleplays", () => {
+    const lab: Simulation = {
+      ...mockSimulations[0],
+      id: 12,
+      title: "Rohan, trading stress",
+      engine: "ROLEPLAY_LAB",
+      labRoleplayCode: "LAB-025",
+    };
+
+    it("tags a released Lab roleplay and offers only View and Edit", () => {
+      renderWithStore(<SimulationList simulations={[lab]} {...mockCallbacks} />);
+      expect(screen.getByText("Lab roleplay")).toBeInTheDocument();
+      expect(screen.getByTestId("eye-icon")).toBeInTheDocument();
+      expect(screen.getByTestId("edit-icon")).toBeInTheDocument();
+      for (const id of ["unpublish-icon", "archive-icon", "copy-icon", "delete-icon"]) {
+        expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+      }
+    });
+
+    it("opens its page (where it is turned into a normal roleplay) from Edit", () => {
+      renderWithStore(<SimulationList simulations={[lab]} {...mockCallbacks} />);
+      fireEvent.click(screen.getByTestId("edit-icon"));
+      expect(mockCallbacks.onView).toHaveBeenCalledWith(lab);
+      expect(mockCallbacks.onEdit).not.toHaveBeenCalled();
+    });
+
+    it("says which Lab roleplay a converted one came from", () => {
+      const converted = { ...mockSimulations[0], convertedFromLabCode: "LAB-025" };
+      renderWithStore(<SimulationList simulations={[converted]} {...mockCallbacks} />);
+      expect(screen.getByText("From Lab LAB-025")).toBeInTheDocument();
+    });
   });
 
   describe("Default row action", () => {

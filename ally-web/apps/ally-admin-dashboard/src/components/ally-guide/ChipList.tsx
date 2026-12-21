@@ -2,7 +2,8 @@ import React, { useState } from "react";
 
 import { Close } from "@icons";
 
-import { Button, TextInput } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 
 interface ChipListProps {
   items: string[];

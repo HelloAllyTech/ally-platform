@@ -11,6 +11,7 @@ export const bugsCopy = {
     failed: "Failed",
     in_progress: "In progress",
     backlog: "Backlog",
+    merged: "Merged",
     done: "Done",
   },
   bucketLabel: "Which bugs",

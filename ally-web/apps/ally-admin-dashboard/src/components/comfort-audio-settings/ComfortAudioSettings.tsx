@@ -3,7 +3,6 @@ import { useRef, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 
-import { TextInput } from "@ally-ui-mono/ui-shared";
 import {
   useAddComfortAudioTrackMutation,
   useCreateComfortAudioUploadUrlMutation,
@@ -13,6 +12,7 @@ import {
 } from "@api";
 import { Archive, CheckCircle, Close, Edit, Trash, Unarchive } from "@assets";
 import { Button } from "@components";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { ComfortAudioTrack } from "@types";

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Modal } from "@ally-ui-mono/ui-shared";
+import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 interface ShortcutsDialogProps {

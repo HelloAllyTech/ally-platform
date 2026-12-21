@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Select, SelectItem, SelectItemGroup, TextArea } from "@ally-ui-mono/ui-shared";
+import { SelectItem, SelectItemGroup } from "@ally-ui-mono/ui-shared";
 import {
   useGetLabSkillsQuery,
   useCreateLabSkillMutation,
@@ -11,6 +11,7 @@ import {
   useGetAutofillModelsQuery,
 } from "@api";
 import { ActionConfirmationPopup, EmptyState, ListToolbar } from "@components";
+import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en, DEFAULT_AUTOFILL_MODEL, FALLBACK_AUTOFILL_MODEL_OPTIONS } from "@constants";
 import { LabSkill } from "@types";

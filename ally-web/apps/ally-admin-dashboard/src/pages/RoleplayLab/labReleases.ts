@@ -165,6 +165,7 @@ export const budgetValue = (kind: "cost" | "calls", measured: number | null): st
 export const releaseSummary = (release: RoleplayLabRelease | null): string => {
   if (!release) return "Not sent";
   if (release.status === "withdrawn") return "Withdrawn";
+  if (release.status === "converted") return "Turned into a normal roleplay in Studio";
   const hidden = release.organizations.filter(o => o.audience.kind === "hidden").length;
   const where = release.allTenants
     ? "All organizations"
@@ -178,6 +179,7 @@ export const releaseSummary = (release: RoleplayLabRelease | null): string => {
 const ACTION_WORDS: Record<RoleplayLabReleaseEvent["action"], string> = {
   released: "Sent",
   withdrawn: "Withdrew it",
+  converted: "Turned it into a normal roleplay in Studio",
   organizations_changed: "Changed its organizations",
   audience_changed: "Changed who sees it",
   debrief_changed: "Changed the debrief",

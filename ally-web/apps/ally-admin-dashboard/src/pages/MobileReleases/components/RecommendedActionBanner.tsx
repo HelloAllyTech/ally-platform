@@ -2,7 +2,7 @@ import { FC } from "react";
 
 import { CheckCircle, WarningAlt } from "@icons";
 
-import { Button } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 
 import { RecommendedAction } from "../mobileReleaseStatus";
 

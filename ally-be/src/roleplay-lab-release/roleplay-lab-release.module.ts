@@ -7,6 +7,7 @@ import { TenantCohort } from 'src/cohort/entity/tenant-cohort.entity';
 import { ScenarioSessions } from 'src/learn/entity/scenario-sessions.entity';
 import { ScenarioTenants } from 'src/learn/entity/scenario-tenants.entity';
 import { Scenarios } from 'src/learn/entity/scenarios.entity';
+import { Competency } from 'src/learn/entity/competency.entity';
 import { LearnModule } from 'src/learn/learn.module';
 import { LiveKitModule } from 'src/livekit/livekit.module';
 import { RoleplayLabRun } from 'src/roleplay-lab/entity/roleplay-lab-run.entity';
@@ -14,12 +15,14 @@ import { RoleplayLabModule } from 'src/roleplay-lab/roleplay-lab.module';
 import { Tenant } from 'src/tenant/entity/tenant.entity';
 import { User } from 'src/user/entity/user.entity';
 import { LabRoleplayLearnController } from './controller/lab-roleplay-learn.controller';
+import { LabRoleplayStudioController } from './controller/lab-roleplay-studio.controller';
 import { RoleplayLabReleaseController } from './controller/roleplay-lab-release.controller';
 import { RoleplayLabReleaseAudience } from './entity/roleplay-lab-release-audience.entity';
 import { RoleplayLabReleaseEvent } from './entity/roleplay-lab-release-event.entity';
 import { RoleplayLabRelease } from './entity/roleplay-lab-release.entity';
 import { RoleplayLabSignoff } from './entity/roleplay-lab-signoff.entity';
 import { RoleplayLabReleaseCoreModule } from './roleplay-lab-release-core.module';
+import { RoleplayLabConvertService } from './service/roleplay-lab-convert.service';
 import { RoleplayLabCounselorService } from './service/roleplay-lab-counselor.service';
 import { RoleplayLabReleaseService } from './service/roleplay-lab-release.service';
 
@@ -46,6 +49,7 @@ import { RoleplayLabReleaseService } from './service/roleplay-lab-release.servic
       RoleplayLabSignoff,
       RoleplayLabRun,
       Scenarios,
+      Competency,
       ScenarioTenants,
       ScenarioSessions,
       ScenarioCohortRestriction,
@@ -54,7 +58,15 @@ import { RoleplayLabReleaseService } from './service/roleplay-lab-release.servic
       User,
     ]),
   ],
-  controllers: [RoleplayLabReleaseController, LabRoleplayLearnController],
-  providers: [RoleplayLabReleaseService, RoleplayLabCounselorService],
+  controllers: [
+    RoleplayLabReleaseController,
+    LabRoleplayLearnController,
+    LabRoleplayStudioController,
+  ],
+  providers: [
+    RoleplayLabReleaseService,
+    RoleplayLabCounselorService,
+    RoleplayLabConvertService,
+  ],
 })
 export class RoleplayLabReleaseModule {}

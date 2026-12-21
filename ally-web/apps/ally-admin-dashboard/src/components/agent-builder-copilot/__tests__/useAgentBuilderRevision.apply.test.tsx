@@ -3,10 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ enhance: vi.fn(), plan: vi.fn() }));
 // Neither barrel is loaded for real: both reach `@store` at module load.
+vi.mock("../useCoverMaker", () => ({ useCoverMaker: () => vi.fn() }));
 vi.mock("@api", () => ({
   useEnhanceFieldMutation: () => [mocks.enhance],
   useGetAvailableLanguageVoicesQuery: () => ({ data: [] }),
   useRevisePlanMutation: () => [mocks.plan],
+  useGenerateAgentBuilderFieldMutation: () => [vi.fn()],
+  useGetTriggerWarningsQuery: () => ({ data: [] }),
 }));
 vi.mock("@constants", () => ({
   en: {

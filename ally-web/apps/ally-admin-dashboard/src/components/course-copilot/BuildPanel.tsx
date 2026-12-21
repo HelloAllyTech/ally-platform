@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { FailIcon, Launch, Minus, PauseIcon, Refresh, Tick, Timer } from "@icons";
 
-import { ActionableNotification, Button } from "@ally-ui-mono/ui-shared";
+import { ActionableNotification } from "@ally-ui-mono/ui-shared";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import type {
   CourseBlueprint,

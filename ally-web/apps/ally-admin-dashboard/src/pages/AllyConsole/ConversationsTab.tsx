@@ -4,7 +4,6 @@ import { Close, Refresh } from "@icons";
 import { useSearchParams } from "react-router-dom";
 
 import {
-  Button,
   Table,
   TableBody,
   TableCell,
@@ -20,6 +19,7 @@ import {
 import { formatCount, formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { FilterDropdown } from "@components/filters";
 import { ListToolbar } from "@components/toolbar";
 import { ButtonVariant } from "@components/types";

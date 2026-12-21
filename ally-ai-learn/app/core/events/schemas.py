@@ -5,7 +5,7 @@ Centralized schemas for event orchestrator and related structures.
 import time
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, Optional, TypedDict
+from typing import Any, Dict, List, Optional, TypedDict
 
 from pydantic import BaseModel, Field
 
@@ -25,6 +25,7 @@ class CoreMessageType(str, Enum):
     LLM_USAGE = "llm_usage"
     SESSION_MEMORY = "session_memory"
     SUPERVISOR_NOTE = "supervisor_note"
+    INTEGRITY_REPORT = "integrity_report"
 
 
 class LLMUsageData(BaseModel):
@@ -270,6 +271,32 @@ class SupervisorNoteData(BaseModel):
     env: Optional[str] = None
 
 
+class IntegrityReportData(BaseModel):
+    """The live integrity monitor's read on one session, shipped to Core.
+
+    Flag-for-review only: Core stores it for admins and nothing about the learner's
+    session changes. Sent when the session first reaches ``flagged`` (``final`` False,
+    so a crashed worker still leaves evidence) and once at the end (``final`` True),
+    for every voice session with learner speech, so flag rates can be measured.
+    ``level``/``score``/``signals`` describe the session's worst moment. ``seq``
+    increases per session and is Core's ordering key: a late or redelivered older
+    message never overwrites a newer one. Each signal is
+    ``{name, strength, points, detail}`` with ``detail`` a plain-language reason."""
+
+    level: str
+    score: float
+    signals: List[Dict[str, Any]] = Field(default_factory=list)
+    learner_turns: int = 0
+    long_replies: int = 0
+    latency_samples: int = 0
+    latency_median_s: Optional[float] = None
+    latency_cv: Optional[float] = None
+    final: bool = False
+    seq: int = 1
+    language: Optional[str] = None
+    env: Optional[str] = None
+
+
 class CoreEventMessageTypeData(BaseModel):
     """Data payload for core event messages."""
 
@@ -296,6 +323,9 @@ class CoreEventMessageTypeData(BaseModel):
     )
     supervisor_note: Optional[SupervisorNoteData] = Field(
         default=None, description="One live supervisor note sent mid-session"
+    )
+    integrity_report: Optional[IntegrityReportData] = Field(
+        default=None, description="The integrity monitor's read on the session"
     )
 
 
@@ -419,6 +449,21 @@ class CoreEventMessageType(BaseModel):
         return cls(
             message_type=CoreMessageType.SUPERVISOR_NOTE,
             data=CoreEventMessageTypeData(supervisor_note=supervisor_note),
+            room_id=room_id,
+            timestamp=int(time.time()),
+        )
+
+    @classmethod
+    def create_integrity_report(
+        cls,
+        room_id: str,
+        integrity_report: IntegrityReportData,
+    ) -> "CoreEventMessageType":
+        """Create an integrity-report message for Core. Wire shape mirrors
+        supervisor_note: data.integrity_report = {...}."""
+        return cls(
+            message_type=CoreMessageType.INTEGRITY_REPORT,
+            data=CoreEventMessageTypeData(integrity_report=integrity_report),
             room_id=room_id,
             timestamp=int(time.time()),
         )

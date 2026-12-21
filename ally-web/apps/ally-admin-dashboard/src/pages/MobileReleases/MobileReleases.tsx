@@ -4,16 +4,12 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
-  Button,
   CarbonTabs as Tabs,
-  InlineLoading,
   NumberInput,
   Tab,
   TabList,
   TabPanel,
   TabPanels,
-  TextArea,
-  TextInput,
   Tooltip,
 } from "@ally-ui-mono/ui-shared";
 import {
@@ -27,6 +23,8 @@ import {
   useUpdateMinimumAppVersionMutation,
 } from "@api";
 import { ActionConfirmationPopup } from "@components";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineLoading, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 

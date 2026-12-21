@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Tag } from "@ally-ui-mono/ui-shared";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderPullRequest } from "@types";
 

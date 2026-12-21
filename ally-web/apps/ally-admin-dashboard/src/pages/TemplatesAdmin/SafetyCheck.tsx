@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 
-import { InlineLoading, TextInput as CarbonTextInput } from "@ally-ui-mono/ui-shared";
+import {
+  InlineLoading,
+  TextInput as CarbonTextInput,
+} from "@components/design-system-v2/adapters/Controls";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import { buttonClass, Hint } from "./fields";

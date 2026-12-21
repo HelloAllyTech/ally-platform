@@ -13,6 +13,7 @@ import {
   RoleplayMode,
   useGetAgentTestCasesQuery,
   useGetAvailableLanguageVoicesQuery,
+  useGetMappedScenarioEventsQuery,
   useGetPromptsByTypeQuery,
   useLazyGetCharacterByIdQuery,
   useLazyGetRoleplayDesignQuery,
@@ -20,9 +21,15 @@ import {
   useSaveRoleplayInterviewCharacterMutation,
   useSuggestAgentBuilderCharactersMutation,
 } from "@api";
-import { en, FORM_FIELD_IDS, NEW_SIMULATION_MAIN_AGENT_PROMPT_CODE } from "@constants";
+import {
+  DEFAULT_ROLE_INSTRUCTION,
+  en,
+  FORM_FIELD_IDS,
+  NEW_SIMULATION_MAIN_AGENT_PROMPT_CODE,
+} from "@constants";
 import { RoleplayInterviewGeneration } from "@types";
 import { timerForDuration } from "@utils/agentBuilderAssessment";
+import { CarryOnSuggestion, suggestCarryOn } from "@utils/agentBuilderCarryOn";
 import { blockingProblems, reviewProblemLine } from "@utils/agentBuilderReview";
 import {
   ModeRecommendation,
@@ -121,6 +128,7 @@ const chatStrings = en.agentBuilderChatBox;
 const wizardStrings = en.agentBuilderWizard;
 const interviewStrings = en.roleplayInterview;
 const languageStrings = en.agentBuilderLanguages;
+const carryOnStrings = en.agentBuilderCarryOn;
 /** "The agent picks a voice" in a language's voice menu. */
 const AGENT_VOICE = "";
 
@@ -209,6 +217,8 @@ interface AgentBuilderCopilotWizardProps {
   scenarioId?: number | null;
   /** Where the tab starts: the interview (default) or the six quick steps. */
   defaultFlow?: "interview" | "steps";
+  /** The Lab roleplay this one was turned from, if any: the agent says where it came from. */
+  convertedFromLabCode?: string | null;
 }
 
 /** The questions in order, for the step tracker. */
@@ -335,6 +345,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   safetyBlocking = [],
   scenarioId,
   defaultFlow = "interview",
+  convertedFromLabCode,
 }) => {
   const [step, setStep] = useState<WizardStepId>("describe");
   // The interview (Course Copilot's way) by default; the six quick steps on request.
@@ -429,9 +440,10 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   const {
     revisions,
     revise,
+    carryOn,
     busy: revising,
     resetRevisions,
-  } = useAgentBuilderRevision(formMethods);
+  } = useAgentBuilderRevision(formMethods, { onAssessmentEvents });
 
   // A new character the roleplay agent wrote goes into the Character Library once the roleplay is
   // generated, so the next roleplay can reuse it. Later changes ("make her older") change only
@@ -536,6 +548,91 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     setGoalTitlesUsed(savedChat.goalTitles ?? []);
     setStep("restored");
   }, [savedChat, step, history.length, description]);
+
+  // Reopening a roleplay built without this agent (the form, an older build, or one turned from
+  // a Lab roleplay): it has no saved conversation, but it is built, so the agent carries on from
+  // its fields (a message changes only what it is about) instead of interviewing from scratch.
+  const builtTitle = useWatch({ control: formMethods.control, name: "title" }) as
+    | string
+    | undefined;
+  const builtPrompt = useWatch({ control: formMethods.control, name: "prompt" }) as
+    | string
+    | undefined;
+  const [continuing, setContinuing] = useState(false);
+  // What a built roleplay still lacks, offered as one-click suggestions while carrying on. Watched
+  // so a suggestion goes away once its field is filled (by the agent or by hand).
+  useWatch({
+    control: formMethods.control,
+    name: [
+      "languageVoices",
+      "linguisticStyleSamples",
+      "openingStatements",
+      "characterProfileText",
+      "profession",
+      "currentLocation",
+      "gender",
+      "reminders",
+      "allowedFillerWords",
+      "coverImageUrl",
+      "title",
+    ],
+  });
+  // Profession and location, once tried, are not offered again: when the role instruction does
+  // not say them ("Nothing new found"), asking again finds nothing again. Every other step goes
+  // away once its field is filled, and stays on offer to retry if it failed.
+  const [triedCarryOn, setTriedCarryOn] = useState<string[]>([]);
+  // Scoring events live in their own table, not on the form: offered only once known to be none.
+  const { data: mappedEvents } = useGetMappedScenarioEventsQuery(
+    { id: String(scenarioId ?? "") },
+    { skip: !continuing || !scenarioId },
+  );
+  const scoringEvents = Array.isArray(mappedEvents?.data) ? mappedEvents.data.length : undefined;
+  const offered = continuing
+    ? suggestCarryOn(formMethods.getValues(), languageCatalog, scoringEvents)
+    : { languages: [], steps: [] };
+  const carryOnSuggestions = {
+    languages: offered.languages,
+    steps: offered.steps.filter(step => !triedCarryOn.includes(step.key)),
+  };
+  const runCarryOn = async (suggestion: CarryOnSuggestion) => {
+    await carryOn(suggestion, carryOnLabel(suggestion));
+    // Asked once: a second try finds the same nothing (details, warnings), or would add a
+    // second set of scoring events on top of the first.
+    if (["details", "warnings", "assessment"].includes(suggestion.kind)) {
+      setTriedCarryOn(previous => [...previous, suggestion.key]);
+    }
+  };
+  const spokenLanguages = languageCatalog
+    .filter(l => {
+      const voices = (formMethods.getValues("languageVoices") ?? {}) as Record<string, string>;
+      return Boolean(voices[String(l.language_id)]);
+    })
+    .map(l => l.label)
+    .join(", ");
+  const carryOnLabel = (suggestion: CarryOnSuggestion): string => {
+    switch (suggestion.kind) {
+      case "language":
+        return carryOnStrings.addLanguage(suggestion.label);
+      case "styleSamples":
+        return carryOnStrings.styleSamples(String(formMethods.getValues("name") ?? ""));
+      default:
+        return carryOnStrings[suggestion.kind];
+    }
+  };
+  const continueCheckedRef = useRef(false);
+  useEffect(() => {
+    if (continueCheckedRef.current || !scenarioId) return;
+    if (isSavedChat(savedChat) || restoreCheckedRef.current) {
+      continueCheckedRef.current = true;
+      return;
+    }
+    const prompt = (builtPrompt ?? "").trim();
+    if (!prompt || prompt === DEFAULT_ROLE_INSTRUCTION.trim() || !(builtTitle ?? "").trim()) return;
+    continueCheckedRef.current = true;
+    if (step !== "describe" || history.length > 0 || description.trim()) return;
+    setContinuing(true);
+    setStep("restored");
+  }, [scenarioId, savedChat, builtPrompt, builtTitle, step, history.length, description]);
 
   // A finished (or stopped) run is saved on the roleplay with the form, by the page's autosave.
   const savedPhaseRef = useRef<string>("idle");
@@ -973,12 +1070,18 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     reset();
     librarySavedRef.current = false;
     setHistory([]);
-    // From a saved conversation, keep its description to edit rather than retype.
-    setDescription(restored?.description ?? "");
+    // From a saved conversation, keep its description to edit rather than retype; a roleplay
+    // built elsewhere (one turned from a Lab roleplay) has its brief there instead.
+    setDescription(
+      restored?.description ??
+        (continuing ? String(formMethods.getValues("agentBuilderDescription") ?? "") : ""),
+    );
     setSelectedGoals([]);
     setMode("practice");
     setRecommendation(null);
     setRestored(null);
+    setContinuing(false);
+    setTriedCarryOn([]);
     setSuggestions(null);
     setCharacterChoice(NEW_CHARACTER);
     setCharacter(null);
@@ -1077,6 +1180,56 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
             )}
           </div>
         ))}
+
+        {step === "restored" && !restored && continuing && (
+          <div
+            className="rounded-sm border border-border-light bg-neutral-50 p-3 text-sm text-typography-900"
+            data-testid="continue-built"
+          >
+            <p>{restoredStrings.continuing(builtTitle ?? "")}</p>
+            {convertedFromLabCode && (
+              <p className="mt-1 text-typography-700">
+                {restoredStrings.continuingFromLab(convertedFromLabCode)}
+              </p>
+            )}
+            {carryOnSuggestions.languages.length > 0 && (
+              <div className="mt-3" data-testid="carry-on-languages">
+                <p>{carryOnStrings.languagesQuestion(spokenLanguages)}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {carryOnSuggestions.languages.map(suggestion => (
+                    <Button
+                      key={suggestion.key}
+                      variant={ButtonVariant.TERTIARY}
+                      size="sm"
+                      disabled={revising}
+                      onClick={() => void runCarryOn(suggestion)}
+                    >
+                      {carryOnLabel(suggestion)}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {carryOnSuggestions.steps.length > 0 && (
+              <div className="mt-3" data-testid="carry-on-steps">
+                <p>{carryOnStrings.stepsTitle}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {carryOnSuggestions.steps.map(suggestion => (
+                    <Button
+                      key={suggestion.key}
+                      variant={ButtonVariant.TERTIARY}
+                      size="sm"
+                      disabled={revising}
+                      onClick={() => void runCarryOn(suggestion)}
+                    >
+                      {carryOnLabel(suggestion)}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {step === "restored" && restored && (
           <div className="flex flex-col gap-3" data-testid="restored-chat">
@@ -1653,6 +1806,8 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
             <Button
               variant={ButtonVariant.SECONDARY}
               onClick={handleStartOver}
+              // A change still being written would land on the form after the reset.
+              disabled={revising}
               className="h-[40px] px-6"
             >
               {restoredStrings.startOver}

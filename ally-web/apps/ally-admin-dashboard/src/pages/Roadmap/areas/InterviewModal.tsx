@@ -2,13 +2,14 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { TextArea, TextInput, ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
+import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
 import {
   useCreateRoadmapInterviewNoteMutation,
   useRoadmapAiSummariseMutation,
   useUpdateRoadmapInterviewNoteMutation,
 } from "@api";
 import { Button } from "@components";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { RoadmapInterviewNote } from "@types";
 

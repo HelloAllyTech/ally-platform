@@ -3,7 +3,6 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   ContentSwitcher,
   Switch,
   Table,
@@ -12,13 +11,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TextArea,
 } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideAdviceQuery, useModerateAllyGuideAdviceMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideAdviceLine, AllyGuideAdviceStatus } from "@types";

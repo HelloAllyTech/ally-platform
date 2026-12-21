@@ -101,6 +101,7 @@ import { StartMetricsProcessor } from './processor/start-metrics.processor';
 import { LlmUsageProcessor } from './processor/llm-usage.processor';
 import { SessionMemoryProcessor } from './processor/session-memory.processor';
 import { SupervisorNoteProcessor } from './processor/supervisor-note.processor';
+import { IntegrityReportProcessor } from './processor/integrity-report.processor';
 import { RetrievalLogProcessor } from 'src/knowledge-base/processor/retrieval-log.processor';
 import { WmRecallProcessor } from './processor/wm-recall.processor';
 import { WmRecallSelection } from './entity/wm-recall-selection.entity';
@@ -268,6 +269,7 @@ import { AgentJoinAlertService } from './monitoring/agent-join-alert.service';
     LlmUsageProcessor,
     SessionMemoryProcessor,
     SupervisorNoteProcessor,
+    IntegrityReportProcessor,
     RetrievalLogProcessor,
     WmRecallProcessor,
     KbRetrievalRepository,
@@ -346,6 +348,7 @@ import { AgentJoinAlertService } from './monitoring/agent-join-alert.service';
     LlmUsageProcessor,
     SessionMemoryProcessor,
     SupervisorNoteProcessor,
+    IntegrityReportProcessor,
     RetrievalLogProcessor,
     WmRecallProcessor,
     ScenarioSessionService,
