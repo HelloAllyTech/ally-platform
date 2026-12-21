@@ -48,7 +48,6 @@ LEVEL_CLEAR = "clear"
 LEVEL_WATCH = "watch"
 LEVEL_FLAGGED = "flagged"
 
-_LEVEL_ORDER = {LEVEL_CLEAR: 0, LEVEL_WATCH: 1, LEVEL_FLAGGED: 2}
 
 #: Spoken-language messiness. Tokens are split on whitespace, not matched with ``\w``:
 #: Python's ``\w`` does not count Devanagari (or other Indic) vowel signs as word
@@ -328,8 +327,3 @@ class IntegrityDetector:
             latency_median_s=median,
             latency_cv=cv,
         )
-
-
-def higher_level(a: str, b: str) -> str:
-    """The more severe of two levels."""
-    return a if _LEVEL_ORDER.get(a, 0) >= _LEVEL_ORDER.get(b, 0) else b

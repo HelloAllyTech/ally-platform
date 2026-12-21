@@ -2453,22 +2453,24 @@ class AgentWorker:
             )
             self._integrity_monitor = monitor
 
-            @self.session.on("agent_state_changed")
-            def _integrity_on_agent_state(ev):
-                monitor.on_agent_state(
+            # Registered as plain callables (not decorated defs): the handlers are
+            # only ever invoked by the session's event emitter.
+            self.session.on("agent_state_changed")(
+                lambda ev: monitor.on_agent_state(
                     getattr(ev, "new_state", None), getattr(ev, "created_at", None)
                 )
-
-            @self.session.on("user_state_changed")
-            def _integrity_on_user_state(ev):
-                monitor.on_user_state(
+            )
+            self.session.on("user_state_changed")(
+                lambda ev: monitor.on_user_state(
                     getattr(ev, "new_state", None), getattr(ev, "created_at", None)
                 )
-
-            @self.session.on("conversation_item_added")
-            def _integrity_on_item(event):
-                item = getattr(event, "item", None)
-                monitor.on_item(getattr(item, "role", None), extract_content(item))
+            )
+            self.session.on("conversation_item_added")(
+                lambda ev: monitor.on_item(
+                    getattr(getattr(ev, "item", None), "role", None),
+                    extract_content(getattr(ev, "item", None)),
+                )
+            )
 
             logger.info("[integrity] monitor attached (room=%s)", room.name)
         except Exception:  # noqa: BLE001 - a session must start unmonitored

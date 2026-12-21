@@ -11,7 +11,6 @@ from app.core.integrity.detector import (
     LEVEL_WATCH,
     IntegrityDetector,
     IntegrityThresholds,
-    higher_level,
     is_messy,
 )
 
@@ -166,9 +165,3 @@ def test_to_dict_is_json_friendly_and_rounded():
     assert d["level"] == LEVEL_FLAGGED
     assert isinstance(d["score"], float) and round(d["score"], 1) == d["score"]
     assert all("detail" in s and "name" in s for s in d["signals"])
-
-
-def test_higher_level_orders_severity():
-    assert higher_level(LEVEL_CLEAR, LEVEL_WATCH) == LEVEL_WATCH
-    assert higher_level(LEVEL_FLAGGED, LEVEL_WATCH) == LEVEL_FLAGGED
-    assert higher_level(LEVEL_CLEAR, LEVEL_CLEAR) == LEVEL_CLEAR
