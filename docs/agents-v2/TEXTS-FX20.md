@@ -57,3 +57,7 @@ The rest of the risk families (check-in, taken back, step down, not likely, othe
 | Id | Where | Text |
 |---|---|---|
 | G3.1 | AI and costs card, under "This month", when a monthly limit is set | Conversations with people: {amount}. Only these count towards the monthly limit. |
+
+## K. Booking replies
+
+No new text. A Hinglish or Marathi yes ("haan, kar do", "ho") is now read as a yes; it is input, not a text anyone reads.
