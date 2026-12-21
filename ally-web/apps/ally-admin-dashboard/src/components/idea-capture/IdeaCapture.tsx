@@ -4,13 +4,8 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import {
-  ANALYTICS_EVENTS,
-  ANALYTICS_PROPS,
-  Button,
-  Tooltip,
-  useAnalytics,
-} from "@ally-ui-mono/ui-shared";
+import { ANALYTICS_EVENTS, ANALYTICS_PROPS, Tooltip, useAnalytics } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES } from "@constants";
 import { useUser } from "@hooks";
 import { useSpeechCapture } from "@hooks/useSpeechCapture";

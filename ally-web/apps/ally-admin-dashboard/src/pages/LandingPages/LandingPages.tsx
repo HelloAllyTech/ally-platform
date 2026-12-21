@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
-  Button,
   Modal,
   Search,
   Select,
@@ -17,6 +16,7 @@ import {
   TableRow,
   Tag,
 } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 
 import { errorMessage } from "./landingPageErrors";
 import { LandingPageFormDialog } from "./LandingPageFormDialog";

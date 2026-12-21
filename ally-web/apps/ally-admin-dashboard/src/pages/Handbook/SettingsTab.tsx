@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   CarbonDropdown,
   NumberInput,
   SkeletonText,
@@ -15,6 +14,7 @@ import {
   useUpdateHandbookSettingsMutation,
   type HandbookSettings,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 import { ConfirmDialog } from "./ConfirmDialog";

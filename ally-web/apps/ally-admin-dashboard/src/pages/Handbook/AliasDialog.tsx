@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 
-import { Button, ComposedModal, ModalBody, TextInput, Tooltip } from "@ally-ui-mono/ui-shared";
+import { ComposedModal, ModalBody, TextInput, Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 /** The server's own limit (ally-be `HANDBOOK_ALIAS_MAX_LENGTH`). */

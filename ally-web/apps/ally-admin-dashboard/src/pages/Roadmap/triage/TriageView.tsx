@@ -4,8 +4,9 @@ import { Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button, SkeletonText, Tag } from "@ally-ui-mono/ui-shared";
+import { SkeletonText, Tag } from "@ally-ui-mono/ui-shared";
 import { rowsOfItemsResponse } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { RoadmapItemRow, RoadmapItemsResponse } from "@types";
 

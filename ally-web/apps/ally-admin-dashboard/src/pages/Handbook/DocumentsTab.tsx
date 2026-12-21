@@ -3,7 +3,6 @@ import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
-  Button,
   OverflowMenu,
   OverflowMenuItem,
   ProgressBar,
@@ -27,6 +26,7 @@ import {
   type HandbookSource,
 } from "@api";
 import { TooltipIcon } from "@assets";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 import { AliasDialog } from "./AliasDialog";

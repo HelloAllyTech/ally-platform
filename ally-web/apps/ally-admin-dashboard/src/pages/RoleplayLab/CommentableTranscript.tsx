@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, TextArea } from "@ally-ui-mono/ui-shared";
+import { TextArea } from "@ally-ui-mono/ui-shared";
 import {
   useAddRoleplayLabCommentMutation,
   type RoleplayLabComment,
   type RoleplayLabTranscriptLine,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
-import { Button, InlineLoading, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { InlineLoading, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import type { StrategyAgentState } from "@types";
 
 import { copy } from "../copy";

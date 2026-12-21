@@ -2,10 +2,11 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { useParams, useSearchParams } from "react-router-dom";
 
-import { Button, Checkbox, Select, SelectItem } from "@ally-ui-mono/ui-shared";
+import { Checkbox, Select, SelectItem } from "@ally-ui-mono/ui-shared";
 import { useGetDebriefModelsQuery, useGetDebriefRunLogsQuery } from "@api";
 import { formatMs, formatUsd, releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
 import { AgentLogEntry, AgentLogsView } from "@types";
 

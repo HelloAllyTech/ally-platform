@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import {
-  Button,
   Checkbox,
   InlineNotification,
   Select,
@@ -18,6 +17,7 @@ import {
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuidePlaygroundIntent, AllyGuideRelease } from "@types";

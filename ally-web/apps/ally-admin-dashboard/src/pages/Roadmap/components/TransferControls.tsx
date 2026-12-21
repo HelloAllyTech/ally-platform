@@ -2,7 +2,8 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, OverflowMenu, OverflowMenuItem, Tag } from "@ally-ui-mono/ui-shared";
+import { OverflowMenu, OverflowMenuItem, Tag } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { RoadmapTransfer } from "@types";
 

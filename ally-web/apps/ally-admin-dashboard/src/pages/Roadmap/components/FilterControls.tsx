@@ -3,12 +3,13 @@ import React, { useMemo, useRef, useState } from "react";
 import { Close, Filter } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { Button, Checkbox } from "@ally-ui-mono/ui-shared";
+import { Checkbox } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoadmapFacetsQuery,
   useGetRoadmapItemsQuery,
   useGetRoadmapProductGoalsQuery,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { FilterDropdown } from "@components/filters";
 import type { FilterSectionConfig } from "@components/types";
 import { en } from "@constants";

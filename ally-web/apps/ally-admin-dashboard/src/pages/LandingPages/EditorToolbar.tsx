@@ -1,12 +1,13 @@
 import { FC } from "react";
 
-import { Button, Select, SelectItem, Tag } from "@ally-ui-mono/ui-shared";
+import { Select, SelectItem, Tag } from "@ally-ui-mono/ui-shared";
 import {
   LANDING_LANGUAGE_NAMES_EN,
   LANDING_TEMPLATES,
   LandingLanguage,
   LandingTemplate,
 } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 
 export type EditorView = "latest" | "live";
 

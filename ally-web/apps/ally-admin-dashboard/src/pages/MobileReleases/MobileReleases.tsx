@@ -4,7 +4,6 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
-  Button,
   CarbonTabs as Tabs,
   InlineLoading,
   NumberInput,
@@ -27,6 +26,7 @@ import {
   useUpdateMinimumAppVersionMutation,
 } from "@api";
 import { ActionConfirmationPopup } from "@components";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 

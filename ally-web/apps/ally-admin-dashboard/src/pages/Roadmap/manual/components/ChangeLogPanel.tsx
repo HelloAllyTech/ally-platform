@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
-  Button,
   Modal,
   OverflowMenu,
   OverflowMenuItem,
@@ -13,6 +12,7 @@ import {
   Tag,
 } from "@ally-ui-mono/ui-shared";
 import { useGetManualChangesQuery, useRevertManualPageMutation } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { ManualChangeRow } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";

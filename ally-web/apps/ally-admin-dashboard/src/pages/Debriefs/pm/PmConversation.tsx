@@ -2,12 +2,13 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, TextInput } from "@ally-ui-mono/ui-shared";
+import { TextInput } from "@ally-ui-mono/ui-shared";
 import {
   useGetPmConversationQuery,
   useLazyGetPmConversationQuery,
   useSendPmMessageMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { PmAbout, PmMessage } from "@types";
 import { getErrorMessage } from "@utils";

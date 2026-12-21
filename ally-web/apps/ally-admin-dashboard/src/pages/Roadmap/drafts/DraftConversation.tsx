@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { AnimatePresence, motion } from "framer-motion";
 
-import { Button, TextArea } from "@ally-ui-mono/ui-shared";
+import { TextArea } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 import {

@@ -4,7 +4,7 @@ import { ArrowDown } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button, Modal, TextInput } from "@ally-ui-mono/ui-shared";
+import { Modal, TextInput } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderSessionQuery,
   useGetBuilderSettingsQuery,
@@ -12,6 +12,7 @@ import {
   useRecordRoadmapExternalBuildMutation,
 } from "@api";
 import { StartBuildDialog, designBuildBlock } from "@components/builder";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { RoadmapBuildBrief, RoadmapBuildMode, RoadmapItemDetail } from "@types";
 

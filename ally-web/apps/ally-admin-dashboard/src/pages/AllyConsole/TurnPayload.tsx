@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideTurnPayloadQuery } from "@api";
 import {
   isForbiddenError,
@@ -9,6 +8,7 @@ import {
 } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 
 interface TurnPayloadProps {

@@ -3,13 +3,14 @@ import React, { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button, InlineLoading, InlineNotification, Tag, Tooltip } from "@ally-ui-mono/ui-shared";
+import { InlineLoading, InlineNotification, Tag, Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useApproveBuilderDesignMutation,
   useGetBuilderRunsQuery,
   useStartBuilderDesignMutation,
 } from "@api";
 import { TooltipIcon } from "@assets";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import {
   BuilderDesignContract,
