@@ -11,7 +11,7 @@ run:
   max_fix_lines_changed: 80   # a fix diff over this many changed lines escalates instead of opening a PR
 sweep:
   max_runs_per_day: 5
-  max_prs_per_day: 3
+  max_prs_per_day: 10       # PR by default (user, 2026-12-21): was 3; at the cap a fix asks in Needs you
 # Chunk 08: signal sources (kill switch for all: `bug-hunter pause|unpause`, in the DB).
 signals:
   ci_failures: true
@@ -30,13 +30,14 @@ approval:
 # Pull requests (chunk 06, chunk 11). Merging is always a person's button: auto_merge off.
 pr:
   auto_merge: false
-  # suggested_fix: every fix ends as a report, never a PR. auto (user, 2026-11-21): a
-  # run opens a draft PR on its own only through the strict gate (CONTEXT.md rule 8),
-  # otherwise it asks in Needs you, where an admin may press Open PR. pr: every
-  # passing run opens one (not used).
+  # suggested_fix: every fix ends as a report, never a PR. auto (user, 2026-11-21;
+  # PR by default since 2026-12-21, CONTEXT.md rule 8): a working fix opens a draft PR
+  # and lists its concerns in the body; only a blocker (no working fix, an open
+  # counterexample, security, the day's PR cap, a human-only area) asks in Needs you.
+  # pr: every passing run opens one (not used).
   output_mode: auto
-  # strict gate's confidence floor (user, 2026-11-26): medium and high both open a
-  # draft PR when every other condition holds; low still asks
+  # confidence floor (user, 2026-11-26): below it the PR still opens (2026-12-21),
+  # with "confidence is low" under "Needs a careful look"
   min_confidence: medium
   repo: HelloAllyTech/ally-platform
 sandbox:
