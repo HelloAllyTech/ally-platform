@@ -278,6 +278,10 @@ const tabEmptyCopy = (): Record<LifecycleBucket, { title: string; subtitle: stri
     title: en.bugHunter.tabEmptyBacklogTitle,
     subtitle: en.bugHunter.tabEmptyBacklogSubtitle,
   },
+  merged: {
+    title: en.bugHunter.tabEmptyMergedTitle,
+    subtitle: en.bugHunter.tabEmptyMergedSubtitle,
+  },
   done: { title: en.bugHunter.tabEmptyDoneTitle, subtitle: en.bugHunter.tabEmptyDoneSubtitle },
 });
 

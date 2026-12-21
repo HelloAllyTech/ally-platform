@@ -28,7 +28,8 @@ const BUCKET_TAG: Record<string, TagType> = {
   failed: "red",
   in_progress: "blue",
   backlog: "cool-gray",
-  done: "green",
+  merged: "green",
+  done: "cool-gray",
 };
 
 export const Chip: React.FC<{ type: TagType; children: React.ReactNode; label?: string }> = ({

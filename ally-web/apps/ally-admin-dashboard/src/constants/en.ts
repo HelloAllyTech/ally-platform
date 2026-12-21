@@ -3588,7 +3588,7 @@ export const en = {
     agentStatusOnShiftDetailManual:
       "Nothing on my desk. My next sweep runs tonight — I'll check with you before I fix anything.",
     // ── Tabs over the bugs table (2026-10-13) ───────────────────────────────
-    // Five tabs replaced seven chips and "Everything": one question each, in
+    // Five tabs (six since Merged split from Done, 2026-12-21) replaced seven chips and "Everything": one question each, in
     // the order a reader asks them. Plain words, named by what is in them —
     // see lifecycleBucket.ts for which statuses each holds.
     tabsLabel: "Bugs by what happens next",
@@ -3596,6 +3596,7 @@ export const en = {
     tabFailed: "Failed",
     tabInProgress: "In progress",
     tabBacklog: "Backlog",
+    tabMerged: "Merged",
     tabDone: "Done",
     // An empty tab says what lands in it, so it reads as "nothing yet" rather
     // than as something broken. App voice: this is the page describing itself.
@@ -3609,8 +3610,10 @@ export const en = {
       "Bugs being fixed or released, and fixes with a pull request open for review, land here.",
     tabEmptyBacklogTitle: "The backlog is empty",
     tabEmptyBacklogSubtitle: "New bugs that nobody has started yet land here.",
+    tabEmptyMergedTitle: "No merged fixes yet",
+    tabEmptyMergedSubtitle: "Fixes whose PR was merged, and those already released, land here.",
     tabEmptyDoneTitle: "Nothing done yet",
-    tabEmptyDoneSubtitle: "Merged, live and closed bugs land here.",
+    tabEmptyDoneSubtitle: "Bugs closed without a fix (no bug, dismissed, rejected) land here.",
 
     // ── What I need from you (the decision queue) ────────────────────────────
     // First person, and it ends with what happens next — the voice rules in
