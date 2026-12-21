@@ -3,6 +3,9 @@ import { vi, describe, it, expect } from "vitest";
 
 import { Button } from "../Button";
 
+const toggle = vi.hoisted(() => ({ v2: false }));
+vi.mock("@hooks/useDesignSystemV2", () => ({ useDesignSystemV2: () => toggle.v2 }));
+
 // Mock the utils
 vi.mock("../buttonStyles", () => ({
   getButtonStyles: (variant: string) => {
@@ -150,5 +153,32 @@ describe("Button", () => {
     render(<Button disabled>Disabled Button</Button>);
     const button = screen.getByText("Disabled Button");
     expect(button.className).toContain("disabled:opacity-50");
+  });
+});
+
+describe("Button with the new design system toggle on", () => {
+  it("draws the library button, keeps clicks and disabled, and maps the destructive variant", () => {
+    toggle.v2 = true;
+    const onClick = vi.fn();
+    const { rerender } = render(
+      <Button variant="destructive" onClick={onClick}>
+        Delete
+      </Button>,
+    );
+    const btn = screen.getByRole("button", { name: "Delete" });
+    expect(btn.className).toContain("ds-");
+    expect(btn.className).not.toContain("bg-destructive");
+    fireEvent.click(btn);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    rerender(<Button disabled>Save</Button>);
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    toggle.v2 = false;
+  });
+
+  it("keeps the old button for a full-width one until the library can stretch", () => {
+    toggle.v2 = true;
+    render(<Button fullWidth>Wide</Button>);
+    expect(screen.getByRole("button", { name: "Wide" }).className).toContain("w-full");
+    toggle.v2 = false;
   });
 });
