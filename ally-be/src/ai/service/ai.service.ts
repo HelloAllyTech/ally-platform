@@ -1741,6 +1741,28 @@ export class AiService {
   }
 
   /**
+   * The integrity monitor's text rules (ally-ai-learn) over a finished session's learner turns.
+   * Throws on failure: the review retries later rather than reading silence as "clear".
+   */
+  async assessIntegrityRules(
+    learnerTurns: string[],
+  ): Promise<{ level: 'clear' | 'watch' | 'flagged'; details: string[] }> {
+    return this.makeRequest<
+      { level: 'clear' | 'watch' | 'flagged'; details: string[] },
+      { learner_turns: string[] }
+    >(
+      ENDPOINTS.INTEGRITY_RULES,
+      { learner_turns: learnerTurns },
+      true,
+      'post',
+      undefined,
+      true,
+      15_000,
+      true,
+    );
+  }
+
+  /**
    * A POST to one of ally-ai's knowledge endpoints: throws on failure (the caller decides what a
    * failure means) and logs the body's size only, never the person's message.
    * `alertOnFailure: false` where the caller raises its own, throttled alert.

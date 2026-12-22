@@ -898,6 +898,36 @@ export const ROLEPLAY_SCORING_SESSION_JUDGE = definePrompt(
   },
 );
 
+/** src/prompts/roleplay_integrity/screen.txt */
+export const ROLEPLAY_INTEGRITY_SCREEN = definePrompt(
+  'roleplay_integrity_screen',
+  { scenario: 'required', transcript: 'required' },
+  {
+    name: 'Integrity Review — First Read',
+    description:
+      'Reads an ended roleplay once and says whether the learner answered for themselves or was helped by an AI or a person, citing lines. It never changes a score. JSON mode.',
+    category: 'evaluation',
+    runtimes: ['ally-be'],
+    defaultModel: { provider: 'openai', model: 'gpt-5.6-luna' },
+    output: 'structured',
+  },
+);
+
+/** src/prompts/roleplay_integrity/verify.txt */
+export const ROLEPLAY_INTEGRITY_VERIFY = definePrompt(
+  'roleplay_integrity_verify',
+  { scenario: 'required', transcript: 'required' },
+  {
+    name: 'Integrity Review — Second Read',
+    description:
+      'A stronger second read of a roleplay the first read or the rules raised: an AI, another person, unsure, or the learner themselves, citing lines. JSON mode.',
+    category: 'evaluation',
+    runtimes: ['ally-be'],
+    defaultModel: { provider: 'openai', model: 'gpt-5.4' },
+    output: 'structured',
+  },
+);
+
 /** src/prompts/course_copilot/roleplay_plan_critic.txt (Roleplay Pilot phase 3) */
 export const COURSE_COPILOT_ROLEPLAY_PLAN_CRITIC = definePrompt(
   'course_copilot_roleplay_plan_critic',
