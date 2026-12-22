@@ -122,7 +122,7 @@ export class CopilotMemoryService {
   }
 
   /** The user's organisation, when it is one (users.tenant_id is text; tenants.id is a uuid). */
-  private async tenantOf(userId: number): Promise<string | null> {
+  async tenantOf(userId: number): Promise<string | null> {
     const [row] = (await this.dataSource.query(
       `SELECT t.id FROM users u JOIN tenants t ON t.id::text = u.tenant_id WHERE u.id = $1`,
       [userId],

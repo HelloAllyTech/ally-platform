@@ -149,6 +149,12 @@ export interface CopilotCoreDeps {
       | { ok: true; position: number; total: number; stage: string }
       | { ok: false; message: string }
     >;
+    /** A confirmed change answers its topic (v1's `coverInterviewTopic`). */
+    noteFieldChanged?(
+      chatbotId: string,
+      userId: number,
+      field: string,
+    ): Promise<void>;
   } | null;
 }
 

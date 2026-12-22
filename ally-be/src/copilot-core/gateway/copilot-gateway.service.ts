@@ -12,6 +12,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import { ExecutionManager } from 'src/common/execution/execution-manager';
 import { AgentGatewayCallStore } from 'src/agent-gateway/agent-gateway-call-store.service';
 import {
   ChangeActor,
@@ -182,6 +183,17 @@ const refusalOf = (
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+const isPlainRecord = (v: unknown): v is Record<string, unknown> =>
+  v != null && typeof v === 'object' && !Array.isArray(v);
+
+/** A hint written as `a | b | c` (one word each) is the setting's whole list of choices. */
+export const choicesOf = (hint: string | undefined): string[] | null => {
+  const parts = (hint ?? '').split(' | ').map((p) => p.trim());
+  return parts.length > 1 && parts.every((p) => /^[\w-]+$/.test(p))
+    ? parts
+    : null;
+};
+
 /**
  * The Copilot core's gateway (AF1-LOOP-DESIGN.md §5a): what the graph in ally-ai calls back.
  * Every call carries a `copilot_run` token; every read and write goes through the screens' own
@@ -221,6 +233,22 @@ export class CopilotGatewayService {
     @Optional() private readonly interviews?: AssistantCopilotInterviewService,
   ) {}
 
+  /**
+   * The run's token, and its user made the request's signed-in user: this route is reached with
+   * the service key, so the registry's own access checks (which read the signed-in user) would
+   * otherwise see nobody and answer "not found" on every real bot. A sandbox run reads no account.
+   */
+  private async verifyAs(
+    authorization: string | undefined,
+  ): Promise<CopilotRunClaims> {
+    const claims = this.tokens.verify(authorization);
+    if (!claims.sandbox) {
+      const tenantId = await this.memory.tenantOf(claims.userId);
+      ExecutionManager.setAuthContext(String(claims.userId), tenantId ?? '');
+    }
+    return claims;
+  }
+
   private depsOf(claims: CopilotRunClaims): CopilotCoreDeps | null {
     if (claims.sandbox) return this.sandboxes.get(claims.sandbox) ?? null;
     return {
@@ -252,7 +280,7 @@ export class CopilotGatewayService {
   async context(
     authorization: string | undefined,
   ): Promise<Record<string, unknown>> {
-    const claims = this.tokens.verify(authorization);
+    const claims = await this.verifyAs(authorization);
     const deps = this.depsOf(claims);
     if (!deps) return { refused: 'This run has ended.', code: 'gone' };
     const member = await deps.access.assertMember(
@@ -491,7 +519,7 @@ export class CopilotGatewayService {
     body: unknown,
     callId?: string,
   ): Promise<Record<string, unknown>> {
-    const claims = this.tokens.verify(authorization);
+    const claims = await this.verifyAs(authorization);
     const args = (body ?? {}) as Record<string, any>;
     if (typeof args !== 'object' || Array.isArray(args)) {
       return { ok: false, error: 'The input must be a JSON object.' };
@@ -565,7 +593,7 @@ export class CopilotGatewayService {
     authorization: string | undefined,
     body: unknown,
   ): Promise<Record<string, unknown>> {
-    const claims = this.tokens.verify(authorization);
+    const claims = await this.verifyAs(authorization);
     const args = (body ?? {}) as Record<string, any>;
     if (!(COPILOT_CHANGE_TOOLS as readonly string[]).includes(name)) {
       return { refused: 'Only a change has a card.', code: 'refused' };
@@ -807,6 +835,31 @@ export class CopilotGatewayService {
     // The write's own permission check, first: never a card Confirm would refuse (J45).
     await deps.registry.assertMayWrite(claims.chatbotId, field, claims.userId);
     const read = await deps.registry.read(claims.chatbotId, field);
+    // A setting made of parts ({ name, nameInChat }) given as plain words: the words are its main
+    // part, the one named like the setting; the other parts keep their values.
+    if (isPlainRecord(read.value) && typeof args.value === 'string') {
+      if (!(read.field.name in read.value)) {
+        return {
+          refused: `This setting has parts: send { ${Object.keys(read.value).join(', ')} }.`,
+          code: 'wrong_shape',
+        };
+      }
+      args.value = { ...read.value, [read.field.name]: args.value };
+    }
+    // A setting with fixed choices ("warm | friendly | …") takes one of them, never its hint.
+    const choices = choicesOf(configField(read.field.name)?.hint);
+    if (choices && typeof args.value === 'string') {
+      const pick = choices.find(
+        (c) => c.toLowerCase() === String(args.value).trim().toLowerCase(),
+      );
+      if (!pick) {
+        return {
+          refused: `Pick one of: ${choices.join(', ')}.`,
+          code: 'wrong_shape',
+        };
+      }
+      args.value = pick;
+    }
     // A value of the wrong shape (text for a list, a list for text) is never put on a card.
     if (
       read.value != null &&
@@ -973,6 +1026,15 @@ export class CopilotGatewayService {
         undoes: card.graph.undoEventId ?? null,
         staged: !!result.staged,
       });
+      // The interview counts a confirmed change as its topic answered, as v1 does: a topic
+      // with a default (Language) is otherwise asked again after it was confirmed.
+      await deps.interview
+        ?.noteFieldChanged?.(claims.chatbotId, claims.userId, result.field)
+        .catch((error) =>
+          this.logger.warn(
+            `[COPILOT_CORE] interview topic not covered: ${String(error).slice(0, 200)}`,
+          ),
+        );
     }
     return {
       ok: true,
