@@ -8,6 +8,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
+## [2026-12-22] update | Course item and quiz responses for platform staff: `platform/concepts.md` (Analytics charts card) adds `v1/analytics/learner-data/courses/:trackId/items/:itemId` (one item's content) and `.../responses` (how learners answered a quiz item, question by question, with option text and tallies; `userId` only, no names or emails), so Claude Code can analyse an end-of-course feedback survey through the Ally MCP's Ally admin tools.
+
 ## [2026-12-21] update | Learner data for platform staff: `platform/concepts.md` (Analytics charts card) describes `v1/analytics/learner-data` (learner export, one learner's activity and submissions, one course's submissions, per-chatbot usage counts), reachable by Claude Code through the Ally MCP's Ally admin tools; same gate as the other admin analytics (`FeatureToggleKey.ANALYTICS`), test organisations excluded, no chatbot message text.
 
 ## [2026-12-19] update | `master` ruleset: release-process gains "Protection of `master`" (the ruleset, its Repository-admin bypass, what is not required and why, which workflows push to `master`); the stale "no branch protection" lines in `docs-system.md`, the root `CLAUDE.md` and the design-system migration plan are corrected.
