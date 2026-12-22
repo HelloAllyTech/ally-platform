@@ -32,6 +32,8 @@ function world(
     owners?: number[];
     settled?: boolean;
     generated?: boolean;
+    /** 12-22: the interview's agent wrote part of it. */
+    agentWrote?: boolean;
   } = {},
 ) {
   const hub = new Set(
@@ -243,7 +245,44 @@ function world(
     },
   };
   const pieces = {
-    read: async (_id: string, fn: (tx: never) => unknown) => fn({} as never),
+    read: async (_id: string, fn: (tx: never) => unknown) =>
+      fn({
+        pieces: async () => [
+          {
+            id: 'p1',
+            pieceAgent: 'idea',
+            criteriaSetId: 's1',
+            state: 'locked',
+          },
+        ],
+        criteria: async () => [
+          {
+            setId: 's1',
+            criteriaSetId: 's1',
+            key: 'outcome',
+            label: 'Outcome',
+            required: true,
+            position: 0,
+          },
+        ],
+        evidence: async () =>
+          opts.agentWrote
+            ? [
+                {
+                  id: 'e1',
+                  ideaPieceId: 'p1',
+                  criterionKey: 'outcome',
+                  kind: 'answer',
+                  grade: 'met',
+                  counts: true,
+                  recordedBy: 'code_check',
+                  sourceRef: 'agent_written:answer',
+                  quote: 'Fewer give up.',
+                  withdrawnAt: null,
+                },
+              ]
+            : [],
+      } as never),
   };
   const toggles = { hasToggle: async (userId: number) => hub.has(userId) };
   const service = new OwnerDecisionsService(
@@ -310,6 +349,21 @@ describe('Product owner decisions (HP11)', () => {
   it('sends nothing while some of it is unsettled, or when its creator lacks the Hub', async () => {
     expect(await world({ settled: false }).service.autoSubmit(IDEA)).toBeNull();
     expect(await world({ hub: [OWNER] }).service.autoSubmit(IDEA)).toBeNull();
+  });
+
+  it('waits for its creator to send it when the agent wrote part of it (12-22)', async () => {
+    const w = world({ agentWrote: true });
+    expect(await w.service.autoSubmit(IDEA)).toBeNull();
+    // Opening the page doesn't send it either.
+    const mine = await w.service.forIdea(CREATOR, IDEA);
+    expect(mine).toMatchObject({ canSend: true });
+    expect(mine.parts).toEqual([
+      expect.objectContaining({ key: 'outcome', by: 'agent' }),
+    ]);
+    expect(w.rows).toHaveLength(0);
+    await w.service.sendAgain(CREATOR, IDEA);
+    expect(w.rows).toHaveLength(1);
+    expect((await w.service.forIdea(CREATOR, IDEA)).canSend).toBe(false);
   });
 
   it('lists a waiting idea for every product owner, and for nobody else', async () => {

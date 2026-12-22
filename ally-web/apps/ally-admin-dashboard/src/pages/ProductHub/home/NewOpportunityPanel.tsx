@@ -21,8 +21,8 @@ const c = homeCopy.fullOpportunity;
  * Home's "Full Opportunity" (owner, 12-22): the interview opens at once in a panel beside Home,
  * not a page of its own. The Hub's AI speaks first with its opening question; the person's reply
  * creates the idea and starts its interview, which then carries on in the same panel (the idea's
- * own page is one link away). The Opportunity only comes once every needed piece has locked and the
- * owner accepts, so it cannot be submitted half-clear. Nothing is saved until they reply.
+ * own page is one link away). It goes to the product owner only once
+ * who it affects, the pain or gain and why it matters are clear and its owner sends it. Nothing is saved until they reply.
  */
 export const NewOpportunityPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const location = useLocation();

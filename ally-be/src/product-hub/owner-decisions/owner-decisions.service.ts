@@ -1,3 +1,5 @@
+import type { DraftPart } from '../pieces/agent-written.rules';
+import { readDraftParts } from '../pieces/piece-state.service';
 import {
   BadRequestException,
   ConflictException,
@@ -105,6 +107,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     if (!idea || idea.state !== 'in_interview') return null;
     if (!(await this.hasHub(idea.ownerUserId))) return null;
     if (!(await this.settled(ideaId))) return null;
+    // 12-22: the agent wrote part of it, so its creator reads it and sends it themselves.
+    if ((await this.parts(ideaId)).length) return null;
     const row = await this.store.submit(ideaId, idea.ownerUserId, {
       firstOnly: true,
     });
@@ -115,7 +119,10 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     return row;
   }
 
-  /** "Send it again": the creator, after a rejection, once the reopened interview is settled. */
+  /**
+   * The creator sends it: the first time when the agent wrote part of it (12-22), and again after a
+   * rejection, once the reopened interview is settled.
+   */
   async sendAgain(userId: number, ideaId: string) {
     await this.assertHub(userId);
     const idea = await this.captures.find(ideaId);
@@ -188,6 +195,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     )
       rows = await this.store.forIdea(ideaId);
     const latest = rows[0] ?? null;
+    const parts = await this.parts(ideaId);
     const names = await this.store.names(owners);
     return {
       ideaId,
@@ -199,6 +207,15 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
         idea.state === 'in_interview' &&
         settled &&
         latest?.status === 'rejected',
+      /** 12-22: the agent wrote part of it and it was never sent: its creator reads and sends it. */
+      canSend:
+        idea.ownerUserId === userId &&
+        idea.state === 'in_interview' &&
+        settled &&
+        parts.length > 0 &&
+        (!latest || latest.status === 'withdrawn'),
+      /** Every part with who wrote it, conflicts and open questions first (empty: none). */
+      parts,
       owners: owners.map((id) => ({ userId: id, name: names.get(id) ?? null })),
     };
   }
@@ -293,6 +310,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       from: { userId: row.ownerUserId, name: row.ownerName },
       canDecide: isOwner && row.status === 'waiting',
       earlier: idea.rounds.filter((r) => r.round < row.round),
+      parts: idea.parts,
     };
   }
 
@@ -673,6 +691,11 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     return this.pieces
       .read(ideaId, (tx) => hook.pending!(tx))
       .catch(() => false);
+  }
+
+  private async parts(ideaId: string): Promise<DraftPart[]> {
+    // A failed read fails the call: a draft never sends itself because its parts couldn't be read.
+    return this.pieces.read(ideaId, readDraftParts);
   }
 
   private view(r: OwnerDecisionListRow, viewerId: number) {

@@ -13,6 +13,7 @@ import { useSendHubToBuilderMutation } from "@api/productHubRoadmap";
 import { ROUTES } from "@constants";
 
 import { homeCopy, ownerDecisionCopy, shortDate } from "../copy";
+import { DraftParts } from "../home/DraftParts";
 import { HubComposerBox, appendSpoken } from "../home/HubComposerBox";
 import { DraftChangeTurns, IdeaDraftDocument, useDraftChange } from "../home/OwnerDecision";
 import { Button } from "../HubButton";
@@ -33,6 +34,9 @@ export const OwnerDecisionPage: React.FC = () => {
   const query = useGetHubOwnerDecisionQuery(id, { skip: !id });
   const r = query.data;
   const [dialog, setDialog] = useState<"accept" | "reject" | null>(null);
+  // 12-22: what goes against the strategy or is still open is read before deciding; the rest after.
+  const toWeigh = (r?.parts ?? []).filter(p => p.state !== "answer");
+  const rest = (r?.parts ?? []).filter(p => p.state === "answer");
   return (
     <main className="flex h-full min-h-0 w-full" data-testid="hub-owner-decision">
       <HubQueryState
@@ -104,6 +108,9 @@ export const OwnerDecisionPage: React.FC = () => {
                       <span className="whitespace-pre-wrap">{e.feedback}</span>
                     </div>
                   ))}
+                {!!toWeigh.length && (
+                  <DraftParts parts={toWeigh} from={r.from?.name ?? null} label={d.toWeigh} />
+                )}
                 <div className="flex flex-col gap-3">
                   <DraftChangeTurns ideaId={r.ideaId} />
                 </div>
@@ -118,6 +125,9 @@ export const OwnerDecisionPage: React.FC = () => {
                   </div>
                 )}
                 {r.canDecide && <p className="m-0 text-xs text-typography-700">{d.firstWins}</p>}
+                {!!rest.length && (
+                  <DraftParts parts={rest} from={r.from?.name ?? null} label={d.whoWrote} />
+                )}
               </div>
               {r.canDecide && <ChangeBox ideaId={r.ideaId} />}
             </aside>
