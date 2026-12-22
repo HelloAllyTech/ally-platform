@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 
-import { ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
+import { Switch } from "@ally-ui-mono/ui-shared";
 import { useGetCohortRetentionQuery } from "@api";
 import { LineChart } from "@components/charts";
+import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { ChartCard, ScrollableChart, buildSource, lineOpts } from "./chartKit";
