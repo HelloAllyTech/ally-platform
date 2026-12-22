@@ -2,7 +2,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { InlineNotification, SelectItem } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useDraftAllyGuideNotesMutation,
   useGetAllyGuideNotesQuery,
@@ -15,6 +15,7 @@ import { lazyCopy } from "@components/ally-guide/lazyCopy";
 import { Pill } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { AllyGuideNotes, AllyGuideNotesTension } from "@types";
 import { getErrorMessage } from "@utils";

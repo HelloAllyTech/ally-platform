@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Refresh, Unarchive } from "@icons";
 import { toast } from "sonner";
 
-import { InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
 import {
   useArchiveKbDocumentMutation,
   useGetKbDocumentsQuery,
@@ -24,6 +23,7 @@ import {
 } from "@components";
 import { TooltipHint } from "@components/app-tooltip";
 import { Checkbox } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import {
   CorpusDocumentPanel,
   DocumentStatusBadge,

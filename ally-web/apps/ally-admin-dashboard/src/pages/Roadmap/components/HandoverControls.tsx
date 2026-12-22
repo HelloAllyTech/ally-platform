@@ -2,9 +2,9 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { InlineNotification } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 

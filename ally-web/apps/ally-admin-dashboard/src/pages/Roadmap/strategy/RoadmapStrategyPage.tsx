@@ -2,8 +2,9 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { ContentSwitcher, SkeletonText, Switch } from "@ally-ui-mono/ui-shared";
+import { ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
 import { useGetStrategyAgentStateQuery } from "@api";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import { useStrategyAgentSocket } from "../../../hooks/useStrategyAgentSocket";
 import { RoadmapAreaHeader } from "../components/RoadmapAreaHeader";

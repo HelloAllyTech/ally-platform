@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 import {
-  InlineNotification,
   Table,
   TableBody,
   TableCell,
@@ -12,6 +11,7 @@ import {
 import { AnalyticsWindowQuery, useGetVoiceLatencyByScenarioQuery } from "@api";
 import { Button } from "@components";
 import { SimpleBarChart } from "@components/charts";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { formatDate } from "@utils";
 

@@ -2,8 +2,8 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useGetCourseCopilotMetricsQuery } from "@api";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 import { CourseCopilotLearnerCohort } from "@types";
 

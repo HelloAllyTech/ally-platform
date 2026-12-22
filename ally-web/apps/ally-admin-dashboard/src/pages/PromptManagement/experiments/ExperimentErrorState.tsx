@@ -1,7 +1,7 @@
 import React from "react";
 
-import { InlineNotification } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 /** A failed load, kept distinct from "nothing here yet" so nobody recreates data that exists. */

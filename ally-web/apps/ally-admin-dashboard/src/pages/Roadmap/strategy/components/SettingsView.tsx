@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonToggle, NumberInput, SelectItem, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { CarbonToggle, NumberInput, SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetLlmModelsQuery,
   useGetStrategyAgentBudgetQuery,
@@ -12,6 +12,7 @@ import {
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Select, Tag } from "@components/design-system-v2/adapters/Controls";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type {
   StrategyAgentState,
   StrategyBudgetView,

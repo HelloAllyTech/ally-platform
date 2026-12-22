@@ -1,6 +1,6 @@
 import React from "react";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 /** What shows while the manual's chunk loads: a quiet outline of the rail and a page. */

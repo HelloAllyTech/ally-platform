@@ -9,7 +9,6 @@ import {
   AccordionItem,
   CarbonTabs,
   SidePanel,
-  SkeletonText,
   Tab,
   TabList,
   TabPanel,
@@ -21,6 +20,7 @@ import {
   useMarkRoadmapItemReadMutation,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import type { RoadmapItemDetail } from "@types";

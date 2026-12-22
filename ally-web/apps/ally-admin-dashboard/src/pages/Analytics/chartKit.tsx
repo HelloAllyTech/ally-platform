@@ -5,13 +5,13 @@ import { Maximize } from "@icons";
 
 import {
   CarbonDropdown as Dropdown,
-  InlineNotification,
   SkeletonPlaceholder,
   Tile,
   Tooltip,
 } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { AnalyticsGrain } from "@types";
 
 import { GROUPING_LABEL } from "./analyticsGrouping";
