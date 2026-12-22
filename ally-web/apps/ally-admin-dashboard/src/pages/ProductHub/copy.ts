@@ -3013,6 +3013,10 @@ export const hubAgentCopy = {
     generated: "Generated draft",
     questionLine: (title: string) => `On “${title}”`,
     generatedLine: (when: string) => `From the Hub agent · ${when}`,
+    /** 12-22: what deciding on a generated draft does, said on its card. */
+    generatedAsk:
+      "Accept makes it an Opportunity with this draft as its PRD; reject closes it. Decide opens the full draft.",
+    earlierFeedback: (feedback: string) => `Your feedback last time: “${feedback}”`,
   },
   settings: {
     tab: "Hub agent",
