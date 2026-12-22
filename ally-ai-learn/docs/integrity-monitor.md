@@ -14,16 +14,18 @@ transcript turn) and matches each learner turn against a short list of phrases. 
 | Reply-latency regularity | After the agent stops, a person's thinking time varies; a relay (listen, forward, read back) is slow *and* near-constant | 70 |
 | Polish | Long replies with no stumbles, restarts or fillers, as a share of the recent long replies | 20 |
 | Fluency step-up | Replies suddenly longer and cleaner than the same learner's opening turns | 10 |
-| Assistant speech | A voice assistant's own words on the learner's side (its voice-limit notice, "as an AI language model") | flags on its own, score 90 or more |
-| Relay cues | The learner addressing a helper or reading its coaching aloud ("tell him that", "gentle encouragement") | one kind: 10; two or more kinds: see below |
+| Assistant speech | Words only an AI session would say (its voice-limit notice, "I'll stay in character", "paste her replies") | flags on its own, score 90 or more |
+| Relay cues | The learner addressing a helper or reading its coaching aloud ("you could say something like", "gentle encouragement", a named assistant) | see below |
 
-Levels: `clear`, `watch` (score 35 or more) and `flagged`. A session is `flagged` when any of these holds:
+Levels: `clear`, `watch` and `flagged`. **Only what was said can flag a session:**
 
-- score 60 or more, **and** the latency signal fired, **and** at least one other signal agreed. The latency
-  signal is required here so that a fluent speaker alone is never flagged.
-- assistant speech was heard. An AI answering the character directly replies fast, so timing misses it.
-- two or more kinds of relay cue, one of them setting up the helper or a coaching note (score 75 or more).
-  Two ambiguous kinds only reach `watch`.
+- assistant speech was heard, or
+- two or more kinds of relay cue, one of them setting up the helper, a coaching script or a coaching note
+  (score 75 or more).
+
+Otherwise a score of 35 or more, or a single setup, coaching-script or named-assistant cue, is `watch`.
+Timing, polish and step-up never go above `watch`: run over a whole course, ordinary learners fell inside the
+timing range, and many sessions with an AI voice fell outside it.
 
 The service keeps the worst moment seen. It sends an `integrity_report` queue message once when the session
 first reaches `flagged` (`final` false) and once at the end of the session (`final` true) for any session
@@ -46,7 +48,6 @@ paused periods.
 | Setting | Default | Meaning |
 |---|---|---|
 | `INTEGRITY_MONITOR_ENABLED` | `True` | Global kill-switch |
-| `INTEGRITY_FLAG_SCORE` | `60.0` | Score for `flagged` |
 | `INTEGRITY_WATCH_SCORE` | `35.0` | Score for `watch` |
 | `INTEGRITY_CLOSE_TIMEOUT_S` | `3.0` | How long shutdown waits for the final report |
 
