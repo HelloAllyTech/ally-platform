@@ -217,7 +217,7 @@ export const useStartSimulation = (
 
         // Navigate to simulation room
         const scenarioTitle = metadata?.title || scenario?.title;
-        navigate(`/simulation/${scenarioSession.id}/${scenarioTitle}`, {
+        navigate(`/simulation/${scenarioSession.id}/${encodeURIComponent(scenarioTitle)}`, {
           replace: isReplaceScreen,
         });
         startedSessionId = null;
