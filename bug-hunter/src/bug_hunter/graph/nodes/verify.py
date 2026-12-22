@@ -140,11 +140,19 @@ def make_verify_node(deps: GraphDeps):
                     "budget_used": budget,
                 }
 
-        # 2. app tests: touched Nx projects for ally-web, the whole suite elsewhere
+        # 2. app tests: touched Nx projects for ally-web, the whole suite elsewhere.
+        # Skipped while the failing test still fails: verify cannot pass either way, and
+        # the suite is the slow part (admin's ~14.5k Vitest tests took 64 min of bug
+        # 124's 2-hour clock, 2026-12-22). It runs once the fix makes the test pass.
         suite_new: list[str] = []
         suite_baseline: list[str] = []
         suite_ok = True
-        if app_config.test_related:
+        suite_skipped = not repro_result.passed
+        suite_commands: list[str]
+        if suite_skipped:
+            suite_ok = False
+            suite_commands = []
+        elif app_config.test_related:
             related = [f for f in patch_files if f != repro_rel] + [repro_rel]
             suite_commands = [
                 app_config.test_related.format(
@@ -189,6 +197,7 @@ def make_verify_node(deps: GraphDeps):
             new_failures=suite_new,
             baseline_failures=sorted(set(suite_baseline))[:50],
             repro_files_unchanged=unchanged,
+            app_tests_skipped=suite_skipped,
             commands_run=commands,
             lint_excerpt="" if lint_ok else (lint.excerpt or "")[-2500:],
             typecheck_excerpt="" if types_ok else (types.excerpt or "")[-2500:],
@@ -197,7 +206,12 @@ def make_verify_node(deps: GraphDeps):
             ),
             summary=(
                 f"repro {'passes' if repro_result.passed else 'still fails'}; "
-                f"{len(suite_new)} new failure(s); lint {'ok' if lint_ok else 'FAIL'}; "
+                + (
+                    "app tests skipped until the repro passes; "
+                    if suite_skipped
+                    else f"{len(suite_new)} new failure(s); "
+                )
+                + f"lint {'ok' if lint_ok else 'FAIL'}; "
                 f"typecheck {'ok' if types_ok else 'FAIL'}; repro files "
                 f"{'unchanged' if unchanged else 'CHANGED'}"
             ),
