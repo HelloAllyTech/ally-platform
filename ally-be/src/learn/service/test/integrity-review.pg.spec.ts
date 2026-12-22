@@ -14,7 +14,6 @@ describePg('Integrity review queue (Postgres)', () => {
   const TENANT = 'integrity-review-pg';
 
   const completion = { complete: jest.fn() };
-  const ai = { assessIntegrityRules: jest.fn() };
   const prompts = {
     getPromptByCode: jest.fn().mockResolvedValue('{{scenario}} {{transcript}}'),
   };
@@ -53,7 +52,6 @@ describePg('Integrity review queue (Postgres)', () => {
     service = new IntegrityReviewService(
       completion as never,
       prompts as never,
-      ai as never,
       { roleplayIntegrityReview: true } as never,
       dataSource,
     );
@@ -61,7 +59,6 @@ describePg('Integrity review queue (Postgres)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    ai.assessIntegrityRules.mockResolvedValue({ level: 'clear', details: [] });
   });
 
   afterEach(async () => {
@@ -79,10 +76,7 @@ describePg('Integrity review queue (Postgres)', () => {
   afterAll(() => closeTestDataSource(dataSource));
 
   it('queues an ended session once, reviews it and shows it in the logs', async () => {
-    const id = await seed('a', [
-      'hello there',
-      'what would you like me to say',
-    ]);
+    const id = await seed('a', ['hello there', 'maybe we can talk later']);
     await service.enqueueRecent();
     await service.enqueueRecent();
     completion.complete
@@ -94,7 +88,7 @@ describePg('Integrity review queue (Postgres)', () => {
     expect(row.status).toBe('done');
     expect(row.flag).toBe('ai_likely');
     expect(row.evidence).toEqual([
-      { line: 2, text: 'what would you like me to say' },
+      { line: 2, text: 'maybe we can talk later' },
     ]);
     expect(await service.progress(TENANT)).toEqual({ ai_likely: 1 });
 
@@ -119,7 +113,7 @@ describePg('Integrity review queue (Postgres)', () => {
   it('keeps a failed session waiting, then gives up as not checked', async () => {
     const id = await seed('c', ['one', 'two']);
     await service.enqueueRecent();
-    ai.assessIntegrityRules.mockRejectedValue(new Error('down'));
+    completion.complete.mockRejectedValue(new Error('down'));
     await service.drain();
     expect(await rowFor(id)).toMatchObject({ status: 'pending', attempts: 1 });
     for (let i = 0; i < 2; i++) {
