@@ -77,6 +77,42 @@ PAGE_TOOLS = (
     "set_access",
 )
 
+#: AF2 step 4: the Rules screen's change tools (ally-be's RULE_TOOLS).
+RULE_TOOLS = (
+    "set_rule",
+    "remove_rule",
+)
+
+RULE_WORDS = (
+    "rule",
+    "rules",
+    "when",
+    "whenever",
+    "if",
+    "then",
+    "always",
+    "every reply",
+    "outside hours",
+    "after hours",
+    "upset",
+    "questions",
+    "नियम",
+    "जब",
+    "तो",
+)
+
+#: The words a rule is made of (ally-be's registry, the ones a rule made here may use).
+RULE_VOCAB = (
+    'when: "every_reply" | "message_arrives" | "outside_hours" | "person_upset" | '
+    '"questions_asked" (with "n"); then (one or more, comma-separated): '
+    '"limit_questions" (with "n") | "offer_else" | "ask_detail" (with "detail") | '
+    '"explain_again" | "end_politely" | "hand_over" | "show_support" | '
+    '"pause_kindly" | '
+    '"offer_callback" | "stop_offers" | "say_hours_offer_callback"; or a reply check '
+    'instead of when/then, check: "never_diagnose" | "guides_only" | '
+    '"figures_from_sources" | "no_eligibility_verdict"'
+)
+
 PAGE_WORDS = (
     "page",
     "chat page",
@@ -309,6 +345,26 @@ CATALOGUE: Dict[str, ToolSpec] = {
                 "निमंत्रण",
                 "ईमेल",
             ),
+        ),
+        ToolSpec(
+            "set_rule",
+            "change",
+            'set_rule {"op": "add", "when": "<when>", "then": "<then, then>", "n": N, "detail": "<detail>"} or {"op": "add", "check": "<check>"} or {"op": "on"|"off", "rule": "<the rule\'s key or words>"}: an if→then rule or a reply check, from fixed words ('  # noqa: E501
+            + RULE_VOCAB
+            + "). The same save checks as the Rules screen. The person approves it on a card.",  # noqa: E501
+            words=RULE_WORDS,
+        ),
+        ToolSpec(
+            "remove_rule",
+            "change",
+            'remove_rule {"rule": "<the rule\'s key or words>"}: take a rule away. Never one that gives the helpline or answers someone upset. The person approves it on a card.',  # noqa: E501
+            words=RULE_WORDS + ("remove", "delete", "drop", "हटाओ", "hatao"),
+        ),
+        ToolSpec(
+            "check_rules",
+            "look",
+            'check_rules {"when": ..., "then": ...} or {"check": ...} (as set_rule) or {"text": "<an instruction>"}: what saving it would say (refused, a clash, a note). Nothing is saved. Look.',  # noqa: E501
+            words=RULE_WORDS + ("check", "clash", "conflict", "instruction"),
         ),
         ToolSpec(
             SEARCH_TOOLS,

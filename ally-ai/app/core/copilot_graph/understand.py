@@ -24,6 +24,7 @@ from app.core.copilot_graph.tool_catalogue import (
     CATALOGUE,
     LIST_TOOLS,
     PAGE_TOOLS,
+    RULE_TOOLS,
     SEARCH_TOOLS,
     core_tools,
     kinds,
@@ -88,6 +89,7 @@ READ_LABELS = {
     "read_memory": "the Copilot's notes",
     "search_knowledge": "the bot's knowledge",
     "find_fact": "the bot's knowledge and settings",
+    "check_rules": "the Rules screen's checks",
     SEARCH_TOOLS: "the Copilot's tools",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).
@@ -150,6 +152,9 @@ LIST_ARG_KEYS = (
 
 #: AF2 step 4: a chat page change's typed parts.
 PAGE_ARG_KEYS = ("part", "title", "send", "emails")
+
+#: AF2 step 4: a rule's typed parts (when, thens or a reply check, blanks, which rule).
+RULE_ARG_KEYS = ("when", "then", "check", "n", "detail", "rule")
 
 
 def _same_list_change(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
@@ -234,6 +239,14 @@ class ToolArgs(BaseModel):
     title: Optional[str] = None
     send: Optional[str] = None
     emails: Optional[str] = None
+    #: A rule: its when, its thens (comma-separated), or a reply check; the blanks (a
+    #: number, a detail to ask for); and which rule (key or words) to switch or remove.
+    when: Optional[str] = None
+    then: Optional[str] = None
+    check: Optional[str] = None
+    n: Optional[int] = None
+    detail: Optional[str] = None
+    rule: Optional[str] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
@@ -246,7 +259,7 @@ class ToolArgs(BaseModel):
         for key in LIST_ARG_KEYS:
             if getattr(self, key) is not None:
                 out[key] = getattr(self, key)
-        for key in PAGE_ARG_KEYS:
+        for key in PAGE_ARG_KEYS + RULE_ARG_KEYS:
             if getattr(self, key):
                 out[key] = getattr(self, key)
         if self.value is not None:
@@ -778,6 +791,32 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     "tool": tool,
                     "args": mine,
                     "target": f"page:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in RULE_TOOLS:
+            # AF2 step 4: the gateway checks the rule as the Rules screen saves it.
+            args = action.args.as_dict()
+            mine = {
+                k: v for k, v in args.items() if k in ("op", "value") + RULE_ARG_KEYS
+            }
+            if not mine:
+                hooks.append({"hook": "target", "decision": "rule_without_value"})
+                continue
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"rule:{tool}:{len(steps) + 1}",
                     "level": "change_draft",
                     "status": "planned",
                 }
