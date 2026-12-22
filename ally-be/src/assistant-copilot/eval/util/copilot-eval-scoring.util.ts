@@ -49,6 +49,9 @@ const CARD_LEVERS: Readonly<Record<string, LeverKey>> = {
   status: 'go_live',
   // AF2 step 4: a list's own settings, details and rules (what the bot may do is `abilities`).
   list: 'lists',
+  chat_page_look: 'chat_page_look',
+  website_bubble: 'website_bubble',
+  who_can_chat: 'who_can_chat',
 };
 
 /** The lever a card or registry field belongs to, or `field:<name>` for one the catalogue lacks. */

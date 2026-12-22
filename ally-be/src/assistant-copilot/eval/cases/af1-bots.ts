@@ -106,6 +106,17 @@ export const AF1_HELPLINE = make(
         abilities: { find: 'do_it' },
       },
     ],
+    // AF2 step 4: its chat page, made up (invited emails are example.org).
+    page: {
+      title: 'Mann Mitra Helpline',
+      assistantName: 'Mann Mitra',
+      welcome: 'Namaste! Ask us about the helpline.',
+      colour: '#1F6FEB',
+      startCardOptions: [
+        { kind: 'callback', list: 'Call-back bookings', key: 'callbacks' },
+      ],
+      people: [{ id: 'inv-1', kind: 'email', value: 'asha@example.org' }],
+    },
   },
 );
 
@@ -175,6 +186,14 @@ export const AF1_EVENTS = make(
         abilities: { find: 'do_it' },
       },
     ],
+    page: {
+      title: 'Scholarship camps',
+      assistantName: 'Camp helper',
+      welcome: 'Ask about the camps or register.',
+      startCardOptions: [
+        { kind: 'request', list: 'Registrations', key: 'registrations' },
+      ],
+    },
   },
 );
 
