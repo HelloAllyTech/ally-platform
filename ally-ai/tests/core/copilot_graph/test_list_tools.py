@@ -98,6 +98,34 @@ async def test_a_list_rule_goes_to_its_card_with_its_value_as_an_object(be):
     assert ids(state) == ["P-4", "P-11"]
 
 
+async def test_typed_list_parts_reach_the_card_and_a_repeat_is_one_card(be):
+    call = {
+        "action": "call",
+        "tool": "set_list_abilities",
+        "args": {"list": "Sessions", "add": "on", "look_up": "on"},
+    }
+    again = dict(call, args={**call["args"], "list": "sessions"})
+    _, _, state = await run(be, [call, again])
+    assert be.cards == {
+        "card-1": {
+            "tool": "set_list_abilities",
+            "args": {"list": "Sessions", "add": "on", "look_up": "on"},
+        }
+    }
+    assert {"hook": "plan", "decision": "repeat", "tool": "set_list_abilities"} in (
+        state["hooks_log"]
+    )
+
+
+async def test_a_list_change_without_what_it_changes_is_never_proposed(be):
+    _, _, state = await run(
+        be,
+        [{"action": "call", "tool": "set_list_rule", "args": {"list": "Sessions"}}],
+    )
+    assert not be.cards
+    assert {"hook": "target", "decision": "list_without_value"} in state["hooks_log"]
+
+
 async def test_a_list_change_without_a_list_is_never_proposed(be):
     _, _, state = await run(
         be,

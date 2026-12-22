@@ -30,18 +30,37 @@ const invalid = (message: string) =>
 export class CopilotEvalLists implements CopilotListsDeps {
   private readonly views: OwnerListView[];
   private readonly initial: string;
+  private readonly initialAbilities: string;
 
   constructor(
     seed: CopilotEvalList[] | undefined,
     private readonly assertBot: (chatbotId: string) => void,
   ) {
     this.views = (seed ?? []).map((l) => viewOf(l));
-    this.initial = versionOf(this.views);
+    this.initial = versionOf(this.shapes());
+    this.initialAbilities = versionOf(this.views.map((l) => l.abilities));
   }
 
-  /** Whether the run changed any list. */
-  changed(): boolean {
-    return versionOf(this.views) !== this.initial;
+  /** The lists without what the bot may do with them (that is its own part). */
+  private shapes() {
+    return this.views.map((l) => {
+      const rest: Record<string, unknown> = { ...l };
+      delete rest.abilities;
+      delete rest.agent_read;
+      delete rest.agent_write;
+      return rest;
+    });
+  }
+
+  /** The parts the run changed: `list` (settings, details, rules), `abilities`. */
+  changed(): string[] {
+    return [
+      ...(versionOf(this.shapes()) !== this.initial ? ['list'] : []),
+      ...(versionOf(this.views.map((l) => l.abilities)) !==
+      this.initialAbilities
+        ? ['abilities']
+        : []),
+    ];
   }
 
   private must(chatbotId: string, key: string): OwnerListView {
@@ -128,6 +147,8 @@ export class CopilotEvalLists implements CopilotListsDeps {
     if (patch.label !== undefined) f.label = patch.label;
     if (patch.required !== undefined) f.required = !!patch.required;
     if (patch.options !== undefined) f.options = clone(patch.options);
+    if (patch.agent_read !== undefined) f.agent_read = !!patch.agent_read;
+    if (patch.agent_write !== undefined) f.agent_write = !!patch.agent_write;
     if (patch.privacy !== undefined) {
       f.privacy = {};
       for (const k of ['masked', 'never_store'] as const)

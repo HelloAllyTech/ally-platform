@@ -194,7 +194,7 @@ CATALOGUE: Dict[str, ToolSpec] = {
         ToolSpec(
             "create_list",
             "change",
-            'create_list {"name": "<the list\'s name>", "value": <JSON list of details, each {label, type}>}: make a new list with its details (types: text, long_text, number, money, date, datetime, duration, select, boolean, phone, email, url). The person approves it on a card.',  # noqa: E501
+            'create_list {"name": "<the list\'s name>", "fields": ["<detail label>", ...]}: make a new list with those details (each a text detail; set_list_field changes a type after). The person approves it on a card.',  # noqa: E501
             words=LIST_WORDS + ("new", "make", "create", "banao", "बनाओ", "बनवा"),
         ),
         ToolSpec(
@@ -206,14 +206,14 @@ CATALOGUE: Dict[str, ToolSpec] = {
         ToolSpec(
             "set_list_field",
             "change",
-            'set_list_field {"list": "<list name>", "op": "add" | "edit" | "remove", "field": "<the detail, for edit or remove>", "value": <JSON {label, type, required, private, options}>}: add, change or remove one detail of a list. The person approves it on a card.',  # noqa: E501
+            'set_list_field {"list": "<list name>", "op": "add", "label": "<detail>", "type": "text | long_text | number | money | date | datetime | duration | select | boolean | phone | email | url", "required": true|false, "private": true|false} adds one detail; {"op": "edit", "field": "<detail>", and only what changes: label, required, private, bot_fills (whether the bot may fill it in, in a chat)}; {"op": "remove", "field": "<detail>"}. One detail per call. The person approves it on a card.',  # noqa: E501
             words=LIST_WORDS
             + ("add", "remove", "required", "private", "phone", "email"),
         ),
         ToolSpec(
             "set_list_rule",
             "change",
-            'set_list_rule {"list": "<list name>", "op": "add" | "remove", "value": <JSON {kind, field, max}>}: a list\'s rule: capacity {field, max} (at most max per detail), limit_per_person {max} (at most max per person), unique {fields} (no two the same). The person approves it on a card.',  # noqa: E501
+            'set_list_rule {"list": "<list name>", "op": "add", "kind": "capacity", "field": "<detail>", "max": N} (at most N per that detail), {"kind": "limit_per_person", "max": N} (at most N per person), {"kind": "unique", "fields": ["<detail>"]} (no two the same); {"op": "remove", "kind": ...} takes one away. The person approves it on a card.',  # noqa: E501
             words=LIST_WORDS
             + (
                 "rule",
@@ -236,7 +236,7 @@ CATALOGUE: Dict[str, ToolSpec] = {
         ToolSpec(
             "set_list_abilities",
             "change",
-            'set_list_abilities {"list": "<list name>", "value": <JSON {look_up, add, change}, each "on" or "off">}: what the bot may do with a list in chats (look up, add, change entries). The person approves it on a card.',  # noqa: E501
+            'set_list_abilities {"list": "<list name>", "look_up": "on"|"off", "add": "on"|"off", "change": "on"|"off"} (only what changes): what the bot may do with a list in chats: look up, add or change entries. The person approves it on a card.',  # noqa: E501
             words=LIST_WORDS
             + ("allow", "let", "look", "book", "abilities", "can", "may", "switch"),
         ),

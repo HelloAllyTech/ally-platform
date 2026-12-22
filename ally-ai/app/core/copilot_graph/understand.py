@@ -131,6 +131,33 @@ ARG_KEYS = (
     "name",
 )
 
+#: AF2 step 4: a list change's typed parts (strict output has no free maps).
+LIST_ARG_KEYS = (
+    "label",
+    "type",
+    "required",
+    "private",
+    "bot_fills",
+    "kind",
+    "max",
+    "fields",
+    "look_up",
+    "add",
+    "change",
+)
+
+
+def _same_list_change(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
+    """The same change to the same list (a list named in another case is the same)."""
+
+    def key(args: Dict[str, Any]) -> str:
+        rest = {k: v for k, v in args.items() if k != "list"}
+        rest["list"] = str(args.get("list", "")).lower()
+        return json.dumps(rest, sort_keys=True, ensure_ascii=False)
+
+    return key(a) == key(b)
+
+
 #: The screens open_screen may name (ally-be's GUIDE_SCREENS): the relay names them.
 SCREENS = (
     "knowledge",
@@ -182,6 +209,20 @@ class ToolArgs(BaseModel):
     #: AF2 step 4, the Lists screen: add | edit | remove | identity, and a new name.
     op: Optional[str] = None
     name: Optional[str] = None
+    #: A list's detail: its label and type, and its switches.
+    label: Optional[str] = None
+    type: Optional[str] = None
+    required: Optional[bool] = None
+    private: Optional[bool] = None
+    bot_fills: Optional[bool] = None
+    #: A list's rule: capacity | limit_per_person | unique, its most, its details.
+    kind: Optional[str] = None
+    max: Optional[int] = None
+    fields: Optional[List[str]] = None
+    #: What the bot may do with a list in chats.
+    look_up: Optional[Literal["on", "off"]] = None
+    add: Optional[Literal["on", "off"]] = None
+    change: Optional[Literal["on", "off"]] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
@@ -190,6 +231,10 @@ class ToolArgs(BaseModel):
                 out[key] = getattr(self, key)
         if self.passage_ids:
             out["passage_ids"] = [str(i) for i in self.passage_ids]
+        # A list change's own parts: false and 0 are values too.
+        for key in LIST_ARG_KEYS:
+            if getattr(self, key) is not None:
+                out[key] = getattr(self, key)
         if self.value is not None:
             value: Any = self.value
             if isinstance(value, str) and value[:1] in "[{":
@@ -245,9 +290,11 @@ def _summary(context: Dict[str, Any]) -> str:
         for f in bot.get("fields") or []
         if isinstance(f, dict) and f.get("field")
     ]
-    return json.dumps(
-        {"live": bool(bot.get("live")), "fields": fields}, ensure_ascii=False
-    )
+    summary: Dict[str, Any] = {"live": bool(bot.get("live")), "fields": fields}
+    # AF2 step 4: the lists, by name, with their details, rules and switches.
+    if bot.get("lists"):
+        summary["lists"] = bot["lists"]
+    return json.dumps(summary, ensure_ascii=False)
 
 
 #: The person's language → the exact answer's own language key (Marathi has none yet).
@@ -430,6 +477,10 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     # AF2-B: the core tools on every pass; the rest found by search, the message first.
     core = set(core_tools())
     active = [t for t in tools if t in core]
+    # AF2 step 4: a bot with lists is offered the list tools from the start (a list job
+    # was asked about or refused before search_tools brought them in).
+    if (context.get("bot") or {}).get("lists"):
+        active += [t for t in tools if t in LIST_TOOLS and t not in active]
     active += search(message, tools, exclude=active)
     # A turn that looked but planned nothing and said nothing gets one last pass with no
     # look tools: it answers from what it read, proposes, asks or refuses (J07, J46).
@@ -659,13 +710,31 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             if not named:
                 hooks.append({"hook": "target", "decision": "unknown_list"})
                 continue
-            keep = ("list", "name", "op", "field", "value")
+            keep = ("list", "name", "op", "field", "value") + LIST_ARG_KEYS
+            # A detail, rule or switch change needs what it changes (a remove: which).
+            given = [k for k in ("value",) + LIST_ARG_KEYS if args.get(k) is not None]
+            if (
+                tool in ("set_list_rule", "set_list_abilities", "set_list_field")
+                and not given
+                and not (args.get("op") == "remove" and args.get("field"))
+            ):
+                hooks.append({"hook": "target", "decision": "list_without_value"})
+                continue
+            mine = {k: v for k, v in args.items() if k in keep}
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
             steps.append(
                 {
                     "step_id": f"{run}:s{len(steps) + 1}",
                     "tool": tool,
-                    "args": {k: v for k, v in args.items() if k in keep},
-                    "target": f"list:{named.lower()}:{len(steps) + 1}",
+                    "args": mine,
+                    # One card per change (two changes to one list are two cards); a
+                    # refusal line names the list (the relay drops the count).
+                    "target": f"list:{named}:{len(steps) + 1}",
                     "level": "change_draft",
                     "status": "planned",
                 }

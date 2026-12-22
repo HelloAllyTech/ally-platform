@@ -37,6 +37,33 @@ export const LIST_TOOLS = [
 ] as const;
 
 const FIELD_TYPES = Object.values(ListFieldType) as string[];
+
+/** The plan's typed parts of a list change. */
+const PART_KEYS = [
+  'label',
+  'type',
+  'required',
+  'private',
+  'bot_fills',
+  'kind',
+  'max',
+  'field',
+  'fields',
+  'options',
+  'look_up',
+  'add',
+  'change',
+] as const;
+
+/**
+ * What a list change says: the plan's typed parts (strict output has no free maps), and a JSON
+ * `value` (the screen's own shape), which wins where both are given.
+ */
+const partsOf = (args: Record<string, any>): Record<string, any> => {
+  const top: Record<string, any> = {};
+  for (const k of PART_KEYS) if (args[k] !== undefined) top[k] = args[k];
+  return { ...top, ...(objectOf(args.value) ?? {}) };
+};
 const RULE_KINDS = Object.values(ListConstraintKind) as string[];
 
 const refuse = (
@@ -59,8 +86,18 @@ const fieldIn = (list: OwnerListView, named: unknown) => {
   );
 };
 
-const fieldText = (f: { label: string; type: string; required?: boolean }) =>
-  `${f.label} (${f.type}${f.required ? ', required' : ''})`;
+/** A detail as the card shows it; `fills` adds whether the bot may fill it in (an edit of that). */
+const fieldText = (
+  f: { label: string; type: string; required?: boolean; agent_write?: boolean },
+  fills = false,
+) =>
+  `${f.label} (${f.type}${f.required ? ', required' : ''}${
+    fills
+      ? f.agent_write
+        ? ', the bot fills it in'
+        : ", the bot doesn't fill it in"
+      : ''
+  })`;
 
 const abilitiesText = (a: ListAbilities): string =>
   `Look up: ${a.find === 'do_it' ? 'on' : 'off'}, Add: ${a.create === 'do_it' ? 'on' : 'off'}, ` +
@@ -127,7 +164,11 @@ function shownFor(
   if (!list) return null;
   switch (plan.op) {
     case 'create':
-      return `${list.name}: ${liveFields(list).map(fieldText).join(', ') || 'no details yet'}`;
+      return `${list.name}: ${
+        liveFields(list)
+          .map((f) => fieldText(f))
+          .join(', ') || 'no details yet'
+      }`;
     case 'delete':
       return null;
     case 'rename':
@@ -139,7 +180,7 @@ function shownFor(
     case 'add_field':
     case 'edit_field': {
       const f = liveFields(list).find((x) => x.key === plan.fieldKey);
-      return f ? fieldText(f) : null;
+      return f ? fieldText(f, !!plan.fills) : null;
     }
     case 'remove_field':
       return liveFields(list).some((x) => x.key === plan.fieldKey)
@@ -203,15 +244,17 @@ const createList: ScreenTool = {
     let key = slugOf(name);
     for (let i = 2; all.some((l) => l.key === key); i++)
       key = `${slugOf(name)}_${i}`;
-    const given = Array.isArray(args.value)
-      ? args.value
-      : (() => {
-          try {
-            return JSON.parse(String(args.value ?? '[]'));
-          } catch {
-            return [];
-          }
-        })();
+    const given = Array.isArray(args.fields)
+      ? args.fields
+      : Array.isArray(args.value)
+        ? args.value
+        : (() => {
+            try {
+              return JSON.parse(String(args.value ?? '[]'));
+            } catch {
+              return [];
+            }
+          })();
     const fields: ListFieldInput[] = [];
     for (const raw of Array.isArray(given) ? given.slice(0, 20) : []) {
       const f = typeof raw === 'string' ? { label: raw } : objectOf(raw);
@@ -231,7 +274,7 @@ const createList: ScreenTool = {
           : {}),
       });
     }
-    const shown = `${name}: ${fields.map(fieldText).join(', ') || 'no details yet'}`;
+    const shown = `${name}: ${fields.map((f) => fieldText(f)).join(', ') || 'no details yet'}`;
     return {
       part: { kind: 'list', key, label: name },
       label: `Make a list "${name}"`,
@@ -344,7 +387,7 @@ const setListField: ScreenTool = {
     const list = await findList(deps, claims, args.list);
     if (!isList(list)) return list;
     const op = str(args.op, 20) || 'add';
-    const v = objectOf(args.value) ?? {};
+    const v = partsOf(args);
     if (op === 'add') {
       const label = str(v.label ?? args.name, 120);
       const type = String(v.type ?? 'text');
@@ -441,18 +484,30 @@ const setListField: ScreenTool = {
         back[k === 'masked' ? 'private' : 'never_store'] = !!field.privacy?.[k];
       }
     }
+    // Whether the bot may fill it in, in a chat (the detail's "filled in by the bot" switch).
+    const fills = v.bot_fills ?? v.fillable;
+    if (fills !== undefined && !!fills !== field.agent_write) {
+      patch.agent_write = !!fills;
+      back.bot_fills = field.agent_write;
+    }
     if (!Object.keys(patch).length)
       return refuse(
-        'Nothing changes: give a new label, required, options or private.',
+        'Nothing changes: give a new label, required, options, private or bot_fills.',
         'unchanged',
       );
     const next = { ...field, ...patch } as typeof field;
     return {
       part: partOf(list),
       label: `Change "${field.label}" in ${list.name}`,
-      before: fieldText(field),
-      after: fieldText(next),
-      plan: { op: 'edit_field', key: list.key, fieldKey: field.key, patch },
+      before: fieldText(field, patch.agent_write !== undefined),
+      after: fieldText(next, patch.agent_write !== undefined),
+      plan: {
+        op: 'edit_field',
+        key: list.key,
+        fieldKey: field.key,
+        patch,
+        ...(patch.agent_write !== undefined ? { fills: true } : {}),
+      },
       version: versionOf(list),
       inverse: {
         tool: 'set_list_field',
@@ -487,7 +542,7 @@ const setListRule: ScreenTool = {
     const list = await findList(deps, claims, args.list);
     if (!isList(list)) return list;
     const op = str(args.op, 20) || 'add';
-    const v = objectOf(args.value) ?? {};
+    const v = partsOf(args);
     if (op === 'remove') {
       const byId = list.rules.find((r) => r.id === str(args.event_id ?? v.id));
       const ofKind = list.rules.filter((r) => r.kind === str(v.kind));
@@ -601,7 +656,7 @@ const setListAbilities: ScreenTool = {
   async propose(deps, claims, args) {
     const list = await findList(deps, claims, args.list);
     if (!isList(list)) return list;
-    const v = objectOf(args.value) ?? {};
+    const v = partsOf(args);
     const change: Partial<ListAbilities> = {};
     const words: Record<string, 'find' | 'create' | 'update'> = {
       find: 'find',
@@ -637,7 +692,8 @@ const setListAbilities: ScreenTool = {
       (next.create === 'do_it' && list.abilities.create !== 'do_it') ||
       (next.update === 'do_it' && list.abilities.update !== 'do_it');
     return {
-      part: partOf(list),
+      // Its own part: what the bot may do (the Lists screen's switches), not the list's shape.
+      part: { ...partOf(list), kind: 'abilities' },
       label: `What the bot may do with ${list.name}`,
       before: abilitiesText(list.abilities),
       after: abilitiesText(next),
@@ -661,6 +717,30 @@ const setListAbilities: ScreenTool = {
   },
   read: readList,
 };
+
+/**
+ * The bot's lists for the plan's THE BOT: names, details, whose entry, rules and what the bot may
+ * do, and how many entries (never an entry). A bot without lists, or a failed read, gives none.
+ */
+export async function listIndexOf(
+  deps: CopilotCoreDeps,
+  claims: CopilotRunClaims,
+): Promise<Array<Record<string, unknown>>> {
+  const lists = listsOf(deps);
+  if (!lists) return [];
+  const all = await lists
+    .all(claims.chatbotId, claims.userId)
+    .catch(() => [] as OwnerListView[]);
+  return all.map((l) => ({
+    list: l.name,
+    details: liveFields(l).map((f) => fieldText(f, true)),
+    whose_entry:
+      l.fields.find((f) => f.key === l.settings?.person_field)?.label ?? null,
+    rules: l.rules.map((r) => ruleText(r, l)),
+    bot_may: abilitiesText(l.abilities),
+    entries: l.record_count,
+  }));
+}
 
 export const LIST_SCREEN_TOOLS: ScreenTool[] = [
   createList,

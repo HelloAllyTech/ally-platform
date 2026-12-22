@@ -152,6 +152,17 @@ describe('AF2 list tools (gateway over the eval sandbox)', () => {
     expect(edit.card).toMatchObject({ after: 'Time slot (text, required)' });
     expect(edit.receipt.checks[0].ok).toBe(true);
 
+    const fills = await h.approve('set_list_field', {
+      list: 'sessions',
+      op: 'edit',
+      field: 'Date',
+      value: { bot_fills: false },
+    });
+    expect(fills.card).toMatchObject({
+      after: "Date (date, required, the bot doesn't fill it in)",
+    });
+    expect(fills.receipt.checks[0].ok).toBe(true);
+
     const remove = await h.approve('set_list_field', {
       list: 'sessions',
       op: 'remove',
@@ -189,9 +200,13 @@ describe('AF2 list tools (gateway over the eval sandbox)', () => {
       value: { kind: 'limit_per_person', max: 1 },
     });
     expect(one.receipt.checks[0].ok).toBe(true);
+    // The plan's typed parts, as strict output sends them (no JSON value).
     const cap = await h.approve('set_list_rule', {
       list: 'sessions',
-      value: { kind: 'capacity', field: 'Slot', max: 3 },
+      op: 'add',
+      kind: 'capacity',
+      field: 'Slot',
+      max: 3,
     });
     expect(cap.card).toMatchObject({ after: 'At most 3 per Slot' });
     expect(cap.receipt.undo.available).toBe(true);
