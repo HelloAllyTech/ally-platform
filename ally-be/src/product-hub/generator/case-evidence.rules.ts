@@ -35,6 +35,7 @@ export const SIGNAL_SOURCE_LABEL: Record<string, string> = {
   hub_questions: 'Asked in the Hub',
   quality_judges: 'Quality judges',
   org_usage: 'Usage by organisation',
+  analytics: 'Analytics',
   feedback: "Product owner's feedback",
   opportunity: 'Opportunity',
 };

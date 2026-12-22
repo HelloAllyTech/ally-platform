@@ -2798,7 +2798,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
       'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +
       "researches each theme on the Hub agent's answer graph (one run per theme) through read tools on the agent gateway (Bug Hunter findings, UX signals, Report " +
-      'an issue titles, PM Agent findings, the web), drafts a PRD with a two-sentence summary and questions, and ' +
+      'an issue titles, PM Agent findings, the Analytics totals, the web), drafts a PRD with a two-sentence summary and questions, and ' +
       'a reviewer checks each draft, and each answer against the checklist in Settings (the Opportunity case criteria); ' +
       'answers that fail are rewritten once by the drafter and reviewed again. ' +
       'Ends in one submit_drafts call; ally-be gates and writes every draft. ' +

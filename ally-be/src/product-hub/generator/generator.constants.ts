@@ -74,6 +74,11 @@ export const HUB_AGENT_SOURCES = [
   'quality_judges',
   /** Usage by partner organisation: counts only. */
   'org_usage',
+  /**
+   * The admin Analytics figures (usage, language quality, AI spend), looked up while a theme is
+   * researched. Totals only: never a person, a session or its text.
+   */
+  'analytics',
 ] as const;
 
 export type HubAgentSource = (typeof HUB_AGENT_SOURCES)[number];
@@ -100,9 +105,24 @@ export const GENERATOR_TOOLS = {
   ISSUE_REPORTS: 'hub_gen_issue_reports',
   PM_FINDINGS: 'hub_gen_pm_findings',
   WEB_SEARCH: 'hub_gen_web_search',
+  ANALYTICS: 'hub_gen_analytics',
   RENEW_TOKEN: 'hub_gen_renew_token',
   SUBMIT: 'submit_drafts',
 } as const;
+
+/** `figures` → the research tool behind it: the numbers the admin Analytics page shows. */
+export const GENERATOR_FIGURES = {
+  usage: 'analytics_usage',
+  language_quality: 'analytics_language_quality',
+  ai_spend: 'analytics_ai_spend',
+} as const;
+
+/**
+ * Sources that say how big a problem is, not that someone has it. However many of their figures
+ * a draft cites they count once toward the evidence bar, and they never reopen a rejected theme:
+ * a figure can be looked up for any theme.
+ */
+export const SIZING_SOURCES: ReadonlySet<string> = new Set(['analytics']);
 
 /**
  * What the researcher model reads about each read tool (12-16: ally-be sent none, so prod runs
@@ -139,6 +159,29 @@ export const GENERATOR_TOOL_DEFS: Record<
     description: 'Search the web (Gemini grounded on Google Search).',
     input_schema: QUERY_SCHEMA(true),
   },
+  [GENERATOR_TOOLS.ANALYTICS]: {
+    description:
+      "Look up Ally's own figures to see how many people a problem touches: usage (active learners, " +
+      'completed roleplays, roleplays by language), language_quality (roleplay language errors by language) ' +
+      'or ai_spend (cost by AI task). Totals only; every figure states its dates.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        figures: { type: 'string', enum: Object.keys(GENERATOR_FIGURES) },
+        range: {
+          type: 'string',
+          enum: ['30d', '90d', '12m'],
+          description: 'The period; 90d when left out',
+        },
+        languages: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'language_quality only: the languages to read',
+        },
+      },
+      required: ['figures'],
+    },
+  },
 };
 
 /** The read tool each source switch gives the run (notes arrive packed, not through a tool). */
@@ -157,6 +200,7 @@ export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   hub_questions: null,
   quality_judges: null,
   org_usage: null,
+  analytics: GENERATOR_TOOLS.ANALYTICS,
 };
 
 /** Each tool's sourceRef prefix (`<prefix>:<id>`), which the gate checks a signal against. */
@@ -177,6 +221,7 @@ export const SOURCE_REF_PREFIX = {
   hub_questions: 'hub_question',
   quality_judges: 'judge',
   org_usage: 'org_usage',
+  analytics: 'analytics',
 } as const;
 
 /**
@@ -239,6 +284,7 @@ export const HUB_AGENT_DEFAULTS = {
     hub_questions: true,
     quality_judges: true,
     org_usage: true,
+    analytics: true,
   } as Record<HubAgentSource, boolean>,
   /**
    * Piece 10: how much one signal of each source counts when ranking (1 = as much as any other).

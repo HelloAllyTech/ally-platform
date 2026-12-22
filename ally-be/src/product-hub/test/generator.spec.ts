@@ -27,6 +27,8 @@ import type {
  * gate, questions held by Hub holders only, moving drafts to the owners, and the owner's decision.
  */
 
+const ANALYTICS_REF =
+  'analytics:usage /analytics?tab=highlights&sub=platform&range=90d 2026-09-23..2026-12-22';
 const OWNER = 1;
 const EXPERT = 2; // no Hub
 const AUTHOR = 3;
@@ -408,6 +410,20 @@ function world(
       costUsd: 0.04,
     })),
   };
+  const research = {
+    run: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({
+        ok: true,
+        items: [
+          {
+            title: 'Analytics: Hindi roleplays, last 90 days',
+            text: '120 completed roleplays in Hindi.',
+            sourceRef: ANALYTICS_REF,
+          },
+        ],
+      }),
+    ),
+  };
   const service = new HubGeneratorService(
     store as unknown as GeneratorStorePort,
     ai,
@@ -421,6 +437,8 @@ function world(
     web,
     opts.models,
     opts.connectors,
+    undefined,
+    research as never,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -441,6 +459,7 @@ function world(
     tool,
     ctxOf,
     strategyTools,
+    research,
   };
 }
 
@@ -538,6 +557,7 @@ describe('Hub agent generator (chunk 13g)', () => {
           'hub_questions',
           'quality_judges',
           'org_usage',
+          'analytics',
         ],
         strategy: { goals: [{ id: 'g1', statement: 'Grow India' }] },
         gatewayUrl: 'http://be/api/v1/internal/agent-gateway',
@@ -554,6 +574,7 @@ describe('Hub agent generator (chunk 13g)', () => {
           GENERATOR_TOOLS.UX_SIGNALS,
           GENERATOR_TOOLS.ISSUE_REPORTS,
           GENERATOR_TOOLS.WEB_SEARCH,
+          GENERATOR_TOOLS.ANALYTICS,
           GENERATOR_TOOLS.RENEW_TOKEN,
           GENERATOR_TOOLS.SUBMIT,
         ].join(',')}`,
@@ -925,6 +946,43 @@ describe('Hub agent generator (chunk 13g)', () => {
         .tool(GENERATOR_TOOLS.WEB_SEARCH)
         .run({ query: 'counsellor onboarding' }, w.ctxOf(w.runId, 'x'));
       expect(w.store.addToolSpend).toHaveBeenCalledWith(w.runId, 0.04);
+    });
+
+    it('reads Analytics through the fixed totals only, and remembers the refs', async () => {
+      const w = await started();
+      const tool = w.tool(GENERATOR_TOOLS.ANALYTICS);
+      const ctx = w.ctxOf(w.runId, 'x');
+      const out = await tool.run(
+        { figures: 'language_quality', range: '30d', languages: ['Hindi'] },
+        ctx,
+      );
+      expect(w.research.run).toHaveBeenCalledWith(
+        'analytics_language_quality',
+        expect.objectContaining({ range: '30d', languages: ['Hindi'] }),
+        w.runId,
+      );
+      expect(out).toMatchObject({
+        ok: true,
+        source: 'analytics',
+        items: [{ sourceRef: ANALYTICS_REF }],
+      });
+      expect(w.store.runs[0].seenRefs).toContain(ANALYTICS_REF);
+      // No other research tool, and nothing from the prototype, can be named.
+      for (const figures of ['bug_reports', 'toString', undefined])
+        await expect(tool.run({ figures }, ctx)).rejects.toMatchObject({
+          reason: 'figures_required',
+        });
+      w.research.run.mockRejectedValueOnce(new Error('db down'));
+      await expect(tool.run({ figures: 'usage' }, ctx)).rejects.toMatchObject({
+        reason: 'analytics_failed',
+      });
+      (w.store.runs[0].settings as any).sources = {
+        ...HUB_AGENT_DEFAULTS.sources,
+        analytics: false,
+      };
+      await expect(tool.run({ figures: 'usage' }, ctx)).rejects.toMatchObject({
+        reason: 'source_off',
+      });
     });
 
     it('a read tool refuses a source switched off in the run', async () => {

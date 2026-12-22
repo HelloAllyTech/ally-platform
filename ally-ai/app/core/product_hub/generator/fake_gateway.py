@@ -35,6 +35,7 @@ TOOL_DESCRIPTIONS = {
     "hub_gen_issue_reports": "Search Report an issue reports: titles and stage only.",
     "hub_gen_pm_findings": "Search the product PM Agent's findings.",
     "hub_gen_web_search": "Search the web (Gemini grounded on Google Search).",
+    "hub_gen_analytics": "Look up Ally's own figures: usage, language quality, cost.",
 }
 #: The `source` each tool's answer names (G3: `{ok, source, items}`).
 TOOL_SOURCE = {
@@ -43,6 +44,14 @@ TOOL_SOURCE = {
     "hub_gen_issue_reports": "issue_reports",
     "hub_gen_pm_findings": "pm_agent",
     "hub_gen_web_search": "web",
+    "hub_gen_analytics": "analytics",
+}
+#: `hub_gen_analytics` names the figures it wants instead of searching.
+FIGURES_SCHEMA = {
+    "properties": {
+        "figures": {"type": "string", "enum": ["usage", "language_quality", "ai_spend"]}
+    },
+    "required": ["figures"],
 }
 SEEN_AT = "2026-12-14T09:00:00Z"
 DUPLICATE_OVERLAP = 0.6
@@ -54,10 +63,14 @@ def tool_defs() -> List[Dict[str, Any]]:
         {
             "name": name,
             "description": desc,
-            "input_schema": {
-                "properties": {"query": {"type": "string"}},
-                "required": ["query"] if name == "hub_gen_web_search" else [],
-            },
+            "input_schema": (
+                FIGURES_SCHEMA
+                if name == "hub_gen_analytics"
+                else {
+                    "properties": {"query": {"type": "string"}},
+                    "required": ["query"] if name == "hub_gen_web_search" else [],
+                }
+            ),
         }
         for name, desc in TOOL_DESCRIPTIONS.items()
     ]
@@ -97,7 +110,9 @@ class FakeGeneratorGateway:
         if tool == "submit_drafts":
             answer = self._submit(body)
         elif tool in TOOL_DESCRIPTIONS:
-            answer = self._read(tool, str(body.get("query") or ""))
+            answer = self._read(
+                tool, str(body.get("query") or ""), str(body.get("figures") or "")
+            )
         else:
             answer = {"refused": f"{tool} is not allowed for this run"}
         if call_id:
@@ -107,10 +122,12 @@ class FakeGeneratorGateway:
     async def aclose(self) -> None:
         self.closed = True
 
-    def _read(self, tool: str, query: str) -> Dict[str, Any]:
+    def _read(self, tool: str, query: str, figures: str = "") -> Dict[str, Any]:
         q = _words(query)
         hits = []
         for item in self.corpus.get(tool) or []:
+            if figures and not item["ref"].startswith(f"analytics:{figures}"):
+                continue
             if not q or q & _words(item["text"]):
                 hits.append(
                     {
