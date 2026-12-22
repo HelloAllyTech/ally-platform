@@ -251,6 +251,11 @@ export const en = {
     BOT_PAGE_EMAIL_UNAVAILABLE:
       "We couldn't send the email just now. Please try again in a minute.",
     BOT_PAGE_THROTTLED: "You're sending messages quickly. Please wait {minutes} min and try again.",
+    // FX21 (TA-25): a wait of an hour or more, in hours; the daily limit says so.
+    BOT_PAGE_THROTTLED_HOURS:
+      "You've sent a lot of messages in a short time. Please try again in about {hours} hours.",
+    BOT_PAGE_THROTTLED_DAY:
+      "You've reached today's message limit. Please try again in about {hours} hours.",
     BOT_PAGE_BUSY_UNAVAILABLE: "We're busy right now. Please try again later.",
     BOT_PAGE_MESSAGE_TOO_LONG: "Please keep your message under {max} characters.",
     BOT_PAGE_INTAKE_REQUIRED: "Please answer the questions first.",

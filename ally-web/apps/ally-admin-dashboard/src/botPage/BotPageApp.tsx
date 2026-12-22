@@ -85,9 +85,22 @@ export function errorText(copy: BotPageCopy, error: unknown, page?: PublicBotPag
   // the crisis information, not a bare "isn't available".
   const off = error.details?.offMessage;
   if (typeof off === "string" && off.trim()) return off.trim();
-  const text = copy.errors[error.code] ?? copy.errors.INTERNAL;
+  const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60));
+  // FX21 (TA-25): "Please wait 478 min" read as a broken page. An hour or more is said in hours,
+  // and the daily limit says it is the daily limit.
+  const throttledKey =
+    error.code !== "BOT_PAGE_THROTTLED"
+      ? null
+      : error.details?.window === "day"
+        ? "BOT_PAGE_THROTTLED_DAY"
+        : minutes >= 60
+          ? "BOT_PAGE_THROTTLED_HOURS"
+          : null;
+  const text =
+    (throttledKey && copy.errors[throttledKey]) ?? copy.errors[error.code] ?? copy.errors.INTERNAL;
   return fill(text, {
-    minutes: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60)),
+    minutes,
+    hours: Math.max(1, Math.round(minutes / 60)),
     max: Number(error.details?.max ?? page?.maxMessageChars ?? 1000),
   });
 }

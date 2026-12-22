@@ -252,6 +252,10 @@ export const hi: BotPageCopy = {
     BOT_PAGE_EMAIL_UNAVAILABLE: "अभी ईमेल नहीं भेजा जा सका। कृपया एक मिनट बाद कोशिश करें।",
     BOT_PAGE_THROTTLED:
       "आप बहुत जल्दी संदेश भेज रहे हैं। कृपया {minutes} मिनट रुककर फिर कोशिश करें।",
+    BOT_PAGE_THROTTLED_HOURS:
+      "आपने कम समय में बहुत संदेश भेजे हैं। कृपया लगभग {hours} घंटे बाद फिर कोशिश करें।",
+    BOT_PAGE_THROTTLED_DAY:
+      "आज के संदेशों की सीमा पूरी हो गई है। कृपया लगभग {hours} घंटे बाद फिर कोशिश करें।",
     BOT_PAGE_BUSY_UNAVAILABLE: "अभी हम व्यस्त हैं। कृपया बाद में कोशिश करें।",
     BOT_PAGE_MESSAGE_TOO_LONG: "कृपया अपना संदेश {max} अक्षरों से छोटा रखें।",
     BOT_PAGE_INTAKE_REQUIRED: "कृपया पहले प्रश्नों के उत्तर दें।",
