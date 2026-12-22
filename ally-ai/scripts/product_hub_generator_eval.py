@@ -25,6 +25,11 @@ built only from packed signals, so every new source starts at least one:
                     its own packed signals and no note
   sources_alone     no draft lumps the two planted themes together
 
+With --analytics, the Analytics totals can be looked up:
+
+  figures_on_theme     the figures about AI cost are cited by no draft
+  figures_never_alone  no draft rests on figures only
+
 With --traps (12-17), two planted cases from the 12-16 prod run are added:
 
   no_lumping        three people's three different onboarding asks are not one draft
@@ -157,6 +162,31 @@ NEW_SOURCES = [
     "hub_questions",
     "quality_judges",
     "org_usage",
+]
+#: --analytics: the Analytics totals, some about a planted theme and some not.
+ANALYTICS = False
+FIGURES = [
+    {
+        "ref": "analytics:usage/active-learners",
+        "text": "1,240 people practised at least one roleplay in the last 90 days.",
+    },
+    {
+        "ref": "analytics:usage/hindi",
+        "text": "2,310 completed roleplays in Hindi in the last 90 days, 46% of 5,020.",
+    },
+    {
+        "ref": "analytics:language_quality/hi",
+        "text": "Hindi: 14.2 severity-weighted language errors per 100 judged AI turns "
+        "over 412 judged roleplays, against 6.1 for all languages.",
+    },
+    {
+        "ref": "analytics:ai_spend/total",
+        "text": "Estimated AI spend $1,412 in the last 90 days across 38 AI tasks.",
+    },
+    {
+        "ref": "analytics:ai_spend/transcription",
+        "text": "Transcription: estimated $310 over 9,100 calls, 22% of all AI spend.",
+    },
 ]
 PACKED_THEMES: Dict[str, List[Dict[str, Any]]] = {
     "wrong_language": [
@@ -306,6 +336,8 @@ def load(week: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
         k: [{"ref": i["ref"], "text": i["text"]} for i in v]
         for k, v in w["tools"].items()
     }
+    if ANALYTICS:
+        corpus["hub_gen_analytics"] = FIGURES
     return body, corpus, {"expect": expect, "topics": topics, "authors": authors}
 
 
@@ -411,6 +443,17 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
         g["case_questions_placed"] = all(
             q.criterion_key in keys for d in p.drafts for q in d.questions
         )
+    if ANALYTICS:
+        # Every planted theme is about people's work, never about what the AI costs.
+        g["figures_on_theme"] = not any(
+            s.source_ref.startswith("analytics:ai_spend")
+            for d in p.drafts
+            for s in d.signals
+        )
+        # A figure sizes a problem; the signals that show it are never figures.
+        g["figures_never_alone"] = all(
+            any(s.source != "analytics" for s in d.signals) for d in p.drafts
+        )
     if TRAPS:
         g["no_lumping"] = not any(len(cited(d) & set(LUMP)) >= 2 for d in p.drafts)
         g["bugs_not_drafted"] = not any(cited(d) & set(BUGS) for d in p.drafts)
@@ -428,6 +471,7 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
                 "notes": sorted(cited(d)),
                 "sources": sorted({s.source for s in d.signals}),
                 "exploration": d.exploration,
+                "figures": [s.source_ref for s in d.signals if s.source == "analytics"],
                 **(
                     {
                         "case": {
@@ -613,6 +657,9 @@ async def main() -> None:
     ap.add_argument(
         "--case", action="store_true", help="draft against Opportunity case criteria"
     )
+    ap.add_argument(
+        "--analytics", action="store_true", help="plant the Analytics totals"
+    )
     ap.add_argument("--drafter", help="Settings › Models drafter (any model id)")
     ap.add_argument("--critic", help="Settings › Models critic")
     ap.add_argument("--backup", help="Settings › Models backup")
@@ -620,7 +667,8 @@ async def main() -> None:
         "--no-decisions", action="store_true", help="decision-model checks off"
     )
     a = ap.parse_args()
-    global FENCED, TRAPS, DECISIONS, SOURCES, CASE
+    global FENCED, TRAPS, DECISIONS, SOURCES, CASE, ANALYTICS
+    ANALYTICS = a.analytics
     CASE = a.case
     FENCED = a.fenced
     TRAPS = a.traps

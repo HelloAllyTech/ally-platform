@@ -812,6 +812,24 @@ def test_one_staff_member_asking_twice_counts_once():
     assert counts["signals"] == 1
 
 
+def test_analytics_figures_count_once_and_never_reopen_a_rejected_theme():
+    from app.core.product_hub.generator.candidates import allowed_again
+    from app.core.product_hub.generator.signals import bar_counts
+
+    figures = {
+        f"analytics:{n}": {"source": "analytics", "ref": f"analytics:{n}"}
+        for n in ("usage", "ai-spend")
+    }
+    assert bar_counts(list(figures.values()))["signals"] == 1
+    note = {"source": "notes", "ref": "note:1", "noteId": "1", "authorUserId": "u"}
+    assert bar_counts([note, *figures.values()])["signals"] == 2
+
+    rejected = {"status": "rejected", "sources": ["notes"]}
+    assert allowed_again(rejected, {"note:1": note, **figures})
+    bug = {"source": "bug_hunter", "ref": "bug_finding:1"}
+    assert allowed_again(rejected, {**figures, "bug_finding:1": bug}) is None
+
+
 def test_reviewer_sends_back_a_claim_citing_a_signal_the_draft_does_not_list():
     """12-18: ally-be's gate drops such a draft, so the reviewer catches it first."""
     from types import SimpleNamespace

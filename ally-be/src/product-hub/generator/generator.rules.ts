@@ -7,6 +7,7 @@ import {
   HUB_AGENT_SOURCES,
   RECIPIENT_REASONS,
   SIGNAL_SOURCES,
+  SIZING_SOURCES,
   SOURCE_REF_PREFIX,
   SOURCE_WEIGHT_BOUNDS,
   THEME_BUCKET_MOVES,
@@ -709,7 +710,11 @@ function draftProblem(
     const p = signalProblem(s, ctx);
     if (p) return p;
   }
-  const distinct = new Set(d.signals.map((s) => s.sourceRef));
+  const distinct = new Set(
+    d.signals.map((s) =>
+      SIZING_SOURCES.has(s.source) ? s.source : s.sourceRef,
+    ),
+  );
   const personNotes = new Set(
     d.signals
       .filter((s) => s.noteId && ctx.notes.get(s.noteId)?.person)
@@ -728,7 +733,9 @@ function draftProblem(
   for (const o of ctx.open)
     if (titleOverlap(d.title, o.title) >= L.DUPLICATE_OVERLAP)
       return `a duplicate of "${o.title.slice(0, 80)}", which is open or accepted`;
-  const sources = new Set<string>(d.signals.map((s) => s.source));
+  const sources = new Set<string>(
+    d.signals.map((s) => s.source).filter((s) => !SIZING_SOURCES.has(s)),
+  );
   for (const r of ctx.rejected) {
     if (titleOverlap(d.title, r.title) < L.NEAR_DUPLICATE_OVERLAP) continue;
     if (![...sources].some((s) => !r.sources.has(s)))

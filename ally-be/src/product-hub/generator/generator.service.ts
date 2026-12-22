@@ -28,6 +28,7 @@ import {
   STRATEGY_LINK,
   type StrategyLinkPort,
 } from '../interview/strategy-link.service';
+import { HubResearchSources } from '../interview/research-sources.service';
 import { NotesService } from '../notes/notes.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
 import {
@@ -52,6 +53,7 @@ import { GENERATOR_WEB, type GeneratorWebPort } from './generator-web';
 import {
   GENERATOR_LIMITS as L,
   GENERATOR_CASE_DRAFTS,
+  GENERATOR_FIGURES,
   GENERATOR_PRD_SECTIONS,
   GENERATOR_TICK,
   GENERATOR_TOOLS,
@@ -256,6 +258,8 @@ export class HubGeneratorService
     @Inject(HUB_SIGNAL_CONNECTORS)
     private readonly connectors: SignalConnector[] = [],
     @Optional() private readonly prdDocument?: PrdDocumentService,
+    /** The Analytics figures (absent in older specs: the tool refuses). */
+    @Optional() private readonly research?: HubResearchSources,
   ) {}
 
   onModuleInit(): void {
@@ -924,6 +928,9 @@ export class HubGeneratorService
         this.store.pmFindings(text(i.query, 200), L.TOOL_ITEMS_MAX),
       ),
       read(GENERATOR_TOOLS.WEB_SEARCH, 'web', (i, c) => this.webSearch(i, c)),
+      read(GENERATOR_TOOLS.ANALYTICS, 'analytics', (i, c) =>
+        this.analytics(i, c),
+      ),
       {
         name: GENERATOR_TOOLS.RENEW_TOKEN,
         kind: 'read',
@@ -1022,6 +1029,40 @@ export class HubGeneratorService
       seenAt: null,
     }));
     return [...findings, ...suggestions];
+  }
+
+  /**
+   * The Hub's own fixed Analytics reads (`HubResearchSources`), as the interview uses them: totals
+   * with test organisations left out, no model call and no query a model wrote.
+   */
+  private async analytics(
+    i: Record<string, unknown>,
+    c: AgentGatewayCallContext,
+  ): Promise<SourceItem[]> {
+    const figures = String(i.figures ?? '');
+    if (!Object.keys(GENERATOR_FIGURES).includes(figures))
+      throw new AgentGatewayRefusal('figures_required', {
+        allowed: Object.keys(GENERATOR_FIGURES),
+      });
+    if (!this.research) throw new AgentGatewayRefusal('analytics_unavailable');
+    const tool = GENERATOR_FIGURES[figures as keyof typeof GENERATOR_FIGURES];
+    let out: Record<string, unknown>;
+    try {
+      out = await this.research.run(tool, i, c.runId);
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] run=${c.runId} ${tool} failed: ${e instanceof Error ? e.message : String(e)}`,
+      );
+      throw new AgentGatewayRefusal('analytics_failed');
+    }
+    if (!out.ok) throw new AgentGatewayRefusal('analytics_failed');
+    const now = new Date().toISOString();
+    return ((out.items ?? []) as Record<string, unknown>[]).map((x) => ({
+      sourceRef: String(x.sourceRef),
+      title: text(x.title, 200),
+      text: text(x.text, 800),
+      seenAt: now,
+    }));
   }
 
   private async webSearch(

@@ -235,6 +235,37 @@ describe('Hub agent rules (chunk 13g)', () => {
       expect(gateDrafts([d], ctx()).dropped[0].reason).toMatch(/evidence bar/);
     });
 
+    it('counts Analytics figures once, and never as the new source for a rejected theme', () => {
+      const figure = (n: number) => ({
+        ref: `a${n}`,
+        source: 'analytics',
+        sourceRef: `analytics:usage-${n}`,
+      });
+      const refs = ['analytics:usage-1', 'analytics:usage-2'];
+      const claims = [{ section: 'problem', text: 'x', signalRefs: ['a1'] }];
+      const seen = ctx({ seenRefs: new Set(refs) });
+      const twoFigures = draft({ signals: [figure(1), figure(2)], claims });
+      expect(gateDrafts([twoFigures], seen).dropped[0].reason).toMatch(
+        /evidence bar/,
+      );
+      const withNote = {
+        signals: [draft().signals[0], figure(1), figure(2)],
+        claims,
+      };
+      expect(gateDrafts([draft(withNote)], seen).accepted).toHaveLength(1);
+      expect(
+        gateDrafts(
+          [
+            draft({
+              ...withNote,
+              title: 'Weekly digest email for supervisors',
+            }),
+          ],
+          seen,
+        ).dropped[0].reason,
+      ).toMatch(/rejected/);
+    });
+
     it("needs a person's note when the owner keeps that bar: two non-person signals are not enough", () => {
       const d = draft({
         signals: [

@@ -50,6 +50,7 @@ from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.signals import (
     PERSON,
     PERSON_SOURCES,
+    SIZING_SOURCES,
     keys_named,
     meets_bar,
     packed_ref,
@@ -234,7 +235,7 @@ def code_checks(
                 f"duplicate of {o.get('code') or 'an Opportunity'} ({o['title'][:60]})"
             )
         # A manual Opportunity started as a person's idea: its known source is a person.
-        if not ({s.get("source") for s in support} - PERSON_SOURCES):
+        if not ({s.get("source") for s in support} - PERSON_SOURCES - SIZING_SOURCES):
             return (
                 f"like rejected {o.get('code') or 'an Opportunity'}, with no evidence "
                 "from a source "
