@@ -26,6 +26,12 @@ import {
 } from 'src/llm-agent/runtime/agent-question.util';
 import { type CopilotTextLanguage, copilotText } from '../texts/copilot-texts';
 import { closerLanguageOf } from '../language/detect-language';
+import {
+  GUIDE_SCREENS,
+  type GuideScreen,
+  openButton,
+  screenName,
+} from 'src/assistant-copilot/config/refusals-and-guides';
 
 /** One outward line from the graph: a fixed text id and its values (never free text). */
 export interface CopilotOutwardLine {
@@ -50,6 +56,13 @@ export interface CopilotRunResult {
     }>;
     state: 'live' | 'waiting';
     step_id: string;
+    /** The part it changed: a field, or (AF2) the knowledge. */
+    part?: { kind: string; key: string; label: string };
+    undo?: {
+      event_id: string | null;
+      operation_id?: string | null;
+      available: boolean;
+    };
   }>;
   language?: string;
   error?: string | null;
@@ -193,6 +206,35 @@ const CORE_LANGUAGES = ['en', 'hi', 'hinglish', 'mr'];
  *
  * `deps` are the live services, or one eval run's sandbox stores.
  */
+/** The screen a TL-12 line names, as the guide screens name it (never the model's words). */
+function screenOf(values: Record<string, unknown>): {
+  screen: GuideScreen;
+  name: string;
+} {
+  const id = String(values.screen ?? '');
+  const screen = (id in GUIDE_SCREENS ? id : 'knowledge') as GuideScreen;
+  return {
+    screen,
+    name: screenName(screen, {
+      list: values.list ? String(values.list).slice(0, 80) : null,
+      source: values.source ? String(values.source).slice(0, 80) : null,
+    }),
+  };
+}
+
+/** A History date as a short day, "22 Dec 2026", the same in every language (TL-13). */
+function dayOf(value: unknown): string {
+  const at = new Date(String(value ?? ''));
+  return Number.isNaN(at.getTime())
+    ? ''
+    : at.toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Kolkata',
+      });
+}
+
 @Injectable()
 export class CopilotRelayService {
   private readonly logger = LoggerService.getInstance(CopilotRelayService.name);
@@ -236,6 +278,8 @@ export class CopilotRelayService {
             (language !== 'en' ? SOURCE[kind]?.[language] : undefined) ??
             source;
         }
+        if (line.text_id === 'TL-12') values.screen = screenOf(values).name;
+        if (line.text_id === 'TL-13') values.date = dayOf(values.date);
         if (line.text_id === 'R-10') {
           values.name =
             WHO[String(values.name)]?.[language] ?? WHO.author[language];
@@ -326,10 +370,25 @@ export class CopilotRelayService {
       /^R-\d+$/.test(l.text_id) && l.text_id !== 'R-13';
     // A question the plan asks is the panel's own question card, as today's Copilot sends it.
     const isAsk = (l: CopilotOutwardLine) => l.text_id === 'ASK';
+    // AF2: a screen to open is the panel's own notice with its button, as today's Copilot sends it.
+    const isScreen = (l: CopilotOutwardLine) => l.text_id === 'TL-12';
     const reply = this.render(
-      outward.filter((l) => !isRefusal(l) && !isAsk(l)),
+      outward.filter((l) => !isRefusal(l) && !isAsk(l) && !isScreen(l)),
       language,
     );
+    const screens = outward.filter(isScreen).map((l) => {
+      const { screen, name } = screenOf(l.values ?? {});
+      return {
+        screen,
+        name,
+        line: this.render([l], language),
+        button: openButton(name),
+        ...(l.values?.list ? { list: String(l.values.list).slice(0, 80) } : {}),
+        ...(l.values?.source
+          ? { source: String(l.values.source).slice(0, 80) }
+          : {}),
+      };
+    });
     const questions: AgentQuestion[] = [];
     for (const line of outward.filter(isAsk)) {
       questions.push(await this.questionOf(deps, chatbotId, userId, line));
@@ -341,6 +400,9 @@ export class CopilotRelayService {
     const confirmations = await this.cardsOf(deps, chatbotId, userId, result);
     if (reply) yield { event: 'token', data: { delta: reply } };
     for (const refusal of refusals) yield { event: 'refusal', data: refusal };
+    for (const screen of screens) {
+      yield { event: 'open_screen', data: screen as never };
+    }
     for (const card of confirmations) yield { event: 'confirm', data: card };
     for (const question of questions) {
       yield { event: 'question', data: question as never };
@@ -530,6 +592,14 @@ export class CopilotRelayService {
           accepted: true,
           change: {
             eventId: receipt.receipt_id,
+            // A passage change is undone by its operation (the panel's knowledge card Undo).
+            ...(receipt.part?.kind === 'knowledge'
+              ? {
+                  area: 'knowledge',
+                  operationId: receipt.undo?.operation_id ?? null,
+                  undoable: Boolean(receipt.undo?.available),
+                }
+              : {}),
             field: diff.field,
             label: diff.label,
             before: diff.before,

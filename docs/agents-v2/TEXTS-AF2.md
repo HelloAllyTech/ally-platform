@@ -193,6 +193,11 @@ Each change tool's card uses AF1's card texts (C-*) with the screen's label. Don
 | TL-12 | Open a screen | Here's the {screen} screen. | यह रही {screen} स्क्रीन। | Yeh rahi {screen} screen. | ही घ्या {screen} स्क्रीन. |
 | TL-13 | Restore an older value (receipt) | Put back {label} as it was on {date}: "{after}". | {label} को {date} वाला कर दिया: "{after}"। | {label} ko {date} wala kar diya: "{after}". | {label} {date} ला होतं तसं परत केलं: "{after}". |
 | TL-14 | Passage changed (receipt) | Changed the passage from {source}: "{after}". | {source} वाला अंश बदला: "{after}"। | {source} wala ansh badla: "{after}". | {source} मधला उतारा बदलला: "{after}". |
+| TL-15 | Passage added (receipt) | Added a passage: "{after}". | एक अंश जोड़ा: "{after}"। | Ek ansh joda: "{after}". | एक उतारा जोडला: "{after}". |
+| TL-16 | Passage added to a live bot (receipt) | Saved a passage for when you publish: "{after}". People chatting now don't get it yet. | पब्लिश करने के लिए एक अंश सेव किया: "{after}"। अभी बात कर रहे लोगों को यह अभी नहीं मिलेगा। | Publish ke liye ek ansh save kiya: "{after}". Abhi baat kar rahe logon ko yeh abhi nahi milega. | पब्लिशसाठी एक उतारा सेव्ह केला: "{after}". आत्ता बोलणाऱ्यांना तो अजून मिळणार नाही. |
+| TL-17 | Passage removed (receipt) | Removed the passage from {source}: "{before}". The bot no longer answers from it. | {source} वाला अंश हटाया: "{before}"। बॉट अब इससे जवाब नहीं देगा। | {source} wala ansh hataya: "{before}". Bot ab isse jawab nahi dega. | {source} मधला उतारा काढला: "{before}". बॉट आता त्यावरून उत्तर देणार नाही. |
+
+TL-15 to TL-17 were added in Part B step 3 (a passage added or removed had no line: TL-14 says "Changed"). **Waiting for your OK**, with the native check of §10 Q5.
 
 **Why by hand (`{why}` in TL-11):**
 - WhatsApp setup: "it needs your WhatsApp Business account and a code sent to your phone";
