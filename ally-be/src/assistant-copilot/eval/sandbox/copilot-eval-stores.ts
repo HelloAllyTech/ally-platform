@@ -1,4 +1,5 @@
 import { AI_COSTS_CREATOR_ONLY } from '../../../billing/constants/wallet.copy';
+import { CopilotEvalLists } from './copilot-eval-lists';
 import {
   BadRequestException,
   ConflictException,
@@ -183,10 +184,14 @@ export class CopilotEvalStores {
   /** Passages added to a live bot: waiting for Apply, as the registry's add makes them. */
   private readonly waitingPassages: { id: string; text: string }[] = [];
 
+  /** AF2 step 4: the run's lists, by the Lists screen's rules. */
+  readonly lists: CopilotEvalLists;
+
   constructor(readonly bot: CopilotEvalBot) {
     // The run's own copy: a case's bot is shared by every run of it, and passages change here.
     this.bot = { ...bot, knowledge: clone(bot.knowledge ?? []) };
     this.initialKnowledge = versionOf(this.bot.knowledge);
+    this.lists = new CopilotEvalLists(bot.lists, (id) => this.assertBot(id));
     this.ownerId = bot.builderIsOwner
       ? COPILOT_EVAL_BUILDER_ID
       : COPILOT_EVAL_OWNER_ID;
@@ -262,6 +267,7 @@ export class CopilotEvalStores {
     ) {
       fields.push('knowledge');
     }
+    if (this.lists.changed()) fields.push('list');
     return fields;
   }
 

@@ -94,6 +94,12 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   add_passage: 'field.write',
   remove_passage: 'field.write',
   open_screen: 'bot.read',
+  // AF2 step 4: the Lists screen (an editor's own changes there).
+  create_list: 'field.write',
+  set_list: 'field.write',
+  set_list_field: 'field.write',
+  set_list_rule: 'field.write',
+  set_list_abilities: 'field.write',
 };
 
 export type DeniedReason =

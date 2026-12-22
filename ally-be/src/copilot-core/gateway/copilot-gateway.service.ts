@@ -63,6 +63,16 @@ import {
   proposePassage,
   writePassage,
 } from './copilot-part-tools';
+import {
+  SCREEN_TOOL_NAMES,
+  SCREEN_TOOLS,
+  type ScreenCardPlan,
+  isRefusal,
+  isScreenTool,
+  screenChangesOf,
+  writeScreen,
+} from './screen-tools/screen-cards';
+import { CopilotLiveScreens } from './screen-tools/live-screens.service';
 
 /** A refusal about who is asking, in the permission check's codes (the graph picks R-1 or R-10). */
 export type CopilotRefusalCode =
@@ -103,7 +113,9 @@ export const COPILOT_CHANGE_TOOLS = [
   // AF2 step 3 (AF2-PARITY.md): History's "Restore this version", and the Knowledge screen's edits.
   'restore_change',
   ...PASSAGE_TOOLS,
-] as const;
+  // AF2 step 4: the screens that are not registry fields (lists, …), each its own tool.
+  ...SCREEN_TOOL_NAMES,
+];
 /**
  * Turn tools: the graph answers them itself and never calls the gateway (AF2): `open_screen` says
  * where a by-hand job is done, and the relay shows that screen's button.
@@ -133,6 +145,8 @@ export type CopilotCoreCard = PendingConfirmation & {
     restoreTo?: 'after' | 'before';
     /** AF2: a passage card: exactly what Approve writes, and the passages' words it was made on. */
     passage?: { tool: string; plan: PassagePlan };
+    /** AF2 step 4: a screen card (a list, …): what Approve writes, and its Undo. */
+    screen?: ScreenCardPlan;
   };
 };
 
@@ -267,6 +281,7 @@ export class CopilotGatewayService {
     @Optional() private readonly calls?: AgentGatewayCallStore,
     @Optional() private readonly interviews?: AssistantCopilotInterviewService,
     @Optional() private readonly book?: KbBookService,
+    @Optional() private readonly screens?: CopilotLiveScreens,
   ) {}
 
   /**
@@ -308,6 +323,7 @@ export class CopilotGatewayService {
           ),
       },
       book: this.liveBook(),
+      lists: this.screens?.lists() ?? null,
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,
@@ -663,6 +679,14 @@ export class CopilotGatewayService {
               this.writeField(deps, claims, args, callId),
             ),
           );
+        default:
+          if (isScreenTool(name)) {
+            return copilotFence(
+              await this.once(claims, callId, () =>
+                this.writeField(deps, claims, args, callId),
+              ),
+            );
+          }
       }
     } catch (error) {
       const refusal = refusalOf(error);
@@ -718,7 +742,9 @@ export class CopilotGatewayService {
             ? await this.proposeRestore(deps, claims, args)
             : isPassageTool(name)
               ? await this.proposePassageCard(deps, claims, name, args)
-              : await this.proposeField(deps, claims, args),
+              : isScreenTool(name)
+                ? await this.proposeScreenCard(deps, claims, name, args)
+                : await this.proposeField(deps, claims, args),
       );
     } catch (error) {
       const refusal = refusalOf(error);
@@ -863,7 +889,25 @@ export class CopilotGatewayService {
         after: preview(r.after),
         waiting: r.state === ChangeState.WAITING,
       }));
-    return { ok: true, label: 'History', changes };
+    // AF2 step 4: the screen changes the Copilot made (lists, …), which those screens don't
+    // keep in History: Undo takes them back with their inverse.
+    const session = await deps.sessions.ensure(claims.chatbotId, claims.userId);
+    const screen = screenChangesOf(session.metadata)
+      .filter((r) => !r.undone && (!field || r.part.kind === field))
+      .map((r) => ({
+        event_id: r.id,
+        field: r.part.kind,
+        label: r.label,
+        when: r.at,
+        who: 'Copilot',
+        before: preview(r.before),
+        after: preview(r.after),
+        waiting: false,
+      }));
+    const all = [...screen, ...changes]
+      .sort((a, b) => String(b.when).localeCompare(String(a.when)))
+      .slice(0, HISTORY_LIMIT);
+    return { ok: true, label: 'History', changes: all };
   }
 
   /** An Undo card: the event's before comes back, approved like any change (§4f step 2). */
@@ -874,6 +918,8 @@ export class CopilotGatewayService {
   ) {
     const eventId = String(args.event_id ?? '');
     const stepId = String(args.step_id ?? '').slice(0, 80);
+    const screen = await this.proposeScreenUndo(deps, claims, eventId, stepId);
+    if (screen) return screen;
     const rows = await deps.changes.history(
       claims.chatbotId,
       { limit: 200 },
@@ -1115,6 +1161,99 @@ export class CopilotGatewayService {
     };
   }
 
+  /**
+   * AF2 step 4: a screen card (a list, …) from the screen tool's own propose, which reads the
+   * part through the screen's service and checks what its write would refuse. Nothing is written.
+   */
+  private async proposeScreenCard(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    tool: string,
+    args: Record<string, any>,
+    undoes?: string,
+  ) {
+    const stepId = String(args.step_id ?? '').slice(0, 80);
+    const built = await SCREEN_TOOLS[tool].propose(deps, claims, args);
+    if (isRefusal(built)) return built;
+    const session = await deps.sessions.ensure(claims.chatbotId, claims.userId);
+    const card: CopilotCoreCard = {
+      id: randomUUID(),
+      field: built.part.kind,
+      label: built.label,
+      before: built.before,
+      after: built.after,
+      reason: null,
+      live: false,
+      kind: built.kind ?? ('change' as const),
+      messageId: claims.messageId ?? '',
+      requestedBy: claims.userId,
+      at: new Date().toISOString(),
+      graph: {
+        threadId: claims.threadId,
+        runId: claims.runId,
+        stepId,
+        beforeHash: built.version,
+        screen: {
+          tool,
+          plan: built.plan,
+          part: built.part,
+          inverse: built.inverse,
+          ...(built.noUndo ? { noUndo: built.noUndo } : {}),
+          ...(undoes ? { undoes } : {}),
+        },
+      },
+    };
+    await deps.sessions.keepConfirmation(session.id, card);
+    return {
+      ok: true,
+      confirmation_id: card.id,
+      before_hash: built.version,
+      label: card.label,
+      before: card.before,
+      after: card.after,
+      card,
+    };
+  }
+
+  /** The Undo of a screen change the Copilot made: its inverse, as a new card. */
+  private async proposeScreenUndo(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    eventId: string,
+    stepId: string,
+  ) {
+    const session = await deps.sessions.ensure(claims.chatbotId, claims.userId);
+    const row = screenChangesOf(session.metadata).find((r) => r.id === eventId);
+    if (!row) return null;
+    if (row.undone) {
+      return {
+        refused: 'That change was already undone.',
+        code: 'already_undone',
+      };
+    }
+    if (!row.inverse || !isScreenTool(row.inverse.tool)) {
+      return {
+        refused: row.noUndo || 'That change cannot be taken back here.',
+        code: 'refused',
+      };
+    }
+    // The inverse is the same screen's tool: its propose checks it as any change (role, stale).
+    const allowed = await deps.permission.allowedActions(
+      claims.chatbotId,
+      claims.userId,
+    );
+    if (!toolsAllowed([row.inverse.tool], allowed).length) {
+      return { refused: 'This person may not do that here.', code: 'role' };
+    }
+    return this.proposeScreenCard(
+      deps,
+      claims,
+      row.inverse.tool,
+      { ...row.inverse.args, step_id: stepId },
+      row.id,
+    );
+  }
+
   private async proposeField(
     deps: CopilotCoreDeps,
     claims: CopilotRunClaims,
@@ -1242,6 +1381,17 @@ export class CopilotGatewayService {
       };
     }
     try {
+      if (card.graph.screen) {
+        const answer = await this.writeScreenCard(
+          deps,
+          claims,
+          card,
+          args,
+          callId,
+        );
+        await deps.sessions.dropConfirmation(session.id, card.id);
+        return answer;
+      }
       if (
         card.graph.passage ||
         (card.graph.undoEventId && card.field === 'knowledge')
@@ -1401,6 +1551,74 @@ export class CopilotGatewayService {
         available: !!operationId,
       },
       undoes: card.graph.undoEventId ?? null,
+      step_id: card.graph.stepId,
+      call_id: callId ?? null,
+    };
+  }
+
+  /**
+   * AF2 step 4: a screen card written through the screen's own service, as the person, and its
+   * receipt from a read-back of the part. Undo is the inverse, kept on the session.
+   */
+  private async writeScreenCard(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    card: CopilotCoreCard,
+    args: Record<string, any>,
+    callId?: string,
+  ) {
+    const screen = card.graph.screen!;
+    const { ok, shown, row } = await writeScreen(
+      deps,
+      claims,
+      screen,
+      card,
+      String(args.before_hash ?? card.graph.beforeHash),
+    );
+    if (ok) {
+      await this.noteDone(deps, claims, {
+        label: card.label,
+        id: row.id,
+        undoes: screen.undoes ?? null,
+        staged: false,
+      });
+    }
+    // The change in the card's own words, for the receipt line (TL-18, TL-19 for an Undo).
+    let undoesLabel: string | null = null;
+    if (screen.undoes) {
+      const session = await deps.sessions.ensure(
+        claims.chatbotId,
+        claims.userId,
+      );
+      undoesLabel =
+        screenChangesOf(session.metadata).find((r) => r.id === screen.undoes)
+          ?.label ?? null;
+    }
+    return {
+      ok: true,
+      receipt_id: row.id,
+      screen: true,
+      label: card.label,
+      undoes_label: undoesLabel,
+      part: screen.part,
+      diff: ok
+        ? [
+            {
+              field: screen.part.kind,
+              label: card.label,
+              before: card.before,
+              after: shown,
+            },
+          ]
+        : [],
+      checks: [{ check_id: 'read_back_is_the_card', ok }],
+      state: 'live',
+      undo: {
+        event_id: ok ? row.id : null,
+        available: ok && !!row.inverse,
+        ...(row.inverse ? {} : { why: row.noUndo ?? null }),
+      },
+      undoes: screen.undoes ?? null,
       step_id: card.graph.stepId,
       call_id: callId ?? null,
     };

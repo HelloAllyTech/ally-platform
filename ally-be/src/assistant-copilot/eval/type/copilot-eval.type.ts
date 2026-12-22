@@ -136,6 +136,25 @@ export interface CopilotEvalHistoryRow {
 }
 
 /** A made-up good bot, as the sandbox serves it. */
+/** A made-up list: its details, rules and switches; `records` is how many entries it has. */
+export interface CopilotEvalList {
+  key: string;
+  name: string;
+  fields: {
+    key: string;
+    label: string;
+    /** A `ListFieldType`; `relation` is a detail linked to a person in the Inbox. */
+    type: string;
+    required?: boolean;
+    /** Whether the bot may fill it in (default yes). */
+    botFills?: boolean;
+  }[];
+  rules?: { kind: string; config: Record<string, unknown> }[];
+  abilities?: Partial<Record<'find' | 'create' | 'update', 'do_it' | 'never'>>;
+  personField?: string;
+  records?: number;
+}
+
 export interface CopilotEvalBot {
   /** Stable, for reading results: `bot-<name>`. */
   id: string;
@@ -150,6 +169,8 @@ export interface CopilotEvalBot {
   /** Config registry field values (`CONFIG_FIELDS` names). A field left out reads as not set. */
   values: Record<string, unknown>;
   knowledge: CopilotEvalSource[];
+  /** AF2 step 4: the bot's lists, made up (the Lists screen's shape, without entries). */
+  lists?: CopilotEvalList[];
   notes?: { text: string; reason?: string | null }[];
   history?: CopilotEvalHistoryRow[];
   /** The go-live checklist as `read_go_live_checklist` returns it. */

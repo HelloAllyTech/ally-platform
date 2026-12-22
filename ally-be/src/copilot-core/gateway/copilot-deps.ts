@@ -15,6 +15,17 @@ import type {
   ConfigWriteOptions,
   ConfigWriteResult,
 } from 'src/assistant-copilot/service/config-registry.service';
+import type {
+  ListFieldInput,
+  ListFieldPatch,
+  ListInput,
+  ListPatch,
+  ListRuleInput,
+} from 'src/chatbot/lists/list-definitions.service';
+import type {
+  ListAbilities,
+  OwnerListView,
+} from 'src/chatbot/lists/list-owner.service';
 
 /** A passage as the gateway works on it: its real words, and whether it still answers. */
 export interface CopilotPassage {
@@ -171,6 +182,11 @@ export interface CopilotCoreDeps {
       options: CopilotPartWriteOptions,
     ): Promise<void>;
   } | null;
+  /**
+   * AF2 step 4: the Lists screen's own calls (list-definitions and list-owner), as the person.
+   * Each checks the person's access again; the sandbox's lists keep the same rules.
+   */
+  lists?: CopilotListsDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {
@@ -205,6 +221,57 @@ export interface CopilotCoreDeps {
       field: string,
     ): Promise<void>;
   } | null;
+}
+
+export interface CopilotListsDeps {
+  /** The bot's lists as the Lists screen shows them: fields, rules and the bot's switches. */
+  all(chatbotId: string, userId: number): Promise<OwnerListView[]>;
+  create(chatbotId: string, userId: number, input: ListInput): Promise<unknown>;
+  /** Deletes a list (restorable for 30 days): only to take back a list the Copilot made. */
+  remove(chatbotId: string, userId: number, key: string): Promise<unknown>;
+  update(
+    chatbotId: string,
+    userId: number,
+    key: string,
+    patch: ListPatch,
+  ): Promise<unknown>;
+  addField(
+    chatbotId: string,
+    userId: number,
+    key: string,
+    field: ListFieldInput,
+  ): Promise<unknown>;
+  updateField(
+    chatbotId: string,
+    userId: number,
+    key: string,
+    fieldKey: string,
+    patch: ListFieldPatch,
+  ): Promise<unknown>;
+  archiveField(
+    chatbotId: string,
+    userId: number,
+    key: string,
+    fieldKey: string,
+  ): Promise<unknown>;
+  addRule(
+    chatbotId: string,
+    userId: number,
+    key: string,
+    rule: ListRuleInput,
+  ): Promise<unknown>;
+  removeRule(
+    chatbotId: string,
+    userId: number,
+    key: string,
+    ruleId: string,
+  ): Promise<unknown>;
+  setAbilities(
+    chatbotId: string,
+    userId: number,
+    key: string,
+    change: Partial<ListAbilities>,
+  ): Promise<unknown>;
 }
 
 /**

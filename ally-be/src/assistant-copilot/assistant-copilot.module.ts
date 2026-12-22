@@ -54,6 +54,7 @@ import { AgentGatewayModule } from 'src/agent-gateway/agent-gateway.module';
 import { CopilotCoreSharedModule } from 'src/copilot-core/copilot-core-shared.module';
 import { CopilotGatewayController } from 'src/copilot-core/gateway/copilot-gateway.controller';
 import { CopilotGatewayService } from 'src/copilot-core/gateway/copilot-gateway.service';
+import { CopilotLiveScreens } from 'src/copilot-core/gateway/screen-tools/live-screens.service';
 import { CopilotModelsService } from './models/copilot-models.service';
 import { CopilotModelsController } from './models/copilot-models.controller';
 
@@ -133,6 +134,7 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     // MESH4: the Copilot's model and cost tools.
     CopilotModelsService,
     CopilotGatewayService,
+    CopilotLiveScreens,
     // AF1 §7b–c: the permission catalogue and readiness, over the access service and the gate.
     PermissionService,
     ReadinessService,

@@ -18,7 +18,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `check_rules` | planned | 2 |
 | `check_session` | planned | 1 |
 | `create_bot` | planned | 3 |
-| `create_list` | planned | 2 |
+| `create_list` | built | 2 |
 | `edit_checkup` | planned | 9 |
 | `edit_list_rows` | planned | 8 |
 | `edit_passage` | built | 2 |
@@ -43,10 +43,10 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `set_field` | built | 7 |
 | `set_helpers` | planned | 1 |
 | `set_limit` | planned | 1 |
-| `set_list` | planned | 2 |
-| `set_list_abilities` | planned | 1 |
-| `set_list_field` | planned | 3 |
-| `set_list_rule` | planned | 2 |
+| `set_list` | built | 2 |
+| `set_list_abilities` | built | 1 |
+| `set_list_field` | built | 3 |
+| `set_list_rule` | built | 2 |
 | `set_media` | planned | 7 |
 | `set_models` | planned | 1 |
 | `set_rule` | planned | 3 |

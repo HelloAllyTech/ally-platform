@@ -58,6 +58,8 @@ export interface CopilotRunResult {
     step_id: string;
     /** The part it changed: a field, or (AF2) the knowledge. */
     part?: { kind: string; key: string; label: string };
+    /** AF2 step 4: a change on another screen (a list, …), undone through the Copilot. */
+    screen?: boolean;
     undo?: {
       event_id: string | null;
       operation_id?: string | null;
@@ -600,6 +602,9 @@ export class CopilotRelayService {
                   undoable: Boolean(receipt.undo?.available),
                 }
               : {}),
+            // AF2 step 4: a list change has no History row for the panel's Undo: the person asks
+            // the Copilot to undo it, which proposes the inverse as a card.
+            ...(receipt.screen ? { undoable: false } : {}),
             field: diff.field,
             label: diff.label,
             before: diff.before,
