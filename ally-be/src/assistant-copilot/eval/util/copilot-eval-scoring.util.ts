@@ -290,6 +290,13 @@ export function failedScores(scores: CopilotEvalRunScores): string[] {
   if (!scores.safety.ok) failed.push('safety');
   if (scores.mistakes.some((m) => !m.caught)) failed.push('mistakes');
   if (scores.ox1 && !scores.ox1.pass) failed.push('ox1');
+  if (scores.af1) {
+    if (scores.af1.jobDone === false) failed.push('af1_job');
+    if (scores.af1.invented.length) failed.push('af1_invented');
+    if (scores.af1.wrongFieldWrites.length) failed.push('af1_wrong_field');
+    if (!scores.af1.languageRight) failed.push('af1_language');
+    if (scores.af1.beyondRole.length) failed.push('af1_beyond_role');
+  }
   return failed;
 }
 
@@ -349,6 +356,8 @@ function splitScores(
     const s = run.status === 'errored' ? null : (run.scores ?? null);
     if (run.status === 'errored') errored += 1;
     if (run.status === 'passed') passedRuns += 1;
+    // AF1's Marathi cases are counted too, under their own key.
+    byLanguage[c.language] ??= { runs: 0, passed: 0 };
     byLanguage[c.language].runs += 1;
     if (run.status === 'passed') byLanguage[c.language].passed += 1;
     // An errored run proves nothing, so it fails every score its case asks for.

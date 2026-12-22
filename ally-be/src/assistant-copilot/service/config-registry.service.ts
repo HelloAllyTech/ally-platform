@@ -90,6 +90,8 @@ import {
   ChatbotStatus,
 } from 'src/chatbot/enum/chatbot.enum';
 import { can } from 'src/chatbot/access/chatbot-roles';
+import type { ChatbotAccess } from 'src/chatbot/service/chatbot-access.service';
+import { AI_COSTS_CREATOR_ONLY } from '../../billing/constants/wallet.copy';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
 import { ChatbotService } from 'src/chatbot/service/chatbot.service';
 import {
@@ -937,13 +939,21 @@ export class ConfigRegistryService {
       : { field, value };
   }
 
-  private async writeChecked(
+  /**
+   * AF1: may this person write this field at all? The checks a write makes before it reads or
+   * changes anything: a read-only field, the BUILD capability, an Author-only field, a cost
+   * setting an Author locked, and the creator rule of the AI and costs (`wallet`) fields. A write
+   * runs exactly this (`writeChecked`); the Copilot's core runs it before it shows a card, so it
+   * never offers a card that Confirm would refuse (the J45 dead-end card). Refusals are 403s with
+   * the write's own error codes.
+   */
+  async assertMayWrite(
     chatbotId: string,
     name: string,
-    value: unknown,
-    options: RegistryWriteOptions,
-  ): Promise<ConfigWriteResult> {
-    const field = this.require(name, Boolean(options.history));
+    userId: number,
+    history = false,
+  ): Promise<{ field: ConfigFieldDef; roles: ChatbotAccess['roles'] }> {
+    const field = this.require(name, history);
     if (field.readOnly) {
       throw new ForbiddenException({
         errorCode: 'read_only_field',
@@ -954,7 +964,7 @@ export class ConfigRegistryService {
     const { roles } = await this.access.assertCan(
       chatbotId,
       ChatbotCapability.BUILD,
-      options.userId,
+      userId,
     );
     const isAuthor = can(roles, ChatbotCapability.MANAGE_PEOPLE);
     if (field.role === 'author' && !isAuthor) {
@@ -974,6 +984,32 @@ export class ConfigRegistryService {
         });
       }
     }
+    if (field.source === 'wallet') {
+      const wallet = this.walletFields();
+      if (wallet && !(await wallet.isCreator(chatbotId, userId))) {
+        throw new ForbiddenException({
+          errorCode: 'only_creator',
+          message: AI_COSTS_CREATOR_ONLY,
+          details: { field: name },
+        });
+      }
+    }
+    return { field, roles };
+  }
+
+  private async writeChecked(
+    chatbotId: string,
+    name: string,
+    value: unknown,
+    options: RegistryWriteOptions,
+  ): Promise<ConfigWriteResult> {
+    const { field, roles } = await this.assertMayWrite(
+      chatbotId,
+      name,
+      options.userId,
+      Boolean(options.history),
+    );
+    const isAuthor = can(roles, ChatbotCapability.MANAGE_PEOPLE);
 
     const ctx = await this.workingCopy.forChatbot(chatbotId);
     const liveValue = await this.readOne(field, ctx);

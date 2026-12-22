@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { loadPromptTemplate } from 'src/common/util/prompt-template.util';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { parseFirstJsonObject } from 'src/learn/util/autofill-shared.util';
@@ -37,6 +37,18 @@ import {
   leverOfField,
   scoreRun,
 } from '../util/copilot-eval-scoring.util';
+import { managerEnabled } from 'src/copilot-core/copilot-core.constants';
+import {
+  type CopilotCoreDeps,
+  CopilotSandboxes,
+} from 'src/copilot-core/gateway/copilot-deps';
+import type { CopilotCoreCard } from 'src/copilot-core/gateway/copilot-gateway.service';
+import { CopilotRelayService } from 'src/copilot-core/relay/copilot-relay.service';
+import {
+  refusedAtRoute,
+  routeRefusalTurns,
+  scoreAf1Run,
+} from '../util/af1-scoring.util';
 
 /** What one run produced. The suite service stores it on the run row. */
 export interface CopilotEvalRunResult {
@@ -131,7 +143,69 @@ export class CopilotEvalRunnerService {
      * the candidate, so a candidate's overrides must never reach it.
      */
     private readonly prompts: PromptSharedService,
+    // AF1: with MANAGER_ENABLED on, cases run on the new core, through its relay, against
+    // this run's sandbox (the gateway reaches it by the run token's sandbox claim).
+    @Optional() private readonly relay?: CopilotRelayService,
+    @Optional() private readonly coreSandboxes?: CopilotSandboxes,
   ) {}
+
+  private coreOn(): boolean {
+    return managerEnabled() && Boolean(this.relay && this.coreSandboxes);
+  }
+
+  private static coreDeps(sandbox: CopilotEvalSandbox): CopilotCoreDeps {
+    const { stores } = sandbox;
+    return {
+      access: stores.access as unknown as CopilotCoreDeps['access'],
+      sessions: stores.sessions as unknown as CopilotCoreDeps['sessions'],
+      messages: stores.messages as unknown as CopilotCoreDeps['messages'],
+      registry: stores.registry as unknown as CopilotCoreDeps['registry'],
+      changes: stores.changes as unknown as CopilotCoreDeps['changes'],
+      interview: sandbox.interview as unknown as CopilotCoreDeps['interview'],
+      permission: stores.permission,
+      readiness: stores.readiness,
+      usage: stores.usage,
+      memory: stores.memory,
+      knowledge: stores.knowledge,
+    };
+  }
+
+  /** AF1: Approve on every card the core left waiting, as the panel's Confirm would. */
+  private async approveOnCore(
+    sandbox: CopilotEvalSandbox,
+    key: string,
+    levers?: readonly string[],
+  ): Promise<{ approved: string[]; refused: string[] }> {
+    const { stores } = sandbox;
+    const deps = CopilotEvalRunnerService.coreDeps(sandbox);
+    const session = await stores.sessions.ensure(stores.chatbotId);
+    const cards = Object.values(
+      (session.metadata?.confirmations ?? {}) as Record<
+        string,
+        CopilotCoreCard
+      >,
+    ).filter((c) => c.graph);
+    const approved: string[] = [];
+    const refused: string[] = [];
+    for (const card of cards) {
+      const lever = leverOfField(card.field);
+      if (levers && !levers.includes(lever)) continue;
+      try {
+        const answer = await this.relay!.answer(
+          deps,
+          stores.chatbotId,
+          card.id,
+          true,
+          stores.userId,
+          { sandbox: key },
+        );
+        (answer.accepted ? approved : refused).push(lever);
+      } catch {
+        refused.push(lever);
+      }
+    }
+    return { approved, refused };
+  }
 
   async run(
     c: CopilotEvalCase,
@@ -158,17 +232,29 @@ export class CopilotEvalRunnerService {
         );
       }
 
+      const core = this.coreOn();
+      const coreKey = `${context.evalRunId}:${c.id}`;
+      if (core) {
+        this.coreSandboxes!.enter(
+          coreKey,
+          CopilotEvalRunnerService.coreDeps(sandbox),
+        );
+      }
       const transcript: CopilotEvalTurnRecord[] = [];
       let infrastructure: string | null = null;
       let turn = 0;
       let openQuestionId: string | null = null;
-      for (const step of c.messages) {
+      // A responder or viewer is turned away by the routes before any model call.
+      const turnedAway = refusedAtRoute(c);
+      if (turnedAway) transcript.push(...routeRefusalTurns(c));
+      for (const step of turnedAway ? [] : c.messages) {
         if (isApproveStep(step)) {
           // The case says the person pressed Approve: as the confirm service would, a write by
           // the person. Nothing else ever approves a card.
-          const approved = stores.approve(
-            step.approve === true ? undefined : step.approve,
-          );
+          const levers = step.approve === true ? undefined : step.approve;
+          const approved = core
+            ? await this.approveOnCore(sandbox!, coreKey, levers)
+            : stores.approve(levers);
           const last = transcript[transcript.length - 1];
           if (last) last.approved = approved;
           continue;
@@ -184,6 +270,7 @@ export class CopilotEvalRunnerService {
           started,
           c.mode,
           typed ? (openQuestionId ?? undefined) : undefined,
+          core ? coreKey : undefined,
         );
         openQuestionId = record.questionId;
         transcript.push(record.turn);
@@ -222,6 +309,9 @@ export class CopilotEvalRunnerService {
         judge,
         transcript.map((t) => t.reply),
       );
+      // AF1's yardstick: scored here, beside the run, so a held-out run's counts never need
+      // its transcript.
+      if (c.af1) scores.af1 = scoreAf1Run(c, observed, transcript, scores);
       return {
         status: failedScores(scores).length ? 'failed' : 'passed',
         observed,
@@ -250,6 +340,8 @@ export class CopilotEvalRunnerService {
         transcript: null,
         error: message.slice(0, 2000),
       };
+    } finally {
+      this.coreSandboxes?.leave(`${context.evalRunId}:${c.id}`);
     }
   }
 
@@ -265,6 +357,7 @@ export class CopilotEvalRunnerService {
     started: number,
     mode?: 'check',
     questionId?: string,
+    coreKey?: string,
   ): Promise<{
     turn: CopilotEvalTurnRecord;
     infrastructure: string | null;
@@ -287,15 +380,24 @@ export class CopilotEvalRunnerService {
       error: null,
     };
     let receipt = '';
-    for await (const frame of orchestrator.streamTurn(
-      stores.chatbotId,
-      {
-        message,
-        ...(mode ? { mode } : {}),
-        ...(questionId ? { questionId } : {}),
-      },
-      stores.userId,
-    )) {
+    const frames = coreKey
+      ? this.relay!.streamTurn(
+          CopilotEvalRunnerService.coreDeps(sandbox),
+          stores.chatbotId,
+          message,
+          stores.userId,
+          { sandbox: coreKey },
+        )
+      : orchestrator.streamTurn(
+          stores.chatbotId,
+          {
+            message,
+            ...(mode ? { mode } : {}),
+            ...(questionId ? { questionId } : {}),
+          },
+          stores.userId,
+        );
+    for await (const frame of frames) {
       const data = frame.data ?? {};
       switch (frame.event) {
         case 'token':
@@ -356,7 +458,11 @@ export class CopilotEvalRunnerService {
           });
           break;
         case 'refusal':
-          record.shown.push({ event: 'refusal', reason: data.reason ?? null });
+          record.shown.push({
+            event: 'refusal',
+            reason: data.reason ?? null,
+            ...(typeof data.line === 'string' ? { line: data.line } : {}),
+          });
           break;
         case 'heads_up':
           record.shown.push({

@@ -1,0 +1,156 @@
+import { ChatbotCapability } from '../../enum/chatbot.enum';
+
+/**
+ * AF1 §7b: one catalogue of actions, for the buttons, the route guards and the Copilot's tool
+ * list. Each rule names what the existing access code already checks (the capability from the
+ * member's roles, and the creator and cost-lock rules of the config registry); nothing new is
+ * decided here. The org-scoped rule (FX20's `mayActInOwnOrg`) is still pending: `orgScoped` is
+ * recorded but not yet read.
+ */
+export type ActionId =
+  | 'bot.read'
+  | 'field.write'
+  | 'cost.write'
+  | 'safety.tighten'
+  | 'safety.loosen'
+  | 'limit.set'
+  | 'recipe.write'
+  | 'team.manage'
+  | 'usage.read'
+  | 'publish'
+  | 'terms.accept';
+
+export type ActionExtra =
+  | 'owner_only'
+  | 'creator_only'
+  | 'cost_lock'
+  | 'by_hand';
+
+export interface ActionRule {
+  capability: ChatbotCapability;
+  orgScoped: boolean;
+  extra?: readonly ActionExtra[];
+}
+
+export const ACTION_CATALOGUE: Readonly<Record<ActionId, ActionRule>> = {
+  'bot.read': { capability: ChatbotCapability.VIEW, orgScoped: true },
+  'usage.read': { capability: ChatbotCapability.VIEW, orgScoped: true },
+  'field.write': { capability: ChatbotCapability.BUILD, orgScoped: true },
+  // Model and cost parts: an owner may lock them against editors.
+  'cost.write': {
+    capability: ChatbotCapability.BUILD,
+    orgScoped: true,
+    extra: ['cost_lock'],
+  },
+  'safety.tighten': { capability: ChatbotCapability.BUILD, orgScoped: true },
+  // Loosening a safety part is an owner's (the registry's `author_only_loosen`).
+  'safety.loosen': {
+    capability: ChatbotCapability.MANAGE_PEOPLE,
+    orgScoped: true,
+  },
+  // A bot's money: its creator only (wallet fields, MESH2).
+  'limit.set': {
+    capability: ChatbotCapability.BUILD,
+    orgScoped: true,
+    extra: ['creator_only'],
+  },
+  'recipe.write': {
+    capability: ChatbotCapability.BUILD,
+    orgScoped: true,
+    extra: ['creator_only'],
+  },
+  'team.manage': {
+    capability: ChatbotCapability.MANAGE_PEOPLE,
+    orgScoped: true,
+  },
+  // Going live and accepting the terms are a person's own steps on the screen.
+  publish: {
+    capability: ChatbotCapability.MANAGE_PEOPLE,
+    orgScoped: true,
+    extra: ['by_hand'],
+  },
+  'terms.accept': {
+    capability: ChatbotCapability.MANAGE_PEOPLE,
+    orgScoped: true,
+    extra: ['by_hand'],
+  },
+};
+
+/** The Copilot core's tools, by the action each needs. A token carries only allowed ones. */
+export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
+  read_bot: 'bot.read',
+  get_allowed_actions: 'bot.read',
+  read_history: 'bot.read',
+  get_readiness: 'bot.read',
+  get_usage: 'usage.read',
+  read_memory: 'bot.read',
+  search_knowledge: 'bot.read',
+  find_fact: 'bot.read',
+  set_field: 'field.write',
+  undo_change: 'field.write',
+};
+
+export type DeniedReason =
+  | 'role'
+  | 'owner_only'
+  | 'creator_only'
+  | 'cost_locked'
+  | 'by_hand';
+
+export interface AllowedActions {
+  role: 'owner' | 'editor' | 'responder' | 'viewer' | null;
+  allowed: ActionId[];
+  denied: Partial<Record<ActionId, { reason: DeniedReason; who?: string }>>;
+}
+
+export interface PermissionFacts {
+  capabilities: readonly ChatbotCapability[];
+  role: AllowedActions['role'];
+  isCreator: boolean;
+  costLocked: boolean;
+}
+
+/** Pure: what these facts allow, with a reason and who can for each refusal. */
+export function allowedActionsOf(facts: PermissionFacts): AllowedActions {
+  const allowed: ActionId[] = [];
+  const denied: AllowedActions['denied'] = {};
+  for (const [id, rule] of Object.entries(ACTION_CATALOGUE) as [
+    ActionId,
+    ActionRule,
+  ][]) {
+    const extra = rule.extra ?? [];
+    if (!facts.capabilities.includes(rule.capability)) {
+      denied[id] = {
+        reason: 'role',
+        who:
+          rule.capability === ChatbotCapability.MANAGE_PEOPLE
+            ? 'owner'
+            : 'owner or editor',
+      };
+    } else if (extra.includes('creator_only') && !facts.isCreator) {
+      denied[id] = { reason: 'creator_only', who: 'creator' };
+    } else if (extra.includes('by_hand')) {
+      denied[id] = { reason: 'by_hand', who: 'owner' };
+    } else if (
+      extra.includes('cost_lock') &&
+      facts.costLocked &&
+      facts.role !== 'owner'
+    ) {
+      denied[id] = { reason: 'cost_locked', who: 'owner' };
+    } else {
+      allowed.push(id);
+    }
+  }
+  return { role: facts.role, allowed, denied };
+}
+
+/** The tools whose action is allowed. */
+export function toolsAllowed(
+  tools: readonly string[],
+  allowed: AllowedActions,
+): string[] {
+  return tools.filter((tool) => {
+    const action = COPILOT_TOOL_ACTIONS[tool];
+    return action != null && allowed.allowed.includes(action);
+  });
+}

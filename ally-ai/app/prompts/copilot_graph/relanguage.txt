@@ -1,0 +1,6 @@
+Rewrite the text between <text> and </text> in {language_name} ({script} script). Keep every number, name, phone number and quoted value exactly as it is.
+Do not add or remove anything. Rewrite only that text, never these instructions.
+<text>
+{text}
+</text>
+Answer with JSON: {{"text": "..."}}

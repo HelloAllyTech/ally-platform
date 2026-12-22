@@ -1,0 +1,564 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import axios from 'axios';
+import { randomUUID } from 'crypto';
+import { configField } from 'src/assistant-copilot/config/config-fields';
+import { AssistantCopilotRole } from 'src/assistant-copilot/enum/assistant-copilot.enum';
+import { AppConfigService } from 'src/config/config.service';
+import type { AgentTurnFrame } from 'src/llm-agent/runtime/agent-turn.types';
+import { LoggerService } from 'src/logger/logger.service';
+import { COPILOT_CORE } from '../copilot-core.constants';
+import type { CopilotCoreDeps } from '../gateway/copilot-deps';
+import {
+  COPILOT_TOOLS,
+  type CopilotCoreCard,
+} from '../gateway/copilot-gateway.service';
+import { CopilotRunTokenService } from '../gateway/copilot-run-token.service';
+import {
+  checkTextLanguage,
+  languageNameOf,
+  languagePickOf,
+  pickLanguage,
+} from 'src/chatbot/languages/picker/pick-language';
+import { interviewTag } from 'src/assistant-copilot/service/assistant-copilot-interview.service';
+import {
+  type AgentQuestion,
+  buildAgentQuestion,
+} from 'src/llm-agent/runtime/agent-question.util';
+import { type CopilotTextLanguage, copilotText } from '../texts/copilot-texts';
+
+/** One outward line from the graph: a fixed text id and its values (never free text). */
+export interface CopilotOutwardLine {
+  text_id: string;
+  values?: Record<string, unknown>;
+  source?: string;
+}
+
+/** What ally-ai answers for a run or a resume. */
+export interface CopilotRunResult {
+  outward: CopilotOutwardLine[];
+  /** Cards proposed in this run, still waiting. */
+  cards: { confirmation_id: string; step_id: string }[];
+  /** Receipts of writes made in this run. */
+  receipts: Array<{
+    receipt_id: string;
+    diff: Array<{
+      field: string;
+      label: string;
+      before: unknown;
+      after: unknown;
+    }>;
+    state: 'live' | 'waiting';
+    step_id: string;
+  }>;
+  language?: string;
+  error?: string | null;
+}
+
+/** A line the detector can place, in another language than the turn's. Names and numbers pass. */
+const wrongLanguage = (text: string, language: CopilotTextLanguage) =>
+  !checkTextLanguage(text, languagePickOf(language)).ok;
+
+const CORE_FAILED =
+  'Something went wrong on our side, and nothing changed. Send your message again in a moment.';
+
+/**
+ * P-8's {reason}, by the gateway's code, in the person's language. New AF1 words: on the native
+ * check list with the rest of TEXTS-AF1 before merge.
+ */
+const REASON: Record<string, Record<CopilotTextLanguage, string>> = {
+  unchanged: {
+    en: 'it already has that value',
+    hi: 'इसमें पहले से यही है',
+    hinglish: 'isme pehle se yahi hai',
+    mr: 'यात आधीच हेच आहे',
+  },
+  wrong_shape: {
+    en: "that value doesn't fit this setting",
+    hi: 'यह मान इस सेटिंग में नहीं बैठता',
+    hinglish: 'yeh value is setting me fit nahi hoti',
+    mr: 'हे मूल्य या सेटिंगमध्ये बसत नाही',
+  },
+  stale: {
+    en: 'it changed after the card was made',
+    hi: 'कार्ड बनने के बाद यह बदल गया',
+    hinglish: 'card banne ke baad yeh badal gaya',
+    mr: 'कार्ड बनल्यानंतर हे बदललं',
+  },
+  refused: {
+    en: "that didn't work on our side",
+    hi: 'हमारी तरफ़ से यह नहीं हो पाया',
+    hinglish: 'humari taraf se yeh nahi ho paaya',
+    mr: 'आमच्याकडून हे होऊ शकलं नाही',
+  },
+};
+
+/** The person's words for who may do a refused action, per language (R-1's {who}). */
+/** The name of a read a fact came from (ally-ai's READ_LABELS), in the person's language. */
+const SOURCE: Record<string, Record<CopilotTextLanguage, string>> = {
+  "your bot's settings": {
+    en: "your bot's settings",
+    hi: 'आपके बॉट की सेटिंग्स',
+    hinglish: 'aapke bot ki settings',
+    mr: 'तुमच्या बॉटची सेटिंग्ज',
+  },
+  'what you may do': {
+    en: 'what you may do',
+    hi: 'आप क्या कर सकते हैं',
+    hinglish: 'aap kya kar sakte hain',
+    mr: 'तुम्ही काय करू शकता',
+  },
+  History: {
+    en: 'History',
+    hi: 'बदलावों का इतिहास',
+    hinglish: 'badlaavon ki history',
+    mr: 'बदलांचा इतिहास',
+  },
+  'the go-live checklist': {
+    en: 'the go-live checklist',
+    hi: 'लाइव होने की सूची',
+    hinglish: 'live hone ki list',
+    mr: 'लाईव्ह होण्याची यादी',
+  },
+  'the usage records': {
+    en: 'the usage records',
+    hi: 'खर्च का रिकॉर्ड',
+    hinglish: 'kharch ka record',
+    mr: 'खर्चाची नोंद',
+  },
+  "the bot's knowledge": {
+    en: "the bot's knowledge",
+    hi: 'बॉट की जानकारी',
+    hinglish: 'bot ki jaankari',
+    mr: 'बॉटची माहिती',
+  },
+  "the bot's knowledge and settings": {
+    en: "the bot's knowledge and settings",
+    hi: 'बॉट की जानकारी और सेटिंग्स',
+    hinglish: 'bot ki jaankari aur settings',
+    mr: 'बॉटची माहिती आणि सेटिंग्ज',
+  },
+  "the Copilot's notes": {
+    en: "the Copilot's notes",
+    hi: 'Copilot के नोट्स',
+    hinglish: 'Copilot ke notes',
+    mr: 'Copilot च्या नोंदी',
+  },
+};
+
+const WHO: Record<string, Record<CopilotTextLanguage, string>> = {
+  creator: {
+    en: 'the person who made this bot',
+    hi: 'इस बॉट को बनाने वाले',
+    hinglish: 'is bot ko banane wale',
+    mr: 'हा बॉट बनवणारे',
+  },
+  author: {
+    en: 'an Author',
+    hi: 'ऑथर',
+    hinglish: 'Author',
+    mr: 'ऑथर',
+  },
+};
+const ACTION: Record<CopilotTextLanguage, string> = {
+  en: 'change this',
+  hi: 'यह बदलाव',
+  hinglish: 'yeh badlaav',
+  mr: 'हा बदल',
+};
+
+const languageOf = (
+  text: string,
+  fallback: CopilotTextLanguage,
+  previous?: CopilotTextLanguage | null,
+) =>
+  languageNameOf(
+    pickLanguage({
+      text,
+      previous: previous ? languagePickOf(previous) : null,
+      fallback: languagePickOf(fallback).code,
+    }),
+  ) as CopilotTextLanguage;
+
+const CORE_LANGUAGES = ['en', 'hi', 'hinglish', 'mr'];
+
+/**
+ * AF1: with MANAGER_ENABLED on, the Copilot's turns run on the new core in ally-ai. This relays a
+ * turn (and a card's answer) to ally-ai's graph and maps what comes back onto the events the
+ * panel already handles (`token`, `confirm`, `receipt`, `error`, `done`), so the web panel doesn't
+ * change. Every outward line is a fixed text rendered here, in the person's language, from what
+ * the graph's code saw (a card, a receipt or a refusal).
+ *
+ * `deps` are the live services, or one eval run's sandbox stores.
+ */
+@Injectable()
+export class CopilotRelayService {
+  private readonly logger = LoggerService.getInstance(CopilotRelayService.name);
+
+  constructor(
+    private readonly config: AppConfigService,
+    private readonly tokens: CopilotRunTokenService,
+  ) {}
+
+  render(lines: CopilotOutwardLine[], language: CopilotTextLanguage): string {
+    return lines
+      .map((line) => {
+        const values = { ...(line.values ?? {}) };
+        // A question the plan wrote, in the person's language, with its options.
+        if (line.text_id === 'ASK') {
+          const options = Array.isArray(values.options) ? values.options : [];
+          return [String(values.text ?? ''), ...options.map((o) => `• ${o}`)]
+            .filter(Boolean)
+            .join('\n');
+        }
+        if (line.text_id === 'R-1') {
+          values.who =
+            WHO[String(values.who)]?.[language] ?? WHO.author[language];
+          values.action = ACTION[language];
+        }
+        if (line.text_id === 'P-8') {
+          const target = String(values.label ?? '');
+          const name = target.startsWith('field:') ? target.slice(6) : target;
+          values.label = configField(name)?.label ?? name;
+          values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
+            language
+          ];
+        }
+        if (line.text_id === 'L-1') {
+          const source = String(values.source ?? '');
+          values.source = SOURCE[source]?.[language] ?? source;
+        }
+        if (line.text_id === 'R-10') {
+          values.name =
+            WHO[String(values.name)]?.[language] ?? WHO.author[language];
+        }
+        try {
+          return copilotText(line.text_id, language, values);
+        } catch {
+          this.logger.warn(`[COPILOT_CORE] unknown text ${line.text_id}`);
+          return '';
+        }
+      })
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  async *streamTurn(
+    deps: CopilotCoreDeps,
+    chatbotId: string,
+    message: string,
+    userId: number,
+    options: { sandbox?: string; steps?: unknown[] } = {},
+  ): AsyncGenerator<AgentTurnFrame> {
+    await deps.access.assertMember(chatbotId, userId);
+    const session = await deps.sessions.ensure(chatbotId, userId);
+    const text = String(message ?? '').slice(0, 4000);
+    // The conversation's last language (§7a): a short or neighbouring answer keeps it.
+    const before = session.metadata?.coreLanguage;
+    const language = languageOf(
+      text,
+      'en',
+      CORE_LANGUAGES.includes(before) ? before : null,
+    );
+    if (before !== language) {
+      await deps.sessions
+        .patchMetadata?.(session.id, { coreLanguage: language })
+        ?.catch(() => undefined);
+    }
+    await deps.messages.appendMessage(session.id, {
+      role: AssistantCopilotRole.USER,
+      content: text,
+      createdBy: userId,
+    });
+    const row = await deps.messages.appendMessage(session.id, {
+      role: AssistantCopilotRole.ASSISTANT,
+      content: null,
+      metadata: { core: 'af1', streaming: true },
+      createdBy: userId,
+    });
+    const runId = randomUUID();
+    let result: CopilotRunResult;
+    try {
+      result = await this.post(COPILOT_CORE.AI_RUNS_PATH, {
+        thread_id: session.id,
+        run_id: runId,
+        message: text,
+        language,
+        ...(options.steps ? { steps: options.steps } : {}),
+        gateway_url: this.tokens.gatewayUrl(),
+        token: this.tokens.sign({
+          userId,
+          chatbotId,
+          threadId: session.id,
+          runId,
+          tools: [...COPILOT_TOOLS],
+          messageId: row.id,
+          ...(options.sandbox ? { sandbox: options.sandbox } : {}),
+        }),
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`[COPILOT_CORE] run failed: ${reason.slice(0, 200)}`);
+      // Today's Copilot's own words for a turn that didn't run (no AF1 text covers it yet).
+      const failed = CORE_FAILED;
+      await deps.messages.checkpointMessage(row.id, {
+        content: failed,
+        metadata: { core: 'af1', streaming: false, errored: true },
+      });
+      yield { event: 'error', data: { code: 'core_failed', message: failed } };
+      yield { event: 'done', data: { messageSeq: row.seq, messageId: row.id } };
+      return;
+    }
+
+    // A refusal is the panel's own fixed-line notice (as today's Copilot sends it), not reply text.
+    // The language hook (§4d): a line the model wrote is in the person's language, or rewritten.
+    const outward = await this.inLanguage(result.outward ?? [], language);
+    // R-13 ("which part do you mean?") is a question, not a no.
+    const isRefusal = (l: CopilotOutwardLine) =>
+      /^R-\d+$/.test(l.text_id) && l.text_id !== 'R-13';
+    // A question the plan asks is the panel's own question card, as today's Copilot sends it.
+    const isAsk = (l: CopilotOutwardLine) => l.text_id === 'ASK';
+    const reply = this.render(
+      outward.filter((l) => !isRefusal(l) && !isAsk(l)),
+      language,
+    );
+    const questions: AgentQuestion[] = [];
+    for (const line of outward.filter(isAsk)) {
+      questions.push(await this.questionOf(deps, chatbotId, userId, line));
+    }
+    const refusals = outward.filter(isRefusal).map((l) => ({
+      reason: l.text_id,
+      line: this.render([l], language),
+    }));
+    const confirmations = await this.cardsOf(deps, chatbotId, userId, result);
+    if (reply) yield { event: 'token', data: { delta: reply } };
+    for (const refusal of refusals) yield { event: 'refusal', data: refusal };
+    for (const card of confirmations) yield { event: 'confirm', data: card };
+    for (const question of questions) {
+      yield { event: 'question', data: question as never };
+    }
+    const changed = (result.receipts ?? []).flatMap((r) =>
+      r.diff.map((d) => d.label),
+    );
+    await deps.messages.checkpointMessage(row.id, {
+      content: reply || null,
+      metadata: {
+        core: 'af1',
+        streaming: false,
+        runId,
+        language,
+        ...(confirmations.length ? { confirmations } : {}),
+        ...(refusals.length ? { refusals } : {}),
+        ...(questions.length ? { questions } : {}),
+      },
+    });
+    yield {
+      event: 'receipt',
+      data: {
+        read: [],
+        searched: [],
+        changed,
+        failed: [],
+        warnings: [],
+        noted: confirmations.length ? ['Waiting for your OK'] : [],
+      },
+    };
+    yield { event: 'done', data: { messageSeq: row.seq, messageId: row.id } };
+  }
+
+  /**
+   * An ASK line as a question card. An interview question is counted by the interview's own
+   * function, which also gives its place ("Question 2 of 5"); a refused one is still asked.
+   */
+  private async questionOf(
+    deps: CopilotCoreDeps,
+    chatbotId: string,
+    userId: number,
+    line: CopilotOutwardLine,
+  ): Promise<AgentQuestion> {
+    const values = line.values ?? {};
+    const options = (Array.isArray(values.options) ? values.options : [])
+      .map((o) => String(o ?? '').trim())
+      .filter(Boolean);
+    const question: AgentQuestion & { interview?: unknown } =
+      buildAgentQuestion(
+        {
+          prompt: String(values.text ?? ''),
+          kind: options.length ? 'singleSelect' : 'freeText',
+          options: options.map((label) => ({ label })),
+        },
+        { alwaysAllowCustom: true },
+      );
+    const topic = values.topic ? String(values.topic) : null;
+    if (topic && deps.interview) {
+      const recorded = await deps.interview
+        .recordQuestion(chatbotId, userId, topic)
+        .catch(() => null);
+      if (recorded?.ok) {
+        question.interview = interviewTag(
+          topic,
+          recorded.stage as never,
+          recorded.position,
+          recorded.total,
+        );
+      }
+    }
+    return question;
+  }
+
+  /**
+   * The language hook: every line the model wrote (a question, a fact) is checked against the
+   * turn's language; a wrong one is rewritten once (P4). Still wrong, it stays, and is logged.
+   * Fixed texts are never checked: they come in the right language.
+   */
+  private async inLanguage(
+    lines: CopilotOutwardLine[],
+    language: CopilotTextLanguage,
+  ): Promise<CopilotOutwardLine[]> {
+    const out: CopilotOutwardLine[] = [];
+    for (const line of lines) {
+      const values = { ...(line.values ?? {}) };
+      const key =
+        line.text_id === 'ASK'
+          ? 'text'
+          : line.text_id === 'L-1'
+            ? 'fact'
+            : null;
+      if (key && typeof values[key] === 'string') {
+        values[key] = await this.relanguage(String(values[key]), language);
+      }
+      // R-11's screen and what it needs are the model's words too.
+      if (line.text_id === 'R-11') {
+        for (const k of ['screen', 'what']) {
+          if (typeof values[k] === 'string' && values[k]) {
+            values[k] = await this.relanguage(String(values[k]), language);
+          }
+        }
+      }
+      if (line.text_id === 'ASK' && Array.isArray(values.options)) {
+        const options: string[] = [];
+        for (const o of values.options) {
+          options.push(await this.relanguage(String(o ?? ''), language));
+        }
+        values.options = options;
+      }
+      out.push({ ...line, values });
+    }
+    return out;
+  }
+
+  private async relanguage(
+    text: string,
+    language: CopilotTextLanguage,
+  ): Promise<string> {
+    if (!wrongLanguage(text, language)) return text;
+    try {
+      const fixed = await this.post(COPILOT_CORE.AI_RELANGUAGE_PATH, {
+        text,
+        language,
+      });
+      const rewritten = String((fixed as { text?: string }).text ?? '');
+      if (rewritten && !wrongLanguage(rewritten, language)) return rewritten;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `[COPILOT_CORE] relanguage failed: ${reason.slice(0, 120)}`,
+      );
+    }
+    this.logger.warn(
+      `[COPILOT_CORE] heads_up: a line stayed in the wrong language`,
+    );
+    return text;
+  }
+
+  /** A card from the core, answered on the panel: the graph resumes and `act` writes it. */
+  async answer(
+    deps: CopilotCoreDeps,
+    chatbotId: string,
+    confirmationId: string,
+    accept: boolean,
+    userId: number,
+    options: { sandbox?: string } = {},
+  ) {
+    await deps.access.assertMember(chatbotId, userId);
+    const session = await deps.sessions.ensure(chatbotId, userId);
+    const card = (session.metadata?.confirmations ?? {})[confirmationId] as
+      | CopilotCoreCard
+      | undefined;
+    if (!card?.graph || card.requestedBy !== userId) {
+      throw new NotFoundException(
+        'That confirmation was already answered or has expired.',
+      );
+    }
+    const runId = randomUUID();
+    const result = await this.post(COPILOT_CORE.AI_RESUME_PATH, {
+      thread_id: session.id,
+      run_id: runId,
+      confirmation_id: confirmationId,
+      accept,
+      gateway_url: this.tokens.gatewayUrl(),
+      token: this.tokens.sign({
+        userId,
+        chatbotId,
+        threadId: session.id,
+        runId,
+        tools: [...COPILOT_TOOLS],
+        messageId: card.messageId,
+        ...(options.sandbox ? { sandbox: options.sandbox } : {}),
+      }),
+    });
+    if (!accept)
+      await deps.sessions.dropConfirmation(session.id, confirmationId);
+    const language = (
+      ['en', 'hi', 'hinglish', 'mr'].includes(String(result.language))
+        ? result.language
+        : 'en'
+    ) as CopilotTextLanguage;
+    const summary = this.render(result.outward ?? [], language);
+    const receipt = (result.receipts ?? []).find((r) => r.diff.length);
+    const diff = receipt?.diff[0];
+    return receipt && diff
+      ? {
+          accepted: true,
+          change: {
+            eventId: receipt.receipt_id,
+            field: diff.field,
+            label: diff.label,
+            before: diff.before,
+            after: diff.after,
+            version: null,
+            staged: receipt.state === 'waiting',
+            costNote: null,
+            tryIt: false,
+            summary,
+          },
+          summary,
+        }
+      : { accepted: false, change: null, summary };
+  }
+
+  private async cardsOf(
+    deps: CopilotCoreDeps,
+    chatbotId: string,
+    userId: number,
+    result: CopilotRunResult,
+  ): Promise<CopilotCoreCard[]> {
+    if (!(result.cards ?? []).length) return [];
+    const session = await deps.sessions.ensure(chatbotId, userId);
+    const held = (session.metadata?.confirmations ?? {}) as Record<
+      string,
+      CopilotCoreCard
+    >;
+    return result.cards
+      .map((c) => held[c.confirmation_id])
+      .filter((c): c is CopilotCoreCard => Boolean(c));
+  }
+
+  private async post(path: string, body: unknown): Promise<CopilotRunResult> {
+    const { apiUrl, outboundApiKey } = this.config.ai;
+    const res = await axios.post<CopilotRunResult>(`${apiUrl}${path}`, body, {
+      headers: { 'x-api-key': outboundApiKey },
+      timeout: COPILOT_CORE.AI_TIMEOUT_MS,
+    });
+    return res.data;
+  }
+}

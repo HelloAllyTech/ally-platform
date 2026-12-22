@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Optional,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -59,8 +60,23 @@ import { AssistantCopilotThreadService } from '../service/assistant-copilot-thre
 import { AssistantCopilotAccessService } from '../service/assistant-copilot-access.service';
 import { AssistantCopilotCatchUpService } from '../service/assistant-copilot-catch-up.service';
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
+import { managerEnabled } from 'src/copilot-core/copilot-core.constants';
+import {
+  liveSharedDeps,
+  type CopilotCoreDeps,
+} from 'src/copilot-core/gateway/copilot-deps';
+import { PermissionService } from 'src/chatbot/access/permission/permission.service';
+import { ReadinessService } from 'src/bot-draft/home/readiness/readiness';
+import { UsageQueryService } from 'src/billing/usage/usage-query';
+import type { CopilotCoreCard } from 'src/copilot-core/gateway/copilot-gateway.service';
+import { CopilotRelayService } from 'src/copilot-core/relay/copilot-relay.service';
+import {
+  AssistantCopilotMessageRepository,
+  AssistantCopilotSessionRepository,
+} from '../repository/assistant-copilot.repository';
 import { ExactAnswerDraftService } from '../service/exact-answer-draft.service';
 import { ConfigRegistryService } from '../service/config-registry.service';
+import { AssistantCopilotInterviewService } from '../service/assistant-copilot-interview.service';
 import { ChangeEventService } from '../service/change-event.service';
 import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
 
@@ -95,7 +111,39 @@ export class AssistantCopilotController {
     private readonly changes: ChangeEventService,
     private readonly redis: RedisService,
     private readonly mistakes: MistakesService,
+    // AF1: the new core, used only while MANAGER_ENABLED is on.
+    private readonly relay: CopilotRelayService,
+    private readonly sessionRows: AssistantCopilotSessionRepository,
+    private readonly messageRows: AssistantCopilotMessageRepository,
+    private readonly permission: PermissionService,
+    private readonly readiness: ReadinessService,
+    private readonly usage: UsageQueryService,
+    @Optional() private readonly interviews?: AssistantCopilotInterviewService,
   ) {}
+
+  /** AF1: the live services the core's relay reads and writes through. */
+  private coreDeps(): CopilotCoreDeps {
+    return {
+      access: this.access as unknown as CopilotCoreDeps['access'],
+      sessions: this.sessionRows as unknown as CopilotCoreDeps['sessions'],
+      messages: this.messageRows as unknown as CopilotCoreDeps['messages'],
+      registry: this.registry as unknown as CopilotCoreDeps['registry'],
+      changes: {
+        history: (chatbotId, filter, viewerId) =>
+          this.changes.history(chatbotId, filter ?? {}, viewerId),
+        undo: (chatbotId, eventId, userId) =>
+          this.registry.undo(chatbotId, eventId, userId),
+      },
+      interview: this.interviews
+        ? (this.interviews as unknown as CopilotCoreDeps['interview'])
+        : null,
+      ...liveSharedDeps({
+        permission: this.permission,
+        readiness: this.readiness,
+        usage: this.usage,
+      }),
+    };
+  }
 
   @Get(':id/copilot')
   @ChatbotCan(ChatbotCapability.BUILD)
@@ -137,7 +185,16 @@ export class AssistantCopilotController {
     const lockKey = `${ASSISTANT_COPILOT_TURN_LOCK_PREFIX}:${id}`;
     await streamAgentTurnOverSse({
       res,
-      frames: () => this.orchestrator.streamTurn(id, dto, user.id),
+      // AF1: MANAGER_ENABLED runs the turn on the new core; off, today's orchestrator, unchanged.
+      frames: () =>
+        managerEnabled()
+          ? this.relay.streamTurn(
+              this.coreDeps(),
+              id,
+              dto.message ?? '',
+              user.id,
+            )
+          : this.orchestrator.streamTurn(id, dto, user.id),
       lock: {
         acquire: () =>
           this.redis.acquireLock(
@@ -186,6 +243,22 @@ export class AssistantCopilotController {
     @Body() dto: AnswerConfirmationDto,
     @CurrentUser() user: TokenUser,
   ) {
+    // AF1: a card the new core proposed is answered by resuming its graph (`act` writes it).
+    if (managerEnabled()) {
+      const session = await this.sessionRows.ensure(id, user.id);
+      const card = (session.metadata?.confirmations ?? {})[confirmationId] as
+        | CopilotCoreCard
+        | undefined;
+      if (card?.graph) {
+        return this.relay.answer(
+          this.coreDeps(),
+          id,
+          confirmationId,
+          Boolean(dto.accept),
+          user.id,
+        );
+      }
+    }
     if (!dto.accept) {
       return this.confirm.answer(id, confirmationId, false, user.id);
     }

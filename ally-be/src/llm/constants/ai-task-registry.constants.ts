@@ -1054,6 +1054,57 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     promptOverride: 'ally_ai_helpline_copilot_turn',
   },
   {
+    id: 'copilot-graph-classify',
+    task: LlmTask.COPILOT_GRAPH_CLASSIFY,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A builder sends the Copilot a message that code cannot sort (MANAGER_ENABLED on)',
+    detail:
+      "AF1's new Copilot core: sorts one builder message into request, answer, closer or " +
+      'correction, with its intent and targets. Code sorts closers first ("ok", "bas", ' +
+      '"ठीक आहे") and never calls the model for them. One short structured call; a failure ' +
+      'is read as a request. Off (never called) while MANAGER_ENABLED is off.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-6-luna',
+    configuredBy: 'Skills Store prompt ally_ai_copilot_graph_classify',
+    promptOverride: 'ally_ai_copilot_graph_classify',
+  },
+  {
+    id: 'copilot-graph-plan',
+    task: LlmTask.COPILOT_GRAPH_PLAN,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger: 'A builder sends the Copilot a request (MANAGER_ENABLED on)',
+    detail:
+      "AF1's new Copilot core, its orchestrator: one validated JSON action per pass (read, " +
+      'a change for a card, ask, refuse, or an answer from reads), at most 6 passes a turn. ' +
+      'Code runs each action: reads through the core gateway, changes only as cards the ' +
+      'person confirms. The static prompt is long enough to cache. Off while ' +
+      'MANAGER_ENABLED is off.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'Skills Store prompt ally_ai_copilot_graph_plan',
+    promptOverride: 'ally_ai_copilot_graph_plan',
+  },
+  {
+    id: 'copilot-graph-relanguage',
+    task: LlmTask.COPILOT_GRAPH_RELANGUAGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A line the Copilot core wrote (a question, a fact) is in another language than the builder wrote in (MANAGER_ENABLED on)',
+    detail:
+      "AF1's new Copilot core, its language hook: rewrites that one line once in the " +
+      "builder's language, keeping numbers, names and quoted values. ally-be checks the " +
+      'rewrite again; still wrong, the line stays and a heads-up is logged. Never used on a ' +
+      'fixed text. Off while MANAGER_ENABLED is off.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-6-luna',
+    configuredBy: 'Skills Store prompt ally_ai_copilot_graph_relanguage',
+    promptOverride: 'ally_ai_copilot_graph_relanguage',
+  },
+  {
     id: 'nudge',
     task: LlmTask.NUDGE,
     runtime: LlmRuntime.ALLY_AI,
