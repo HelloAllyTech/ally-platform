@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
-  CarbonToggle,
   NumberInput,
   RadioButton,
   RadioButtonGroup,
@@ -20,6 +19,7 @@ import {
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Select } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
