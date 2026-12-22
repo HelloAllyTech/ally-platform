@@ -5,6 +5,8 @@ import { useNavigate } from "react-router-dom";
 
 import { CustomImage, SimulationDetailsModal } from "@ally-ui-mono/ui-shared/index";
 import { InfoIcon, SimulationWarningIllustration } from "@assets";
+import { Button } from "@components";
+import { ROUTES } from "@constants";
 import { SimulationSummary } from "@types";
 import { getFormattedDateTime, getFormattedTimeFromDuration } from "@utils";
 
@@ -90,7 +92,7 @@ export const TechnicalInterruptionUI: FC<TechnicalInterruptionUIProps> = ({
               {t("postSim.technicalInterruption.description")}
             </p>
           </div>
-          <button onClick={() => navigate("/learn")}>{t("postSim.common.tryAnother")}</button>
+          <Button onClick={() => navigate(ROUTES.LEARN)}>{t("postSim.common.tryAnother")}</Button>
         </div>
       </div>
       <SimulationDetailsModal
