@@ -230,6 +230,35 @@ describe("Hub agent (chunk 13g)", () => {
     expect(lit[0].textContent).toMatch(/Your question fills this/);
   });
 
+  it("opens on the tag Home's row links to (12-22)", () => {
+    const row = (id: string, kind: string, title: string) => ({
+      id,
+      kind,
+      title,
+      meta: "",
+      at: null,
+      to: "/x",
+      action: "Open",
+    });
+    render(
+      <MemoryRouter initialEntries={["/d?tag=Bug"]}>
+        <NeedsHead
+          rows={
+            [
+              row("a", "edit", "Edit one"),
+              row("b", "bug", "Bug one"),
+              row("c", "bug", "Bug two"),
+            ] as never
+          }
+          inline={[]}
+          markSeen={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("needs-head-position").textContent).toContain("Card 1 of 2");
+    expect(screen.getByText("Bug one")).toBeTruthy();
+  });
+
   it("Previous and Next move the count, and a tag filters the queue (12-22)", () => {
     const row = (id: string, kind: string, title: string) => ({
       id,

@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { needsHeadCopy as c } from "../copy";
 import { Button } from "../HubButton";
-import { ACTION, cardTag, type DecisionRow } from "./decisionRows";
+import { ACTION, cardTag, DECISIONS_TAG_PARAM, type DecisionRow } from "./decisionRows";
 import { DraftWithQuestions } from "./DraftWithQuestions";
 
 import type { WaitingCard } from "./useWaitingCards";
@@ -90,7 +90,9 @@ export const NeedsHead: React.FC<{
   inline: InlineCard[];
   markSeen: (id: string) => void;
 }> = ({ rows, inline, markSeen }) => {
-  const [filter, setFilter] = useState<string | null>(null);
+  // Home's rows open Decisions on their tag (`?tag=Idea`).
+  const [params] = useSearchParams();
+  const [filter, setFilter] = useState<string | null>(() => params.get(DECISIONS_TAG_PARAM));
   const [at, setAt] = useState(0);
   const tags = [...new Set(rows.map(r => cardTag(r.kind).tag))];
   const active = filter && tags.includes(filter) ? filter : null;

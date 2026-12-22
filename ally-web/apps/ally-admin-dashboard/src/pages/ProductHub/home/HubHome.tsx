@@ -34,6 +34,7 @@ import { captureCopy } from "./captureCopy";
 import { ChecksChip } from "./ChecksChip";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
+import { useDecisionGroups } from "./HomeDecisionGroups";
 import { HomeNeeds, waitingCount } from "./HomeNeeds";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
@@ -223,7 +224,12 @@ export const HubHome: React.FC = () => {
   // share one row ("4 bugs wait on your decision"). It said 5 over two rows.
   const bugsAllowed = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
-  const needN = waitingCount(needs.data) + (bugsAllowed && bugsWaiting > 0 ? 1 : 0);
+  // 12-22: and one row per tag for what waits only in Decisions, counted as Decisions counts.
+  const groups = useDecisionGroups(needs.data);
+  const needN =
+    waitingCount(needs.data) +
+    (bugsAllowed && bugsWaiting > 0 ? 1 : 0) +
+    groups.reduce((n, g) => n + g.n, 0);
 
   useEffect(() => saveTurns(userId, turns), [userId, turns]);
 
@@ -542,7 +548,7 @@ export const HubHome: React.FC = () => {
             {composer}
             {newOpportunity}
           </div>
-          {needs.data && <HomeNeeds key={freshHome ?? 0} data={needs.data} />}
+          {needs.data && <HomeNeeds key={freshHome ?? 0} data={needs.data} groups={groups} />}
         </div>
       </main>
     );

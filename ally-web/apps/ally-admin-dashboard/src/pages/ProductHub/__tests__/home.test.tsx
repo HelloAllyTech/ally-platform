@@ -129,6 +129,8 @@ vi.mock("@api/productHubRoadmap", () => ({
   useReviewHubPrdSectionMutation: () => [vi.fn()],
 }));
 // Home reads what waits on me (the waiting line, board F §1).
+// 12-22: Home counts what waits only in Decisions too (the Hub agent's ideas and drafts).
+vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 vi.mock("@api/productHubNeedsYou", () => ({
   useGetHubNeedsYouCountQuery: () => ({ data: { count: api.needsYouCount.current } }),
   useReadHubUpdatesMutation: () => [vi.fn(), { isLoading: false }],
@@ -178,6 +180,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 const { HubHome } = await import("../home/HubHome");
+const { generatorApi } = await import("./generatorMock");
 const { homeCopy, interviewCopy, shellCopy } = await import("../copy");
 
 const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
@@ -219,6 +222,9 @@ const box = () => screen.getByLabelText("Your idea, question or request") as HTM
 
 beforeEach(() => {
   vi.clearAllMocks();
+  generatorApi.candidates.current = undefined;
+  generatorApi.questions.current = [];
+  generatorApi.proposals.current = undefined;
   api.needsYouFailed.current = false;
   api.needsYouCount.current = 0;
   window.localStorage.clear();
@@ -1115,6 +1121,37 @@ describe("Hub Home", () => {
       );
       expect(screen.queryByTestId("home-today")).toBeNull();
       await screen.findByTestId("understood-card");
+    });
+
+    it("counts what waits only in Decisions, one row per tag, as Decisions counts it (12-22)", () => {
+      api.needsYou.current = { items: [], secondsPerCard: 30, updates: [], unread: 0 };
+      generatorApi.candidates.current = {
+        candidates: [{ id: "c1" }, { id: "c2" }],
+        declineReasons: [],
+      };
+      const q = {
+        draftId: "d1",
+        draftTitle: "Telemetry",
+        summary: "",
+        proposedAnswers: [],
+        why: null,
+        since: "2026-12-18T10:52:00Z",
+      };
+      // Two questions on one draft are one card.
+      generatorApi.questions.current = [
+        { ...q, questionId: "q1", text: "One?" },
+        { ...q, questionId: "q2", text: "Two?" },
+      ];
+      renderHome();
+      expect(screen.getByTestId("home-today").textContent).toBe("3 things need you today.");
+      const groups = screen.getAllByTestId("home-decision-group");
+      expect(groups.map(g => g.textContent)).toEqual([
+        "Opportunity draft1 Opportunity draft waits on youOpen",
+        "Idea2 ideas from the Hub agentOpen",
+      ]);
+      expect(within(groups[1]).getByRole("link", { name: "Open" }).getAttribute("href")).toBe(
+        "/product-hub/needs-you?tag=Idea",
+      );
     });
 
     it("nothing waiting: says so, with the composer and no list", () => {

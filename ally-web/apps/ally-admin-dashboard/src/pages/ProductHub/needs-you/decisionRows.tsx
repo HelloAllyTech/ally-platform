@@ -61,6 +61,9 @@ export interface CardTag {
   sub?: string;
 }
 
+/** Decisions opens filtered to one tag (`?tag=Idea`), as Home's rows link to it. */
+export const DECISIONS_TAG_PARAM = "tag";
+
 export const cardTag = (kind: DecisionKind): CardTag => {
   const t = d.tags;
   switch (kind) {

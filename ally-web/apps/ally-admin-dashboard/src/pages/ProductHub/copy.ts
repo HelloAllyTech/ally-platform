@@ -785,6 +785,31 @@ export const homeCopy = {
           ? "1 thing needs you today."
           : `${n} things need you today.`,
     listTitle: "Needs you",
+    /** 12-22: what waits in Decisions beyond Home's own rows, one row per tag. */
+    groups: {
+      line: (kind: string, n: number): string => {
+        const many = n !== 1;
+        switch (kind) {
+          case "candidate":
+            return many ? `${n} ideas from the Hub agent` : "1 idea from the Hub agent";
+          case "draftQuestion":
+          case "generated":
+            return many
+              ? `${n} Opportunity drafts wait on you`
+              : "1 Opportunity draft waits on you";
+          case "owner":
+            return many ? `${n} product owner decisions` : "1 product owner decision";
+          case "assigned":
+            return many ? `${n} pieces of work assigned to you` : "1 piece of work assigned to you";
+          case "proposal":
+            return many ? `${n} suggestions from the Hub agent` : "1 suggestion from the Hub agent";
+          default:
+            return `${n} waiting`;
+        }
+      },
+      agentCards: (n: number) =>
+        n === 1 ? "1 decision an agent is waiting on" : `${n} decisions agents are waiting on`,
+    },
     quickestFirst: "Quickest first",
     seeAll: (n: number) => `See all ${n}`,
     open: "Open",
