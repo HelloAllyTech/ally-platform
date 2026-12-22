@@ -1,3 +1,4 @@
+import { BotPageModule } from 'src/chatbot/bot-page/bot-page.module';
 import { PermissionService } from 'src/chatbot/access/permission/permission.service';
 import { ReadinessService } from 'src/bot-draft/home/readiness/readiness';
 import { CopilotMemoryService } from 'src/copilot-core/memory/copilot-memory.service';
@@ -90,6 +91,8 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     CopilotCoreSharedModule,
     // MESH5: the designer adds a part through the shelf's path (a leaf module).
     ShelfModule,
+    // AF2 step 4: the Copilot's chat page tools call the Share screen's own services.
+    BotPageModule,
   ],
   controllers: [
     AssistantCopilotController,

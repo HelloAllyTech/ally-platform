@@ -1,3 +1,4 @@
+import type { CopilotPageView } from 'src/copilot-core/gateway/copilot-deps';
 import type {
   EvalExpect as Ox1Expect,
   RecordedTurn,
@@ -171,6 +172,8 @@ export interface CopilotEvalBot {
   knowledge: CopilotEvalSource[];
   /** AF2 step 4: the bot's lists, made up (the Lists screen's shape, without entries). */
   lists?: CopilotEvalList[];
+  /** AF2 step 4: the chat page, made up (`saved: false` before its first save). */
+  page?: Partial<CopilotPageView> & { saved?: boolean };
   notes?: { text: string; reason?: string | null }[];
   history?: CopilotEvalHistoryRow[];
   /** The go-live checklist as `read_go_live_checklist` returns it. */

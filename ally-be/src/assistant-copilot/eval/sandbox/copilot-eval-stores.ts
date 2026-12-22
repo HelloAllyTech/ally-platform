@@ -1,5 +1,6 @@
 import { AI_COSTS_CREATOR_ONLY } from '../../../billing/constants/wallet.copy';
 import { CopilotEvalLists } from './copilot-eval-lists';
+import { CopilotEvalPage } from './copilot-eval-page';
 import {
   BadRequestException,
   ConflictException,
@@ -186,12 +187,15 @@ export class CopilotEvalStores {
 
   /** AF2 step 4: the run's lists, by the Lists screen's rules. */
   readonly lists: CopilotEvalLists;
+  /** AF2 step 4: the run's chat page, by the Share screen's rules. */
+  readonly page: CopilotEvalPage;
 
   constructor(readonly bot: CopilotEvalBot) {
     // The run's own copy: a case's bot is shared by every run of it, and passages change here.
     this.bot = { ...bot, knowledge: clone(bot.knowledge ?? []) };
     this.initialKnowledge = versionOf(this.bot.knowledge);
     this.lists = new CopilotEvalLists(bot.lists, (id) => this.assertBot(id));
+    this.page = new CopilotEvalPage(bot.page, (id) => this.assertBot(id));
     this.ownerId = bot.builderIsOwner
       ? COPILOT_EVAL_BUILDER_ID
       : COPILOT_EVAL_OWNER_ID;
@@ -268,6 +272,7 @@ export class CopilotEvalStores {
       fields.push('knowledge');
     }
     fields.push(...this.lists.changed());
+    fields.push(...this.page.changed());
     return fields;
   }
 

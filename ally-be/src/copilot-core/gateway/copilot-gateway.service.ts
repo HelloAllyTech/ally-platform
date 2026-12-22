@@ -325,6 +325,7 @@ export class CopilotGatewayService {
       },
       book: this.liveBook(),
       lists: this.screens?.lists() ?? null,
+      page: this.screens?.page() ?? null,
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,

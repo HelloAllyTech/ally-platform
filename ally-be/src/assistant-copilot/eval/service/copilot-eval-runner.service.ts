@@ -169,6 +169,7 @@ export class CopilotEvalRunnerService {
       knowledge: stores.knowledge,
       book: stores.book,
       lists: stores.lists,
+      page: stores.page,
     };
   }
 

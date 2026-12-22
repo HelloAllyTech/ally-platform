@@ -1,3 +1,7 @@
+import type {
+  StartCard,
+  StartCardsChoice,
+} from 'src/chatbot/bot-page/start-cards';
 import type { AssistantChangeView } from 'src/assistant-copilot/type/change-event.type';
 import type { InterviewState } from 'src/assistant-copilot/util/interview-state.util';
 import { Injectable } from '@nestjs/common';
@@ -187,6 +191,8 @@ export interface CopilotCoreDeps {
    * Each checks the person's access again; the sandbox's lists keep the same rules.
    */
   lists?: CopilotListsDeps | null;
+  /** AF2 step 4: Share → Chat page (its words, look, start cards and invite list). */
+  page?: CopilotPageDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {
@@ -316,4 +322,46 @@ export function liveSharedDeps(services: {
     usage: services.usage,
     memory: services.memory ?? null,
   };
+}
+
+/** AF2 step 4: Share → Chat page, as the screen shows it to this person. */
+export interface CopilotPageView {
+  title: string;
+  assistantName: string;
+  welcome: string;
+  colour: string | null;
+  bubble: string;
+  theme: string;
+  /** The owner's choice of start cards; null for the automatic ones. */
+  startCards: StartCardsChoice | null;
+  /** The automatic cards it can offer now. */
+  startCardOptions: StartCard[];
+  /** The invite list. */
+  people: { id: string; kind: string; value: string }[];
+}
+
+/** The Share screen's own services, as the person (each checks their access first). */
+export interface CopilotPageDeps {
+  read(chatbotId: string, userId: number): Promise<CopilotPageView>;
+  setWords(
+    chatbotId: string,
+    userId: number,
+    patch: { title?: string; assistantName?: string; welcome?: string },
+  ): Promise<void>;
+  setLook(
+    chatbotId: string,
+    userId: number,
+    patch: {
+      accent?: string;
+      bubbleColour?: string;
+      theme?: string;
+      startCards?: StartCardsChoice | null;
+    },
+  ): Promise<void>;
+  addPeople(chatbotId: string, userId: number, emails: string[]): Promise<void>;
+  removePerson(
+    chatbotId: string,
+    userId: number,
+    entryId: string,
+  ): Promise<void>;
 }

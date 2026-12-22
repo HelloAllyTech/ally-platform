@@ -100,6 +100,10 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   set_list_field: 'field.write',
   set_list_rule: 'field.write',
   set_list_abilities: 'field.write',
+  // AF2 step 4: Share → Chat page (its look, start cards and invite list).
+  set_chat_page: 'field.write',
+  set_start_cards: 'field.write',
+  set_access: 'field.write',
 };
 
 export type DeniedReason =

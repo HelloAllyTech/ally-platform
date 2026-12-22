@@ -1,9 +1,14 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BotPageAccessService } from 'src/chatbot/bot-page/bot-page-access.service';
+import { BotPageService } from 'src/chatbot/bot-page/bot-page.service';
+import type { UpdateBotPageBrandDto } from 'src/chatbot/dto/bot-image.dto';
+import type { UpdateBotPageDto } from 'src/chatbot/dto/bot-page.dto';
+import { BotPageAccessKind } from 'src/chatbot/enum/bot-page.enum';
 import { ChatbotMemberRole } from 'src/chatbot/enum/chatbot.enum';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
 import { ListDefinitionsService } from 'src/chatbot/lists/list-definitions.service';
 import { ListOwnerService } from 'src/chatbot/lists/list-owner.service';
-import type { CopilotListsDeps } from '../copilot-deps';
+import type { CopilotListsDeps, CopilotPageDeps } from '../copilot-deps';
 
 /**
  * AF2 step 4: the screens' own services behind the screen tools, live. Each call checks the
@@ -15,6 +20,8 @@ export class CopilotLiveScreens {
     @Optional() private readonly access?: ChatbotAccessService,
     @Optional() private readonly definitions?: ListDefinitionsService,
     @Optional() private readonly owner?: ListOwnerService,
+    @Optional() private readonly pages?: BotPageService,
+    @Optional() private readonly pageAccess?: BotPageAccessService,
   ) {}
 
   lists(): CopilotListsDeps | null {
@@ -66,6 +73,84 @@ export class CopilotLiveScreens {
       setAbilities: async (chatbotId, userId, key, change) => {
         await edit(chatbotId, userId);
         return owner.setAbilities(chatbotId, key, change);
+      },
+    };
+  }
+
+  page(): CopilotPageDeps | null {
+    const { access, pages, pageAccess } = this;
+    if (!access || !pages || !pageAccess) return null;
+    const edit = async (chatbotId: string, userId: number) =>
+      (await access.assert(chatbotId, ChatbotMemberRole.EDITOR, userId))
+        .chatbot;
+    const pageRow = async (chatbotId: string) => {
+      const row = await pages.findForChatbot(chatbotId);
+      if (!row) {
+        throw new NotFoundException(
+          'Save the chat page first, then add people.',
+        );
+      }
+      return row;
+    };
+    return {
+      read: async (chatbotId, userId) => {
+        const { chatbot } = await access.assert(
+          chatbotId,
+          ChatbotMemberRole.VIEWER,
+          userId,
+        );
+        const view = await pages.view(chatbot);
+        const row = await pages.findForChatbot(chatbotId);
+        const people = row
+          ? (await pageAccess.list(row.id)).map((e) => ({
+              id: e.id,
+              kind: e.kind,
+              value: e.value,
+            }))
+          : [];
+        const words = view.settings.branding;
+        const brand = view.settings.brand;
+        return {
+          title: words.title,
+          assistantName: words.assistantName,
+          welcome: words.welcome ?? '',
+          colour: brand?.accent ?? words.accentColour ?? null,
+          bubble: brand?.bubbleColour ?? 'brand',
+          theme: brand?.theme ?? 'light',
+          startCards: brand?.startCards ?? null,
+          startCardOptions: view.startCardOptions,
+          people,
+        };
+      },
+      setWords: async (chatbotId, userId, patch) => {
+        const chatbot = await edit(chatbotId, userId);
+        const view = await pages.view(chatbot);
+        // The page as it is, with only these words changed (never its status or access).
+        await pages.save(chatbot, {
+          status: view.status,
+          access: view.access,
+          settings: {
+            ...view.settings,
+            branding: { ...view.settings.branding, ...patch },
+          },
+        } as unknown as UpdateBotPageDto);
+      },
+      setLook: async (chatbotId, userId, patch) => {
+        const chatbot = await edit(chatbotId, userId);
+        await pages.saveBrand(chatbot, patch as UpdateBotPageBrandDto);
+      },
+      addPeople: async (chatbotId, userId, emails) => {
+        await edit(chatbotId, userId);
+        const row = await pageRow(chatbotId);
+        await pageAccess.add(
+          row.id,
+          emails.map((value) => ({ kind: BotPageAccessKind.EMAIL, value })),
+        );
+      },
+      removePerson: async (chatbotId, userId, entryId) => {
+        await edit(chatbotId, userId);
+        const row = await pageRow(chatbotId);
+        await pageAccess.remove(row.id, entryId);
       },
     };
   }

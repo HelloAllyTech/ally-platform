@@ -26,7 +26,6 @@ export const PLANNED_TOOLS: readonly string[] = [
   'set_answer',
   'settle_gap',
   'edit_list_rows',
-  'set_start_cards',
   'check_session',
   'set_rule',
   'remove_rule',
@@ -44,10 +43,8 @@ export const PLANNED_TOOLS: readonly string[] = [
   'run_checkup',
   'edit_checkup',
   'mark_checklist',
-  'set_chat_page',
+  'set_quick_replies',
   'set_media',
-  'set_access',
-  'set_limit',
   'write_note',
 ];
 
@@ -146,13 +143,15 @@ export const SCREEN_ACTIONS: Readonly<Record<string, ParityEntry>> = {
 
   // --- Home and Edit tabs --------------------------------------------------------------------
   'PATCH /v1/chatbots/:id/home': { job: 'J27', tool: 'set_field' },
+  // The home's lists: the chat page's invite list is set_access (team, documents: their own rows).
   'PATCH /v1/chatbots/:id/home/lists/:list': {
-    job: 'J17',
-    tool: 'set_start_cards',
+    job: 'J40',
+    tool: 'set_access',
   },
+  // Quick replies: a tool of their own; a required reply (crisis, STOP, consent) stays locked.
   'PATCH /v1/chatbots/:id/home/lists/quickReplies': {
     job: 'J17',
-    tool: 'set_start_cards',
+    tool: 'set_quick_replies',
   },
   'PUT /v1/chatbots/:id/answers/:key': { job: 'J05', tool: 'set_answer' },
   'POST /v1/chatbots/:id/answers/:key/rows': {
@@ -505,9 +504,10 @@ export const SCREEN_ACTIONS: Readonly<Record<string, ParityEntry>> = {
   },
 
   // --- Money and limits ----------------------------------------------------------------------
+  // The bot's monthly and per-conversation limits are set_field botMonthlyCap / botConversationCap.
   'PUT /v1/me/credits/chatbots/:chatbotId/limits': {
     job: 'J45',
-    tool: 'set_limit',
+    tool: 'set_field',
   },
   'PUT /v1/me/credits/chatbots/:chatbotId/budget': {
     job: 'J45',

@@ -37,22 +37,21 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `run_test` | planned | 7 |
 | `save_part` | planned | 1 |
 | `search_tools` | built | turn |
-| `set_access` | planned | 4 |
+| `set_access` | built | 5 |
 | `set_answer` | planned | 2 |
-| `set_chat_page` | planned | 2 |
-| `set_field` | built | 7 |
+| `set_chat_page` | built | 2 |
+| `set_field` | built | 8 |
 | `set_helpers` | planned | 1 |
-| `set_limit` | planned | 1 |
 | `set_list` | built | 2 |
 | `set_list_abilities` | built | 1 |
 | `set_list_field` | built | 3 |
 | `set_list_rule` | built | 2 |
 | `set_media` | planned | 7 |
 | `set_models` | planned | 1 |
+| `set_quick_replies` | planned | 1 |
 | `set_rule` | planned | 3 |
 | `set_safety_pack` | planned | 1 |
 | `set_safety_rule` | planned | 1 |
-| `set_start_cards` | planned | 2 |
 | `settle_gap` | planned | 8 |
 | `undo_change` | built | 8 |
 | `use_template` | planned | 5 |
@@ -173,8 +172,8 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `POST /v1/chatbots/:id/history/:eventId/restore` | J47 | `restore_change` |
 | `POST /v1/chatbots/:id/history/:eventId/undo` | J50 | `undo_change` |
 | `PATCH /v1/chatbots/:id/home` | J27 | `set_field` |
-| `PATCH /v1/chatbots/:id/home/lists/:list` | J17 | `set_start_cards` |
-| `PATCH /v1/chatbots/:id/home/lists/quickReplies` | J17 | `set_start_cards` |
+| `PATCH /v1/chatbots/:id/home/lists/:list` | J40 | `set_access` |
+| `PATCH /v1/chatbots/:id/home/lists/quickReplies` | J17 | `set_quick_replies` |
 | `POST /v1/chatbots/:id/images` | J37 | by hand: a file comes from the person's own device; the Copilot works with it once it is uploaded |
 | `DELETE /v1/chatbots/:id/images/:imageId` | J37 | `set_media` |
 | `PATCH /v1/chatbots/:id/images/:imageId` | J37 | `set_media` |
@@ -297,5 +296,5 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `PUT /v1/me/credits/chatbots/:chatbotId/ai-settings` | J31 | `set_models` |
 | `PUT /v1/me/credits/chatbots/:chatbotId/budget` | J45 | by hand: money (budget, top-up, who pays): the creator's own step on the Credits screen |
 | `POST /v1/me/credits/chatbots/:chatbotId/budget/top-up` | J45 | by hand: money (budget, top-up, who pays): the creator's own step on the Credits screen |
-| `PUT /v1/me/credits/chatbots/:chatbotId/limits` | J45 | `set_limit` |
+| `PUT /v1/me/credits/chatbots/:chatbotId/limits` | J45 | `set_field` |
 | `PUT /v1/me/credits/chatbots/:chatbotId/sharing` | J45 | by hand: money (budget, top-up, who pays): the creator's own step on the Credits screen |
