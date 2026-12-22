@@ -35,6 +35,8 @@ import { queueHref, questionHref } from "../needs-you/NeedsOverview";
 import { NEEDS_SHOW_PARAM } from "../needs-you/NeedsWork";
 import { useHubSignedIn } from "../useHubSignedIn";
 
+import type { DecisionGroup } from "./HomeDecisionGroups";
+
 const c = homeCopy.act;
 
 /** Questions and decisions waiting on me (never updates), as Home's list counts them. */
@@ -235,7 +237,11 @@ const LeaderQuick: React.FC<{ code: string; onPick: (p: HubLeaderOption) => void
  * where it comes from, the one-click answer when there is a recommended one, and Open. A one-click
  * answer folds to "✓ Answered: … · Undo" and waits `UNDO_MS` before it is sent [FP-1425].
  */
-export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
+export const HomeNeeds: React.FC<{
+  data: HubNeedsYou;
+  /** 12-22: what waits in Decisions beyond these rows, one row per tag. */
+  groups?: DecisionGroup[];
+}> = ({ data, groups = [] }) => {
   const bugsAllowed = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
   const { userId: me } = useHubSignedIn();
@@ -326,7 +332,7 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
     );
   };
 
-  if (!rows.length && !Object.keys(answered).length) return null;
+  if (!rows.length && !groups.length && !Object.keys(answered).length) return null;
   return (
     <section
       aria-labelledby="home-needs-title"
@@ -435,6 +441,26 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
             </li>
           ),
         )}
+        {groups.map(g => (
+          <li
+            key={`group:${g.tag}`}
+            data-testid="home-decision-group"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 border-0 border-b border-solid border-border-light px-4 py-3 last:border-b-0 md:flex-nowrap max-md:py-4"
+          >
+            <span className="shrink-0 md:w-[104px] max-md:basis-full">
+              <span className={`whitespace-nowrap px-2 py-0.5 text-xs ${g.tone}`}>{g.tag}</span>
+            </span>
+            <span className="min-w-0 flex-1 text-sm text-typography-900 md:truncate">
+              {g.label}
+            </span>
+            <Link
+              to={g.to}
+              className="shrink-0 text-sm text-primary-500 max-md:ml-auto max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-2"
+            >
+              {c.open}
+            </Link>
+          </li>
+        ))}
       </ul>
     </section>
   );
