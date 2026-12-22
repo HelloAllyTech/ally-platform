@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonToggle, SelectItem } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   PublicRoadmapCategory,
   PublicRoadmapItem,
@@ -12,6 +12,7 @@ import {
   useUpdatePublicRoadmapItemMutation,
 } from "@api";
 import { EntityField, EntitySidePanel } from "@components";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Select, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 

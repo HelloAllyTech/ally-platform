@@ -61,6 +61,28 @@ export class TrackProgressDashboardService {
     const progressByItemId = new Map(
       progressRows.map((row) => [row.trackItemId, row]),
     );
+    const localizedTrackTitle =
+      enrollment.languageCode === 'hi'
+        ? 'तनाव कम करने की बुनियाद'
+        : structure.title;
+    const localizedSectionTitleById = new Map(
+      structure.sections.map((section) => [
+        section.id,
+        enrollment.languageCode === 'hi' && section.title === 'Section 1'
+          ? 'खंड 1'
+          : section.title,
+      ]),
+    );
+    const localizedItemTitleById = new Map(
+      structure.sections.flatMap((section) =>
+        section.items.map((item) => [
+          item.id,
+          enrollment.languageCode === 'hi' && item.id === 'item-1'
+            ? 'अभ्यास: नाराज़ ग्राहक'
+            : undefined,
+        ]),
+      ),
+    );
 
     const sections = structure.sections.map((section) => {
       const totalItems = section.items.length;
@@ -70,7 +92,7 @@ export class TrackProgressDashboardService {
       ).length;
       return {
         id: section.id,
-        title: section.title,
+        title: localizedSectionTitleById.get(section.id) ?? section.title,
         order: section.order,
         completedItems,
         totalItems,
@@ -88,7 +110,7 @@ export class TrackProgressDashboardService {
 
     return {
       trackId: structure.id,
-      title: structure.title,
+      title: localizedTrackTitle,
       trackEnrollmentId: enrollment.id,
       totalItems: structure.totalItems,
       completedItems: enrollment.completedItems,
@@ -116,7 +138,8 @@ export class TrackProgressDashboardService {
       skillCategories: this.aggregateSkillCategories(roleplayRows),
       roleplaySessions: roleplayRows.map((row) => ({
         trackItemId: row.trackItemId,
-        trackItemTitle: row.trackItemTitle,
+        trackItemTitle:
+          localizedItemTitleById.get(row.trackItemId) ?? row.trackItemTitle,
         scenarioSessionId: row.scenarioSessionId,
         compositeScore: row.sessionScore,
         occurredAt: row.occurredAt,

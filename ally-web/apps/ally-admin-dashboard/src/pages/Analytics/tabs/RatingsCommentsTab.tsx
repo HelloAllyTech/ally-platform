@@ -4,7 +4,6 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 
 import {
-  CarbonToggle,
   MultiSelect,
   Search,
   Table,
@@ -18,6 +17,7 @@ import {
 import { useGetLearnerFeedbackQuery, useGetTenantsQuery } from "@api";
 import { Button } from "@components";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { FeatureToggleKey, ROUTES } from "@constants";

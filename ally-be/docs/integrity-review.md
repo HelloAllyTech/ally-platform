@@ -6,8 +6,9 @@ only: no score, certificate or learner screen depends on it.
 
 ## The three layers
 
-1. **Text rules** (free): the live monitor's phrase lists, run over the learner's turns by
-   ally-ai-learn (`POST /api/v1/scenario-session/integrity-rules`), plus the live monitor's own
+1. **Text rules** (free): the live monitor's phrase lists over the learner's turns
+   (`src/learn/util/integrity-rules.util.ts`, a copy of ally-ai-learn's
+   `app/core/integrity/detector.py`; change both together), plus the live monitor's own
    rating when the session had one (it also times replies).
 2. **First read** (every session): prompt `roleplay_integrity_screen`, a small model.
 3. **Second read** (only when the first read or the rules raise a doubt): prompt
@@ -32,9 +33,6 @@ The mapping is `src/learn/util/integrity-review.util.ts`.
   stops that.
 - Past sessions: `POST /v1/roleplay-integrity-reviews` with `tenantId`, `scenarioIds` and
   optionally `recheck`; `GET /v1/roleplay-integrity-reviews/progress?tenantId=` counts them.
-- It needs ally-ai-learn to serve the rules endpoint. While it does not, sessions wait and,
-  after three attempts, read "not checked": release ally-ai-learn first, or re-run with
-  `recheck`.
 
 ## Limits
 
