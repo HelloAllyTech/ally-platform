@@ -112,7 +112,10 @@ const QuestionStep: React.FC<{
  * sends; Shift+Enter is a new line. A bar along the top shows how many checks are met. When every
  * needed check is met the owner makes it an Opportunity from here; nothing else submits it.
  */
-export const InterviewFlow: React.FC<{ idea: HubIdea }> = ({ idea }) => {
+export const InterviewFlow: React.FC<{ idea: HubIdea; onDone?: () => void }> = ({
+  idea,
+  onDone,
+}) => {
   const { data, status, card } = useInterviewReply(idea.id);
   const [answer, answering] = useAnswerHubQuestionMutation();
   const [accept, accepting] = useAcceptHubOpportunityMutation();
@@ -124,6 +127,7 @@ export const InterviewFlow: React.FC<{ idea: HubIdea }> = ({ idea }) => {
     try {
       const out = await accept(idea.id).unwrap();
       setCode(out.code);
+      onDone?.();
     } catch (error) {
       toast.error(hubErrorMessage(error, c.acceptFailed));
     }

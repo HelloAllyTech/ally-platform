@@ -793,7 +793,12 @@ export const homeCopy = {
     starting: "Starting…",
     cancel: "Cancel",
     close: "Close",
-    openPage: "Open full page",
+    leave: {
+      title: "Leave this interview?",
+      body: "If you close it now, you will lose your progress. It only becomes an Opportunity once the interview is complete and you submit it.",
+      confirm: "Close and lose progress",
+      stay: "Keep going",
+    },
     /** The interview as a form, one question at a time (12-22). */
     flow: {
       progress: (met: number, checks: number) => `${met} of ${checks} checks clear`,

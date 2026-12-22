@@ -1,18 +1,17 @@
 import React, { useEffect, useState } from "react";
 
 import { createPortal } from "react-dom";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
 import { useSendHubComposerMutation } from "@api/productHubFrontDoor";
-import type { HubIdea } from "@api/productHubIdeas";
+import { type HubIdea, useDeleteHubIdeaMutation } from "@api/productHubIdeas";
 import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
 import { homeCopy } from "../copy";
 import { Button } from "../HubButton";
-import { TextArea } from "../HubControls";
-import { hubPath } from "../hubRoutes";
+import { Modal, TextArea } from "../HubControls";
 import { useStartIdea } from "./IdeaParts";
 import { InterviewFlow } from "./InterviewFlow";
 
@@ -32,14 +31,28 @@ export const NewOpportunityPanel: React.FC<{ onClose: () => void }> = ({ onClose
   const [send, { isLoading }] = useSendHubComposerMutation();
   const { start, starting } = useStartIdea();
   const busy = isLoading || starting;
+  const [deleteIdea] = useDeleteHubIdeaMutation();
+  const [done, setDone] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // Closing with words typed, or an interview begun and not finished, loses them: ask first.
+  const inProgress = !done && (!!idea || !!text.trim());
+  const tryClose = () => (inProgress ? setAsking(true) : onClose());
+  const discard = async () => {
+    // The started idea goes with it, so what the warning says is true.
+    if (idea && !done)
+      await deleteIdea(idea.id)
+        .unwrap()
+        .catch(() => undefined);
+    onClose();
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !asking) tryClose();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  });
 
   const submit = async () => {
     const words = text.trim();
@@ -75,18 +88,13 @@ export const NewOpportunityPanel: React.FC<{ onClose: () => void }> = ({ onClose
         <h2 className="m-0 min-w-0 flex-1 text-base font-semibold text-typography-900">
           {c.heading}
         </h2>
-        {idea && (
-          <Link to={hubPath.idea(idea.id)} className="text-sm text-typography-700 underline">
-            {c.openPage}
-          </Link>
-        )}
-        <Button kind="ghost" size="sm" onClick={onClose} data-testid="new-opportunity-close">
+        <Button kind="ghost" size="sm" onClick={tryClose} data-testid="new-opportunity-close">
           {c.close}
         </Button>
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-8 sm:px-10">
         {idea ? (
-          <InterviewFlow idea={idea} />
+          <InterviewFlow idea={idea} onDone={() => setDone(true)} />
         ) : (
           <div
             data-testid="new-opportunity-opening"
@@ -130,6 +138,18 @@ export const NewOpportunityPanel: React.FC<{ onClose: () => void }> = ({ onClose
           </div>
         )}
       </div>
+      <Modal
+        open={asking}
+        modalHeading={c.leave.title}
+        primaryButtonText={c.leave.confirm}
+        secondaryButtonText={c.leave.stay}
+        danger
+        onRequestSubmit={() => void discard()}
+        onRequestClose={() => setAsking(false)}
+        size="sm"
+      >
+        <p className="m-0 text-sm text-typography-700">{c.leave.body}</p>
+      </Modal>
     </aside>,
     document.body,
   );

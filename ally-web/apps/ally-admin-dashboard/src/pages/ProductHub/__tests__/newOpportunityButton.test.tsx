@@ -22,7 +22,23 @@ vi.mock("../home/IdeaParts", () => ({
   useStartIdea: () => ({ start: api.start, starting: false }),
 }));
 vi.mock("../home/InterviewFlow", () => ({ InterviewFlow: () => <div>interview flow</div> }));
+vi.mock("@api/productHubIdeas", () => ({
+  useDeleteHubIdeaMutation: () => [() => ({ unwrap: () => Promise.resolve() })],
+}));
 vi.mock("../HubControls", () => ({
+  Modal: (p: {
+    open: boolean;
+    modalHeading: string;
+    primaryButtonText: string;
+    onRequestSubmit: () => void;
+    children: React.ReactNode;
+  }) =>
+    p.open ? (
+      <div role="alertdialog" aria-label={p.modalHeading}>
+        {p.children}
+        <button onClick={p.onRequestSubmit}>{p.primaryButtonText}</button>
+      </div>
+    ) : null,
   TextArea: (p: {
     labelText: string;
     value: string;
@@ -61,5 +77,23 @@ describe("Full Opportunity", () => {
       expect.objectContaining({ words: "trainers cannot tell who is stuck", kind: "opportunity" }),
     );
     expect(api.start).toHaveBeenCalledWith({ id: "i-1", state: "not_started" });
+  });
+
+  it("warns before closing with words typed, and keeps the panel if they stay", () => {
+    renderIt();
+    fireEvent.click(screen.getByTestId("full-opportunity"));
+    fireEvent.click(screen.getByTestId("new-opportunity-close"));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByTestId("new-opportunity")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("full-opportunity"));
+    fireEvent.change(screen.getAllByLabelText("What is the pain or gain?")[0], {
+      target: { value: "half a thought" },
+    });
+    fireEvent.click(screen.getByTestId("new-opportunity-close"));
+    expect(screen.getByRole("alertdialog", { name: "Leave this interview?" })).toBeTruthy();
+    expect(screen.getByTestId("new-opportunity")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close and lose progress" }));
+    expect(screen.queryByTestId("new-opportunity")).toBeNull();
   });
 });
