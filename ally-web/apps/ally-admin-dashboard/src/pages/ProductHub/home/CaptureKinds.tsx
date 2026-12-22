@@ -6,7 +6,7 @@ import { captureCopy as c } from "./captureCopy";
 
 export const CAPTURE_KINDS: HubComposerKind[] = ["note", "opportunity", "question", "bug"];
 
-/** Line icons in the Hub's stroke style (hubIcons.tsx). */
+/** Line icons in the Hub's stroke style. */
 const Line: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <svg
     width={16}
