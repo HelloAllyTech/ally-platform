@@ -32,12 +32,14 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any, Callable, Optional, Set
+from typing import Any, Callable, Optional, Set, Tuple
 
 from app.core.config import settings
 from app.core.events.schemas import CoreEventMessageType, IntegrityReportData
 from app.core.integrity.detector import (
+    LEVEL_CLEAR,
     LEVEL_FLAGGED,
+    LEVEL_WATCH,
     IntegrityAssessment,
     IntegrityDetector,
     IntegrityThresholds,
@@ -50,6 +52,9 @@ logger = get_logger(__name__)
 #: Room-name prefixes that are not learner practice calls: Studio previews, the
 #: Roleplay Lab (staff), the Ally guide.
 _EXCLUDED_ROOM_PREFIXES = ("preview-", "lab-", "guide-")
+
+
+_LEVEL_RANK = {LEVEL_CLEAR: 0, LEVEL_WATCH: 1, LEVEL_FLAGGED: 2}
 
 
 def is_integrity_monitor_enabled(room_name: str, *, is_text_chat: bool = False) -> bool:
@@ -66,9 +71,13 @@ def is_integrity_monitor_enabled(room_name: str, *, is_text_chat: bool = False) 
 
 def thresholds_from_settings() -> IntegrityThresholds:
     return IntegrityThresholds(
-        flag_score=float(getattr(settings, "INTEGRITY_FLAG_SCORE", 60.0)),
         watch_score=float(getattr(settings, "INTEGRITY_WATCH_SCORE", 35.0)),
     )
+
+
+def _severity(a: IntegrityAssessment) -> Tuple[int, float]:
+    """Level first: a flag outranks a higher-scoring read that only reached watch."""
+    return (_LEVEL_RANK[a.level], a.score)
 
 
 class IntegrityMonitorService:
@@ -147,7 +156,7 @@ class IntegrityMonitorService:
 
     def _after_learner_turn(self) -> None:
         current = self._detector.assess()
-        if self._peak is None or current.score >= self._peak.score:
+        if self._peak is None or _severity(current) >= _severity(self._peak):
             self._peak = current
         if current.level == LEVEL_FLAGGED and not self._flag_sent:
             self._flag_sent = True

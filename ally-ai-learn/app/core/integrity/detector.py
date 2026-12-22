@@ -24,29 +24,27 @@ What it looks at
 
 4. **Giveaway phrases** (what was said). Two kinds, both seen in real sessions:
 
-   * *Assistant speech* -- a voice assistant's own words reaching the mic, such as its
-     "daily limit for voice" notice. A person practising a roleplay has no reason to
-     say this, so one occurrence is ``flagged`` on its own. It is also the only way to
-     catch an AI that answers the character directly: it replies fast, so none of the
-     timing signals fire.
+   * *Assistant speech* -- words only an AI session would say, reaching the mic: its
+     "daily limit for voice" notice, "I'll stay in character", "paste her replies".
+     One occurrence is ``flagged`` on its own. It also catches an AI that answers the
+     character directly: it replies fast, so none of the timing signals fire.
    * *Relay cues* -- the learner talking to their helper, or the helper's coaching read
-     out loud ("tell him that ...", "gentle encouragement"). Each of these can be said
-     innocently, so one kind only counts as support for the other signals; two or more
-     kinds, including setting the helper up or a coaching note, are ``flagged``.
+     out loud ("you could say something like ...", "gentle encouragement"). Each of
+     these can be said innocently, so one kind never flags; two or more kinds, with at
+     least one that points clearly at a helper, do.
 
-   The patterns are mostly English: assistants and coaching notes in other languages
-   are not caught.
+   The patterns are mostly English: assistants and coaching in other languages are not
+   caught.
 
 How it decides
 --------------
-Latency regularity carries most of the behavioural score on purpose: polish and step-up
-are things an honest, fluent speaker can show. On behaviour alone ``flagged`` needs
-regular latency *plus* help from at least one other signal; regular latency by itself
-is ``watch``. Giveaway phrases can flag without timing, as described above. The v1
-policy is flag-for-review only — nothing changes for the learner — so a false positive
-costs an admin a minute, not a learner their session. The thresholds are calibrated on
-a handful of real sessions and are expected to move once reviewed flags exist: they
-live in :class:`IntegrityThresholds` and are overridable from settings.
+**Only what was said can flag a session.** Timing, polish and step-up top out at
+``watch``: run over a whole course, ordinary learners fell inside the timing range and
+many sessions with an AI voice fell outside it. Latency regularity still carries most
+of the behavioural score, so a reviewer can rank ``watch`` sessions by it. The policy
+is flag-for-review only -- nothing changes for the learner -- and the phrase lists and
+thresholds are expected to move as reviewed flags come in. Thresholds live in
+:class:`IntegrityThresholds` and are overridable from settings.
 
 Measure latency with care. It is VAD speech onset minus the end of the *substantive*
 agent turn: backchannels and fillers ("Hmm.") are not turns, and a learner who talks
@@ -88,35 +86,61 @@ def _patterns(*exprs: str) -> List[re.Pattern]:
     return [re.compile(e, re.IGNORECASE) for e in exprs]
 
 
-#: A voice assistant's own words. Keep these narrow: a match alone flags the session,
-#: and "you have reached your limit" is something a counsellor can say to a student.
+#: Words only an AI session would say. Keep these narrow: a match alone flags the
+#: session, and "you have reached your limit" is something a counsellor can say to a
+#: student.
 _ASSISTANT_PATTERNS = _patterns(
     r"\blimit (?:for|of) (?:advanced )?voice\b",
     r"\bvoice (?:chat |mode )?(?:usage )?limit\b",
     r"\bas an ai (?:language model|assistant)\b",
     r"\bi(?:'m| am|\u2019m) (?:an ai (?:language model|assistant)|chatgpt)\b",
     r"\bupgrade to (?:chat ?gpt )?plus\b",
+    r"\bcan(?:'t|not|\u2019t) be done by voice\b",
+    r"\bpermission on your screen\b",
+    # Running the exercise as a role play of its own.
+    r"\bi(?:'ll| will|\u2019ll) (?:stay|respond) in character\b",
+    r"\bstep(?:ping)? out of (?:the |this |my )?role ?play\b",
+    r"\bjump back into the role ?play\b",
+    r"\bset the role ?play aside\b",
+    r"\bi was playing the teacher\b",
+    # Working from something the learner pasted or shared.
+    r"\bpaste (?:his|her|their|the) (?:replies|reply|response)\b",
+    r"\bchecklist (?:on your screen|i shared)\b",
+    r"\bthat checklist (?:shows|confirms)\b",
+    r"\bthe screenshot (?:just )?shows\b",
+    r"\bwhat would you like me to say back\b",
 )
 
-#: Talking to the helper, or reading its coaching aloud, grouped by kind.
+#: Talking to the helper, or reading its coaching aloud, grouped by kind. "Tell her
+#: that ..." is left out: courses with a friend or parent in the story invite it.
 _RELAY_CUES: Dict[str, List[re.Pattern]] = {
     "setup": _patterns(
         r"\blet me know and i(?:'ll| will|\u2019ll) (?:respond|reply|answer)\b",
         r"\bwhenever you (?:see|hear|get) (?:his|her|their|the) question\b",
         r"\bwhat should i (?:say|reply|respond|answer)\b",
     ),
+    "coaching_script": _patterns(
+        r"\byou (?:could|might|can) say,? something like\b",
+        r"\byou could say,? [\"\u201c]",
+        r"\bsomething like,? [\"\u201c]",
+        r"\btiny script\b",
+        r"\bhere(?:'s| is|\u2019s) how i(?:'m| am|\u2019m) structuring\b",
+        r"\bhere is what you might consider\b",
+        r"\bthe exact right question to ask\b",
+        r"\byou(?:'re| are|\u2019re) handling this (?:really )?well\b",
+    ),
     "coaching_note": _patterns(
         r"\backnowledge (?:the|his|her|their) (?:effort|feelings?|emotions?)\b",
         r"\bgentle encouragement\b",
         r"\bvalidate (?:his|her|their) (?:feelings?|emotions?)\b",
     ),
-    # The learner is talking to the character, so "him/her" means someone else is
-    # being addressed.
-    "third_person": _patterns(r"\btell (?:him|her) that\b"),
+    "named_tool": _patterns(r"\bgemini\b", r"\bchat ?gpt\b"),
     "repeat": _patterns(r"\b(?:repeat|say) (?:it|that) again\b"),
 }
-#: Two kinds of cue only flag if one of them is unambiguous about a helper.
-_STRONG_CUES = {"setup", "coaching_note"}
+#: Two kinds of cue only flag if one of them points clearly at a helper.
+_STRONG_CUES = {"setup", "coaching_script", "coaching_note"}
+#: One of these is worth a reviewer's look (``watch``) even on its own.
+_WATCH_CUES = {"setup", "coaching_script", "named_tool"}
 
 
 def _first_match(patterns: List[re.Pattern], text: str) -> Optional[str]:
@@ -162,12 +186,11 @@ class IntegrityThresholds:
     shift_late_min_words: int = 20
     shift_ratio_zero: float = 2.0
     shift_ratio_full: float = 4.0
-    #: Score weights (sum to 100) and the level cut-offs.
+    #: Score weights (sum to 100) and the level cut-off.
     weight_latency: float = 70.0
     weight_polish: float = 20.0
     weight_shift: float = 10.0
     watch_score: float = 35.0
-    flag_score: float = 60.0
     #: Giveaway phrases: points for a single kind of relay cue, and the score floors
     #: for two or more kinds and for assistant speech.
     points_single_cue: float = 10.0
@@ -390,15 +413,14 @@ class IntegrityDetector:
         several_cues = len(cues) >= 2
         cue_pts = t.points_single_cue if len(cues) == 1 else 0.0
         score = latency_pts + polish_pts + shift_pts + cue_pts
-        helpers = (polish_pts > 0) + (shift_pts > 0) + bool(cues)
-        behaviour_flag = score >= t.flag_score and latency_pts > 0 and helpers >= 1
         cue_flag = several_cues and bool(_STRONG_CUES & cues.keys())
 
         if cues:
-            if several_cues:
+            if several_cues or _WATCH_CUES & cues.keys():
                 floor = t.relay_cues_score if cue_flag else t.watch_score
-                cue_pts = max(0.0, floor - score)
-                score += cue_pts
+                bump = max(0.0, floor - score)
+                cue_pts += bump
+                score += bump
             quoted = ", ".join(f'"{phrase}"' for phrase in cues.values())
             signals.append(
                 Signal(
@@ -423,7 +445,7 @@ class IntegrityDetector:
                 )
             )
 
-        if self._assistant_phrase is not None or cue_flag or behaviour_flag:
+        if self._assistant_phrase is not None or cue_flag:
             level = LEVEL_FLAGGED
         elif score >= t.watch_score:
             level = LEVEL_WATCH
