@@ -45,6 +45,7 @@ import { NoteReply } from "./NoteReply";
 import { WaitingLine } from "./SinceAway";
 import { useHintOnce } from "./useHintOnce";
 import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
+import { useDecisionsTotal } from "../needs-you/useDecisionsTotal";
 
 interface Turn {
   words: string;
@@ -226,10 +227,12 @@ export const HubHome: React.FC = () => {
   const bugsWaiting = useBugsWaitingCount();
   // 12-22: and one row per tag for what waits only in Decisions, counted as Decisions counts.
   const groups = useDecisionGroups(needs.data);
-  const needN =
+  // The same count as the Decisions badge and Decisions' "Card 1 of N".
+  const needN = useDecisionsTotal(
     waitingCount(needs.data) +
-    (bugsAllowed && bugsWaiting > 0 ? 1 : 0) +
-    groups.reduce((n, g) => n + g.n, 0);
+      (bugsAllowed && bugsWaiting > 0 ? 1 : 0) +
+      groups.reduce((n, g) => n + g.n, 0),
+  );
 
   useEffect(() => saveTurns(userId, turns), [userId, turns]);
 

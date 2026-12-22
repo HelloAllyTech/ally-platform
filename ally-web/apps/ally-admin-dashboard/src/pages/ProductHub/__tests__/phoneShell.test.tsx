@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
 
 // Chunk 10c: the top-bar search and the activity log read the front door.
 // Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
+// The badge's shared count reads what waits; here the server's count stands for it.
+vi.mock("../needs-you/useDecisionsTotal", () => ({ useDecisionsTotal: (n: number) => n }));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );

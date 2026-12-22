@@ -28,6 +28,7 @@ import { DecisionStream } from "./needs-you/DecisionStream";
 import { GeneratedDraftPage } from "./needs-you/GeneratedDraftPage";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { OwnerDecisionPage } from "./needs-you/OwnerDecisionPage";
+import { useDecisionsTotal } from "./needs-you/useDecisionsTotal";
 import { RecentChatsRail } from "./RecentChats";
 import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
@@ -108,7 +109,8 @@ export const ProductHub: React.FC = () => {
   // Hub reads refetch when the tab comes back into focus, while the Hub is on screen.
   useHubListeners();
   const { data: needsYou } = useGetHubNeedsYouCountQuery(undefined, hubWatch(true, 120_000));
-  const count = needsYou?.count ?? 0;
+  // 12-22: the badge counts as Decisions and Home do (one shared count).
+  const count = useDecisionsTotal(needsYou?.count ?? 0);
   const v2 = useDesignSystemV2();
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
