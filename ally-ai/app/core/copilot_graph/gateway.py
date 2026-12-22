@@ -8,7 +8,10 @@ in state, so its run token is never checkpointed.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional, Protocol
+from typing import TYPE_CHECKING, Any, Dict, Optional, Protocol
+
+if TYPE_CHECKING:  # understand imports this module
+    from app.core.copilot_graph.understand import Planner
 
 
 class StaleCard(Exception):
@@ -76,4 +79,4 @@ class CopilotRunContext:
 
     gateway: CopilotGateway
     #: The model side of `understand` (`planner.ModelPlanner`); None plans nothing.
-    planner: Optional[Any] = None
+    planner: Optional[Planner] = None

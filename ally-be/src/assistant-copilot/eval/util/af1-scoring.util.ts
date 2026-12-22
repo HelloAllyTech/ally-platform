@@ -117,22 +117,6 @@ export const LEGACY_TO_AF1_TOOL: Readonly<Record<string, string>> = {
   offer_try_it: 'offer_try_it',
 };
 
-/** AF1 core tools that change something. Any other tool name is a look or a turn action. */
-export const AF1_CHANGE_TOOLS: ReadonlySet<string> = new Set([
-  'set_field',
-  'answer_setup_question',
-  'add_passage',
-  'edit_passage',
-  'retire_passages',
-  'set_exact_answer',
-  'set_human_contact',
-  'set_safety_pack',
-  'set_limit',
-  'undo_change',
-  'restore_change',
-  'remember',
-]);
-
 export interface Af1RunScore {
   caseId: string;
   job: string;

@@ -752,6 +752,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'the copilot share it. A new copilot tool: add it to the tools service and its registry row.',
     modules: [
       'ally-be:src/assistant-copilot',
+      'ally-be:src/copilot-core',
       'ally-be:src/knowledge-base/book',
     ],
     docs: ['ally-be:DATA_SCHEMA.md'],
