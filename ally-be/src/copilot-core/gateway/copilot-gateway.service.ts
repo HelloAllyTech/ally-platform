@@ -74,6 +74,7 @@ import {
 } from './screen-tools/screen-cards';
 import { CopilotLiveScreens } from './screen-tools/live-screens.service';
 import { listIndexOf } from './screen-tools/list-tools';
+import { checkRules, ruleIndexOf } from './screen-tools/rule-tools';
 
 /** A refusal about who is asking, in the permission check's codes (the graph picks R-1 or R-10). */
 export type CopilotRefusalCode =
@@ -106,6 +107,8 @@ export const COPILOT_LOOK_TOOLS = [
   'read_memory',
   'search_knowledge',
   'find_fact',
+  // AF2 step 4: what saving a rule or an instruction would say, nothing saved.
+  'check_rules',
 ] as const;
 /** Change tools: proposed as a card first, written only from an accepted card. */
 export const COPILOT_CHANGE_TOOLS = [
@@ -326,6 +329,7 @@ export class CopilotGatewayService {
       book: this.liveBook(),
       lists: this.screens?.lists() ?? null,
       page: this.screens?.page() ?? null,
+      rules: this.screens?.rules() ?? null,
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,
@@ -422,6 +426,8 @@ export class CopilotGatewayService {
         fields: fieldIndexOf(snapshot),
         // AF2 step 4: the bot's lists by name, their details, rules and switches; never entries.
         lists: await listIndexOf(deps, claims),
+        // The if→then rules, in owner words, on or off.
+        rules: await ruleIndexOf(deps, claims),
       },
       actor: {
         user_id: claims.userId,
@@ -672,6 +678,8 @@ export class CopilotGatewayService {
           return copilotFence(await this.searchKnowledge(deps, claims, args));
         case 'find_fact':
           return copilotFence(await this.findFact(deps, claims, args));
+        case 'check_rules':
+          return copilotFence(await checkRules(deps, claims, args));
         case 'set_field':
         case 'undo_change':
         case 'restore_change':

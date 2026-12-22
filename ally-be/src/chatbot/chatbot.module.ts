@@ -347,6 +347,7 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     AgeCheckService,
   ],
   exports: [
+    RulesOwnerService,
     ChatbotExactAnswersService,
     CostLockService,
     // MM1: the bot page and WhatsApp send a reply's library file; CP1's welcome reads an item.

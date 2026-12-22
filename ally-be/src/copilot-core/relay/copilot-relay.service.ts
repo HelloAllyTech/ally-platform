@@ -270,7 +270,9 @@ export class CopilotRelayService {
               ? target.slice(5).replace(/:\d+$/, '')
               : target.startsWith('page:')
                 ? 'Chat page'
-                : target;
+                : target.startsWith('rule:')
+                  ? 'Rules'
+                  : target;
           values.label = configField(name)?.label ?? name;
           values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
             language

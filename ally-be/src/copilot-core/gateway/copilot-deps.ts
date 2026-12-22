@@ -1,3 +1,4 @@
+import type { Lint, SentenceDef } from 'src/chatbot/sentences/sentence.types';
 import type {
   StartCard,
   StartCardsChoice,
@@ -193,6 +194,8 @@ export interface CopilotCoreDeps {
   lists?: CopilotListsDeps | null;
   /** AF2 step 4: Share → Chat page (its words, look, start cards and invite list). */
   page?: CopilotPageDeps | null;
+  /** AF2 step 4: the Rules screen (if→then rules and reply checks), through its save checks. */
+  rules?: CopilotRulesDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {
@@ -364,4 +367,40 @@ export interface CopilotPageDeps {
     userId: number,
     entryId: string,
   ): Promise<void>;
+}
+
+/** AF2 step 4: one of the bot's rules, as the Rules screen lists it. */
+export interface CopilotRuleView {
+  key: string;
+  def: SentenceDef;
+  on: boolean;
+  hard: boolean;
+  text: string;
+}
+
+/** The Rules screen's own services, as the person (each checks their access first). */
+export interface CopilotRulesDeps {
+  list(chatbotId: string, userId: number): Promise<CopilotRuleView[]>;
+  check(
+    chatbotId: string,
+    userId: number,
+    input: { key?: string; def: SentenceDef },
+  ): Promise<Lint[]>;
+  save(
+    chatbotId: string,
+    userId: number,
+    input: { key?: string; def: SentenceDef; on?: boolean },
+  ): Promise<{ saved: { key: string } | null; lints: Lint[] }>;
+  setOn(
+    chatbotId: string,
+    userId: number,
+    key: string,
+    on: boolean,
+  ): Promise<void>;
+  remove(chatbotId: string, userId: number, key: string): Promise<void>;
+  checkInstruction(
+    chatbotId: string,
+    userId: number,
+    text: string,
+  ): Promise<{ refused: string | null; lints: Lint[] }>;
 }

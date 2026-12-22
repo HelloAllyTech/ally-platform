@@ -15,7 +15,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `add_passage` | built | 1 |
 | `add_shelf_part` | planned | 1 |
 | `add_source` | planned | 9 |
-| `check_rules` | planned | 2 |
+| `check_rules` | built | 2 |
 | `check_session` | planned | 1 |
 | `create_bot` | planned | 3 |
 | `create_list` | built | 2 |
@@ -27,7 +27,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `open_screen` | built | turn |
 | `regroup_book` | planned | 5 |
 | `remove_passage` | built | 1 |
-| `remove_rule` | planned | 1 |
+| `remove_rule` | built | 1 |
 | `remove_shelf_part` | planned | 1 |
 | `remove_source` | planned | 6 |
 | `reread_source` | planned | 2 |
@@ -40,7 +40,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `set_access` | built | 5 |
 | `set_answer` | planned | 2 |
 | `set_chat_page` | built | 2 |
-| `set_field` | built | 8 |
+| `set_field` | built | 9 |
 | `set_helpers` | planned | 1 |
 | `set_list` | built | 2 |
 | `set_list_abilities` | built | 1 |
@@ -49,7 +49,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `set_media` | planned | 7 |
 | `set_models` | planned | 1 |
 | `set_quick_replies` | planned | 1 |
-| `set_rule` | planned | 3 |
+| `set_rule` | built | 2 |
 | `set_safety_pack` | planned | 1 |
 | `set_safety_rule` | planned | 1 |
 | `settle_gap` | planned | 8 |
@@ -224,7 +224,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `POST /v1/chatbots/:id/page/logo-url` | J37 | by hand: a file comes from the person's own device; the Copilot works with it once it is uploaded |
 | `POST /v1/chatbots/:id/put-back` | J47 | `restore_change` |
 | `POST /v1/chatbots/:id/restore` |  | by hand: going live, the safety terms, and archiving or copying a whole bot are a person's own steps (AF1 catalogue: by_hand) |
-| `PATCH /v1/chatbots/:id/rules` | J24 | `set_rule` |
+| `PATCH /v1/chatbots/:id/rules` | J24 | `set_field` |
 | `PUT /v1/chatbots/:id/rules` | J20 | `set_rule` |
 | `DELETE /v1/chatbots/:id/rules/:key` | J20 | `remove_rule` |
 | `PATCH /v1/chatbots/:id/rules/:key` | J20 | `set_rule` |

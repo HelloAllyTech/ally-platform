@@ -4,6 +4,7 @@ import type { CopilotRunClaims } from '../copilot-run-token.service';
 import type { CopilotCoreDeps } from '../copilot-deps';
 import { LIST_SCREEN_TOOLS } from './list-tools';
 import { PAGE_SCREEN_TOOLS } from './page-tools';
+import { RULE_SCREEN_TOOLS } from './rule-tools';
 import {
   type ScreenInverse,
   type ScreenPart,
@@ -14,7 +15,9 @@ import {
 /** Every screen tool (AF2 step 4), by name. */
 export const SCREEN_TOOLS: Readonly<Record<string, ScreenTool>> =
   Object.fromEntries(
-    [...LIST_SCREEN_TOOLS, ...PAGE_SCREEN_TOOLS].map((t) => [t.name, t]),
+    [...LIST_SCREEN_TOOLS, ...PAGE_SCREEN_TOOLS, ...RULE_SCREEN_TOOLS].map(
+      (t) => [t.name, t],
+    ),
   );
 
 export const SCREEN_TOOL_NAMES: readonly string[] = Object.keys(SCREEN_TOOLS);

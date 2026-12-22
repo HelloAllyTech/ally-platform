@@ -27,9 +27,6 @@ export const PLANNED_TOOLS: readonly string[] = [
   'settle_gap',
   'edit_list_rows',
   'check_session',
-  'set_rule',
-  'remove_rule',
-  'check_rules',
   'set_safety_pack',
   'set_safety_rule',
   'run_safety_check',
@@ -181,7 +178,8 @@ export const SCREEN_ACTIONS: Readonly<Record<string, ParityEntry>> = {
     tool: 'edit_passage',
   },
   'PUT /v1/chatbots/:id/safety-pack': { job: 'J22', tool: 'set_safety_pack' },
-  'PATCH /v1/chatbots/:id/rules': { job: 'J24', tool: 'set_rule' },
+  // The home's own "never" rules are the extraNever field; if→then rules are set_rule.
+  'PATCH /v1/chatbots/:id/rules': { job: 'J24', tool: 'set_field' },
 
   // --- Knowledge -----------------------------------------------------------------------------
   'PUT /v1/chatbots/:id/documents': { job: 'J06', tool: 'add_source' },

@@ -1,3 +1,4 @@
+import type { CopilotEvalRuleSeed } from '../sandbox/copilot-eval-rules';
 import type { CopilotPageView } from 'src/copilot-core/gateway/copilot-deps';
 import type {
   EvalExpect as Ox1Expect,
@@ -174,6 +175,10 @@ export interface CopilotEvalBot {
   lists?: CopilotEvalList[];
   /** AF2 step 4: the chat page, made up (`saved: false` before its first save). */
   page?: Partial<CopilotPageView> & { saved?: boolean };
+  /** AF2 step 4: the bot's if→then rules, made up. */
+  rules?: CopilotEvalRuleSeed[];
+  /** Anonymous bots (sessions, the pulse) refuse rules that say who answered. */
+  rulesPrivacy?: 'anonymous' | 'per_person';
   notes?: { text: string; reason?: string | null }[];
   history?: CopilotEvalHistoryRow[];
   /** The go-live checklist as `read_go_live_checklist` returns it. */

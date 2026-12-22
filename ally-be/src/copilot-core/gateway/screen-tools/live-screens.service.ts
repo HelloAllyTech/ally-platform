@@ -8,7 +8,14 @@ import { ChatbotMemberRole } from 'src/chatbot/enum/chatbot.enum';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
 import { ListDefinitionsService } from 'src/chatbot/lists/list-definitions.service';
 import { ListOwnerService } from 'src/chatbot/lists/list-owner.service';
-import type { CopilotListsDeps, CopilotPageDeps } from '../copilot-deps';
+import { RulesOwnerService } from 'src/chatbot/sentences/rules-owner.service';
+import { SentencesService } from 'src/chatbot/sentences/sentences.service';
+import { ruleText } from 'src/chatbot/sentences/words';
+import type {
+  CopilotListsDeps,
+  CopilotPageDeps,
+  CopilotRulesDeps,
+} from '../copilot-deps';
 
 /**
  * AF2 step 4: the screens' own services behind the screen tools, live. Each call checks the
@@ -22,7 +29,50 @@ export class CopilotLiveScreens {
     @Optional() private readonly owner?: ListOwnerService,
     @Optional() private readonly pages?: BotPageService,
     @Optional() private readonly pageAccess?: BotPageAccessService,
+    @Optional() private readonly sentences?: SentencesService,
+    @Optional() private readonly rulesOwner?: RulesOwnerService,
   ) {}
+
+  /** The Rules screen: off (null) while `ASSISTANT_SENTENCES_ENABLED` is, as its routes are 404. */
+  rules(): CopilotRulesDeps | null {
+    const { access, sentences, rulesOwner } = this;
+    if (!access || !sentences || !rulesOwner || !rulesOwner.enabled())
+      return null;
+    const edit = (chatbotId: string, userId: number) =>
+      access.assert(chatbotId, ChatbotMemberRole.EDITOR, userId);
+    return {
+      list: async (chatbotId, userId) => {
+        await access.assert(chatbotId, ChatbotMemberRole.VIEWER, userId);
+        return (await sentences.list(chatbotId)).map((r) => ({
+          key: r.key,
+          def: r.def,
+          on: r.on,
+          hard: r.hard,
+          text: ruleText(r.def),
+        }));
+      },
+      check: async (chatbotId, userId, input) => {
+        await edit(chatbotId, userId);
+        return sentences.check(chatbotId, input);
+      },
+      save: async (chatbotId, userId, input) => {
+        await edit(chatbotId, userId);
+        return sentences.save(chatbotId, input);
+      },
+      setOn: async (chatbotId, userId, key, on) => {
+        await edit(chatbotId, userId);
+        await sentences.setOn(chatbotId, key, on);
+      },
+      remove: async (chatbotId, userId, key) => {
+        await edit(chatbotId, userId);
+        await sentences.remove(chatbotId, key);
+      },
+      checkInstruction: async (chatbotId, userId, text) => {
+        const { chatbot } = await edit(chatbotId, userId);
+        return rulesOwner.checkInstruction(chatbot, text);
+      },
+    };
+  }
 
   lists(): CopilotListsDeps | null {
     const { access, definitions, owner } = this;
