@@ -860,6 +860,86 @@ async def test_drafts_answer_the_opportunity_case_criteria_when_sent(usage):
         assert all(k in (None, "user_group", "pain", "scope") for k in keys)
 
 
+def _checks(d) -> Dict[str, bool]:
+    return {c.key: c.met for c in d.reviewer.checklist}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("review_first_only", [False, True])
+async def test_an_answer_that_fails_its_check_is_rewritten_once(
+    usage, review_first_only
+):
+    """The draft that goes out carries the better answer and its new claims, whether
+    the agent or code asked for the review."""
+    model = RuleModel(first_unmet=["scope"], review_first_only=review_first_only)
+    _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=CASE), model)
+    out = submitted(gw)
+    assert len(out.drafts) == 2, out.report
+    for d in out.drafts:
+        assert d.prd["scope"].endswith("now with the detail.")
+        assert d.prd["pain"] == "pain: from the notes."  # the others are untouched
+        assert _checks(d) == {"user_group": True, "pain": True, "scope": True}
+        new = [c for c in d.claims if c.section == "scope"]
+        # A ref the draft doesn't have never gets through.
+        assert len(new) == 1 and "nope" not in new[0].signal_refs
+    assert model.log.count("submit_rewrite") == 2
+
+
+@pytest.mark.asyncio
+async def test_an_answer_that_still_fails_goes_out_marked_not_dropped(usage):
+    model = RuleModel(never_met=["scope"])
+    _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=CASE), model)
+    out = submitted(gw)
+    assert len(out.drafts) == 2, out.report
+    for d in out.drafts:
+        # The rewrite helped nothing, so the reviewed first answer stays.
+        assert d.prd["scope"] == "scope: from the notes."
+        scope = next(c for c in d.reviewer.checklist if c.key == "scope")
+        assert not scope.met and scope.why == "scope is vague."
+    assert model.log.count("submit_rewrite") == 2  # once a draft, never again
+
+
+@pytest.mark.asyncio
+async def test_optional_checks_are_reported_but_not_rewritten(usage):
+    case = [{**c, "required": c["key"] != "scope"} for c in CASE]
+    model = RuleModel(never_met=["scope"])
+    _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=case), model)
+    assert all(not _checks(d)["scope"] for d in submitted(gw).drafts)
+    assert "submit_rewrite" not in model.log
+
+
+def test_no_source_yet_is_never_a_claim_and_evidence_against_is_never_cited():
+    from app.core.product_hub.generator.drafter import read_claims
+
+    signals = {"a": {"bears": "confirms"}, "b": {"bears": "contradicts"}, "c": {}}
+    raw = [
+        {"section": "pain", "text": "They lose work.", "signalRefs": ["a", "b", "z"]},
+        {"section": "scope", "text": "No source yet", "signalRefs": []},
+        {"section": "scope", "text": " no source yet. "},
+        {"section": "aim", "text": "Nobody said so.", "signalRefs": []},
+        "junk",
+    ]
+    assert read_claims(raw, signals) == [
+        {"section": "pain", "text": "They lose work.", "signalRefs": ["a"]},
+        # A real claim with no ref stays, so the reviewer still drops the draft.
+        {"section": "aim", "text": "Nobody said so.", "signalRefs": []},
+    ]
+    assert read_claims(None, signals) == []
+
+
+def test_a_check_the_reviewer_left_out_is_never_assumed_met():
+    from app.core.product_hub.generator.reviewer import checklist_of, review_schema
+
+    yes = {"answer": "yes", "evidence": "x"}
+    assert checklist_of({"checklist": {"a": yes, "b": "?"}}, ["a", "b", "c"]) == [
+        {"key": "a", "met": True, "why": ""},
+        {"key": "b", "met": False, "why": "It was not checked."},
+        {"key": "c", "met": False, "why": "It was not checked."},
+    ]
+    # Without criteria the review is exactly as before.
+    assert "checklist" not in review_schema([])["properties"]
+
+
 @pytest.mark.asyncio
 async def test_drafts_keep_the_prd_sections_without_criteria(usage):
     _, gw, _ = await run_week(InMemoryStore(), week())

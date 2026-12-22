@@ -4,6 +4,7 @@ import {
   type HubAgentSettings,
 } from '../generator/generator.constants';
 import {
+  checksNotMet,
   fitWaitingCards,
   gateDrafts,
   hubAgentSettings,
@@ -257,6 +258,57 @@ describe('Hub agent rules (chunk 13g)', () => {
           ctx({ settings: { ...settings, evidenceMinPersonNotes: 1 } }),
         ).dropped[0].reason,
       ).toMatch(/evidence bar/);
+    });
+
+    it("keeps the agent's own checklist results for the criteria sent, and none from an older ally-ai", () => {
+      const kase = {
+        criteriaSetId: randomUUID(),
+        criteria: [
+          { key: 'for_whom', required: true },
+          { key: 'what_hurts', required: true },
+        ],
+      };
+      const reviewer = {
+        supported: true,
+        notDuplicate: true,
+        fitsStrategy: true,
+        notes: '',
+      };
+      const run = (r: Record<string, unknown>) =>
+        gateDrafts(
+          [
+            draft({
+              prd: { for_whom: 'Field counsellors', what_hurts: 'Lost work' },
+              reviewer: { ...reviewer, ...r },
+            }),
+          ],
+          ctx({ case: kase }),
+        ).accepted[0];
+      const d = run({
+        checklist: [
+          { key: 'for_whom', met: true, why: 'ignored when met' },
+          { key: 'what_hurts', met: 'yes', why: ' Says nothing of cost. ' },
+          { key: 'for_whom', met: false, why: 'a repeat' },
+          { key: 'made_up', met: false, why: 'x' },
+        ],
+      });
+      // A failed check never drops the draft; only a real `true` counts as met.
+      expect(d.reviewer.checklist).toEqual([
+        { key: 'for_whom', met: true, why: '' },
+        { key: 'what_hurts', met: false, why: 'Says nothing of cost.' },
+      ]);
+      expect(checksNotMet(d)).toEqual([
+        { key: 'what_hurts', why: 'Says nothing of cost.' },
+      ]);
+      // A person's answer to a question on it settles it.
+      expect(
+        checksNotMet({
+          reviewer: d.reviewer,
+          questions: [{ criterionKey: 'what_hurts', status: 'answered' }],
+        }),
+      ).toEqual([]);
+      expect(run({}).reviewer).not.toHaveProperty('checklist');
+      expect(checksNotMet(run({}))).toEqual([]);
     });
 
     it('12-18 (piece 12): with the Opportunity case sent, a draft answers its criteria and keeps its type', () => {

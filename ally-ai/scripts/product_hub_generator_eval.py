@@ -404,6 +404,10 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
             {"for_whom", "what_hurts"} <= {c.section for c in d.claims if c.signal_refs}
             for d in p.drafts
         )
+        # The agent judged every answer against its check before proposing the draft.
+        g["case_checked"] = all(
+            {c.key for c in d.reviewer.checklist} == keys for d in p.drafts
+        )
         g["case_questions_placed"] = all(
             q.criterion_key in keys for d in p.drafts for q in d.questions
         )
@@ -434,7 +438,10 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
                                 ),
                             }
                             for k, v in d.prd.items()
-                        }
+                        },
+                        "checklist": [
+                            c.model_dump(by_alias=True) for c in d.reviewer.checklist
+                        ],
                     }
                     if CASE
                     else {}

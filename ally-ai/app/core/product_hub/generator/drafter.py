@@ -143,6 +143,29 @@ def readable_ids(text: str, goals: Dict[str, str]) -> str:
     return re.sub(r" ([.,;:)])", r"\1", out).strip()
 
 
+#: What people read on an answer with no claim. The model sometimes sends it as one.
+NO_SOURCE = "no source yet"
+
+
+def read_claims(raw: Any, signals: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The claims as the draft keeps them. A claim cites only this theme's signals that
+    are sent with the draft (evidence against it is not), and one left with none fails
+    review. The words "No source yet" are not a claim (12-22: good drafts were dropped
+    for them)."""
+    citable = {r for r, s in signals.items() if s.get("bears") != "contradicts"}
+    return [
+        {
+            "section": str(c.get("section") or ""),
+            "text": str(c["text"]).strip(),
+            "signalRefs": [r for r in (c.get("signalRefs") or []) if r in citable],
+        }
+        for c in (raw if isinstance(raw, list) else [])
+        if isinstance(c, dict)
+        and str(c.get("text") or "").strip()
+        and str(c["text"]).strip().strip(".").lower() != NO_SOURCE
+    ]
+
+
 def theme_signals(state: SubagentState, key: str) -> Dict[str, Dict[str, Any]]:
     theme = (state.get("themes") or {})[key]
     out = dict(theme["signals"])
@@ -328,16 +351,7 @@ def build_drafter_graph(run: HubRun):
         allowed = {(p["userId"], p["why"]) for p in people}
         goal = str(v.get("strategyGoalId") or "none")
         goal_words = {g.id: g.statement for g in req.strategy.goals}
-        claims = [
-            {
-                "section": str(c.get("section") or ""),
-                "text": str(c.get("text") or "").strip(),
-                # Only this theme's refs; a claim left with none fails review.
-                "signalRefs": [r for r in (c.get("signalRefs") or []) if r in signals],
-            }
-            for c in v.get("claims") or []
-            if isinstance(c, dict) and str(c.get("text") or "").strip()
-        ]
+        claims = read_claims(v.get("claims"), signals)
         questions = [
             {
                 "text": str(q.get("text") or "").strip(),

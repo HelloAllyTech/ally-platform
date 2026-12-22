@@ -390,6 +390,7 @@ describe("Hub agent (chunk 13g)", () => {
         ],
       },
       prd: { who_it_affects: "New counsellors", pain_or_gain: "Setup is slow" },
+      notMet: [{ key: "pain_or_gain", why: "It doesn't say what slow costs them." }],
       claims: [
         { section: "who_it_affects", text: "New counsellors stall", signalRefs: ["s1", "s2"] },
       ],
@@ -402,6 +403,11 @@ describe("Hub agent (chunk 13g)", () => {
       </MemoryRouter>,
     );
     const rows = screen.getAllByTestId("hub-case-criterion");
+    // The agent's own check shows on the answer it found wanting, and only there.
+    expect(screen.getAllByTestId("hub-case-not-met")).toHaveLength(1);
+    expect(within(rows[1]).getByTestId("hub-case-not-met").textContent).toBe(
+      "The agent's own check: not met yet. It doesn't say what slow costs them.",
+    );
     expect(rows.map(r => r.querySelector("h3")?.textContent)).toEqual([
       "Says who it affects",
       "Names the pain",
