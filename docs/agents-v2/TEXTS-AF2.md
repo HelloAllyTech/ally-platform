@@ -256,3 +256,14 @@ Drawn inside today's Copilot panel with its own classes, on REF Mann Saathi Help
 4. **Publish from the evidence card.** It's offered only to the owner, only when the safety check passed, and it's never batched with anything else (loop design §10c-5). For anyone else, EV-12 names who can.
 5. **The native check** of hi, mr and Hinglish: the same reviewer as AF1's.
 6. **One web change: a CSS rule.** Today, `.ally-btn` in `components/v2/core/core.css` (inline-flex, centred, no wrap) wins over `.ally-chat__option` (block, left), because it has the same specificity and loads later. So any question card option with a description puts the description beside its label on one line, and the line overflows the card on a phone. The mock is drawn with the one rule that fixes it: `.ally-btn.ally-chat__option { display: block; white-space: normal; text-align: left }`. It affects every question card that has descriptions, today's included. Add it in AF2, or leave it for the fix pass and keep the tier options to one short line?
+
+### Decisions (22 Dec)
+
+Stop 1 approved ("Go ahead") with no change to the texts. No answer was given to the six questions, so each goes as proposed:
+
+1. $3 per builder per day.
+2. Dollars, as the Credits screen.
+3. Quick after a small change, Standard after a whole-bot build, Full before the first go-live.
+4. As written: owner only, only after the safety check passed, never batched.
+5. Kept open: the native check is asked for in the PR, not done in this session.
+6. Added in AF2: `.ally-btn.ally-chat__option` in `agent-chat/agentChat.css`.
