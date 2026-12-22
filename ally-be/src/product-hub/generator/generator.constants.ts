@@ -353,6 +353,8 @@ export const GENERATOR_LIMITS = {
   SIGNAL_REF_MAX: 700,
   CLAIMS_MAX: 60,
   CLAIM_MAX: 2000,
+  /** One checklist result's reason. */
+  CHECKLIST_WHY_MAX: 300,
   QUESTIONS_MAX: 6,
   QUESTION_MAX: 500,
   ANSWERS_MIN: 2,

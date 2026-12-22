@@ -156,6 +156,7 @@ const CaseDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
           const answer = draft.prd[cr.key];
           const claims = draft.claims.filter(x => x.section === cr.key);
           const cited = claims.filter(x => x.signalRefs.some(r => byRef.has(r)));
+          const notMet = draft.notMet?.find(x => x.key === cr.key);
           return (
             <section
               key={cr.key}
@@ -169,6 +170,11 @@ const CaseDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
                 </p>
               ) : (
                 <p className="m-0 text-sm text-typography-700">{c.draft.notAnswered}</p>
+              )}
+              {answer && notMet && (
+                <p className="m-0 text-xs text-warning-600" data-testid="hub-case-not-met">
+                  {c.draft.notMet(notMet.why)}
+                </p>
               )}
               {cited.map((x, i) => (
                 <div

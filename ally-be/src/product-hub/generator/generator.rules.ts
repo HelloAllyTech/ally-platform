@@ -305,6 +305,13 @@ export interface GateQuestion {
   /** Piece 12: the Opportunity case criterion this question would settle. */
   criterionKey?: string;
 }
+export interface ChecklistItem {
+  key: string;
+  met: boolean;
+  /** One sentence on what is missing, when it is not met. */
+  why: string;
+}
+
 export interface GateDraft {
   themeKey: string;
   title: string;
@@ -318,6 +325,8 @@ export interface GateDraft {
     notDuplicate: boolean;
     fitsStrategy: boolean;
     notes: string;
+    /** The agent's own check of each answer against Settings' checklist, when it sent one. */
+    checklist?: ChecklistItem[];
   };
   exploration: boolean;
   /** Piece 12: the idea type the draft picked, when the run sent types. */
@@ -453,6 +462,50 @@ function parseSignals(raw: unknown): GateSignal[] | string {
   return signals;
 }
 
+/**
+ * The agent's own checklist results: only criteria this run sent, each once. An older ally-ai
+ * sends none, and the draft reads as before (undefined, never "all met").
+ */
+export function parseChecklist(
+  raw: unknown,
+  kase?: GateCase | null,
+): ChecklistItem[] | undefined {
+  if (!kase || !Array.isArray(raw)) return undefined;
+  const known = new Set(kase.criteria.map((c) => c.key));
+  const out = new Map<string, ChecklistItem>();
+  for (const x of raw as Record<string, unknown>[]) {
+    const key = typeof x?.key === 'string' ? x.key : '';
+    if (!known.has(key) || out.has(key)) continue;
+    out.set(key, {
+      key,
+      met: x.met === true,
+      why:
+        x.met !== true && typeof x.why === 'string'
+          ? x.why.trim().slice(0, L.CHECKLIST_WHY_MAX)
+          : '',
+    });
+  }
+  return out.size ? [...out.values()] : undefined;
+}
+
+/**
+ * What the product owner should look at: the criteria the agent's own check found not met, except
+ * one a person has since answered (their answer settles it).
+ */
+export function checksNotMet(d: {
+  reviewer: { checklist?: ChecklistItem[] };
+  questions: { criterionKey?: string; status?: string }[];
+}): { key: string; why: string }[] {
+  const answered = new Set(
+    d.questions
+      .filter((q) => q.status === 'answered' && q.criterionKey)
+      .map((q) => q.criterionKey),
+  );
+  return (d.reviewer?.checklist ?? [])
+    .filter((c) => !c.met && !answered.has(c.key))
+    .map(({ key, why }) => ({ key, why }));
+}
+
 /** One draft's shape, or why it isn't one. */
 export function parseDraft(
   raw: unknown,
@@ -559,6 +612,7 @@ export function parseDraft(
   }
 
   const rv = (d.reviewer ?? {}) as Record<string, unknown>;
+  const checklist = parseChecklist(rv.checklist, kase);
   return {
     themeKey,
     title,
@@ -572,6 +626,7 @@ export function parseDraft(
       notDuplicate: rv.notDuplicate === true,
       fitsStrategy: rv.fitsStrategy === true,
       notes: typeof rv.notes === 'string' ? rv.notes.slice(0, 600) : '',
+      ...(checklist ? { checklist } : {}),
     },
     exploration: d.exploration === true,
     typeId:

@@ -62,6 +62,8 @@ TITLES = {
         "Hindi learners get replies in English.",
     ),
 }
+#: What a rewritten answer says (the reviewer then passes it).
+REWRITTEN = "now with the detail."
 GOALS = {"offline": "goal-field", "supervise": "goal-supervise"}
 DIMS = 24
 
@@ -139,6 +141,9 @@ class RuleModel(BaseChatModel):
     fail_main: bool = False
     #: 12-18: the orchestrator names only its first draft to the reviewer, as on prod.
     review_first_only: bool = False
+    #: Criteria whose first answer fails its check, and ones no rewrite can fix.
+    first_unmet: List[str] = Field(default_factory=list)
+    never_met: List[str] = Field(default_factory=list)
 
     @property
     def _llm_type(self) -> str:
@@ -166,8 +171,42 @@ class RuleModel(BaseChatModel):
             return self._names(_payload(messages))
         if "submit_draft" in b:
             return self._draft(_payload(messages))
+        if "submit_rewrite" in b:
+            p = _payload(messages)
+            return _ai(
+                calls=[
+                    {
+                        "name": "submit_rewrite",
+                        "args": {
+                            "answers": {
+                                f["key"]: f"{f['key']}: {REWRITTEN}"
+                                for f in p["failed"]
+                            },
+                            "claims": [
+                                {
+                                    "section": p["failed"][0]["key"],
+                                    "text": "Said in the notes.",
+                                    "signalRefs": [p["signals"][0]["ref"], "nope"],
+                                }
+                            ],
+                        },
+                    }
+                ]
+            )
         if "submit_review" in b:
             yes = {"answer": "yes", "evidence": "the cited notes say so"}
+            p = _payload(messages)
+            checks = {}
+            for c in p.get("caseCriteria") or []:
+                text = p["draft"]["prd"].get(c["key"]) or ""
+                bad = c["key"] in self.never_met or (
+                    c["key"] in self.first_unmet and REWRITTEN not in text
+                )
+                checks[c["key"]] = (
+                    {"answer": "no", "evidence": f"{c['key']} is vague."}
+                    if bad
+                    else yes
+                )
             return _ai(
                 calls=[
                     {
@@ -176,6 +215,7 @@ class RuleModel(BaseChatModel):
                             "supported": yes,
                             "not_duplicate": yes,
                             "fits_strategy": yes,
+                            **({"checklist": checks} if checks else {}),
                         },
                     }
                 ]

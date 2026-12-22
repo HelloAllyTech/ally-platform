@@ -2970,6 +2970,7 @@ export const hubAgentCopy = {
     sources: (n: number) => (n === 1 ? "1 source" : `${n} sources`),
     noSource: "No source yet",
     notAnswered: "Not answered yet",
+    notMet: (why: string) => `The agent's own check: not met yet.${why ? ` ${why}` : ""}`,
     trying: "Trying something new",
     why: "Why the Hub agent wrote it",
     answers: "Answers",

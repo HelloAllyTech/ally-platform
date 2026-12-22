@@ -277,11 +277,22 @@ class QuestionOut(_Camel):
     criterion_key: Optional[str] = None
 
 
+class ChecklistItemOut(_Camel):
+    """One criterion of the Opportunity case, as the reviewer judged its answer."""
+
+    key: str
+    met: bool
+    #: One sentence for the product owner, when it is not met.
+    why: str = ""
+
+
 class ReviewerOut(_Camel):
     supported: bool
     not_duplicate: bool
     fits_strategy: bool
     notes: str = ""
+    #: The agent's own check against Settings' checklist (empty = no criteria sent).
+    checklist: List[ChecklistItemOut] = Field(default_factory=list)
 
 
 class DraftOut(_Camel):

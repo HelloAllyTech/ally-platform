@@ -8,6 +8,8 @@ import type { NewEvidence } from '../pieces/pieces.store';
  * - the Hub agent's answer is met when the signals its claims cite for that criterion come from
  *   2 different people or sources; with 1, or "No source yet", it is partly met and stays open
  *   for the owner;
+ * - an answer the agent's own checklist review marked not met is at most partly met, however many
+ *   sources it cites;
  * - each cited signal is a source row beside the answer, with the same grade;
  * - a person's answer to a draft question that names the criterion counts as their answer, as in
  *   the interview.
@@ -46,6 +48,7 @@ export interface CaseDraft {
     status: string;
     answer: { text: string; userId: number } | null;
   }[];
+  reviewer?: { checklist?: { key: string; met: boolean }[] };
 }
 
 export interface CaseSignal {
@@ -85,6 +88,9 @@ export function caseEvidence(
 ): CaseEvidence[] {
   const byRef = new Map(signals.map((s) => [s.ref, s]));
   const out: CaseEvidence[] = [];
+  const failed = new Set(
+    (draft.reviewer?.checklist ?? []).filter((c) => !c.met).map((c) => c.key),
+  );
   for (const [key, answer] of Object.entries(draft.prd ?? {})) {
     if (!criterionKeys.has(key) || !answer?.trim()) continue;
     const cited = new Map<string, CaseSignal>();
@@ -95,7 +101,7 @@ export function caseEvidence(
           if (s) cited.set(s.ref, s);
         }
     const origins = new Set([...cited.values()].map(origin));
-    const grade = origins.size >= 2 ? 'met' : 'partly_met';
+    const grade = origins.size >= 2 && !failed.has(key) ? 'met' : 'partly_met';
     out.push({
       criterionKey: key,
       kind: 'answer',

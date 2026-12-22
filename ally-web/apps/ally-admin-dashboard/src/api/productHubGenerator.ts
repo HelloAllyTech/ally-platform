@@ -177,6 +177,8 @@ export interface HubGeneratedDraft {
   exploration: boolean;
   prd: Record<string, string>;
   claims: { section: string; text: string; signalRefs: string[] }[];
+  /** Checks the agent's own review found not met, and what is missing. */
+  notMet?: { key: string; why: string }[];
   signalMix: Record<string, number> | null;
   code: string | null;
   opportunityId: string | null;

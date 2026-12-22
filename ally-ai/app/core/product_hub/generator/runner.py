@@ -132,7 +132,12 @@ async def review_the_rest(
         )
         return state
     verdicts.update(out.get("verdicts") or {})
-    return {**state, "verdicts": verdicts}
+    # The reviewer may have rewritten answers that failed the checklist.
+    return {
+        **state,
+        "drafts": {**drafts, **(out.get("drafts") or {})},
+        "verdicts": verdicts,
+    }
 
 
 def candidate_themes(run: HubRun) -> Dict[str, Any]:

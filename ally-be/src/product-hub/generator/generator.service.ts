@@ -68,6 +68,7 @@ import {
   type HubAgentSource,
 } from './generator.constants';
 import {
+  checksNotMet,
   enabledSources,
   fitWaitingCards,
   gateCandidates,
@@ -1729,6 +1730,7 @@ export class HubGeneratorService
       prd: d.prd,
       claims: d.claims,
       reviewer: d.reviewer,
+      notMet: checksNotMet(d),
       signalMix: d.signalMix,
       code: d.code ?? null,
       opportunityId: d.opportunityId,
