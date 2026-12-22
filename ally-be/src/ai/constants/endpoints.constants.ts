@@ -21,7 +21,6 @@ export const ENDPOINTS = {
   // against the superadmin-configured agent test cases (LLM judge over the
   // session transcript). Fire-and-forget; ai-learn webhooks the result back.
   ACTOR_GOAL_EVALUATION: 'api/v1/scenario-session/actor-evaluation',
-  INTEGRITY_RULES: 'api/v1/scenario-session/integrity-rules',
   // Roleplay Studio v2 Improve test runs. ai-learn keeps its internal
   // "rehearsal" naming for these routes; ally-be calls them test runs.
   // Answers 202; progress/results come back via the test-run webhook
