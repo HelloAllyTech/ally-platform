@@ -125,6 +125,12 @@ const SOURCE: Record<string, Record<CopilotTextLanguage, string>> = {
     hinglish: 'kharch ka record',
     mr: 'खर्चाची नोंद',
   },
+  "the Copilot's notes": {
+    en: "the Copilot's notes",
+    hi: 'Copilot के नोट्स',
+    hinglish: 'Copilot ke notes',
+    mr: 'Copilot च्या नोंदी',
+  },
 };
 
 const WHO: Record<string, Record<CopilotTextLanguage, string>> = {

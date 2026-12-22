@@ -1,3 +1,5 @@
+import { CopilotMemoryService } from '../memory/copilot-memory.service';
+import { doneLine } from '../memory/copilot-memory';
 import {
   ConflictException,
   ForbiddenException,
@@ -75,6 +77,7 @@ export const COPILOT_LOOK_TOOLS = [
   'read_history',
   'get_readiness',
   'get_usage',
+  'read_memory',
 ] as const;
 /** Change tools: proposed as a card first, written only from an accepted card. */
 export const COPILOT_CHANGE_TOOLS = ['set_field', 'undo_change'] as const;
@@ -182,6 +185,7 @@ export class CopilotGatewayService {
     private readonly permission: PermissionService,
     private readonly readiness: ReadinessService,
     private readonly usage: UsageQueryService,
+    private readonly memory: CopilotMemoryService,
     @Optional() private readonly calls?: AgentGatewayCallStore,
     @Optional() private readonly interviews?: AssistantCopilotInterviewService,
   ) {}
@@ -207,6 +211,7 @@ export class CopilotGatewayService {
         permission: this.permission,
         readiness: this.readiness,
         usage: this.usage,
+        memory: this.memory,
       }),
     };
   }
@@ -260,7 +265,76 @@ export class CopilotGatewayService {
       ),
       waiting,
       interview: await this.interviewView(deps, claims),
+      // Heads only (§9 "Size"); the rest comes from read_memory.
+      memory: await this.memoryHeads(deps, claims),
     });
+  }
+
+  /** The memory heads at `load`. A memory that fails to read is no memory, never a failed run. */
+  private async memoryHeads(deps: CopilotCoreDeps, claims: CopilotRunClaims) {
+    if (!deps.memory) return null;
+    try {
+      return await deps.memory.heads({
+        chatbotId: claims.chatbotId,
+        userId: claims.userId,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `[COPILOT_CORE] memory heads failed: ${String(error).slice(0, 200)}`,
+      );
+      return null;
+    }
+  }
+
+  /** This bot's NOTES.md in full, and this builder's BUILDER.md (each the person's own to read). */
+  private async readMemory(deps: CopilotCoreDeps, claims: CopilotRunClaims) {
+    if (!deps.memory) return { ok: true, files: [] };
+    const files = await Promise.all([
+      deps.memory.read({ scope: 'bot', chatbotId: claims.chatbotId }),
+      deps.memory.read({ scope: 'builder', userId: claims.userId }),
+    ]);
+    return {
+      ok: true,
+      files: files.map((f) => ({
+        name: f.name,
+        version: f.version,
+        body: f.body || '(empty)',
+      })),
+    };
+  }
+
+  /**
+   * NOTES.md's done line for a receipt (§9: the Copilot writes NOTES automatically). The part's
+   * name and the History id only, never a value. A note that fails to save never fails the write.
+   */
+  private async noteDone(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    receipt: {
+      label: string;
+      id: string;
+      undoes: string | null;
+      staged: boolean;
+    },
+  ) {
+    if (!deps.memory) return;
+    try {
+      await deps.memory.append(
+        { scope: 'bot', chatbotId: claims.chatbotId },
+        doneLine({
+          at: new Date(),
+          label: receipt.label,
+          receiptId: receipt.id,
+          undoes: receipt.undoes,
+          staged: receipt.staged,
+        }),
+        { kind: 'copilot', userId: claims.userId, reason: 'done' },
+      );
+    } catch (error) {
+      this.logger.warn(
+        `[COPILOT_CORE] NOTES done line failed: ${String(error).slice(0, 200)}`,
+      );
+    }
   }
 
   /**
@@ -349,6 +423,8 @@ export class CopilotGatewayService {
           return copilotFence(await this.getUsage(deps, claims));
         case 'read_history':
           return copilotFence(await this.readHistory(deps, claims, args));
+        case 'read_memory':
+          return copilotFence(await this.readMemory(deps, claims));
         case 'set_field':
         case 'undo_change':
           return copilotFence(
@@ -762,11 +838,20 @@ export class CopilotGatewayService {
   ) {
     const back = await deps.registry.read(claims.chatbotId, result.field);
     const label = result.label || card.label;
+    const changed = !same(result.before, back.value);
+    if (changed) {
+      await this.noteDone(deps, claims, {
+        label,
+        id: result.event.id,
+        undoes: card.graph.undoEventId ?? null,
+        staged: !!result.staged,
+      });
+    }
     return {
       ok: true,
       receipt_id: result.event.id,
       part: { kind: 'field', key: result.field, label },
-      diff: same(result.before, back.value)
+      diff: !changed
         ? []
         : [
             {

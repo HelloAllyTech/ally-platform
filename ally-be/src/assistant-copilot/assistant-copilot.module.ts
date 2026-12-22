@@ -1,5 +1,6 @@
 import { PermissionService } from 'src/chatbot/access/permission/permission.service';
 import { ReadinessService } from 'src/bot-draft/home/readiness/readiness';
+import { CopilotMemoryService } from 'src/copilot-core/memory/copilot-memory.service';
 import { Module } from '@nestjs/common';
 import { ShelfModule } from 'src/shelf/shelf.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -135,6 +136,8 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     // AF1 §7b–c: the permission catalogue and readiness, over the access service and the gate.
     PermissionService,
     ReadinessService,
+    // AF1 §9: the Copilot's memory files (NOTES.md, BUILDER.md, ORG.md).
+    CopilotMemoryService,
   ],
   exports: [
     ChangeEventService,

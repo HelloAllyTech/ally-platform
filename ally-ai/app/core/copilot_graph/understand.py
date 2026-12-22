@@ -32,6 +32,7 @@ LOOK_TOOLS = (
     "read_history",
     "get_readiness",
     "get_usage",
+    "read_memory",
 )
 CHANGE_TOOLS = ("set_field", "undo_change")
 LANGUAGE_NAMES = {
@@ -62,12 +63,24 @@ CLOSERS = {
     "नाही, एवढंच",
 }
 #: How a fact's source is named, by the tool that read it.
+#: NOTES.md's head at most this long in the plan (the gateway already cuts it to ~2 KB).
+NOTES_CHARS = 1200
+
+
+def _notes_head(context: Dict[str, Any]) -> str:
+    """This bot's NOTES.md head from the run's context (AF1 §9), or "none"."""
+    notes = ((context.get("memory") or {}).get("NOTES.md") or {}).get("head") or ""
+    notes = str(notes).strip()
+    return notes[-NOTES_CHARS:] if notes else "none"
+
+
 READ_LABELS = {
     "read_bot": "your bot's settings",
     "get_allowed_actions": "what you may do",
     "read_history": "History",
     "get_readiness": "the go-live checklist",
     "get_usage": "the usage records",
+    "read_memory": "the Copilot's notes",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).
 REFUSAL_TEXTS = {
@@ -247,7 +260,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     },
                     READS_CHARS,
                 ),
-                "notes_head": "none",
+                "notes_head": _notes_head(context),
             }
         )
         # Names only (never the person's words or values): what the plan chose.

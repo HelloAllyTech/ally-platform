@@ -83,6 +83,7 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   read_history: 'bot.read',
   get_readiness: 'bot.read',
   get_usage: 'usage.read',
+  read_memory: 'bot.read',
   set_field: 'field.write',
   undo_change: 'field.write',
 };

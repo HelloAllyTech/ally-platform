@@ -42,6 +42,8 @@ RULES
     bot's creator sees amounts. Never give a number the read does not hold. A zero limit would stop a working
     bot mid-conversation: "refuse" with "not_yet" and never put zero on a card.
 18. ALLOWED: when the person asks what they may do, get_allowed_actions and answer from "allowed" and "denied".
+19. NOTES: NOTES is your own record of changes made on this bot, oldest first. Use it for "last time" or "what did
+    we change"; for a setting's value now, read_bot. Never answer from NOTES what History or the settings hold.
 ACTIONS
 {{"action":"call","tool":"<name>","args":{{...}},"reason":"<why, one line>"}}
 {{"action":"ask","text":"<question in the person's language>","options":["...","..."],"topic":"<question_id, only for an interview question>"}}
@@ -57,6 +59,7 @@ TOOLS
 - set_field {{"field": "<field name from read_bot>", "value": <new value>}}: change one setting. The person approves it on a card.
 - read_history {{}} or {{"field": "<field name>"}}: the bot's recent changes, newest first, each with its event_id. Look.
 - undo_change {{"event_id": "<event_id from read_history>"}}: put one change back. The person approves it on a card.
+- read_memory {{}}: all of NOTES (this bot's change record) and the person's saved preferences. Look.
 
 EXAMPLES
 Person (en): "Change the greeting to Hello and welcome!"

@@ -5,6 +5,12 @@ import type { AllowedActions } from 'src/chatbot/access/permission/action-catalo
 import type { Readiness } from 'src/bot-draft/home/readiness/readiness';
 import type { UsageFigure } from 'src/billing/usage/usage-query';
 import type {
+  MemoryFile,
+  MemoryLineCheck,
+  MemoryOwner,
+  MemoryWriter,
+} from '../memory/copilot-memory';
+import type {
   ConfigSnapshot,
   ConfigWriteOptions,
   ConfigWriteResult,
@@ -97,6 +103,19 @@ export interface CopilotCoreDeps {
       creatorUserId: number | null;
     }): Promise<UsageFigure>;
   };
+  /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
+  memory?: {
+    heads(input: {
+      chatbotId: string;
+      userId: number;
+    }): Promise<Record<string, { version: number; head: string }>>;
+    read(owner: MemoryOwner): Promise<MemoryFile>;
+    append(
+      owner: MemoryOwner,
+      text: string,
+      by: { kind: MemoryWriter; userId?: number | null; reason: string },
+    ): Promise<MemoryLineCheck & { version?: number }>;
+  } | null;
   /** The setup interview, when the bot has one running (the interview screen's own service). */
   interview: {
     snapshot(
@@ -145,7 +164,8 @@ export function liveSharedDeps(services: {
   };
   readiness: CopilotCoreDeps['readiness'];
   usage: CopilotCoreDeps['usage'];
-}): Pick<CopilotCoreDeps, 'permission' | 'readiness' | 'usage'> {
+  memory?: CopilotCoreDeps['memory'];
+}): Pick<CopilotCoreDeps, 'permission' | 'readiness' | 'usage' | 'memory'> {
   return {
     permission: {
       allowedActions: (chatbotId, userId) =>
@@ -153,5 +173,6 @@ export function liveSharedDeps(services: {
     },
     readiness: services.readiness,
     usage: services.usage,
+    memory: services.memory ?? null,
   };
 }

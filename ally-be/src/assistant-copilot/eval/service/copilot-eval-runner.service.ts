@@ -165,6 +165,7 @@ export class CopilotEvalRunnerService {
       permission: stores.permission,
       readiness: stores.readiness,
       usage: stores.usage,
+      memory: stores.memory,
     };
   }
 

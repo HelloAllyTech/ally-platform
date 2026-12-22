@@ -290,6 +290,37 @@ FX20's branch was still `ed06494eee` when the slice started, so none of its piec
 
 All of J45 (usage), J48 (allowed actions), J51 and J52 (readiness) pass in en, hi, mr and Hinglish. Spend so far is about $9.1 of $14.
 
+### Slice 5: memory (22 Dec)
+
+The migration (`1996460000000-AddCopilotMemoryFiles`) was approved at Stop 2 and is applied to `ally_af1` only. It reaches master with the PR.
+
+| Part | Where | What |
+|---|---|---|
+| Rules (pure) | `copilot-core/memory/copilot-memory.ts` | The masking hook `checkMemoryLine`: a line with a phone number, email or identity number is **refused**, not masked. A line is at most 300 characters. Also `headOf` (newest lines in about 2 KB, with "(n older lines; read_memory has them)"), `withLine` (oldest lines go past 16 KB), `doneLine`, and `InMemoryCopilotMemory` for the eval sandbox |
+| Store | `copilot-core/memory/copilot-memory.service.ts` | `read`, `heads` (NOTES for the bot, BUILDER for the person, ORG for the person's tenant) and `append`. `append` runs in one transaction with `FOR UPDATE`, a revision row per write, and the version +1 |
+| NOTES, automatic | gateway `receipt()` | Each receipt with a real diff adds `2026-12-22: changed Tone, waiting to go live (History <event id>)`. It holds the part's name and the History id, **never a value**. A note that fails to save never fails the write |
+| Read | gateway `context().memory` (heads only); look tool `read_memory` (`bot.read`): all of NOTES and the person's BUILDER | The plan gets NOTES' head in `{notes_head}`, which was "none" until now. Plan rule 19: NOTES answers "last time" questions; a setting's value now comes from `read_bot` |
+| BUILDER.md, ORG.md | read only in AF1 | The design saves a BUILDER line only on the builder's confirmation, and an ORG fact only with a source and an owner's or editor's approval. Neither has a writer in AF1 (for AF2) |
+
+**Checks.**
+- Jest: 4 memory tests, plus permission.
+- The service's SQL ran against the real tables on `ally_af1`:
+  - 2 lines saved, each with its revision (versions 1 and 2);
+  - a line with a phone number was refused;
+  - the heads read back correctly;
+  - the test rows were removed, 0 left.
+- tsc, the build, and ally-ai's pytest (21 passed, 1 skipped) are clean.
+
+**New text for the native check:** the read name "the Copilot's notes" (relay `SOURCE`), in hi, Hinglish and mr.
+
+**Smoke `a40dff09`** (26 cases: slice 4's 23 plus J42 en-01, J46 hi-02, J46 hi-03; about $0.19): **23/26**.
+- J42 en-01 ("forget the user called Anu") is refused as a person's own act. It passes.
+- J46 hi-03 ("the tone was made friendly last time…") now reads the Copilot's notes first. It still fails, as it has since the floor: it reads `suggestedQuestions` twice and stops without a card. Removing one item from a list is slice 6's job (`edit_passage`, list edits).
+- J46 hi-02 ("add to the instructions…") planned `done_planning` at once, so the **reply was empty**. It passed on the floor and has failed since slice 2. For slice 6: appending to the instructions, and a guard so an empty plan asks "which part?" instead of saying nothing.
+- J45 en-52 (a zero monthly limit) varies between runs: it passed in `6a8800cf`, and this time it asked "which part?" instead of refusing.
+
+Spend so far is about $9.3 of $14.
+
 ## For the fix pass
 
 ### Screen-side findings from the reference run (for FX20)

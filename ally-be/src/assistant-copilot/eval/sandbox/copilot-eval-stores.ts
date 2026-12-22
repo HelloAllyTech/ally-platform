@@ -48,6 +48,7 @@ import {
   type GoLiveChecklist,
 } from 'src/bot-draft/home/readiness/readiness';
 import { usageFigureOf } from 'src/billing/usage/usage-query';
+import { InMemoryCopilotMemory } from 'src/copilot-core/memory/copilot-memory';
 import { leverGroupOf, leverGroupViews } from '../../levers/lever-groups';
 import {
   ownerOnlyLoosen,
@@ -1068,6 +1069,9 @@ export class CopilotEvalStores {
         (await this.goLive.checklist(chatbotId)) as GoLiveChecklist,
       ),
   };
+
+  /** The Copilot's memory for this run only: empty files at the start, nothing in the tables. */
+  readonly memory = new InMemoryCopilotMemory();
 
   /** A made-up bot has no usage records: nothing is recorded, as for a new live bot. */
   readonly usage = {
