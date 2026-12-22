@@ -220,6 +220,14 @@ export class UserDailyScoreRepository extends Repository<UserDailyScores> {
     );
 
     const totalCount = parseInt(countResult[0]?.count) || 0;
+    const streakStats = await this.getStreakStatsForUsers(
+      tenantId,
+      leaderboardData.map((row: any) => Number(row.userId)),
+      toBusinessDateString(),
+    );
+    const currentStreakByUserId = new Map(
+      streakStats.map((row) => [row.userId, row.currentStreak]),
+    );
 
     const data: LeaderboardEntryDto[] = leaderboardData.map((row: any) => {
       const daysActiveThisWeek = parseInt(row.daysActiveThisWeek) || 0;
@@ -235,7 +243,7 @@ export class UserDailyScoreRepository extends Repository<UserDailyScores> {
         daysActiveThisWeek,
         weeklyGoalDays: WEEKLY_CONSISTENCY_DAYS,
         weeklyGoalMet: daysActiveThisWeek >= WEEKLY_CONSISTENCY_DAYS,
-        currentStreak: daysActiveThisWeek,
+        currentStreak: currentStreakByUserId.get(Number(row.userId)) || 0,
       };
     });
 
@@ -321,6 +329,9 @@ export class UserDailyScoreRepository extends Repository<UserDailyScores> {
       tenantId,
     );
 
+    const currentStreak = (await this.getUserStreaks(userId, tenantId))
+      .currentStreak;
+
     const row = result[0];
     return {
       userId: row.userId,
@@ -334,7 +345,7 @@ export class UserDailyScoreRepository extends Repository<UserDailyScores> {
       daysActiveThisWeek,
       weeklyGoalDays: WEEKLY_CONSISTENCY_DAYS,
       weeklyGoalMet: daysActiveThisWeek >= WEEKLY_CONSISTENCY_DAYS,
-      currentStreak: daysActiveThisWeek,
+      currentStreak,
     };
   }
 
