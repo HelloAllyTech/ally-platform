@@ -155,9 +155,9 @@ describe("Decisions, one card at a time", () => {
     expect(screen.queryByTestId("decision-answered")).toBeNull();
   });
 
-  it("Later moves it to the back of the queue", async () => {
+  it("Next moves it to the back of the queue", async () => {
     renderIt();
-    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() => expect(api.skip).toHaveBeenCalledWith("c1"));
   });
 

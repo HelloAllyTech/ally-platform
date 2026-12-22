@@ -140,7 +140,7 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
   ) : (
     <div
       data-testid="needs-overview"
-      className="flex max-w-[1000px] flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5"
+      className="mx-auto flex w-full max-w-[1240px] flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5"
     >
       {stale}
       {answeredLines}

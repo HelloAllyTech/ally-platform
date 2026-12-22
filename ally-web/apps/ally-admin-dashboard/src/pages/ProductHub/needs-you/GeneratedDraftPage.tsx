@@ -28,7 +28,7 @@ const c = hubAgentCopy;
 const field = "min-h-10 border border-solid border-border-light bg-white px-2 text-sm";
 
 /** The section order the Hub agent writes (ally-be GENERATOR_PRD_SECTIONS). */
-const SECTIONS = [
+export const SECTIONS = [
   "summary",
   "problem",
   "users",
@@ -241,7 +241,7 @@ const SectionDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
   );
 };
 
-const QuestionCard: React.FC<{
+export const QuestionCard: React.FC<{
   draftId: string;
   question: HubGeneratedDraft["questions"][number];
 }> = ({ draftId, question: q }) => {

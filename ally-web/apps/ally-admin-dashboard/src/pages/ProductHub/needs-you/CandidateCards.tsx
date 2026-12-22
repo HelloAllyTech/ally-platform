@@ -20,8 +20,8 @@ const kinds = hubAgentCopy.draft.sourceKinds;
 
 /**
  * Pieces 8-9 (12-18): the Hub agent's weekly candidate cards, for the product owners. Problem
- * first, then why it matters, its size and the evidence line; one tap reacts. 👍 drafts it, 👎 asks
- * why (a fixed reason or a few words), Later lets a later run bring it back. The card's bucket is
+ * first, then why it matters, its size and the evidence line; one tap reacts. Draft it drafts it, Not
+ * this asks why (a fixed reason or a few words). 12-22: no Later on the card; Decisions' Next skips. The card's bucket is
  * never shown. Empty for everyone else (ally-be returns none). Each one is a card of the one-card
  * view in Decisions (`NeedsHead`), never a section: this gives its rows, its cards and what was
  * just done.
@@ -97,30 +97,32 @@ const Card: React.FC<{
   return (
     <section
       data-testid="hub-candidate"
-      className="flex flex-col gap-2 border border-solid border-border-light bg-white px-4 py-3"
+      className="flex flex-col gap-4 border border-solid border-border-light bg-white p-4 sm:p-6"
     >
-      <span className="text-sm font-semibold text-typography-900">{x.title}</span>
-      <p className="m-0 text-sm text-typography-900">{x.problem}</p>
+      <h2 className="m-0 text-lg font-semibold text-typography-900">{x.title}</h2>
+      <p className="m-0 text-base text-typography-900">{x.problem}</p>
       {x.why && (
-        <p className="m-0 text-sm text-typography-700">
-          <span className="font-medium">{c.why}: </span>
-          {x.why}
-        </p>
+        <div className="flex flex-col gap-1 border border-solid border-border-light bg-background-secondary px-4 py-3">
+          <span className="text-xs font-semibold text-typography-700">{c.why}</span>
+          <p className="m-0 text-sm text-typography-700">{x.why}</p>
+        </div>
       )}
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-typography-700">
-        {x.size && (
-          <span>
-            <span className="font-medium">{c.size}: </span>
-            {x.size}
-          </span>
-        )}
-        {x.evidence && (
-          <span>
-            <span className="font-medium">{c.evidence}: </span>
-            {x.evidence}
-          </span>
-        )}
-      </div>
+      {(x.size || x.evidence) && (
+        <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {x.size && (
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs text-typography-700">{c.size}</dt>
+              <dd className="m-0 text-sm text-typography-900">{x.size}</dd>
+            </div>
+          )}
+          {x.evidence && (
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs text-typography-700">{c.evidence}</dt>
+              <dd className="m-0 text-sm text-typography-900">{x.evidence}</dd>
+            </div>
+          )}
+        </dl>
+      )}
       {x.labels.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {x.labels.map(l => (
@@ -131,20 +133,27 @@ const Card: React.FC<{
         </div>
       )}
       {x.signals.length > 0 && (
-        <Button kind="ghost" size="sm" onClick={() => setEvidence(v => !v)} className="self-start">
-          {evidence ? c.hideEvidence : c.showEvidence}
-        </Button>
-      )}
-      {evidence && (
-        <ul className="m-0 flex list-none flex-col gap-1.5 border-0 border-l-2 border-solid border-border-light py-0 pl-3">
-          {x.signals.map((s, i) => (
-            <li key={i} className="text-xs text-typography-700">
-              <span className="font-medium">{kinds[s.source] ?? s.source}</span>
-              {s.quote ? `: “${s.quote}” ` : " "}
-              {c.from(s.authorName)}
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-2 border-0 border-t border-solid border-border-light pt-3">
+          <Button
+            kind="ghost"
+            size="sm"
+            onClick={() => setEvidence(v => !v)}
+            className="self-start"
+          >
+            {evidence ? c.hideEvidence : c.showEvidence}
+          </Button>
+          {evidence && (
+            <ul className="m-0 flex list-none flex-col gap-1.5 border-0 border-l-2 border-solid border-border-light py-0 pl-3">
+              {x.signals.map((s, i) => (
+                <li key={i} className="text-sm text-typography-700">
+                  <span className="font-semibold">{kinds[s.source] ?? s.source}</span>
+                  {s.quote ? `: “${s.quote}” ` : " "}
+                  {c.from(s.authorName)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {asking ? (
         <div className="flex flex-col gap-2" data-testid="hub-candidate-why">
@@ -186,16 +195,14 @@ const Card: React.FC<{
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button kind="primary" size="sm" disabled={isLoading} onClick={() => void send("up")}>
+        <div className="flex flex-wrap items-center gap-2 border-0 border-t border-solid border-border-light pt-4">
+          <Button kind="primary" size="md" disabled={isLoading} onClick={() => void send("up")}>
             {c.up}
           </Button>
-          <Button kind="tertiary" size="sm" disabled={isLoading} onClick={() => setAsking(true)}>
+          <Button kind="tertiary" size="md" disabled={isLoading} onClick={() => setAsking(true)}>
             {c.down}
           </Button>
-          <Button kind="tertiary" size="sm" disabled={isLoading} onClick={() => void send("later")}>
-            {c.later}
-          </Button>
+          <span className="text-sm text-typography-700">{c.notSure}</span>
         </div>
       )}
       {error && (
