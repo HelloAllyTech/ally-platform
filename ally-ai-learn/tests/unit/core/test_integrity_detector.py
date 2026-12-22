@@ -5,6 +5,8 @@ near-constant 2.6-4.7 s after the character stops, and a natural learner whose d
 are quick and varied. The point of most tests is what must NOT be flagged.
 """
 
+import pytest
+
 from app.core.integrity.detector import (
     LEVEL_CLEAR,
     LEVEL_FLAGGED,
@@ -165,3 +167,72 @@ def test_to_dict_is_json_friendly_and_rounded():
     assert d["level"] == LEVEL_FLAGGED
     assert isinstance(d["score"], float) and round(d["score"], 1) == d["score"]
     assert all("detail" in s and "name" in s for s in d["signals"])
+
+
+def say(*replies):
+    det = IntegrityDetector()
+    for reply in replies:
+        det.on_learner_item(reply)
+    return det.assess()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "I'm sorry, but you've reached your daily limit for voice today.",
+        "You have hit the voice chat limit, please try again later.",
+        "As an AI language model I cannot feel that.",
+    ],
+)
+def test_assistant_speech_is_flagged_on_its_own(line):
+    a = say(line)
+    assert a.level == LEVEL_FLAGGED
+    assert a.score >= 90
+    assert [s.name for s in a.signals] == ["assistant_speech"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "It sounds like you have reached your limit with all this studying.",
+        "Is there a daily limit you set for how long you study?",
+        "Do you talk to an AI assistant about this?",
+        "You can tell them that you are finding it hard.",
+    ],
+)
+def test_ordinary_counsellor_lines_are_not_phrases(line):
+    a = say(line)
+    assert a.level == LEVEL_CLEAR
+    assert not a.signals
+
+
+@pytest.mark.parametrize("line", ["Can you say that again?", "Tell him that too."])
+def test_one_kind_of_cue_alone_is_clear(line):
+    a = say(line)
+    assert a.level == LEVEL_CLEAR
+    assert [s.name for s in a.signals] == ["relay_cue_phrases"]
+
+
+def test_two_kinds_of_cue_with_a_coaching_note_are_flagged():
+    a = say("Gentle encouragement.", "Tell him that it is a big step.")
+    assert a.level == LEVEL_FLAGGED
+    assert a.score == 75
+
+
+def test_two_ambiguous_cues_are_only_watch():
+    a = say("Say that again?", "Tell her that you miss her.")
+    assert a.level == LEVEL_WATCH
+
+
+def test_one_cue_supports_regular_latency():
+    det = run(RELAY, MESSY)
+    assert det.assess().level == LEVEL_WATCH
+    det.on_learner_item("Sorry, say that again?")
+    assert det.assess().level == LEVEL_FLAGGED
+
+
+def test_points_add_up_to_the_score():
+    det = run(RELAY, TIDY)
+    det.on_learner_item("What should I say? You have hit the voice limit.")
+    a = det.assess()
+    assert sum(s.points for s in a.signals) == pytest.approx(a.score)
