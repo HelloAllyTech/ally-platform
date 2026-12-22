@@ -1,4 +1,4 @@
-import { FC, useCallback, useRef, useState } from "react";
+import { FC, useCallback, useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -44,9 +44,20 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
   const [saveJournalDraft] = useSaveJournalDraftMutation();
   const [submitJournal, { isLoading: isSubmitting }] = useSubmitJournalMutation();
 
-  if (!submitted && !alreadyCompleted && prompts.every(prompt => !prompt.required)) {
-    void submitJournal({ itemId });
-  }
+  // An item with no required prompt completes the first time it opens, but stays editable.
+  const autoSubmitted = useRef(false);
+  useEffect(() => {
+    if (autoSubmitted.current || alreadyCompleted || !prompts.every(prompt => !prompt.required)) {
+      return;
+    }
+    autoSubmitted.current = true;
+    submitJournal({ itemId })
+      .unwrap()
+      .then(onCompleted)
+      .catch(() => toast.error(t("common.somethingWentWrong")));
+    // Once per mount: the item's completion must not repeat when a prop changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const persist = useCallback(async () => {
     setSaving(true);
