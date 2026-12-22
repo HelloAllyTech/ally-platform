@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { InlineNotification, SelectItem } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetAllyGuideReleasesQuery,
   useGetTenantsQuery,
@@ -17,6 +17,7 @@ import {
   TextArea,
   TextInput,
 } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuidePlaygroundIntent, AllyGuideRelease } from "@types";

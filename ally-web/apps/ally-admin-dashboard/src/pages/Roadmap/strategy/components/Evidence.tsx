@@ -1,8 +1,8 @@
 import React from "react";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useGetStrategyAgentEvidenceQuery } from "@api";
 import { Modal } from "@components/design-system-v2/adapters/Controls";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import { copy } from "../copy";
 import { percentOf, shortDate } from "../format";

@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useDeleteWaPhoneMappingMutation, useGetWaPhoneMappingsQuery } from "@api";
 import {
   ActionConfirmationPopup,
@@ -13,6 +12,7 @@ import {
   ListToolbar,
 } from "@components";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { WaPhoneMapping } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";

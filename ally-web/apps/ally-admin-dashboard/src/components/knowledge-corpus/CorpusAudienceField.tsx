@@ -1,12 +1,8 @@
 import React from "react";
 
-import {
-  FilterableMultiSelect,
-  InlineNotification,
-  RadioButton,
-  RadioButtonGroup,
-} from "@ally-ui-mono/ui-shared";
+import { FilterableMultiSelect, RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
 import { EntityField } from "@components";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { Tenant } from "@types";
 

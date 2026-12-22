@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 
 import {
   CarbonDropdown as Dropdown,
-  InlineNotification,
   Table,
   TableBody,
   TableCell,
@@ -16,6 +15,7 @@ import { useGetBuilderScoreboardQuery } from "@api";
 import { LineChart } from "@components/charts";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 
 import { useAgentEmbed } from "./agentEmbed";

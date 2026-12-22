@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonToggle, InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { CarbonToggle } from "@ally-ui-mono/ui-shared";
 import {
   type ModelRouterJob,
   useGetModelRouterLiveQuery,
@@ -17,6 +17,7 @@ import {
   useTestModelRouterKeyMutation,
 } from "@api";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 /** MESH1: Assistants admin → Models & routing. // COPY: needs approval */
 const C = {

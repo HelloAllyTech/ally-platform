@@ -4,9 +4,10 @@ import { Search } from "@carbon/icons-react";
 import { ReactReduxContext } from "react-redux";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { OverflowMenu, OverflowMenuItem, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { OverflowMenu, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import { productManualAPI, useGetManualPageQuery, useGetManualStateQuery } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { TAG_TYPES, en } from "@constants";
 import { ChangeLogPanel } from "@pages/Roadmap/manual/components/ChangeLogPanel";
 import { ChatPanel } from "@pages/Roadmap/manual/components/ChatPanel";

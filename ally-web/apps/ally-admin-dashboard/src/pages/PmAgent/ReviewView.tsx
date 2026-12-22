@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { toast } from "sonner";
 
-import { InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
 import {
   useAcceptPmAgentCardMutation,
   useAnswerPmAgentCardMutation,
@@ -17,6 +16,7 @@ import {
   useUndoPmAgentCardMutation,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { PmAgentStateResponse, PmCard, PmReasonChip } from "@types";
 
 import { usePmAgentAccess } from "./access";

@@ -2,8 +2,8 @@ import React from "react";
 
 import { Navigate, useLocation } from "react-router-dom";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useGetBuilderNowQuery, useGetRoadmapMeRoleQuery } from "@api";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import { LegacyTarget, builderTarget, productRoadmapTarget } from "./utils/redirects";
 

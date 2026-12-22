@@ -2,7 +2,6 @@ import React, { useState } from "react";
 
 import {
   ContentSwitcher,
-  InlineNotification,
   Switch,
   Table,
   TableBody,
@@ -16,6 +15,7 @@ import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/Con
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { formatDateTime } from "@utils";

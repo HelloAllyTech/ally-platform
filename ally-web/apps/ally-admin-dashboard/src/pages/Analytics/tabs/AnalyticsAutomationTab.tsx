@@ -6,7 +6,6 @@ import remarkGfm from "remark-gfm";
 import {
   Accordion,
   AccordionItem,
-  InlineNotification,
   SkeletonPlaceholder,
   Tile,
   Tooltip,
@@ -22,6 +21,7 @@ import { TooltipIcon } from "@assets";
 import { sharedMarkdownComponents } from "@components";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import {
   AnalyticsAutomationAgentName,

@@ -1,8 +1,6 @@
 import { FC, useState } from "react";
 
 import {
-  InlineNotification,
-  SkeletonText,
   Table,
   TableBody,
   TableCell,
@@ -12,6 +10,7 @@ import {
   Tile,
 } from "@ally-ui-mono/ui-shared";
 import { useGetRagQualityQuery } from "@api";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { RagFloorPoint, RagQualityResponse } from "@types";
 

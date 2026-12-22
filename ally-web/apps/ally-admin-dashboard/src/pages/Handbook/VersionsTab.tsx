@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { SidePanel, SkeletonText, Tooltip } from "@ally-ui-mono/ui-shared";
+import { SidePanel, Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useGetHandbookVersionQuery,
   useGetHandbookVersionsQuery,
@@ -11,6 +11,7 @@ import {
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { shortDate, summaryLine, usd } from "./handbookRun";

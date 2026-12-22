@@ -1,7 +1,7 @@
 import React from "react";
 
-import { InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { isForbiddenError } from "./allyGuideFormat";

@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
 import {
   type BenchCandidate,
   type BenchConfig,
@@ -17,6 +16,7 @@ import {
   useGetModelBenchRunsQuery,
   useStartModelBenchMutation,
 } from "@api";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 /** MESH1: Assistants admin → Models & routing → Test bench. // COPY: needs approval */
 export const BENCH_COPY = {

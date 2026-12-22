@@ -1,13 +1,9 @@
 import React, { useMemo, useRef, useState } from "react";
 
-import {
-  CarbonDropdown,
-  CarbonToggle,
-  AutoExpandableTextarea,
-  InlineNotification,
-} from "@ally-ui-mono/ui-shared";
+import { CarbonDropdown, CarbonToggle, AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { useBulkCreateWaPhoneMappingsMutation, useGetTenantsQuery } from "@api";
 import { Button, EntityField, EntitySidePanel } from "@components";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { BulkWaPhoneMappingsResponse, WaPhoneMappingOutcome } from "@types";
