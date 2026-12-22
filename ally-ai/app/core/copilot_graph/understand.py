@@ -22,6 +22,7 @@ from app.core.copilot_graph.gateway import CopilotRunContext
 from app.core.copilot_graph.state import CopilotState, OutwardLine, Step
 from app.core.copilot_graph.tool_catalogue import (
     CATALOGUE,
+    LIST_TOOLS,
     SEARCH_TOOLS,
     core_tools,
     kinds,
@@ -125,6 +126,9 @@ ARG_KEYS = (
     "screen",
     "list",
     "source",
+    # AF2 step 4: a screen tool's operation, and a new name.
+    "op",
+    "name",
 )
 
 #: The screens open_screen may name (ally-be's GUIDE_SCREENS): the relay names them.
@@ -175,6 +179,9 @@ class ToolArgs(BaseModel):
     screen: Optional[str] = None
     list: Optional[str] = None
     source: Optional[str] = None
+    #: AF2 step 4, the Lists screen: add | edit | remove | identity, and a new name.
+    op: Optional[str] = None
+    name: Optional[str] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
@@ -639,6 +646,26 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     "tool": tool,
                     "args": {"text": text},
                     "target": f"knowledge:new:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in LIST_TOOLS:
+            # AF2 step 4: the gateway reads the list and checks the change; a list
+            # it doesn't know is refused there, with the lists it has.
+            args = action.args.as_dict()
+            named = str(args.get("list") or args.get("name") or "").strip()
+            if not named:
+                hooks.append({"hook": "target", "decision": "unknown_list"})
+                continue
+            keep = ("list", "name", "op", "field", "value")
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": {k: v for k, v in args.items() if k in keep},
+                    "target": f"list:{named.lower()}:{len(steps) + 1}",
                     "level": "change_draft",
                     "status": "planned",
                 }

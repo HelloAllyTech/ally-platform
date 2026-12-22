@@ -22,6 +22,29 @@ from typing import Dict, Iterable, List, Literal, Sequence, Tuple
 Kind = Literal["look", "change", "turn"]
 
 #: How many tools one search brings in at most.
+LIST_WORDS = (
+    "list",
+    "lists",
+    "booking",
+    "bookings",
+    "slot",
+    "slots",
+    "appointment",
+    "appointments",
+    "sessions",
+    "detail",
+    "details",
+    "field",
+    "column",
+    "entries",
+    "suchi",
+    "list",
+    "सूची",
+    "लिस्ट",
+    "यादी",
+    "बुकिंग",
+    "स्लॉट",
+)
 SEARCH_LIMIT = 6
 
 
@@ -38,6 +61,14 @@ class ToolSpec:
 
 
 SEARCH_TOOLS = "search_tools"
+#: AF2 step 4: the Lists screen's tools (ally-be's LIST_TOOLS).
+LIST_TOOLS = (
+    "create_list",
+    "set_list",
+    "set_list_field",
+    "set_list_rule",
+    "set_list_abilities",
+)
 
 CATALOGUE: Dict[str, ToolSpec] = {
     spec.name: spec
@@ -157,6 +188,57 @@ CATALOGUE: Dict[str, ToolSpec] = {
             "turn",
             'open_screen {"screen": "<knowledge | safety | setup_answers | chat_page_look | chat_page_address | consent_questions | ai_and_cost | budget | list | whatsapp | contacts | campaigns | support_access | remove_or_archive>", "list": "<for list>"}: show the screen where the person does a job themselves. Nothing on it is filled in.',  # noqa: E501
             core=True,
+        ),
+        # AF2 step 4: the Lists screen (never its entries: those are people's data).
+        # "value" is JSON text: strict structured output has no free maps.
+        ToolSpec(
+            "create_list",
+            "change",
+            'create_list {"name": "<the list\'s name>", "value": <JSON list of details, each {label, type}>}: make a new list with its details (types: text, long_text, number, money, date, datetime, duration, select, boolean, phone, email, url). The person approves it on a card.',  # noqa: E501
+            words=LIST_WORDS + ("new", "make", "create", "banao", "बनाओ", "बनवा"),
+        ),
+        ToolSpec(
+            "set_list",
+            "change",
+            'set_list {"list": "<list name>", "name": "<new name>"} renames it; set_list {"list": "<list name>", "op": "identity", "field": "<a detail linked to a person>"} says whose entry each one is. The person approves it on a card.',  # noqa: E501
+            words=LIST_WORDS + ("rename", "name", "whose", "person", "identity"),
+        ),
+        ToolSpec(
+            "set_list_field",
+            "change",
+            'set_list_field {"list": "<list name>", "op": "add" | "edit" | "remove", "field": "<the detail, for edit or remove>", "value": <JSON {label, type, required, private, options}>}: add, change or remove one detail of a list. The person approves it on a card.',  # noqa: E501
+            words=LIST_WORDS
+            + ("add", "remove", "required", "private", "phone", "email"),
+        ),
+        ToolSpec(
+            "set_list_rule",
+            "change",
+            'set_list_rule {"list": "<list name>", "op": "add" | "remove", "value": <JSON {kind, field, max}>}: a list\'s rule: capacity {field, max} (at most max per detail), limit_per_person {max} (at most max per person), unique {fields} (no two the same). The person approves it on a card.',  # noqa: E501
+            words=LIST_WORDS
+            + (
+                "rule",
+                "capacity",
+                "max",
+                "most",
+                "per",
+                "once",
+                "only",
+                "limit",
+                "full",
+                "double",
+                "unique",
+                "ek",
+                "बार",
+                "एक",
+                "जास्तीत",
+            ),
+        ),
+        ToolSpec(
+            "set_list_abilities",
+            "change",
+            'set_list_abilities {"list": "<list name>", "value": <JSON {look_up, add, change}, each "on" or "off">}: what the bot may do with a list in chats (look up, add, change entries). The person approves it on a card.',  # noqa: E501
+            words=LIST_WORDS
+            + ("allow", "let", "look", "book", "abilities", "can", "may", "switch"),
         ),
         ToolSpec(
             SEARCH_TOOLS,

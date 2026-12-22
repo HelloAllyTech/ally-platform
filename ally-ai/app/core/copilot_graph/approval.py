@@ -270,6 +270,13 @@ async def act_node(state: CopilotState) -> Dict[str, Any]:
     elif not checks_ok:
         hooks.append({"hook": "read_back", "decision": "mismatch", "receipt": rid})
         outward.append(_line("P-8", rid, label=label, reason="refused"))
+    elif receipt.get("screen"):
+        # AF2 step 4: a change on another screen (a list, …), in the card's own words.
+        if receipt.get("undoes"):
+            done = receipt.get("undoes_label") or receipt.get("label") or label
+            outward.append(_line("TL-19", rid, label=done))
+        else:
+            outward.append(_line("TL-18", rid, label=receipt.get("label") or label))
     elif receipt.get("undoes"):
         # U-3: the value it is again, from the read-back.
         outward.append(
