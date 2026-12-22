@@ -50,7 +50,7 @@ export const NoteFeed = () => {
   const [filter, setFilter] = useState(FILTER_ALL);
   const [sort, setSort] = useState<NoteSort>("newest");
 
-  const notes = useMemo(() => data?.pages.flatMap(p => p.items) ?? [], [data]);
+  const notes = useMemo(() => data?.pages.flatMap(p => p.items ?? []) ?? [], [data]);
   const shown = useMemo(
     () => viewNotes(notes, { query, filter, sort }),
     [notes, query, filter, sort],
