@@ -19,6 +19,8 @@ const s = vi.hoisted(() => ({
 }));
 
 // Recent chats (revamp R1) reads ideas and the Roadmap: its own suite covers it.
+// The badge's shared count reads what waits; here the server's count stands for it.
+vi.mock("../needs-you/useDecisionsTotal", () => ({ useDecisionsTotal: (n: number) => n }));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
