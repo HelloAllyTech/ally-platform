@@ -67,7 +67,7 @@ describe("Candidate cards (pieces 8-9)", () => {
     expect(c.textContent).not.toMatch(/wildcard|emerging/i);
   });
 
-  it("👍 drafts it and says so", async () => {
+  it("Draft it drafts it and says so", async () => {
     generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
     generatorApi.react.mockReturnValue({
       id: "c1",
@@ -76,13 +76,13 @@ describe("Candidate cards (pieces 8-9)", () => {
       drafting: true,
     });
     render(<CandidateCards />);
-    fireEvent.click(screen.getByText("👍 Draft it"));
+    fireEvent.click(screen.getByText("Draft it"));
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/drafting it now/));
     expect(generatorApi.react).toHaveBeenCalledWith({ id: "c1", reaction: "up" });
     expect(screen.queryByTestId("hub-candidate")).toBeNull();
   });
 
-  it("👎 needs a reason or a few words before it sends", async () => {
+  it("Not this needs a reason or a few words before it sends", async () => {
     generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
     generatorApi.react.mockReturnValue({
       id: "c1",
@@ -91,7 +91,7 @@ describe("Candidate cards (pieces 8-9)", () => {
       drafting: false,
     });
     render(<CandidateCards />);
-    fireEvent.click(screen.getByText("👎 Not this"));
+    fireEvent.click(screen.getByText("Not this"));
     const send = screen.getByText("Send") as HTMLButtonElement;
     expect(send.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "too_small" } });
@@ -109,7 +109,8 @@ describe("Candidate cards (pieces 8-9)", () => {
     generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
     generatorApi.react.mockReturnValue({ unwrap: () => Promise.reject(new Error("x")) });
     render(<CandidateCards />);
-    fireEvent.click(screen.getByText("Later"));
+    expect(screen.queryByText("Later")).toBeNull();
+    fireEvent.click(screen.getByText("Draft it"));
     await waitFor(() =>
       expect(within(screen.getByTestId("hub-candidate")).getByRole("alert").textContent).toMatch(
         /didn't go through/,

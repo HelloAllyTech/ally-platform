@@ -2758,6 +2758,21 @@ export const ownerDecisionCopy = {
       candidate: "Idea from the Hub agent",
       proposal: "Suggestion from the Hub agent",
     },
+    /** 12-22 (Decisions redesign): the tag on each card, and the filters above it. */
+    tags: {
+      idea: "Idea",
+      draft: "Opportunity draft",
+      suggestion: "Suggestion",
+      owner: "Product owner decision",
+      assigned: "Assigned to you",
+      question: "Question",
+      decision: "Decision",
+      bug: "Bug",
+      yourIdea: "Your idea",
+      fromHubAgent: "From the Hub agent",
+      needsAnswers: "Needs your answers",
+      readyToDecide: "Ready to decide",
+    },
     actions: {
       decide: "Decide",
       open: "Open",
@@ -2961,9 +2976,10 @@ export const hubAgentCopy = {
     evidence: "Evidence",
     showEvidence: "See the evidence",
     hideEvidence: "Hide the evidence",
-    up: "👍 Draft it",
-    down: "👎 Not this",
-    later: "Later",
+    up: "Draft it",
+    down: "Not this",
+    /** 12-22: Next leaves the card waiting; there is no Later reaction on the card any more. */
+    notSure: "Not sure yet? Next leaves it waiting.",
     downTitle: "Why not?",
     downReason: "Reason",
     downPick: "Pick a reason",
@@ -3012,6 +3028,9 @@ export const hubAgentCopy = {
     question: "Question on a generated draft",
     generated: "Generated draft",
     questionLine: (title: string) => `On “${title}”`,
+    /** 12-22: a draft's card in Decisions. */
+    draftQuestionsLine: (n: number) =>
+      n === 1 ? "1 question for you on this draft" : `${n} questions for you on this draft`,
     generatedLine: (when: string) => `From the Hub agent · ${when}`,
     /** 12-22: what deciding on a generated draft does, said on its card. */
     generatedAsk:
@@ -3180,7 +3199,7 @@ export const decisionStreamCopy = {
   note: "Add a note (optional)",
   sources: "What it looked at",
   confirm: "Decide",
-  skip: "Later",
+  skip: "Next",
   skipped: "Moved to the back of the queue.",
   decided: "Decided:",
   failed: "Couldn't record your decision. Try again.",
@@ -3221,7 +3240,27 @@ export const decisionFormatCopy = {
 export const needsHeadCopy = {
   /** 12-22: a draft question's suggested answers, shown on its card before Answer. */
   suggested: "Suggested answers (pick one or write your own after Answer)",
-  /** "Card 1 of 4 · Edit to review". */
-  position: (n: number, kind: string) => `Card 1 of ${n} · ${kind}`,
-  later: "Later",
+  /** 12-22: "Card 2 of 19", moved by Previous and Next. */
+  position: (i: number, n: number) => `Card ${i} of ${n}`,
+  waiting: "waiting on you",
+  previous: "Previous",
+  next: "Next",
+  all: (n: number) => `All ${n}`,
+  filterLabel: "Show only",
+  filtered: (tag: string, n: number) => `${tag} ${n}`,
+  /** A draft's card: the draft, and its questions beside it. */
+  draftQuestions: "Questions on this draft",
+  forYou: (n: number) => (n === 1 ? "1 for you" : `${n} for you`),
+  withOthers: (names: string) => `With ${names}`,
+  someoneElse: "someone else",
+  fills: (section: string) => `Fills: ${section}`,
+  yourQuestionFills: "Your question fills this",
+  readDraft: (n: number) =>
+    n === 1 ? "Read the draft (1 section)" : `Read the draft (${n} sections)`,
+  hideDraft: "Hide the draft",
+  openDraft: "Open the full draft",
+  whenAnswered:
+    "When every question is answered, the draft comes back as one card for the product owners to accept or reject.",
+  draftLoading: "Loading the draft…",
+  draftFailed: "Couldn't load this draft.",
 };

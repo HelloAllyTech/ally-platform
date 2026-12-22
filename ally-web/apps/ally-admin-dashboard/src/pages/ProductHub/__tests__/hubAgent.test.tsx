@@ -179,19 +179,32 @@ describe("Hub agent (chunk 13g)", () => {
     );
   });
 
-  it("a question on a draft reads on its own card: what the draft is about, why me, the suggested answers (12-22)", () => {
+  it("a draft's questions are one card, the draft beside them, the section mine fills marked (12-22)", () => {
+    const row = {
+      draftId: "d1",
+      draftTitle: "Shorter first-run setup",
+      summary: "Setup is slow. People say so.",
+      proposedAnswers: ["Voices", "Profile"],
+      why: "author" as const,
+      since: "2026-12-18T10:52:00Z",
+    };
     generatorApi.questions.current = [
-      {
-        draftId: "d1",
-        draftTitle: "Unreliable usage telemetry",
-        summary: "Event tracking is broken, so decisions rest on manual sources.",
-        questionId: "q1",
-        text: "Which metric is the interim fallback?",
-        proposedAnswers: ["Server events", "Weekly reports"],
-        why: "similar_work",
-        since: "2026-12-18T10:52:00Z",
-      },
+      { ...row, questionId: "q1", text: "Which step loses people?" },
+      { ...row, questionId: "q2", text: "Who sets up first?" },
     ];
+    generatorApi.draft.current = draft({
+      questions: [
+        { ...draft().questions[0], criterionKey: "problem" },
+        {
+          ...draft().questions[0],
+          id: "q3",
+          text: "Is it the same on phones?",
+          mine: false,
+          waitingOn: [{ userId: 8, name: "Asha" }],
+          recipients: [{ userId: 8, name: "Asha", why: "expertise" }],
+        },
+      ],
+    });
     ownerApi.mine.current = { owner: [], assigned: [] };
     const HeadProbe = () => {
       const { rows, markSeen } = useDecisionRows(empty as never);
@@ -202,17 +215,62 @@ describe("Hub agent (chunk 13g)", () => {
         <HeadProbe />
       </MemoryRouter>,
     );
-    const card = screen.getByTestId("hub-decision-row");
-    expect(within(card).getByTestId("hub-decision-context").textContent).toMatch(
-      /Event tracking is broken/,
+    // Two questions on one draft: one card, not two.
+    expect(screen.getByTestId("needs-head-position").textContent).toContain("Card 1 of 1");
+    expect(screen.getByTestId("hub-decision-tag").textContent).toContain("Opportunity draft");
+    const card = screen.getByTestId("hub-draft-card");
+    expect(within(card).getByTestId("hub-decision-context").textContent).toMatch(/Setup is slow/);
+    expect(within(card).getByTestId("hub-draft-question")).toBeTruthy();
+    expect(within(card).getByText("Which step loses people?")).toBeTruthy();
+    expect(within(card).getByTestId("hub-draft-card-other").textContent).toMatch(/With Asha/);
+    const lit = within(card)
+      .getAllByTestId("hub-draft-card-section")
+      .filter(x => x.dataset.filling);
+    expect(lit).toHaveLength(1);
+    expect(lit[0].textContent).toMatch(/Your question fills this/);
+  });
+
+  it("Previous and Next move the count, and a tag filters the queue (12-22)", () => {
+    const row = (id: string, kind: string, title: string) => ({
+      id,
+      kind,
+      title,
+      meta: "",
+      at: null,
+      to: "/x",
+      action: "Open",
+    });
+    render(
+      <MemoryRouter>
+        <NeedsHead
+          rows={
+            [
+              row("a", "bug", "Bug one"),
+              row("b", "edit", "Edit one"),
+              row("c", "bug", "Bug two"),
+            ] as never
+          }
+          inline={[]}
+          markSeen={() => undefined}
+        />
+      </MemoryRouter>,
     );
-    expect(within(card).getByText(/worked on something like it/)).toBeTruthy();
-    const suggested = within(card).getByTestId("hub-decision-suggested");
-    expect(within(suggested).getByText("Server events")).toBeTruthy();
-    expect(within(suggested).getByText("Weekly reports")).toBeTruthy();
-    expect(within(card).getByRole("link", { name: "Answer" }).getAttribute("href")).toBe(
-      "/product-hub/needs-you/drafts/d1",
-    );
+    const position = () => screen.getByTestId("needs-head-position").textContent;
+    expect(position()).toContain("Card 1 of 3");
+    expect(screen.getByRole("button", { name: "Previous" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(position()).toContain("Card 2 of 3");
+    expect(screen.getByText("Edit one")).toBeTruthy();
+    expect(screen.getByTestId("hub-decision-tag").textContent).toMatch(/Your idea.*Edit to review/);
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(position()).toContain("Card 1 of 3");
+    fireEvent.click(screen.getByRole("button", { name: "Bug 2" }));
+    expect(position()).toContain("Card 1 of 2");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Bug two")).toBeTruthy();
+    // Next after the last goes back to the first.
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Bug one")).toBeTruthy();
   });
 
   it("Decisions lists a question on a generated draft and a generated draft, each opening the draft", () => {

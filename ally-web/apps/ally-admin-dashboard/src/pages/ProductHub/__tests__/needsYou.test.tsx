@@ -181,7 +181,8 @@ describe("NeedsYouPage", () => {
     renderPage();
     // One card at a time (owner, 2026-12-19): the first, with where you are in the queue.
     const head = screen.getByTestId("needs-head");
-    expect(head.textContent).toContain("Card 1 of 2 · Question for you");
+    expect(head.textContent).toContain("Card 1 of 2");
+    expect(head.textContent).toContain("Question");
     expect(head.textContent).toMatch(/Asha Rao passed you a question/);
     expect(head.textContent).not.toContain("Second one?");
     expect(screen.queryByTestId("hub-decision-row")).toBeNull();

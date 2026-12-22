@@ -1,4 +1,5 @@
 import {
+  type HubDraftQuestionRow,
   useGetHubAgentProposalsQuery,
   useGetHubCandidatesQuery,
   useGetHubDraftQuestionsQuery,
@@ -46,22 +47,49 @@ export interface DecisionRow {
   hint?: string | null;
   /** 12-22: the answers it suggests, shown before Answer opens the full page. */
   suggested?: string[];
+  /** 12-22 (Decisions redesign): a draft's card, its questions beside it. */
+  draftId?: string;
 }
 
-export const TONE: Record<DecisionKind, string> = {
-  owner: "bg-primary-50 text-primary-600",
-  assigned: "bg-success-50 text-success-600",
-  question: "bg-warning-50 text-warning-600",
-  decision: "bg-primary-50 text-primary-600",
-  edit: "bg-success-50 text-success-600",
-  reply: "bg-gray-100 text-typography-900",
-  ready: "bg-success-50 text-success-600",
-  stuck: "bg-destructive-50 text-destructive-600",
-  bug: "bg-destructive-50 text-destructive-600",
-  draftQuestion: "bg-warning-50 text-warning-600",
-  generated: "bg-primary-50 text-primary-600",
-  candidate: "bg-primary-50 text-primary-600",
-  proposal: "bg-primary-50 text-primary-600",
+/**
+ * 12-22 (Decisions redesign): the tag each card carries, a word and a tone, never colour alone.
+ * The same words filter the queue. `sub` says which of a shared tag it is.
+ */
+export interface CardTag {
+  tag: string;
+  tone: string;
+  sub?: string;
+}
+
+export const cardTag = (kind: DecisionKind): CardTag => {
+  const t = d.tags;
+  switch (kind) {
+    case "candidate":
+      return { tag: t.idea, tone: "bg-primary-50 text-primary-600", sub: t.fromHubAgent };
+    case "draftQuestion":
+      return { tag: t.draft, tone: "bg-success-50 text-success-600", sub: t.needsAnswers };
+    case "generated":
+      return { tag: t.draft, tone: "bg-success-50 text-success-600", sub: t.readyToDecide };
+    case "proposal":
+      return { tag: t.suggestion, tone: "bg-gray-100 text-typography-900", sub: t.fromHubAgent };
+    case "owner":
+      return { tag: t.owner, tone: "bg-primary-500 text-white" };
+    case "assigned":
+      return { tag: t.assigned, tone: "bg-success-50 text-success-600" };
+    case "question":
+      return { tag: t.question, tone: "bg-warning-50 text-warning-600" };
+    case "decision":
+      return { tag: t.decision, tone: "bg-gray-900 text-white" };
+    case "bug":
+      return { tag: t.bug, tone: "bg-destructive-50 text-destructive-600" };
+    default:
+      // edit, reply, ready, stuck: something on an idea I own.
+      return {
+        tag: t.yourIdea,
+        tone: "border border-solid border-border-light bg-white text-typography-900",
+        sub: d.kinds[kind],
+      };
+  }
 };
 
 export const ACTION: Record<DecisionKind, string> = {
@@ -89,6 +117,13 @@ export const draftQuestionWhy = (why: string | null | undefined): string =>
       : why === "similar_work"
         ? hubAgentCopy.question.whySimilar
         : hubAgentCopy.question.whyOwner;
+
+/** A draft's questions together, drafts in the order their first question came. */
+const byDraft = (list: HubDraftQuestionRow[]): HubDraftQuestionRow[][] => {
+  const groups = new Map<string, HubDraftQuestionRow[]>();
+  for (const q of list) groups.set(q.draftId, [...(groups.get(q.draftId) ?? []), q]);
+  return [...groups.values()];
+};
 
 const oldestFirst = <T extends { at: string | null }>(list: T[]): T[] =>
   list
@@ -151,18 +186,18 @@ export const useDecisionRows = (
               action: ACTION.owner,
             },
     ),
-    // Chunk 13g: questions on drafts the Hub agent wrote, waiting on me.
-    ...(draftQuestions ?? []).map(
-      (q): DecisionRow => ({
-        id: `draft-question:${q.questionId}`,
+    // Chunk 13g: questions on drafts the Hub agent wrote, waiting on me. 12-22: one card per
+    // draft, its questions beside it (a question means little without its draft).
+    ...byDraft(draftQuestions ?? []).map(
+      (qs): DecisionRow => ({
+        id: `draft:${qs[0].draftId}`,
         kind: "draftQuestion",
-        title: q.text,
-        meta: hubAgentCopy.decisions.questionLine(q.draftTitle),
-        context: q.summary || null,
-        why: draftQuestionWhy(q.why),
-        suggested: q.proposedAnswers ?? [],
-        at: q.since,
-        to: hubPath.generatedDraft(q.draftId),
+        title: qs[0].draftTitle,
+        meta: hubAgentCopy.decisions.draftQuestionsLine(qs.length),
+        context: qs[0].summary || null,
+        draftId: qs[0].draftId,
+        at: qs[0].since,
+        to: hubPath.generatedDraft(qs[0].draftId),
         action: ACTION.draftQuestion,
       }),
     ),
