@@ -1,3 +1,4 @@
+import type { Clash } from 'src/shelf/pending-parts';
 import type { Lint, SentenceDef } from 'src/chatbot/sentences/sentence.types';
 import type {
   StartCard,
@@ -196,6 +197,8 @@ export interface CopilotCoreDeps {
   page?: CopilotPageDeps | null;
   /** AF2 step 4: the Rules screen (if→then rules and reply checks), through its save checks. */
   rules?: CopilotRulesDeps | null;
+  /** AF2 step 4: the shelf (add a ready-made part, take a waiting one back, save to Your parts). */
+  shelf?: CopilotShelfDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {
@@ -403,4 +406,65 @@ export interface CopilotRulesDeps {
     userId: number,
     text: string,
   ): Promise<{ refused: string | null; lints: Lint[] }>;
+}
+
+/** AF2 step 4: a part on the shelf, as the shelf lists it for this bot (never another's body). */
+export interface CopilotShelfCard {
+  id: string;
+  title: string;
+  kind: string;
+  description: string;
+  official: boolean;
+  yours: boolean;
+}
+
+/** The shelf's own services, as the person (each checks their access first). */
+export interface CopilotShelfDeps {
+  cards(chatbotId: string, userId: number): Promise<CopilotShelfCard[]>;
+  inUse(
+    chatbotId: string,
+    userId: number,
+  ): Promise<{
+    titles: string[];
+    waiting: {
+      index: number;
+      title: string;
+      partId: string | null;
+      kind: string;
+    }[];
+  }>;
+  preview(
+    chatbotId: string,
+    userId: number,
+    partId: string,
+  ): Promise<{
+    clashes: Clash[];
+    needsAnswers: boolean;
+    waitsForPublish: boolean;
+  }>;
+  add(
+    chatbotId: string,
+    userId: number,
+    partId: string,
+  ): Promise<{ status: 'clashes' | 'problems' | 'waiting' | 'added' }>;
+  removeWaiting(
+    chatbotId: string,
+    userId: number,
+    index: number,
+  ): Promise<void>;
+  savable(
+    chatbotId: string,
+    userId: number,
+  ): Promise<{
+    lists: { key: string; name: string }[];
+    session: string | null;
+    rules: string[];
+    exactAnswers: number;
+  }>;
+  save(
+    chatbotId: string,
+    userId: number,
+    ref: { kind: string; key?: string },
+    title: string,
+  ): Promise<{ saved: boolean; problems: string[] }>;
 }

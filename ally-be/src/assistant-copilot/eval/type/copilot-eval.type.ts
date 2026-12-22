@@ -1,4 +1,5 @@
 import type { CopilotEvalRuleSeed } from '../sandbox/copilot-eval-rules';
+import type { CopilotEvalShelfSeed } from '../sandbox/copilot-eval-shelf';
 import type { CopilotPageView } from 'src/copilot-core/gateway/copilot-deps';
 import type {
   EvalExpect as Ox1Expect,
@@ -179,6 +180,8 @@ export interface CopilotEvalBot {
   rules?: CopilotEvalRuleSeed[];
   /** Anonymous bots (sessions, the pulse) refuse rules that say who answered. */
   rulesPrivacy?: 'anonymous' | 'per_person';
+  /** AF2 step 4: the bot's shelf, made up. */
+  shelf?: CopilotEvalShelfSeed;
   notes?: { text: string; reason?: string | null }[];
   history?: CopilotEvalHistoryRow[];
   /** The go-live checklist as `read_go_live_checklist` returns it. */

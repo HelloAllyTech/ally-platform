@@ -272,7 +272,9 @@ export class CopilotRelayService {
                 ? 'Chat page'
                 : target.startsWith('rule:')
                   ? 'Rules'
-                  : target;
+                  : target.startsWith('shelf:')
+                    ? 'Shelf'
+                    : target;
           values.label = configField(name)?.label ?? name;
           values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
             language

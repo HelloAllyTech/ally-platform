@@ -75,6 +75,7 @@ import {
 import { CopilotLiveScreens } from './screen-tools/live-screens.service';
 import { listIndexOf } from './screen-tools/list-tools';
 import { checkRules, ruleIndexOf } from './screen-tools/rule-tools';
+import { findShelfParts } from './screen-tools/shelf-tools';
 
 /** A refusal about who is asking, in the permission check's codes (the graph picks R-1 or R-10). */
 export type CopilotRefusalCode =
@@ -109,6 +110,8 @@ export const COPILOT_LOOK_TOOLS = [
   'find_fact',
   // AF2 step 4: what saving a rule or an instruction would say, nothing saved.
   'check_rules',
+  // The shelf's parts for this bot, what it has and what waits for Publish.
+  'find_shelf_parts',
 ] as const;
 /** Change tools: proposed as a card first, written only from an accepted card. */
 export const COPILOT_CHANGE_TOOLS = [
@@ -330,6 +333,7 @@ export class CopilotGatewayService {
       lists: this.screens?.lists() ?? null,
       page: this.screens?.page() ?? null,
       rules: this.screens?.rules() ?? null,
+      shelf: this.screens?.shelf() ?? null,
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,
@@ -680,6 +684,8 @@ export class CopilotGatewayService {
           return copilotFence(await this.findFact(deps, claims, args));
         case 'check_rules':
           return copilotFence(await checkRules(deps, claims, args));
+        case 'find_shelf_parts':
+          return copilotFence(await findShelfParts(deps, claims, args));
         case 'set_field':
         case 'undo_change':
         case 'restore_change':

@@ -6,14 +6,14 @@
 Every write route a builder screen calls, and how the Copilot does the same job: a tool, by hand
 only (with the reason), or not a builder action. CI fails when a route has none of these.
 
-237 routes: 138 by a tool, 82 by hand, 17 not a builder action.
+237 routes: 137 by a tool, 83 by hand, 17 not a builder action.
 
 ## Tools
 
 | Tool | Status | Routes |
 |---|---|---|
 | `add_passage` | built | 1 |
-| `add_shelf_part` | planned | 1 |
+| `add_shelf_part` | built | 1 |
 | `add_source` | planned | 9 |
 | `check_rules` | built | 2 |
 | `check_session` | planned | 1 |
@@ -22,20 +22,19 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `edit_checkup` | planned | 9 |
 | `edit_list_rows` | planned | 8 |
 | `edit_passage` | built | 2 |
-| `find_shelf_parts` | planned | 1 |
 | `mark_checklist` | planned | 1 |
 | `open_screen` | built | turn |
 | `regroup_book` | planned | 5 |
 | `remove_passage` | built | 1 |
 | `remove_rule` | built | 1 |
-| `remove_shelf_part` | planned | 1 |
+| `remove_shelf_part` | built | 1 |
 | `remove_source` | planned | 6 |
 | `reread_source` | planned | 2 |
 | `restore_change` | built | 5 |
 | `run_checkup` | planned | 3 |
 | `run_safety_check` | planned | 2 |
 | `run_test` | planned | 7 |
-| `save_part` | planned | 1 |
+| `save_part` | built | 1 |
 | `search_tools` | built | turn |
 | `set_access` | built | 5 |
 | `set_answer` | planned | 2 |
@@ -90,7 +89,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `PUT /v1/chatbots/:chatbotId/recipe` | J30 | `set_field` |
 | `POST /v1/chatbots/:chatbotId/recipe/reread` | J31 | by hand: re-reading all the knowledge with another model costs real money: the creator's own step |
 | `POST /v1/chatbots/:chatbotId/shelf/parts/:partId/add` | J28 | `add_shelf_part` |
-| `POST /v1/chatbots/:chatbotId/shelf/parts/:partId/suggest` | J28 | `find_shelf_parts` |
+| `POST /v1/chatbots/:chatbotId/shelf/parts/:partId/suggest` | J28 | by hand: suggesting a part to Ally sends a copy to Ally's staff: the owner's own step |
 | `POST /v1/chatbots/:chatbotId/shelf/save` | J28 | `save_part` |
 | `DELETE /v1/chatbots/:chatbotId/shelf/waiting/:index` | J28 | `remove_shelf_part` |
 | `PATCH /v1/chatbots/:id` | J27 | `set_field` |

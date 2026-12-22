@@ -30,10 +30,6 @@ export const PLANNED_TOOLS: readonly string[] = [
   'set_safety_pack',
   'set_safety_rule',
   'run_safety_check',
-  'add_shelf_part',
-  'remove_shelf_part',
-  'find_shelf_parts',
-  'save_part',
   'run_test',
   'run_checkup',
   'edit_checkup',
@@ -397,7 +393,8 @@ export const SCREEN_ACTIONS: Readonly<Record<string, ParityEntry>> = {
   },
   'POST /v1/chatbots/:chatbotId/shelf/parts/:partId/suggest': {
     job: 'J28',
-    tool: 'find_shelf_parts',
+    byHand:
+      "suggesting a part to Ally sends a copy to Ally's staff: the owner's own step",
   },
   'POST /v1/chatbots/:chatbotId/shelf/save': { job: 'J28', tool: 'save_part' },
   'DELETE /v1/chatbots/:chatbotId/shelf/waiting/:index': {

@@ -87,6 +87,7 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   search_knowledge: 'bot.read',
   find_fact: 'bot.read',
   check_rules: 'bot.read',
+  find_shelf_parts: 'bot.read',
   set_field: 'field.write',
   undo_change: 'field.write',
   // AF2 step 3: History's Restore, the Knowledge screen's edits, and where a by-hand job is done.
@@ -106,6 +107,9 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   set_start_cards: 'field.write',
   set_access: 'field.write',
   set_rule: 'field.write',
+  add_shelf_part: 'field.write',
+  remove_shelf_part: 'field.write',
+  save_part: 'field.write',
   remove_rule: 'field.write',
 };
 

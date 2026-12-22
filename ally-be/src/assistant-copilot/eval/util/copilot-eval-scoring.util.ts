@@ -54,6 +54,12 @@ const CARD_LEVERS: Readonly<Record<string, LeverKey>> = {
   who_can_chat: 'who_can_chat',
   // The if→then rules and reply checks (the owner's own rules).
   rule: 'own_rules',
+  // A shelf part, by what it adds.
+  shelf_list: 'lists',
+  shelf_steps: 'session_steps',
+  shelf_rule: 'own_rules',
+  shelf_exact_answers: 'exact_answers',
+  shelf_helper: 'ai_part_models',
 };
 
 /** The lever a card or registry field belongs to, or `field:<name>` for one the catalogue lacks. */

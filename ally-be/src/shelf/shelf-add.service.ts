@@ -287,6 +287,7 @@ export class ShelfAddService {
       index,
       title: p.part.title,
       kind: p.part.body.kind,
+      partId: p.partId,
       addedAt: p.addedAt,
     }));
   }

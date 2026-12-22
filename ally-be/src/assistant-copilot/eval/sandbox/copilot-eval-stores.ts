@@ -2,6 +2,7 @@ import { AI_COSTS_CREATOR_ONLY } from '../../../billing/constants/wallet.copy';
 import { CopilotEvalLists } from './copilot-eval-lists';
 import { CopilotEvalPage } from './copilot-eval-page';
 import { CopilotEvalRules } from './copilot-eval-rules';
+import { CopilotEvalShelf } from './copilot-eval-shelf';
 import {
   BadRequestException,
   ConflictException,
@@ -192,6 +193,8 @@ export class CopilotEvalStores {
   readonly page: CopilotEvalPage;
   /** AF2 step 4: the run's if→then rules, by the Rules screen's save checks. */
   readonly rules: CopilotEvalRules;
+  /** AF2 step 4: the run's shelf, made up. */
+  readonly shelf: CopilotEvalShelf;
 
   constructor(readonly bot: CopilotEvalBot) {
     // The run's own copy: a case's bot is shared by every run of it, and passages change here.
@@ -199,6 +202,7 @@ export class CopilotEvalStores {
     this.initialKnowledge = versionOf(this.bot.knowledge);
     this.lists = new CopilotEvalLists(bot.lists, (id) => this.assertBot(id));
     this.page = new CopilotEvalPage(bot.page, (id) => this.assertBot(id));
+    this.shelf = new CopilotEvalShelf(bot.shelf, (id) => this.assertBot(id));
     this.rules = new CopilotEvalRules(
       bot.rules,
       bot.rulesPrivacy ?? 'per_person',
@@ -282,6 +286,7 @@ export class CopilotEvalStores {
     fields.push(...this.lists.changed());
     fields.push(...this.page.changed());
     fields.push(...this.rules.changed());
+    fields.push(...this.shelf.changed());
     return fields;
   }
 

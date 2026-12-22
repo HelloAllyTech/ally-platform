@@ -11,10 +11,18 @@ import { ListOwnerService } from 'src/chatbot/lists/list-owner.service';
 import { RulesOwnerService } from 'src/chatbot/sentences/rules-owner.service';
 import { SentencesService } from 'src/chatbot/sentences/sentences.service';
 import { ruleText } from 'src/chatbot/sentences/words';
+import { Chatbot } from 'src/chatbot/entity/chatbot.entity';
+import { ChatbotCapability } from 'src/chatbot/enum/chatbot.enum';
+import { ShelfAddService } from 'src/shelf/shelf-add.service';
+import { ShelfService, type SaveRef } from 'src/shelf/shelf.service';
+import { SHELF_PART_KINDS } from 'src/shelf/part-format';
+import { helpersEnabled, shelfEnabled } from 'src/shelf/shelf-switch';
+import { sessionsEnabled } from 'src/chatbot/safety/switches';
 import type {
   CopilotListsDeps,
   CopilotPageDeps,
   CopilotRulesDeps,
+  CopilotShelfDeps,
 } from '../copilot-deps';
 
 /**
@@ -31,7 +39,90 @@ export class CopilotLiveScreens {
     @Optional() private readonly pageAccess?: BotPageAccessService,
     @Optional() private readonly sentences?: SentencesService,
     @Optional() private readonly rulesOwner?: RulesOwnerService,
+    @Optional() private readonly shelfService?: ShelfService,
+    @Optional() private readonly shelfAdder?: ShelfAddService,
   ) {}
+
+  /** The shelf: off (null) while `MESH_SHELF_ENABLED` is, as its routes are 404. */
+  shelf(): CopilotShelfDeps | null {
+    const { access, shelfService: shelf, shelfAdder: adder } = this;
+    if (!access || !shelf || !adder || !shelfEnabled()) return null;
+    const bot = async (
+      chatbotId: string,
+      userId: number,
+      can: ChatbotCapability,
+    ): Promise<Chatbot> => {
+      const { chatbot } = await access.assertCan(chatbotId, can, userId);
+      return chatbot;
+    };
+    return {
+      cards: async (chatbotId, userId) => {
+        const chatbot = await bot(chatbotId, userId, ChatbotCapability.VIEW);
+        const cards = await shelf.shelfFor(chatbot, {
+          kinds: SHELF_PART_KINDS.filter(
+            (k) => k !== 'helper' || helpersEnabled(),
+          ),
+          sessions: sessionsEnabled(),
+        });
+        return cards.map((c) => ({
+          id: c.id,
+          title: c.title,
+          kind: c.kind,
+          description: c.description,
+          official: c.labels.official,
+          yours: c.labels.yours,
+        }));
+      },
+      inUse: async (chatbotId, userId) => {
+        await bot(chatbotId, userId, ChatbotCapability.VIEW);
+        const [uses, waiting] = await Promise.all([
+          shelf.liveTitles(chatbotId),
+          adder.waiting(chatbotId),
+        ]);
+        return {
+          titles: uses,
+          waiting: waiting.map((w) => ({
+            index: w.index,
+            title: w.title,
+            kind: w.kind,
+            partId: w.partId,
+          })),
+        };
+      },
+      preview: async (chatbotId, userId, partId) => {
+        await bot(chatbotId, userId, ChatbotCapability.BUILD);
+        const p = await adder.preview(chatbotId, partId);
+        return {
+          clashes: p.clashes,
+          needsAnswers: p.needsAnswers,
+          waitsForPublish: p.waitsForPublish,
+        };
+      },
+      add: async (chatbotId, userId, partId) => {
+        await bot(chatbotId, userId, ChatbotCapability.BUILD);
+        return adder.add(chatbotId, partId, userId);
+      },
+      removeWaiting: async (chatbotId, userId, index) => {
+        await bot(chatbotId, userId, ChatbotCapability.BUILD);
+        await adder.removeWaiting(chatbotId, index);
+      },
+      savable: async (chatbotId, userId) =>
+        shelf.savable(await bot(chatbotId, userId, ChatbotCapability.BUILD)),
+      save: async (chatbotId, userId, ref, title) => {
+        const chatbot = await bot(chatbotId, userId, ChatbotCapability.BUILD);
+        const out = await shelf.saveFromBot(
+          chatbot,
+          ref as SaveRef,
+          userId,
+          title,
+        );
+        return {
+          saved: Boolean(out.part),
+          problems: out.problems.map((p) => p.message),
+        };
+      },
+    };
+  }
 
   /** The Rules screen: off (null) while `ASSISTANT_SENTENCES_ENABLED` is, as its routes are 404. */
   rules(): CopilotRulesDeps | null {
