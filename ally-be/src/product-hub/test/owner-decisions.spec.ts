@@ -275,6 +275,7 @@ function world(
       feedback: null,
       opportunityId: null,
       title: null,
+      draftSummary: 'Setup takes too long for new counsellors.',
       ideaState: null,
       ownerUserId: null,
       ownerName: null,
@@ -619,7 +620,11 @@ describe('Product owner decisions (HP11)', () => {
       w.addAgentRow();
       const owner = (await w.service.decisionsFor(OWNER)).owner;
       expect(owner).toHaveLength(1);
-      expect(owner[0]).toMatchObject({ generatedDraftId: DRAFT, from: null });
+      expect(owner[0]).toMatchObject({
+        generatedDraftId: DRAFT,
+        from: null,
+        summary: 'Setup takes too long for new counsellors.',
+      });
     });
   });
 

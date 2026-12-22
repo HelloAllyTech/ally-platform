@@ -35,6 +35,8 @@ export interface OwnerDecisionRow {
  */
 export interface OwnerDecisionListRow extends OwnerDecisionRow {
   title: string | null;
+  /** 12-22: an agent row's draft summary, so its Decisions card reads without opening it. */
+  draftSummary?: string | null;
   ideaState: string | null;
   ownerUserId: number | null;
   ownerName: string | null;
@@ -163,7 +165,8 @@ const LIST_SQL = `
   SELECT d."id", d."origin", d."ideaId", d."generatedDraftId", d."round", d."submittedBy", d."submittedAt", d."status",
          d."decidedBy", d."decidedAt", d."assignee", d."assigneeUserId", d."assigneeSeenAt",
          d."feedback", d."opportunityId",
-         COALESCE(i."title", g."title") AS "title", i."state" AS "ideaState", i."ownerUserId",
+         COALESCE(i."title", g."title") AS "title", g."summary" AS "draftSummary",
+         i."state" AS "ideaState", i."ownerUserId",
          ou."name" AS "ownerName", du."name" AS "decidedByName", au."name" AS "assigneeName",
          o."code"
     FROM "product_hub_owner_decisions" d

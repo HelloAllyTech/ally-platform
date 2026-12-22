@@ -42,6 +42,8 @@ export interface DecisionRow {
   seenId?: string;
   /** 12-22: what the card is about, so it reads without opening it. */
   context?: string | null;
+  /** 12-22: what deciding it does, in a plain line. */
+  hint?: string | null;
   /** 12-22: the answers it suggests, shown before Answer opens the full page. */
   suggested?: string[];
 }
@@ -126,6 +128,8 @@ export const useDecisionRows = (
               kind: "generated",
               title: r.title,
               meta: hubAgentCopy.decisions.generatedLine(shortDate(r.since) ?? ""),
+              context: r.summary || null,
+              hint: hubAgentCopy.decisions.generatedAsk,
               at: r.since,
               to: hubPath.generatedDraft(r.generatedDraftId),
               action: ACTION.generated,
@@ -138,6 +142,10 @@ export const useDecisionRows = (
                 r.round > 1
                   ? d.sentAgainLine(r.from?.name ?? "")
                   : d.fromLine(r.from?.name ?? "", shortDate(r.since) ?? ""),
+              // 12-22: sent again, the card says what was asked last time.
+              context: r.earlierFeedback
+                ? hubAgentCopy.decisions.earlierFeedback(r.earlierFeedback)
+                : null,
               at: r.since,
               to: hubPath.ownerDecision(r.id),
               action: ACTION.owner,

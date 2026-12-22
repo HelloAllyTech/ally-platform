@@ -87,6 +87,22 @@ def make_escalate_node(deps: GraphDeps):
                         "escalate: kept the verified fix (verified-fix.patch), "
                         "not reviewed"
                     )
+        # Any other change the fix left in the worktree is kept too, under a name that
+        # says it is unverified (user, 2026-12-22): bug 124's fix gave up on an
+        # out-of-memory crash and its code was lost, so nobody could see what looped.
+        # Never read back as a fix: only verified-fix.patch is reused.
+        if "verified_patch" not in artefacts and deps.git is not None:
+            try:
+                left = deps.git.diff(deps.worktree)
+            except Exception:  # noqa: BLE001 - the report must still be written
+                left = ""
+            if left.strip():
+                artefacts["unverified_patch"] = str(
+                    deps.write_artefact("unverified-fix.patch", left)
+                )
+                deps.scratchpad.append_note(
+                    "escalate: kept the fix's unverified changes (unverified-fix.patch)"
+                )
         update: dict[str, Any] = {
             "status": "escalated",
             "artefacts": artefacts,

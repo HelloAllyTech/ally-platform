@@ -331,6 +331,38 @@ def test_verify_fails_on_new_failure_or_edited_repro(
     assert out["status"] == "fixing" and not out["verification"].repro_files_unchanged
 
 
+def test_verify_skips_the_app_suite_while_the_repro_still_fails(
+    config, repo, tmp_path, monkeypatch
+) -> None:
+    """Bug 124 (2026-12-22): the admin suite took 64 min to check a fix whose own
+    failing test still failed. The suite now waits until the repro passes; lint and
+    typecheck still run, so the next attempt gets their feedback."""
+    monkeypatch.setattr(bl, "BASELINE_DIR", tmp_path / "bcache")
+    (repo / "ally-be/src/x.repro.spec.ts").write_text("it('repro', () => {});\n")
+    state = _state(repo)
+    (repo / "ally-be/src/x.ts").write_text("export const x = () => 3;\n")
+    runner = VerifyRunner(
+        repo,
+        {
+            ("repro", "src/x.repro.spec.ts", "repro"): [
+                run_result("ally-be", False, "expected 1 to be 2")
+            ],
+            ("lint",): [run_result("ally-be", True)],
+            ("typecheck",): [run_result("ally-be", True)],
+        },
+    )
+    deps = _deps(config, repo, tmp_path, runner)
+    deps.baseline_runner = lambda wt, root: VerifyRunner(wt, runner.results)
+    out = make_verify_node(deps)(state)
+    v = out["verification"]
+    assert not any(c[0] == "suite" for c in runner.calls), runner.calls
+    assert ("lint",) in runner.calls and ("typecheck",) in runner.calls
+    assert v.app_tests_skipped and not v.app_tests_pass and not v.passed
+    assert v.new_failures == []
+    assert "app tests skipped until the repro passes" in v.summary
+    assert out["status"] == "fixing"
+
+
 def test_web_projects_from_patch_files() -> None:
     assert web_projects(
         [

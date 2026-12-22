@@ -14,8 +14,9 @@ import type { GeneratedDraftState } from '../generator/generator.constants';
  * the product owners (an `agent` row in `product_hub_owner_decisions`), then `accepted` (linked to
  * the Opportunity it became) or `rejected` (never reopened). `dropped`: the gate refused it, with
  * the reason. Pieces 8-9 (12-18): a weekly run proposes one-card `candidate`s first; a 👍 one is
- * drafted (`asking`), a 👎 one is `declined`, `later` waits for a later run, and one nobody reacted
- * to is `lapsed` when the next weekly run starts. Hub content (rule 1).
+ * drafted (`asking`), a 👎 one is `declined`, `later` waits for a later run. Unanswered cards
+ * wait (12-22), at most `candidatesPerRun` at once: one is `lapsed` only when a new card on the
+ * same theme replaces it or a stronger one takes its place. Hub content (rule 1).
  */
 @Entity('product_hub_generated_drafts')
 @Index('idx_product_hub_generated_drafts_run', ['runId'])
