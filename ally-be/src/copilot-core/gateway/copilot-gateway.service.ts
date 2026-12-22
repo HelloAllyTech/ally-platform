@@ -73,6 +73,7 @@ import {
   writeScreen,
 } from './screen-tools/screen-cards';
 import { CopilotLiveScreens } from './screen-tools/live-screens.service';
+import { listIndexOf } from './screen-tools/list-tools';
 
 /** A refusal about who is asking, in the permission check's codes (the graph picks R-1 or R-10). */
 export type CopilotRefusalCode =
@@ -418,6 +419,8 @@ export class CopilotGatewayService {
         live: snapshot.live,
         // The parts by name, label and choices, never a value: a change names one of these.
         fields: fieldIndexOf(snapshot),
+        // AF2 step 4: the bot's lists by name, their details, rules and switches; never entries.
+        lists: await listIndexOf(deps, claims),
       },
       actor: {
         user_id: claims.userId,
@@ -1373,7 +1376,8 @@ export class CopilotGatewayService {
     if (
       !card?.graph ||
       card.requestedBy !== claims.userId ||
-      (args.field && args.field !== card.field)
+      // A setting's card writes only that setting; a screen tool's own `field` is a detail.
+      (args.field && !card.graph.screen && args.field !== card.field)
     ) {
       return {
         refused: 'That card was already answered or has expired.',
