@@ -27,6 +27,7 @@ vi.mock("sonner", () => ({ toast }));
 
 const { useDecisionRows } = await import("../needs-you/decisionRows");
 const { GeneratedDraftPage } = await import("../needs-you/GeneratedDraftPage");
+const { NeedsHead } = await import("../needs-you/NeedsHead");
 const { HubAgentSettings, HubAgentRunPage } = await import("../settings/HubAgentSettings");
 
 const empty = { items: [], secondsPerCard: 30, updates: [], unread: 0 };
@@ -138,6 +139,42 @@ const RowsProbe = () => {
 };
 
 describe("Hub agent (chunk 13g)", () => {
+  it("a question on a draft reads on its own card: what the draft is about, why me, the suggested answers (12-22)", () => {
+    generatorApi.questions.current = [
+      {
+        draftId: "d1",
+        draftTitle: "Unreliable usage telemetry",
+        summary: "Event tracking is broken, so decisions rest on manual sources.",
+        questionId: "q1",
+        text: "Which metric is the interim fallback?",
+        proposedAnswers: ["Server events", "Weekly reports"],
+        why: "similar_work",
+        since: "2026-12-18T10:52:00Z",
+      },
+    ];
+    ownerApi.mine.current = { owner: [], assigned: [] };
+    const HeadProbe = () => {
+      const { rows, markSeen } = useDecisionRows(empty as never);
+      return <NeedsHead rows={rows} inline={[]} markSeen={markSeen} />;
+    };
+    render(
+      <MemoryRouter>
+        <HeadProbe />
+      </MemoryRouter>,
+    );
+    const card = screen.getByTestId("hub-decision-row");
+    expect(within(card).getByTestId("hub-decision-context").textContent).toMatch(
+      /Event tracking is broken/,
+    );
+    expect(within(card).getByText(/worked on something like it/)).toBeTruthy();
+    const suggested = within(card).getByTestId("hub-decision-suggested");
+    expect(within(suggested).getByText("Server events")).toBeTruthy();
+    expect(within(suggested).getByText("Weekly reports")).toBeTruthy();
+    expect(within(card).getByRole("link", { name: "Answer" }).getAttribute("href")).toBe(
+      "/product-hub/needs-you/drafts/d1",
+    );
+  });
+
   it("Decisions lists a question on a generated draft and a generated draft, each opening the draft", () => {
     generatorApi.questions.current = [
       {

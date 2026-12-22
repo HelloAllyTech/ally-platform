@@ -124,7 +124,7 @@ export class MistakesService implements OnModuleInit {
   ): Promise<MistakeFacts> {
     const q = <T>(sql: string): Promise<T[]> =>
       this.dataSource.query(sql, [chatbotId]) as Promise<T[]>;
-    const [values, [bot], [docs], [cases], [run], [change], [wa]] =
+    const [values, [bot], [docs], [cases], [run], [change], [wa], [draft]] =
       await Promise.all([
         this.registry.partValues(chatbotId, { as }),
         q<{
@@ -158,6 +158,11 @@ export class MistakesService implements OnModuleInit {
           `SELECT count(*)::int AS n FROM connectors
             WHERE chatbot_id = $1 AND type = 'whatsapp' AND "deletedAt" IS NULL`,
         ),
+        // FX20 B-C12: the industry setup classified, which the pack was chosen from.
+        q<{ industry: string | null }>(
+          `SELECT industry FROM bot_drafts WHERE chatbot_id = $1
+            ORDER BY "updatedAt" DESC LIMIT 1`,
+        ),
       ]);
     const settings = (bot?.settings ?? {}) as MistakeFacts['helplines'];
     return {
@@ -175,6 +180,7 @@ export class MistakesService implements OnModuleInit {
       whatsappConnected: Number(wa?.n ?? 0) > 0,
       // Gone live (live or paused): changes wait for Apply.
       live: Boolean(bot) && bot.status !== 'draft',
+      industry: draft?.industry ?? null,
     };
   }
 

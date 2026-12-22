@@ -85,7 +85,12 @@ export class OpenAiAgentProvider implements IAgentLlmProvider {
 
     const stream = await client.chat.completions.create(
       {
-        ...((this.compatible?.extraBody ?? {}) as object),
+        ...(requireParameters(
+          this.compatible?.extraBody,
+          Boolean(
+            request.outputSchema || request.jsonMode || request.tools?.length,
+          ),
+        ) as object),
         model: this.compatible
           ? this.compatible.wireModel(request.model)
           : request.model,
@@ -319,3 +324,22 @@ const parseArguments = (args: string): Record<string, any> => {
     return {};
   }
 };
+
+/**
+ * FX20 B3 (T20-1): on OpenRouter (an `extraBody.provider` block), a call that asks for a schema,
+ * JSON mode or tools also asks `require_parameters`, so only providers that honour them serve it.
+ * Without it OpenRouter may pick one that ignores `response_format`, and the model writes free
+ * JSON (two objects back to back: "trailing characters"). Any other extra body is unchanged.
+ */
+export function requireParameters(
+  extraBody: Record<string, unknown> | undefined,
+  structured: boolean,
+): Record<string, unknown> {
+  const body = extraBody ?? {};
+  const provider = body.provider;
+  if (!structured || !provider || typeof provider !== 'object') return body;
+  return {
+    ...body,
+    provider: { ...(provider as object), require_parameters: true },
+  };
+}

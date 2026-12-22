@@ -2,16 +2,12 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import {
-  CarbonToggle,
-  InlineNotification,
-  NumberInput,
-  SkeletonText,
-} from "@ally-ui-mono/ui-shared";
+import { CarbonToggle, NumberInput } from "@ally-ui-mono/ui-shared";
 import { useGetWaSettingsQuery, useUpdateWaSettingsMutation } from "@api";
 import { Button } from "@components";
 import { TooltipHint } from "@components/app-tooltip";
 import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en, TooltipLocation } from "@constants";
 import { WaBotSettings } from "@types";

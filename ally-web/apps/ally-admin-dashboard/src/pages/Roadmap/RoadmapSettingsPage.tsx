@@ -3,13 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import {
-  Accordion,
-  AccordionItem,
-  CarbonToggle,
-  InlineNotification,
-  SkeletonText,
-} from "@ally-ui-mono/ui-shared";
+import { Accordion, AccordionItem, CarbonToggle } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderSettingsQuery,
   useGetRoadmapProductGoalsQuery,
@@ -24,6 +18,7 @@ import {
   TextArea,
   TextInput,
 } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES, en } from "@constants";
 import type { RoadmapV2SettingsFields } from "@types";
 

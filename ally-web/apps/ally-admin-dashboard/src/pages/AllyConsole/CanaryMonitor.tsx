@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
 import {
-  InlineNotification,
   Table,
   TableBody,
   TableCell,
@@ -18,6 +17,7 @@ import {
 } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideOverview } from "@types";

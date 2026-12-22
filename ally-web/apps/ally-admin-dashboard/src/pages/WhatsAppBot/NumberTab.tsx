@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { InlineNotification } from "@ally-ui-mono/ui-shared";
 import {
   useCheckWaNumberMutation,
   useConnectWaNumberMutation,
@@ -12,6 +11,7 @@ import {
 } from "@api";
 import { Button, useConfirm } from "@components";
 import { TextInput } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { WaBusinessNumber, WaBusinessNumberStatus } from "@types";

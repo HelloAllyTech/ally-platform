@@ -26,8 +26,10 @@ describe('the safety catalogue', () => {
     expect(safetyEntry('chatbot-crisis-check')).toBeNull();
   });
 
-  it('never lets staff set the reply check until its call reads a staff model', () => {
-    expect(safetyEntry('output-screen')?.overridable).toBe(false);
-    expect(GUARDED_SAFETY_JOBS).not.toContain('output-screen');
+  it('lets staff set the reply check now that its call reads a staff model (FX20 H)', () => {
+    // The proof that the call reads it is output-screen.spec ("safety catalogue model") and
+    // route-ticket.service.spec ("safetyModelFor").
+    expect(safetyEntry('output-screen')?.overridable).toBe(true);
+    expect(GUARDED_SAFETY_JOBS).toContain('output-screen');
   });
 });

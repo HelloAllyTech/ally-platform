@@ -2,8 +2,8 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { InlineNotification } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { formatRelativeTime } from "@utils";

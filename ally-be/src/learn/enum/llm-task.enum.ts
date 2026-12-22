@@ -468,6 +468,10 @@ export enum LlmTask {
   COURSE_COPILOT_ROLEPLAY_PLAN_CRITIC = 'course_copilot_roleplay_plan_critic',
   /** Scoring v2: one judgement of a whole ended roleplay against its rubric (shadow mode). */
   ROLEPLAY_SCORING_SESSION_JUDGE = 'roleplay_scoring_session_judge',
+  /** Integrity review: did the learner answer for themselves? (first read) */
+  ROLEPLAY_INTEGRITY_SCREEN = 'roleplay_integrity_screen',
+  /** Integrity review: the second read of a session in doubt (AI or a person). */
+  ROLEPLAY_INTEGRITY_VERIFY = 'roleplay_integrity_verify',
   COURSE_COPILOT_IMAGE_PROMPT = 'course_copilot_image_prompt',
   COURSE_COPILOT_IMAGE = 'course_copilot_image',
   // The one Course Copilot call made outside a session: an admin's click on the

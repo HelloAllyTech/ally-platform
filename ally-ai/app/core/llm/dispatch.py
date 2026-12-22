@@ -1026,8 +1026,16 @@ async def _generate_openai(
     if routed:
         # The privacy level's provider rules. OpenRouter may try another provider
         # for the same model, but only one that meets them.
+        # FX20 B3 (T20-1): `require_parameters`, or OpenRouter may serve the call
+        # from a provider that ignores `response_format`; the model then writes free
+        # JSON (two objects back to back: "trailing characters") and the strict
+        # schema never applied. Only providers that honour it are tried.
         kwargs["extra_body"] = {
-            "provider": {**(route.provider_prefs or {}), "allow_fallbacks": True}
+            "provider": {
+                **(route.provider_prefs or {}),
+                "allow_fallbacks": True,
+                "require_parameters": True,
+            }
         }
 
     # Chunk H1: one stage line per model request inside an agent run (no-op
@@ -1308,6 +1316,8 @@ async def generate_structured(
                 model=mdl,
                 served=served,
                 started=started,
+                # FX20 B4: the length sent, for a failed call's estimate. Never text.
+                sent_chars=len(prompt or "") + len(system or ""),
                 fallback_used=fallback_used
                 or (
                     route is None and (prov, mdl) != (resolved_provider, resolved_model)
@@ -1348,7 +1358,13 @@ async def generate_structured(
 
     if routed:
         parsed = await _generate_routed(
-            attempt, decision, job, captured, meta, never_fallback=never_fallback
+            attempt,
+            decision,
+            job,
+            captured,
+            meta,
+            never_fallback=never_fallback,
+            today=(resolved_provider, resolved_model),
         )
         if captured is not None:
             captured["reply"] = reply_of(parsed)
@@ -1431,6 +1447,7 @@ async def _generate_routed(
     meta: Dict[str, Any],
     *,
     never_fallback: bool,
+    today: Optional[Tuple[str, str]] = None,
 ):
     """MESH1: a call through OpenRouter at the bot's privacy level.
 
@@ -1441,9 +1458,15 @@ async def _generate_routed(
     The crisis check's own budget and the keyword backstop in ally-be are
     untouched.
 
-    Any other job falls back once, to its fallback model, through OpenRouter at
-    the same privacy level, never looser and never direct (the emergency switch
-    is the lever for an outage).
+    Any other job (FX20 B1, T20-1): on an error, a timeout or output that doesn't
+    fit, one retry on its fallback model through OpenRouter at the same privacy
+    level when the provider was unusable; then, if that is not possible or fails
+    too, the call goes **direct with today's default** (what it runs with the
+    router off), logged `direct` with `fallback_used`, so the person gets an
+    answer. Before, a 400 ("grammar too large") or bad JSON was not "retryable",
+    and nothing ever went direct: every routed booking turn failed. Never after a
+    refused own key, never on a bot's own-key route (Ally's key would pay), never
+    for a `never_fallback` job or call.
     """
 
     def run(route, **kwargs):
@@ -1488,6 +1511,72 @@ async def _generate_routed(
             )
         return parsed
 
+    try:
+        return await _routed_with_retry(
+            run, decision, job, captured, meta, never_fallback=never_fallback
+        )
+    except OwnKeyRefusedException:
+        raise
+    except Exception as e:
+        direct = _direct_fallback_target(decision, job, today, never_fallback)
+        if direct is None:
+            raise
+        logger.warning(
+            "[ROUTER-DIRECT-FALLBACK] %s: OpenRouter failed (%s); answering on %s/%s",
+            job.id,
+            _model_call_error_code(e.__cause__ or e),
+            direct[0],
+            direct[1],
+        )
+        if captured is not None:
+            captured["fell_back_from"] = decision.model
+            captured["provider"], captured["model"] = direct
+            captured["error"] = None
+        parsed = await _attempt_recorded(
+            run(None, log_route=model_router.ROUTE_DIRECT, fallback_used=True),
+            direct[0],
+            direct[1],
+            captured,
+        )
+        meta.update(
+            provider=direct[0],
+            model=direct[1],
+            fell_back_from="openrouter",
+            route=model_router.ROUTE_DIRECT,
+        )
+        return parsed
+
+
+def _direct_fallback_target(
+    decision: model_router.RouteDecision,
+    job: model_router.RouterJob,
+    today: Optional[Tuple[str, str]],
+    never_fallback: bool,
+) -> Optional[Tuple[str, str]]:
+    """FX20 B1: where a failed routed call goes direct: today's default, if this
+    service has its key. None when it may not: a `never_fallback` call or job, a
+    bot's own-key route (Ally's key would pay), or no direct key."""
+    if never_fallback or job.never_fallback or today is None:
+        return None
+    # A bot paying with its own OpenRouter key: a direct call would bill Ally's.
+    if decision.key_source == model_router.KEY_SOURCE_OWN:
+        return None
+    provider, model = today
+    if not provider or not model or not _is_configured(provider):
+        return None
+    return provider, model
+
+
+async def _routed_with_retry(
+    run,
+    decision: model_router.RouteDecision,
+    job: model_router.RouterJob,
+    captured,
+    meta: Dict[str, Any],
+    *,
+    never_fallback: bool,
+):
+    """The routed call and its one OpenRouter retry (MESH1), unchanged."""
     try:
         return await _attempt_recorded(
             run(decision), PROVIDER_OPENAI, decision.model, captured
@@ -1657,6 +1746,7 @@ def _log_model_call(
     ok: bool,
     error: Optional[BaseException] = None,
     error_code: Optional[str] = None,
+    sent_chars: int = 0,
 ) -> None:
     """MESH1: one call-log row for one attempt. Ids, counts and codes only."""
     try:
@@ -1682,6 +1772,14 @@ def _log_model_call(
                     decision.own_model_overridden if decision is not None else None
                 ),
                 "input_tokens": served.get("input_tokens"),
+                # FX20 B4: a failed or cancelled call reports no tokens, but the vendor
+                # may bill what was sent: about four characters a token, marked as an
+                # estimate (ally-be prices it as input, cost_source 'estimated').
+                "estimated_input_tokens": (
+                    None
+                    if ok or served.get("input_tokens") or not sent_chars
+                    else -(-sent_chars // 4)
+                ),
                 "output_tokens": served.get("output_tokens"),
                 "cached_tokens": served.get("cached_tokens"),
                 "reasoning_tokens": served.get("reasoning_tokens"),

@@ -65,6 +65,13 @@ export interface Checklist {
   next: ChecklistItemId | null;
   /** Live, and nothing failed or waiting (notes are fine): the home shows a "Ready" strip. */
   ready: boolean;
+  /**
+   * FX20 D4 (T20-12): not live, and everything that must be true before people chat is done
+   * (safety settings, each language's safety test, lists the bot can use), nothing failed. The
+   * Turn on button shows exactly when this is true; the optional items (common questions, "Looks
+   * right") no longer keep it hidden. `next` is unchanged: the button shows beside the next step.
+   */
+  canTurnOn: boolean;
 }
 
 export interface ChecklistInput {
@@ -82,6 +89,11 @@ export interface ChecklistInput {
   samplesLeft: number;
   /** The names of the lists that still hold samples. */
   samplesIn?: string[];
+  /**
+   * FX20 D4: the lists the bot can't use for what they are for (no fields, or the switch their
+   * purpose needs is off), by name. Any one keeps the Lists item open (`listReadiness`).
+   */
+  unusableLists?: string[];
   /**
    * The go-live gate's settings items (audience, human contact, purpose, terms): how many are
    * done, and which are still missing, in the gate's order.
@@ -186,9 +198,11 @@ export function buildChecklist(input: ChecklistInput): Checklist {
     { facts: input.facts },
   );
   // Which lists still hold the template's samples, so the line can say where they are.
-  add('lists', input.samplesLeft > 0 ? 'needs' : 'done', {
+  const unusable = input.unusableLists ?? [];
+  add('lists', input.samplesLeft > 0 || unusable.length ? 'needs' : 'done', {
     samples: input.samplesLeft,
     in: input.samplesIn ?? [],
+    ...(unusable.length ? { unusable } : {}),
   });
   const settings = input.safetySettings;
   add(
@@ -235,6 +249,15 @@ export function buildChecklist(input: ChecklistInput): Checklist {
   const open = (i: ChecklistItem) => i.state === 'needs' || i.state === 'todo';
   const byId = (id: ChecklistItemId) => items.find((i) => i.id === id);
   // What stops people using it comes first, whatever the list order.
+  const failedAny = items.some((i) => i.state === 'failed');
+  const canTurnOn =
+    !input.live &&
+    !input.paused &&
+    !failedAny &&
+    (['safety', 'safety_test', 'lists'] as const).every((id) => {
+      const item = byId(id);
+      return !item || isDone(item.state);
+    });
   const blocking = [
     input.paused ? byId('turn_on') : undefined,
     input.live && input.people === 0 ? byId('who') : undefined,
@@ -252,6 +275,7 @@ export function buildChecklist(input: ChecklistInput): Checklist {
     done,
     total: items.length,
     next: next?.id ?? null,
+    canTurnOn,
     // FX1 N32 (TF2): never "Ready" while nobody can chat.
     ready:
       input.live &&

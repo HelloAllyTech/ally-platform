@@ -116,6 +116,14 @@ export const GO_LIVE_WARNING_COPY: Record<GoLiveWarning, string> = {
     'No owner has reviewed the guided session yet. You can go live without a review, but an owner should read every step and mark it reviewed.',
 };
 
+/**
+ * FX20 TR-18: the purpose is chosen in the working copy but not published yet. Turning on from
+ * Home or the status switch runs the live bot, which has none; only Publish writes it.
+ * COPY: TEXTS-FX20 TR-18.1, needs approval.
+ */
+export const GO_LIVE_PURPOSE_UNPUBLISHED =
+  'You chose what it’s for, but that change isn’t published yet. Publish your changes to go live.';
+
 // COPY: needs approval
 export const GO_LIVE_REFUSED =
   'This good bot can’t go live yet. Finish the go-live checklist first.';

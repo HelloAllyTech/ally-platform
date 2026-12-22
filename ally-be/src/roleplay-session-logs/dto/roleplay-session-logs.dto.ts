@@ -13,6 +13,10 @@ import {
 } from 'class-validator';
 import { ScenarioSessionStatus } from '../../learn/enum/scenario-session-status.enum';
 import { SortOrder } from '../../common/type/common.type';
+import {
+  IntegrityFlag,
+  IntegrityReviewStatus,
+} from '../../learn/enum/integrity-review.enum';
 
 /**
  * Columns a super-admin may sort the roleplay-session-logs list by. Whitelisted
@@ -29,13 +33,31 @@ export enum RoleplaySessionLogSortBy {
 
 /**
  * The live integrity monitor's verdict on a session (flag for review only).
- * `clear` = nothing notable, `watch` = timing looks regular but unconfirmed,
- * `flagged` = regular timing plus supporting signals: worth an admin's listen.
+ * `clear` = nothing notable, `watch` = timing or wording worth a look,
+ * `flagged` = words that point to an AI or a helper: worth an admin's listen.
  */
 export enum RoleplaySessionIntegrityLevel {
   CLEAR = 'clear',
   WATCH = 'watch',
   FLAGGED = 'flagged',
+}
+
+/** The after-session integrity review's one flag per session, strongest first. */
+export class RoleplaySessionIntegrityReviewDto {
+  @ApiProperty({ enum: IntegrityFlag, nullable: true })
+  flag!: IntegrityFlag | null;
+
+  @ApiProperty({ enum: IntegrityReviewStatus })
+  status!: IntegrityReviewStatus;
+
+  @ApiProperty({ nullable: true })
+  reason!: string | null;
+
+  @ApiProperty({ description: 'The transcript lines the reason rests on' })
+  evidence!: { line: number; text: string }[];
+
+  @ApiProperty()
+  updatedAt!: Date;
 }
 
 export class ListRoleplaySessionLogsQueryDto {
@@ -153,6 +175,15 @@ export class ListRoleplaySessionLogsQueryDto {
   @IsOptional()
   @IsEnum(RoleplaySessionIntegrityLevel)
   integrityLevel?: RoleplaySessionIntegrityLevel;
+
+  @ApiProperty({
+    required: false,
+    enum: IntegrityFlag,
+    description: 'Only sessions the integrity review gave this flag',
+  })
+  @IsOptional()
+  @IsEnum(IntegrityFlag)
+  integrityFlag?: IntegrityFlag;
 }
 
 /**
@@ -215,6 +246,14 @@ export class RoleplaySessionLogRowDto {
     description: 'Integrity score 0–100 (higher = more likely relayed).',
   })
   integrityScore?: number | null;
+  @ApiProperty({
+    nullable: true,
+    required: false,
+    enum: IntegrityFlag,
+    description:
+      "The integrity review's flag; null until reviewed. Only the list query selects it.",
+  })
+  integrityFlag?: IntegrityFlag | null;
   @ApiProperty({ nullable: true }) platform!: string | null;
   @ApiProperty({
     nullable: true,
@@ -870,6 +909,15 @@ export class RoleplaySessionLogDetailDto extends RoleplaySessionLogRowDto {
       '(text chat, previews, sessions before the monitor shipped).',
   })
   integrity!: RoleplaySessionIntegrityDto | null;
+
+  @ApiProperty({
+    type: RoleplaySessionIntegrityReviewDto,
+    nullable: true,
+    description:
+      'Whether the learner answered for themselves, judged after the session. Flag for ' +
+      'review only: no score or certificate depends on it. null when not reviewed.',
+  })
+  integrityReview!: RoleplaySessionIntegrityReviewDto | null;
 
   @ApiProperty({
     type: RoleplaySessionDriftDto,

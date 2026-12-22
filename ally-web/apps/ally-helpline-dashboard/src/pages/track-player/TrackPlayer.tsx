@@ -266,6 +266,7 @@ export const TrackPlayer: FC = () => {
             trackId={trackId}
             alreadyCompleted={alreadyCompleted}
             languageCode={track?.languageCode}
+            onCompleted={handleCompletion}
           />
         );
       case TrackItemType.JOURNAL:

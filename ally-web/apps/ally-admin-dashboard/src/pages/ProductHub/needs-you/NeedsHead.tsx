@@ -33,7 +33,27 @@ const OpenCard: React.FC<{ row: DecisionRow; markSeen: (id: string) => void }> =
       {row.title}
     </h2>
     {row.meta && <p className="m-0 text-sm text-typography-700">{row.meta}</p>}
+    {row.context && (
+      <p data-testid="hub-decision-context" className="m-0 text-sm text-typography-900">
+        {row.context}
+      </p>
+    )}
     {row.why && <p className="m-0 text-sm text-warning-600">{row.why}</p>}
+    {!!row.suggested?.length && (
+      <div data-testid="hub-decision-suggested" className="flex flex-col gap-1.5">
+        <p className="m-0 text-xs text-typography-700">{c.suggested}</p>
+        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+          {row.suggested.map(s => (
+            <li
+              key={s}
+              className="border border-solid border-border-light bg-gray-50 px-2.5 py-1 text-sm text-typography-900"
+            >
+              {s}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
     <Link
       to={row.to}
       onClick={row.seenId ? () => markSeen(row.seenId!) : undefined}

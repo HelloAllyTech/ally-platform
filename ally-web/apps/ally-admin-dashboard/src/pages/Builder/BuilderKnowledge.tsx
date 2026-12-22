@@ -2,11 +2,12 @@ import React from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { InlineNotification, SkeletonText, Tile } from "@ally-ui-mono/ui-shared";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import { useGetBuilderExemplarsQuery } from "@api";
 import { ContextCollectionLink } from "@components/context-collection-link";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 import { BuilderExemplar } from "@types";
 import { asAgentTextList } from "@utils";

@@ -2,7 +2,6 @@ import { useMemo } from "react";
 
 import {
   ComboBox,
-  InlineNotification,
   SkeletonPlaceholder,
   Table,
   TableBody,
@@ -15,6 +14,7 @@ import {
 import { AnalyticsWindowQuery, useGetSimulationsQuery } from "@api";
 import { Button, EmptyState } from "@components";
 import { LineChart } from "@components/charts";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { formatDate } from "@utils";
 

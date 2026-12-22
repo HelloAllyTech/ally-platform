@@ -2,10 +2,11 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { useBindConnectorMutation } from "@api";
 import { Button, EmptyState, useConfirm } from "@components";
 import { Select } from "@components/design-system-v2/adapters/Controls";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { Chatbot, WaBusinessNumber } from "@types";

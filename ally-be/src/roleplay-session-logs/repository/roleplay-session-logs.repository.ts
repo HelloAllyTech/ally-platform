@@ -27,6 +27,8 @@ export interface RoleplaySessionLogRawRow {
   /** Integrity monitor rating (flag for review); only the list query selects it. */
   integrityLevel?: string | null;
   integrityScore?: number | string | null;
+  /** After-session integrity review's flag; only the list query selects it. */
+  integrityFlag?: string | null;
   platform: string | null;
   /** Display label of the session's language (e.g. 'English'), resolved via `languages`. */
   language: string | null;
@@ -204,6 +206,12 @@ export class RoleplaySessionLogsRepository {
       });
     }
 
+    if (filters.integrityFlag) {
+      qb.andWhere('ir."flag" = :integrityFlag', {
+        integrityFlag: filters.integrityFlag,
+      });
+    }
+
     if (filters.integrityLevel) {
       qb.andWhere('i."level" = :integrityLevel', {
         integrityLevel: filters.integrityLevel,
@@ -253,6 +261,7 @@ export class RoleplaySessionLogsRepository {
       )
       .addSelect('i."level"', 'integrityLevel')
       .addSelect('i."score"', 'integrityScore')
+      .addSelect('ir."flag"', 'integrityFlag')
       .addSelect(`ss.metadata->>'platform'`, 'platform')
       .addSelect(`COALESCE(lang."label", lang."value")`, 'language')
       .addSelect('d."callDuration"', 'callDuration')
@@ -285,6 +294,12 @@ export class RoleplaySessionLogsRepository {
         'scenario_session_integrity',
         'i',
         'i."scenarioSessionId" = ss.id',
+      )
+      // After-session integrity review: keyed by the session, so one row at most.
+      .leftJoin(
+        'scenario_session_integrity_reviews',
+        'ir',
+        'ir."scenarioSessionId" = ss.id',
       );
 
     this.applyFilters(dataQb, filters);
@@ -319,6 +334,11 @@ export class RoleplaySessionLogsRepository {
         'scenario_session_integrity',
         'i',
         'i."scenarioSessionId" = ss.id',
+      )
+      .leftJoin(
+        'scenario_session_integrity_reviews',
+        'ir',
+        'ir."scenarioSessionId" = ss.id',
       );
 
     this.applyFilters(countQb, filters);
@@ -464,6 +484,17 @@ export class RoleplaySessionLogsRepository {
    * The integrity monitor's read on a session (flag for review only), or null when
    * the session was not monitored (text chat, previews, sessions before it shipped).
    */
+  async findIntegrityReview(id: string): Promise<Record<string, any> | null> {
+    const [row] = await this.dataSource.query(
+      `SELECT "flag", "status", "reason", "evidence", "updatedAt"
+         FROM scenario_session_integrity_reviews
+        WHERE "scenarioSessionId" = $1
+        LIMIT 1`,
+      [id],
+    );
+    return row ?? null;
+  }
+
   async findIntegrity(id: string): Promise<Record<string, any> | null> {
     const [row] = await this.dataSource.query(
       `SELECT "level", "score", "signals", "learnerTurns", "longReplies",

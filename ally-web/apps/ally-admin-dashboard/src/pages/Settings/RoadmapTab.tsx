@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { IconButton, InlineNotification } from "@ally-ui-mono/ui-shared";
+import { IconButton } from "@ally-ui-mono/ui-shared";
 import {
   PublicRoadmapCategory,
   PublicRoadmapItem,
@@ -14,6 +14,7 @@ import {
 } from "@api";
 import { Add, ArrowDown, ArrowUp, Edit, Launch, Trash } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { buildPublicLink } from "@components/organization-access-details/text-helpline/helpers";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";

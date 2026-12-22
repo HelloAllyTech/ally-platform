@@ -4,8 +4,8 @@ import { MotionConfig } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { FilterSectionConfig } from "@components/types";
 import { ROUTES, en } from "@constants";
 

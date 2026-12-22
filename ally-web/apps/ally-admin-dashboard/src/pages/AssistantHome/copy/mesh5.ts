@@ -30,6 +30,13 @@ export const MESH5_COPY = {
     adds: "What this adds", // S-17
     waitsForPublish: "It waits until you publish. Try it shows it first.", // S-18
     addsNow: "It's added now. Your bot isn't live yet.", // S-19
+    // FX20 D1 (TEXTS-FX20 D1): what the bot can do with each list it adds.
+    purpose: {
+      fills:
+        "The bot will be able to add and change entries in {name}. You can turn this off in Lists.",
+      looks_up: "The bot will be able to look things up in {name}.",
+      staff_only: "Only your team fills in {name}. The bot won't use it.",
+    },
     clashes: "Already on your bot", // S-20
     listClash: 'You already have a list called "{name}".', // S-21
     ruleClash: 'You already have a rule called "{key}".', // S-22

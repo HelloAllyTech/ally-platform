@@ -600,6 +600,9 @@ export class ModelBenchService implements OnModuleInit {
       // only the jobs picked, so the jobs' price alone came out 8x low. What past runs of the
       // same set really cost per case and route is the floor.
       const pastPerCase = await this.pastCostPerCase(set);
+      // FX20 G5 (T20-19): what one call of this set really cost, over its recent runs, stopped
+      // ones included: a run stopped over its estimate is the evidence the estimate was low.
+      const pastPerCall = await this.pastCostPerCall(set);
       let setCost = 0;
       let setAll = 0;
       for (const candidate of config.candidates) {
@@ -625,6 +628,11 @@ export class ModelBenchService implements OnModuleInit {
         setCost = Math.max(setCost, past);
         upToUsd = Math.max(upToUsd, past * PAST_COST_HEADROOM);
       }
+      if (pastPerCall !== null) {
+        const past = pastPerCall * setAll;
+        setCost = Math.max(setCost, past);
+        upToUsd = Math.max(upToUsd, past * PAST_COST_HEADROOM);
+      }
       costUsd += setCost;
       bySet[set] = {
         cases: cases[set],
@@ -635,8 +643,10 @@ export class ModelBenchService implements OnModuleInit {
     return {
       calls,
       fallbackCalls,
-      costUsd: round(costUsd, 2),
-      upToUsd: round(Math.max(upToUsd, costUsd), 2),
+      // FX20 TR-30: the same places as each set's cost. Rounded to cents, a $0.0046 crisis set
+      // made the top line say $0.
+      costUsd: round(costUsd),
+      upToUsd: round(Math.max(upToUsd, costUsd)),
       bySet,
     };
   }
@@ -672,6 +682,26 @@ export class ModelBenchService implements OnModuleInit {
       const micros = Number(row.micros) || 0;
       if (!cases || !routes || micros <= 0) return null;
       return micros / 1_000_000 / (cases * routes);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * FX20 G5 (T20-19): the average cost of one call in this set's runs of the last 30 days,
+   * finished or stopped, in USD. Null with fewer than 5 priced calls.
+   */
+  private async pastCostPerCall(set: BenchSet): Promise<number | null> {
+    try {
+      const [row] = await this.dataSource.query(
+        `SELECT count(m.id)::int AS calls, avg(m.cost_micros)::float AS micros
+           FROM model_bench_runs r JOIN model_calls m ON m.bench_run_id = r.id
+          WHERE r.status IN ('done', 'failed') AND r.config->'sets' = $1::jsonb
+            AND r.created_at > now() - interval '30 days' AND m.cost_micros IS NOT NULL`,
+        [JSON.stringify([set])],
+      );
+      if (!row || !(Number(row.calls) >= 5)) return null;
+      return (Number(row.micros) || 0) / 1_000_000 || null;
     } catch {
       return null;
     }

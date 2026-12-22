@@ -205,6 +205,8 @@ class TestOpenRouter:
                 "data_collection": "deny",
                 "only": ["azure"],
                 "allow_fallbacks": True,
+                # FX20 B3: only providers that honour the strict schema.
+                "require_parameters": True,
             }
         }
         assert meta["provider"] == "openrouter" and meta["route"] == "openrouter"
@@ -224,11 +226,12 @@ class TestOpenRouter:
         ] == {
             "data_collection": "deny",
             "allow_fallbacks": True,
+            "require_parameters": True,
         }
         _, _, _, openrouter = await run(AGENT_STEP, the_ticket=ticket(privacy="open"))
         assert openrouter.chat.completions.create.await_args.kwargs["extra_body"][
             "provider"
-        ] == {"allow_fallbacks": True}
+        ] == {"allow_fallbacks": True, "require_parameters": True}
 
     async def test_an_unknown_level_is_read_as_strict(self):
         assert ticket(privacy="loose").privacy == "strict"
@@ -279,16 +282,19 @@ class TestOpenRouter:
             (True, None, True),
         ]
 
-    async def test_no_fallback_onto_the_same_model(self, logged):
+    async def test_no_openrouter_retry_onto_the_same_model(self, logged):
+        # FX20 B1: no second OpenRouter call on the model that just failed; the
+        # call goes direct with today's default instead.
         openrouter = client(Status(503))
-        with (
-            patch.object(
-                dispatch.settings.KNOWLEDGE_AGENT, "FALLBACK_MODEL", "gpt-5.4-mini"
-            ),
-            pytest.raises(dispatch.LLMInvocationFailedException),
+        with patch.object(
+            dispatch.settings.KNOWLEDGE_AGENT, "FALLBACK_MODEL", "gpt-5.4-mini"
         ):
-            await run(AGENT_STEP, the_ticket=ticket(), openrouter=openrouter)
+            _, meta, openai, _ = await run(
+                AGENT_STEP, the_ticket=ticket(), openrouter=openrouter
+            )
         assert openrouter.chat.completions.create.await_count == 1
+        assert openai.chat.completions.create.await_count == 1
+        assert meta["route"] == "direct"
 
     async def test_never_fallback_fails_instead(self, logged):
         openrouter = client(Status(503))
@@ -303,10 +309,73 @@ class TestOpenRouter:
 
     async def test_no_text_in_the_log(self, logged):
         openrouter = client(Status(400))
-        with pytest.raises(dispatch.LLMInvocationFailedException):
-            await run(AGENT_STEP, the_ticket=ticket(), openrouter=openrouter)
+        await run(AGENT_STEP, the_ticket=ticket(), openrouter=openrouter)
         assert PROMPT not in json.dumps(logged)
         assert logged[0]["error_code"] == "400"
+
+
+class TestDirectFallback:
+    """FX20 B1 guard (T20-1): a routed job that fails on OpenRouter, with an error,
+    a timeout or output that doesn't fit, ends in a direct answer on today's
+    default with `fallback_used`; the person gets the answer."""
+
+    @pytest.mark.parametrize(
+        "failure, code",
+        [
+            (Status(400), "400"),
+            (asyncio.TimeoutError(), "timeout"),
+            (response(content='{"answer": "a"}\n{"action": "find_claim_he'), None),
+        ],
+        ids=["400-grammar-too-large", "timeout", "bad-json"],
+    )
+    async def test_ends_in_a_direct_answer(self, logged, failure, code):
+        openrouter = client(failure, failure)
+        parsed, meta, openai, _ = await run(
+            AGENT_STEP, the_ticket=ticket(), openrouter=openrouter
+        )
+        assert parsed.answer == "a"
+        assert openai.chat.completions.create.await_count == 1
+        assert meta["route"] == "direct" and meta["fell_back_from"] == "openrouter"
+        assert meta["provider"] == "openai" and meta["model"] == "gpt-5.4-mini"
+        last = logged[-1]
+        assert (last["ok"], last["route"], last["fallback_used"]) == (
+            True,
+            "direct",
+            True,
+        )
+        assert all(not r["ok"] for r in logged[:-1])
+        if code:
+            assert logged[0]["error_code"] == code
+
+    async def test_a_builders_part_model_falls_back_to_todays_default(self, logged):
+        the_ticket = ticket(
+            models={"whatsapp-agent-step": "anthropic/claude-haiku-4.5"}
+        )
+        _, meta, openai, _ = await run(
+            AGENT_STEP, the_ticket=the_ticket, openrouter=client(Status(400))
+        )
+        assert openai.chat.completions.create.await_args.kwargs["model"] == (
+            "gpt-5.4-mini"
+        )
+        assert meta["route"] == "direct"
+
+    async def test_a_failed_attempt_carries_an_estimated_input(self, logged):
+        """FX20 B4: the vendor may bill a failed call's input; it is estimated from
+        the length sent, never the text, and only on the failed attempt."""
+        await run(AGENT_STEP, the_ticket=ticket(), openrouter=client(Status(400)))
+        failed, answered = logged[0], logged[-1]
+        assert failed["estimated_input_tokens"] == -(-len(PROMPT) // 4)
+        assert answered["estimated_input_tokens"] is None
+        assert PROMPT not in json.dumps(logged)
+
+    async def test_never_for_a_never_fallback_call(self, logged):
+        with pytest.raises(dispatch.LLMInvocationFailedException):
+            await run(
+                AGENT_STEP,
+                the_ticket=ticket(),
+                openrouter=client(Status(400)),
+                never_fallback=True,
+            )
 
 
 class TestCrisis:
@@ -465,13 +534,18 @@ class TestUnavailableModels:
         with patch.object(
             dispatch.settings.KNOWLEDGE_AGENT, "FALLBACK_MODEL", "gpt-6-luna"
         ):
-            with pytest.raises(dispatch.LLMInvocationFailedException):
-                await run(
-                    AGENT_STEP,
-                    the_ticket=ticket(expired=["openai/gpt-6-luna"]),
-                    openrouter=client(Status(503), Status(503)),
-                )
-        assert [r["ok"] for r in logged] == [False]
+            _, _, openai, openrouter = await run(
+                AGENT_STEP,
+                the_ticket=ticket(expired=["openai/gpt-6-luna"]),
+                openrouter=client(Status(503), Status(503)),
+            )
+        # No OpenRouter retry on the expired model; FX20 B1: today's default, direct.
+        assert openrouter.chat.completions.create.await_count == 1
+        assert openai.chat.completions.create.await_args.kwargs["model"] != "gpt-6-luna"
+        assert [(r["ok"], r["route"]) for r in logged] == [
+            (False, "openrouter"),
+            (True, "direct"),
+        ]
 
     def test_a_malformed_list_is_ignored(self):
         parsed = ticket(expired="openai/gpt-5.4", noStrict=[1, " ", "x/y"])

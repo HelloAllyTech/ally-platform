@@ -4972,6 +4972,36 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
     promptOverride: 'agent_builder_consistency_review',
   },
   {
+    id: 'roleplay-integrity-screen',
+    task: LlmTask.ROLEPLAY_INTEGRITY_SCREEN,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A learner roleplay session has ended and settled, or an admin runs the integrity review over past sessions',
+    detail:
+      'One call per session: did the learner answer for themselves? The prompt starts on gpt-5.6-luna.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'roleplay_integrity_screen',
+  },
+  {
+    id: 'roleplay-integrity-verify',
+    task: LlmTask.ROLEPLAY_INTEGRITY_VERIFY,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'The first integrity read or the text rules raised a doubt about a session',
+    detail:
+      'A second read that separates an AI from another person. The prompt starts on gpt-5.4.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'roleplay_integrity_verify',
+  },
+  {
     id: 'roleplay-scoring-session-judge',
     task: LlmTask.ROLEPLAY_SCORING_SESSION_JUDGE,
     runtime: LlmRuntime.ALLY_BE,

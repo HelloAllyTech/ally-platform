@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Type
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from app.core.agent_runtime.tools.base import Tool, ToolContext, ToolResult
+from app.core.agent_runtime.tools.confirmed import chosen_records
 
 #: At most this many definitions a run (ally-be caps them too).
 MAX_LIST_TOOLS = 12
@@ -130,17 +131,27 @@ def list_tool(definition: Mapping[str, Any]) -> Tool:
     """One definition as a gateway tool."""
     name = str(definition["name"])
     kind = str(definition.get("kind") or "find")
+    properties: Dict[str, Any] = (definition.get("input_schema") or {}).get(
+        "properties"
+    ) or {}
 
     async def handler(args: BaseModel, ctx: ToolContext) -> ToolResult:
         # A create or update is checked in ally-be's gateway (chunk H1 Part B): it
         # writes only after the person said yes, in a later turn, to a question that
         # named exactly this entry; otherwise it answers `needs_confirmation` with the
         # question to ask. No check here can let a write through, so none is done.
+        body = _prepare(args)
+        if kind == "create":
+            # FX20 K (TR-1): the option the person tapped or said yes to is the
+            # entry, when the model left its link empty.
+            body.update(
+                chosen_records(properties, body, ctx.passages, ctx.messages, ctx.today)
+            )
         if ctx.gateway is None or ctx.run_id is None or ctx.step is None:
             outcome: Dict[str, Any] = {"ok": False, "error": "no_gateway"}
         else:
             outcome = await ctx.gateway.call(
-                name, run_id=ctx.run_id, step=ctx.step, input=_prepare(args)
+                name, run_id=ctx.run_id, step=ctx.step, input=body
             )
         ok = bool(outcome.get("ok"))
         result = (

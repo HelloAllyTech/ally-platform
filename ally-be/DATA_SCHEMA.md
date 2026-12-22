@@ -656,7 +656,9 @@ roleplay's last 10 calls from their rooms' rows every minute (`src/roleplay-lab-
 in a window to its usage rows, and `.../sessions/:sessionId` itemises one. Which session-tagged
 tasks count as DELIVERY cost, and which as analysis spend reported beside it, is decided by
 `SESSION_COST_COMPONENT_BY_TASK` in `analytics/constants/session-cost.constants.ts` — add a task
-there in the same change that tags it to a session, or it silently lands in the excluded bucket.
+there in the same change that tags it to a session, or it silently lands in the excluded bucket. The
+Debrief agent's steps are delivery (its quality and language judges are not), and a spec fails when a
+new `debrief_*` label is neither mapped nor listed as analysis spend.
 The session-scoped judges (drift and its labels-only top-up, language, groundedness, recall,
 filler) send `scenario_session_id` for ally-ai to stamp on their usage rows, and the foundational
 skills benchmark judge passes its session in-process, so their rows are session-tagged as analysis

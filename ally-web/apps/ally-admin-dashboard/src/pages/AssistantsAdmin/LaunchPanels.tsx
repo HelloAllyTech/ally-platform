@@ -2,8 +2,9 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
-import { InlineNotification, Tile } from "@ally-ui-mono/ui-shared";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES } from "@constants";
 
 import { assistantsAdminPath, type SectionId } from "./sections";

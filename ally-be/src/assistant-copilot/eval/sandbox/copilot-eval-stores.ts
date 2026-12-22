@@ -1041,6 +1041,8 @@ export class CopilotEvalStores {
         tried: this.bot.live,
         whatsappConnected: this.values.whatsappAccess != null,
         live: this.bot.live,
+        // FX20 B-C12: setup's classified industry, which the subject is read from.
+        industry: (this.values.industry as string | undefined) ?? null,
       };
     },
     open: async (chatbotId: string) => {

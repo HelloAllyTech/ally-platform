@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import "@constants";
 
+import { assistantCopilotActions } from "@reducer/assistantCopilotReducer";
+
 import { checklistRefresh } from "../checklistRefresh";
 
 /** UX3 (U15): any change refreshes the checklist and the go-live gate, without a reload. */
@@ -34,5 +36,14 @@ describe("checklistRefresh", () => {
       run({ type: `baseAPI/executeMutation/rejected`, meta: { arg: {} } }).dispatch,
     ).not.toHaveBeenCalled();
     expect(run(fulfilled("markChecklist")).dispatch).not.toHaveBeenCalled();
+  });
+
+  // FX20 T20-21: an Undo the copilot made (over its stream, not a mutation) back to the published
+  // state left "1 change not published yet" in the header until a reload.
+  it("refreshes the checklist (and the header's unpublished count) when a copilot turn ends", () => {
+    const { dispatch } = run(assistantCopilotActions.endTurn({ chatbotId: "bot-1" }));
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "baseAPI/invalidateTags", payload: ["checklist"] }),
+    );
   });
 });

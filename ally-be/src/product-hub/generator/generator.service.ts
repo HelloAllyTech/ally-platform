@@ -464,8 +464,6 @@ export class HubGeneratorService
     )
       return skip('nothing_to_read');
     packed.refs.mode = mode;
-    // Last week's candidates nobody reacted to make way for this week's.
-    if (mode === 'candidates') await this.store.lapseCandidates();
 
     const run = await this.store.insertRun({
       ...base,
@@ -493,6 +491,10 @@ export class HubGeneratorService
       inputRefs: packed.refs,
     });
     if (!run) return null; // this week's scheduled run already exists
+    // Last week's candidates nobody reacted to make way for this week's: only once this run
+    // exists. The tick asks for the week's run every 15 minutes and the store refuses the
+    // repeats; lapsing before that wiped the cards a run had just written (prod, 12-21).
+    if (mode === 'candidates') await this.store.lapseCandidates();
     let chosen = liked;
     if (mode === 'draft_candidates') {
       const taken = new Set(

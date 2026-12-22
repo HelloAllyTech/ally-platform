@@ -22,7 +22,7 @@ export interface PartListProps {
   left: number;
   selected: PartRowId | BotWidePlace | null;
   onSelect: (id: PartRowId | BotWidePlace) => void;
-  /** Phone: the list starts folded under its count. */
+  /** Phone: the list can be folded under its count (it starts open). */
   foldable?: boolean;
   /** Preview (Try it) is offered: editors only. */
   preview?: boolean;
@@ -71,7 +71,9 @@ export const PartList: React.FC<PartListProps> = ({
   preview = true,
   shelf,
 }) => {
-  const [open, setOpen] = useState(!foldable);
+  // FX20 I (T20-8): open on the phone too. Folded, its only way in was the "N left to do" count,
+  // which reads as text, so every part looked unreachable behind the old Section picker.
+  const [open, setOpen] = useState(true);
   const shown = !foldable || open;
 
   const item = (

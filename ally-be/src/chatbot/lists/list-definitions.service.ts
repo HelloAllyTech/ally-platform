@@ -1,3 +1,5 @@
+import { listsNamedBy } from '../sentences/rules-naming';
+import type { SentenceDef, SentenceScope } from '../sentences/sentence.types';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, IsNull } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
@@ -271,6 +273,14 @@ export class ListDefinitionsService {
       for (const id of [list.collection.id, ...linked.map((l) => l.id)]) {
         await m.update(Collection, { id }, { deletedAt: now });
       }
+      // FX20 D5: every rule that names a deleted list goes with it, at the same moment, so a
+      // restore can bring back exactly those rules.
+      await this.removeRulesNaming(
+        m,
+        chatbotId,
+        [list.collection.key, ...linked.map((l) => l.key)],
+        now,
+      );
       return {
         ...(await this.view(
           m,
@@ -283,6 +293,51 @@ export class ListDefinitionsService {
         })),
       };
     });
+  }
+
+  /** FX20 D5: soft-deletes the bot's live rules that name any of `keys` (`listsNamedBy`). */
+  private async removeRulesNaming(
+    m: EntityManager,
+    chatbotId: string,
+    keys: string[],
+    at: Date,
+  ): Promise<void> {
+    const rules = (await m.query(
+      `SELECT id, scope, definition FROM assistant_sentences
+        WHERE chatbot_id = $1 AND deleted_at IS NULL`,
+      [chatbotId],
+    )) as { id: string; scope: SentenceScope; definition: SentenceDef }[];
+    const gone = new Set(keys);
+    const ids = rules
+      .filter((r) => listsNamedBy(r).some((k) => gone.has(k)))
+      .map((r) => r.id);
+    if (ids.length)
+      await m.query(
+        `UPDATE assistant_sentences SET deleted_at = $2 WHERE id = ANY($1::uuid[])`,
+        [ids, at],
+      );
+  }
+
+  /** FX20 D5: brings back the rules naming `key` that were deleted with its list. */
+  private async restoreRulesNaming(
+    m: EntityManager,
+    chatbotId: string,
+    key: string,
+    deletedAt: Date,
+  ): Promise<void> {
+    const rules = (await m.query(
+      `SELECT id, scope, definition FROM assistant_sentences
+        WHERE chatbot_id = $1 AND deleted_at = $2`,
+      [chatbotId, deletedAt],
+    )) as { id: string; scope: SentenceScope; definition: SentenceDef }[];
+    const ids = rules
+      .filter((r) => listsNamedBy(r).includes(key))
+      .map((r) => r.id);
+    if (ids.length)
+      await m.query(
+        `UPDATE assistant_sentences SET deleted_at = NULL WHERE id = ANY($1::uuid[])`,
+        [ids],
+      );
   }
 
   /** Every live list that links to `key`, directly or through another, nearest first. */
@@ -351,6 +406,13 @@ export class ListDefinitionsService {
         Collection,
         { id: list.collection.id },
         { deletedAt: null },
+      );
+      // FX20 D5: the rules deleted with it come back with it.
+      await this.restoreRulesNaming(
+        m,
+        chatbotId,
+        list.collection.key,
+        new Date(deletedAt),
       );
       return this.view(
         m,

@@ -257,3 +257,16 @@ class TestKeyFetch:
         assert len(calls) == 1
         assert calls[0].url.params["ref"] == ACCOUNT
         assert openrouter_key.own_current(ACCOUNT) is None
+
+
+class TestNoDirectFallbackOnOwnKey:
+    async def test_a_failed_own_key_call_never_goes_to_allys_key(self, logged):
+        """FX20 B1: the direct fallback would bill Ally's key, so an own-key route
+        that fails (not a refusal) fails as before."""
+        with pytest.raises(dispatch.LLMInvocationFailedException):
+            await call(
+                AGENT_STEP,
+                own_ticket(),
+                own_client=client(Status(400), Status(400)),
+            )
+        assert not any(r["route"] == "direct" for r in logged)

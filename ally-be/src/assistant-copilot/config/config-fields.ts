@@ -4,6 +4,7 @@ import {
 } from '../../chatbot/enum/chatbot.enum';
 import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { STAGED_FIELDS } from '../../bot-draft/working-copy/staged-fields';
+import { AUDIENCE_AGES } from '../../chatbot/safety/safety-settings';
 import {
   addsATemplate,
   FOLLOW_UPS_COST_NOTE,
@@ -386,9 +387,12 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     emergency: true,
     confirmToLoosen: true,
   }),
+  // FX20 T20-12: its row carried no choices, so the form drew a text box with `includes_minors` in
+  // it. A setting with fixed values lists them here; the form shows them in words.
   setting('audienceAge', 'Who it serves (age)', 'safety', {
     confirm: true,
     affectsAnswers: true,
+    hint: AUDIENCE_AGES.join(' | '),
   }),
   // FX15 B-C16: about children (for parents, carers, teachers): the support box adds Childline 1098.
   // A safety check like the age check: on a live bot turning it on reaches people at once; turning it

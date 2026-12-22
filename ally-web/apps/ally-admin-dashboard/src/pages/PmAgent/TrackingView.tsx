@@ -2,7 +2,6 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import {
   useDismissPmAgentCardMutation,
   useFileAnywayPmAgentCardMutation,
@@ -10,6 +9,7 @@ import {
   useRetryPmAgentCardMutation,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { PmCard, PmImpactCheck, PmImpactSummary } from "@types";
 
 import { usePmAgentAccess } from "./access";

@@ -2,7 +2,8 @@ import React, { Suspense } from "react";
 
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { ContentSwitcher, Switch, SkeletonText, Tabs } from "@ally-ui-mono/ui-shared";
+import { ContentSwitcher, Switch, Tabs } from "@ally-ui-mono/ui-shared";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import "./adminHub.css";
 
