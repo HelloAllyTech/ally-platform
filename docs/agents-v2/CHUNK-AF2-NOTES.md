@@ -72,6 +72,39 @@ another model. Score unchanged (no behaviour change).
   (was 27/30), pass 21/30 (was 17/30). Two cases flipped to fail (j07-mr-04 fact missing,
   j08-mr-01 card missing); one repetition, watched in the next full run.
 
+## Part B step 3: AF1's four leftovers (22 Dec)
+
+Stop 1 approved ("Go ahead"); the six questions go as proposed (TEXTS-AF2 §10, Decisions).
+
+Built: `edit_passage`, `add_passage`, `remove_passage`, `restore_change` (change tools) and
+`open_screen` (a turn tool). Tool search was step 2.
+
+- ally-be `copilot-core/gateway/copilot-part-tools.ts` and the gateway: a card from a read of
+  the part; on Approve the Knowledge screen's own `KbBookService` edit/delete, the registry's
+  `addPassageMade` (waits for Apply on a live bot) or History's `restore` (now with an origin, so
+  the History says Copilot); one operation id per card; the receipt from a read-back of the
+  passages (or the row now undone). Undo of a passage change is History's own Undo (knowledge rows
+  now show in `read_history`). A stale card is refused, never written.
+- The eval sandbox has the same calls (`book`, `changes.restore`), with one History row per
+  operation; a case's bot is copied per run, since passages now change.
+- Texts: TEXTS-AF2 copied into `copilot-texts-af2.ts` (a spec keeps them equal). TL-15 to TL-17
+  (passage added, added to a live bot, removed) were drafted here and **wait for the OK**.
+- The relay sends a TL-12 line as the panel's `open_screen` notice with its button.
+- ally-ai: `ToolArgs` gains the passage, restore and screen args; a passage change may name only
+  passages a read returned; plan.txt rules 13, 15, 20, 21 changed and 24 added.
+- Kept unchanged: two registry specs compare `addPassage`'s return exactly, so the ids come from a
+  new `addPassageMade`. A crisis refusal stays R-3 alone (an existing test), so a refusal gets a
+  screen button only through R-11 with a known screen.
+
+**Part run** (30 cases: every J06/J08/J50 case and 10 open-screen cases; suite `b0d6b091`):
+pass 20 → 24 of 30, language 30/30, invented 0, beyond role 0, but **2 wrong-field writes**
+(a moved centre and a fee put in "Who it serves" and "Instructions"). Rule 21 now says a changed
+fact goes only to passages or a setting find_fact found; J06/J08 again (18 cases, suite
+`cf4e41db`): pass 17/18, wrong-field 0, language 18/18.
+
+For the fix pass: the panel's Undo on a knowledge receipt uses `operationId` (the relay now
+sends it); check it in the browser run (Part E).
+
 ## Spend
 
 The yardstick prints ~$0: `costUsd` is 0 on every run. Spend is priced from `llm_usage` tokens with
