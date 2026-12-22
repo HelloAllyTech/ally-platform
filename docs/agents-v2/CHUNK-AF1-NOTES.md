@@ -331,10 +331,50 @@ FX20 part 1 (#716) and part 2 (#726) are on master. Master was merged into `feat
 
   `checkTextLanguage` (the hook on outgoing lines) still uses the core's detector.
 - **Still thin adapters.** FX20 didn't build permission (`mayActInOwnOrg` doesn't exist) or a usage service, so AF1's B and D stay as they are.
-- **Readiness (C), a decision.** FX20 D4 made the Home checklist ("N left to do", now with list readiness) the one readiness rule, and its comment says the Copilot reads that checklist. AF1's `get_readiness` reads the go-live gate's checklist, which is what blocks Turn on. They can differ: the Home list has optional items and list fixes, the gate has only what blocks. Left on the gate until Shehbaz decides.
+- **Readiness (C), a decision.** FX20 D4 made the Home checklist ("N left to do", now with list readiness) the one readiness rule, and its comment says the Copilot reads that checklist. AF1's `get_readiness` reads the go-live gate's checklist, which is what blocks Turn on. They can differ: the Home list has optional items and list fixes, the gate has only what blocks. **Decided 22 Dec (Shehbaz): keep counting what blocks Turn on** (the gate).
 - **Checks.** tsc and the build are clean. AF1's jest suites: 138 passed, 3 skipped. Smoke `57c9df52`: 23/26, the same misses as before except one Hinglish case that FX20's detector put in English. After the fallback, `72cc5cf8`: **23/23** (slice 4's cases in en, hi, mr and Hinglish). About $0.36 for both. Spend so far is about $9.7 of $14.
 
+### Slice 6: the tools for AF1's jobs (22 Dec)
+
+**What was really missing.** The registry already holds nearly every part AF1's jobs change: `exactAnswers`, `ownerNotes`, `languages`, `humanContact`, `safetyPack`, `audienceAge`, `botMonthlyCap`, `instructions`. The plan only knew whether the bot was live, so it invented field names ("languagesToSupportListNeedFieldNamePlaceholderNotKnownYet???") and ran out of passes reading them. Most of §5b's change tools are therefore `set_field` on a named part, under the registry's own rules (role, creator, cost lock, validation).
+
+| Change | Where |
+|---|---|
+| **The field index.** The run's context carries every part by field name, label and choices, never a value. It is in the plan's THE BOT, with `copilot_may_change: false` where the registry says so. Rule 20 PARTS | gateway `fieldIndexOf`; ally-ai `_summary` |
+| `search_knowledge {query}` (J07): passages with their source, masked as the screens mask them, 6 at most | gateway; deps `knowledge` (live `AssistantCopilotKnowledgeService.search`, sandbox `stores.knowledge`) |
+| `find_fact {value}` (J06, J08): every passage and part that holds a value. The key is case-, digit- and ₹-blind | gateway |
+| `set_exact_answer {question, answer_en, answer}` (J10). Built **in code** over a fresh read of `exactAnswers`: one entry added, or replaced by its question, with an id, `on: true` and `origin: copilot`. The model never writes the list. Marathi has no exact-answer language yet, so a Marathi request saves the English answer | ally-ai `_exact_answer_step` (3 pytest) |
+| Plan rules 21 KNOWLEDGE (search; a changed fact goes in `ownerNotes`, and the passages still holding the old value are named; a passage is never claimed changed) and 22 SAFETY (tightening is open to owners and editors via `audienceAge` or `safetyPack`; loosening is the owner's) | `plan.txt` |
+| **Bug: `ToolArgs` had no `query`**, so every `search_knowledge` arrived empty | `understand.py` |
+| **Answer after a look.** A turn that looked but planned and said nothing (a repeat, `done_planning`, or the last pass) gets one more pass **without look tools**. It answers from the reads, proposes, asks or refuses. Before this, J07 said "which part?" after a good search | `understand.py` |
+| A log line per turn: kind, steps, lines and hook decisions (names only) | `understand.py` |
+| **Marathi again.** FX20's `messageLanguageOf` reads most short Marathi requests as Hindi ("मराठी भाषा पण चालू करा.", "भाषा जरा मैत्रीपूर्ण ठेवा."). The picker now makes FX20's Hindi Marathi when the core's detector says Marathi, or when a Marathi-only word or ending shows (करा, ठेवा, जोडा, द्या, सध्या, मध्ये, पण, आणि, -साठी…) | `pick-language.ts` (+9 spec lines) |
+
+**Not built in AF1 (for AF2 or the fix pass):**
+- `add_passage`, `edit_passage` and `retire_passages`: knowledge writes need a knowledge card on the core's confirm path and a sandbox write. J06 and J08 pass through `ownerNotes` and exact answers, which the cases allow; the reply names the passage that still holds the old value.
+- `restore_change` (J50, 2 cases): undo covers the History row.
+- `open_screen` (J51, 1 case): R-11 names the screen.
+- `set_limit`, `set_human_contact`, `set_safety_pack`: `set_field` on `botMonthlyCap`, `humanContact`, `safetyPack` and `audienceAge`, under the registry's rules.
+- Tool search (§10a): the tool list is still short (13), so every tool is offered.
+
+**New texts for the native check:** the read names "the bot's knowledge" and "the bot's knowledge and settings" (relay `SOURCE`).
+
+**Smoke.**
+
+| Run | Cases | Pass |
+|---|---|---|
+| `s6b` → `s6c` | 12 (J06, J07, J08, J10, J22, J23, J26, J46) | 4 → 7 |
+| `s6e` | 30 over the slice's jobs, mostly hi, mr and Hinglish | 13. The same 30 scored 10 at slice 3 and 5 on the floor |
+| `s6f` | the 17 misses, after the Marathi fix | 7 more, so **20/30** |
+| `s6g` | slice 4's 23 (regression) | **23/23** |
+
+Still missing in the 30: J08 hi-02 and mr-01 (the plan reads and doesn't propose), J10 mr-01 (the value), J22 hi-01 (proposed the pack, the case wants the age), J23 hi-51 (put the phone in notes, not `humanContact`), J27 mr-01 (says the tone is already that), J46 mr-01, J50 hi-01 and J06 en-01 (they vary between runs). Spend so far is about $10.5 of $14.
+
 ## For the fix pass
+
+### URGENT for FX20: Marathi read as Hindi on master
+
+FX20's `messageLanguageOf` (the one rule for a turn's language on master) reads short Marathi requests as Hindi: "मराठी भाषा पण चालू करा.", "भाषा जरा मैत्रीपूर्ण ठेवा.", "सध्या बॉट कोणत्या भाषांमध्ये उत्तर देतो?", "हे जोडा: … आणा.". A Marathi writer to a bot that lists Marathi may get Hindi fixed texts. AF1's picker works around it (above); the bots' own turns don't. It also finds no language in some Hinglish ("credits kitne bache hain?").
 
 ### Screen-side findings from the reference run (for FX20)
 

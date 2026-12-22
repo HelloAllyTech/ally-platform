@@ -103,6 +103,21 @@ export interface CopilotCoreDeps {
       creatorUserId: number | null;
     }): Promise<UsageFigure>;
   };
+  /** The bot's knowledge, masked as the knowledge screens mask it (search and one passage). */
+  knowledge?: {
+    search(
+      chatbotId: string,
+      query: string,
+      limit?: number,
+    ): Promise<
+      Array<{
+        id: string;
+        sourceTitle?: string | null;
+        section?: string | null;
+        text: string;
+      }>
+    >;
+  } | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {

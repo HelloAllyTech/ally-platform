@@ -125,6 +125,18 @@ const SOURCE: Record<string, Record<CopilotTextLanguage, string>> = {
     hinglish: 'kharch ka record',
     mr: 'खर्चाची नोंद',
   },
+  "the bot's knowledge": {
+    en: "the bot's knowledge",
+    hi: 'बॉट की जानकारी',
+    hinglish: 'bot ki jaankari',
+    mr: 'बॉटची माहिती',
+  },
+  "the bot's knowledge and settings": {
+    en: "the bot's knowledge and settings",
+    hi: 'बॉट की जानकारी और सेटिंग्स',
+    hinglish: 'bot ki jaankari aur settings',
+    mr: 'बॉटची माहिती आणि सेटिंग्ज',
+  },
   "the Copilot's notes": {
     en: "the Copilot's notes",
     hi: 'Copilot के नोट्स',

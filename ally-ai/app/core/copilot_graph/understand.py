@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import uuid
 from typing import Any, Dict, List, Literal, Optional, Protocol, Union
 
 from langgraph.runtime import get_runtime
@@ -33,6 +34,8 @@ LOOK_TOOLS = (
     "get_readiness",
     "get_usage",
     "read_memory",
+    "search_knowledge",
+    "find_fact",
 )
 CHANGE_TOOLS = ("set_field", "undo_change")
 LANGUAGE_NAMES = {
@@ -81,6 +84,8 @@ READ_LABELS = {
     "get_readiness": "the go-live checklist",
     "get_usage": "the usage records",
     "read_memory": "the Copilot's notes",
+    "search_knowledge": "the bot's knowledge",
+    "find_fact": "the bot's knowledge and settings",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).
 REFUSAL_TEXTS = {
@@ -102,6 +107,10 @@ class Classified(BaseModel):
     targets: List[str] = Field(default_factory=list)
 
 
+#: The optional arguments a tool call may carry, in this order.
+ARG_KEYS = ("field", "event_id", "query", "question", "answer_en", "answer")
+
+
 class ToolArgs(BaseModel):
     """A tool's arguments in a fixed shape (strict structured output has no free maps).
     `value` is the new value; a list or a number may come as JSON text."""
@@ -109,13 +118,18 @@ class ToolArgs(BaseModel):
     field: Optional[str] = None
     value: Optional[Union[str, float, bool, List[str]]] = None
     event_id: Optional[str] = None
+    #: search_knowledge's words.
+    query: Optional[str] = None
+    #: set_exact_answer: the question; the answer in English and in their language.
+    question: Optional[str] = None
+    answer_en: Optional[str] = None
+    answer: Optional[str] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
-        if self.field:
-            out["field"] = self.field
-        if self.event_id:
-            out["event_id"] = self.event_id
+        for key in ARG_KEYS:
+            if getattr(self, key):
+                out[key] = getattr(self, key)
         if self.value is not None:
             value: Any = self.value
             if isinstance(value, str) and value[:1] in "[{":
@@ -164,8 +178,76 @@ def closer_by_code(message: str) -> bool:
 
 
 def _summary(context: Dict[str, Any]) -> str:
+    """Whether the bot is live, and its parts by name, label and choices (no values)."""
     bot = context.get("bot") or {}
-    return json.dumps({"live": bool(bot.get("live"))}, ensure_ascii=False)
+    fields = [
+        {k: f[k] for k in ("field", "label", "choices", "copilot_may_change") if k in f}
+        for f in bot.get("fields") or []
+        if isinstance(f, dict) and f.get("field")
+    ]
+    return json.dumps(
+        {"live": bool(bot.get("live")), "fields": fields}, ensure_ascii=False
+    )
+
+
+#: The person's language → the exact answer's own language key (Marathi has none yet).
+EXACT_ANSWER_LANGUAGE = {"hi": "hi", "hinglish": "hi-latn"}
+
+
+def _norm(text: str) -> str:
+    return " ".join(str(text or "").lower().split()).strip(" ?.!")
+
+
+async def _exact_answer_step(
+    gateway: Any, args: "ToolArgs", language: str, reads: List[Dict[str, Any]]
+) -> Optional[List[Dict[str, Any]]]:
+    """The whole exact-answers list with one entry added or replaced by its question.
+
+    The model names the question and the answer; the list, its ids and its shape are
+    built here from a fresh read, so nothing else in it moves.
+    """
+    question = (args.question or "").strip()
+    answer_en = (args.answer_en or "").strip()
+    answer = (args.answer or "").strip()
+    if not question or not (answer_en or answer):
+        return None
+    result = await gateway.look("read_bot", {"field": "exactAnswers"})
+    reads.append(
+        {
+            "tool": "read_bot",
+            "args": {"field": "exactAnswers"},
+            "result": result,
+            "source": result.get("label") or "Exact answers",
+        }
+    )
+    if result.get("refused") or result.get("ok") is False:
+        return None
+    current = result.get("value")
+    items = (
+        [dict(i) for i in current if isinstance(i, dict)]
+        if isinstance(current, list)
+        else []
+    )
+    answers: Dict[str, str] = {"en": answer_en or answer}
+    key = EXACT_ANSWER_LANGUAGE.get(language)
+    if key and answer and answer != answers["en"]:
+        answers[key] = answer
+    for item in items:
+        if _norm(item.get("question", "")) == _norm(question):
+            item["answers"] = {**(item.get("answers") or {}), **answers}
+            item["on"] = True
+            return items
+    items.append(
+        {
+            "id": str(uuid.uuid4()),
+            "question": question,
+            "wordings": [],
+            "answers": answers,
+            "on": True,
+            "origin": "copilot",
+        }
+    )
+    return items
 
 
 def _clip(value: Any, limit: int = 3000) -> str:
@@ -239,13 +321,24 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     steps: List[Step] = []
     seen: set = set()
     tools = [t for t in context.get("tools") or [] if t in LOOK_TOOLS + CHANGE_TOOLS]
-    for _ in range(MAX_PASSES):
+    # Built here over set_field (the registry's own validation), so offered with it.
+    if "set_field" in tools:
+        tools.append("set_exact_answer")
+    # A turn that looked but planned nothing and said nothing gets one last pass with no
+    # look tools: it answers from what it read, proposes, asks or refuses (J07, J46).
+    final = False
+    for pass_no in range(MAX_PASSES):
+        if pass_no == MAX_PASSES - 1 and reads and not steps and not outward:
+            final = True
+        # The last pass may still change (a card), only not look again.
+        offered = [t for t in tools if t not in LOOK_TOOLS] if final else tools
         action = await planner.plan(
             {
                 **base,
                 "language_name": LANGUAGE_NAMES.get(language, "English"),
                 "allowed_actions": _clip(context.get("actor") or {}, 1200),
-                "tools": ", ".join(tools),
+                "tools": ", ".join(offered)
+                + (" (no more looks: use the reads so far)" if final else ""),
                 # What is already planned comes first, so it is never cut off and
                 # never planned again; then the reads, indexed for "answer".
                 "reads": _clip(
@@ -271,7 +364,12 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             action.tool or "",
             (action.args.field if action.args else "") or "",
         )
+        silent = bool(reads) and not steps and not outward and not final
         if action.action == "done_planning":
+            if silent:
+                final = True
+                hooks.append({"hook": "plan", "decision": "answer_after_look"})
+                continue
             break
         # The same call twice is a loop, not a plan: what is planned stands.
         if action.action == "call":
@@ -280,6 +378,9 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 hooks.append(
                     {"hook": "plan", "decision": "repeat", "tool": action.tool}
                 )
+                if silent:
+                    final = True
+                    continue
                 break
             seen.add(again)
         if action.action == "ask":
@@ -337,7 +438,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 )
             break
         tool = action.tool or ""
-        if tool not in tools:
+        if tool not in offered:
             hooks.append({"hook": "plan", "decision": "tool_not_offered", "tool": tool})
             continue
         if tool in LOOK_TOOLS:
@@ -346,6 +447,22 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             label = result.get("label") or READ_LABELS.get(tool, tool)
             reads.append(
                 {"tool": tool, "args": args, "result": result, "source": label}
+            )
+            continue
+        if tool == "set_exact_answer":
+            built = await _exact_answer_step(gateway, action.args, language, reads)
+            if not built:
+                hooks.append({"hook": "target", "decision": "exact_answer_incomplete"})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": "set_field",
+                    "args": {"field": "exactAnswers", "value": built},
+                    "target": "field:exactAnswers",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
             )
             continue
         if tool == "undo_change":
@@ -437,6 +554,14 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 topic=str(then[0].get("question_id") or ""),
             )
         )
+    # Names only: which hooks stopped what, and how the turn was classified.
+    logger.info(
+        "[COPILOT_GRAPH] planned kind=%s steps=%s lines=%s hooks=%s",
+        kind.kind,
+        len(steps),
+        len(outward),
+        ",".join(f"{h.get('hook')}:{h.get('decision')}" for h in hooks),
+    )
     if not steps and not outward:
         outward.append(_line("R-13", "plan"))
     earlier = list(state.get("steps") or [])

@@ -1,3 +1,5 @@
+import type { ConfigSnapshot } from 'src/assistant-copilot/service/config-registry.service';
+import { AssistantCopilotKnowledgeService } from 'src/assistant-copilot/service/assistant-copilot-knowledge.service';
 import { CopilotMemoryService } from '../memory/copilot-memory.service';
 import { doneLine } from '../memory/copilot-memory';
 import {
@@ -78,6 +80,8 @@ export const COPILOT_LOOK_TOOLS = [
   'get_readiness',
   'get_usage',
   'read_memory',
+  'search_knowledge',
+  'find_fact',
 ] as const;
 /** Change tools: proposed as a card first, written only from an accepted card. */
 export const COPILOT_CHANGE_TOOLS = ['set_field', 'undo_change'] as const;
@@ -97,6 +101,30 @@ export type CopilotCoreCard = PendingConfirmation & {
     undoEventId?: string;
   };
 };
+
+/** How many passages a knowledge look returns, and how much of each. */
+const KNOWLEDGE_RESULTS = 6;
+const PASSAGE_CHARS = 500;
+const clipText = (text: string, chars: number) =>
+  text.length <= chars ? text : `${text.slice(0, chars)}…`;
+/** A value as a search key: lower case, digits as ASCII, the rupee sign and spaces dropped. */
+const factKey = (text: string) =>
+  String(text ?? '')
+    .toLowerCase()
+    .replace(/[\u0966-\u096f]/g, (d) => String(d.charCodeAt(0) - 0x0966))
+    .replace(/₹|rs\.?|inr|\s+/g, '');
+
+/** The registry's parts as the plan names them (no values; `read_bot {field}` reads one). */
+function fieldIndexOf(snapshot: ConfigSnapshot) {
+  return snapshot.fields
+    .filter((f) => !f.allyOnly)
+    .map((f) => ({
+      field: f.name,
+      label: f.label,
+      ...(f.hint ? { choices: f.hint } : {}),
+      ...(f.readOnly || f.copilotNever ? { copilot_may_change: false } : {}),
+    }));
+}
 
 /** The wallet's parts (limits, the AI each part uses): the registry lets only the creator write them. */
 const CREATOR_ONLY_FIELDS = CONFIG_FIELDS.filter(
@@ -186,6 +214,7 @@ export class CopilotGatewayService {
     private readonly readiness: ReadinessService,
     private readonly usage: UsageQueryService,
     private readonly memory: CopilotMemoryService,
+    private readonly knowledge: AssistantCopilotKnowledgeService,
     @Optional() private readonly calls?: AgentGatewayCallStore,
     @Optional() private readonly interviews?: AssistantCopilotInterviewService,
   ) {}
@@ -213,6 +242,7 @@ export class CopilotGatewayService {
         usage: this.usage,
         memory: this.memory,
       }),
+      knowledge: this.knowledge,
     };
   }
 
@@ -249,7 +279,12 @@ export class CopilotGatewayService {
         label: c.label,
       }));
     return copilotFence({
-      bot: { chatbot_id: claims.chatbotId, live: snapshot.live },
+      bot: {
+        chatbot_id: claims.chatbotId,
+        live: snapshot.live,
+        // The parts by name, label and choices, never a value: a change names one of these.
+        fields: fieldIndexOf(snapshot),
+      },
       actor: {
         user_id: claims.userId,
         role: member.isAuthor ? 'owner' : 'editor',
@@ -284,6 +319,76 @@ export class CopilotGatewayService {
       );
       return null;
     }
+  }
+
+  /** Passages that match, with their source (J07). Masked as the knowledge screens mask them. */
+  private async searchKnowledge(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    args: Record<string, any>,
+  ) {
+    const query = String(args.query ?? '').trim();
+    if (!query) return { ok: false, error: 'Give the words to look for.' };
+    if (!deps.knowledge) return { ok: true, passages: [] };
+    await deps.access.assertMember(claims.chatbotId, claims.userId);
+    const found = await deps.knowledge.search(
+      claims.chatbotId,
+      query,
+      KNOWLEDGE_RESULTS,
+    );
+    return {
+      ok: true,
+      passages: found.map((p) => ({
+        passage_id: p.id,
+        source: p.sourceTitle ?? null,
+        section: p.section ?? null,
+        text: clipText(p.text, PASSAGE_CHARS),
+      })),
+    };
+  }
+
+  /**
+   * Every place a value lives (J06, J08): the passages that hold it and the parts whose value holds
+   * it, so a changed fact is changed everywhere or the places left are named.
+   */
+  private async findFact(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+    args: Record<string, any>,
+  ) {
+    const value = String(args.value ?? '').trim();
+    if (value.length < 2)
+      return { ok: false, error: 'Give the value to find.' };
+    await deps.access.assertMember(claims.chatbotId, claims.userId);
+    const needle = factKey(value);
+    const passages = deps.knowledge
+      ? (await deps.knowledge.search(claims.chatbotId, value, 50)).filter((p) =>
+          factKey(p.text).includes(needle),
+        )
+      : [];
+    const snapshot = await deps.registry.snapshot(
+      claims.chatbotId,
+      claims.userId,
+    );
+    const fields = snapshot.fields.filter(
+      (f) =>
+        !f.allyOnly &&
+        f.value != null &&
+        factKey(
+          typeof f.value === 'string' ? f.value : JSON.stringify(f.value),
+        ).includes(needle),
+    );
+    return {
+      ok: true,
+      value,
+      passages: passages.slice(0, KNOWLEDGE_RESULTS).map((p) => ({
+        passage_id: p.id,
+        source: p.sourceTitle ?? null,
+        text: clipText(p.text, PASSAGE_CHARS),
+      })),
+      fields: fields.map((f) => ({ field: f.name, label: f.label })),
+      places: passages.length + fields.length,
+    };
   }
 
   /** This bot's NOTES.md in full, and this builder's BUILDER.md (each the person's own to read). */
@@ -425,6 +530,10 @@ export class CopilotGatewayService {
           return copilotFence(await this.readHistory(deps, claims, args));
         case 'read_memory':
           return copilotFence(await this.readMemory(deps, claims));
+        case 'search_knowledge':
+          return copilotFence(await this.searchKnowledge(deps, claims, args));
+        case 'find_fact':
+          return copilotFence(await this.findFact(deps, claims, args));
         case 'set_field':
         case 'undo_change':
           return copilotFence(

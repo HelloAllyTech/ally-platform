@@ -78,8 +78,40 @@ export function languageNameOf(
 }
 
 /** Letters, words and endings found in Marathi and not in Hindi ("काय", "किती", "होतात", "ळ"). */
-const MARATHI_HINTS =
-  /ळ|काय|किती|ंय|ल्या|च्या|माझ्या|आहे|नाही|झाल|तात(?![\u0900-\u097F])/;
+const MARATHI_WORDS = [
+  'काय',
+  'किती',
+  'आहे',
+  'आहेत',
+  'नाही',
+  'नको',
+  'करा',
+  'ठेवा',
+  'जोडा',
+  'आणा',
+  'द्या',
+  'सांगा',
+
+  'सुधारा',
+  'सध्या',
+  'कोणत्या',
+  'कोणी',
+  'कुठे',
+  'मध्ये',
+  'साठी',
+  'पण',
+  'आणि',
+  'चालू',
+  'हवं',
+  'हवे',
+  'माझ्या',
+  'आमच्या',
+  'तुमच्या',
+];
+const DEVA = '\\u0900-\\u097F';
+const MARATHI_HINTS = new RegExp(
+  `ळ|ंय|ल्या|च्या|झाल|तात(?![${DEVA}])|साठी(?![${DEVA}])|(?<![${DEVA}])(?:${MARATHI_WORDS.join('|')})(?![${DEVA}])`,
+);
 
 /**
  * A Devanagari message without any of the detector's marker words ("इस महीने कितना खर्च हुआ?") is
@@ -119,7 +151,9 @@ export function pickLanguage(input: PickLanguageInput): LanguagePick {
   const byScript =
     found === 'unknown'
       ? devanagariPick(input.text)
-      : found === 'hi' && MARATHI_HINTS.test(input.text)
+      : found === 'hi' &&
+          (MARATHI_HINTS.test(input.text) ||
+            detectLanguage(input.text) === 'mr')
         ? languagePickOf('mr')
         : null;
   if (found === 'unknown' && !byScript) {
