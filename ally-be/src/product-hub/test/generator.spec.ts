@@ -1273,6 +1273,28 @@ describe('Hub agent run report size (12-17)', () => {
       expect(w.store.drafts[0].state).toBe('lapsed');
     });
 
+    it('a tick asking again for this week’s run keeps the cards a run just wrote (prod 12-21)', async () => {
+      const w = laneWorld();
+      // This week's scheduled run already happened (03:30 IST slot)…
+      await w.service.tick(new Date('2026-12-21T04:00:00Z'));
+      expect(w.store.runs).toHaveLength(1);
+      w.store.runs[0].status = 'finished';
+      // …then a Run now wrote cards…
+      w.store.drafts.push({
+        id: 'fresh',
+        state: 'candidate',
+        reaction: null,
+      } as any);
+      // …and the next ticks find the week's run already there: nothing lapses.
+      await w.service.tick(new Date('2026-12-21T10:15:00Z'));
+      await w.service.tick(new Date('2026-12-22T10:15:00Z'));
+      expect(w.store.runs).toHaveLength(1);
+      expect(w.store.drafts.find((d) => d.id === 'fresh')!.state).toBe(
+        'candidate',
+      );
+      expect(w.store.lapseCandidates).toHaveBeenCalledTimes(1);
+    });
+
     it('writes the candidates that pass the gate and refuses lanes and signals not in the run', async () => {
       const w = laneWorld();
       const run = (await w.service.runNow(OWNER))!;
