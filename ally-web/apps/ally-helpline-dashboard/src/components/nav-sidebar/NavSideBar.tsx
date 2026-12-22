@@ -576,10 +576,13 @@ const NavSideBar: FC<NavSideBarProps> = ({ activeTab, onTabChange, isOpen, onClo
 
   const handleProfileUpload = async () => {
     const existingProfileUrl = user.profileImageUrl;
+    const nextProfileUrl = profileUrl || existingProfileUrl;
 
     try {
-      await uploadProfile({ profileImageUrl: profileUrl });
-      if (existingProfileUrl) await deleteProfile({ profileImageUrl: existingProfileUrl });
+      await uploadProfile({ profileImageUrl: nextProfileUrl });
+      if (existingProfileUrl && nextProfileUrl !== existingProfileUrl) {
+        await deleteProfile({ profileImageUrl: existingProfileUrl });
+      }
       await refetchUser();
       track(ANALYTICS_EVENTS.PROFILE_UPDATED, {
         // Profile Settings renders the name as a disabled input and the form only
