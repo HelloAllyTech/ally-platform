@@ -82,8 +82,8 @@ vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
   useRoadmapAccess: () => ({ permissions: s.permissions, features: s.features }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-// The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
-vi.mock("../HubUpdatesBell", () => ({ HubUpdatesBell: () => null, HubUpdateToast: () => null }));
+// The update toast (board F §2) has its own suite (shellDeclutter.test.tsx).
+vi.mock("../HubUpdateToast", () => ({ HubUpdateToast: () => null }));
 vi.mock("../home/SinceAway", async importOriginal => ({
   ...(await importOriginal<typeof import("../home/SinceAway")>()),
   useMissedUpdates: () => ({ missed: [] }),

@@ -17,7 +17,7 @@ import { useHubListeners, hubWatch } from "./hubLive";
 import { HubDrawer } from "./HubPanel";
 import { HUB_SEGMENTS, hubPath } from "./hubRoutes";
 import { HubTabs } from "./HubTabs";
-import { HubUpdateToast } from "./HubUpdatesBell";
+import { HubUpdateToast } from "./HubUpdateToast";
 import {
   EditInterviewNotePage,
   InterviewNotePage,

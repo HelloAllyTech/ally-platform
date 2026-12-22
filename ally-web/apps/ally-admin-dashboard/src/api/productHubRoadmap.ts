@@ -80,18 +80,8 @@ export interface HubOpportunityRow {
   build?: HubBuild | null;
 }
 
-/** An idea in interview on the Roadmap board (revamp R4b), team-wide. */
-export interface HubBoardIdea {
-  id: string;
-  title: string;
-  owner: HubPerson;
-  since: string;
-}
-
 export interface HubRoadmap {
   items: HubOpportunityRow[];
-  /** Revamp R4b: the board's idea columns. Older ally-be: absent. */
-  ideas?: { inInterview: HubBoardIdea[]; notStarted: number };
   counts: { all: number; needsLeader: number; revisiting: number } & Partial<
     Record<HubStage, number>
   >;

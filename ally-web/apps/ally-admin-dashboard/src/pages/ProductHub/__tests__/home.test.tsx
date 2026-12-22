@@ -458,7 +458,7 @@ describe("Hub Home", () => {
   });
 
   // Board F §1: no right column. What waits on me is one line above the composer, only when
-  // something waits, with the panel badge's count; what moved goes to the bell and toast.
+  // something waits, with the panel badge's count; what moved goes to the toast and Decisions.
   it("has no right column: no Without you feed and no 'things only you can answer' card", () => {
     api.needsYouCount.current = 3;
     renderHome();

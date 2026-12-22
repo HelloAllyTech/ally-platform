@@ -35,8 +35,7 @@ export type HubIconKey =
   | "roadmap"
   | "settings"
   | "menu"
-  | "collapse"
-  | "bell";
+  | "collapse";
 
 export const hubIcon: Record<HubIconKey, React.ReactNode> = {
   // A house: Home (canvas "Revamp · act first").
@@ -139,12 +138,6 @@ export const hubIcon: Record<HubIconKey, React.ReactNode> = {
   collapse: (
     <Line size={16} width={1.8}>
       <path d="M15 6l-6 6 6 6" />
-    </Line>
-  ),
-  // Board F §2: missed updates.
-  bell: (
-    <Line>
-      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" />
     </Line>
   ),
 };

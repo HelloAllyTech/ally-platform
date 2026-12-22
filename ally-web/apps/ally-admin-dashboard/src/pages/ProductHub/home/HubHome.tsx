@@ -170,7 +170,7 @@ const LIVE = ["question", "working", "waiting", "passed"];
  *
  * Board F (10 Dec): Home has no right column; the conversation gets the width. What waits on you
  * is one line above the composer, only when something does; what moved without you comes as a
- * toast and under the bell (`HubUpdatesBell.tsx`). While an idea's interview is on screen its
+ * toast (`HubUpdateToast.tsx`). While an idea's interview is on screen its
  * checks are a chip by the greeting. The hint under the reply box shows the first two times, then
  * the box's placeholder carries it (`useHintOnce`).
  */

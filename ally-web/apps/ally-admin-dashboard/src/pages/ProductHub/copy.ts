@@ -2012,18 +2012,15 @@ export const boardCopy = {
   goal: "Product goal",
   allGoals: "All goals",
   amber: "Amber = over 7 days in its column",
-  idea: "Idea",
   interview: "Interview",
-  notStarted: (n: number) => `Not started · ${n}`,
   /** 12-15: the board's columns as tabs on a phone. */
   columnsLabel: "Board columns",
   /** 12-18: a phone's column picker, and the button its filters fold under. */
   columnLabel: "Column",
   filters: "Filters",
   days: (n: number) => `${n}d`,
-  empty: "No ideas or Opportunities yet. An idea becomes one once its interview is done.",
+  empty: "No Opportunities yet. An idea becomes one once it's accepted.",
   column: {
-    in_interview: { name: "In interview", about: "Hub is researching or asking" },
     to_build: { name: "Opportunity", about: "PRD settled, waiting to be accepted" },
     accepted: { name: "Accepted for building", about: "Leader picked who builds it" },
     building: { name: "Building", about: "Being built now" },
@@ -2525,7 +2522,7 @@ export const decisionCardCopy = {
 
 /**
  * The Hub's shell, decluttered (boards E and F, 10 Dec): the collapsible panel and its rail, the
- * updates bell and toast, Home's waiting line, the idea page's checks chip, the Old Roadmap tools
+ * update toast, Home's waiting line, the idea page's checks chip, the Old Roadmap tools
  * group, and hints shown only the first times.
  */
 export const shellCopy = {
@@ -2545,16 +2542,6 @@ export const shellCopy = {
   resize: {
     label: "Resize the panel",
     tip: "Drag to resize · double-click to reset",
-  },
-  bell: {
-    label: (n: number) => (n > 0 ? `Updates you missed: ${n}` : "Updates about your ideas"),
-    tip: "Updates you missed",
-    title: (n: number) => (n > 0 ? `Updates · ${n} you missed` : "Updates"),
-    markAll: "Mark all read",
-    markOne: "Mark as read",
-    none: "Nothing new on your ideas.",
-    older: "Older updates stay in Needs you.",
-    markFailed: "Couldn't mark those read. Try again.",
   },
   toast: {
     view: "View",
