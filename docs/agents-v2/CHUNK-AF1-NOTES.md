@@ -102,7 +102,7 @@ The panel's chrome stays English and unchanged.
 
 It needs one choice (TEXTS §8): the steps go in the message above the card (no web change), or inside the card (one CSS line).
 
-**Memory migration** `ally-be/src/database/migrations/1996490000000-AddCopilotMemoryFiles.ts`. It is not applied anywhere: migrations don't run at start (`migrationsRun: false`), and AF1's database hasn't been migrated. The dry run was on `ally_af1` (a copy of `ally_local`), in one transaction rolled back at the end:
+**Memory migration** `ally-be/src/database/migrations/1996500000000-AddCopilotMemoryFiles.ts`. It is not applied anywhere: migrations don't run at start (`migrationsRun: false`), and AF1's database hasn't been migrated. The dry run was on `ally_af1` (a copy of `ally_local`), in one transaction rolled back at the end:
 
 | Step | Result |
 |---|---|
@@ -292,7 +292,7 @@ All of J45 (usage), J48 (allowed actions), J51 and J52 (readiness) pass in en, h
 
 ### Slice 5: memory (22 Dec)
 
-The migration (`1996490000000-AddCopilotMemoryFiles`) was approved at Stop 2 and is applied to `ally_af1` only. It reaches master with the PR.
+The migration (`1996500000000-AddCopilotMemoryFiles`) was approved at Stop 2 and is applied to `ally_af1` only. It reaches master with the PR.
 
 | Part | Where | What |
 |---|---|---|
@@ -324,7 +324,7 @@ Spend so far is about $9.3 of $14.
 ### Master merged in, with FX20 parts 1 and 2 (22 Dec)
 
 FX20 part 1 (#716) and part 2 (#726) are on master. Master was merged into `feat/agents-v2-af1` (a merge, no conflicts).
-- **Migration renumbered.** Master added `1996460000000-CreateScenarioSessionIntegrity`, the same timestamp as AF1's memory migration. AF1's is now `1996490000000-AddCopilotMemoryFiles`, after master's newest. Its row in `ally_af1` was renamed to match (the tables are unchanged). Master's 3 new migrations (scenario integrity, lab releases) are **not applied** to `ally_af1`: AF1 doesn't use them, and ally-be starts without errors.
+- **Migration renumbered.** Master added `1996460000000-CreateScenarioSessionIntegrity`, the same timestamp as AF1's memory migration. AF1's became `1996490000000`, and on 22 Dec, when master added `1996490000000-RequeueFailedIntegrityReviews`, `1996500000000-AddCopilotMemoryFiles`, after master's newest. Its row in `ally_af1` was renamed to match (the tables are unchanged). Master's 3 new migrations (scenario integrity, lab releases) are **not applied** to `ally_af1`: AF1 doesn't use them, and ally-be starts without errors.
 - **Language picker (piece A) now runs on FX20's detector.** `pickLanguage` asks FX20's `messageLanguageOf` first. Where FX20 finds no language, it asks the core's detector, then the Devanagari rule. AF1 keeps two things of its own: a short reply inherits the last pick, and a Marathi ending FX20 misses still makes the line Marathi. FX20 misses these (for FX20's fix pass):
   - "माझ्या बॉटचे नाव बदला" (Marathi) → Hindi;
   - "credits kitne bache hain?" and "kitna kharch hua is mahine" (Hinglish) → no language.

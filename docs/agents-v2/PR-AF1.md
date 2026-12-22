@@ -9,7 +9,7 @@ Brief `chunk-af1.md` and `chunk-af1-harness.md`; job map `AF1-JOBMAP.md`; loop d
 - **The builder's language.** The turn's language comes from FX20's rule, then the core's Hindi, Marathi and Hinglish hints. Fixed texts are drawn per language. A line the model wrote in the wrong language is rewritten once (P4).
 - **The interview, typed.** An answer writes only the open question's fields. A closer is never a value. A turn that answers nothing asks the open question again, and a confirmed change marks its topic answered.
 - **The four shared pieces**, built once: the language picker, the permission check with allowed actions, readiness, and the usage query.
-- **Memory:** NOTES per bot, BUILDER per builder, ORG per organisation. One migration (`1996490000000-AddCopilotMemoryFiles`). Lines with phone numbers, emails or ID numbers are refused.
+- **Memory:** NOTES per bot, BUILDER per builder, ORG per organisation. One migration (`1996500000000-AddCopilotMemoryFiles`). Lines with phone numbers, emails or ID numbers are refused.
 - **The tools for AF1's jobs:** read the bot and its fields, history, readiness, usage, knowledge search, find a fact, read memory, set a field, set an exact answer, undo.
 - **The yardstick** (`af1-yardstick/`, eval split `af1`): 341 requests with a held-out quarter that is never committed, and the scorer behind the done-when.
 
