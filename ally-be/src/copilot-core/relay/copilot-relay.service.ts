@@ -264,7 +264,11 @@ export class CopilotRelayService {
         }
         if (line.text_id === 'P-8') {
           const target = String(values.label ?? '');
-          const name = target.startsWith('field:') ? target.slice(6) : target;
+          const name = target.startsWith('field:')
+            ? target.slice(6)
+            : target.startsWith('list:')
+              ? target.slice(5).replace(/:\d+$/, '')
+              : target;
           values.label = configField(name)?.label ?? name;
           values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
             language
