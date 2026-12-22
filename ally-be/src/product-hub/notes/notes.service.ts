@@ -11,6 +11,8 @@ import { cleanWords } from '../capture/capture.rules';
 import { NOTE_LIMITS, noteInput, noteTitle } from './notes.rules';
 import {
   NOTES_STORE,
+  type FeedPerson,
+  type FeedRow,
   type NoteCursor,
   type NoteRow,
   type NotesStorePort,
@@ -28,6 +30,19 @@ export interface NoteView {
   authorName: string | null;
   createdAt: Date;
   withdrawnAt: Date | null;
+  /** The reader wrote it, so they may withdraw it. */
+  mine: boolean;
+}
+
+/** A row of the team's feed, as the admin shows it. */
+export type FeedItemView = FeedRow & { mine: boolean };
+
+export interface FeedView {
+  items: FeedItemView[];
+  /** Everyone in the feed, whoever it is filtered to. */
+  people: FeedPerson[];
+  /** Where the next (older) page starts; null on the last one. */
+  next: { before: Date; beforeId: string } | null;
 }
 
 /** A note as the batch packer reads it: who wrote it, the words and when. */
@@ -40,7 +55,7 @@ export interface BatchNote {
   createdAt: Date;
 }
 
-const view = (row: NoteRow): NoteView => ({
+const view = (row: NoteRow, userId: number): NoteView => ({
   id: row.id,
   title: noteTitle(row.body),
   body: row.body,
@@ -49,14 +64,15 @@ const view = (row: NoteRow): NoteView => ({
   authorName: row.authorName,
   createdAt: row.createdAt,
   withdrawnAt: row.withdrawnAt,
+  mine: row.authorUserId === userId,
 });
 
 /**
  * Notes (12-15, owner): Home's Note kind saves the words as they are and replies "Saved". A note
  * is never edited (no update path anywhere); its author may withdraw one posted by mistake, which
- * hides it and keeps its words. Nothing consumes notes yet: `batch` is the read the weekly
- * Opportunity generator will page through. Every person-facing entry checks PRODUCT_HUB, and a note is readable by its author
- * only while the Hub is owner-only.
+ * hides it and keeps its words. `batch` is the read the weekly Opportunity generator pages through.
+ * 12-22: notes are the team's. Anyone with PRODUCT_HUB reads everyone's in the feed and opens any
+ * of them; only its author may withdraw one, or open it once withdrawn.
  */
 @Injectable()
 export class NotesService {
@@ -79,25 +95,65 @@ export class NotesService {
         body,
         input: noteInput(input.input),
       }),
+      userId,
     );
   }
 
   /** My notes, newest first, for Recent chats. Withdrawn ones are left out. */
   async mine(userId: number): Promise<NoteView[]> {
     await this.assertHub(userId);
-    return (await this.store.mine(userId, NOTE_LIMITS.MINE_MAX)).map(view);
+    return (await this.store.mine(userId, NOTE_LIMITS.MINE_MAX)).map((row) =>
+      view(row, userId),
+    );
   }
 
-  /** One of my notes, read-only. A withdrawn one still opens for its author, marked withdrawn. */
+  /**
+   * 12-22: the team's feed, newest first, one page at a time: everyone's notes, and Opportunities
+   * whose interview is finished. `author` keeps one person's.
+   */
+  async feed(
+    userId: number,
+    query: { author?: number; before?: Date; beforeId?: string } = {},
+  ): Promise<FeedView> {
+    await this.assertHub(userId);
+    const [rows, people] = await Promise.all([
+      this.store.feed({
+        authorUserId: query.author,
+        before:
+          query.before && query.beforeId
+            ? { at: query.before, id: query.beforeId }
+            : undefined,
+        // One more than a page, to know whether there is another.
+        limit: NOTE_LIMITS.FEED_PAGE + 1,
+      }),
+      this.store.feedPeople(),
+    ]);
+    const page = rows.slice(0, NOTE_LIMITS.FEED_PAGE);
+    const last = page[page.length - 1];
+    return {
+      items: page.map((row) => ({ ...row, mine: row.authorUserId === userId })),
+      people,
+      next:
+        rows.length > page.length && last
+          ? { before: last.at, beforeId: last.id }
+          : null,
+    };
+  }
+
+  /**
+   * One person's note, read-only, for anyone with the Hub. A withdrawn one opens for its author
+   * only, marked withdrawn. The PM Agent's notes have no page.
+   */
   async get(userId: number, id: string): Promise<NoteView> {
     await this.assertHub(userId);
     const row = await this.store.note(id);
-    if (!row || row.authorUserId !== userId)
+    const mine = row?.authorUserId === userId;
+    if (!row || row.source !== 'person' || (row.withdrawnAt && !mine))
       throw new NotFoundException(NOT_FOUND);
-    return view(row);
+    return view(row, userId);
   }
 
-  /** Withdraw my note: hidden from Recent; its words stay as they were. Idempotent for its author. */
+  /** Withdraw my note: hidden from everyone; its words stay as they were. Idempotent for its author. */
   async withdraw(
     userId: number,
     id: string,
@@ -109,7 +165,7 @@ export class NotesService {
       throw new NotFoundException(NOT_FOUND);
     if (!row.withdrawnAt) await this.store.withdraw(id, userId, now);
     const after = await this.store.note(id);
-    return view(after ?? row);
+    return view(after ?? row, userId);
   }
 
   /**

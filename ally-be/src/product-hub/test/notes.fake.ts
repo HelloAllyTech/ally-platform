@@ -1,4 +1,10 @@
-import type { NoteCursor, NoteRow, NotesStorePort } from '../notes/notes.store';
+import type {
+  FeedQuery,
+  FeedRow,
+  NoteCursor,
+  NoteRow,
+  NotesStorePort,
+} from '../notes/notes.store';
 import type { NoteInput, NoteSource } from '../notes/notes.rules';
 
 const byTimeThenId = (a: NoteRow, b: NoteRow) =>
@@ -7,6 +13,8 @@ const byTimeThenId = (a: NoteRow, b: NoteRow) =>
 /** An in-memory notes store for specs: the same append-only shape as the real one. */
 export class FakeNotesStore implements NotesStorePort {
   rows: NoteRow[] = [];
+  /** Finished interviews, which the real store reads from the owners' decisions. */
+  interviews: FeedRow[] = [];
   private n = 0;
   /** Set to post the next notes at one fixed time (to test same-millisecond paging). */
   at: Date | null = null;
@@ -66,5 +74,53 @@ export class FakeNotesStore implements NotesStorePort {
       .sort(byTimeThenId)
       .slice(0, limit)
       .map((r) => ({ ...r }));
+  }
+
+  private feedRows(): FeedRow[] {
+    const notes = this.rows
+      .filter((r) => r.source === 'person' && !r.withdrawnAt)
+      .map((r) => ({
+        kind: 'note' as const,
+        id: r.id,
+        authorUserId: r.authorUserId as number,
+        authorName: r.authorName,
+        body: r.body,
+        input: r.input,
+        at: r.createdAt,
+      }));
+    return [...notes, ...this.interviews].sort(
+      (a, b) => +b.at - +a.at || (a.id < b.id ? 1 : -1),
+    );
+  }
+  async feed({ authorUserId, before, limit }: FeedQuery) {
+    return this.feedRows()
+      .filter((r) => !authorUserId || r.authorUserId === authorUserId)
+      .filter(
+        (r) =>
+          !before ||
+          +r.at < +before.at ||
+          (+r.at === +before.at && r.id < before.id),
+      )
+      .slice(0, limit);
+  }
+  async feedPeople() {
+    const people = new Map<
+      number,
+      { userId: number; name: string | null; count: number }
+    >();
+    for (const r of this.feedRows()) {
+      const p = people.get(r.authorUserId) ?? {
+        userId: r.authorUserId,
+        name: r.authorName,
+        count: 0,
+      };
+      p.count += 1;
+      people.set(r.authorUserId, p);
+    }
+    return [...people.values()].sort((a, b) =>
+      a.name && b.name
+        ? a.name.localeCompare(b.name)
+        : Number(!a.name) - Number(!b.name),
+    );
   }
 }

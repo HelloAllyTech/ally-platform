@@ -58,6 +58,8 @@ export const useHubPageHead = (): HubPageHead => {
     about,
   });
   switch (first) {
+    case "notes":
+      return second ? page(pg.note, [{ label: pg.notes, to: hubPath.notes() }]) : page(pg.notes);
     case "roadmap":
       return second
         ? page(decodeURIComponent(second), [{ label: pg.roadmap, to: hubPath.roadmap() }])

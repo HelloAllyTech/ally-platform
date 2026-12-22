@@ -52,7 +52,7 @@ const tabCls = (on: boolean) =>
 
 /**
  * The Hub's sections as a tab bar under the page title (12-15, owner: canvas "Layout ideas",
- * like the admin's Ally Learning tabs): Home · Roadmap · Needs you · Bugs, and Settings at the
+ * like the admin's Ally Learning tabs): Home · Notes (12-22) · Roadmap · Needs you · Bugs, and Settings at the
  * right end. It replaces the left panel, so the page gets the width.
  * On a phone the tabs scroll sideways. On Needs you, its lists (Questions, Edits to review…) are
  * a second row, each only where this ally-be counts it.
@@ -186,6 +186,7 @@ export const HubTabs: React.FC<{
       }}
       items={[
         v2Item("home", p.home, hubPath.home()),
+        v2Item("notes", p.notes, hubPath.notes()),
         v2Item("roadmap", p.roadmap, hubPath.roadmap()),
         v2Item(
           "needsYou",
@@ -223,6 +224,7 @@ export const HubTabs: React.FC<{
           className="flex items-center overflow-x-auto border-0 border-b border-solid border-border-light px-2 lg:px-4"
         >
           {tabLink("home", p.home, hubPath.home())}
+          {tabLink("notes", p.notes, hubPath.notes())}
           {tabLink("roadmap", p.roadmap, hubPath.roadmap())}
           {tabLink(
             "needsYou",
@@ -289,6 +291,7 @@ export const HubSections: React.FC<{ needsYouCount: number; onNavigate?: () => v
   const bugsWaiting = useBugsWaitingCount();
   const rows: { key: HubTab; label: string; to: string; n?: number; red?: boolean }[] = [
     { key: "home", label: p.home, to: hubPath.home() },
+    { key: "notes", label: p.notes, to: hubPath.notes() },
     { key: "roadmap", label: p.roadmap, to: hubPath.roadmap() },
     { key: "needsYou", label: p.needsYou, to: hubPath.needsYou(), n: needsYouCount, red: true },
     ...(bugs ? [{ key: "bugs" as HubTab, label: p.bugs, to: hubPath.bugs(), n: bugsWaiting }] : []),

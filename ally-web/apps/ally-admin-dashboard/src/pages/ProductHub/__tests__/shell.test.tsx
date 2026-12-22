@@ -236,13 +236,13 @@ describe("Product Hub shell", () => {
   });
 
   describe("the tab bar and Recent chats (12-15)", () => {
-    it("is Home, Roadmap, Needs you, then Settings at the right end; no left panel", () => {
+    it("is Home, Notes, Roadmap, Needs you, then Settings at the right end; no left panel", () => {
       renderAt("/product-hub");
       expect(
         within(tabs())
           .getAllByRole("link")
           .map(a => a.textContent),
-      ).toEqual(["Home", "Roadmap", "Decisions", "Settings"]);
+      ).toEqual(["Home", "Notes", "Roadmap", "Decisions", "Settings"]);
       expect(tabs().querySelector("nav")?.className).toMatch(/(^| )overflow-x-auto( |$)/);
       expect(screen.queryByTestId("hub-panel")).toBeNull();
       expect(screen.queryByTestId("hub-rail")).toBeNull();

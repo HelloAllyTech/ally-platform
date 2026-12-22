@@ -1848,6 +1848,8 @@ export const ApiEndpoints = {
     /** 12-15: my question chats, and one of them. */
     COMPOSER_CHATS: "/v1/product-hub/composer/chats",
     COMPOSER_CHAT: (id: string) => `/v1/product-hub/composer/chats/${id}`,
+    /** 12-22: everyone's notes, newest first. */
+    NOTES_FEED: "/v1/product-hub/notes/feed",
     /** 12-15: notes from Home's Note kind (read-only; withdraw hides one). */
     NOTE: (id: string) => `/v1/product-hub/notes/${id}`,
     NOTE_WITHDRAW: (id: string) => `/v1/product-hub/notes/${id}/withdraw`,

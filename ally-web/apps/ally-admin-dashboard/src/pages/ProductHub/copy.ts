@@ -21,6 +21,7 @@ export const hubCopy = {
     label: "Product Hub",
     /** The revamp's panel (canvas "Revamp · act first", boards 1–2). */
     home: "Home",
+    notes: "Notes",
     questions: "Questions",
     /** Revamp R7: Needs you's other rows. */
     edits: "Edits to review",
@@ -98,6 +99,8 @@ export const hubCopy = {
   page: {
     /** 12-15 (owner): the landing page's heading is the product's name, not "Home". */
     home: "Product Hub",
+    notes: "Notes",
+    note: "Note",
     roadmap: "Roadmap",
     roadmapAbout: "Where every idea and Opportunity is now.",
     questionsAbout: "Questions the Hub couldn't settle by research, oldest first.",
