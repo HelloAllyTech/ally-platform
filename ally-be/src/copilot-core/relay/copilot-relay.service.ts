@@ -166,13 +166,20 @@ const ACTION: Record<CopilotTextLanguage, string> = {
   mr: 'हा बदल',
 };
 
-const languageOf = (text: string, fallback: CopilotTextLanguage) =>
+const languageOf = (
+  text: string,
+  fallback: CopilotTextLanguage,
+  previous?: CopilotTextLanguage | null,
+) =>
   languageNameOf(
     pickLanguage({
       text,
+      previous: previous ? languagePickOf(previous) : null,
       fallback: languagePickOf(fallback).code,
     }),
   ) as CopilotTextLanguage;
+
+const CORE_LANGUAGES = ['en', 'hi', 'hinglish', 'mr'];
 
 /**
  * AF1: with MANAGER_ENABLED on, the Copilot's turns run on the new core in ally-ai. This relays a
@@ -245,7 +252,18 @@ export class CopilotRelayService {
     await deps.access.assertMember(chatbotId, userId);
     const session = await deps.sessions.ensure(chatbotId, userId);
     const text = String(message ?? '').slice(0, 4000);
-    const language = languageOf(text, 'en');
+    // The conversation's last language (§7a): a short or neighbouring answer keeps it.
+    const before = session.metadata?.coreLanguage;
+    const language = languageOf(
+      text,
+      'en',
+      CORE_LANGUAGES.includes(before) ? before : null,
+    );
+    if (before !== language) {
+      await deps.sessions
+        .patchMetadata?.(session.id, { coreLanguage: language })
+        ?.catch(() => undefined);
+    }
     await deps.messages.appendMessage(session.id, {
       role: AssistantCopilotRole.USER,
       content: text,

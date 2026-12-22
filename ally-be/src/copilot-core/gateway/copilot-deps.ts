@@ -37,6 +37,10 @@ export interface CopilotCoreDeps {
       userId: number,
     ): Promise<{ id: string; metadata?: Record<string, any> | null }>;
     keepConfirmation(id: string, card: { id: string }): Promise<unknown>;
+    patchMetadata?(
+      id: string,
+      patch: Record<string, unknown>,
+    ): Promise<unknown>;
     dropConfirmation(id: string, confirmationId: string): Promise<unknown>;
   };
   messages: {

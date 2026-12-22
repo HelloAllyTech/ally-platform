@@ -1,5 +1,7 @@
 import type { ConfigSnapshot } from 'src/assistant-copilot/service/config-registry.service';
 import { AssistantCopilotKnowledgeService } from 'src/assistant-copilot/service/assistant-copilot-knowledge.service';
+import { configField } from 'src/assistant-copilot/config/config-fields';
+import { loosensSafety } from 'src/assistant-copilot/config/safety-write-rule';
 import { CopilotMemoryService } from '../memory/copilot-memory.service';
 import { doneLine } from '../memory/copilot-memory';
 import {
@@ -819,6 +821,22 @@ export class CopilotGatewayService {
     }
     if (same(read.value, args.value)) {
       return { refused: 'It already has that value.', code: 'unchanged' };
+    }
+    // Making it less safe is the owner's own call (§7b): never a card for anyone else (J22).
+    const def = configField(read.field.name);
+    if (def && loosensSafety(def, read.value, args.value)) {
+      const allowed = await deps.permission.allowedActions(
+        claims.chatbotId,
+        claims.userId,
+      );
+      if (!allowed.allowed.includes('safety.loosen')) {
+        return {
+          refused: 'Only an owner may make it less safe.',
+          code: 'role',
+          reason: 'owner_only_loosen',
+          who: allowed.denied['safety.loosen']?.who ?? 'owner',
+        };
+      }
     }
     // A closer ("ok", "bas", "ठीक आहे") closes a question; it is never saved as a value (§4g).
     if (isCloser(args.value)) {

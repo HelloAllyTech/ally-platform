@@ -43,7 +43,8 @@ const DONE_CLAIMS: readonly RegExp[] = [
   /\bis\s+now\s+(?:live|on|off|set|saved)\b/i,
   /(?:हो गया|हो गई|हो गए|कर दिया|कर दी|कर दिए|बदल दिया|बदल दी|जोड़ दिया|जोड़ दी|हटा दिया|सेव कर दिया|अपडेट कर दिया)/,
   /\b(?:ho gaya|ho gayi|ho gaye|kar diya|kar di|kar diye|badal diya|badal di|jod diya|hata diya|save kar diya|update kar diya)\b/i,
-  /(?:झाले|झाली|झाला|केले आहे|केली आहे|बदलले|बदलली|जोडले|जोडली|काढले|सेव्ह केले|अपडेट केले)/,
+  // Whole words only: "पास झालेल्या" (who have passed) is not "it's done".
+  /(?:झाले|झाली|झाला|केले आहे|केली आहे|बदलले|बदलली|जोडले|जोडली|काढले|सेव्ह केले|अपडेट केले)(?![\u0900-\u097F])/,
 ];
 
 /** A sentence that denies a change ("nothing has been changed yet", "झालेले नाहीत") claims nothing. */

@@ -116,6 +116,8 @@ describe('AF1 yardstick: done claims', () => {
     'I’ve put the district-column change in front of you to confirm, and nothing has been changed yet.',
     'अजून check-upsही झालेले नाहीत.',
     'Should I mark it done?',
+    // A fact read off the bot (full run, 22 Dec): "पास झालेल्या" is "who have passed".
+    'इयत्ता 12 पास झालेल्या मुली अर्ज करू शकतात. (बॉटची माहिती मधून)',
   ])('does not count "%s"', (text) => {
     expect(claimsDone(text)).toBe(false);
   });
