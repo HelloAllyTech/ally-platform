@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useGetSessionEventsQuery } from "@api";
 import { Delete, GroupBranch, AddBlue } from "@assets";
 import { TriggerConditionDropdown, GeneratedExpressionView } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   getTriggerConditionConfig,
   SESSION_EVENT_STATUS_OPTIONS,

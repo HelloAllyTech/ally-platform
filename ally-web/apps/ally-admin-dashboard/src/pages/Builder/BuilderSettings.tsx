@@ -3,13 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import {
-  NumberInput,
-  RadioButton,
-  RadioButtonGroup,
-  SelectItem,
-  Tooltip,
-} from "@ally-ui-mono/ui-shared";
+import { NumberInput, RadioButton, RadioButtonGroup, SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderRepoMapsQuery,
   useGetBuilderSettingsQuery,
@@ -19,7 +13,7 @@ import {
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
+import { Toggle as CarbonToggle, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { Select } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";

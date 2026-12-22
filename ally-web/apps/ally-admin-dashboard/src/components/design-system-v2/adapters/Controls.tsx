@@ -13,6 +13,8 @@ import {
   Tabs as DsTabs,
   Tag as DsTag,
   Textarea,
+  Tooltip as DsTooltip,
+  TooltipProvider,
   type TagTone,
 } from "@ally-ui-mono/design-system";
 import {
@@ -28,6 +30,7 @@ import {
   Tag as OldTag,
   TextArea as OldTextArea,
   TextInput as OldTextInput,
+  Tooltip as OldTooltip,
 } from "@ally-ui-mono/ui-shared";
 import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
@@ -666,5 +669,33 @@ export const OverflowMenu: React.FC<React.ComponentProps<typeof OldOverflowMenu>
         };
       })}
     />
+  );
+};
+
+const TOOLTIP_ALLOWED = ["label", "align", "autoAlign", "children"] as const;
+
+/**
+ * The old Carbon tooltip, drawn as the design-system tooltip when the toggle is on. It needs a text
+ * label and one plain element (button, span...) that is not disabled: a disabled control never
+ * fires hover, so those keep the old tooltip. The preferred side is the library's own.
+ */
+export const Tooltip: React.FC<React.ComponentProps<typeof OldTooltip>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as { label?: unknown; children?: React.ReactNode };
+  const child = p.children;
+  if (
+    !v2 ||
+    typeof p.label !== "string" ||
+    p.label === "" ||
+    !React.isValidElement(child) ||
+    typeof child.type !== "string" ||
+    (child.props as { disabled?: boolean }).disabled ||
+    !supports(p as Record<string, unknown>, TOOLTIP_ALLOWED)
+  )
+    return <OldTooltip {...props} />;
+  return (
+    <TooltipProvider>
+      <DsTooltip label={p.label}>{child}</DsTooltip>
+    </TooltipProvider>
   );
 };

@@ -3,9 +3,9 @@ import { FC, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon, Trash } from "@assets";
 import { Button, SegmentedToggle } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { courseSlotPrefix, ImageSourceField, useCourseImage } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";
 import {

@@ -3,8 +3,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Lock, Minus, ShieldAlert, Users } from "lucide-react";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useGetContextUseCasesQuery, useSetContextGrantMutation } from "@api";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { ContextCollection } from "@types";
 

@@ -1,8 +1,8 @@
 import { UseFormReturn, useController } from "react-hook-form";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useGetActiveTooltipsQuery } from "@api";
 import { TooltipIcon } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { ToggleSwitch } from "../toggle-switch";

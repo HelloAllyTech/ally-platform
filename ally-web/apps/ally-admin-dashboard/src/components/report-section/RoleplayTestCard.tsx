@@ -2,9 +2,10 @@ import { useEffect, useRef } from "react";
 
 import { toast } from "sonner";
 
-import { Loading, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Loading } from "@ally-ui-mono/ui-shared";
 import { useGetRoleplayTestQuery, useStartRoleplayTestMutation } from "@api";
 import { Button } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROLEPLAY_TEST_MESSAGES as M } from "@constants";
 import { RoleplayTestRun } from "@types";

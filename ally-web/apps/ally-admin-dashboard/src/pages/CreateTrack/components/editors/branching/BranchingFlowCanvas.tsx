@@ -17,7 +17,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { BranchingOutcomeTone, BranchingScenarioContent } from "@types";
 
 import {

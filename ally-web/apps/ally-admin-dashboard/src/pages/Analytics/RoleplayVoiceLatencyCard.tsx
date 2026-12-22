@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useGetVoiceLatencyQuery } from "@api";
 import { LineChart } from "@components/charts";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 
 import { asOf, windowLabel } from "./analyticsFilters";
 import { GROUPINGS, bucketTitle, grainAsBucket, groupingNote } from "./analyticsGrouping";

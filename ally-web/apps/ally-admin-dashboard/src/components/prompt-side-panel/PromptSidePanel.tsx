@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { AutoExpandableTextarea, Tooltip } from "@ally-ui-mono/ui-shared";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useGetPromptUsageQuery,
   useGetLlmModelsQuery,
@@ -26,6 +26,7 @@ import {
   TooltipIcon,
 } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import {
   en,

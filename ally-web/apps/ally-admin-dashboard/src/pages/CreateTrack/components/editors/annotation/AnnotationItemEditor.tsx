@@ -2,9 +2,9 @@ import { FC, useMemo, useState } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { ArtifactLabelPalette, ArtifactMarker, Tooltip } from "@ally-ui-mono/ui-shared";
+import { ArtifactLabelPalette, ArtifactMarker } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   ANNOTATION_KIND_OPTIONS,
   ANNOTATION_REVEAL_OPTIONS,

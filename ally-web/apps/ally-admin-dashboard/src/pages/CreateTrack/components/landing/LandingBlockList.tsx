@@ -1,8 +1,8 @@
 import { FC } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { Locked } from "@assets";
 import { ToggleSwitch } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { TrackLandingPage } from "@types";
 

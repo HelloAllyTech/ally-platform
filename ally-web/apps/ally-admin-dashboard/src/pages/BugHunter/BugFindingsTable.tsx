@@ -9,7 +9,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tooltip,
 } from "@ally-ui-mono/ui-shared";
 // Reached past the barrel on purpose. Importing the barrel pulls @constants,
 // which reads `cellTypes` back off it at module-eval time — a test that needs
@@ -25,6 +24,7 @@ import { TooltipIcon } from "@assets";
 import { EmptyState } from "@components";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ErrorBoundary } from "@components/error-boundary";
 import { useClaimNavSearchSlash } from "@components/sidebar/navSearchShortcut";
 import { en } from "@constants";

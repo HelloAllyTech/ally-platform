@@ -3,7 +3,6 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useArchiveCourseCopilotSessionMutation,
   useCreateCourseCopilotSessionMutation,
@@ -12,6 +11,7 @@ import {
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { formatElapsed } from "@components/course-copilot/courseCopilotFormat";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";

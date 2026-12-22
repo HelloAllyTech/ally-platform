@@ -2,9 +2,10 @@ import { FC, useMemo, useState } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { FilterableMultiSelect, Tooltip } from "@ally-ui-mono/ui-shared";
+import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
 import { useGetCompetenciesQuery } from "@api";
 import { TooltipIcon } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TRACK_MAX_COMPETENCIES } from "@constants";
 import { Competency, TrackFormValues } from "@types";
 

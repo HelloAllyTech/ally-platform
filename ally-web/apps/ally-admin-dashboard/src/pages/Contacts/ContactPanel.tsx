@@ -2,7 +2,6 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   CrmContactBody,
   CrmContactDetail,
@@ -15,7 +14,7 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup, Button, EntitySidePanel } from "@components";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { TextArea, TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 
