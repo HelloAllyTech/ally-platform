@@ -4,6 +4,7 @@ structured call validated against its schema (AF1-LOOP-DESIGN.md §10a, option B
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, Dict, Optional
 
 from pydantic import BaseModel
@@ -77,7 +78,16 @@ class ModelPlanner:
             RELANGUAGE_MODEL,
             inputs,
         )
-        return result.text
+        return _without_echo(result.text)
+
+
+# A rewrite that carried the prompt's own last line along ("Answer with JSON:
+# {"text": ...}", in any language) loses it: the instruction, never the text.
+_ECHO = re.compile(r'(?:^|(?<=[?.!।\n]))[^?.!।\n]*\{\s*"text"\s*:.*$', re.S)
+
+
+def _without_echo(text: str) -> str:
+    return _ECHO.sub("", text).strip() or text
 
 
 class Rewritten(BaseModel):

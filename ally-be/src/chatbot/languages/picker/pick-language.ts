@@ -217,8 +217,10 @@ export function checkTextLanguage(
   text: string,
   expected: LanguagePick,
 ): { ok: boolean; found: LanguagePick | null } {
-  const found = detectLanguage(text);
-  if (found === 'unknown') return { ok: true, found: null };
+  const detected = detectLanguage(text);
+  if (detected === 'unknown') return { ok: true, found: null };
+  // The core detector reads short Hinglish as English; the picker's Hinglish hints settle it.
+  const found = detected === 'en' && isHinglish(text) ? 'hinglish' : detected;
   return {
     ok: found === languageNameOf(expected),
     found: languagePickOf(found),

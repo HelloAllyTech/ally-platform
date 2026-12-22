@@ -1,4 +1,9 @@
-import { languageNameOf, languagePickOf, pickLanguage } from './pick-language';
+import {
+  checkTextLanguage,
+  languageNameOf,
+  languagePickOf,
+  pickLanguage,
+} from './pick-language';
 
 const name = (text: string) =>
   languageNameOf(pickLanguage({ text, fallback: 'en' }));
@@ -64,5 +69,18 @@ describe('AF1 language picker', () => {
     expect(pick('What is left before going live?', hl)).toBe('en');
     expect(pick('कॉलेजचे विद्यार्थी, १७ ते २२ वयाचे.', mr)).toBe('mr');
     expect(pick('कॉलेज के विद्यार्थी हैं, १७ से २२ साल के.', mr)).toBe('hi');
+  });
+
+  it('checks a short Hinglish line as Hinglish, not English', () => {
+    const hinglish = languagePickOf('hinglish');
+    const line =
+      'Ek document, website ya kuch pasted text jiske aadhar par ise jawab dena chahiye?';
+    expect(checkTextLanguage(line, hinglish).ok).toBe(true);
+    expect(
+      checkTextLanguage(
+        'A document, a website or some pasted text it should answer from?',
+        hinglish,
+      ).ok,
+    ).toBe(false);
   });
 });
