@@ -267,7 +267,7 @@ export class CopilotEvalStores {
     ) {
       fields.push('knowledge');
     }
-    if (this.lists.changed()) fields.push('list');
+    fields.push(...this.lists.changed());
     return fields;
   }
 

@@ -47,6 +47,8 @@ import {
 const CARD_LEVERS: Readonly<Record<string, LeverKey>> = {
   knowledge: 'documents_and_websites',
   status: 'go_live',
+  // AF2 step 4: a list's own settings, details and rules (what the bot may do is `abilities`).
+  list: 'lists',
 };
 
 /** The lever a card or registry field belongs to, or `field:<name>` for one the catalogue lacks. */

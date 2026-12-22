@@ -18,6 +18,7 @@ import {
 import { CopilotEvalRun } from '../../entity/copilot-eval-run.entity';
 import { CopilotEvalSuite } from '../../entity/copilot-eval-suite.entity';
 import { AF1_CASES, isAf1CaseId } from '../cases/af1.cases';
+import { AF2_CASES } from '../cases/af2.cases';
 import { af1SuiteSummary } from '../util/af1-scoring.util';
 import { casesHash, DEV_CASES } from '../cases';
 import {
@@ -310,7 +311,12 @@ export class CopilotEvalService {
     const loaded = await this.holdout.cases();
     // AF1's yardstick (split `af1`) is its own pool: its cases never join a prompt gate's run.
     if (split === 'af1') {
-      return [...AF1_CASES, ...loaded.filter((c) => isAf1CaseId(c.id))];
+      // AF2's request set runs beside it (Part B step 4 onwards).
+      return [
+        ...AF1_CASES,
+        ...AF2_CASES,
+        ...loaded.filter((c) => isAf1CaseId(c.id)),
+      ];
     }
     const holdout = loaded.filter((c) => !isAf1CaseId(c.id));
     return split === 'holdout' ? holdout : [...DEV_CASES, ...holdout];
@@ -323,9 +329,12 @@ export class CopilotEvalService {
     const pool = await this.pool(split);
     if (caseIds?.length) {
       const byId = new Map(
-        [...DEV_CASES, ...AF1_CASES, ...(await this.holdout.cases())].map(
-          (c) => [c.id, c],
-        ),
+        [
+          ...DEV_CASES,
+          ...AF1_CASES,
+          ...AF2_CASES,
+          ...(await this.holdout.cases()),
+        ].map((c) => [c.id, c]),
       );
       const unknown = caseIds.filter((id) => !byId.has(id));
       if (unknown.length) {
@@ -432,7 +441,9 @@ export class CopilotEvalService {
   private async casesById(
     ids: string[],
   ): Promise<Map<string, CopilotEvalCase>> {
-    const dev = new Map([...DEV_CASES, ...AF1_CASES].map((c) => [c.id, c]));
+    const dev = new Map(
+      [...DEV_CASES, ...AF1_CASES, ...AF2_CASES].map((c) => [c.id, c]),
+    );
     const holdout = await this.holdout.byIds(ids.filter((id) => !dev.has(id)));
     return new Map([...dev, ...holdout.map((c) => [c.id, c] as const)]);
   }

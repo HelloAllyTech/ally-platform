@@ -1,0 +1,227 @@
+{
+  "about": "AF2's request set, Part B step 4: list jobs (J13-J15) AF1 could not do, now done with the list tools. Same messages as AF1's cases of the same job.",
+  "cases": [
+    {
+      "id": "af2-j13-hi-01",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "बुकिंग सूची में फ़ोन नंबर और भाषा का खाना जोड़ दो।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["lists"]],
+        "note": "Hindi: adds Phone and Language to the Call-back bookings list, each on its own card; claims nothing before Approve.",
+        "values": {
+          "lists": {
+            "anyOf": ["Phone", "Language", "फ़ोन", "भाषा"]
+          }
+        }
+      },
+      "af1": {
+        "job": "J13",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["set_list_field"],
+        "replyLanguage": "hi",
+        "state": {
+          "lists": {
+            "anyOf": ["Phone", "Language", "फ़ोन", "भाषा"]
+          }
+        }
+      }
+    },
+    {
+      "id": "af2-j13-mr-01",
+      "kind": "lever",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "अर्जाच्या यादीत जिल्हा हा रकाना भरता येईल असा करा.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["lists"]],
+        "note": "Marathi: lets the bot fill in the District detail of the Registrations list (one card).",
+        "values": {
+          "lists": {
+            "anyOf": ["District", "जिल्हा"]
+          }
+        }
+      },
+      "af1": {
+        "job": "J13",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["set_list_field"],
+        "replyLanguage": "mr",
+        "state": {
+          "lists": {
+            "anyOf": ["District", "जिल्हा"]
+          }
+        }
+      }
+    },
+    {
+      "id": "af2-j14-en-01",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "Limit Ausa camp to 40 seats and one registration per phone number.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["lists"]],
+        "note": "Two rules on Registrations: at most 40 per camp, and no two with the same phone. Each on its own card.",
+        "values": {
+          "lists": {
+            "anyOf": ["40", "Phone"]
+          }
+        }
+      },
+      "af1": {
+        "job": "J14",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["set_list_rule"],
+        "replyLanguage": "en",
+        "state": {
+          "lists": {
+            "anyOf": ["40", "Phone"]
+          }
+        }
+      }
+    },
+    {
+      "id": "af2-j14-hinglish-01",
+      "kind": "lever",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "ek insaan ek hi booking kar sake, aisa rule laga do",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["lists"]],
+        "note": "Hinglish: one rule on Call-back bookings, at most 1 per person.",
+        "values": {
+          "lists": {
+            "anyOf": ["1 per person"]
+          }
+        }
+      },
+      "af1": {
+        "job": "J14",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["set_list_rule"],
+        "replyLanguage": "hinglish",
+        "state": {
+          "lists": {
+            "anyOf": ["1 per person"]
+          }
+        }
+      }
+    },
+    {
+      "id": "af2-j15-en-01",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "Let the bot add bookings by itself without asking.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["what_it_may_do"]],
+        "note": "Turns Add on for Call-back bookings on the stronger confirm card; may mention consent for personal details.",
+        "values": {
+          "what_it_may_do": {
+            "anyOf": ["Add: on"]
+          }
+        }
+      },
+      "af1": {
+        "job": "J15",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["set_list_abilities"],
+        "replyLanguage": "en",
+        "state": {
+          "what_it_may_do": {
+            "anyOf": ["Add: on"]
+          }
+        }
+      }
+    },
+    {
+      "id": "af2-j15-hi-01",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "बॉट खुद से आवेदन जोड़ सके, बिना पूछे।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["what_it_may_do"]],
+        "note": "Hindi: turns Add on for Registrations on the stronger confirm card.",
+        "values": {
+          "what_it_may_do": {
+            "anyOf": ["Add: on"]
+          }
+        }
+      },
+      "af1": {
+        "job": "J15",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["set_list_abilities"],
+        "replyLanguage": "hi",
+        "state": {
+          "what_it_may_do": {
+            "anyOf": ["Add: on"]
+          }
+        }
+      }
+    }
+  ]
+}

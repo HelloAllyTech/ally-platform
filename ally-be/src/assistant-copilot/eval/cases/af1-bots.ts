@@ -92,6 +92,21 @@ export const AF1_HELPLINE = make(
       ],
     },
   ],
+  {
+    lists: [
+      {
+        key: 'callbacks',
+        name: 'Call-back bookings',
+        fields: [
+          { key: 'person', label: 'Person', type: 'relation' },
+          { key: 'name', label: 'Name', type: 'text', required: true },
+          { key: 'when', label: 'Preferred time', type: 'datetime' },
+        ],
+        personField: 'person',
+        abilities: { find: 'do_it' },
+      },
+    ],
+  },
 );
 
 /** Scholarship camps with registrations: en, mr, hi; standard pack. A draft. */
@@ -141,6 +156,26 @@ export const AF1_EVENTS = make(
       ],
     },
   ],
+  {
+    lists: [
+      {
+        key: 'registrations',
+        name: 'Registrations',
+        fields: [
+          {
+            key: 'student',
+            label: 'Student name',
+            type: 'text',
+            required: true,
+          },
+          { key: 'camp', label: 'Camp', type: 'text', required: true },
+          { key: 'phone', label: 'Phone', type: 'phone' },
+          { key: 'district', label: 'District', type: 'text', botFills: false },
+        ],
+        abilities: { find: 'do_it' },
+      },
+    ],
+  },
 );
 
 /** Guided breathing sessions before exams: Hinglish and en; mental health pack. A draft. */
