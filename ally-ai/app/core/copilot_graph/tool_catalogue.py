@@ -113,6 +113,28 @@ RULE_VOCAB = (
     '"figures_from_sources" | "no_eligibility_verdict"'
 )
 
+#: AF2 step 4: the shelf's change tools (ally-be's SHELF_TOOLS); find_shelf_parts looks.
+SHELF_TOOLS = (
+    "add_shelf_part",
+    "remove_shelf_part",
+    "save_part",
+)
+
+SHELF_WORDS = (
+    "shelf",
+    "part",
+    "parts",
+    "ready-made",
+    "ready made",
+    "readymade",
+    "add-on",
+    "template part",
+    "your parts",
+    "शेल्फ",
+    "हिस्सा",
+    "भाग",
+)
+
 PAGE_WORDS = (
     "page",
     "chat page",
@@ -365,6 +387,30 @@ CATALOGUE: Dict[str, ToolSpec] = {
             "look",
             'check_rules {"when": ..., "then": ...} or {"check": ...} (as set_rule) or {"text": "<an instruction>"}: what saving it would say (refused, a clash, a note). Nothing is saved. Look.',  # noqa: E501
             words=RULE_WORDS + ("check", "clash", "conflict", "instruction"),
+        ),
+        ToolSpec(
+            "find_shelf_parts",
+            "look",
+            'find_shelf_parts {"query": "<what the person wants, a few words>"} or {}: the ready-made parts this bot can add from the shelf (lists, guided sessions, rules, set answers), what it has, what waits for Publish. Look.',  # noqa: E501
+            words=SHELF_WORDS + ("find", "show", "which", "what", "dikhao"),
+        ),
+        ToolSpec(
+            "add_shelf_part",
+            "change",
+            'add_shelf_part {"part": "<the part\'s title from find_shelf_parts>"}: add a ready-made part to the bot (on a live bot it waits for Publish). A part that clashes with what the bot has is chosen on the Shelf screen. The person approves it on a card.',  # noqa: E501
+            words=SHELF_WORDS + ("add", "use", "install", "जोड़ो", "jodo"),
+        ),
+        ToolSpec(
+            "remove_shelf_part",
+            "change",
+            'remove_shelf_part {"part": "<its title>"}: take a part that waits for Publish back out. The person approves it on a card.',  # noqa: E501
+            words=SHELF_WORDS + ("remove", "take back", "undo", "हटाओ", "hatao"),
+        ),
+        ToolSpec(
+            "save_part",
+            "change",
+            'save_part {"kind": "list"|"session"|"rule"|"exact_answers", "name": "<the list\'s name or the rule\'s key>", "title": "<optional title>"}: save one of the bot\'s parts to Your parts, to reuse on other bots. Never a safety rule. The person approves it on a card.',  # noqa: E501
+            words=SHELF_WORDS + ("save", "reuse", "other bots", "copy", "सेव"),
         ),
         ToolSpec(
             SEARCH_TOOLS,

@@ -26,6 +26,7 @@ from app.core.copilot_graph.tool_catalogue import (
     PAGE_TOOLS,
     RULE_TOOLS,
     SEARCH_TOOLS,
+    SHELF_TOOLS,
     core_tools,
     kinds,
     search,
@@ -90,6 +91,7 @@ READ_LABELS = {
     "search_knowledge": "the bot's knowledge",
     "find_fact": "the bot's knowledge and settings",
     "check_rules": "the Rules screen's checks",
+    "find_shelf_parts": "the shelf",
     SEARCH_TOOLS: "the Copilot's tools",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).
@@ -791,6 +793,31 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     "tool": tool,
                     "args": mine,
                     "target": f"page:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in SHELF_TOOLS:
+            # AF2 step 4: the gateway finds the part and checks its clashes.
+            args = action.args.as_dict()
+            keep = ("op", "value", "part", "title", "kind", "name", "list", "rule")
+            mine = {k: v for k, v in args.items() if k in keep}
+            if not mine:
+                hooks.append({"hook": "target", "decision": "shelf_without_value"})
+                continue
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"shelf:{tool}:{len(steps) + 1}",
                     "level": "change_draft",
                     "status": "planned",
                 }

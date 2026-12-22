@@ -97,6 +97,11 @@ RULES
     never talk about is not a rule here: it stays a setting. Never remove or switch off a rule that gives the
     helpline or answers someone upset: refuse "locked_rule". To see whether a rule or an instruction would clash,
     check_rules.
+28. SHELF: ready-made parts (a list, a guided session, rules, set answers) come from the shelf: find_shelf_parts
+    first (search_tools "shelf" finds the tools), then add_shelf_part with "part" a title it returned, one per call;
+    name only parts it returned. A part waiting for Publish is taken back with remove_shelf_part. Saving one of the
+    bot's parts to reuse on other bots is save_part. Suggesting a part to Ally sends it to Ally's staff: refuse
+    "send".
 ACTIONS
 {{"action":"call","tool":"<name>","args":{{...}},"reason":"<why, one line>"}}
 {{"action":"ask","text":"<question in the person's language>","options":["...","..."],"topic":"<question_id, only for an interview question>"}}
