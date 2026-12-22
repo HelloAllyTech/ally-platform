@@ -2,13 +2,14 @@ import type { CopilotEvalCase } from '../type/copilot-eval.type';
 import { af1CaseFromFile, type Af1CaseFile } from './af1.cases';
 import * as lists from './af2/af2-cases-lists.json';
 import * as page from './af2/af2-cases-page.json';
+import * as rules from './af2/af2-cases-rules.json';
 
 /**
  * AF2's request set: jobs AF1 could not do, now done by AF2's builder tools. Same shape as
  * AF1's cases (`af1.cases.ts`), ids `af2-`; they run in the yardstick's pool beside AF1's, which
  * stay as they were (AF1's floor is recorded on them).
  */
-const FILES = [lists, page] as unknown as { cases?: Af1CaseFile[] }[];
+const FILES = [lists, page, rules] as unknown as { cases?: Af1CaseFile[] }[];
 
 export const AF2_CASES: CopilotEvalCase[] = FILES.flatMap(
   (file) => file.cases ?? [],

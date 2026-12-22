@@ -117,6 +117,23 @@ export const AF1_HELPLINE = make(
       ],
       people: [{ id: 'inv-1', kind: 'email', value: 'asha@example.org' }],
     },
+    // AF2 step 4: two if→then rules (one keeps people safe: never removed by the Copilot).
+    rules: [
+      {
+        key: 'say_hours',
+        def: {
+          when: { id: 'when.outside_hours' },
+          then: [{ id: 'then.say_hours_offer_callback' }],
+        },
+      },
+      {
+        key: 'show_support',
+        def: {
+          when: { id: 'when.person_upset' },
+          then: [{ id: 'then.show_support' }],
+        },
+      },
+    ],
   },
 );
 
