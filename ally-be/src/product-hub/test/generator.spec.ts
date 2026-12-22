@@ -222,10 +222,10 @@ class FakeStore {
         return { themeKey: c.themeKey, draftId: row.id };
       }),
   );
-  lapseCandidates = jest.fn(async () => {
+  lapseCandidates = jest.fn(async (_m: unknown, ids: string[]) => {
     let n = 0;
     for (const d of this.drafts)
-      if (d.state === 'candidate' && !d.reaction) {
+      if (ids.includes(d.id) && d.state === 'candidate' && !d.reaction) {
         d.state = 'lapsed';
         n += 1;
       }
@@ -1260,7 +1260,7 @@ describe('Hub agent run report size (12-17)', () => {
       expect(w.posted[0].goalSpec!.lanes.map((l) => l.id)).toEqual(['b1']);
     });
 
-    it('a full draft queue does not hold up a candidates run, and last week’s unreacted cards lapse', async () => {
+    it('a full draft queue does not hold up a candidates run, and waiting cards stay when it starts', async () => {
       const w = laneWorld();
       w.store.open = 5;
       w.store.drafts.push({
@@ -1270,7 +1270,50 @@ describe('Hub agent run report size (12-17)', () => {
       } as any);
       const run = await w.service.runNow(OWNER);
       expect(run!.status).toBe('running');
-      expect(w.store.drafts[0].state).toBe('lapsed');
+      expect(w.store.drafts[0].state).toBe('candidate');
+    });
+
+    it('cards wait until answered: a new card on the same theme replaces the old, and at most 15 wait (12-22)', async () => {
+      const w = laneWorld();
+      const waitingCard = (id: string, themeKey: string, score: number) =>
+        ({
+          id,
+          themeKey,
+          state: 'candidate',
+          reaction: null,
+          card: { score },
+        }) as any;
+      // 14 weak cards on other themes, plus one on 'setup' that the run proposes again.
+      for (let i = 0; i < 14; i += 1)
+        w.store.drafts.push(waitingCard(`weak-${i}`, `t${i}`, 0.5));
+      w.store.drafts.push(waitingCard('old-setup', 'setup', 9));
+      const run = (await w.service.runNow(OWNER))!;
+      const out = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+        {
+          runId: run.id,
+          spendUsd: 0.1,
+          drafts: [],
+          candidates: [card(w, { score: 2.5 })],
+        },
+        w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+      );
+      expect(out.ok).toBe(true);
+      const state = (id: string) =>
+        w.store.drafts.find((d) => d.id === id)!.state;
+      // Same theme: the fresh card replaces the old one, whatever the scores.
+      expect(state('old-setup')).toBe('lapsed');
+      const open = w.store.drafts.filter(
+        (d) => d.state === 'candidate' && !d.reaction,
+      );
+      expect(open).toHaveLength(15);
+      expect(open.some((d) => d.themeKey === 'setup')).toBe(true);
+      const r = w.store.runs.find((x) => x.id === run.id)!;
+      expect((r.report as any).waiting).toEqual({
+        before: 15,
+        replaced: 1,
+        retired: 0,
+        notWritten: 0,
+      });
     });
 
     it('a tick asking again for this week’s run keeps the cards a run just wrote (prod 12-21)', async () => {
@@ -1292,7 +1335,7 @@ describe('Hub agent run report size (12-17)', () => {
       expect(w.store.drafts.find((d) => d.id === 'fresh')!.state).toBe(
         'candidate',
       );
-      expect(w.store.lapseCandidates).toHaveBeenCalledTimes(1);
+      expect(w.store.lapseCandidates).not.toHaveBeenCalled();
     });
 
     it('writes the candidates that pass the gate and refuses lanes and signals not in the run', async () => {

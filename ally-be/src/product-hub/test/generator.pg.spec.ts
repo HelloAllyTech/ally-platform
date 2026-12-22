@@ -178,6 +178,28 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
       });
       expect((await store.signals(up))[0].authorUserId).toBe(user);
 
+      // 12-22: only the named, still-unanswered cards lapse (in the run's transaction).
+      const [extra] = (
+        await store.transaction((m) =>
+          store.insertCandidates(
+            m,
+            run!.id,
+            [cand('pg-extra')],
+            new Map([[note, user]]),
+          ),
+        )
+      ).map((w) => w.draftId);
+      draftIds.push(extra);
+      expect(
+        await store.transaction((m) => store.lapseCandidates(m, [extra])),
+      ).toBe(1);
+      expect(
+        await store.transaction((m) => store.lapseCandidates(m, [extra])),
+      ).toBe(0);
+      expect((await store.openCandidates(100)).map((x) => x.id)).toEqual(
+        expect.arrayContaining([up, down]),
+      );
+
       expect(
         await store.react(up, {
           reaction: 'up',
