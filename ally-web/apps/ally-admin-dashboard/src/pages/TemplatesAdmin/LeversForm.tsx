@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 
-import { CarbonDropdown, CarbonToggle, ComboBox, NumberInput } from "@ally-ui-mono/ui-shared";
+import { CarbonDropdown, ComboBox, NumberInput } from "@ally-ui-mono/ui-shared";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Tag, TextArea as CarbonTextArea } from "@components/design-system-v2/adapters/Controls";
 
 import { Card, issuesAt, issuesOn, Problems, secondaryClass } from "./fields";

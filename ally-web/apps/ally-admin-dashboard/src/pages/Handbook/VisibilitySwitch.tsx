@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
-import { CarbonToggle } from "@ally-ui-mono/ui-shared";
 import { useSetHandbookVisibilityMutation } from "@api";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { ConfirmDialog } from "./ConfirmDialog";

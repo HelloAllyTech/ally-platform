@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonToggle, NumberInput, ProgressBar, SidePanel } from "@ally-ui-mono/ui-shared";
+import { NumberInput, ProgressBar, SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useDismissManualProposalMutation,
   useGetManualAdminSettingsQuery,
@@ -14,6 +14,7 @@ import {
 } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
