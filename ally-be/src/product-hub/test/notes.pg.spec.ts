@@ -104,6 +104,64 @@ describePg('Notes, in Postgres (12-15)', () => {
     expect(await store.batch({ at: end.createdAt, id: end.id }, 2)).toEqual([]);
   });
 
+  it('reads the feed newest first: people’s notes and finished interviews, paged by (at, id)', async () => {
+    const at = await fresh();
+    const [{ id: a }] = await post('a', at);
+    const [{ id: b }] = await post('b', at);
+    const [{ id: gone }] = await post('withdrawn', at);
+    await store.withdraw(gone, author, new Date());
+    await store.insert({
+      source: 'pm_agent',
+      authorUserId: null,
+      body: 'A finding',
+      input: 'typed',
+    });
+    const idea = async (state: string) =>
+      (
+        await q.query(
+          `INSERT INTO "product_hub_ideas" ("kind", "status", "words", "source", "title", "ownerUserId", "state")
+           VALUES ('idea', 'new', $1::text, 'spoken', 't', $2, $1::varchar) RETURNING "id"`,
+          [state, author],
+        )
+      )[0].id as string;
+    const send = (id: string, round: number, when: Date) =>
+      q.query(
+        `INSERT INTO "product_hub_owner_decisions" ("ideaId", "round", "submittedBy", "submittedAt", "status")
+         VALUES ($1, $2, $3, $4, 'rejected')`,
+        [id, round, author, when],
+      );
+    const sent = await idea('in_interview');
+    const closed = await idea('closed');
+    await idea('opportunity'); // never sent: not a finished interview
+    // Sent twice: one row, at the first send. Microseconds must not break the cursor.
+    await send(sent, 1, new Date(+at + 1000));
+    await q.query(
+      `UPDATE "product_hub_owner_decisions" SET "submittedAt" = "submittedAt" + interval '7 microseconds' WHERE "ideaId" = $1`,
+      [sent],
+    );
+    await send(sent, 2, new Date(+at + 5000));
+    await send(closed, 1, new Date(+at + 1000));
+
+    const first = await store.feed({ authorUserId: author, limit: 2 });
+    const notes = [a, b].sort().reverse();
+    expect(first.map((r) => [r.kind, r.id])).toEqual([
+      ['interview', sent],
+      ['note', notes[0]],
+    ]);
+    expect(first[0]).toMatchObject({ body: 'in_interview', input: 'spoken' });
+    const after = async (r: { at: Date; id: string }) =>
+      store.feed({ before: { at: r.at, id: r.id }, limit: 1 });
+    expect((await after(first[0]))[0].id).toBe(notes[0]);
+    expect((await after(first[1]))[0].id).toBe(notes[1]);
+
+    const all = await store.feed({ limit: 10_000 });
+    const people = await store.feedPeople();
+    expect(people.reduce((n, p) => n + p.count, 0)).toBe(all.length);
+    expect(people.find((p) => p.userId === author)?.count).toBe(
+      all.filter((r) => r.authorUserId === author).length,
+    );
+  });
+
   it('takes a PM Agent note without an author, and refuses a person’s note without one', async () => {
     const agent = await store.insert({
       source: 'pm_agent',

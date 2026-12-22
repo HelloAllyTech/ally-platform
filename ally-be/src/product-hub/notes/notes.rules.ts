@@ -3,6 +3,8 @@
 export const NOTE_LIMITS = {
   /** How many of my notes Recent chats lists. */
   MINE_MAX: 50,
+  /** How many rows one page of the team's feed carries. */
+  FEED_PAGE: 50,
   /** The most notes one batch read returns (the weekly generator pages by (createdAt, id)). */
   BATCH_MAX: 500,
   /** A note's title in Recent chats: its first words, on one line. */
