@@ -408,6 +408,18 @@ export const COPILOT_TEXTS_AF2: Readonly<
       '{source} wala ansh hataya: "{before}". Bot ab isse jawab nahi dega.',
     mr: '{source} मधला उतारा काढला: "{before}". बॉट आता त्यावरून उत्तर देणार नाही.',
   },
+  'TL-18': {
+    en: 'Done: {label}.',
+    hi: 'हो गया: {label}।',
+    hinglish: 'Ho gaya: {label}.',
+    mr: 'झालं: {label}.',
+  },
+  'TL-19': {
+    en: 'Taken back: {label}.',
+    hi: 'वापस लिया: {label}।',
+    hinglish: 'Wapas liya: {label}.',
+    mr: 'परत घेतलं: {label}.',
+  },
   'SR-1': {
     en: 'Running the safety check in {languages}.',
     hi: '{languages} में सुरक्षा जाँच चल रही है।',

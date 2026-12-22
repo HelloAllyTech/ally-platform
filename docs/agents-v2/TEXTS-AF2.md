@@ -196,8 +196,10 @@ Each change tool's card uses AF1's card texts (C-*) with the screen's label. Don
 | TL-15 | Passage added (receipt) | Added a passage: "{after}". | एक अंश जोड़ा: "{after}"। | Ek ansh joda: "{after}". | एक उतारा जोडला: "{after}". |
 | TL-16 | Passage added to a live bot (receipt) | Saved a passage for when you publish: "{after}". People chatting now don't get it yet. | पब्लिश करने के लिए एक अंश सेव किया: "{after}"। अभी बात कर रहे लोगों को यह अभी नहीं मिलेगा। | Publish ke liye ek ansh save kiya: "{after}". Abhi baat kar rahe logon ko yeh abhi nahi milega. | पब्लिशसाठी एक उतारा सेव्ह केला: "{after}". आत्ता बोलणाऱ्यांना तो अजून मिळणार नाही. |
 | TL-17 | Passage removed (receipt) | Removed the passage from {source}: "{before}". The bot no longer answers from it. | {source} वाला अंश हटाया: "{before}"। बॉट अब इससे जवाब नहीं देगा। | {source} wala ansh hataya: "{before}". Bot ab isse jawab nahi dega. | {source} मधला उतारा काढला: "{before}". बॉट आता त्यावरून उत्तर देणार नाही. |
+| TL-18 | A change on another screen (list, …): receipt | Done: {label}. | हो गया: {label}। | Ho gaya: {label}. | झालं: {label}. |
+| TL-19 | That change taken back (receipt) | Taken back: {label}. | वापस लिया: {label}। | Wapas liya: {label}. | परत घेतलं: {label}. |
 
-TL-15 to TL-17 were added in Part B step 3 (a passage added or removed had no line: TL-14 says "Changed"). **Waiting for your OK**, with the native check of §10 Q5.
+TL-15 to TL-17 were added in Part B step 3 (a passage added or removed had no line: TL-14 says "Changed"); TL-18 and TL-19 in step 4 (a list's change is not a setting with a value: P-1 would say "Sessions is now …"). **Waiting for your OK**, with the native check of §10 Q5.
 
 **Why by hand (`{why}` in TL-11):**
 - WhatsApp setup: "it needs your WhatsApp Business account and a code sent to your phone";
