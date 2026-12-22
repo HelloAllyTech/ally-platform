@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { LlmProviderFactory } from 'src/ai-chat/provider/llm-provider.factory';
 import {
   GLOSSARY_ADJUDICATION_BATCH,
+  GLOSSARY_ADJUDICATION_MAX_SPLITS,
   GLOSSARY_ADJUDICATION_PROMPT_CODE,
   GLOSSARY_DEFER_BACKOFF_MAX_HOURS,
   GLOSSARY_REJECT_VOTES_REQUIRED,
@@ -467,7 +468,10 @@ export class GlossaryAdjudicationService {
     );
   }
 
-  /** One adjudication call per batch; unparseable output defers, never guesses. */
+  /**
+   * One adjudication call per batch. An unreadable reply is retried as two
+   * smaller batches; whatever is still unreadable defers, never guesses.
+   */
   private async adjudicateWithModel(
     languageId: number,
     sections: LanguageGlossarySection[],
@@ -496,8 +500,12 @@ export class GlossaryAdjudicationService {
     });
     const provider = this.llmProviderFactory.getProvider(engine.provider);
 
-    for (let i = 0; i < proposals.length; i += GLOSSARY_ADJUDICATION_BATCH) {
-      const batch = proposals.slice(i, i + GLOSSARY_ADJUDICATION_BATCH);
+    const adjudicateBatch = async (
+      batch: QueuedProposal[],
+      splitsLeft: number,
+    ): Promise<void> => {
+      // Numbered per batch, so a split half is renumbered from 1 and its
+      // verdicts map back to its own proposals.
       const listing = batch
         .map(
           (p, n) =>
@@ -517,6 +525,7 @@ export class GlossaryAdjudicationService {
         .join(listing);
 
       let raw: string;
+      let completionTokens: number | undefined;
       try {
         raw = await provider.getCompletion(
           [
@@ -531,15 +540,36 @@ export class GlossaryAdjudicationService {
             temperature: engine.temperature,
             maxTokens: engine.maxTokens,
           },
+          (usage) => {
+            completionTokens = usage.completionTokens;
+          },
         );
       } catch (error) {
         this.logger.warn(
           `[GLOSSARY_ADJUDICATE] language=${languageId} model call failed: ${(error as Error).message}`,
         );
-        continue; // leaves the batch undecided -> deferred, never auto-accepted
+        return; // leaves the batch undecided -> deferred, never auto-accepted
       }
 
-      for (const v of this.parseVerdicts(raw)) {
+      const verdicts = this.parseVerdicts(raw);
+      if (verdicts === null) {
+        const split = splitsLeft > 0 && batch.length > 1;
+        // Output tokens at the limit mean the reply was cut off, which is the
+        // difference between "raise the limit" and "the model wrote bad JSON".
+        this.logger.warn(
+          `[GLOSSARY_ADJUDICATE] language=${languageId} unparseable adjudicator output — ` +
+            `${split ? 'retrying as two smaller batches' : 'batch deferred'} ` +
+            `(proposals=${batch.length} replyChars=${(raw ?? '').length} ` +
+            `outputTokens=${completionTokens ?? 'unknown'} limit=${engine.maxTokens})`,
+        );
+        if (!split) return;
+        const middle = Math.ceil(batch.length / 2);
+        await adjudicateBatch(batch.slice(0, middle), splitsLeft - 1);
+        await adjudicateBatch(batch.slice(middle), splitsLeft - 1);
+        return;
+      }
+
+      for (const v of verdicts) {
         const target = batch[v.index - 1];
         if (!target) continue;
         out.set(target.entryId, {
@@ -548,22 +578,33 @@ export class GlossaryAdjudicationService {
           rewrite: v.rewrite,
         });
       }
+    };
+
+    for (let i = 0; i < proposals.length; i += GLOSSARY_ADJUDICATION_BATCH) {
+      await adjudicateBatch(
+        proposals.slice(i, i + GLOSSARY_ADJUDICATION_BATCH),
+        GLOSSARY_ADJUDICATION_MAX_SPLITS,
+      );
     }
     return out;
   }
 
   /**
-   * Parse the adjudicator's output, tolerating markdown fences.
+   * Parse the adjudicator's output, tolerating markdown fences. Null when the
+   * reply is not JSON at all, so the caller can retry; an empty array is a
+   * readable reply that decided nothing.
    *
    * A proposal the model did not rule on is deliberately left out of the map,
    * so it defers. Silence must never read as approval.
    */
-  private parseVerdicts(raw: string): {
-    index: number;
-    verdict: AdjudicationVerdict;
-    reason: string;
-    rewrite?: string;
-  }[] {
+  private parseVerdicts(raw: string):
+    | {
+        index: number;
+        verdict: AdjudicationVerdict;
+        reason: string;
+        rewrite?: string;
+      }[]
+    | null {
     const cleaned = (raw ?? '')
       .trim()
       .replace(/^```(?:json)?\s*/i, '')
@@ -572,10 +613,7 @@ export class GlossaryAdjudicationService {
     try {
       parsed = JSON.parse(cleaned);
     } catch {
-      this.logger.warn(
-        '[GLOSSARY_ADJUDICATE] unparseable adjudicator output — batch deferred',
-      );
-      return [];
+      return null;
     }
     const list = Array.isArray(parsed)
       ? parsed

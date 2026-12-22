@@ -428,6 +428,101 @@ describe('GlossaryAdjudicationService', () => {
     expect(glossaryService.acceptProposal).not.toHaveBeenCalled();
   });
 
+  // 18 Kannada proposals deferred twice in production because one cut-off
+  // reply discarded the whole batch.
+  describe('when a reply is unreadable', () => {
+    const queue = (n: number) =>
+      glossaryRepository.findAllForLanguage.mockResolvedValue([
+        section({
+          entries: Array.from({ length: n }, (_, i) =>
+            proposal(`e${i + 1}`, `- word ${i + 1}: say \`a\` (avoid: \`b\`)`),
+          ),
+        }),
+      ]);
+    const truncated = '[{"index": 1, "verdict": "accept", "reason": "cut o';
+    const batchSize = (messages: any) =>
+      Number(/Adjudicate the (\d+)/.exec(messages[1].content)![1]);
+    const acceptAll = (n: number) =>
+      JSON.stringify(
+        Array.from({ length: n }, (_, i) => ({
+          index: i + 1,
+          verdict: 'accept',
+          reason: 'ok',
+        })),
+      );
+
+    it('retries as two halves and maps each verdict to its own proposal', async () => {
+      queue(5);
+      getCompletion
+        .mockResolvedValueOnce(truncated)
+        .mockResolvedValueOnce(
+          JSON.stringify([
+            { index: 1, verdict: 'accept', reason: 'first half' },
+          ]),
+        )
+        .mockResolvedValueOnce(
+          JSON.stringify([
+            { index: 2, verdict: 'accept', reason: 'second half' },
+          ]),
+        );
+
+      const out = await service.adjudicateLanguage(6);
+
+      expect(getCompletion.mock.calls.map((c) => batchSize(c[0]))).toEqual([
+        5, 3, 2,
+      ]);
+      // Index 2 of the second half is e5, not e2.
+      expect(
+        glossaryService.acceptProposal.mock.calls.map((c: any[]) => c[2]),
+      ).toEqual(['e1', 'e5']);
+      expect(out).toMatchObject({ considered: 5, accepted: 2, deferred: 3 });
+    });
+
+    it('keeps the readable half when the other half never parses', async () => {
+      queue(8);
+      getCompletion.mockImplementation(async (messages: any) =>
+        messages[0].content.includes('word 1:')
+          ? truncated
+          : acceptAll(batchSize(messages)),
+      );
+
+      const out = await service.adjudicateLanguage(6);
+
+      // 8 -> 4 + 4 -> 2 + 2: only the last pair holding word 1 defers.
+      expect(out).toMatchObject({ accepted: 6, rejected: 0, deferred: 2 });
+    });
+
+    it('stops splitting after a bounded number of calls', async () => {
+      queue(25);
+      getCompletion.mockResolvedValue(truncated);
+
+      const out = await service.adjudicateLanguage(6);
+
+      expect(getCompletion).toHaveBeenCalledTimes(7);
+      expect(out).toMatchObject({ accepted: 0, rejected: 0, deferred: 25 });
+      expect(glossaryService.acceptProposal).not.toHaveBeenCalled();
+    });
+
+    it('does not retry a readable reply that decided nothing', async () => {
+      queue(4);
+      getCompletion.mockResolvedValue('[]');
+
+      const out = await service.adjudicateLanguage(6);
+
+      expect(getCompletion).toHaveBeenCalledTimes(1);
+      expect(out).toMatchObject({ deferred: 4 });
+    });
+
+    it('does not split when the model call itself fails', async () => {
+      queue(4);
+      getCompletion.mockRejectedValue(new Error('provider down'));
+
+      await service.adjudicateLanguage(6);
+
+      expect(getCompletion).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('defers, never auto-accepts, when the model call throws', async () => {
     glossaryRepository.findAllForLanguage.mockResolvedValue([
       section({
