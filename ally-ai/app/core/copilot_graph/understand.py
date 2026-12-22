@@ -109,7 +109,43 @@ class Classified(BaseModel):
 
 
 #: The optional arguments a tool call may carry, in this order.
-ARG_KEYS = ("field", "event_id", "query", "question", "answer_en", "answer")
+ARG_KEYS = (
+    "field",
+    "event_id",
+    "query",
+    "question",
+    "answer_en",
+    "answer",
+    # AF2 step 3: passages, Restore and the screen to open.
+    "passage_id",
+    "old",
+    "new",
+    "text",
+    "to",
+    "screen",
+    "list",
+    "source",
+)
+
+#: The screens open_screen may name (ally-be's GUIDE_SCREENS): the relay names them.
+SCREENS = (
+    "knowledge",
+    "knowledge_source",
+    "safety",
+    "setup_answers",
+    "chat_page_look",
+    "chat_page_address",
+    "consent_questions",
+    "ai_and_cost",
+    "budget",
+    "list",
+    "campaigns",
+    "contacts",
+    "whatsapp",
+    "whatsapp_templates",
+    "support_access",
+    "remove_or_archive",
+)
 
 
 class ToolArgs(BaseModel):
@@ -125,12 +161,28 @@ class ToolArgs(BaseModel):
     question: Optional[str] = None
     answer_en: Optional[str] = None
     answer: Optional[str] = None
+    #: edit_passage / remove_passage: passage ids a read returned.
+    passage_id: Optional[str] = None
+    passage_ids: Optional[List[str]] = None
+    #: edit_passage: the words now, and the words instead.
+    old: Optional[str] = None
+    new: Optional[str] = None
+    #: add_passage: the words to add.
+    text: Optional[str] = None
+    #: restore_change: "before" (what it had before that change), "after" (what it set).
+    to: Optional[Literal["before", "after"]] = None
+    #: open_screen: the screen, and the list or source it shows.
+    screen: Optional[str] = None
+    list: Optional[str] = None
+    source: Optional[str] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
         for key in ARG_KEYS:
             if getattr(self, key):
                 out[key] = getattr(self, key)
+        if self.passage_ids:
+            out["passage_ids"] = [str(i) for i in self.passage_ids]
         if self.value is not None:
             value: Any = self.value
             if isinstance(value, str) and value[:1] in "[{":
@@ -296,6 +348,22 @@ def _ask_open(open_question: Optional[Dict[str, Any]]) -> List[OutwardLine]:
     return [_interview_ask(open_question)] if open_question else []
 
 
+def _known_passages(reads: List[Dict[str, Any]]) -> set:
+    """Every passage a read in this turn returned: a change may name only these."""
+    found = set()
+    for r in reads:
+        for p in (r.get("result") or {}).get("passages") or []:
+            found.add(str(p.get("passage_id")))
+    return found
+
+
+def _screen_line(screen: str, **names: Any) -> OutwardLine:
+    """TL-12: where a by-hand job is done; the relay names it and shows its button."""
+    values = {"screen": screen, **{k: v for k, v in names.items() if v}}
+    # A knowledge source's name is a value here, so the line is built, not `_line`'d.
+    return {"text_id": "TL-12", "values": values, "source": f"screen:{screen}"}
+
+
 def _known_events(reads: List[Dict[str, Any]]) -> set:
     """Every History row a read in this turn returned: an undo may name only these."""
     events = set()
@@ -448,6 +516,9 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                         what=action.detail or "",
                     )
                 )
+                # AF2: a screen it knows comes with its button (TL-12).
+                if action.screen in SCREENS:
+                    outward.append(_screen_line(action.screen))
                 break
             outward.append(_line(text_id, "plan", who=who, action=""))
             break
@@ -523,8 +594,58 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 }
             )
             continue
-        if tool == "undo_change":
-            # Undo names a History row a read in this turn returned (hook 3).
+        if tool == "open_screen":
+            screen = str(action.args.screen or "")
+            if screen not in SCREENS:
+                hooks.append({"hook": "target", "decision": "unknown_screen"})
+                continue
+            if not any(line.get("source") == f"screen:{screen}" for line in outward):
+                outward.append(
+                    _screen_line(
+                        screen, list=action.args.list, source=action.args.source
+                    )
+                )
+            continue
+        if tool in ("edit_passage", "remove_passage"):
+            # A passage change names passages a read in this turn returned (hook 3).
+            args = action.args.as_dict()
+            named = [str(i) for i in args.get("passage_ids") or []]
+            if args.get("passage_id"):
+                named.append(str(args["passage_id"]))
+            known = _known_passages(reads)
+            if not named or any(i not in known for i in named):
+                hooks.append({"hook": "target", "decision": "unknown_passage"})
+                continue
+            keep = ("passage_id", "passage_ids", "old", "new")
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": {k: v for k, v in args.items() if k in keep},
+                    "target": "knowledge:" + ",".join(sorted(named)),
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool == "add_passage":
+            text = str(action.args.text or "").strip()
+            if not text:
+                hooks.append({"hook": "target", "decision": "empty_passage"})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": {"text": text},
+                    "target": f"knowledge:new:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in ("undo_change", "restore_change"):
+            # Undo and Restore name a History row a read in this turn returned (hook 3).
             event_id = str(action.args.event_id or "")
             if event_id not in _known_events(reads):
                 result = await gateway.look("read_history", {})
@@ -540,11 +661,14 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     {"hook": "target", "decision": "unknown_event", "event": event_id}
                 )
                 continue
+            undo_args: Dict[str, Any] = {"event_id": event_id}
+            if tool == "restore_change":
+                undo_args["to"] = action.args.to or "after"
             steps.append(
                 {
                     "step_id": f"{run}:s{len(steps) + 1}",
                     "tool": tool,
-                    "args": {"event_id": event_id},
+                    "args": undo_args,
                     "target": f"event:{event_id}",
                     "level": "change_draft",
                     "status": "planned",

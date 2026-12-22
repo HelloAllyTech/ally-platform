@@ -273,8 +273,26 @@ async def act_node(state: CopilotState) -> Dict[str, Any]:
     elif receipt.get("undoes"):
         # U-3: the value it is again, from the read-back.
         outward.append(
-            _line("U-3", rid, label=label, before=receipt["diff"][0].get("after"))
+            _line(
+                "U-3",
+                rid,
+                label=label,
+                before=_quote(receipt["diff"][0].get("after")),
+            )
         )
+    elif receipt.get("restores"):
+        # TL-13: History's Restore, with the day that value was set.
+        outward.append(
+            _line(
+                "TL-13",
+                rid,
+                label=label,
+                date=receipt.get("restored_at") or "",
+                after=receipt["diff"][0].get("after"),
+            )
+        )
+    elif (receipt.get("part") or {}).get("kind") == "knowledge":
+        outward.append(_passage_line(mine["tool"], receipt, rid, label))
     else:
         after = receipt["diff"][0].get("after")
         outward.append(
@@ -292,6 +310,31 @@ async def act_node(state: CopilotState) -> Dict[str, Any]:
         "outward": outward,
         "hooks_log": hooks,
     }
+
+
+#: How much of a passage a receipt line quotes.
+PASSAGE_QUOTE = 200
+
+
+def _quote(value: Any) -> Any:
+    """A long text cut for a receipt line (a passage can be 4,000 characters)."""
+    if isinstance(value, str) and len(value) > PASSAGE_QUOTE:
+        return value[:PASSAGE_QUOTE].rstrip() + "…"
+    return value
+
+
+def _passage_line(tool: str, receipt: Dict[str, Any], rid: str, label: str):
+    """A passage change's receipt (TEXTS-AF2 TL-14 to TL-17), from the read-back."""
+    diff = receipt["diff"][0]
+    if tool == "add_passage":
+        text_id = "TL-16" if receipt.get("state") == "waiting" else "TL-15"
+        return _line(text_id, rid, after=_quote(diff.get("after")))
+    # `source` is a value of these lines (the passage's source), not the line's own.
+    if tool == "remove_passage":
+        values = {"source": label, "before": _quote(diff.get("before"))}
+        return {"text_id": "TL-17", "values": values, "source": rid}
+    values = {"source": label, "after": _quote(diff.get("after"))}
+    return {"text_id": "TL-14", "values": values, "source": rid}
 
 
 def present_node(state: CopilotState) -> Dict[str, Any]:

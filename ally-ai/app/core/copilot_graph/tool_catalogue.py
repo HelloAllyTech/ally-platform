@@ -108,6 +108,56 @@ CATALOGUE: Dict[str, ToolSpec] = {
             "read_memory {}: all of NOTES (this bot's change record) and the person's saved preferences. Look.",  # noqa: E501
             core=True,
         ),
+        # AF2 step 3: AF1's leftovers (a passage, an older value, a screen).
+        ToolSpec(
+            "edit_passage",
+            "change",
+            'edit_passage {"passage_ids": ["<passage_id from search_knowledge or find_fact>"], "old": "<the words now>", "new": "<the words instead>"}: change words in the passages that hold them, all on one card. The person approves it on a card.',  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "add_passage",
+            "change",
+            'add_passage {"text": "<the new fact, in the person\'s words>"}: add a passage the bot answers from. The person approves it on a card.',  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "remove_passage",
+            "change",
+            'remove_passage {"passage_id": "<passage_id from search_knowledge>"}: the bot stops answering from that passage. The person approves it on a card.',  # noqa: E501
+            words=(
+                "remove",
+                "delete",
+                "drop",
+                "passage",
+                "knowledge",
+                "outdated",
+                "wrong",
+                "hatao",
+                "hata",
+                "nikalo",
+                "हटाओ",
+                "हटा",
+                "हटवा",
+                "काढा",
+                "काढून",
+                "पुराना",
+                "जुना",
+                "जुनी",
+            ),
+        ),
+        ToolSpec(
+            "restore_change",
+            "change",
+            'restore_change {"event_id": "<event_id from read_history>", "to": "before" or "after"}: bring back an older value: what it had before that change ("before"), or what that change set ("after"). The person approves it on a card.',  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "open_screen",
+            "turn",
+            'open_screen {"screen": "<knowledge | safety | setup_answers | chat_page_look | chat_page_address | consent_questions | ai_and_cost | budget | list | whatsapp | contacts | campaigns | support_access | remove_or_archive>", "list": "<for list>"}: show the screen where the person does a job themselves. Nothing on it is filled in.',  # noqa: E501
+            core=True,
+        ),
         ToolSpec(
             SEARCH_TOOLS,
             "turn",
