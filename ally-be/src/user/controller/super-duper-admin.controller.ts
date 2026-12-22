@@ -1,3 +1,4 @@
+import { PlatformAdminOnly } from 'src/auth/decorators/platform-admin-only.decorator';
 import {
   Body,
   Controller,
@@ -33,6 +34,8 @@ import { SuccessResponse } from 'src/common/type/common.type';
  * used here are granted exclusively to SUPER_DUPER_ADMIN (migration
  * 1847000000000), so a plain SUPER_ADMIN cannot reach any of these endpoints.
  */
+// FX21 H2 (TA-2): every route here is unrestricted Ally staff only.
+@PlatformAdminOnly()
 @Controller('v1/super-duper-admins')
 @ApiTags('Super Duper Admins')
 @ApiBearerAuth()

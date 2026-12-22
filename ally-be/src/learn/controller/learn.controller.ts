@@ -1,3 +1,4 @@
+import { PlatformAdminOnly } from 'src/auth/decorators/platform-admin-only.decorator';
 import { AgentBuilderTranslateDto } from '../dto/agent-builder-translate.dto';
 import {
   AgentBuilderReviewResponseDto,
@@ -484,6 +485,8 @@ export class LearnController {
       'dryRun (the default) reports and writes nothing.',
   })
   @AuthPermissions([PERMISSIONS.EDIT_SUPER_DUPER_ADMINS])
+  // FX21 H2 (TA-2): unrestricted Ally staff only; an organisation-pinned admin (a custom login) holds this permission too.
+  @PlatformAdminOnly()
   @Post('scenarios/stage-director/bulk-switch')
   async stageDirectorBulkSwitch(
     @CurrentUser() tokenUser: TokenUser,

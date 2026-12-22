@@ -13,9 +13,17 @@ function guard(
   permissions: string[],
   options?: { unlessQuery?: string },
   config: Record<string, string> = {},
+  restricted = false,
 ) {
   return new StaffOnlyGuard(
-    { getUserPermissions: jest.fn().mockResolvedValue(permissions) } as never,
+    {
+      getUserPermissions: jest.fn().mockResolvedValue(permissions),
+      // FX21 H2: as PermissionsService.isAllyStaff.
+      isAllyStaff: jest.fn(
+        async () =>
+          permissions.includes(PERMISSIONS.SYSTEM_ACCESS) && !restricted,
+      ),
+    } as never,
     { getAllAndOverride: () => options } as never,
     { get: (k: string) => config[k] } as never,
   );
@@ -26,6 +34,14 @@ describe('StaffOnlyGuard', () => {
     await expect(
       guard([PERMISSIONS.SYSTEM_ACCESS]).canActivate(context({ id: 1 })),
     ).resolves.toBe(true);
+  });
+
+  it('FX21 H2 (TA-2): an admin pinned to an organisation (a custom login) gets 404 too', async () => {
+    await expect(
+      guard([PERMISSIONS.SYSTEM_ACCESS], undefined, {}, true).canActivate(
+        context({ id: 3 }),
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('answers everyone else with 404, not 403', async () => {

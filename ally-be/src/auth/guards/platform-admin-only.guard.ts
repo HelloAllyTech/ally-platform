@@ -5,7 +5,6 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { PermissionsService } from 'src/authorization/service/permissions.service';
 
 export const PLATFORM_ADMIN_ONLY_MESSAGE =
@@ -24,10 +23,9 @@ export class PlatformAdminOnlyGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const user = context.switchToHttp().getRequest().user;
     if (!user) throw new UnauthorizedException();
-    const permissions = await this.permissionsService.getUserPermissions(
-      Number(user.id),
-    );
-    if (!permissions.includes(PERMISSIONS.SYSTEM_ACCESS)) {
+    // FX21 H2 (TA-2): an admin pinned to some organisations (a custom login) holds
+    // `system:access` too; these routes are Ally-wide, so they need unrestricted staff.
+    if (!(await this.permissionsService.isAllyStaff(Number(user.id)))) {
       throw new ForbiddenException(PLATFORM_ADMIN_ONLY_MESSAGE);
     }
     return true;
