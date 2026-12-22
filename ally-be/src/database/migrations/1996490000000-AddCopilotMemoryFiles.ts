@@ -10,8 +10,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Nothing reads or writes these tables unless MANAGER_ENABLED is on. No end-user data goes in them:
  * every line passes the masking function before it is saved.
  */
-export class AddCopilotMemoryFiles1996460000000 implements MigrationInterface {
-  name = 'AddCopilotMemoryFiles1996460000000';
+export class AddCopilotMemoryFiles1996490000000 implements MigrationInterface {
+  name = 'AddCopilotMemoryFiles1996490000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

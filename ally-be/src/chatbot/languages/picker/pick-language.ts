@@ -2,11 +2,14 @@ import {
   detectLanguage,
   type DetectedLanguage,
 } from 'src/copilot-core/language/detect-language';
+import { messageLanguageOf } from '../turn-language';
 
 /**
- * AF1 §7a: the language picker's published interface. For now a thin adapter over the Copilot
- * core's detector (en, hi, mr, Hinglish). FX20 A's `turnLanguage` replaces the body when it lands;
- * the callers keep these two functions.
+ * AF1 §7a: the language picker's published interface, over FX20 A's detector
+ * (`messageLanguageOf`, the one the bots' turns use). AF1 adds only what the Copilot needs on top:
+ * short replies inherit the last pick, and Marathi endings the detector misses
+ * ("माझ्या बॉटचे नाव बदला") are Marathi. The Copilot answers in en, hi, mr and Hinglish only; any
+ * other language goes to the fallback.
  */
 export type PickedLanguageCode = 'en' | 'hi' | 'mr';
 export type PickedScript = 'Latn' | 'Deva';
@@ -76,7 +79,7 @@ export function languageNameOf(
 
 /** Letters, words and endings found in Marathi and not in Hindi ("काय", "किती", "होतात", "ळ"). */
 const MARATHI_HINTS =
-  /ळ|काय|किती|ंय|ल्या|च्या|आहे|नाही|झाल|तात(?![\u0900-\u097F])/;
+  /ळ|काय|किती|ंय|ल्या|च्या|माझ्या|आहे|नाही|झाल|तात(?![\u0900-\u097F])/;
 
 /**
  * A Devanagari message without any of the detector's marker words ("इस महीने कितना खर्च हुआ?") is
@@ -92,6 +95,14 @@ function devanagariPick(text: string): LanguagePick | null {
   };
 }
 
+/** FX20's language tag as one of the core's four, or unknown (any other language). */
+function coreNameOf(tag: string | null): DetectedLanguage {
+  const t = String(tag ?? '').toLowerCase();
+  if (t === 'hi-latn') return 'hinglish';
+  const base = t.split('-')[0];
+  return base === 'hi' || base === 'mr' || base === 'en' ? base : 'unknown';
+}
+
 /** Pure, no model. An unlisted language goes to the fallback, never to another Indian language. */
 export function pickLanguage(input: PickLanguageInput): LanguagePick {
   const words = String(input.text ?? '')
@@ -101,8 +112,16 @@ export function pickLanguage(input: PickLanguageInput): LanguagePick {
   if (input.previous && words.length <= SHORT_REPLY_WORDS) {
     return { ...input.previous, source: 'previous' };
   }
-  const found = detectLanguage(input.text);
-  const byScript = found === 'unknown' ? devanagariPick(input.text) : null;
+  // FX20's detector first; where it finds nothing ("credits kitne bache hain?"), the core's.
+  const fx20 = coreNameOf(messageLanguageOf(String(input.text ?? ''), null));
+  const found = fx20 !== 'unknown' ? fx20 : detectLanguage(input.text);
+  // FX20's Hindi with a Marathi ending is Marathi; no language at all may still be Devanagari.
+  const byScript =
+    found === 'unknown'
+      ? devanagariPick(input.text)
+      : found === 'hi' && MARATHI_HINTS.test(input.text)
+        ? languagePickOf('mr')
+        : null;
   if (found === 'unknown' && !byScript) {
     if (input.previous) return { ...input.previous, source: 'previous' };
     return { ...languagePickOf(input.fallback, 'default'), confidence: 0 };

@@ -8,7 +8,9 @@ describe('AF1 language picker', () => {
     expect(name('इस महीने कितना खर्च हुआ?')).toBe('hi');
     expect(name('लाईव्ह करण्याआधी काय राहिलंय?')).toBe('mr');
     expect(name('रोज किती पैसे खर्च होतात?')).toBe('mr');
+    expect(name('माझ्या बॉटचे नाव बदला')).toBe('mr');
     expect(name('कितने काम बचे हैं?')).toBe('hi');
+    expect(name('credits kitne bache hain?')).toBe('hinglish');
   });
 
   it('keeps the detector for the rest', () => {
