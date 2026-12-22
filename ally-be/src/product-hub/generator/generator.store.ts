@@ -256,8 +256,11 @@ export interface GeneratorStorePort {
     candidates: GateCandidate[],
     authors: Map<string, number | null>,
   ): Promise<{ themeKey: string; draftId: string }[]>;
-  /** Piece 9: unreacted candidates go `lapsed` when the next weekly run starts. */
-  lapseCandidates(): Promise<number>;
+  /**
+   * 12-22: the named waiting cards go `lapsed`, in the run's transaction: replaced by a new card
+   * on the same theme, or pushed out of the 15 places by a stronger one. Only while unanswered.
+   */
+  lapseCandidates(m: EntityManager, ids: string[]): Promise<number>;
   /** Piece 9: candidates waiting for the owner's reaction, newest run first. */
   openCandidates(limit: number): Promise<GeneratedDraftRow[]>;
   /** Piece 9: one reaction, once; null when it was already reacted to. */
@@ -644,12 +647,14 @@ export class GeneratorStore implements GeneratorStorePort {
     return written;
   }
 
-  async lapseCandidates(): Promise<number> {
-    const out = await this.db.query(
+  async lapseCandidates(m: EntityManager, ids: string[]): Promise<number> {
+    if (!ids.length) return 0;
+    const out = await m.query(
       `UPDATE "product_hub_generated_drafts"
           SET "state" = 'lapsed', "updatedAt" = now()
-        WHERE "state" = 'candidate' AND "reaction" IS NULL
+        WHERE "id" = ANY($1::uuid[]) AND "state" = 'candidate' AND "reaction" IS NULL
         RETURNING "id"`,
+      [ids],
     );
     return returnedRows(out).length;
   }
