@@ -23,6 +23,7 @@ from app.core.copilot_graph.state import CopilotState, OutwardLine, Step
 from app.core.copilot_graph.tool_catalogue import (
     CATALOGUE,
     LIST_TOOLS,
+    PAGE_TOOLS,
     SEARCH_TOOLS,
     core_tools,
     kinds,
@@ -147,6 +148,10 @@ LIST_ARG_KEYS = (
 )
 
 
+#: AF2 step 4: a chat page change's typed parts.
+PAGE_ARG_KEYS = ("part", "title", "send", "emails")
+
+
 def _same_list_change(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
     """The same change to the same list (a list named in another case is the same)."""
 
@@ -223,6 +228,12 @@ class ToolArgs(BaseModel):
     look_up: Optional[Literal["on", "off"]] = None
     add: Optional[Literal["on", "off"]] = None
     change: Optional[Literal["on", "off"]] = None
+    #: The chat page: which part (name | assistant_name | welcome | colour | bubble |
+    #: theme), a start card's words and the message a tap sends, emails to invite.
+    part: Optional[str] = None
+    title: Optional[str] = None
+    send: Optional[str] = None
+    emails: Optional[str] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
@@ -234,6 +245,9 @@ class ToolArgs(BaseModel):
         # A list change's own parts: false and 0 are values too.
         for key in LIST_ARG_KEYS:
             if getattr(self, key) is not None:
+                out[key] = getattr(self, key)
+        for key in PAGE_ARG_KEYS:
+            if getattr(self, key):
                 out[key] = getattr(self, key)
         if self.value is not None:
             value: Any = self.value
@@ -735,6 +749,35 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     # One card per change (two changes to one list are two cards); a
                     # refusal line names the list (the relay drops the count).
                     "target": f"list:{named}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in PAGE_TOOLS:
+            # AF2 step 4: the gateway reads the page and checks the change (never its
+            # status); a change with nothing in it is no card.
+            args = action.args.as_dict()
+            # The part is sometimes given as `field` ("welcome"), as set_field takes it.
+            if tool == "set_chat_page" and args.get("field") and not args.get("part"):
+                args["part"] = args["field"]
+            keep = ("op", "value", "list") + PAGE_ARG_KEYS
+            mine = {k: v for k, v in args.items() if k in keep}
+            if not mine:
+                hooks.append({"hook": "target", "decision": "page_without_value"})
+                continue
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"page:{tool}:{len(steps) + 1}",
                     "level": "change_draft",
                     "status": "planned",
                 }

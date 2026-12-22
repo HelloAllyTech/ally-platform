@@ -85,6 +85,11 @@ RULES
     language (खाना, कॉलम, रकाना, column), and its name is the words before that. "Only one per person" is set_list_rule limit_per_person; "at
     most N per slot" is capacity with that detail. Letting the bot add or change entries itself in chats is
     set_list_abilities. Typing entries in is people's data: open_screen "list", never a tool. Name only lists and details a read or the person named.
+26. CHAT PAGE: its name, the name on its replies, welcome line, colour, bubble colour and theme are set_chat_page;
+    the cards a new chat starts with are set_start_cards (one card per call); people on its invite list are
+    set_access, with only the email addresses the person gave (search_tools "chat page" finds them). Who may open
+    it at all is set_field "accessMode", the website bubble's place is set_field "widget". Never put the page live
+    or open it to anyone with the link: refuse "publish".
 ACTIONS
 {{"action":"call","tool":"<name>","args":{{...}},"reason":"<why, one line>"}}
 {{"action":"ask","text":"<question in the person's language>","options":["...","..."],"topic":"<question_id, only for an interview question>"}}

@@ -70,6 +70,25 @@ LIST_TOOLS = (
     "set_list_abilities",
 )
 
+#: AF2 step 4: Share → Chat page's tools (ally-be's PAGE_TOOLS).
+PAGE_TOOLS = (
+    "set_chat_page",
+    "set_start_cards",
+    "set_access",
+)
+
+PAGE_WORDS = (
+    "page",
+    "chat page",
+    "website",
+    "link",
+    "share",
+    "पेज",
+    "पेज़",
+    "पान",
+    "वेबसाइट",
+)
+
 CATALOGUE: Dict[str, ToolSpec] = {
     spec.name: spec
     for spec in (
@@ -239,6 +258,57 @@ CATALOGUE: Dict[str, ToolSpec] = {
             'set_list_abilities {"list": "<list name>", "look_up": "on"|"off", "add": "on"|"off", "change": "on"|"off"} (only what changes): what the bot may do with a list in chats: look up, add or change entries. The person approves it on a card.',  # noqa: E501
             words=LIST_WORDS
             + ("allow", "let", "look", "book", "abilities", "can", "may", "switch"),
+        ),
+        ToolSpec(
+            "set_chat_page",
+            "change",
+            'set_chat_page {"part": "name"|"assistant_name"|"welcome"|"colour"|"bubble"|"theme", "value": "<the new words, a hex colour, brand|dark, or light|dark|auto>"}: the chat page\'s name, the name on its replies, its welcome line, colour, website bubble colour or theme. Never puts it live. The person approves it on a card.',  # noqa: E501
+            words=PAGE_WORDS
+            + (
+                "welcome",
+                "colour",
+                "color",
+                "theme",
+                "bubble",
+                "title",
+                "look",
+                "rang",
+                "रंग",
+                "स्वागत",
+            ),
+        ),
+        ToolSpec(
+            "set_start_cards",
+            "change",
+            'set_start_cards {"op": "add", "title": "<card words>", "send": "<the message a tap sends>"} or {"op": "add", "list": "<list name>"} or {"op": "remove", "title": "<card words>"} or {"op": "auto"}: the cards a new chat on the page starts with. The person approves it on a card.',  # noqa: E501
+            words=PAGE_WORDS
+            + (
+                "start card",
+                "start cards",
+                "card",
+                "cards",
+                "button",
+                "buttons",
+                "कार्ड",
+                "बटन",
+            ),
+        ),
+        ToolSpec(
+            "set_access",
+            "change",
+            'set_access {"op": "add"|"remove", "emails": "<email addresses the person gave>"}: who is on the chat page\'s invite list. Who may open it at all is set_field "accessMode". The person approves it on a card.',  # noqa: E501
+            words=PAGE_WORDS
+            + (
+                "invite",
+                "invited",
+                "email",
+                "emails",
+                "access",
+                "allow",
+                "people",
+                "निमंत्रण",
+                "ईमेल",
+            ),
         ),
         ToolSpec(
             SEARCH_TOOLS,
