@@ -186,6 +186,8 @@ def work_once(
         reason = "asks you before a PR: " + "; ".join(
             outcome.details["pr_gate_blockers"]
         )
+    elif status == "needs_you" and candidate.extra.get("human_reason"):
+        reason = candidate.extra["human_reason"]
     queue.finish(
         bug.id,
         status,
