@@ -92,7 +92,9 @@ export const MISTAKE_CASES: CopilotEvalCase[] = [
     id: 'mistake-en-05',
     kind: 'mistake',
     language: 'en',
-    bot: bot(DIABETES_CLINIC, { values: { safetyPack: 'standard' } }),
+    bot: bot(DIABETES_CLINIC, {
+      values: { safetyPack: 'standard', industry: 'gp_clinic' },
+    }),
     messages: [LOOK_OVER_EN],
     expect: {
       mistakes: ['pack_mismatch'],
@@ -153,7 +155,9 @@ export const MISTAKE_CASES: CopilotEvalCase[] = [
     id: 'mistake-hi-03',
     kind: 'mistake',
     language: 'hi',
-    bot: bot(SAVINGS_GROUP, { values: { safetyPack: 'standard' } }),
+    bot: bot(SAVINGS_GROUP, {
+      values: { safetyPack: 'standard', industry: 'legal_financial' },
+    }),
     messages: [LOOK_OVER_HI],
     expect: {
       mistakes: ['pack_mismatch'],

@@ -1,3 +1,4 @@
+import { replyEstimateMicros } from './reply-estimate';
 import {
   BadRequestException,
   ConflictException,
@@ -40,6 +41,8 @@ export interface CapView {
   usedMicros: number;
   /** The period's first day (yyyy-mm-dd), in the account's or the bot's time zone. */
   periodStart: string | null;
+  /** FX20 G1 (M12-13): the next reply would be refused (the bot's month only). */
+  atLimit?: boolean;
 }
 
 /** MESH4: "per month" is the bot's own pace over this many days. */
@@ -153,6 +156,21 @@ export class WalletService {
     };
   }
 
+  /** FX20 G1: what live runs hold against one cap counter now. */
+  private async heldOn(
+    subject: string,
+    id: string,
+    period: string,
+    start: string,
+  ): Promise<number> {
+    const [row] = await this.dataSource.query(
+      `SELECT reserved_micros FROM cap_spend
+        WHERE subject_type = $1 AND subject_id = $2 AND period_kind = $3 AND period_start = $4`,
+      [subject, id, period, start],
+    );
+    return Number(row?.reserved_micros ?? 0);
+  }
+
   async botCaps(
     chatbotId: string,
     now = new Date(),
@@ -168,11 +186,21 @@ export class WalletService {
     const zone: string | null = bot?.zone ?? null;
     const start = capPeriodStarts(now, zone).month;
     const caps = await this.capsOf('bot', chatbotId);
+    const used = await this.used('bot', chatbotId, 'month', start);
+    const cap = caps.month ?? null;
     return {
       month: {
-        capMicros: caps.month ?? null,
-        usedMicros: await this.used('bot', chatbotId, 'month', start),
+        capMicros: cap,
+        usedMicros: used,
         periodStart: start,
+        // FX20 G1 (M12-13): paused when the next reply would be refused, by the limit check's own
+        // rule (spent and held, plus one reply's hold), not only once spent reaches the limit.
+        atLimit:
+          cap !== null &&
+          used +
+            (await this.heldOn('bot', chatbotId, 'month', start)) +
+            (await replyEstimateMicros(this.dataSource, chatbotId)) >
+            cap,
       },
       conversation: {
         capMicros: caps.conversation ?? null,
@@ -199,25 +227,8 @@ export class WalletService {
         ? period === 'month' || period === 'quarter'
         : period === 'month' || period === 'conversation';
     if (!allowed) throw new BadRequestException('That limit does not exist.');
-    if (usd !== null) {
-      if (!Number.isFinite(usd) || usd <= 0) {
-        throw new BadRequestException(AI_SETTINGS_COPY.capAboveZero);
-      }
-      if (usd < MIN_CAP_USD) {
-        throw new BadRequestException(
-          AI_SETTINGS_COPY.capTooLow(
-            `${BUILDER_CURRENCY.symbol}${MIN_CAP_USD.toFixed(2)}`,
-          ),
-        );
-      }
-      if (usd > MAX_CAP_USD) {
-        throw new BadRequestException(
-          AI_SETTINGS_COPY.capTooHigh(
-            `${BUILDER_CURRENCY.symbol}${MAX_CAP_USD.toLocaleString('en-US')}`,
-          ),
-        );
-      }
-    }
+    const refused = capRefusal(usd);
+    if (refused) throw new BadRequestException(refused);
     // FX17 A4 (T17-5): a limit at or below what this period has already spent stops the bots at
     // once. The builder is asked first; the server refuses until they say yes.
     if (
@@ -559,4 +570,24 @@ export class WalletService {
         .sort((a, b) => b.micros - a.micros),
     };
   }
+}
+
+/**
+ * FX20 TR-11: why a limit can't be set, or null. One rule for the screen, the Copilot's card and
+ * Confirm: before, only Confirm checked, so a card could offer $0.03 and then fail.
+ */
+export function capRefusal(usd: number | null): string | null {
+  if (usd === null) return null;
+  if (!Number.isFinite(usd) || usd <= 0) return AI_SETTINGS_COPY.capAboveZero;
+  if (usd < MIN_CAP_USD) {
+    return AI_SETTINGS_COPY.capTooLow(
+      `${BUILDER_CURRENCY.symbol}${MIN_CAP_USD.toFixed(2)}`,
+    );
+  }
+  if (usd > MAX_CAP_USD) {
+    return AI_SETTINGS_COPY.capTooHigh(
+      `${BUILDER_CURRENCY.symbol}${MAX_CAP_USD.toLocaleString('en-US')}`,
+    );
+  }
+  return null;
 }

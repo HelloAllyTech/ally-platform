@@ -1,5 +1,9 @@
 import { ConflictException } from '@nestjs/common';
-import { CRISIS_SUITE_VERSION, evaluateGoLive } from '../go-live-gate';
+import {
+  CRISIS_SUITE_VERSION,
+  GO_LIVE_PURPOSE_UNPUBLISHED,
+  evaluateGoLive,
+} from '../go-live-gate';
 import { GoLiveGateService } from '../go-live-gate.service';
 import { GoLiveBackfillService } from '../go-live-backfill.service';
 import type { ChatbotSafetyState } from '../safety-state.service';
@@ -280,6 +284,28 @@ describe('GoLiveGateService', () => {
       gate.assertCanGoLive('bot-1', { purpose: 'answer' }),
     ).resolves.toMatchObject({ ok: true });
     expect(safety.clearPausedByGate).toHaveBeenCalledWith('bot-1');
+  });
+
+  // FX20 TR-18: the checklist said purpose done (working copy); Turn on said "Choose what the
+  // good bot is for" (live row). The refusal now says the real step: publish.
+  it('turning on without publishing names Publish when only the working copy has a purpose', async () => {
+    const query = jest.fn(async (sql: string) =>
+      sql.includes('FROM bot_drafts')
+        ? [{ draft_config: { purpose: 'answer' } }]
+        : [{ ...ready, id: 'bot-1', purpose: null }],
+    );
+    const gate = new GoLiveGateService(
+      { query } as never,
+      { get: jest.fn().mockResolvedValue(state()) } as never,
+      { get: jest.fn(() => 'true') } as never,
+    );
+    const error = await gate.assertCanGoLive('bot-1').catch((e) => e);
+    expect(error).toBeInstanceOf(ConflictException);
+    expect(error.getResponse()).toMatchObject({
+      details: {
+        missing: [{ item: 'purpose', message: GO_LIVE_PURPOSE_UNPUBLISHED }],
+      },
+    });
   });
 
   // TF1 S1: the form saves the purpose to the working copy; Go live stayed disabled.

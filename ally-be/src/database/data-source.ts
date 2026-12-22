@@ -1,3 +1,5 @@
+// FX20 J (TR-23): `timestamp` columns are UTC on every host, before anything connects.
+import './pg-utc';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { config } from 'dotenv';
 

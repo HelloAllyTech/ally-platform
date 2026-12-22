@@ -1,10 +1,10 @@
 import React from "react";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import "@constants";
+import { ROUTES } from "@constants";
 
 import { useWorkspaceShell } from "@components/assistant-workspace";
 
@@ -14,6 +14,8 @@ import { useWorkspaceShell } from "@components/assistant-workspace";
  * menu, the section and ONE side panel. On a phone the menu is a Section picker.
  */
 const media = vi.hoisted(() => ({ phone: false, split: false }));
+// FX20 I (T20-8): the server's PL1 switch, as the Copilot thread carries it.
+const thread = vi.hoisted(() => ({ partsLayout: false }));
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
@@ -24,6 +26,11 @@ vi.mock("@api", async importOriginal => ({
   useGetGoLiveChecklistQuery: () => ({
     data: { ok: false, items: [{ item: "purpose", done: true }], languages: [] },
   }),
+  useGetAssistantCopilotThreadQuery: () => ({ data: { partsLayout: thread.partsLayout } }),
+  useGetCopilotModelPartsQuery: () => ({ data: undefined }),
+  useGetAssistantChecklistQuery: () => ({ data: undefined }),
+  useGetPlatformSwitchesQuery: () => ({ data: { shelf: true } }),
+  useGetShelfQuery: () => ({ data: undefined }),
 }));
 
 /** A stand-in for the workspace: what the shell hands it. */
@@ -36,6 +43,11 @@ const Workspace: React.FC = () => {
       {shell.menu}
     </div>
   );
+};
+
+const Where: React.FC = () => {
+  const at = useLocation();
+  return <div data-testid="where">{at.pathname + at.search}</div>;
 };
 
 // eslint-disable-next-line import/first
@@ -60,6 +72,7 @@ const renderShell = (over: Partial<React.ComponentProps<typeof BuildShell>> = {}
 const said = () => screen.getByTestId("stand-in").textContent ?? "";
 
 beforeEach(() => {
+  thread.partsLayout = false;
   media.phone = false;
   media.split = false;
   window.matchMedia = ((query: string) => ({
@@ -129,6 +142,52 @@ describe("The Create screen as one shell (TE1 UI)", () => {
     fireEvent.click(screen.getByTestId("open-waiting"));
     expect(screen.getByTestId("open-waiting").textContent).toContain("(2)");
     expect(said()).toContain("changes=waiting");
+  });
+
+  it("FX20 I: on a phone with the parts layout on, a new bot gets PL1's part list, not the setup sections in a picker", () => {
+    media.phone = true;
+    thread.partsLayout = true;
+    renderShell();
+    expect(screen.getByTestId("part-list")).toBeTruthy();
+    expect(screen.getByTestId("part-row-lists")).toBeTruthy();
+    expect(screen.getByTestId("part-row-shelf")).toBeTruthy();
+    // The picker keeps only the open section (so it never reads blank), Go live and the pages.
+    fireEvent.click(screen.getByTestId("home-menu-picker").querySelector("button")!);
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
+      "About the bot",
+      "Go live",
+    ]);
+  });
+
+  it("FX20 I: Lists, a part on the bot's page, opens that page from the Create screen", () => {
+    media.phone = true;
+    thread.partsLayout = true;
+    render(
+      <MemoryRouter initialEntries={["/assistants/new/d1"]}>
+        <Routes>
+          <Route
+            path="/assistants/new/d1"
+            element={
+              <BuildShell
+                chatbotId="b1"
+                name="Sunrise"
+                onRename={async () => true}
+                canEdit
+                live={false}
+                initialPanel="copilot"
+              >
+                <Workspace />
+              </BuildShell>
+            }
+          />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByTestId("part-row-lists"));
+    expect(screen.getByTestId("where").textContent).toBe(
+      `${ROUTES.CHATBOT_DETAIL.replace(":botId", "b1")}?section=knowledge&part=lists`,
+    );
   });
 
   it("on a phone: a Section picker for the menu, and no panel until a button opens one", () => {

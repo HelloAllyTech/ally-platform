@@ -184,12 +184,9 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
         <div className="ally-home__list-block" data-testid="wa-setup-resume">
           <p className="ally-small">{WA_G_ADDED.screens.resumeTitle}</p>
           <div>
-            <Button
-              aria-label={t.numbers.connect}
-              variant="secondary"
-              type="button"
-              onClick={() => setSettingUp(true)}
-            >
+            {/* FX20 T20-21: its name is the words on it (label-in-name); it had "Connect a WhatsApp
+                number" as an aria-label. */}
+            <Button variant="secondary" type="button" onClick={() => setSettingUp(true)}>
               {WA_G_ADDED.screens.resume}
             </Button>
           </div>

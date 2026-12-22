@@ -22,6 +22,8 @@ export const AI_COSTS_COPY = {
   intro: "What this bot spends on AI this month, and how much it may spend.", // S2
   thisMonth: "This month: {amount}", // S3, first half
   perReply: " · about {perReply} a reply", // S3, second half
+  // TEXTS-FX20 G3.1: draft, waiting for approval.
+  limitCounts: "Conversations with people: {amount}. Only these count towards the monthly limit.",
   creatorOnly: "Only the creator can change these.", // S4
   monthLabel: "Monthly limit for this bot", // S5
   monthHelp:

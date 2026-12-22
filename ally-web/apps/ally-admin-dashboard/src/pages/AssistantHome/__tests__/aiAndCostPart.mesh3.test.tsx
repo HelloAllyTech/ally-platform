@@ -109,6 +109,39 @@ describe("MESH3 AI and cost block", () => {
     );
   });
 
+  it("FX20 B2: a model the part can't run isn't offered, and the server's reason is shown", () => {
+    const message =
+      "Can't run this bot's booking and list tools. Pick another model for this part.";
+    h.recipe = {
+      ...VIEW,
+      models: [
+        ...VIEW.models,
+        {
+          model: "anthropic/claude-haiku-5.5",
+          costPerReplyMicros: 300,
+          available: true,
+          reason: null,
+        },
+      ],
+      parts: VIEW.parts.map((p: any) =>
+        p.ref === "knowledge"
+          ? {
+              ...p,
+              pickReason: null,
+              cannotRun: [
+                { model: "anthropic/claude-haiku-5.5", reason: "large_tool_schema", message },
+              ],
+            }
+          : p,
+      ),
+    };
+    render(<AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />);
+    fireEvent.click(screen.getByTestId("ai-and-cost-knowledge-change"));
+    const picker = screen.getByTestId("ai-and-cost-knowledge-pick-model");
+    expect(picker.textContent).not.toContain("claude-haiku-5.5");
+    expect(screen.getByTestId("ai-and-cost-knowledge-cannot-run").textContent).toContain(message);
+  });
+
   it("FX17 D5: a model saved while routing is off says it waits", () => {
     h.recipe = {
       ...VIEW,

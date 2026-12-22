@@ -464,8 +464,11 @@ export function computeInterviewState(input: {
     stage,
     stageLabel: stage === 'done' ? '' : INTERVIEW_STAGE_LABELS[stage],
     essentials: essentialViews,
-    essentialsDone,
-    essentialsTotal: essentialViews.length,
+    // FX20 D7 (B-C15): the pill counts the same steps as "question N of M" (`essentialSteps`):
+    // what was set before the interview started is no step of it, in either.
+    essentialsDone: essentialSteps(essentialViews, meta).filter((v) => v.done)
+      .length,
+    essentialsTotal: essentialSteps(essentialViews, meta).length,
     deeper: deeperViews,
     templateQuestions: templateViews,
     next,

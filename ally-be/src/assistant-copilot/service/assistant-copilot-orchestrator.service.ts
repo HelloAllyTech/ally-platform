@@ -455,6 +455,7 @@ export class AssistantCopilotOrchestratorService {
           .map((row) => row.content as string),
         userContent,
       ].join('\n'),
+      latestWords: userContent,
     };
     const turn: CopilotTurnState = {
       ...createValidatedTurnState(),

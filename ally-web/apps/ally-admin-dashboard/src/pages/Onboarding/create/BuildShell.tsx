@@ -1,6 +1,12 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 
-import { useGetAssistantWaitingChangesQuery, useGetGoLiveChecklistQuery } from "@api";
+import { useNavigate } from "react-router-dom";
+
+import {
+  useGetAssistantCopilotThreadQuery,
+  useGetAssistantWaitingChangesQuery,
+  useGetGoLiveChecklistQuery,
+} from "@api";
 import {
   ProgressLine,
   SHELL_PHONE_QUERY,
@@ -18,6 +24,7 @@ import type {
   WorkspaceShell,
 } from "@components/assistant-workspace";
 import { Button } from "@components/v2";
+import { ROUTES } from "@constants";
 
 import { BuildBreadcrumb } from "./BuildBreadcrumb";
 import { HomeMenu } from "../../AssistantHome/ui/HomeMenu";
@@ -65,6 +72,23 @@ export const BuildShell: React.FC<{
   const root = useRef<HTMLDivElement>(null);
   const checklist = useGetGoLiveChecklistQuery(chatbotId).data;
   const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live }).data?.length ?? 0;
+  // FX20 I (T20-8): the Create screen reads the same parts-layout switch as the bot's page. Before,
+  // it never passed it, so a new bot on a phone got the old Section picker and not PL1's parts list.
+  const navigate = useNavigate();
+  // A part that lives on a page of the bot (Lists, in What it knows) opens that page, as it does
+  // from the bot's own page; the Create screen has no pages of its own.
+  const openPage = useCallback(
+    (id: string, part?: string) =>
+      navigate(
+        `${ROUTES.CHATBOT_DETAIL.replace(":botId", chatbotId)}?${new URLSearchParams(
+          part ? { section: id, part } : { section: id },
+        )}`,
+      ),
+    [navigate, chatbotId],
+  );
+  const partsLayout = Boolean(
+    useGetAssistantCopilotThreadQuery(chatbotId, { skip: !canEdit }).data?.partsLayout,
+  );
 
   const openScreen = useCallback((id: string, next?: string | null) => {
     setScreen(screenIdOf(id) ?? "about");
@@ -94,10 +118,12 @@ export const BuildShell: React.FC<{
         counts={NO_COUNTS}
         phone={phone}
         onScreen={openScreen}
-        onPage={() => undefined}
+        onPage={openPage}
+        onTry={canEdit ? () => setPanel("try") : undefined}
+        partsLayout={partsLayout}
       />
     ),
-    [chatbotId, name, canEdit, live, screen, phone, openScreen],
+    [chatbotId, name, canEdit, live, screen, phone, openScreen, openPage, partsLayout],
   );
 
   const shell = useMemo<WorkspaceShell>(

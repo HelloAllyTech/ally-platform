@@ -128,14 +128,61 @@ const HINGLISH =
 // Hindi: "इंसान से बात", "किसी से बात", "व्यक्ति से बात", "एजेंट से बात"
 const HINDI = /(?:इंसान|इन्सान|किसी|व्यक्ति|आदमी|एजेंट|स्टाफ)\s*से\s*बात/;
 
+/*
+ * FX20 D3 (T20-7): a request to talk to someone by their role ("a field officer", "your manager",
+ * "अधिकारी से बात", "officer se baat") is the same request as "a person": the button and the words
+ * reach the same hand-over. The rule is the request's shape (a verb, "to/with", then who), not a
+ * list of job titles, so a title no one listed still counts. Not a request: talking to the bot,
+ * asking whether one should ("should I talk to a doctor?"), or saying what one will do.
+ */
+const ENGLISH_ROLE =
+  /\b(?:talk|speak|chat)\s+(?:to|with)\s+(?:a|an|the|your|any|one\s+of\s+your)\s+((?:[a-z-]+\s+){0,2}[a-z-]+)\b/i;
+// Where the "who" ends: "the bot in Hindi" names the bot, "a doctor about my fever" a doctor.
+const PHRASE_ENDS =
+  /^(?:in|about|on|for|at|by|from|regarding|today|tomorrow|now|please|who|that)$/i;
+
+/** The last word naming who, before any "in/about/…" that follows it. */
+function whoOf(phrase: string): string {
+  const words = phrase.split(/\s+/);
+  const end = words.findIndex((w) => PHRASE_ENDS.test(w));
+  return (end === -1 ? words : words.slice(0, end)).pop() ?? '';
+}
+const NOT_A_PERSON =
+  /^(?:bot|chatbot|ai|assistant|machine|computer|app|website)$/i;
+const NOT_A_REQUEST =
+  /\b(?:should\s+(?:i|we)|do\s+(?:i|we)\s+need\s+to|how\s+(?:do|can|should)\s+(?:i|we)|when\s+(?:should|do)\s+(?:i|we)|is\s+it\s+(?:ok|okay|good|better)\s+to|i'?ll|i\s+will|(?:i'?m|i\s+am)\s+going\s+to)\b/i;
+const HINGLISH_ROLE =
+  /\b([a-z]+)\s+(?:se|say)\s+baat\s+(?:karni|karna|krni|krna|karwa|karwao|karwado|karao|kara|karwaiye)\b/i;
+const HINDI_ROLE =
+  /(\S+)\s*से\s*बात\s*(?:करनी|करना|करवा|कराइए|कराओ|करवाइए|कराना)/;
+const MARATHI_ROLE = /(\S+?)(?:शी|सोबत)\s*(?:बोलायच|बोलायला|बोलणं|बोलणे)/;
+const NOT_THE_BOT =
+  /^(?:aap|aapse|tum|tumse|bot|आप|तुम|तुमच्या|तुमच्याशी|आपल्या)$/i;
+
+function asksForRole(t: string): boolean {
+  const en = ENGLISH_ROLE.exec(t);
+  if (
+    en &&
+    whoOf(en[1]) &&
+    !NOT_A_PERSON.test(whoOf(en[1])) &&
+    !NOT_A_REQUEST.test(t.slice(0, en.index))
+  )
+    return true;
+  for (const re of [HINGLISH_ROLE, HINDI_ROLE, MARATHI_ROLE]) {
+    const m = re.exec(t);
+    if (m && !NOT_THE_BOT.test(m[1])) return true;
+  }
+  return false;
+}
+
 /**
- * Whether a message asks for a person, in English, Hindi or Hinglish. Checked after crisis: a
- * crisis message gets the crisis reply, never a hand-over.
+ * Whether a message asks for a person, in English, Hindi, Hinglish or Marathi, by "a person" or by
+ * their role. Checked after crisis: a crisis message gets the crisis reply, never a hand-over.
  */
 export function asksForPerson(text: string): boolean {
   const t = (text ?? '').trim();
   if (!t || t.length > 300) return false;
-  return ENGLISH.test(t) || HINGLISH.test(t) || HINDI.test(t);
+  return ENGLISH.test(t) || HINGLISH.test(t) || HINDI.test(t) || asksForRole(t);
 }
 
 // A way to reach someone, named in the message: "on WhatsApp", "a number to call", "by email".

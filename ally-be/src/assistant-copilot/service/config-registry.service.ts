@@ -3,6 +3,7 @@ import {
   isRunMode,
   saferMode,
 } from '../../chatbot/run-mode/run-mode';
+import { capRefusal } from '../../billing/service/wallet.service';
 import { replyStyleProblem } from '../../chatbot/reply-style/reply-style';
 import {
   normaliseRiskLadder,
@@ -57,6 +58,7 @@ import {
   BotWalletFieldsService,
   MONEY_FIELD_KEYS,
   WalletFieldKey,
+  usdOrNull,
 } from '../../billing/service/bot-wallet-fields.service';
 import { walletEnabled } from '../../billing/service/spend-caps';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -3013,6 +3015,13 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
             ? (v as { temperature: number }).temperature
             : null,
       };
+    }
+    case 'botMonthlyCap':
+    case 'conversationCap': {
+      // FX20 TR-11: the card refuses what Confirm would, with the same words.
+      const refused = capRefusal(usdOrNull(value));
+      if (refused) throw refuse(refused);
+      return value;
     }
     default:
       return value;

@@ -42,7 +42,12 @@ _OCLOCK = re.compile(
 # A short yes to the assistant's last message (8a): "perfect, book it", "yes please".
 _YES = re.compile(
     r"\b(?:yes|yeah|yep|yup|ya|sure|ok|okay|perfect|great|confirm(?:ed)?|"
-    r"book it|go ahead|do it|please do|sounds good|that works|done|fine)\b",
+    r"book it|go ahead|do it|please do|sounds good|that works|done|fine|"
+    # FX20 K (TR-1): a Hinglish or Marathi yes ("haan, kar do", "ho, chalel").
+    r"haan|haa|han|ji haan|theek hai|thik hai|kar do|kardo|kar dijiye|chalega|"
+    r"chalel|ho)\b"
+    # The same in Devanagari: no word edges, which combining marks break.
+    r"|हाँ|हां|ठीक है|कर दो|कर दीजिए|चलेगा|हो,|चालेल",
     re.IGNORECASE,
 )
 _NOT_YES = re.compile(
@@ -415,3 +420,52 @@ def unconfirmed(
         ):
             return NOT_CONFIRMED.format(title=title)
     return None
+
+
+def chosen_records(
+    properties: Mapping[str, Mapping[str, Any]],
+    values: Mapping[str, Any],
+    passages: Sequence[Dict[str, Any]],
+    messages: Sequence[str],
+    today: str,
+) -> Dict[str, str]:
+    """FX20 K (TR-1): the entry the person chose, for each dated link a create
+    left empty. A tapped option ("Tue 22 Dec 15:00") or a yes to a question that
+    named one time ("haan, kar do") names a day and time; when exactly one entry
+    this conversation found or carried over has that day and time, that entry is
+    the one. Read from the person's own words, latest first, never from the
+    model's; more than one match, or none, fills nothing, and the gateway still
+    asks before it writes."""
+    empty = [
+        key
+        for key, prop in properties.items()
+        if prop.get("relation")
+        and prop.get("dated") == "datetime"
+        and not str(values.get(key) or "").strip()
+    ]
+    if not empty or not messages:
+        return {}
+    morning_hours = morning_only_hours(passages)
+    day_today = today_of(today)
+    dated = [p for p in passages if p.get("record_id") and record_moments(p)]
+    # The latest alone first: the tapped option, or, after a plain yes, the sent
+    # message it answered (`confirmed_texts` puts that last). Then the window.
+    for texts in (list(messages[-1:]), list(messages)):
+        times = named_times(texts, morning_hours)
+        if not times:
+            continue
+        days = named_days(texts, day_today)
+        matches = {
+            str(p["record_id"])
+            for p in dated
+            if any(
+                minutes in times and (days is None or day in days)
+                for day, minutes in _moments(p, "datetime")
+            )
+        }
+        if len(matches) == 1:
+            chosen = matches.pop()
+            return {key: chosen for key in empty[:1]}
+        if matches:
+            return {}  # more than one fits: the person must say which
+    return {}

@@ -33,6 +33,12 @@ describe('consent for list writes (chunk H1)', () => {
       'हाँ, बुक कर दीजिए',
       'जी हाँ',
       'Yes, I am sure',
+      // FX20 J3 guard: Marathi's yes, as farmers typed it in the 21 Dec round.
+      'हो',
+      'होय',
+      'हो, बुक करा',
+      'ठीक आहे',
+      'चालेल',
     ])('%s is a yes', (text) => expect(isPlainYes(text)).toBe(true));
 
     it.each([
@@ -49,6 +55,12 @@ describe('consent for list writes (chunk H1)', () => {
       'ok instead the other one',
       'Yes please, go ahead and book it for me right now thanks',
       '',
+      // FX20 J3: Marathi's no, a change, and "हो" inside a Hindi sentence.
+      'नाही',
+      'नको',
+      'हो, पण 11 वाजता',
+      'हो सकता है?',
+      'कल हो जाएगा, लेकिन अभी नहीं',
     ])('%s is not', (text) => expect(isPlainYes(text)).toBe(false));
   });
 

@@ -163,6 +163,9 @@ export class InboxService {
     }
     // TF1 S5: one row per person (contact): their most urgent, then latest, chat, with how many
     // chats they have; labelled by who they are, not by the chat.
+    // FX20 J (T20-18): chats waiting for a person come newest hand-over first. Ordered by their last
+    // message, an older hand-over the person wrote to again was listed above the newest one.
+    // Read by `needs_person_since`, so a hand-over always opens a waiting list.
     const rows = (await this.dataSource.query(
       `SELECT * FROM (
          SELECT c.id, c.chatbot_id, c.contact_id, b.name AS assistant, c.channel, c.last_message_at,
@@ -183,6 +186,7 @@ export class InboxService {
                   PARTITION BY COALESCE(c.contact_id, c.id)
                   ORDER BY (c.safety_at IS NOT NULL AND c.safety_at > COALESCE(r.read_at, 'epoch')) DESC,
                            (c.needs_person_since IS NOT NULL AND c.handled_by_user_id IS NULL) DESC,
+                           CASE WHEN c.handled_by_user_id IS NULL THEN c.needs_person_since END DESC NULLS LAST,
                            c.last_message_at DESC
                 ) AS pick
            FROM chatbot_conversations c
@@ -197,7 +201,9 @@ export class InboxService {
           ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
        ) x
        WHERE x.pick = 1
-       ORDER BY x.safety_unread DESC, x.waiting DESC, x.last_message_at DESC
+       ORDER BY x.safety_unread DESC, x.waiting DESC,
+                CASE WHEN x.waiting THEN x.needs_person_since END DESC NULLS LAST,
+                x.last_message_at DESC
        LIMIT ${INBOX_PAGE}`,
       params,
     )) as Record<string, unknown>[];

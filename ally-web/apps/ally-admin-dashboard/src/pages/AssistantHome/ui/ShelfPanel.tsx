@@ -125,6 +125,11 @@ const ChangeCard: React.FC<{
       <p className="ally-small">{preview.body.description}</p>
       <h4 className="ally-label">{C.card.adds}</h4>
       <Adds preview={preview} />
+      {(preview.abilities ?? []).map(a => (
+        <p className="ally-small" key={a.list} data-testid={`shelf-purpose-${a.list}`}>
+          {fill(C.card.purpose[a.purpose], { name: a.name })}
+        </p>
+      ))}
       <p className="ally-small">
         {preview.waitsForPublish ? C.card.waitsForPublish : C.card.addsNow}
       </p>
