@@ -9,6 +9,10 @@
  * - the bet decision's plain line, the empty states, and the Markdown export.
  */
 import {
+  AGENT_WRITTEN_LABEL,
+  agentWrittenState,
+} from '../pieces/agent-written.rules';
+import {
   ANSWER_FIRST,
   isResearchChip,
   ONE_TAP,
@@ -54,7 +58,9 @@ export type DocSourceKind =
   | 'decision'
   | 'plan'
   | 'linked_idea'
-  | 'finding';
+  | 'finding'
+  /** 12-22: a part the interview's agent wrote itself. */
+  | 'agent';
 
 /** One source a section cites: a readable label and, where one exists, a link. */
 export interface DocSource {
@@ -408,6 +414,16 @@ export function sourceOf(
   const ref = String(e.sourceRef ?? '').trim();
   const lower = ref.toLowerCase();
   const day = dayLabel(e.createdAt);
+  // 12-22: before anything else, so what the agent wrote never reads as the owner's words.
+  if (agentWrittenState(e)) {
+    return {
+      key: `agent:${dayKey(e.createdAt)}`,
+      kind: 'agent',
+      label: `${AGENT_WRITTEN_LABEL}, ${day}`,
+      href: null,
+      at: iso(e.createdAt),
+    };
+  }
   if (e.kind === 'answer' && !isEvidencePlanRef(ref)) {
     // Hub-fixes 12-10: an answer with no recorded person is the owner's own words (the grader
     // reading the idea), unless its label names someone else's answer.
@@ -781,7 +797,9 @@ export function isDraftPhase(pieces: DocPiece[]): boolean {
  * A locked piece, and the final PRD, use met evidence only.
  */
 const draftMaterial = (e: DocEvidence, pieceOpen: boolean) =>
-  (e.grade === 'met' || (pieceOpen && e.grade === 'partly_met')) &&
+  (e.grade === 'met' ||
+    // A question the agent left open, or a conflict it marked, is no fact.
+    (pieceOpen && e.grade === 'partly_met' && !agentWrittenState(e))) &&
   e.counts &&
   !e.withdrawnAt &&
   !!e.quote?.trim();
@@ -1679,6 +1697,46 @@ export function mergeContent(
   return out;
 }
 
+/**
+ * 12-22: what the interview's agent left open or marked as going against the strategy, listed
+ * first under Open questions, by code: the writer can't drop or soften it.
+ */
+export function withAgentOpen(
+  content: PrdDocContent,
+  evidence: DocEvidence[],
+  sources: Record<string, DocSource>,
+): PrdDocContent {
+  const rows = evidence.filter((e) => {
+    const state = agentWrittenState(e);
+    return (
+      !e.withdrawnAt && (state === 'open' || state === 'conflict') && !!e.quote
+    );
+  });
+  if (!rows.length) return content;
+  const items = rows.map((e): DocItem => {
+    const src = sourceOf(e);
+    sources[src.key] ??= src;
+    const text = e.quote!.replace(/\s+/g, ' ').trim();
+    return {
+      text:
+        agentWrittenState(e) === 'conflict'
+          ? `Goes against the strategy: ${text}`
+          : text,
+      sources: [src.key],
+    };
+  });
+  const said = new Set(items.map((i) => normalisedSentence(i.text)));
+  return {
+    ...content,
+    openQuestions: [
+      ...items,
+      ...(content.openQuestions ?? []).filter(
+        (i) => !said.has(normalisedSentence(i.text)),
+      ),
+    ],
+  };
+}
+
 /** The keys of every source a section cites. */
 export function sectionSources(
   content: PrdDocContent,
@@ -2081,7 +2139,10 @@ export function checkViewEvidence(
     const line = betDecisionOf(e, statements);
     return { text: betDecisionText(line), source: null };
   }
-  const isPerson = e.kind === 'answer' && !isEvidencePlanRef(e.sourceRef);
+  const isPerson =
+    e.kind === 'answer' &&
+    !isEvidencePlanRef(e.sourceRef) &&
+    !agentWrittenState(e);
   const s = sourceOf(e);
   return {
     text: e.quote,

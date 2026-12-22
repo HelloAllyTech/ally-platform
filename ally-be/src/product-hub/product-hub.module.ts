@@ -180,6 +180,10 @@ import {
   PRD_DOCUMENT_STORE,
   PrdDocumentStore,
 } from './prd-document/prd-document.store';
+import {
+  INTERVIEW_WRITER,
+  LlmInterviewWriter,
+} from './interview/interview-writer';
 import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
 
 /**
@@ -326,6 +330,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // write commits when a needed piece locked, and on an Opportunity's first open.
     { provide: PRD_DOCUMENT_STORE, useClass: PrdDocumentStore },
     { provide: PRD_WRITER, useClass: GeminiPrdWriter },
+    // 12-22: writes the parts of a manual Opportunity its person isn't asked.
+    { provide: INTERVIEW_WRITER, useClass: LlmInterviewWriter },
     PrdDocumentService,
     { provide: OWNER_DECISION_STORE, useClass: OwnerDecisionStore },
     { provide: DECISION_CARD_STORE, useClass: DecisionCardStore },

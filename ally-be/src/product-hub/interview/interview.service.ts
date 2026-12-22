@@ -118,6 +118,18 @@ import {
   type BetDecisionStorePort,
 } from './bet-decision.store';
 
+import type { DraftPart } from '../pieces/agent-written.rules';
+import { INTERVIEW_WRITER, type InterviewWriterPort } from './interview-writer';
+import {
+  agentKeysOf,
+  checksToWrite,
+  INTERVIEW_WRITER_LIMITS,
+  readWriter,
+  withConflicts,
+  writerPrompt,
+  writerSources,
+} from './short-interview.rules';
+import { buildSources } from './interview.rules';
 import { canReadIdea } from '../draft-notes/draft-notes.rules';
 
 const NOT_FOUND = "We couldn't find that idea.";
@@ -138,6 +150,8 @@ export interface PieceView {
       evidenceRule: string;
       verdict: 'met' | 'partly_met' | 'missing';
       shortfall: string | null;
+      /** 12-22: the interview's agent wrote it. */
+      written?: string | null;
       evidence?: {
         quote: string | null;
         grade: string;
@@ -146,6 +160,7 @@ export interface PieceView {
         /** Chunk 10q: for source chips and "Not quite". */
         id?: string;
         kind?: string;
+        recordedBy?: string;
         sourceLabel?: string | null;
         sourceRef?: string | null;
         linkedNote?: unknown;
@@ -240,6 +255,10 @@ export class InterviewService {
     private readonly prdDocument?: PrdDocumentHook,
     /** 12-17: Settings › Models (absent in older specs: today's models). */
     @Optional() private readonly models?: HubModelsService,
+    /** 12-22: writes what the person isn't asked (absent in older specs: every check is asked). */
+    @Optional()
+    @Inject(INTERVIEW_WRITER)
+    private readonly writer?: InterviewWriterPort,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -286,13 +305,24 @@ export class InterviewService {
     const round = questions.filter((q) => q.status === 'asked');
     // The piece the page is about: the waiting card's, else the one running or next to run, else
     // the last one that ran, else the Opportunity case.
+    const agentKeys = await this.agentKeys(idea, pieces);
     const turns = this.turns(
       pieces,
       questions,
       conflicts,
       decisions,
       takeBacks,
+      agentKeys,
     );
+    // 12-22: the checks the person is asked, and how many are clear.
+    const asked = agentKeys
+      ? pieces.flatMap((p) =>
+          p.criteria.filter(
+            (c) => c.required && !agentKeys.get(p.id)?.includes(c.key),
+          ),
+        )
+      : null;
+    const parts = asked ? await this.pieces.draftParts(ideaId) : [];
     const upNext = nextPiece(turns);
     const byId = (id: string | null | undefined) =>
       id ? pieces.find((p) => p.id === id) : undefined;
@@ -351,7 +381,10 @@ export class InterviewService {
           name: sectionOf(p),
           state: p.state,
           needed: p.needed ?? (agentOf(p) === 'idea' ? true : null),
-          criteria: p.criteria,
+          // 12-22: only what the person is asked is counted; the agent writes the rest.
+          criteria: agentKeys
+            ? p.criteria.filter((c) => !agentKeys.get(p.id)?.includes(c.key))
+            : p.criteria,
         }),
       ),
       waiting: round.map((q) => ({
@@ -385,6 +418,18 @@ export class InterviewService {
        */
       opportunityReady,
       canAcceptOpportunity: opportunityReady && idea.ownerUserId === userId,
+      /**
+       * 12-22, the short interview: the person is asked only who, the pain or gain, and why
+       * (`clear` of `total`), then the agent writes the rest. `parts` is everything written, with
+       * who wrote it, once it has. Null: every check is asked (an Opportunity's added section).
+       */
+      short: asked
+        ? {
+            clear: asked.filter((c) => c.verdict === 'met').length,
+            total: asked.length,
+            parts,
+          }
+        : null,
       /** Revamp R6: the reader owns it and may answer; anyone else reads. */
       mine: idea.ownerUserId === userId,
       piece: piece
@@ -996,8 +1041,13 @@ export class InterviewService {
       this.decisions(idea.id),
       this.takeBacks(idea.id),
     ]);
+    const agentKeys = await this.agentKeys(idea, pieces);
+    if (agentKeys && this.personDone(pieces, agentKeys)) {
+      const run = await this.writeRest(userId, idea, pieces, trigger, refuse);
+      if (run !== undefined) return run;
+    }
     const turn = nextPiece(
-      this.turns(pieces, questions, conflicts, decisions, takeBacks),
+      this.turns(pieces, questions, conflicts, decisions, takeBacks, agentKeys),
       preferPieceId,
     );
     const piece = turn ? pieces.find((p) => p.id === turn.id) : undefined;
@@ -1114,7 +1164,10 @@ export class InterviewService {
         (p) => p.id === pieceId,
       );
       if (!piece || piece.state !== 'open') return;
+      const idea = await this.ownIdea(userId, ideaId);
+      const agentKeys = await this.agentKeys(idea, [piece]);
       for (const key of keys) {
+        if (agentKeys?.get(pieceId)?.includes(key)) continue;
         const c = piece.criteria.find(
           (x) => x.key === key && x.required && x.verdict !== 'met',
         );
@@ -1178,6 +1231,13 @@ export class InterviewService {
           this.decisions(ideaId),
           this.takeBacks(ideaId),
         ]);
+      const agentKeys = await this.agentKeys(idea, pieces);
+      if (agentKeys && this.personDone(pieces, agentKeys)) {
+        if (checksToWrite(pieces).length) {
+          await this.begin(userId, idea, 'fast', 'start', false);
+          return;
+        }
+      }
       if (questions.some((q) => q.status === 'asked')) return;
       const turns = this.turns(
         pieces,
@@ -1185,6 +1245,7 @@ export class InterviewService {
         conflicts,
         decisions,
         takeBacks,
+        agentKeys,
       );
       const last = turns.find((t) => t.id === lastPieceId);
       const lastStillAsks =
@@ -1204,6 +1265,246 @@ export class InterviewService {
         `[PRODUCT_HUB_INTERVIEW] no next piece idea=${ideaId}: ${(e as Error)?.message}`,
       );
     }
+  }
+
+  // ── 12-22: the short interview ───────────────────────────────────────────────
+
+  /**
+   * The checks the agent writes, by piece, when this idea gets the short interview; else null
+   * (no writer bound, an Opportunity's added section, or a case without the person's checks).
+   */
+  private async agentKeys(
+    idea: InterviewIdea,
+    pieces: ViewPiece[],
+  ): Promise<Map<string, string[]> | null> {
+    if (!this.writer) return null;
+    const reopened =
+      (await this.store.reopens?.(idea.id).catch(() => [])) ?? [];
+    return agentKeysOf(idea.state, pieces, reopened);
+  }
+
+  /** Every check the person is asked is clear, on every open piece the idea needs. */
+  private personDone(
+    pieces: ViewPiece[],
+    agentKeys: Map<string, string[]>,
+  ): boolean {
+    return pieces
+      .filter(
+        (p) =>
+          p.state === 'open' && (agentOf(p) === 'idea' || p.needed === true),
+      )
+      .every((p) =>
+        p.criteria.every(
+          (c) =>
+            !c.required ||
+            c.verdict === 'met' ||
+            !!agentKeys.get(p.id)?.includes(c.key),
+        ),
+      );
+  }
+
+  /**
+   * The Hub's tick: an interview whose person's checks are clear but whose rest was never written
+   * (one under way before 12-22, or cut by a release). A failed one is `restartFailedRuns`' job.
+   */
+  private async writeRestIfDue(
+    ownerUserId: number,
+    ideaId: string,
+  ): Promise<boolean> {
+    if (!this.writer) return false;
+    try {
+      const idea = await this.ownIdea(ownerUserId, ideaId);
+      const [last] = await this.store.runs(ideaId, 1);
+      if (!last || last.status !== 'finished') return false;
+      const pieces = await this.interviewPieces(ownerUserId, ideaId);
+      const agentKeys = await this.agentKeys(idea, pieces);
+      if (
+        !agentKeys ||
+        !this.personDone(pieces, agentKeys) ||
+        !checksToWrite(pieces).length
+      )
+        return false;
+      return !!(await this.begin(ownerUserId, idea, 'fast', 'start', false));
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_INTERVIEW] rest not written idea=${ideaId}: ${(e as Error)?.message}`,
+      );
+      return false;
+    }
+  }
+
+  /**
+   * The person's checks are clear: the agent writes every other part, in the background. It holds
+   * the idea as any run does (one at a time, the day's budget, restarted when it fails). Undefined
+   * when there is nothing left to write.
+   */
+  private async writeRest(
+    userId: number,
+    idea: InterviewIdea,
+    pieces: ViewPiece[],
+    trigger: InterviewTrigger,
+    refuse: (message: string) => null,
+  ): Promise<string | null | undefined> {
+    if (!checksToWrite(pieces).length) return undefined;
+    await this.store.reapStale(
+      idea.id,
+      new Date(Date.now() - INTERVIEW_LIMITS.STALE_RUN_MS),
+    );
+    const cap = INTERVIEW_WRITER_LIMITS.CAP_USD;
+    const spent = await this.store.spentSince(userId, istDayStart(new Date()));
+    if (spent + cap > INTERVIEW_LIMITS.DAILY_CAP_USD) {
+      return refuse(
+        "Today's interview budget is spent. Your answers are kept; the agent carries on tomorrow.",
+      );
+    }
+    const runId = await this.store.insertRun({
+      ideaId: idea.id,
+      ideaPieceId: pieces.find((p) => p.piece.key === INTERVIEW_PIECE_KEY)!.id,
+      pass: 'fast',
+      trigger,
+      startedByUserId: userId,
+      capUsd: cap,
+    });
+    if (!runId) return refuse('The agent is already working on this idea.');
+    void this.runWriter(runId, idea, pieces)
+      .then((res) => this.finish(runId, res, null))
+      .catch((e) => this.finish(runId, null, (e as Error)?.message ?? 'failed'))
+      .then(() => this.settleOpportunity(idea.id))
+      .catch(() => undefined);
+    return runId;
+  }
+
+  private async runWriter(
+    runId: string,
+    idea: InterviewIdea,
+    pieces: ViewPiece[],
+  ): Promise<InterviewRunResult> {
+    const started = Date.now();
+    // Cards asked before 12-22 about what the agent now writes are put away.
+    await this.store.withdrawAsked(idea.id);
+    const checks = checksToWrite(pieces);
+    const [linked, questions, research, conflicts, composer, strategy, runs] =
+      await Promise.all([
+        this.store.linked(idea.id),
+        this.store.questions(idea.id),
+        this.store.research(idea.id),
+        this.store.conflicts(idea.id),
+        this.store.composerWords?.(idea.id, idea.ownerUserId).catch(() => []) ??
+          [],
+        // The strategy is what a conflict is found in: without it the pass fails and is retried.
+        this.strategy.statements(),
+        this.store.runs(idea.id, 10),
+      ]);
+    const looked = (
+      await Promise.all(
+        runs
+          .filter((r) => r.pass === 'deep')
+          .slice(0, 2)
+          .map((r) => this.store.seenSources(r.id).catch(() => [])),
+      )
+    ).flat();
+    const sources = writerSources(
+      buildSources({
+        idea,
+        composer,
+        linked,
+        questions,
+        research,
+        ownerUserId: idea.ownerUserId,
+        strategy: strategy.statements,
+        conflicts,
+      }),
+      looked,
+      strategy.statements,
+    );
+    const prompt = writerPrompt({ title: idea.title, checks, pieces, sources });
+    let cost = 0;
+    let model: string | null = null;
+    let best: ReturnType<typeof readWriter> = null;
+    for (let n = 0; n < INTERVIEW_WRITER_LIMITS.MAX_CALLS; n++) {
+      // The retry only when what is left of the cap covers another call like the first.
+      if (n > 0 && cost * 2 > INTERVIEW_WRITER_LIMITS.CAP_USD) break;
+      const out = await this.writer!.write({
+        ...prompt,
+        ideaId: idea.id,
+        ...(n > 0
+          ? {
+              feedback:
+                best?.problems.join('\n') || 'The answer was not valid JSON.',
+            }
+          : {}),
+      });
+      cost += out.costUsd;
+      model = out.model;
+      const read = readWriter(out.text, checks, sources);
+      if (read && (!best || read.problems.length < best.problems.length))
+        best = read;
+      if (best && !best.problems.length) break;
+    }
+    if (!best) throw new Error('The writer did not answer in JSON.');
+    // Conflicts an earlier interview raised with the strategy owner, still undecided, are marked too.
+    const parts = withConflicts(
+      best.parts,
+      best.parts.some((p) => p.state === 'conflict')
+        ? []
+        : conflicts
+            .filter((c) =>
+              ['open', 'not_filed', 'not_sure', 'skipped'].includes(c.status),
+            )
+            .map((c) => ({ statement: c.statement, reason: c.reason })),
+      checks,
+    );
+    const kept = await this.pieces.recordAgentWritten(idea.id, parts);
+    const count = (state: string) =>
+      parts.filter((p) => p.state === state).length;
+    this.logger.info(
+      `[PRODUCT_HUB_INTERVIEW] rest written run=${runId} idea=${idea.id} kept=${kept} open=${count('open')} conflicts=${count('conflict')} dropped=${best.problems.length} cost=${cost.toFixed(4)}`,
+    );
+    return {
+      status: 'finished',
+      estimated_cost_usd: cost,
+      steps: [
+        {
+          name: 'write_rest',
+          status: 'done',
+          ms: Date.now() - started,
+          cost_usd: cost,
+          model,
+          log: [
+            {
+              kept,
+              open: count('open'),
+              conflicts: count('conflict'),
+              dropped: best.problems.length,
+            },
+          ],
+        },
+      ],
+      outcome: { written: kept, open: count('open') },
+    } as InterviewRunResult;
+  }
+
+  /** The owner puts a part the agent wrote in their own words. */
+  async correctWritten(
+    userId: number,
+    ideaId: string,
+    ideaPieceId: string,
+    criterionKey: string,
+    words: unknown,
+  ): Promise<{ parts: DraftPart[] }> {
+    if (!(await this.hasToggle(userId))) {
+      throw new ForbiddenException('The Product Hub is not on for you.');
+    }
+    await this.ownIdea(userId, ideaId);
+    return {
+      parts: await this.pieces.correctAgentWritten(
+        userId,
+        ideaId,
+        ideaPieceId,
+        criterionKey,
+        words,
+      ),
+    };
   }
 
   // ── Chunk 09: conflicts with the strategy ────────────────────────────────────
@@ -1260,6 +1561,7 @@ export class InterviewService {
       ownerUserId,
     } of (await this.store.idleInterviewIdeas?.()) ?? []) {
       if (!(await this.hasToggle(ownerUserId))) continue;
+      if (await this.writeRestIfDue(ownerUserId, ideaId)) continue;
       if (await this.settleOpportunity(ideaId)) n += 1;
     }
     if (n) {
@@ -1297,10 +1599,25 @@ export class InterviewService {
             this.decisions(ideaId),
             this.takeBacks(ideaId),
           ]);
+        const agentKeys = await this.agentKeys(idea, pieces);
         const next = nextPiece(
-          this.turns(pieces, questions, conflicts, decisions, takeBacks),
+          this.turns(
+            pieces,
+            questions,
+            conflicts,
+            decisions,
+            takeBacks,
+            agentKeys,
+          ),
         );
-        if (!next || !next.gaps.some((k) => !next.blocked.includes(k)))
+        const writes =
+          !!agentKeys &&
+          this.personDone(pieces, agentKeys) &&
+          checksToWrite(pieces).length > 0;
+        if (
+          !next ||
+          (!writes && !next.gaps.some((k) => !next.blocked.includes(k)))
+        )
           continue;
         const runId = await this.begin(
           ownerUserId,
@@ -1594,6 +1911,7 @@ export class InterviewService {
     conflicts: ConflictRow[],
     decisions: BetDecisionRow[] = [],
     takeBacks: TakeBackFacts[] = [],
+    agentKeys: Map<string, string[]> | null = null,
   ): PieceTurn[] {
     return pieces.map((p) => {
       const cards = cardsOf(questions, p.id);
@@ -1616,6 +1934,8 @@ export class InterviewService {
             ...passedOut(cards),
             ...heldByConflict(conflicts, p.id),
             ...heldByBetDecision(decisions, p.id),
+            // 12-22: never asked; the agent writes them once the person's are clear.
+            ...(agentKeys?.get(p.id) ?? []).filter((k) => gaps.includes(k)),
           ]),
         ],
       };

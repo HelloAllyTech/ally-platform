@@ -19,6 +19,7 @@ import { ownerDecisionCopy as o } from "../copy";
 import { Button } from "../HubButton";
 import { HubQueryState, hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
+import { DraftParts } from "./DraftParts";
 import { PrdDocumentView } from "../roadmap/PrdDocument";
 
 /**
@@ -80,14 +81,16 @@ const names = (list: { name: string | null }[]) =>
     .join(" or ") || o.chat.someone;
 
 /**
- * Every section is settled: the idea goes to the product owners by itself (ally-be sends it the
- * first time); after a rejection and a reopen the creator sends it again. Anyone else reads that
- * it is with the product owner.
+ * Every section is settled. When the agent wrote part of it (12-22) its creator checks the parts,
+ * changes any of them, and sends it; else it goes to the product owners by itself. After a
+ * rejection and a reopen the creator sends it again. Anyone else reads that it is with the product
+ * owner. `onSent`: it is with the product owner.
  */
-export const OwnerDecisionNext: React.FC<{ ideaId: string; mine: boolean }> = ({
-  ideaId,
-  mine,
-}) => {
+export const OwnerDecisionNext: React.FC<{
+  ideaId: string;
+  mine: boolean;
+  onSent?: () => void;
+}> = ({ ideaId, mine, onSent }) => {
   const [watch, setWatch] = useState(true);
   const { data } = useGetHubIdeaOwnerDecisionQuery(ideaId, hubWatch(watch, 3_000));
   const [sendAgain, sending] = useSendHubIdeaAgainMutation();
@@ -95,11 +98,35 @@ export const OwnerDecisionNext: React.FC<{ ideaId: string; mine: boolean }> = ({
   // Watch until the automatic send lands, then while it waits (slowly) for the decision.
   const want = !latest || latest.status === "waiting";
   if (want !== watch) setWatch(want);
+  const sent = latest?.status === "waiting";
+  useEffect(() => {
+    if (sent) onSent?.();
+  }, [sent, onSent]);
   if (!mine)
     return (
       <div className={`${agentBubble} text-sm text-typography-700`}>
         <span data-testid="idea-ready-waiting">{o.chat.waitingOthers}</span>
       </div>
+    );
+  if (data?.canSend)
+    return (
+      <section className="flex flex-col gap-3 self-stretch" data-testid="owner-send">
+        <p className="m-0 text-md text-typography-900">{o.parts.ask}</p>
+        <DraftParts parts={data.parts ?? []} ideaId={ideaId} />
+        <div>
+          <Button
+            kind="primary"
+            disabled={sending.isLoading}
+            onClick={() =>
+              sendAgain(ideaId)
+                .unwrap()
+                .catch(e => toast.error(hubErrorMessage(e, o.chat.failed)))
+            }
+          >
+            {sending.isLoading ? o.chat.sendingAgain : o.parts.send}
+          </Button>
+        </div>
+      </section>
     );
   if (latest?.status === "rejected" && data?.canSendAgain)
     return (

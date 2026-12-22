@@ -1295,6 +1295,26 @@ export const PRODUCT_HUB_PRD_BUILD_PLAN = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/interview_writer.txt */
+export const PRODUCT_HUB_INTERVIEW_WRITER = definePrompt(
+  'product_hub_interview_writer',
+  {
+    title: 'required',
+    parts: 'required',
+    settled: 'required',
+    sources: 'required',
+  },
+  {
+    name: 'Product Hub: write what the person is not asked',
+    description:
+      "Once a manual Opportunity's person has said who it affects, the pain or gain and why it matters, writes every other part (outcome, strategy fit, success, scope, user story, acceptance criteria) from their words, the research and the strategy, or leaves it as an open question. Each part is marked as written by the agent. Code drops any answer with a number no source has or an id, and keeps a conflict only with a decided strategy statement.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+    defaultModel: { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  },
+);
+
 /** src/prompts/product_hub/opportunity_chat.txt */
 export const PRODUCT_HUB_OPPORTUNITY_CHAT = definePrompt(
   'product_hub_opportunity_chat',

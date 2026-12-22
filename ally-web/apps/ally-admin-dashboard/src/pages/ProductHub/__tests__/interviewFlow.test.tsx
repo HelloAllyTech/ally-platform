@@ -8,7 +8,9 @@ import { InterviewFlow } from "../home/InterviewFlow";
 const api = vi.hoisted(() => ({
   reply: { current: {} as Record<string, unknown> },
   answer: vi.fn(async () => ({})),
-  accept: vi.fn(async () => ({ code: "OPP-0042" })),
+  correct: vi.fn(async () => ({})),
+  send: vi.fn(async () => ({})),
+  decision: { current: {} as Record<string, unknown> },
 }));
 
 vi.mock("@api/productHub", () => ({ hubErrorMessage: (_e: unknown, m: string) => m }));
@@ -17,11 +19,24 @@ vi.mock("@api/productHubInterview", () => ({
     (a: unknown) => ({ unwrap: () => api.answer(a as never) }),
     { isLoading: false },
   ],
-  useAcceptHubOpportunityMutation: () => [
-    (a: unknown) => ({ unwrap: () => api.accept(a as never) }),
+}));
+vi.mock("@api/productHubOwnerDecisions", () => ({
+  hubDraftChanged: vi.fn(),
+  useAskHubDraftChangeMutation: () => [vi.fn(), {}],
+  useGetHubDraftChangesQuery: () => ({}),
+  useGetHubIdeaDraftQuery: () => ({}),
+  useGetHubIdeaOwnerDecisionQuery: () => ({ data: api.decision.current }),
+  useSendHubIdeaAgainMutation: () => [
+    (a: unknown) => ({ unwrap: () => api.send(a as never) }),
+    { isLoading: false },
+  ],
+  useCorrectHubDraftPartMutation: () => [
+    (a: unknown) => ({ unwrap: () => api.correct(a as never) }),
     { isLoading: false },
   ],
 }));
+vi.mock("@api/productHubIdeas", () => ({ useHubIdeaActionMutation: () => [vi.fn(), {}] }));
+vi.mock("../roadmap/PrdDocument", () => ({ PrdDocumentView: () => null }));
 vi.mock("../home/IdeaInterview", () => ({ useInterviewReply: () => api.reply.current }));
 vi.mock("../HubControls", () => ({
   InlineLoading: ({ description }: { description: string }) => <p>{description}</p>,
@@ -72,11 +87,72 @@ describe("the Full Opportunity interview as a form", () => {
     expect(screen.getByTestId("flow-working")).toBeTruthy();
   });
 
-  it("only offers to make it an Opportunity once every check is clear, to its owner", async () => {
-    api.reply.current = { data: {}, status: { kind: "ready", mine: true }, card: null };
+  const part = (over: Record<string, unknown>) => ({
+    pieceId: "p-1",
+    key: "outcome",
+    label: "Outcome",
+    by: "agent",
+    state: "answer",
+    text: "Fewer learners give up.",
+    sources: ["Analytics"],
+    ...over,
+  });
+
+  it("counts only what the person is asked, then says the agent writes the rest", () => {
+    api.reply.current = {
+      data: { short: { clear: 3, total: 3 }, piece: { met: 3, checks: 8 } },
+      status: { kind: "working" },
+      card: null,
+    };
     render(<InterviewFlow idea={idea} />);
-    fireEvent.click(screen.getByRole("button", { name: "Make it an Opportunity" }));
-    await waitFor(() => expect(screen.getByText(/OPP-0042/)).toBeTruthy());
-    expect(api.accept).toHaveBeenCalledWith("i-1");
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe("3");
+    expect(screen.getByText(/writing the rest/)).toBeTruthy();
+  });
+
+  it("shows who wrote each part, lets the owner change the agent's, and sends it", async () => {
+    api.reply.current = { data: {}, status: { kind: "ready", mine: true }, card: null };
+    api.decision.current = {
+      latest: null,
+      canSend: true,
+      owners: [],
+      parts: [
+        part({ key: "wont", label: "What we won't do", state: "conflict", text: "No dashboards" }),
+        part({}),
+        part({ key: "who", label: "Who", by: "person", text: "Trainers", sources: [] }),
+      ],
+    };
+    render(<InterviewFlow idea={idea} />);
+    expect(screen.getByText("Written by the agent")).toBeTruthy();
+    expect(screen.getByText("Your words")).toBeTruthy();
+    // A conflict is marked, not editable, and doesn't stop the send.
+    expect(screen.getByText("Goes against the strategy")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Change/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Change Outcome" }));
+    fireEvent.change(screen.getByLabelText("Outcome"), { target: { value: "They finish." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(api.correct).toHaveBeenCalledWith({
+        ideaId: "i-1",
+        ideaPieceId: "p-1",
+        criterionKey: "outcome",
+        words: "They finish.",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Send to the product owner" }));
+    await waitFor(() => expect(api.send).toHaveBeenCalledWith("i-1"));
+  });
+
+  it("says it is sent, and tells the panel so closing keeps it", () => {
+    api.reply.current = { data: {}, status: { kind: "ready", mine: true }, card: null };
+    api.decision.current = {
+      latest: { status: "waiting" },
+      canSend: false,
+      parts: [],
+      owners: [{ userId: 1, name: "Pat" }],
+    };
+    const onDone = vi.fn();
+    render(<InterviewFlow idea={idea} onDone={onDone} />);
+    expect(screen.getByTestId("owner-sent").textContent).toContain("Pat");
+    expect(onDone).toHaveBeenCalled();
   });
 });

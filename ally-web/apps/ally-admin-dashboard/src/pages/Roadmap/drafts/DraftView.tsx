@@ -6,9 +6,10 @@ import { useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { OverflowMenu, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import { roadmapV2API, useGetRoadmapProductGoalsQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { OverflowMenu } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";

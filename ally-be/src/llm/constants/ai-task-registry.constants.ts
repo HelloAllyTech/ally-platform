@@ -2664,6 +2664,25 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_prd_build_plan',
   },
   {
+    id: 'product-hub-interview-writer',
+    task: LlmTask.PRODUCT_HUB_INTERVIEW_WRITER,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "A manual Opportunity's person has made clear who it affects, the pain or gain, and why it matters (owner, 12-22: the interview asks only those three)",
+    detail:
+      'One JSON call writes every other part the Opportunity needs (outcome, strategy fit, success, scope, user story, ' +
+      "acceptance criteria) from the person's words, the interview's research and the strategy, or leaves it as an open " +
+      "question. Each is recorded as the agent's, never as the person's answer. Code drops an answer with a number no " +
+      'source has or an id, and keeps a conflict only with a decided strategy statement. One retry; capped at $0.10 a ' +
+      "pass inside the person's daily interview budget; only for people who hold PRODUCT_HUB.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      "Settings › Models: the prompt's own model in Skills Store, else the Hub drafter (HUB_MODEL_DEFAULTS in src/product-hub/hub-models.ts)",
+    promptOverride: 'product_hub_interview_writer',
+  },
+  {
     id: 'product-hub-opportunity-chat',
     task: LlmTask.PRODUCT_HUB_OPPORTUNITY_CHAT,
     runtime: LlmRuntime.ALLY_BE,

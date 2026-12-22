@@ -4,16 +4,13 @@ import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
 import type { HubIdea } from "@api/productHubIdeas";
-import {
-  type HubInterview,
-  useAcceptHubOpportunityMutation,
-  useAnswerHubQuestionMutation,
-} from "@api/productHubInterview";
+import { type HubInterview, useAnswerHubQuestionMutation } from "@api/productHubInterview";
 
 import { homeCopy } from "../copy";
 import { Button } from "../HubButton";
 import { InlineLoading, TextArea } from "../HubControls";
 import { useInterviewReply } from "./IdeaInterview";
+import { OwnerDecisionNext } from "./OwnerDecision";
 
 const c = homeCopy.fullOpportunity.flow;
 
@@ -109,8 +106,9 @@ const QuestionStep: React.FC<{
  * typeform experience than a chat"). It reads the same interview as the idea page's chat and
  * answers it the same way: the question waiting is the one on screen, large, with its proposed
  * answers as lettered choices (several when the card allows) and a box for your own words. Enter
- * sends; Shift+Enter is a new line. A bar along the top shows how many checks are met. When every
- * needed check is met the owner makes it an Opportunity from here; nothing else submits it.
+ * sends; Shift+Enter is a new line. A bar along the top shows how much of what the person is
+ * asked is clear. Then the agent writes the rest, and its owner checks it and sends it to the product
+ * owner from here.
  */
 export const InterviewFlow: React.FC<{ idea: HubIdea; onDone?: () => void }> = ({
   idea,
@@ -118,37 +116,16 @@ export const InterviewFlow: React.FC<{ idea: HubIdea; onDone?: () => void }> = (
 }) => {
   const { data, status, card } = useInterviewReply(idea.id);
   const [answer, answering] = useAnswerHubQuestionMutation();
-  const [accept, accepting] = useAcceptHubOpportunityMutation();
-  const [code, setCode] = useState<string | null>(null);
 
-  const met = data?.piece?.met ?? 0;
-  const checks = data?.piece?.checks ?? 0;
-  const make = async () => {
-    try {
-      const out = await accept(idea.id).unwrap();
-      setCode(out.code);
-      onDone?.();
-    } catch (error) {
-      toast.error(hubErrorMessage(error, c.acceptFailed));
-    }
-  };
-
+  const met = data?.short?.clear ?? data?.piece?.met ?? 0;
+  const checks = data?.short?.total ?? data?.piece?.checks ?? 0;
+  // 12-22: all the person is asked is clear; the agent is writing the rest.
+  const writing = !!data?.short && met >= checks;
   let body: React.ReactNode;
-  if (code || status?.kind === "opportunity") {
-    body = <p className="m-0 text-xl font-semibold text-typography-900">{c.done(code ?? "")}</p>;
+  if (status?.kind === "opportunity") {
+    body = <p className="m-0 text-xl font-semibold text-typography-900">{c.done(status.code)}</p>;
   } else if (status?.kind === "ready") {
-    body = (
-      <div className="flex flex-col gap-4">
-        <p className="m-0 text-xl font-semibold text-typography-900">{c.ready}</p>
-        {status.mine ? (
-          <Button kind="primary" disabled={accepting.isLoading} onClick={() => void make()}>
-            {accepting.isLoading ? c.making : c.make}
-          </Button>
-        ) : (
-          <p className="m-0 text-sm text-typography-700">{c.waitsOnOwner}</p>
-        )}
-      </div>
-    );
+    body = <OwnerDecisionNext ideaId={idea.id} mine={status.mine} onSent={onDone} />;
   } else if (card) {
     body = (
       <QuestionStep
@@ -167,8 +144,8 @@ export const InterviewFlow: React.FC<{ idea: HubIdea; onDone?: () => void }> = (
   } else {
     body = (
       <div className="flex flex-col gap-3" data-testid="flow-working">
-        <InlineLoading description={c.working} />
-        <p className="m-0 text-sm text-typography-700">{c.workingNote}</p>
+        <InlineLoading description={writing ? c.writing : c.working} />
+        <p className="m-0 text-sm text-typography-700">{writing ? c.writingNote : c.workingNote}</p>
       </div>
     );
   }
