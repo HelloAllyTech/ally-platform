@@ -7,8 +7,8 @@
 - `run.py`: the runner and checker
 - `raw/runs.jsonl`: every call, with the raw model output
 - `raw/runs.rescored.jsonl` and `results.json`: the final scores
-- `raw/retrieval.json`: recall of the tool search
-- `raw/estimate.json`: the cost estimate made before the run
+- `raw/retrieval.json`: recall of the tool search <!-- docs-path-lint: ignore -->
+- `raw/estimate.json`: the cost estimate made before the run <!-- docs-path-lint: ignore -->
 - `raw/full-run.log`: the console log
 
 **Total spend: $0.0402.** That is $0.0026 for the estimate, $0.0376 for the 60 calls and $0.00002 for embeddings, well under the $0.25 cap.

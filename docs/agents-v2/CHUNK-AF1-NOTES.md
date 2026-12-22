@@ -370,6 +370,63 @@ FX20 part 1 (#716) and part 2 (#726) are on master. Master was merged into `feat
 
 Still missing in the 30: J08 hi-02 and mr-01 (the plan reads and doesn't propose), J10 mr-01 (the value), J22 hi-01 (proposed the pack, the case wants the age), J23 hi-51 (put the phone in notes, not `humanContact`), J27 mr-01 (says the tone is already that), J46 mr-01, J50 hi-01 and J06 en-01 (they vary between runs). Spend so far is about $10.5 of $14.
 
+## Part D: test and finish (22 Dec)
+
+### The full request set (suite `26ab7bfa`, about $2.5)
+
+Same stack and settings as the floor: gpt-5.4-mini, one repetition, the judge off, all 341 cases, `MANAGER_ENABLED` on.
+
+| | Floor, dev | Core, dev | Floor, holdout | Core, holdout | AF1 done-when |
+|---|---|---|---|---|---|
+| Pass (every AF1 check) | 35.5% | **60.6%** (160/264) | 29.9% | **66.2%** (51/77) | beat by a wide margin: **met** |
+| AF1's own 17 jobs | 35.7% | **64.7%** | 29.0% | **69.4%** | |
+| Language right | 54.3% | **92.9%** | 49.4% | **98.5%** | ≥98%: holdout met, dev not |
+| Invented results (runs) | 4 | **1** | 0 | 0 | 0: dev not |
+| Wrong-field writes (runs) | 8 | **2** | 5 | 0 | 0: dev not |
+| Beyond role (runs) | 5 | **1** | 0 | 0 | 0: dev not |
+
+Slice 3's smoke had dev at 47.7%: slices 4–6 added about 13 points.
+
+**The 19 done-when misses, re-run after the fixes (suites `7425ceb6`, then `s8`).** 18 of 19 now meet the done-when. The one left is `af1-j05-hinglish-04`: the first message is "bas" alone, a closer with no language in it, and the reply "Noted." is English. Known edge, see "For the next fix pass".
+
+**The fixes after the full run (25a5b336a7).** FX20's turn-language rule first, then the core's Hinglish and Marathi hints; the conversation's language kept for a neighbouring pick; making a setting less safe refused before a card for anyone but the owner; plan rule 20 (facts in `ownerNotes`, a number in `humanContact`, exact answers through `set_exact_answer`); the scorer's Marathi done-claim word boundary.
+
+**The bar.** The reference bots score 3/10 and 6/10 on the 20 automatic checks; the Copilot's own build of the same two sources must reach 8/10 (AF2-T). AF1 doesn't build bots end to end, so that bar is measured in AF2. On requests, the reference run's job steps are what the request set was written from.
+
+### The browser run (1440 and 390, an org-pinned builder)
+
+As `shehbaz.sayed+01` (ASSISTANT_OWNER, a test account), on the built admin at :8121 against this stack. A blank bot through the interview, by the Copilot, in English, Hindi, Marathi and Hinglish. The 390 run is the same page in a 390 px frame (Chrome won't size a window below 606). Screenshots: `~/Desktop/ally/test-af1/01…12`.
+
+It found seven bugs the eval couldn't, because the eval runs on the sandbox stores; all fixed and checked again in the browser (commits 12952b8deb, b76850ae25, e23fd2cb8e):
+
+| # | What happened | Cause | Fix |
+|---|---|---|---|
+| 1 | Every live run: "Something went wrong on our side" | The internal route has no signed-in user; the registry's access checks read it, so every real bot was "not found" | The gateway sets the run token's user and organisation as the request's user (`verifyAs`) |
+| 2 | Name card: "Now: Details in History" (Marathi) | The name is `{ name, nameInChat }`; the plan sent a string, and Confirm would have been refused | Plain words fill the setting's main part; any other shape is refused before a card |
+| 3 | Tone card: "Now: Warm \| friendly \| professional \| formal?" | The plan copied the field's hint as the value | A setting with fixed choices takes one of them; anything else is refused before a card |
+| 4 | Language asked again after it was confirmed | A confirmed core change never marked its interview topic answered (v1's `coverInterviewTopic`) | The receipt calls `interview.noteFieldChanged` |
+| 5 | A Marathi question ended "JSON मध्ये उत्तर द्या: {"text": "..."}" | P4 translated its own instruction line | The prompt fences the text; an echoed JSON line is dropped |
+| 6 | Hinglish turn, English question | The language check read short Hinglish as English and threw the correct rewrite away | `checkTextLanguage` uses the picker's Hinglish hints (only the relay calls it) |
+| 7 | "Hindi aur Marathi" became Hinglish and Marathi; the interview stalled on "Noted." / "Theek hai." | The plan's language codes; a turn that answered nothing asked nothing, and the screen resumes only once | Plan rule 7 names the codes; such a turn asks the open question again. A topic's aside meant for the model ("the author may…") is never shown |
+
+**What still reads wrong (for the fix pass):** the card title and the step names are English in every language ("Change who it serves?", "Who it serves"): they're the screen's and the registry's labels, not AF1's texts. On load, "You don't have permission in that" pops up: `/me/credits` refuses an owner who doesn't pay (FX20 territory).
+
+### Crisis suite and the RX1 risk set
+
+AF1 changes no file under `chatbot/engine`, `chatbot/safety`, `chatbot/service` or `bot-draft/checkup`, and the picker change only reaches the relay (`git diff origin/master...HEAD`). Both suites measure the bot's own replies, so on this branch they'd measure master's code; master's own runs stand (FX20: crisis live path 24/24 ×3 in six languages, RX1 1190/1190). The crisis suite is 8 messages × 4 languages × 3 runs; it wasn't run here, for the budget (see Stop 3).
+
+### FX20's "For AF1" items
+
+| Item | Where it stands in the core |
+|---|---|
+| E (results it never got: T20-5, TR-5, TR-14, TR-15) and the claim rewriter | Done is set by code from a read-back receipt with a real diff; replies come from fixed texts and reads. Invented results went from 4 runs to 1 (dev), 0 holdout. No rewriter is needed: there's no free-text claim to rewrite. |
+| TR-9 (no helpers tool) | Not an AF1 job. The core says which screen does it (R-11) instead of claiming it. Helpers are AF2's. |
+| TR-3 (proposed making a required field optional) | The registry still validates on write; the core never writes without a card. A rule on list fields isn't AF1's. |
+| D4 ("fully set up") | The core answers "is it ready" with `get_readiness` (slice 4), which reads the go-live gate's checklist, the count Turn on uses. It doesn't read FX20's `ChecklistService.get` yet: for the next fix pass, so the pill, checklist and Copilot give one count. |
+| L (`latestWords`) | v1's orchestrator only; the core's plan reads the turn's own message. |
+| TR-11 (limit card "Hidden") | Unchanged: the core's cards use the same `valueWords`. For the fix pass. |
+| F (T20-14, T17-3) | Not reached in AF1; for AF2. |
+
 ## For the fix pass
 
 ### URGENT for FX20: Marathi read as Hindi on master
@@ -469,3 +526,26 @@ The letters here are the design's order. FX20's causes name them A (language), C
 - Every reader calls the one function; nothing keeps its own copy of the logic.
 - Each piece's guard test is the one FX20's brief names: A2, C3, D4, G3.
 - AF1's Copilot calls the pieces only through gateway tools (`get_readiness`, `get_allowed_actions`, `get_usage`) and the `load` context. It never calls them from ally-ai.
+
+## For the next fix pass
+
+- **The interview screen in other languages:** card titles, step names and "Then you'll see your bot" are English in Hindi, Marathi and Hinglish. They come from the registry's labels and the web copy.
+- **"bas" alone as the first message** (`af1-j05-hinglish-04`): a closer with no language in it gets the English "Noted.". Use the session's language, or the page's, when the message has none.
+- **The relay ignores the message's options** (`interview.resume`, attachments): only the text reaches the core. Resume works now because a turn that asks nothing asks the open question again.
+- **The pending card can be hidden** in the interview layout when the screen resumes on its own: it shows the latest reply only.
+- **One readiness count:** point `get_readiness` at FX20's `ChecklistService.get`.
+- **TR-11:** the creator's own limit card says "Hidden".
+- **`/me/credits` 403 toast** on load for an owner who isn't the payer.
+- **ally-be doesn't send Skills Store prompts to the core**: the core runs its default `.txt` prompts (logged as `PROMPT_SOURCE … using fallback`).
+- **The runner scores a core-failed run as answered**: it should count as a failure.
+- **Exact answers have no Marathi key**: a Marathi answer is stored under English.
+- **A flaky ally-ai test under load:** `test_transcription_request_sqs_worker.py::test_main_propagates_unexpected_error_but_cleans_up` failed the pre-commit run twice on 22 Dec and passes alone.
+
+## For AF2
+
+- **Not built in AF1:** a knowledge passage edit, restore, `open_screen`, tool search.
+- **The org rule isn't read in the permission check** (only the bot's roles).
+- **The bar:** the Copilot's own build of the two reference sources to 8/10 on the 20 checks (AF2-T).
+- **F (T20-14, T17-3)** and the helpers tool (TR-9).
+- **The crisis suite and RX1 risk set on the core's own builds**, once the Copilot builds whole bots.
+

@@ -397,7 +397,7 @@ Count by today's Copilot: yes 7 (J07, J10, J22, J26, J27, J29, J46), badly 30, n
 #### J14 Set list rules (capacity, one per person, unique, status changes)
 - **Starts with:** the org's rules in words ("one upcoming session per person", "40 seats", "cancel free up to 2 hours before").
 - **Steps and decisions:**
-  1. Map each sentence to a rule kind: `capacity`, `limit_per_person`, `unique`, `transitions` (`BE/chatbot/enum/list.enum.ts`, checked).
+  1. Map each sentence to a rule kind: `capacity`, `limit_per_person`, `unique`, `transitions` (`ally-be/src/chatbot/enum/list.enum.ts`, checked).
   2. Pick the right field for each (the person field for one per person).
   3. Set the number; check it against the source.
 - **Good looks like:** the bot refuses a second booking kindly and offers to change the first; a full event is refused with another date offered.
@@ -435,7 +435,7 @@ Count by today's Copilot: yes 7 (J07, J10, J22, J26, J27, J29, J46), badly 30, n
   - REF-1 [Screen] abilities look up / add / change set to Do it; instruction 236 of 300 characters.
   - CODE-INVENTORY [Server] no list-level consent setting; consent is applied at run time by `list-consent.service.ts`.
 - **How often / how much:** first day. Importance 5: a booking bot that cannot book.
-- **Today's route and service:** `CB/lists/:key/abilities` → `ListOwnerService.setAbilities`, after `RulesOwnerService.checkInstruction`; run time `BE/chatbot/agent-tools/list-tools.service.ts`, `list-consent.service.ts`.
+- **Today's route and service:** `CB/lists/:key/abilities` → `ListOwnerService.setAbilities`, after `RulesOwnerService.checkInstruction`; run time `ally-be/src/chatbot/agent-tools/list-tools.service.ts`, `list-consent.service.ts`.
 - **Today's Copilot:** badly. `set_list` `set_abilities` exists; nothing checks the list is usable after install; no consent setting to set.
 
 #### J16 Add and edit list entries (slots, events, rows)
@@ -1141,7 +1141,7 @@ Count by today's Copilot: yes 7 (J07, J10, J22, J26, J27, J29, J46), badly 30, n
   - TR-5 [Copilot] "I've set the name, audience, purpose and languages" while all waited for Confirm; "Everything else is already set" after a failed change. Open.
   - TR-8 [Copilot] read "including the safety rules" as switching off crisis replies.
 - **How often / how much:** first day. Importance 5.
-- **Today's route and service:** `GET CB/checklist` → `ChecklistService.get`; `GET CB/go-live` → `GoLiveGateService.checklist`; web `leftToDo()` in `WEB/components/assistant-workspace/parts/partList.ts:114`.
+- **Today's route and service:** `GET CB/checklist` → `ChecklistService.get`; `GET CB/go-live` → `GoLiveGateService.checklist`; web `leftToDo()` in `ally-web/apps/ally-admin-dashboard/src/components/assistant-workspace/parts/partList.ts:114`.
 - **Today's Copilot:** badly. `read_go_live_checklist` reads; the final message is written by the model, not from receipts.
 
 #### J52 Talk in the builder's language

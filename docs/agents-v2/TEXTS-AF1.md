@@ -206,7 +206,7 @@ Run `mock-cards.js` in the console to redraw it. It changes only that browser pa
 | E-5 | Summary when all passed | {n} of {n} checks passed. | {n} में से {n} जाँच सही। | {n} mein se {n} checks sahi. | {n} पैकी {n} तपासण्या बरोबर. |
 | E-6 | Summary when some failed | {ok} of {n} checks passed. {failed} need you: | {n} में से {ok} जाँच सही। {failed} पर आपकी ज़रूरत है: | {n} mein se {ok} checks sahi. {failed} par aapki zaroorat hai: | {n} पैकी {ok} तपासण्या बरोबर. {failed} साठी तुमची गरज आहे: |
 
-**The checks' plain words.** These are the `{check}` values, one per check in loop design §6. The full list is in `copilot-core/verify/check-texts.ts`, in the same four languages. Examples in English:
+**The checks' plain words.** These are the `{check}` values, one per check in loop design §6. The full list is in `copilot-core/verify/check-texts.ts`, in the same four languages. <!-- docs-path-lint: planned --> Examples in English:
 - "Only the greeting changed";
 - "No other place still says the old fee";
 - "The limit is at least {floor}";
