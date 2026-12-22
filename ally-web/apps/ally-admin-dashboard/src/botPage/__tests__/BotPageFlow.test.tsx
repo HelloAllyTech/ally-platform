@@ -184,7 +184,7 @@ describe("BotPageApp", () => {
   });
 
   it.each([
-    [new BotPageApiError("BOT_PAGE_THROTTLED", 429, 300), "Please wait 5 min"],
+    [new BotPageApiError("BOT_PAGE_THROTTLED", 429, 300), "Please try again in 5 minutes"],
     [new BotPageApiError("BOT_PAGE_BUSY_UNAVAILABLE", 503), "We're busy right now"],
   ])("explains a limit and puts the message back in the box", async (refusal, text) => {
     const user = userEvent.setup();

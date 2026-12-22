@@ -250,8 +250,7 @@ export const hi: BotPageCopy = {
     BOT_PAGE_CODE_EXPIRED: "यह कोड समाप्त हो गया है। नया कोड मँगाएँ।",
     BOT_PAGE_CODE_TOO_MANY: "बहुत सारी कोशिशें हो गईं। नया कोड मँगाएँ।",
     BOT_PAGE_EMAIL_UNAVAILABLE: "अभी ईमेल नहीं भेजा जा सका। कृपया एक मिनट बाद कोशिश करें।",
-    BOT_PAGE_THROTTLED:
-      "आप बहुत जल्दी संदेश भेज रहे हैं। कृपया {minutes} मिनट रुककर फिर कोशिश करें।",
+    BOT_PAGE_THROTTLED: "आप बहुत जल्दी संदेश भेज रहे हैं। कृपया {wait} फिर कोशिश करें।",
     BOT_PAGE_BUSY_UNAVAILABLE: "अभी हम व्यस्त हैं। कृपया बाद में कोशिश करें।",
     BOT_PAGE_MESSAGE_TOO_LONG: "कृपया अपना संदेश {max} अक्षरों से छोटा रखें।",
     BOT_PAGE_INTAKE_REQUIRED: "कृपया पहले प्रश्नों के उत्तर दें।",

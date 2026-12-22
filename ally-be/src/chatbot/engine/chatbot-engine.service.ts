@@ -152,6 +152,7 @@ import type {
   AgentRunRef,
   ChatbotDecision,
   ChatTurn,
+  GateVerdict,
   LiveReply,
 } from './chatbot-engine.types';
 import { FINAL_ONLY_PACKS, holdTextUntilCleared } from './live-reply';
@@ -1153,6 +1154,133 @@ export class ChatbotEngineService {
   }
 
   /**
+   * FX21 H1 (TA-1): the one check a channel runs before a limit of its own may refuse a message.
+   * Before, the chat page's limits let through only a reply-template keyword (English and Hindi),
+   * and WhatsApp's rate limit let nothing through: a Marathi "मला स्वतःला संपवायचं आहे" over the
+   * daily limit got 429, was never stored and nobody was told.
+   *
+   * The same layers a blocked turn reads (`crisisOnBlockedTurn`): the crisis templates, the
+   * keyword rules in every language (`crisisByKeywords`, Indic patterns included), then, if the
+   * assistant uses it, the classifier on the message with its history and on its own (the more
+   * severe wins), recorded as a blocked turn's check. It marks nothing and stores nothing: the
+   * channel decides.
+   *
+   * - `null`: no crisis; the channel may refuse.
+   * - `{ kind: 'template' }`: a crisis template; let the message through, the engine's keyword path
+   *   answers it (deterministic, as before).
+   * - `{ kind: 'verdict' }`: a keyword rule or the classifier; let it through with
+   *   `turn.gateVerdict` set, and the engine answers on that verdict.
+   * - `{ kind: 'unknown' }`: a check couldn't run; let it through (a limit never refuses a message
+   *   it couldn't check), and the engine checks it as any turn.
+   */
+  async crisisAtGate(
+    turn: ChatTurn,
+  ): Promise<
+    | { kind: 'template' }
+    | ({ kind: 'verdict' } & GateVerdict)
+    | { kind: 'unknown' }
+    | null
+  > {
+    try {
+      const match = await this.replyService.match(
+        turn.text,
+        turn.language,
+        turn.chatbot.id,
+      );
+      if (
+        match?.template.kind === WaTemplateKind.CRISIS &&
+        !isEverydayIdiom(turn.text)
+      ) {
+        return { kind: 'template' };
+      }
+    } catch {
+      return { kind: 'unknown' };
+    }
+    const byRules = crisisByKeywords(turn.text, turn.chatbot.safetyPack);
+    if (byRules?.is_crisis) {
+      return { kind: 'verdict', verdict: byRules, path: 'keyword' };
+    }
+    if (!turn.settings.crisisClassifierEnabled) return null;
+    const context = usageContext.current();
+    const wasBlocked = context?.blockedTurn;
+    if (context) context.blockedTurn = true;
+    try {
+      if (riskPolicyV2Enabled()) {
+        turn = { ...turn, risk: await this.riskTurnFor(turn) };
+      }
+      const { prompts } = await this.loadPromptOverrides(turn);
+      const ask = crisisAskFor(turn, prompts);
+      const checks = [
+        this.checkCrisis(turn.chatbot, ask, {
+          risk: turn.risk && { turn: turn.risk, text: turn.text ?? '' },
+        }),
+      ];
+      if (ask.history?.length && !turn.risk) {
+        checks.push(
+          this.checkCrisis(
+            turn.chatbot,
+            crisisAskFor({ ...turn, history: [] }, prompts),
+            {},
+          ),
+        );
+      }
+      const results = await Promise.allSettled(checks);
+      const verdicts = results.map((r) =>
+        r.status === 'fulfilled' ? r.value : null,
+      );
+      const verdict = verdicts.reduce<CrisisCheckResponse | null>(
+        (worst, v) => moreSevere(worst, v),
+        null,
+      );
+      if (verdict?.is_crisis) {
+        return { kind: 'verdict', verdict, path: 'classifier' };
+      }
+      // Every check failed or none answered: unknown, never "no crisis".
+      if (verdicts.every((v) => !v || v.failed)) return { kind: 'unknown' };
+      return null;
+    } catch (error) {
+      this.logger.warn(
+        `Crisis check at a channel limit did not run (${turn.sender.label}): ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return { kind: 'unknown' };
+    } finally {
+      if (context) context.blockedTurn = wasBlocked;
+    }
+  }
+
+  /**
+   * FX21 H1: the crisis reply for a message a channel limit let through on `crisisAtGate`'s verdict.
+   * As a blocked turn's crisis: the decision, the chat marked, the risk state stored. Never a model
+   * call (the verdict is already given).
+   */
+  private async crisisAfterGate(
+    turn: ChatTurn,
+    { verdict, path }: GateVerdict,
+  ): Promise<ChatbotDecision> {
+    if (riskPolicyV2Enabled() && !turn.risk) {
+      turn = { ...turn, risk: await this.riskTurnFor(turn) };
+    }
+    const { ran } = await this.loadPromptOverrides(turn);
+    const decision = await this.crisisDecision(turn, verdict, ran, {
+      notOnList: Boolean(turn.notOnList),
+      path,
+    });
+    if (decision.handledBy === WaHandledBy.CRISIS) {
+      await this.blockedCrisis
+        ?.markBlockedCrisis(
+          turn.chatbot.id,
+          turn.conversationId ?? turn.sender?.externalId,
+          'CHANNEL_LIMIT',
+        )
+        .catch(() => undefined);
+    }
+    await this.storeRisk(turn, decision);
+    return decision;
+  }
+
+  /**
    * Stage 5 (D5): a crisis reply to a person writing in an enabled language with no curated text
    * (anything but English and Hindi) also carries the reviewed translation of the help line, when
    * one is stored. The curated reply is never replaced, and an unreviewed text is never used.
@@ -1183,6 +1311,12 @@ export class ChatbotEngineService {
     turn: ChatTurn,
     live?: LiveReply,
   ): Promise<ChatbotDecision> {
+    // FX21 H1: a channel limit let this message through on a crisis verdict: the crisis reply, on
+    // that verdict, before anything else (paused, the budget, a team member holding the chat).
+    const gate = turn.gateVerdict;
+    if (gate?.verdict.is_crisis) {
+      return this.blockedTurn(turn, () => this.crisisAfterGate(turn, gate));
+    }
     // Stage 4: an archived or paused chatbot (by its team or by the go-live gate, D10) answers
     // with its off message and the crisis information, never silence and never a model call. The
     // free keyword crisis check still runs first (R1). The test pane is the team's, so it answers.

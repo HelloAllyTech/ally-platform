@@ -72,6 +72,7 @@ import {
 import type {
   AgentRunRef,
   ChatbotDecision,
+  GateVerdict,
 } from 'src/chatbot/engine/chatbot-engine.types';
 import {
   AgentRuntimeUsed,
@@ -430,15 +431,23 @@ export class WhatsAppInboundService {
       if (teamTap) inbound = { ...inbound, actionId: undefined };
 
       // ── 4. Rate limit ────────────────────────────────────────────────────
-      const rateLimited = await this.handleRateLimit(
+      // FX21 H1 (TA-1): over the limit, the full crisis check runs before the message may be
+      // refused; a crisis goes on to the engine with its verdict. Before, nothing was checked.
+      const rate = await this.handleRateLimit(
         number,
         contact,
         conversation,
         inboundId,
         settings,
         startedAt,
+        () =>
+          this.crisisAtGate(chatbot, settings, contact, conversation, {
+            text: inbound.text,
+            sharedCopy,
+          }),
       );
-      if (rateLimited) return;
+      if (rate.limited) return;
+      const gateVerdict = rate.gateVerdict;
 
       // ── 5a. A typed "cancel" (WA-B) ──────────────────────────────────────
       // With a booking coming up, or a reminder or confirmation about one in the last 48 hours, it
@@ -520,7 +529,9 @@ export class WhatsAppInboundService {
               chatbot.id,
             ),
           )
-          .catch(() => true);
+          .catch(() => true)
+          // FX21 H1: a crisis the rate limit's check found is a crisis here too.
+          .then((keyword) => keyword || Boolean(gateVerdict));
         // The shared conversation row holds the confirm question; wait for its copy (capped).
         if (!crisisKeyword && sharedCopy) {
           await Promise.race([
@@ -660,6 +671,7 @@ export class WhatsAppInboundService {
         chatbot,
         settings,
         text: said,
+        ...(gateVerdict ? { gateVerdict } : {}),
         ...(campaignContext ? { campaignContext } : {}),
         ...(tap ? { tap } : {}),
         language: contact.locale,
@@ -1156,12 +1168,26 @@ export class WhatsAppInboundService {
     inboundId: string,
     settings: WhatsAppBotSettings,
     startedAt: number,
-  ): Promise<boolean> {
+    crisisAtGate: () => Promise<
+      Awaited<ReturnType<ChatbotEngineService['crisisAtGate']>>
+    >,
+  ): Promise<{ limited: boolean; gateVerdict?: GateVerdict }> {
     const rateKey = number.id
       ? `${number.id}:${waAddressOf(contact)}`
       : waAddressOf(contact);
     const limit = await this.rateLimitService.check(rateKey, settings);
-    if (limit.allowed) return false;
+    if (limit.allowed) return { limited: false };
+    // FX21 H1: never refused before the full crisis check. A crisis (or a check that couldn't run)
+    // goes on, uncounted against the "told once" notice.
+    const found = await crisisAtGate();
+    if (found) {
+      return {
+        limited: false,
+        ...(found.kind === 'verdict'
+          ? { gateVerdict: { verdict: found.verdict, path: found.path } }
+          : {}),
+      };
+    }
     const notify = await this.rateLimitService.shouldNotify(
       rateKey,
       limit.window ?? 'minute',
@@ -1178,7 +1204,60 @@ export class WhatsAppInboundService {
     } else {
       await this.discard(inboundId, 'rate limited (already notified)');
     }
-    return true;
+    return { limited: true };
+  }
+
+  /**
+   * FX21 H1: the engine's gate check for a message over the rate limit, with this chat's history.
+   * Its classifier call is a blocked turn's (`crisis_check_blocked`). Never throws: a failure is
+   * "unknown", which lets the message through.
+   */
+  private async crisisAtGate(
+    chatbot: Chatbot,
+    settings: WhatsAppBotSettings,
+    contact: WaContact,
+    conversation: WaConversation,
+    { text, sharedCopy }: { text: string; sharedCopy?: Promise<boolean> },
+  ): Promise<Awaited<ReturnType<ChatbotEngineService['crisisAtGate']>>> {
+    try {
+      const history = await this.recentHistory(
+        conversation.id,
+        settings,
+        sharedCopy,
+      );
+      return await usageContext.run(
+        {
+          channel: UsageChannel.WHATSAPP,
+          runKind: UsageKind.CUSTOMER_REPLY,
+          chatbotId: chatbot.id,
+          creatorUserId: chatbot.createdBy ?? null,
+        },
+        () =>
+          this.engine.crisisAtGate({
+            chatbot,
+            settings,
+            text,
+            language: contact.locale,
+            history,
+            sender: {
+              externalId: waAddressOf(contact),
+              label: `contact ending ${contact.phoneLast4}`,
+              phone: contact.phoneE164,
+            },
+            channel: {
+              type: 'whatsapp',
+              capabilities: {
+                maxReplyChars: 4096,
+                streaming: false,
+                media: true,
+              },
+            },
+            conversationId: conversation.id,
+          }),
+      );
+    } catch {
+      return { kind: 'unknown' };
+    }
   }
 
   // ─────────────────────────────────────────────────────────────── consent
