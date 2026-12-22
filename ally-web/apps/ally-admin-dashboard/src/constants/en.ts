@@ -18911,6 +18911,9 @@ export const en = {
       start: "Start a build",
       starting: "Starting…",
       startFailed: "Couldn't start a build. Try again.",
+      search: "Search builds",
+      searchPlaceholder: "Search by title, code or person",
+      noMatch: (search: string) => `No builds match "${search}".`,
       suggestions: {
         label: "Suggested replies",
       },
@@ -19406,6 +19409,10 @@ export const en = {
       "The roleplays didn't load. The roleplay service may be restarting. Try again in a minute.",
     retry: "Try again",
     empty: "No roleplays yet. Engineers add them in code.",
+    search: "Search roleplays",
+    searchPlaceholder: "Search by name, code or story",
+    noMatch: (search: string) => `No roleplays match "${search}".`,
+    matchCount: (shown: number, total: number) => `${shown} of ${total} roleplays`,
     version: (version: string) => `Version ${version}`,
     focus: "Focus skills",
     focusHelp:
