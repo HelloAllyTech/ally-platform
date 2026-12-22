@@ -1,0 +1,62 @@
+# FX20 notes: root causes of the 20 Dec full run and the 21 Dec trace
+
+Brief `chunk-fx20.md`, session prompt `PROMPT-FX20.md`, test `MANUAL-TEST-20DEC-FULL-RESULTS.md`, trace `~/Desktop/ally/trace-21dec/FINDINGS.md`. Per-finding rows in `FIXES-FX20.md`, texts in `TEXTS-FX20.md`, proposals in `FX20-DESIGN-QUESTIONS.md`.
+
+Branch `fix/agents-v2-fx20`, made from master `197a1bbfc8` (MESH1–5, RO1, PL1, MESH3-FX, FX15 and FX17 all merged: PRs #635, #643, #654, #653, #661, #658, #660, #659, #666). One commit per cause, tagged `[FX20]`.
+
+## Who owns what while FX20 runs
+
+- **FX20 owns** `ally-be/src/llm/` (the router, `model_calls`), `ally-ai/app/core/llm/` (RO1 is merged), and the shared pieces AF1 reuses: the language picker (A), the permission check (C), the readiness function (D) and the usage query (G).
+- **AF1 owns** the Copilot's turn flow, tool registry and delivery check, and causes E and F. FX20 changes none of them; anything AF1 must know is under "For AF1" below.
+- The brief (`chunk-fx20.md`, top note) says AF1 builds the four shared pieces; the session prompt, written later, gives them to FX20. **The prompt wins**: FX20 builds them and AF1 reuses them.
+
+## Sandbox
+
+Off Docker, own ports and database: ally-be `node dist/main` on **:8020**, ally-ai **:3020**, admin web **:8120**; Postgres **:5420** (`ally_fx20`, specs on `ally_fx20_test`, ally-ai checkpoints `ally_fx20_agent_runtime`), Redis **:6420**, Weaviate **:8420**, LocalStack **:4620** (containers `fx20-*`). Screenshots outside the repo: `~/Desktop/ally/test-fx20/`.
+
+### Switches on (this worktree's `.env` only)
+
+`MODEL_ROUTER_ENABLED`, `MESH_RECIPE_ENABLED`, `MESH_WALLET_ENABLED`, `MESH_COPILOT_MODELS_ENABLED`, `MESH_SHELF_ENABLED`, `MESH_HELPERS_ENABLED`, `MESH_DESIGNER_ENABLED`, `MESH_WISDOM_ENABLED`, `PL1_PARTS_LAYOUT_ENABLED`, `ASSISTANT_COPILOT_ENABLED`, `ASSISTANT_CARE_TEAM_ENABLED`, `ASSISTANT_SENTENCES_ENABLED`, `ASSISTANT_RISK_POLICY_V2_ENABLED`, `ASSISTANT_PROCEDURES_ENABLED`, `ASSISTANT_GUPSHUP_OWN_SETUP_ENABLED`, `GOOD_BOTS_OUTPUT_SCREEN_ENABLED`; ally-ai `MODEL_ROUTER__ENABLED`; the platform setting `whatsapp_bot.enabled`.
+
+Other Good Bots switches found by grepping ally-be, ally-ai and ally-web for `*_ENABLED`:
+
+| Switch | Default | Set here |
+|---|---|---|
+| `ASSISTANT_SESSIONS_ENABLED`, `ASSISTANT_SESSION_CRISIS_ENABLED`, `ASSISTANT_SESSION_RESULTS_ENABLED`, `ASSISTANT_SESSION_CHECKIN_ENABLED` (guided sessions) | off | **on** |
+| `GOOD_BOTS_PRACTICE_STEP_ENABLED` (practice step; needs the output screen) | off | **on** |
+| `ASSISTANT_GO_LIVE_GATE_ENABLED`, `ASSISTANT_PACK_RELEASES_ENABLED`, `ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED`, `ASSISTANT_GO_LIVE_OWNER_TEXT_CHECK_ENABLED`, `ASSISTANT_CRISIS_JOB_ENABLED`, `ASSISTANT_MONITOR_ENABLED`, `ASSISTANT_MONITOR_LEDGER_ENABLED`, `ASSISTANT_KNOWLEDGE_PII_REVIEW_ENABLED`, `ASSISTANT_ALLY_SAFETY_INBOX_ENABLED`, `ASSISTANT_WA_SIGNIN_ENABLED` | on (`false` turns off) | left on |
+| `ASSISTANT_ALERT_SENDING_ENABLED` | — | left unset: no email or message leaves the machine |
+| `ASSISTANT_RETENTION_SWEEP_ENABLED`, `ASSISTANT_MEMORY_CUTOVER_ENABLED`, `ASSISTANT_UNPUBLISH_BACKFILL_ENABLED`, `BOT_DRAFT_BLANK_CLEANUP_ENABLED` | bulk jobs | left as they are (they change many bots) |
+
+No OpenRouter key is in this sandbox's `.env` or database (the trace stack had none either), so routed calls (cause B's live check) can only run if Shehbaz sets one on the sandbox's Models & routing screen.
+
+## The causes, with the trace folded in
+
+The brief's causes A–J, and the trace's findings (`TR-n`) under the cause they share. Three trace findings have causes of their own (K, L, M).
+
+| Cause | Owner | Brief findings | Trace findings folded in |
+|---|---|---|---|
+| **H.** Models have no end date | FX20 | T20-22, T16-12 | — |
+| **A.** Safety texts not drawn in the person's language from one place | FX20 | T20-2, T20-15, N7, CL-23 | TR-2 (Marathi and Kannada get Hindi or English at safety moments; Kannada crisis reply in English with no clinic number; the age question in English; Kannada digits not read as an age), TR-24 (hand-over note and crisis replies drop the org's number) |
+| **C.** Button and route decided separately | FX20 | T20-4 | TR-6 |
+| **B.** Routed calls have no fallback; models not checked against the job | FX20 | T20-1, M12-2, T20-3 (decision) | TR-29 (cancelled crisis calls unpriced) |
+| **D.** "Done" while the bot can't use it | FX20 | T20-6, T20-7, T20-12, T20-13, D-18, B-C15 | TR-7 (shelf lists arrive `agent_write=false`), TR-18 (two go-live checks read "purpose" from different places), TR-3 (list rule written on a field the list doesn't have: `person` for `client`), TR-21, TR-22 (bot hands over unasked) |
+| **G.** Limits, alerts and money each count their own way | FX20 | T20-9, T20-17, T20-10, T20-19, M12-11/12/13/20, MESH3-FX open item | TR-10 (model choice with routing off), TR-11 (limit card below its floor; "Hidden" to the creator), TR-12 ($0.02 hold: two replies at the $0.05 floor), TR-13 (Confirm runs an unpriced before/after test), TR-27 (embeddings never in `model_calls`), TR-28 (helpline prompts run, unmetered, in a bot's interview), TR-30 (bench top line $0) |
+| **I.** Phone layout isn't the parts layout | FX20 | T20-8 | TR-19 (part: home hard to reach after the interview) |
+| **J.** One-offs | FX20 | T20-11, B-C12, T20-12 rest, T20-16, T20-18, T20-21, T20-24 (proposal) | TR-8 (the false "safety rules don't match" now **blocks** publishing), TR-16 (template placeholders go live), TR-17 (PDF checklist kept one detail), TR-19 rest (sign-off in one click, Lists not refreshed), TR-20, TR-23 (chat times 5.5 h early), TR-25 |
+| **K. (new)** A chosen option isn't carried to the tool | FX20 | — | **TR-1 (High)**: a tapped or "haan, kar do" time reaches `create_appointments` with no slot |
+| **L. (new)** The designer's crisis check reads the whole chat | FX20 | — | **TR-4 (High)**: one earlier mention of self-harm refuses every later design request |
+| **E.** The Copilot reports results it never got | **AF1** | T20-5, B-C2, D-5, CL-11, T20-20 | TR-5, TR-9 (no helpers tool), TR-14, TR-15, TR-3 (proposed making a required field optional) |
+| **F.** Interview answer written to the wrong field | **AF1** | T20-14, T17-3 | — |
+
+## Decisions taken
+
+- **H: the CI guard has one dated waiver.** `gpt-4o-mini` retires on 14 Jan 2027, 24 days from today, so the 30-day guard would fail CI now on every job still on it. The waiver (`RETIREMENT_WAIVERS`) names each of the 19 uses exactly, so a new use fails at once, and it lapses on 7 Jan 2027 whatever happens. It goes when Shehbaz picks the replacement (H3).
+
+## For AF1
+
+(Filled in as causes land.)
+
+## Found on the way (not FX20's)
+
+(Filled in as found.)

@@ -10,6 +10,7 @@ import { In, Repository } from 'typeorm';
 import { FeatureToggleKey } from '../../authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from '../../authorization/service/feature-toggle.service';
 import { TenantScopeService } from '../../authorization/service/tenant-scope.service';
+import { CREATE_BOT_PERMISSIONS } from '../../authorization/constants/builder-actions.constants';
 import { ExecutionManager } from '../../common/execution/execution-manager';
 import { Chatbot } from '../entity/chatbot.entity';
 import { ChatbotMember } from '../entity/chatbot-member.entity';
@@ -173,10 +174,18 @@ export class ChatbotAccessService {
     }
   }
 
-  /** Whether the caller may create a bot: they hold the Chatbots feature. */
+  /**
+   * Whether the caller may create a bot. FX20 C1 (T20-4): the create route's own rule
+   * (`mayActInOwnOrg`: the Good Bots feature, its edit permission, and their own organisation in
+   * scope), so the button and `POST /v1/bot-drafts` never disagree.
+   */
   async canCreate(userId = currentUserId()): Promise<boolean> {
     if (!userId) return false;
-    return this.featureToggles.hasToggle(userId, FeatureToggleKey.WHATSAPP_BOT);
+    return this.featureToggles.mayActInOwnOrg(
+      userId,
+      FeatureToggleKey.WHATSAPP_BOT,
+      CREATE_BOT_PERMISSIONS,
+    );
   }
 
   async assertCanCreate(userId = currentUserId()): Promise<void> {

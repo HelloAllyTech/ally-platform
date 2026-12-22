@@ -199,6 +199,32 @@ describe("Models & routing", () => {
       expect(screen.getByText("Safety")).toBeInTheDocument();
     });
 
+    it("shows the model each job runs on and its end date (FX20 H)", () => {
+      overview.data.jobs = [
+        job({
+          id: "output-screen",
+          stage: "safety",
+          safety: true,
+          editable: false,
+          runsOn: "openai/gpt-4o-mini",
+          retiresOn: "2027-01-14",
+        }),
+        job({
+          id: "whatsapp-agent-step",
+          stage: "answering",
+          runsOn: "openai/gpt-5.4-mini",
+          retiresOn: null,
+        }),
+      ];
+      render(<ModelMapPanel />);
+      const screenRow = screen.getByTestId("mr-job-output-screen");
+      expect(screenRow).toHaveTextContent("Runs on openai/gpt-4o-mini");
+      expect(screen.getByTestId("mr-retires-output-screen")).toHaveTextContent(
+        "Retires 14 Jan 2027",
+      );
+      expect(screen.queryByTestId("mr-retires-whatsapp-agent-step")).toBeNull();
+    });
+
     it("never offers a change on a crisis job or an always-direct one", () => {
       render(<ModelMapPanel />);
       const crisis = screen.getByTestId("mr-job-whatsapp-crisis-classify");
