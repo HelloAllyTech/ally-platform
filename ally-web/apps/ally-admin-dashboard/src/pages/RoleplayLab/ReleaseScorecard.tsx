@@ -1,12 +1,14 @@
 import React, { useState } from "react";
 
-import { Button, Tag, TextArea, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useSignOffRoleplayLabRoleplayMutation,
   type RoleplayLabReleaseItem,
   type RoleplayLabReleaseScorecard,
 } from "@api";
 import { TooltipIcon } from "@assets";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 

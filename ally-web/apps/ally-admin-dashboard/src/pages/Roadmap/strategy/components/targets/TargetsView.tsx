@@ -2,8 +2,10 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, Modal, SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useGetStrategyTargetsSummaryQuery, useRemoveStrategyTargetsMutation } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Modal } from "@components/design-system-v2/adapters/Controls";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { getErrorMessage } from "@utils";
 
 import { TargetsFocus } from "./TargetsFocus";

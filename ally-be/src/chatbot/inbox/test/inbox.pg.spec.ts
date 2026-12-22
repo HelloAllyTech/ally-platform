@@ -168,6 +168,31 @@ describePg('Inbox (Postgres)', () => {
     expect(await inbox.list()).toHaveLength(2);
   });
 
+  // FX20 J (T20-18): "Waiting for you" lists the newest hand-over first, whatever was written since.
+  it('lists waiting chats by their newest hand-over', async () => {
+    // Handed over first, but the person wrote again later: still the older hand-over.
+    const older = await chat(
+      'Talk to a person',
+      '2026-11-09T12:00:00Z',
+      `needs_person_since = '2026-11-09T09:00:00Z', needs_person_reason = 'asked'`,
+    );
+    const newest = await chat(
+      'I need a field officer',
+      '2026-11-09T10:00:00Z',
+      `needs_person_since = '2026-11-09T10:00:00Z', needs_person_reason = 'asked'`,
+    );
+    const inbox = new InboxService(dataSource, {
+      accessibleChatbotIds: async () => null,
+    } as never);
+    expect(
+      (await inbox.list({ view: 'needs_person' }, [bot])).map((c) => c.id),
+    ).toEqual([newest, older]);
+    expect((await inbox.list({}, [bot])).map((c) => c.id)).toEqual([
+      newest,
+      older,
+    ]);
+  });
+
   // RX1 G1: the list's one-line preview never shows an ID number, a phone or an email (an older
   // message, from before IDs were masked where stored, still has them).
   it('masks the preview line in the list', async () => {

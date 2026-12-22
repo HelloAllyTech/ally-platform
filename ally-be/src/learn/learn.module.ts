@@ -20,6 +20,8 @@ import { SessionEventModule } from 'src/session-event/session-event.module';
 import { AiModule } from 'src/ai/ai.module';
 import { ScenarioSessionMessages } from './entity/scenario-session-messages.entity';
 import { RoleplayScoreJudgment } from './entity/roleplay-score-judgment.entity';
+import { IntegrityReviewController } from './controller/integrity-review.controller';
+import { IntegrityReviewService } from './service/integrity-review.service';
 import { RoleplayScoreJudgeService } from './service/roleplay-score-judge.service';
 import { LearnMessageAndEventConsumer } from './consumer/learn-message-and-event.consumer';
 import { LearnMessageProcessor } from './processor/learn-message.processor';
@@ -101,6 +103,7 @@ import { StartMetricsProcessor } from './processor/start-metrics.processor';
 import { LlmUsageProcessor } from './processor/llm-usage.processor';
 import { SessionMemoryProcessor } from './processor/session-memory.processor';
 import { SupervisorNoteProcessor } from './processor/supervisor-note.processor';
+import { IntegrityReportProcessor } from './processor/integrity-report.processor';
 import { RetrievalLogProcessor } from 'src/knowledge-base/processor/retrieval-log.processor';
 import { WmRecallProcessor } from './processor/wm-recall.processor';
 import { WmRecallSelection } from './entity/wm-recall-selection.entity';
@@ -235,6 +238,7 @@ import { AgentJoinAlertService } from './monitoring/agent-join-alert.service';
     NotificationModule,
   ],
   controllers: [
+    IntegrityReviewController,
     LearnController,
     SimulationCreditsController,
     BehaviorController,
@@ -268,6 +272,7 @@ import { AgentJoinAlertService } from './monitoring/agent-join-alert.service';
     LlmUsageProcessor,
     SessionMemoryProcessor,
     SupervisorNoteProcessor,
+    IntegrityReportProcessor,
     RetrievalLogProcessor,
     WmRecallProcessor,
     KbRetrievalRepository,
@@ -330,6 +335,7 @@ import { AgentJoinAlertService } from './monitoring/agent-join-alert.service';
     AutofillService,
     AgentBuilderReviewService,
     RoleplayScoreJudgeService,
+    IntegrityReviewService,
     AgentBuilderChainService,
     ScenarioSessionRecordingRepository,
     ScenarioSessionRecordingService,
@@ -346,6 +352,7 @@ import { AgentJoinAlertService } from './monitoring/agent-join-alert.service';
     LlmUsageProcessor,
     SessionMemoryProcessor,
     SupervisorNoteProcessor,
+    IntegrityReportProcessor,
     RetrievalLogProcessor,
     WmRecallProcessor,
     ScenarioSessionService,

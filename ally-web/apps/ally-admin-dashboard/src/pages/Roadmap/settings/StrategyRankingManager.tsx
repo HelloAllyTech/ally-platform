@@ -2,7 +2,6 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { SkeletonText, TextInput } from "@ally-ui-mono/ui-shared";
 import {
   useAssessMissingRoadmapGoalImpactMutation,
   useCreateRoadmapStrategyGoalMutation,
@@ -13,6 +12,8 @@ import {
   useUpdateRoadmapRankWeightsMutation,
 } from "@api";
 import { Button } from "@components";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { RoadmapRankFactorKey, RoadmapStrategyGoal } from "@types";
 

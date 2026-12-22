@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from "react";
 
 import {
-  Button,
-  Checkbox,
   Table,
   TableBody,
   TableCell,
@@ -16,6 +14,8 @@ import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { lazyCopy } from "@components/ally-guide/lazyCopy";
 import { Pill } from "@components/ally-guide/Pill";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyGuideConfigExplainEntry } from "@types";
 

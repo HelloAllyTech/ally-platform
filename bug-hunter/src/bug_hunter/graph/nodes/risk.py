@@ -109,6 +109,12 @@ def make_risk_gate_node(deps: GraphDeps):
             "risk_level": level,
             "budget_used": with_clock(state.budget_used, state.started_at),
         }
+        # a working fix whose run stopped after verify (a cap, a failed or rejecting
+        # review) comes here instead of escalating: it still opens a draft PR, with
+        # why it stopped as a concern (PR by default, user 2026-12-21)
+        stopped = state.stop_reason if state.status == "escalated" else None
+        if stopped:
+            update.update(status="reviewed", stop_reason=None)
         if level == "human_only":
             deps.scratchpad.append_note(
                 f"risk_gate: human-only after review: {'; '.join(reasons)[:300]}"
@@ -120,22 +126,30 @@ def make_risk_gate_node(deps: GraphDeps):
             )
         else:
             deps.scratchpad.append_note(f"risk_gate: {level}")
-            if deps.config.limits.pr.output_mode == "auto":
-                from bug_hunter.graph.pr_gate import strict_gate_blockers
+            from bug_hunter.graph.pr_gate import pr_gate
 
-                limits = deps.config.limits
-                blockers = strict_gate_blockers(
-                    state.model_copy(update={"risk_level": level}),
-                    max_lines=limits.run.max_fix_lines_changed,
-                    max_prs_per_day=limits.sweep.max_prs_per_day,
-                    prs_today=deps.prs_opened_today() if deps.prs_opened_today else 0,
-                    min_confidence=limits.pr.min_confidence,
-                )
-                update["pr_gate_blockers"] = blockers
+            limits = deps.config.limits
+            gate = pr_gate(
+                state.model_copy(update={"risk_level": level}),
+                max_lines=limits.run.max_fix_lines_changed,
+                max_prs_per_day=limits.sweep.max_prs_per_day,
+                prs_today=deps.prs_opened_today() if deps.prs_opened_today else 0,
+                min_confidence=limits.pr.min_confidence,
+            )
+            concerns = list(gate.concerns)
+            if stopped and not stopped.startswith("review "):
+                # a review that rejected or failed is named by the review concern
+                concerns.append(f"the run stopped after verify: {stopped}")
+            update["pr_concerns"] = concerns
+            if limits.pr.output_mode == "auto":
+                update["pr_gate_blockers"] = gate.blockers
                 deps.scratchpad.append_note(
-                    "pr_gate: open"
-                    if not blockers
-                    else f"pr_gate: ask a person: {'; '.join(blockers)}"
+                    (
+                        "pr_gate: open"
+                        if not gate.blockers
+                        else f"pr_gate: ask a person: {'; '.join(gate.blockers)}"
+                    )
+                    + (f"; concerns: {'; '.join(concerns)}"[:400] if concerns else "")
                 )
         return update
 

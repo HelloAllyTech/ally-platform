@@ -3,10 +3,11 @@ import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { AutoExpandableTextarea, TextInput } from "@ally-ui-mono/ui-shared";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { useGetSttConfigsQuery } from "@api";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en, ROUTES } from "@constants";
 import { ScenarioLanguage } from "@types";

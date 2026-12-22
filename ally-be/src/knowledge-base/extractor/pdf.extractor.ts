@@ -6,7 +6,7 @@ import {
   ExtractedPage,
   ExtractedSection,
 } from './extracted-document.type';
-import { layoutPage, PdfHeading } from './pdf-layout';
+import { LIGATURE, layoutPage, PdfHeading, plainPdfText } from './pdf-layout';
 
 const logger = LoggerService.getInstance('PdfExtractor');
 
@@ -192,8 +192,6 @@ function sectionsOf(
   }));
 }
 
-const NUL = /\u0000/g;
-
 export interface TextItem {
   str?: string;
   hasEOL?: boolean;
@@ -214,18 +212,24 @@ export interface TextItem {
  */
 export function joinTextItems(items: TextItem[]): string {
   let out = '';
-  for (const item of items) {
+  items.forEach((item, i) => {
+    const raw = item?.str ?? '';
     // NUL characters come out of some fonts (Devanagari PDFs among them, UX2). Postgres refuses
     // them in text ("invalid byte sequence 0x00"), so they're dropped here, before page offsets
     // are counted.
-    const str = (item?.str ?? '').replace(NUL, '');
+    const str = plainPdfText(raw);
     out += str;
+    // FX20 J: a run that ends in a ligature glyph, or a next run that starts with one, is the
+    // same word split at the glyph ("ﬁ" + "eld"): no space.
+    const nextRaw = items[i + 1]?.str ?? '';
+    const splitWord =
+      LIGATURE.test(raw.slice(-1)) || LIGATURE.test(nextRaw.charAt(0));
     if (item?.hasEOL) {
       out += '\n';
-    } else if (str && !str.endsWith(' ')) {
+    } else if (str && !str.endsWith(' ') && !splitWord) {
       out += ' ';
     }
-  }
+  });
   // Collapse the runs of spaces the above can leave, but keep newlines: paragraph boundaries
   // are load-bearing for chunking.
   return out.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n');

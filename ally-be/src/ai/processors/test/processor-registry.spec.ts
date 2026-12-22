@@ -10,6 +10,7 @@ import { StartMetricsProcessor } from '../../../learn/processor/start-metrics.pr
 import { LlmUsageProcessor } from '../../../learn/processor/llm-usage.processor';
 import { SessionMemoryProcessor } from '../../../learn/processor/session-memory.processor';
 import { SupervisorNoteProcessor } from '../../../learn/processor/supervisor-note.processor';
+import { IntegrityReportProcessor } from '../../../learn/processor/integrity-report.processor';
 import { RetrievalLogProcessor } from '../../../knowledge-base/processor/retrieval-log.processor';
 import { WmRecallProcessor } from '../../../learn/processor/wm-recall.processor';
 import { LoggerService } from '../../../logger/logger.service';
@@ -98,6 +99,11 @@ describe('ProcessorRegistry', () => {
       getEventType: jest.fn().mockReturnValue('supervisor_note'),
       process: jest.fn().mockResolvedValue(undefined),
     };
+    const mockIntegrityReportProcessor = {
+      ...mockProcessorBase,
+      getEventType: jest.fn().mockReturnValue('integrity_report'),
+      process: jest.fn().mockResolvedValue(undefined),
+    };
     const mockRetrievalLogProcessor = {
       getEventType: jest.fn().mockReturnValue('retrieval_log'),
       process: jest.fn(),
@@ -158,6 +164,10 @@ describe('ProcessorRegistry', () => {
           provide: SupervisorNoteProcessor,
           useValue: mockSupervisorNoteProcessor,
         },
+        {
+          provide: IntegrityReportProcessor,
+          useValue: mockIntegrityReportProcessor,
+        },
       ],
     }).compile();
 
@@ -186,7 +196,7 @@ describe('ProcessorRegistry', () => {
 
     it('should register all processors during initialization', () => {
       expect(mockLogger.info).toHaveBeenCalledWith(
-        'Registered 11 event processors',
+        'Registered 12 event processors',
       );
       expect(mockLogger.debug).toHaveBeenCalledWith(
         'Registered processor for: transcribe_result',
@@ -345,7 +355,7 @@ describe('ProcessorRegistry', () => {
     it('should return all registered event types', () => {
       const eventTypes = registry.getRegisteredEventTypes();
 
-      expect(eventTypes).toHaveLength(11);
+      expect(eventTypes).toHaveLength(12);
       expect(eventTypes).toContain('transcribe_result');
       expect(eventTypes).toContain('learn_message');
       expect(eventTypes).toContain('learn_event');
@@ -380,6 +390,7 @@ describe('ProcessorRegistry', () => {
         llm_usage: true,
         session_memory: true,
         supervisor_note: true,
+        integrity_report: true,
       });
     });
 
@@ -419,7 +430,7 @@ describe('ProcessorRegistry', () => {
 
       const eventTypes = registry.getRegisteredEventTypes();
       expect(eventTypes).toContain('custom_event');
-      expect(eventTypes).toHaveLength(12);
+      expect(eventTypes).toHaveLength(13);
     });
 
     it('should update processor health after custom registration', () => {
@@ -479,7 +490,7 @@ describe('ProcessorRegistry', () => {
 
       expect(registry.getProcessor('custom_event_1')).toBe(customProcessor1);
       expect(registry.getProcessor('custom_event_2')).toBe(customProcessor2);
-      expect(registry.getRegisteredEventTypes()).toHaveLength(13);
+      expect(registry.getRegisteredEventTypes()).toHaveLength(14);
     });
   });
 

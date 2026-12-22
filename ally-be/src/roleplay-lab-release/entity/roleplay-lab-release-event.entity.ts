@@ -11,7 +11,8 @@ export type RoleplayLabReleaseAction =
   | 'withdrawn'
   | 'organizations_changed'
   | 'audience_changed'
-  | 'debrief_changed';
+  | 'debrief_changed'
+  | 'converted';
 
 /**
  * One change to a Lab roleplay's release: released, withdrawn, its

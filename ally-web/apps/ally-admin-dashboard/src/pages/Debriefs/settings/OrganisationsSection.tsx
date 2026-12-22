@@ -2,7 +2,6 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, Checkbox, TextArea } from "@ally-ui-mono/ui-shared";
 import {
   useEmergencyStopDebriefTenantMutation,
   useGetDebriefTenantsQuery,
@@ -13,6 +12,8 @@ import {
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefTenantRow } from "@types";
 import { getErrorMessage } from "@utils";

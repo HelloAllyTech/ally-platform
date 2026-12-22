@@ -1,3 +1,4 @@
+import { listPurpose } from '../chatbot/lists/list-purpose';
 import {
   KEY_SLUG,
   RESERVED_FIELD_KEYS,
@@ -210,6 +211,15 @@ function listProblems(
       });
     }
     columns.set(list.key, fields);
+    // FX20 D2 (T20-6): a list the bot fills says whose entry it is: `settings.person_field` names
+    // a column that points at the contact. Without it the bot can add a crop-loss report but not
+    // say whose, and "my reports" finds nothing.
+    if (listPurpose(list) === 'fills' && !personFieldOf(list)) {
+      problems.push({
+        path: `${at}.settings.person_field`,
+        message: PERSON_FIELD_MISSING,
+      });
+    }
   });
   // Relations point inside the part or at a list the bot already has (lists move together).
   lists.forEach((list, i) =>
@@ -374,4 +384,22 @@ export function validatePart(
       break;
   }
   return out;
+}
+
+// COPY: proposed (TEXTS-FX20 D2)
+const PERSON_FIELD_MISSING =
+  'A list the bot fills needs a column for the person it’s about (linked to their contact).';
+
+/** The list's person column, if it names one that points at the contact. */
+function personFieldOf(list: {
+  settings?: { person_field?: unknown } | null;
+  fields?: ReadonlyArray<{ key: string; type: string; options?: unknown }>;
+}): string | null {
+  const key = list.settings?.person_field;
+  if (typeof key !== 'string') return null;
+  const field = (list.fields ?? []).find((f) => f.key === key);
+  if (!field || field.type !== ListFieldType.RELATION) return null;
+  return relationTarget({ options: field.options ?? {} } as never) === 'contact'
+    ? key
+    : null;
 }

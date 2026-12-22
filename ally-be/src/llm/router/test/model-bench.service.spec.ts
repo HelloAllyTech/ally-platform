@@ -18,6 +18,8 @@ const fakeDataSource = (
     usual?: Record<string, unknown>;
     past?: { config: Record<string, unknown>; micros: number };
     spentMicros?: number;
+    /** FX20 G5: the set's recent calls, finished or stopped runs. */
+    perCall?: { calls: number; micros: number };
   } = {},
 ) => {
   const rows = new Map<string, any>();
@@ -56,6 +58,9 @@ const fakeDataSource = (
     // RO1 E: the set's usual model, tokens and routed fallback share.
     if (sql.includes('avg(input_tokens)'))
       return opts.usual ? [opts.usual] : [];
+    // FX20 G5: the set's recent calls, finished or stopped.
+    if (sql.includes('JOIN model_calls m ON m.bench_run_id = r.id'))
+      return opts.perCall ? [opts.perCall] : [];
     // The latest finished run of the same set, with what its calls cost.
     if (sql.includes('FROM model_bench_runs r'))
       return opts.past ? [opts.past] : [];
@@ -93,6 +98,7 @@ const build = (
     usual?: Record<string, unknown>;
     past?: { config: Record<string, unknown>; micros: number };
     spentMicros?: number;
+    perCall?: { calls: number; micros: number };
   } = {},
 ) => {
   const db = fakeDataSource(opts);
@@ -269,6 +275,31 @@ describe('ModelBenchService (MESH1 test bench)', () => {
     );
     expect(estimate.bySet.crisis!.costUsd).toBeCloseTo(0.16, 4);
     expect(estimate.upToUsd).toBeGreaterThanOrEqual(0.24);
+  });
+
+  // FX20 G5 guard (T20-19): a run stopped over its estimate still teaches the next estimate.
+  it("a stopped run's cost per call raises the next estimate", async () => {
+    const low = await build({ key: true }).service.estimate(config() as any);
+    const { service } = build({
+      key: true,
+      perCall: { calls: 12, micros: 9_000 },
+    });
+    const learned = await service.estimate(config() as any);
+    expect(learned.costUsd).toBeGreaterThan(low.costUsd);
+    expect(learned.upToUsd).toBeGreaterThanOrEqual(learned.costUsd);
+  });
+
+  // FX20 TR-30 guard: the top line is the sum of the sets, never rounded away to $0.
+  it('the top line is the sum of the sets, to the same places', async () => {
+    const estimate = await build({ key: true }).service.estimate(
+      config() as any,
+    );
+    const sum = Object.values(estimate.bySet).reduce(
+      (total, set) => total + (set?.costUsd ?? 0),
+      0,
+    );
+    expect(estimate.costUsd).toBeCloseTo(sum, 4);
+    if (sum > 0) expect(estimate.costUsd).toBeGreaterThan(0);
   });
 
   it('stops a run once it has spent more than the confirmed upper bound', async () => {

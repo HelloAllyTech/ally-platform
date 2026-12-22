@@ -37,6 +37,27 @@ export interface RoleplayLabReleaseGate {
   warnings?: string[];
 }
 
+/** What the Lab built for a released roleplay (ally-be `RoleplayLabConvertService.details`). */
+export interface LabRoleplayStudioDetails {
+  scenarioId: number;
+  roleplayId: string;
+  code: string | null;
+  version: string;
+  status: "released" | "withdrawn" | "converted";
+  title: string;
+  summary: string;
+  /** What the learner knows before the call. */
+  brief: string;
+  setting: string;
+  character: string;
+  about: string;
+  openingLine: string;
+  languages: string[];
+  /** Each Lab skill and the library competency it becomes on conversion (null: none). */
+  focusSkills: { code: string; competency: string | null }[];
+  voice: { gender: "female" | "male"; googleSpeaker: string; name?: string | null } | null;
+}
+
 /** A staff sign-off on one story version. */
 export interface RoleplayLabSignoff {
   id: string;
@@ -132,7 +153,8 @@ export interface RoleplayLabReleaseOrganization {
 
 export interface RoleplayLabRelease {
   scenarioId: number;
-  status: "released" | "withdrawn";
+  /** converted: turned into a normal Studio roleplay; the Lab no longer sends or changes it. */
+  status: "released" | "withdrawn" | "converted";
   allTenants: boolean;
   releasedAt: string;
   withdrawnAt: string | null;
@@ -159,7 +181,7 @@ export interface RoleplayLabOrgReleaseItem {
   roleplayId: string;
   code: string | null;
   title: string;
-  status: "released" | "withdrawn";
+  status: "released" | "withdrawn" | "converted";
   allTenants: boolean;
   offered: boolean;
   audience: RoleplayLabAudience | null;
@@ -169,6 +191,7 @@ export interface RoleplayLabOrgReleaseItem {
 export type RoleplayLabReleaseAction =
   | "released"
   | "withdrawn"
+  | "converted"
   | "organizations_changed"
   | "audience_changed"
   | "debrief_changed";
@@ -254,6 +277,20 @@ const roleplayLabReleasesApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RELEASES],
     }),
+    getLabRoleplayStudioDetails: builder.query<LabRoleplayStudioDetails, number>({
+      query: scenarioId => ({
+        url: ApiEndpoints.ROLEPLAY_LAB.STUDIO_DETAILS(scenarioId),
+        method: HttpMethod.GET,
+      }),
+      providesTags: [TAG_TYPES.ROLEPLAY_LAB_RELEASES],
+    }),
+    convertLabRoleplay: builder.mutation<{ scenarioId: number }, number>({
+      query: scenarioId => ({
+        url: ApiEndpoints.ROLEPLAY_LAB.CONVERT(scenarioId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RELEASES, TAG_TYPES.SIMULATION],
+    }),
     getRoleplayLabSignoffs: builder.query<{ signoffs: RoleplayLabSignoff[] }, string>({
       query: roleplayId => ({
         url: ApiEndpoints.ROLEPLAY_LAB.RELEASE_SIGNOFF_HISTORY(roleplayId),
@@ -293,4 +330,7 @@ export const {
   useWithdrawRoleplayLabReleaseMutation,
   useGetRoleplayLabSignoffsQuery,
   useSignOffRoleplayLabRoleplayMutation,
+  useGetLabRoleplayStudioDetailsQuery,
+  useLazyGetLabRoleplayStudioDetailsQuery,
+  useConvertLabRoleplayMutation,
 } = roleplayLabReleasesApi;

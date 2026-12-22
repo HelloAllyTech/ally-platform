@@ -261,7 +261,9 @@ describe('the Inbox memory routes', () => {
       edit: jest
         .fn()
         .mockResolvedValue({ ok: true, line: { id: entry, text: 'x' } }),
-      forgetPerson: jest.fn().mockResolvedValue(2),
+      forgetPerson: jest
+        .fn()
+        .mockResolvedValue({ lines: 2, name: true, summaries: 1 }),
     };
     const c = new InboxController(
       {} as never,
@@ -311,6 +313,8 @@ describe('the Inbox memory routes', () => {
     );
     await expect(c.forgetPerson(chatbot.id, contact)).resolves.toEqual({
       forgotten: 2,
+      name: true,
+      summaries: 1,
     });
     expect(memory.forgetPerson).toHaveBeenCalledWith(chatbot.id, contact);
   });

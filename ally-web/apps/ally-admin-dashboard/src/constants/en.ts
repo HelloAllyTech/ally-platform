@@ -3588,7 +3588,7 @@ export const en = {
     agentStatusOnShiftDetailManual:
       "Nothing on my desk. My next sweep runs tonight — I'll check with you before I fix anything.",
     // ── Tabs over the bugs table (2026-10-13) ───────────────────────────────
-    // Five tabs replaced seven chips and "Everything": one question each, in
+    // Five tabs (six since Merged split from Done, 2026-12-21) replaced seven chips and "Everything": one question each, in
     // the order a reader asks them. Plain words, named by what is in them —
     // see lifecycleBucket.ts for which statuses each holds.
     tabsLabel: "Bugs by what happens next",
@@ -3596,6 +3596,7 @@ export const en = {
     tabFailed: "Failed",
     tabInProgress: "In progress",
     tabBacklog: "Backlog",
+    tabMerged: "Merged",
     tabDone: "Done",
     // An empty tab says what lands in it, so it reads as "nothing yet" rather
     // than as something broken. App voice: this is the page describing itself.
@@ -3609,8 +3610,10 @@ export const en = {
       "Bugs being fixed or released, and fixes with a pull request open for review, land here.",
     tabEmptyBacklogTitle: "The backlog is empty",
     tabEmptyBacklogSubtitle: "New bugs that nobody has started yet land here.",
+    tabEmptyMergedTitle: "No merged fixes yet",
+    tabEmptyMergedSubtitle: "Fixes whose PR was merged, and those already released, land here.",
     tabEmptyDoneTitle: "Nothing done yet",
-    tabEmptyDoneSubtitle: "Merged, live and closed bugs land here.",
+    tabEmptyDoneSubtitle: "Bugs closed without a fix (no bug, dismissed, rejected) land here.",
 
     // ── What I need from you (the decision queue) ────────────────────────────
     // First person, and it ends with what happens next — the voice rules in
@@ -17361,6 +17364,107 @@ export const en = {
         ? `Generated on ${when}, stopped early: ${applied} of ${total} fields filled. Your edits on the left since then are kept.`
         : `Generated on ${when}: ${applied} of ${total} fields filled. Your edits on the left since then are kept.`,
     startOver: "Start a new generation",
+    /** A roleplay built without the agent (the form, an older build, the Lab): it carries on. */
+    continuing: (title: string) =>
+      `Carrying on with "${title}" as it's built: its fields are on the left. Tell me what to change, for example "make the opening line warmer" or "more guarded about family", and I'll change only those fields.`,
+    continuingFromLab: (code: string) =>
+      `Its character, opening line and instructions came from Lab roleplay ${code}.`,
+  },
+
+  // Roleplay agent, carrying on: one-click suggestions for what a built roleplay still lacks.
+  agentBuilderCarryOn: {
+    languagesQuestion: (spoken: string) =>
+      spoken
+        ? `Learners can practise this in ${spoken}. Add another language?`
+        : "Which language should learners practise this in?",
+    addLanguage: (label: string) => `Add ${label}`,
+    stepsTitle: "Or let me fill in what's missing:",
+    styleSamples: (name: string) => `Write sample lines in ${name || "the client"}'s voice`,
+    openingLines: "Add two more opening lines",
+    fillers: "Add thinking fillers",
+    reminders: "Write reminders for the learner",
+    fillersFor: (label: string) => `Thinking fillers (${label})`,
+    fillersLabel: (language: string) =>
+      `Thinking fillers in ${language}: very short sounds or words the client says before answering, one per line`,
+    remindersShown:
+      "Reminders are shown to learners during the call. Turn them off under Reminders if this roleplay is an assessment.",
+    backstory: "Write a fuller backstory",
+    details: "Fill in profession and location",
+    languageDone: (label: string, voice: string) =>
+      `${label}: voice ${voice}. The title and description are translated into ${label} when you save.`,
+    openingLinesIn: (label: string) => `Opening lines in ${label}`,
+    styleSamplesFor: (label: string) => `Sample lines (${label})`,
+    styleSamplesLabel: (language: string) =>
+      `Sample lines in ${language}: short things the client says on the call, one per line`,
+    detailsUnchanged: "Nothing new found in the role instruction.",
+    warnings: "Add trigger warnings",
+    warningsLabel:
+      "Trigger warnings a learner sees before this call, chosen from the list, one per line",
+    warningsNone: "None of the trigger warnings fit this roleplay.",
+    warningsNoList: "No trigger warnings are set up to choose from.",
+    assessment: "Write scoring events",
+    assessmentRubric: "Write the scoring rubric",
+    assessmentEmpty: "came back without any behaviours to score",
+    cover: "Make a cover image",
+    coverFlagged: "Its image check flagged it: look at it before publishing.",
+    coverForbidden: "You don't have permission to generate cover images.",
+    coverStillRunning: "Still generating. Pick it later from the image library.",
+    guidance: {
+      styleSamples: (name: string, language: string, prompt: string, script: string) =>
+        `Write 4 short things ${name || "the client"} might say on this call, in ${language}, one per line, ` +
+        "as natural spoken sentences in their own voice. Match how the role instruction below says they speak " +
+        "(words, code-mixing, pace), but the language is " +
+        language +
+        ", even if the role instruction is in another one. " +
+        (script === "Latin"
+          ? "Write them in Latin letters."
+          : `Write them in ${script} script; only English words the client mixes in may stay in Latin letters.`) +
+        " Don't reveal anything they are holding back.\n\nRole instruction:\n" +
+        prompt,
+      fillers: (name: string, language: string, prompt: string, script: string) =>
+        `Write 8 thinking fillers ${name || "the client"} might say in ${language} the moment before answering, ` +
+        "one per line: very short (one to three words), like a sound or a word of thinking, never a sentence. " +
+        "The language is " +
+        language +
+        ", even if the role instruction below is in another one. " +
+        (script === "Latin"
+          ? "Write them in Latin letters."
+          : `Write every filler in ${script} script only, with no other letters at all: the voice reads ` +
+            "other letters out one by one.") +
+        "\n\nRole instruction:\n" +
+        prompt,
+      warnings: (list: string, prompt: string) =>
+        "Choose the trigger warnings a learner should see before this practice call: only topics the " +
+        "call really involves, said or held back by the client. Choose only from the list below, " +
+        'written exactly as listed, one per line, nothing else. If none fit, write "none".' +
+        "\n\nList:\n" +
+        list +
+        "\n\nRole instruction:\n" +
+        prompt,
+      wrongScript: (script: string) =>
+        `Your last answer was not written in ${script} script. Write every line in ${script} script.`,
+      reminders: (about: string) =>
+        "Write 4 short reminders for the learner (the counselor) practising this call, one per line: what good " +
+        'practice looks like with this client, in a few words each (for example "Ask before giving advice"). ' +
+        "Don't name or hint at anything the client is holding back.\n\nThe roleplay:\n" +
+        about,
+      keepAsIs:
+        "Don't change these lines: return them exactly as they are, one per line. Only the translation is wanted.",
+      openingLines:
+        "Add two more opening lines the client might start the call with: the same person, mood and voice, " +
+        "each a little different. Keep the existing first line exactly as it is and first. One line each.",
+      backstory: (prompt: string) =>
+        "Write the client's backstory in 120 to 220 words, third person, using only facts in the role " +
+        "instruction below: who they are, their life, what is going on, what they hold back and why. " +
+        "Don't invent new facts.\n\nRole instruction:\n" +
+        prompt,
+      details: (prompt: string) =>
+        "Fill in profession and currentLocation from the role instruction below, only if it says them. " +
+        'profession is a short job or study title (for example "B.Com student"). currentLocation is the town ' +
+        'or city they live in (for example "Bhopal"), never where they are sitting or the scene of the call. ' +
+        "Keep every other detail exactly as it is.\n\nRole instruction:\n" +
+        prompt,
+    },
   },
 
   // Agent Builder wizard: example actor descriptions and what to review after generating.
@@ -18617,6 +18721,41 @@ export const en = {
   // COPY: needs approval (every string in this block)
   // Releasing Lab roleplays to organizations (pages/RoleplayLab/ReleasesView.tsx and the
   // organization page's Simulations tab). Staff only.
+  /** A released Lab roleplay in Studio: what the Lab built, and turning it into a normal one. */
+  labRoleplayStudio: {
+    listTag: "Lab roleplay",
+    convertedTag: (code: string) => `From Lab ${code}`,
+    bannerTitle: "Built in the Roleplay Lab",
+    bannerBody:
+      "This roleplay plays from the Lab's code, so its character, opening line and instructions aren't Studio fields yet. Learners can play it as it is.",
+    convertHint:
+      "To keep building it with the Roleplay Agent, turn it into a normal roleplay. It stays live for learners while you do.",
+    convert: "Turn into a normal roleplay",
+    converting: "Turning it into a normal roleplay…",
+    openInLab: "Open in Lab",
+    confirmTitle: (title: string) => `Turn "${title}" into a normal roleplay?`,
+    confirmBody:
+      "Its character, opening line, instructions, voice and skills are copied from the Lab into Studio's fields, and from then on it plays from those fields. It stays live for learners. It stops playing from the Lab's code, so the Lab's tests, scorecard and live coach no longer apply, and it can't be sent from the Lab again.",
+    confirm: "Turn it into a normal roleplay",
+    cancel: "Cancel",
+    converted: "It's a normal roleplay now. The Roleplay Agent can keep building it.",
+    convertFailed: (message: string) => `Couldn't turn it into a normal roleplay: ${message}`,
+    detailsLoading: "Loading what the Lab built…",
+    detailsFailed: "Couldn't load the Lab's details. The roleplay still plays for learners.",
+    withdrawn: "Withdrawn from the Lab: learners can't start it. Send it again from the Lab first.",
+    fields: {
+      character: "Character",
+      openingLine: "Opening line",
+      brief: "What the learner knows before the call",
+      summary: "Summary",
+      skills: "Skills",
+      noCompetency: "no matching competency",
+      languages: "Languages",
+      voice: "Voice",
+      setting: "Setting",
+      version: "Lab version",
+    },
+  },
   roleplayLabRelease: {
     intro:
       "Send a roleplay to organizations so counselors can play it from Learn → Simulations, marked as a Lab roleplay. A roleplay can be sent, and counselors can start it, only while its whole release scorecard passes: its test cases and the standard checks on the current code, the skill gap, its budgets, and a staff sign-off on its story version. It arrives hidden: nobody in an organization sees it until you pick its groups, or everyone.",

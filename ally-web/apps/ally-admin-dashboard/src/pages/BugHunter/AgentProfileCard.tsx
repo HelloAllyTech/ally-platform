@@ -3,7 +3,6 @@ import { FC, useState } from "react";
 import { HelpIcon } from "@icons";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import {
   useGetBugFindingsQuery,
   useGetBugHunterSettingsQuery,
@@ -14,6 +13,7 @@ import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 // mock that barrel wholesale, and reaching past it keeps the avatar real in
 // them — the same treatment ErrorBoundary gets in BugFindingsTable.
 import { AgentAvatar } from "@components/agent-avatar";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { BugFinding, BugHunterMode } from "@types";
 

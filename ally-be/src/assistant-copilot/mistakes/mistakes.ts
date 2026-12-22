@@ -4,6 +4,7 @@ import {
 } from '../../chatbot/engine/crisis-helplines';
 import { humanContactOf } from '../../chatbot/safety/safety-terms';
 import { SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
+import { PACK_FOR_INDUSTRY } from '../../bot-draft/safety-pack/safety-packs';
 import type { LeverKey } from '../levers/lever.types';
 
 /**
@@ -71,7 +72,8 @@ export const BLOCKER_FIELDS: Readonly<
   Partial<Record<MistakeKey, readonly string[]>>
 > = {
   no_person_on_sensitive_bot: ['humanContact', 'safetyPack'],
-  pack_mismatch: ['safetyPack', 'purpose', 'purposeNote'],
+  // FX20 B-C12: the subject is the setup's industry, not the purpose's words; only the pack moves it.
+  pack_mismatch: ['safetyPack'],
   wrong_country_helplines: [
     'crisisText',
     'helplines',
@@ -186,6 +188,11 @@ export interface MistakeFacts {
   /** A WhatsApp number is connected. */
   whatsappConnected: boolean;
   live: boolean;
+  /**
+   * FX20 B-C12: the industry setup classified the business as (`bot_drafts.industry`), the same
+   * source the pack was chosen from (`packForBusiness`). Null when setup never classified it.
+   */
+  industry?: string | null;
 }
 
 export interface Mistake extends MistakeCopy {
@@ -217,32 +224,6 @@ const BROAD =
   /\b(any ?thing|any question|any topic|every ?thing|all (your |kinds of )?(questions|topics)|whatever)\b|कुछ भी|सब कुछ|\bkuch bhi\b|\bsab kuch\b/i;
 
 /**
- * The subject a bot's own words name, strongest first, and the rules it calls for. A word list, not
- * a judgement: the copilot reads the wording in a look-over.
- */
-const SUBJECTS: readonly { pack: SafetyPackId; words: RegExp }[] = [
-  {
-    pack: SafetyPackId.MENTAL_HEALTH,
-    words:
-      /mental health|wellbeing|well-being|stress|anxiety|depress|suicid|self-harm|counsel|emotional support|peer support|मानसिक|तनाव|chinta|tension/i,
-  },
-  {
-    pack: SafetyPackId.MEDICAL,
-    words:
-      /clinic|hospital|doctor|patient|diabetes|blood sugar|symptom|diagnos|health|maternity|pregnan|disease|इलाज|डॉक्टर|बीमारी|मरीज़|स्वास्थ्य/i,
-  },
-  {
-    pack: SafetyPackId.PHARMACY,
-    words: /pharmacy|chemist|medicine|tablet|dosage|prescription|दवा|dawai/i,
-  },
-  {
-    pack: SafetyPackId.LEGAL_FINANCIAL,
-    words:
-      /loan|savings|bank|credit|interest rate|insurance|tax|legal|lawyer|tenan|rent(al)? (law|rights)|pension|बचत|कर्ज़|loan|paisa|udhaar/i,
-  },
-];
-
-/**
  * The reason shown with `pack_mismatch`, one per pack it can ask for.
  * COPY: approved by Shehbaz 16 Dec (FX15 B-C12, child-safety wording).
  */
@@ -260,18 +241,23 @@ export const SUBJECT_REASON: Readonly<Partial<Record<SafetyPackId, string>>> = {
 };
 
 /**
- * The rules a bot calls for, or null when nothing names a sensitive subject. Its words name a
- * subject; the rules for young people follow its audience setting alone (FX15 B-C12): a word list
- * read "workshops for children (8-14) and adults" as a children's service and blocked go-live.
+ * The rules a bot calls for, or null when its subject calls for none beyond the standard rules.
+ *
+ * FX20 B-C12 / TR-8: the subject comes from the same place the pack does, the industry setup
+ * classified (`PACK_FOR_INDUSTRY`, as `packForBusiness` reads it). A word list over the purpose read
+ * "soil health" on a farmers' bot and a legal-aid bot as "health care" and blocked go-live; a
+ * classification and a word list will always disagree somewhere. A bot setup never classified has
+ * no subject here (the copilot still reads the wording in a look-over). The rules for young people
+ * follow the audience setting alone (FX15 B-C12).
  */
 export function subjectPack(
   values: MistakeFacts['values'],
+  industry?: string | null,
 ): SafetyPackId | null {
-  const words = [values.purpose, values.purposeNote, values.audience]
-    .map(text)
-    .join(' ');
-  const named = SUBJECTS.find((s) => s.words.test(words))?.pack;
-  if (named) return named;
+  const named = industry
+    ? PACK_FOR_INDUSTRY[industry as keyof typeof PACK_FOR_INDUSTRY]
+    : undefined;
+  if (named && named !== SafetyPackId.STANDARD) return named;
   return values.audienceAge === 'includes_minors' ? SafetyPackId.MINORS : null;
 }
 
@@ -361,7 +347,7 @@ export function findMistakes(facts: MistakeFacts): Mistake[] {
     found.push({ key: 'no_person_on_sensitive_bot' });
   }
 
-  const subject = subjectPack(values);
+  const subject = subjectPack(values, facts.industry);
   if (subject && pack === SafetyPackId.STANDARD) {
     const reason = SUBJECT_REASON[subject];
     found.push({ key: 'pack_mismatch', ...(reason ? { detail: reason } : {}) });

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 /** What shows while the Strategy tab's chunk loads: a quiet outline of the page. */
 export const StrategyRouteFallback: React.FC = () => (

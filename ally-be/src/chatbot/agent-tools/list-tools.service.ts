@@ -693,9 +693,9 @@ export class ListToolsService {
       );
       const target =
         field && lists.find((l) => l.key === relationTarget(field));
-      const dated = target?.fields.find(
-        (f) => !f.archived_at && f.type === ListFieldType.DATETIME,
-      );
+      // FX20 J (T20-16): a list of days ("Claim-help days": a date, no time) is dated too. Before,
+      // only a date-and-time field counted, so a full day was refused with no other day offered.
+      const dated = target && datedField(target);
       if (!field || !target || !dated) return null;
       const actor: ListActor = { kind: 'agent', runId: ctx.runId };
       const scope = { contactId: ctx.contactId };
@@ -931,15 +931,24 @@ export class ListToolsService {
     timeOnly = false,
     held: ReadonlySet<string> = new Set(),
   ): Promise<ListRecordView[]> {
-    const field = list.fields.find(
-      (f) =>
-        !f.archived_at &&
-        f.type === ListFieldType.DATETIME &&
-        ['at', 'from', 'to'].some(
-          (op) => input[`${f.key}_${op}`] !== undefined,
+    const field = [ListFieldType.DATETIME, ListFieldType.DATE]
+      .map((type) =>
+        list.fields.find(
+          (f) =>
+            !f.archived_at &&
+            f.type === type &&
+            ['at', 'from', 'to'].some(
+              (op) => input[`${f.key}_${op}`] !== undefined,
+            ),
         ),
-    );
+      )
+      .find(Boolean);
     if (!field) return [];
+    // A date field is searched by days (FX20 J): its bounds as dates, never as instants.
+    const bound = (at: Date) =>
+      field.type === ListFieldType.DATE
+        ? at.toISOString().slice(0, 10)
+        : at.toISOString();
     const asked = Date.parse(
       String(
         input[`${field.key}_at`] ??
@@ -964,8 +973,8 @@ export class ListToolsService {
     );
     const query = toListQuery(list, {
       ...rest,
-      [`${field.key}_from`]: from.toISOString(),
-      [`${field.key}_to`]: to.toISOString(),
+      [`${field.key}_from`]: bound(from),
+      [`${field.key}_to`]: bound(to),
       sort: field.key,
       limit: NEAREST_LOOK,
     });
@@ -1174,6 +1183,18 @@ export function withOnlyOtherDetails(
   const rest = { ...input };
   for (const key of words) delete rest[key];
   return rest;
+}
+
+/**
+ * The field a list's entries are dated by (FX20 J): its date and time, else its date. A list of
+ * days with no time is still dated, so a full day can offer the nearest days with places.
+ */
+export function datedField(list: ListDefinitionView) {
+  const live = list.fields.filter((f) => !f.archived_at);
+  return (
+    live.find((f) => f.type === ListFieldType.DATETIME) ??
+    live.find((f) => f.type === ListFieldType.DATE)
+  );
 }
 
 /**

@@ -245,32 +245,38 @@ def test_no_bug_is_done(config) -> None:
     assert (queue.rows[0].status, queue.rows[0].reason) == ("done", "no bug")
 
 
-def test_a_staff_report_no_bug_waits_for_a_person(config) -> None:
-    queue, reports = InMemoryQueue(), InMemoryReports()
-    queue.add(bug("reported:7", source="reported", status="queued"))
-    work(
-        config,
-        InMemorySettings(Settings("manual")),
-        queue,
-        Runs("closed_not_bug"),
-        reports=reports,
-    )
+def test_a_staff_report_with_no_bug_is_looked_for_in_the_next_app(config) -> None:
+    queue = InMemoryQueue()
+    queue.add(bug("reported:7", app="ally-ai", source="reported", status="queued"))
+    settings = InMemorySettings(Settings("manual"))
+    runs = Runs("closed_not_bug")
+    work(config, settings, queue, runs)
     row = queue.rows[0]
-    assert row.status == "needs_you"
-    assert "staff report waits for a person" in row.reason
+    assert (row.status, row.app) == ("queued", "ally-be")
+    assert row.reason == "no bug found in ally-ai: now looking in ally-be"
+    assert row.payload["tried_apps"] == ["ally-ai"]
+    # the second app finds nothing either: closed, naming both apps
+    work(config, settings, queue, runs)
+    assert [c.app for c in runs.started] == ["ally-ai", "ally-be"]
+    assert (row.status, row.reason) == ("done", "no bug (looked in ally-ai, ally-be)")
 
 
-def test_staff_report_no_bug_waits_leaves_other_outcomes_alone() -> None:
-    from bug_hunter.queue.worker import staff_report_no_bug_waits
+def test_other_sources_close_on_no_bug_at_once(config) -> None:
+    queue = InMemoryQueue()
+    queue.add(bug("e", app="ally-ai", status="queued"))
+    work(config, InMemorySettings(Settings("manual")), queue, Runs("closed_not_bug"))
+    assert (queue.rows[0].status, queue.rows[0].app) == ("done", "ally-ai")
 
-    staff_bug = bug("reported:7", source="reported")
-    fixed = RunOutcome("r", "suggested_fix", 0.5, "# r\n")
-    assert staff_report_no_bug_waits(staff_bug, fixed) is fixed
-    no_bug = RunOutcome("r", "closed_not_bug", 0.5, "# r\n")
-    assert staff_report_no_bug_waits(bug("e"), no_bug) is no_bug
-    waiting = staff_report_no_bug_waits(staff_bug, no_bug)
-    assert waiting.status == "escalated"
-    assert "ally-be" in waiting.details["stop_reason"]
+
+def test_next_app_goes_to_the_other_end_of_the_call_once() -> None:
+    from bug_hunter.queue.worker import next_app
+
+    apps = ["ally-be", "ally-web", "ally-ai", "ally-ai-learn", "ally-mobile"]
+    assert next_app("ally-web", ["ally-web"], apps) == "ally-be"
+    assert next_app("ally-ai-learn", ["ally-ai-learn"], apps) == "ally-be"
+    assert next_app("ally-be", ["ally-be"], apps) == "ally-web"
+    assert next_app("ally-be", ["ally-web", "ally-be"], apps) is None  # two tried
+    assert next_app("ally-be", ["ally-be"], ["ally-be"]) is None  # not a rollout app
 
 
 def test_a_reported_bug_without_an_app_goes_back_to_backlog_unrun(config) -> None:

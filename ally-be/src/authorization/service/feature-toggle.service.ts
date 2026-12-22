@@ -106,6 +106,31 @@ export class FeatureToggleService {
   }
 
   /**
+   * FX20 C1 (T20-4): the one rule for "may this person do X in their own organisation", read by
+   * both the route guard (`@OwnOrgRoute`) and the screens (`canCreate`, allowed actions): they
+   * hold the feature, the permission the route names, and, when the feature is limited to
+   * org-scoped routes for them, their own organisation is on their allowlist.
+   * Before, the button read the toggle alone and the guard refused every unmarked route to an
+   * org-restricted admin, so the builder saw "Create new bot" and got a 403.
+   */
+  async mayActInOwnOrg(
+    userId: number,
+    featureKey: string,
+    permissions: readonly string[] = [],
+  ): Promise<boolean> {
+    if (await this.isWithheld(userId, featureKey)) return false;
+    if (!(await this.hasToggle(userId, featureKey))) return false;
+    if (permissions.length) {
+      const held = await this.permissionsService.getUserPermissions(userId);
+      if (!permissions.every((p) => held.includes(p))) return false;
+    }
+    if (await this.isLimitedToOrgScopedRoutes(userId, featureKey)) {
+      return this.tenantScopeService.ownTenantInScope(userId);
+    }
+    return true;
+  }
+
+  /**
    * Enabled rows plus, for a platform-tier admin, every defaultEnabled key
    * they have no row for. Defaults are resolved after the cache, so a newly
    * promoted admin gets them as soon as their role does.

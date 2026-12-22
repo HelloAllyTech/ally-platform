@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Select, SelectItem, TextArea } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetLabValuesQuery,
   useGetLabVariablesQuery,
@@ -11,6 +11,7 @@ import {
   useDeleteLabValueMutation,
 } from "@api";
 import { ActionConfirmationPopup, EmptyState, ListToolbar } from "@components";
+import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { LabValue } from "@types";

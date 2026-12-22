@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { TextArea } from "@ally-ui-mono/ui-shared";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { useGetRoadmapItemSimilarQuery } from "../../../api/roadmapV2Flow";

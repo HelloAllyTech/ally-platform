@@ -3,8 +3,6 @@ import React, { useState } from "react";
 import { useSelector } from "react-redux";
 
 import {
-  Button,
-  InlineNotification,
   Table,
   TableBody,
   TableCell,
@@ -16,6 +14,8 @@ import { useGetAllyGuideBaselinesQuery } from "@api";
 import { formatCount, formatPercent } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";

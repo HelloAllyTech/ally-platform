@@ -1101,6 +1101,16 @@ export class AppConfigService {
    * new runs everywhere — an emergency stop, not a rollback.
    */
   /**
+   * The after-session integrity review of roleplays. On unless ROLEPLAY_INTEGRITY_REVIEW=off:
+   * one small model call per ended session, a second only where something is in doubt.
+   */
+  get roleplayIntegrityReview(): boolean {
+    return (
+      this.configService.get<string>('ROLEPLAY_INTEGRITY_REVIEW') !== 'off'
+    );
+  }
+
+  /**
    * Roleplay scoring v2 (Roleplay Pilot phase 4). `off` (default): nothing is judged.
    * `shadow`: every ended session is judged once more over its whole conversation and the v2
    * score stored in roleplay_score_judgments beside the learner's score, which it never

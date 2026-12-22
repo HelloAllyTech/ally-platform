@@ -1,15 +1,10 @@
 import React, { useEffect, useState } from "react";
 
-import {
-  Button,
-  Checkbox,
-  Select,
-  SelectItem,
-  SkeletonText,
-  Tag,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { useGetStrategyTargetsQuery } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox, Select, Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { StrategyTargetOrg, StrategyTargetsQuery } from "@types";
 
 import { InfoTip } from "../../../../../components/ally-guide/InfoTip";

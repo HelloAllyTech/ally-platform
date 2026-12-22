@@ -86,6 +86,18 @@ export class TenantScopeService {
     return { tenantIds: ownTenantId ? [ownTenantId] : [], restricted: false };
   }
 
+  /**
+   * FX20 C1 (T20-4): whether the caller's own organisation (the one their sign-in carries, where
+   * a draft or bot they create is stored) is one they may act on. True for an unrestricted
+   * caller; for an organisation-restricted admin, only when it is on their allowlist.
+   */
+  async ownTenantInScope(userId = currentUserId()): Promise<boolean> {
+    const own = ExecutionManager.getTenantId();
+    const { tenantIds } = await this.resolveScope(userId);
+    if (tenantIds === null) return true;
+    return Boolean(own) && tenantIds.includes(own!);
+  }
+
   /** The tenant ids the caller may act on; `null` means unrestricted. */
   async resolveTenantIds(userId = currentUserId()): Promise<string[] | null> {
     return (await this.resolveScope(userId)).tenantIds;

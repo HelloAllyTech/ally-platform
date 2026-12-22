@@ -1206,6 +1206,33 @@ class Settings(BaseSettings):
         ),
     )
 
+    # ---- Learner-integrity monitor (flag for review, never blocks) ----
+    # Watches how the learner's replies are timed and worded, and flags sessions
+    # where they may be relaying another AI's words. Pure bookkeeping on events the
+    # worker already receives: no model call, nothing on the reply path, and nothing
+    # changes for the learner — admins review the flag. See app/core/integrity/.
+    INTEGRITY_MONITOR_ENABLED: bool = Field(
+        default=True,
+        description=(
+            "Global kill-switch for the learner-integrity monitor. On by default "
+            "everywhere; set False to stop monitoring and stop sending reports."
+        ),
+    )
+    INTEGRITY_WATCH_SCORE: float = Field(
+        default=35.0,
+        description=(
+            "Score at which a session is marked 'watch'. Only what was said can flag "
+            "a session; timing and fluency stop here."
+        ),
+    )
+    INTEGRITY_CLOSE_TIMEOUT_S: float = Field(
+        default=3.0,
+        description=(
+            "Seconds shutdown waits for the final integrity report to be sent. "
+            "A timeout loses only that report, never delays the session's teardown."
+        ),
+    )
+
     # ---- Continuous back-channeling (listener affirmations) ----
     # Naturalness lever: while the LEARNER is still speaking on a long turn, emit
     # brief listener affirmations ("mm-hmm", a soft "yeah") on the background

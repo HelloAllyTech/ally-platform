@@ -2,7 +2,7 @@ import { ReactNode, useMemo, useState } from "react";
 
 import { ScaleTypes } from "@carbon/charts";
 
-import { CarbonDropdown as Dropdown, InlineNotification } from "@ally-ui-mono/ui-shared";
+import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import {
   useGetFoundationalSkillsAdvancedBehavioursQuery,
   useGetFoundationalSkillsBehavioursQuery,
@@ -12,6 +12,7 @@ import {
   useGetTenantsQuery,
 } from "@api";
 import { AreaChart, DonutChart, StackedBarChart } from "@components/charts";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 
 import { asOfStamp } from "../analyticsFilters";
 import { useAnalyticsOrgScope } from "../analyticsOrgScope";

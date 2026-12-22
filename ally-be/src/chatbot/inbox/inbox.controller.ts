@@ -278,15 +278,21 @@ export class InboxController {
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
   @ApiOperation({
     summary:
-      'Forget this person: every line about them and their chats’ summaries. Messages stay.',
+      'Forget this person: their name, every line about them and their chats’ summaries, with memory on or off. Messages stay.',
+    description:
+      '`forgotten` is how many lines went; `name` whether a name was cleared; `summaries` how many chats’ summaries were blanked.',
   })
   async forgetPerson(
     @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
     @Param('contactId', ParseUUIDPipe) contactId: string,
   ) {
     await this.personOf(chatbotId, contactId, ChatbotMemberRole.EDITOR);
-    const lines = await this.memoryService().forgetPerson(chatbotId, contactId);
-    return { forgotten: lines };
+    const gone = await this.memoryService().forgetPerson(chatbotId, contactId);
+    return {
+      forgotten: gone.lines,
+      name: gone.name,
+      summaries: gone.summaries,
+    };
   }
 
   @Get('conversations')

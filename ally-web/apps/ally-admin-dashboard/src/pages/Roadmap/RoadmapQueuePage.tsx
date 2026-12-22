@@ -4,7 +4,6 @@ import { Refresh } from "@icons";
 import { MotionConfig, motion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import {
   rowsOfItemsResponse,
   useGetRoadmapItemsQuery,
@@ -12,6 +11,7 @@ import {
   useRoadmapV2Prefetch,
 } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette/CommandPaletteContext";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import type { RoadmapQueueSort, RoadmapSavedView } from "@types";

@@ -2,9 +2,10 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, TextArea, TextInput } from "@ally-ui-mono/ui-shared";
 import { useSaveAllyGuideTurnAsEvalCaseMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { getErrorMessage } from "@utils";
 

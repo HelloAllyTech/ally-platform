@@ -3,19 +3,19 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  Button,
   CarbonDropdown as Dropdown,
-  InlineNotification,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  Tag,
 } from "@ally-ui-mono/ui-shared";
 import { useGetBuilderScoreboardQuery } from "@api";
 import { LineChart } from "@components/charts";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 
 import { useAgentEmbed } from "./agentEmbed";

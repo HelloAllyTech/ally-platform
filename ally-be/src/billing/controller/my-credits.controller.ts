@@ -325,8 +325,13 @@ export class MyCreditsController {
       };
     }
     const prices: Record<string, number | null> = {};
+    // FX20 G5 (T20-10): every price on the card from the bot's measured tokens per reply.
+    const measured = (model: string) =>
+      this.wallet()
+        .costEstimate(model, chatbotId, { replies: 0 })
+        .then((e) => e.perReplyMicros);
     for (const model of ai.models) {
-      prices[model] = await this.wallet().pricePerReplyMicros(model);
+      prices[model] = await measured(model);
     }
     return {
       readOnly: false,
@@ -338,7 +343,7 @@ export class MyCreditsController {
       replyEstimate: ai.answeringModel
         ? {
             model: ai.answeringModel,
-            micros: await this.wallet().pricePerReplyMicros(ai.answeringModel),
+            micros: await measured(ai.answeringModel),
           }
         : null,
     };

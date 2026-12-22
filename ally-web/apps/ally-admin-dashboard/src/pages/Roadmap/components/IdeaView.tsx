@@ -7,10 +7,8 @@ import { Link } from "react-router-dom";
 import {
   Accordion,
   AccordionItem,
-  Button,
   CarbonTabs,
   SidePanel,
-  SkeletonText,
   Tab,
   TabList,
   TabPanel,
@@ -21,6 +19,8 @@ import {
   useGetRoadmapItemQuery,
   useMarkRoadmapItemReadMutation,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import type { RoadmapItemDetail } from "@types";

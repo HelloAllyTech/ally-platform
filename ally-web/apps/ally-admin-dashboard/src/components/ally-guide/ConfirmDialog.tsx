@@ -1,6 +1,7 @@
 import React from "react";
 
-import { Button, ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
+import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 
 interface ConfirmDialogProps {
   isOpen: boolean;

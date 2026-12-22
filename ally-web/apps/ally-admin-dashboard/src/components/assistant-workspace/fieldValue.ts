@@ -99,6 +99,12 @@ const CHOICE_WORDS: Readonly<Record<string, Record<string, string>>> = {
   answerMode: TE1_COPY.answers.modes,
   // FX15 N10: "What it is for" showed "session"; the same words the go-live step uses.
   purpose: SAFETY_PRIVACY_COPY.goLive.purposes,
+  // FX20 T20-12: "Who it serves (age)" showed `includes_minors`; the words Safety and privacy uses.
+  audienceAge: {
+    unstated: SAFETY_PRIVACY_COPY.audience.unstated,
+    adults: SAFETY_PRIVACY_COPY.audience.adults,
+    includes_minors: SAFETY_PRIVACY_COPY.audience.includes_minors,
+  },
   // FIX-14DEC 6 (P20): never "selected"; the same words the change receipts use (ally-be
   // change-sentence.ts KNOWLEDGE_SOURCES).
   knowledgeSource: {

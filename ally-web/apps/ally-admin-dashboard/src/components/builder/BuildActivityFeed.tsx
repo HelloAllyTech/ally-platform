@@ -3,7 +3,9 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button, Tag, Tile } from "@ally-ui-mono/ui-shared";
+import { Tile } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderBuildEvent } from "@types";
 import { asAgentText, asAgentTextList, formatRelativeTime, formatTimestamp } from "@utils";

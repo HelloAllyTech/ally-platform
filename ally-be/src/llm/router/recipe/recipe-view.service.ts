@@ -1,3 +1,4 @@
+import { cannotRunJobs, type FitReason } from '../model-job-fit.constants';
 import {
   BadRequestException,
   Injectable,
@@ -76,6 +77,11 @@ export interface PartAiView {
    * jobs is routed), or null. The picker shows the reason instead of greying out silently.
    */
   pickReason: PickReason | null;
+  /**
+   * FX20 B2: the bot's models this part can't run, each with the reason the picker shows ("can't
+   * run this bot's booking tools"). Empty when every listed model can.
+   */
+  cannotRun?: Array<{ model: string; reason: FitReason; message: string }>;
   /**
    * FX17 D5: a model can be chosen and saved while the router is off; it takes effect once the
    * router is on ("routing"). Null when it takes effect now.
@@ -300,8 +306,14 @@ export class RecipeViewService {
       if (!priceCache.has(id)) {
         priceCache.set(
           id,
-          await this.wallet()
-            .pricePerReplyMicros(id)
+          // FX20 G5 (T20-10): priced on this bot's measured tokens per reply (every call of a
+          // reply, helpers included), the same estimate as the card and the Copilot. A price that
+          // can't be worked out shows as none; it never fails the view, even if it throws at once.
+          await Promise.resolve()
+            .then(() =>
+              this.wallet().costEstimate(id, chatbotId, { replies: 0 }),
+            )
+            .then((e) => e.perReplyMicros)
             .catch(() => null),
         );
       }
@@ -328,16 +340,26 @@ export class RecipeViewService {
         ? effective(ref)
         : { model: null, source: 'ally' as const };
       const suggestion = has ? suggestionFor(ref, eff, approved) : null;
+      // FX20 B2: the bot's models this part can't run, with the picker's reason.
+      const cannotRun = has
+        ? (state.allowlist ?? BUILDER_MODEL_ALLOWLIST).flatMap((model) => {
+            const reason = cannotRunJobs(model, jobsForPart(ref));
+            return reason
+              ? [{ model, reason, message: CANT_RUN_MESSAGE[reason] }]
+              : [];
+          })
+        : [];
       return {
         ref,
         screenPart,
         label,
         hasModel: has,
         locked: false,
+        cannotRun,
         setting: recipe.parts[ref] ?? null,
         effective: eff,
         pickReason: has ? partPickReason(ref, state) : null,
-        waitsFor: has ? partWaitsFor(state) : null,
+        waitsFor: has ? partWaitsFor(state, ref) : null,
         costPerReplyMicros: has ? await price(eff.model) : null,
         pricedOn,
         ...(suggestion ? { suggestion } : {}),
@@ -451,7 +473,17 @@ export class RecipeViewService {
       const next: PartAi = { ...setting };
       if (next.model) {
         if (!jobsForPart(ref).length) delete next.model;
-        else if (!isAllowedOwnModel(next.model, allowlist)) {
+        else if (cannotRunJobs(next.model, jobsForPart(ref))) {
+          // FX20 B2: a model that failed this part's job never reaches a live bot.
+          if (lenient) delete next.model;
+          else
+            throw new BadRequestException({
+              errorCode: 'model_cant_run_part',
+              message:
+                CANT_RUN_MESSAGE[cannotRunJobs(next.model, jobsForPart(ref))!],
+              details: { ref, model: next.model },
+            });
+        } else if (!isAllowedOwnModel(next.model, allowlist)) {
           if (lenient) delete next.model;
           else
             throw new BadRequestException({
@@ -534,3 +566,12 @@ export function suggestionFor(
   }
   return null;
 }
+
+/** FX20 B2: the picker's reason for a model a part can't run. */
+// COPY: proposed (TEXTS-FX20 B1, B2)
+export const CANT_RUN_MESSAGE: Record<FitReason, string> = {
+  large_tool_schema:
+    "Can't run this bot's booking and list tools. Pick another model for this part.",
+  bad_json:
+    "Doesn't answer in the exact format this part needs. Pick another model for this part.",
+};

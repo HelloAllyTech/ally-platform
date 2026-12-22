@@ -16,6 +16,35 @@ export interface LearnData {
   start_metrics?: LearnStartMetricsData;
   session_memory?: LearnSessionMemoryData;
   supervisor_note?: LearnSupervisorNoteData;
+  integrity_report?: LearnIntegrityReportData;
+}
+
+/**
+ * The live integrity monitor's read on one session (message_type
+ * "integrity_report"): whether the learner may be relaying another AI's words.
+ * Flag-for-review only. Sent once mid-call the first time the session reaches
+ * "flagged" (`final` false) and once at the end (`final` true); each carries the
+ * session's worst moment. `seq` rises per session and is the ordering key, so a late
+ * or redelivered older report never overwrites a newer one.
+ */
+export interface LearnIntegrityReportData {
+  level: string;
+  score: number;
+  signals: Array<{
+    name: string;
+    strength: number;
+    points: number;
+    detail: string;
+  }>;
+  learner_turns?: number;
+  long_replies?: number;
+  latency_samples?: number;
+  latency_median_s?: number | null;
+  latency_cv?: number | null;
+  final?: boolean;
+  seq: number;
+  language?: string;
+  env?: string;
 }
 
 /**

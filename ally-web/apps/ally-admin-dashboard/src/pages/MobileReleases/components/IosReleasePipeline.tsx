@@ -1,6 +1,7 @@
 import { FC, ReactNode } from "react";
 
-import { Button, Tag } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { IosAppStoreReviewSubmissionEntry, IosTestflightStatusResponse } from "@types";
 import { formatDateTime } from "@utils";
 

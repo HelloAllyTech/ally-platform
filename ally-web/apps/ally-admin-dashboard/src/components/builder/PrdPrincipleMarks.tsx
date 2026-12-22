@@ -1,7 +1,8 @@
 import React from "react";
 
-import { Tag, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderPrdDocument, BuilderPrdPrincipleMark, BuilderPrdReadiness } from "@types";
 import { asAgentText } from "@utils";

@@ -3,8 +3,8 @@ import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import { ChatMessage } from "@components/builder";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type {
   BuilderBriefResponse,

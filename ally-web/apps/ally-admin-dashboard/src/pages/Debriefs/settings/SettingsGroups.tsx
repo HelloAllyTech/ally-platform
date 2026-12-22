@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, CarbonToggle, NumberInput } from "@ally-ui-mono/ui-shared";
+import { CarbonToggle, NumberInput } from "@ally-ui-mono/ui-shared";
 import {
   useAcceptDebriefBaselineMutation,
   useGetDebriefSettingsQuery,
@@ -13,6 +13,7 @@ import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Pill } from "@components/ally-guide/Pill";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { DebriefOwnerSettingSpec, DebriefSettingsView } from "@types";
 import { getErrorMessage } from "@utils";

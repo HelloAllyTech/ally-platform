@@ -3,9 +3,10 @@ import { FC, useMemo, useState } from "react";
 import { Delete } from "@icons";
 import { toast } from "sonner";
 
-import { Search, TextArea } from "@ally-ui-mono/ui-shared";
+import { Search } from "@ally-ui-mono/ui-shared";
 import { CrmContactLog, useAddCrmLogMutation, useDeleteCrmLogMutation } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 

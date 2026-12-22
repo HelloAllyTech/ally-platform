@@ -2,19 +2,15 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import {
-  Button,
-  CarbonDropdown,
-  NumberInput,
-  SkeletonText,
-  TextArea,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
+import { CarbonDropdown, NumberInput } from "@ally-ui-mono/ui-shared";
 import {
   useGetHandbookSettingsQuery,
   useUpdateHandbookSettingsMutation,
   type HandbookSettings,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { ConfirmDialog } from "./ConfirmDialog";

@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Checkbox, InlineNotification, TextArea, TextInput } from "@ally-ui-mono/ui-shared";
 import {
   usePromoteAllyGuideReleaseMutation,
   useRollbackAllyGuideReleaseMutation,
@@ -11,6 +10,8 @@ import {
 } from "@api";
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
+import { Checkbox, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { AllyGuideRollbackTarget } from "@types";
 import { getErrorMessage } from "@utils";

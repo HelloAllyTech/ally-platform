@@ -23,6 +23,8 @@ import {
   HelplineCopilotStatus,
   HelplineSettings,
 } from '../type/helpline.types';
+import { PLATFORM_SAFETY_JOBS } from 'src/llm/router/recipe/safety-catalogue';
+import { bareModelId, directVendorFor } from 'src/llm/router/openrouter-model';
 import {
   HELPLINE_COPILOT,
   HELPLINE_PROMPT_CODES,
@@ -558,6 +560,16 @@ export class HelplineCopilotService
       if (Object.keys(entry).length) acc[row.promptCode] = entry;
       return acc;
     }, {});
+    // FX20 H (T20-22): a safety prompt with no model of its own runs on the safety catalogue's
+    // model, so a move is one line in code (after its bench), never ally-ai's env default.
+    for (const job of PLATFORM_SAFETY_JOBS) {
+      if (!job.allyModel || value[job.promptCode]?.model) continue;
+      value[job.promptCode] = {
+        ...(value[job.promptCode] ?? {}),
+        provider: directVendorFor(job.allyModel) ?? 'openai',
+        model: bareModelId(job.allyModel),
+      };
+    }
     this.promptCache = {
       value,
       expires: Date.now() + HELPLINE_COPILOT.PROMPT_CACHE_MS,

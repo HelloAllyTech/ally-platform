@@ -76,11 +76,31 @@ export class CapAlertService implements LedgerWatcher, OnModuleInit {
     );
   }
 
+  /**
+   * FX20 G1 (T20-9): a run was refused at a limit. The 100% alert goes out now, once per period,
+   * whatever the recorded spend reads: the refusal is the limit being reached.
+   */
+  atLimit(subject: {
+    accountId: string;
+    chatbotId: string | null;
+    reason: 'account_cap' | 'bot_cap';
+  }): void {
+    if (!walletEnabled()) return;
+    void this.check(subject.accountId, subject.chatbotId, new Date(), {
+      refused: subject.reason === 'bot_cap' ? 'bot' : 'account',
+    }).catch((error) =>
+      this.logger.warn(
+        `Cap alert at limit failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+      ),
+    );
+  }
+
   /** The alerts this spend crossed (and sent). */
   async check(
     accountId: string,
     chatbotId: string | null,
     now = new Date(),
+    options: { refused?: 'bot' | 'account' } = {},
   ): Promise<CapAlert[]> {
     const caps: Array<Record<string, any>> = await this.dataSource.query(
       `SELECT subject_type, subject_id, period_kind, cap_micros FROM spend_caps
@@ -92,6 +112,10 @@ export class CapAlertService implements LedgerWatcher, OnModuleInit {
     if (!caps.length) return [];
     const account = capPeriodStarts(now, ACCOUNT_CAP_TIME_ZONE);
     const sent: CapAlert[] = [];
+    // FX20 G1: at a refusal, the refused subject's fullest cap (spent and held) counts as 100%.
+    const refusedCap = options.refused
+      ? await this.fullestCap(caps, options.refused, chatbotId, now)
+      : null;
     for (const cap of caps) {
       const isBot = cap.subject_type === 'bot';
       const zone = isBot ? await this.zoneOf(chatbotId!) : null;
@@ -106,15 +130,16 @@ export class CapAlertService implements LedgerWatcher, OnModuleInit {
         [isBot ? 'bot' : 'account', cap.subject_id, cap.period_kind, start],
       );
       const used = Number(row?.spent_micros ?? 0);
-      const pct = capPercent(used, Number(cap.cap_micros));
+      const refusedHere = cap === refusedCap;
+      const pct = refusedHere ? 100 : capPercent(used, Number(cap.cap_micros));
       if (!pct) continue;
       const kind: CapAlert['kind'] = isBot
         ? 'bot_month'
         : cap.period_kind === 'quarter'
           ? 'account_quarter'
           : 'account_month';
-      if (!(await this.mark(kind, cap.subject_id, periodEpoch(start), pct)))
-        continue;
+      const epoch = periodEpoch(start);
+      if (!(await this.mark(kind, cap.subject_id, epoch, pct))) continue;
       const alert: CapAlert = {
         kind,
         accountId,
@@ -124,10 +149,59 @@ export class CapAlertService implements LedgerWatcher, OnModuleInit {
         capMicros: Number(cap.cap_micros),
         periodStart: start,
       };
-      await this.deliver(alert);
+      // FX20 G6 (M12-20): the threshold counts as sent only once the email has gone. A failed
+      // send gives the mark back, so the next spend or refusal tries again.
+      try {
+        await this.deliver(alert);
+      } catch (error) {
+        await this.unmark(kind, cap.subject_id, epoch, pct);
+        throw error;
+      }
       sent.push(alert);
     }
     return sent;
+  }
+
+  /** FX20 G1: of the refused subject's caps, the one closest to full (spent and held). */
+  private async fullestCap(
+    caps: Array<Record<string, any>>,
+    subject: 'bot' | 'account',
+    chatbotId: string | null,
+    now: Date,
+  ): Promise<Record<string, any> | null> {
+    const account = capPeriodStarts(now, ACCOUNT_CAP_TIME_ZONE);
+    let best: { cap: Record<string, any>; ratio: number } | null = null;
+    for (const cap of caps.filter((c) => c.subject_type === subject)) {
+      const start =
+        subject === 'bot'
+          ? capPeriodStarts(now, await this.zoneOf(chatbotId!)).month
+          : cap.period_kind === 'quarter'
+            ? account.quarter
+            : account.month;
+      const [row] = await this.dataSource.query(
+        `SELECT spent_micros + reserved_micros AS held FROM cap_spend
+          WHERE subject_type = $1 AND subject_id = $2 AND period_kind = $3 AND period_start = $4`,
+        [subject, cap.subject_id, cap.period_kind, start],
+      );
+      const ratio =
+        Number(row?.held ?? 0) / Math.max(1, Number(cap.cap_micros));
+      if (!best || ratio > best.ratio) best = { cap, ratio };
+    }
+    return best?.cap ?? null;
+  }
+
+  /** FX20 G6: gives back one threshold's mark after its alert failed to send. */
+  private async unmark(
+    kind: CapAlert['kind'],
+    subjectId: string,
+    epoch: number,
+    pct: number,
+  ): Promise<void> {
+    await this.dataSource.query(
+      `DELETE FROM credit_warnings
+        WHERE subject_type = $1 AND subject_id = $2 AND epoch = $3 AND percent = $4`,
+      [kind, subjectId, epoch, pct],
+    );
   }
 
   /** The builder hears at once that OpenRouter refused their key (email, bell, event). */

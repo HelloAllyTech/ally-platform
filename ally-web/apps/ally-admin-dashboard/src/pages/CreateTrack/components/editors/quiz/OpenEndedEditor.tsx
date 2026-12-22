@@ -2,8 +2,9 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 
-import { TextArea, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { TrackFormValues } from "@types";
 
 import { QuestionPath } from "../../../trackFormUtils";

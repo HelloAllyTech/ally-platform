@@ -40,6 +40,8 @@ export interface LaidOutPage {
 
 interface Run {
   str: string;
+  /** The run's text as pdfjs gave it, ligature glyphs and all. */
+  raw: string;
   x: number;
   y: number;
   width: number;
@@ -62,9 +64,30 @@ const HEADING_MAX_CHARS = 120;
 const CELL_GAP = 6;
 /** A cell sits under its column when it starts within this many points of the header's cell. */
 const COLUMN_SLACK = 4;
-const NUL = /\u0000/g;
+/**
+ * FX20 J (T20-16): how close two runs on a line must be, as a share of the font size, to be one
+ * word. A space is about a quarter of the font size; pdfjs splits a word into runs at a
+ * ligature glyph ("ﬁ" + "eld") or a kerning step, and those runs touch. Joined with a space, the
+ * farmers' brochure answered "fi eld".
+ */
+const SAME_WORD_GAP = 0.12;
 
-const clean = (s: string) => s.replace(NUL, '');
+const NUL = /\u0000/g;
+/** The Latin ligatures (U+FB00–FB06: ﬀ ﬁ ﬂ ﬃ ﬄ ﬅ ﬆ). */
+export const LIGATURE = /[\uFB00-\uFB06]/;
+const LIGATURES = /[\uFB00-\uFB06]/g;
+
+/**
+ * A run's text as the passage keeps it: no NUL characters, and each ligature glyph as its letters
+ * (FX20 J, T20-16: "ﬁeld" is "field", so a search for "field" finds it and the reply says it).
+ * Only the ligatures are decomposed: full NFKC would also rewrite superscripts, fractions and
+ * full-width forms that may carry meaning.
+ */
+export function plainPdfText(s: string): string {
+  return s.replace(NUL, '').replace(LIGATURES, (ch) => ch.normalize('NFKC'));
+}
+
+const clean = (s: string) => plainPdfText(s);
 
 function runsOf(items: TextItem[]): Run[] | null {
   const runs: Run[] = [];
@@ -77,6 +100,7 @@ function runsOf(items: TextItem[]): Run[] | null {
     }
     runs.push({
       str,
+      raw: item.str ?? '',
       x: Number(t[4]),
       y: Number(t[5]),
       width: Number(item.width ?? 0),
@@ -104,17 +128,28 @@ function linesOf(runs: Run[]): Line[] {
 
 /** A line's cells: runs closer than `CELL_GAP` are one cell, joined as `joinTextItems` would. */
 function cellsOf(line: Line): { text: string; x: number }[] {
-  const cells: { text: string; x: number; end: number }[] = [];
+  const cells: { text: string; x: number; end: number; raw: string }[] = [];
   for (const run of line.runs) {
     const cell = cells[cells.length - 1];
     if (cell && run.x - cell.end <= CELL_GAP) {
+      // Runs that touch, or meet at a ligature glyph, are one word (FX20 J): no space between.
+      const touches =
+        run.x - cell.end <= SAME_WORD_GAP * run.height ||
+        LIGATURE.test(cell.raw.slice(-1)) ||
+        LIGATURE.test(run.raw.charAt(0));
+      cell.raw = run.raw;
       cell.text +=
-        cell.text.endsWith(' ') || run.str.startsWith(' ')
+        touches || cell.text.endsWith(' ') || run.str.startsWith(' ')
           ? run.str
           : ` ${run.str}`;
       cell.end = run.x + run.width;
     } else {
-      cells.push({ text: run.str, x: run.x, end: run.x + run.width });
+      cells.push({
+        text: run.str,
+        x: run.x,
+        end: run.x + run.width,
+        raw: run.raw,
+      });
     }
   }
   return cells

@@ -1275,6 +1275,19 @@ def feedback_cmd() -> None:
     for v, ids in done:
         typer.echo(f"{v.run_id} ({v.diagnosis}/{v.fix}): wrote {', '.join(ids)}")
     typer.echo(f"{len(done)} verdict(s) applied")
+    # after memory has the verdicts: a confirmed diagnosis with no fix gets one fix run
+    from psycopg.rows import dict_row
+
+    from bug_hunter.graph.checkpointer import connect
+    from bug_hunter.queue.auto_retry import requeue_confirmed
+
+    with connect(db_url(), autocommit=True, row_factory=dict_row) as conn:
+        queued = requeue_confirmed(conn)
+    if queued:
+        typer.echo(
+            "queued for a fix run (diagnosis confirmed): "
+            + ", ".join(f"bug {i}" for i in queued)
+        )
 
 
 def _memory_line(kind: str, record) -> str:

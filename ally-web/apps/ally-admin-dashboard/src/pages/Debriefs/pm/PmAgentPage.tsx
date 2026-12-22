@@ -3,13 +3,13 @@ import React from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import {
   useBuildDebriefTestSetsMutation,
   useGetDebriefOverviewQuery,
   useGetDebriefMeQuery,
 } from "@api";
 import { LoadingBlock } from "@components/ally-guide/ConsoleStates";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
 import { DebriefOverview } from "@types";
 import { getErrorMessage } from "@utils";

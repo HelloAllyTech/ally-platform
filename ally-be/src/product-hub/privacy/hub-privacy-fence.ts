@@ -86,24 +86,35 @@ export function scrubNames(text: string, names: ReadonlySet<string>): string {
   const spans: [number, number][] = [];
   for (let i = 0; i < words.length; i++) {
     for (let n = Math.min(MAX_NAME_WORDS, words.length - i); n >= 2; n--) {
-      const run = words.slice(i, i + n);
+      let joined = true;
+      let candidate = words[i].word;
+      for (let k = 1; k < n; k++) {
+        if (
+          !/^\s+$/.test(text.slice(words[i + k - 1].end, words[i + k].start))
+        ) {
+          joined = false;
+          break;
+        }
+        candidate += ` ${words[i + k].word}`;
+      }
       // Only words separated by whitespace form a name ("Asha, Rao" is two words, not a name).
-      const joined = run.every(
-        (w, k) => k === 0 || /^\s+$/.test(text.slice(run[k - 1].end, w.start)),
-      );
       if (!joined) continue;
-      const candidate = run.map((w) => w.word).join(' ');
       if (names.has(candidate)) {
-        spans.push([run[0].start, run[n - 1].end]);
+        spans.push([words[i].start, words[i + n - 1].end]);
         i += n - 1;
         break;
       }
     }
   }
-  let out = text;
-  for (const [start, end] of spans.reverse())
-    out = out.slice(0, start) + '[person]' + out.slice(end);
-  return out;
+  if (!spans.length) return text;
+  const parts: string[] = [];
+  let last = 0;
+  for (const [start, end] of spans) {
+    parts.push(text.slice(last, start), '[person]');
+    last = end;
+  }
+  parts.push(text.slice(last));
+  return parts.join('');
 }
 
 @Injectable()

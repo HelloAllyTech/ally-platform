@@ -1,7 +1,7 @@
 import { FC } from "react";
 
-import { TextArea } from "@ally-ui-mono/ui-shared";
 import { TrashRed } from "@assets";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en, FORM_FIELD_IDS } from "@constants";
 import { SimulationCustomField } from "@types";
 

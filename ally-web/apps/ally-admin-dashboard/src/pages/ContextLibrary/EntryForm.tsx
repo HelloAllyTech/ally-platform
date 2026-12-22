@@ -2,9 +2,10 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Checkbox, TextArea, TextInput, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useCreateContextChunkMutation, useUpdateContextChunkMutation } from "@api";
 import { TooltipIcon } from "@assets";
+import { Checkbox, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   ContextAttributeSpec,

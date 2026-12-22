@@ -4,8 +4,8 @@ import { Copy, Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { usePatchRoadmapItemMutation } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 

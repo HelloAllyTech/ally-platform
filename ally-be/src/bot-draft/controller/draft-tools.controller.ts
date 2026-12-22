@@ -1,3 +1,4 @@
+import { OwnOrgRoute } from '../../auth/decorators/own-org-route.decorator';
 import {
   BadRequestException,
   Body,
@@ -40,6 +41,8 @@ const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
 @ApiTags('Onboarding')
 @ApiBearerAuth()
 @ApiSecurity('access-token')
+// FX20 C1: every route here acts in the caller's own organisation, on drafts they own.
+@OwnOrgRoute()
 @Controller('v1/bot-drafts')
 export class DraftToolsController {
   constructor(

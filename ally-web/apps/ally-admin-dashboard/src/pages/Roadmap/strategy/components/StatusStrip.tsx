@@ -2,8 +2,9 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { Button, Tag } from "@ally-ui-mono/ui-shared";
 import { useRefreshStrategyAgentMutation } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyAgentState, StrategyBudgetLevel } from "@types";
 
 import { InfoTip } from "../../../../components/ally-guide/InfoTip";

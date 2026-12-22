@@ -2,7 +2,8 @@ import React from "react";
 
 import { Locked, TooltipIcon } from "@icons";
 
-import { Button, RichTextRenderer, Tooltip } from "@ally-ui-mono/ui-shared";
+import { RichTextRenderer, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type {
   CourseChangeLogEntry,

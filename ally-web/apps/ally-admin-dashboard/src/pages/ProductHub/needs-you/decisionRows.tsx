@@ -40,6 +40,10 @@ export interface DecisionRow {
   why?: string | null;
   /** Assigned work: opening it clears its card. */
   seenId?: string;
+  /** 12-22: what the card is about, so it reads without opening it. */
+  context?: string | null;
+  /** 12-22: the answers it suggests, shown before Answer opens the full page. */
+  suggested?: string[];
 }
 
 export const TONE: Record<DecisionKind, string> = {
@@ -73,6 +77,16 @@ export const ACTION: Record<DecisionKind, string> = {
   candidate: d.actions.decide,
   proposal: d.actions.decide,
 };
+
+/** Why a draft's question is mine (the draft page says the same). */
+export const draftQuestionWhy = (why: string | null | undefined): string =>
+  why === "author"
+    ? hubAgentCopy.question.whyAuthor
+    : why === "expertise"
+      ? hubAgentCopy.question.whyExpertise
+      : why === "similar_work"
+        ? hubAgentCopy.question.whySimilar
+        : hubAgentCopy.question.whyOwner;
 
 const oldestFirst = <T extends { at: string | null }>(list: T[]): T[] =>
   list
@@ -136,6 +150,9 @@ export const useDecisionRows = (
         kind: "draftQuestion",
         title: q.text,
         meta: hubAgentCopy.decisions.questionLine(q.draftTitle),
+        context: q.summary || null,
+        why: draftQuestionWhy(q.why),
+        suggested: q.proposedAnswers ?? [],
         at: q.since,
         to: hubPath.generatedDraft(q.draftId),
         action: ACTION.draftQuestion,

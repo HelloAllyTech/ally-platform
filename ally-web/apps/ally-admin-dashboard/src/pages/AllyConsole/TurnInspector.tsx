@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { InlineNotification, SidePanel } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideReleasesQuery, useGetAllyGuideThreadTracesQuery } from "@api";
 import { formatUsd, releaseVersionLabel, shortId } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Pill } from "@components/ally-guide/Pill";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideThreadRow } from "@types";

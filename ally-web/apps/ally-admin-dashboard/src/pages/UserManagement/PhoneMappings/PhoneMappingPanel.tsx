@@ -2,13 +2,15 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonDropdown, InlineNotification, TextInput } from "@ally-ui-mono/ui-shared";
+import { CarbonDropdown } from "@ally-ui-mono/ui-shared";
 import {
   useCreateWaPhoneMappingMutation,
   useGetTenantsQuery,
   useUpdateWaPhoneMappingMutation,
 } from "@api";
 import { EntityField, EntitySidePanel } from "@components";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { WaPhoneMapping } from "@types";
 

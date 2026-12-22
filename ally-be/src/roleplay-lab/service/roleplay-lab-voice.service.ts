@@ -208,6 +208,12 @@ export class RoleplayLabVoiceService {
     return this.forRoleplay(id);
   }
 
+  /** The `scenario_voices` id staff chose for a roleplay, if any (not checked for use). */
+  async chosenVoiceId(roleplayId: string): Promise<string | null> {
+    const setting = await this.settings.findOne({ where: { roleplayId } });
+    return setting?.scenarioVoiceId ?? null;
+  }
+
   /**
    * The voice to put in a session's dispatch: the roleplay's chosen voice while
    * it is still an active English voice whose config fits the dispatch; else

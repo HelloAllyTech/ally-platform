@@ -3,8 +3,9 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Refresh, Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { Button, SkeletonText } from "@ally-ui-mono/ui-shared";
 import { rowsOfItemsResponse } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type {
   RoadmapItemRow,

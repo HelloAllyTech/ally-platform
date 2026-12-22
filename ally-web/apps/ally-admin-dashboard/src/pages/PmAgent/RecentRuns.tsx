@@ -1,7 +1,7 @@
 import React from "react";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useGetPmAgentRunsQuery } from "@api";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import { copy } from "./copy";
 import { absoluteTime, relativeTime } from "./format";

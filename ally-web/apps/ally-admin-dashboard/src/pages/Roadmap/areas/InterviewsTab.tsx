@@ -2,9 +2,9 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useDeleteRoadmapInterviewNoteMutation, useGetRoadmapInterviewNotesQuery } from "@api";
 import { ActionConfirmationPopup, Button, EmptyState, ListToolbar } from "@components";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { RoadmapInterviewNote } from "@types";
 

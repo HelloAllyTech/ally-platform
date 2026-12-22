@@ -540,6 +540,11 @@ export interface Simulation {
   triggerWarnings?: triggerWarning[];
   createdByUserId: number;
   availableLanguages?: ScenarioLanguage[] | null;
+  /** ROLEPLAY_LAB: a released Lab roleplay (it plays from the Lab, not from Studio's fields). */
+  engine?: "SIMULATION" | "ROLEPLAY_LAB";
+  labRoleplayCode?: string | null;
+  /** The Lab code a normal roleplay was turned from. */
+  convertedFromLabCode?: string | null;
 }
 
 export interface GetSimulationsQueryParams {

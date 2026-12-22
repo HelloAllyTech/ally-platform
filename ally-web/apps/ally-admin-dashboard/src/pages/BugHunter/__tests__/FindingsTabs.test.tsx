@@ -15,7 +15,7 @@ const mount = (value: LifecycleBucket = "needs_you", counts = emptyBucketCounts(
 };
 
 describe("FindingsTabs", () => {
-  it("is a real tablist of five, with one selected and the rest out of the tab order", () => {
+  it("is a real tablist of six, with one selected and the rest out of the tab order", () => {
     mount("in_progress");
 
     const tabs = screen.getAllByRole("tab");
@@ -24,6 +24,7 @@ describe("FindingsTabs", () => {
       "Failed0",
       "In progress0",
       "Backlog0",
+      "Merged0",
       "Done0",
     ]);
     expect(screen.getByRole("tab", { name: /In progress/ })).toHaveAttribute(
@@ -52,7 +53,14 @@ describe("FindingsTabs", () => {
   // Only the two tabs whose next move is a human's get a colour, and only when
   // non-empty: "Backlog 52" is big, not urgent.
   it("colours the Needs you and Failed counts only when they hold something", () => {
-    mount("needs_you", { needs_you: 3, failed: 1, in_progress: 2, backlog: 52, done: 400 });
+    mount("needs_you", {
+      needs_you: 3,
+      failed: 1,
+      in_progress: 2,
+      backlog: 52,
+      merged: 30,
+      done: 400,
+    });
 
     const pill = (name: RegExp) =>
       screen.getByRole("tab", { name }).querySelector("span") as HTMLElement;
