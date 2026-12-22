@@ -471,6 +471,8 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                         "values": {
                             "fact": fact.fact,
                             "source": reads[i]["source"],
+                            # The kind of source, which ally-be names in every language.
+                            "source_kind": READ_LABELS.get(reads[i]["tool"], ""),
                         },
                         "source": f"read:{i}",
                     }

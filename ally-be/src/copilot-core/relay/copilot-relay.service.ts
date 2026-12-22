@@ -25,6 +25,7 @@ import {
   buildAgentQuestion,
 } from 'src/llm-agent/runtime/agent-question.util';
 import { type CopilotTextLanguage, copilotText } from '../texts/copilot-texts';
+import { closerLanguageOf } from '../language/detect-language';
 
 /** One outward line from the graph: a fixed text id and its values (never free text). */
 export interface CopilotOutwardLine {
@@ -171,13 +172,15 @@ const languageOf = (
   fallback: CopilotTextLanguage,
   previous?: CopilotTextLanguage | null,
 ) =>
-  languageNameOf(
+  // A lone closer keeps the conversation's language, or names its own when there is none.
+  (!previous && (closerLanguageOf(text) as CopilotTextLanguage | null)) ||
+  (languageNameOf(
     pickLanguage({
       text,
       previous: previous ? languagePickOf(previous) : null,
       fallback: languagePickOf(fallback).code,
     }),
-  ) as CopilotTextLanguage;
+  ) as CopilotTextLanguage);
 
 const CORE_LANGUAGES = ['en', 'hi', 'hinglish', 'mr'];
 
@@ -225,7 +228,13 @@ export class CopilotRelayService {
         }
         if (line.text_id === 'L-1') {
           const source = String(values.source ?? '');
-          values.source = SOURCE[source]?.[language] ?? source;
+          // A part's own label (English only, "Safety setting") reads as the kind of
+          // source it is in another language: "आपके बॉट की सेटिंग्स".
+          const kind = String(values.source_kind ?? '');
+          values.source =
+            SOURCE[source]?.[language] ??
+            (language !== 'en' ? SOURCE[kind]?.[language] : undefined) ??
+            source;
         }
         if (line.text_id === 'R-10') {
           values.name =
