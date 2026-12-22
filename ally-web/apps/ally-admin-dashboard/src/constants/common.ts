@@ -64,6 +64,8 @@ export const ApiEndpoints = {
     // model serves it. Read-only — ally-be derives it from code.
     AI_TASKS: "/v1/llm/tasks",
     LLM_MODEL_CATALOG_BY_ID: (id: string) => `/v1/llm/catalog/${id}`,
+    /** 12-17: whether OpenRouter lists a model id (name and prices). */
+    LLM_MODEL_CATALOG_OPENROUTER_CHECK: "/v1/llm/catalog/openrouter-check",
     PREVIEW_LLM_MODEL: (id: string) => `/v1/llm-preview/model/${id}`,
     PREVIEW_PROMPT: "/v1/llm-preview/prompt",
     UPDATE_LLM_CONFIG: (id: string) => `/v1/learn/llm-configs/${id}`,
@@ -383,12 +385,6 @@ export const ApiEndpoints = {
     PUBLISH_BLOG: (id: string) => `/v1/blog/${id}/publish`,
     UNPUBLISH_BLOG: (id: string) => `/v1/blog/${id}/unpublish`,
     UPLOAD_IMAGE_URL: "/v1/blog/upload-url",
-  },
-  // Keys that let Claude Code write draft posts, and the MCP endpoint they unlock.
-  BLOG_AUTHORING: {
-    KEYS: "/v1/blog-authoring/keys",
-    KEY_BY_ID: (id: string) => `/v1/blog-authoring/keys/${encodeURIComponent(id)}`,
-    MCP: "/v1/blog-authoring/mcp",
   },
   // Review links for draft posts, and the suggestions people leave through them.
   BLOG_REVIEW: {
@@ -1012,12 +1008,6 @@ export const ApiEndpoints = {
       `/v1/context-library/collections/${encodeURIComponent(collectionId)}/loops`,
     LOOPS_RUN: (collectionId: string) =>
       `/v1/context-library/collections/${encodeURIComponent(collectionId)}/loops/run`,
-    // Read-only keys for engineers' Claude Code, and the MCP endpoint they unlock.
-    READER_KEYS: "/v1/context-library/reader-keys",
-    READER_KEY_BY_ID: (id: string) => `/v1/context-library/reader-keys/${encodeURIComponent(id)}`,
-    READER_KEY_RESTORE: (id: string) =>
-      `/v1/context-library/reader-keys/${encodeURIComponent(id)}/restore`,
-    MCP: "/v1/context-library/mcp",
     // The automatic steps after a release (import or enrichment, smoke check, retirement).
     ROLLOUT: "/v1/context-library/rollout",
   },
@@ -1116,6 +1106,13 @@ export const ApiEndpoints = {
     BEFORE_AFTER: (chatbotId: string, messageId: string, confirmationId: string) =>
       `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}/confirmations/${confirmationId}/before-after`,
     CATCH_UP: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/catch-up`,
+    // MESH4: the one section → part map, a model or cost card (polled), its Run it, and Undo.
+    MODEL_PARTS: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot-models/parts`,
+    AI_CARD: (chatbotId: string, messageId: string, cardId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot-models/cards/${encodeURIComponent(messageId)}/${encodeURIComponent(cardId)}`,
+    AI_CARD_RUN: (chatbotId: string, messageId: string, cardId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot-models/cards/${encodeURIComponent(messageId)}/${encodeURIComponent(cardId)}/run`,
+    AI_ROLL_BACK: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot-models/roll-back`,
     // Good Bots phase 3: a card's Why? link.
     EXPLAIN: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/explain`,
     // Good Bots phase 3: the mistakes checklist and Leave it.
@@ -1558,6 +1555,33 @@ export const ApiEndpoints = {
     BENCH_RUN: (id: string) => `/v1/admin/model-router/bench/runs/${encodeURIComponent(id)}`,
     BENCH_CANCEL: (id: string) =>
       `/v1/admin/model-router/bench/runs/${encodeURIComponent(id)}/cancel`,
+    // MESH3: safety models per bot (guarded) and the dress rehearsal. MANAGE_COSTS.
+    RECIPE: {
+      SAFETY: (id: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models`,
+      CHECKS: (id: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models/checks`,
+      CHECK: (id: string, checkId: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models/checks/${encodeURIComponent(checkId)}`,
+      APPLY: (id: string, checkId: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models/checks/${encodeURIComponent(checkId)}/apply`,
+      RESET: (id: string, job: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/safety-models/${encodeURIComponent(job)}`,
+      REHEARSAL_PLAN: "/v1/admin/model-router/recipe/rehearsal/plan",
+      REHEARSAL: "/v1/admin/model-router/recipe/rehearsal",
+      /** FX17 A: convert the bots a finished rehearsal matched, by name and count. */
+      CONVERT: (runId: string) =>
+        `/v1/admin/model-router/recipe/rehearsal/${encodeURIComponent(runId)}/convert`,
+      ROLLBACK: (id: string) =>
+        `/v1/admin/model-router/recipe/bots/${encodeURIComponent(id)}/rollback`,
+    },
+  },
+  // MESH3: a bot's recipe (a model per part) and its knowledge re-read, for its builder.
+  RECIPE: {
+    /** MESH3-FX D: which platform switches are on. */
+    SWITCHES: "/v1/platform/switches",
+    VIEW: (id: string) => `/v1/chatbots/${encodeURIComponent(id)}/recipe`,
+    REREAD: (id: string) => `/v1/chatbots/${encodeURIComponent(id)}/recipe/reread`,
   },
   // Cards on the public product roadmap (app.helloally.ai/blog/roadmap), edited
   // from Settings → Roadmap. Same gate as Terms/Privacy: Settings toggle + system access.
@@ -1668,17 +1692,18 @@ export const ApiEndpoints = {
     ADMIN_PROPOSALS: "/v1/product-manual/admin/proposals",
     ADMIN_PROPOSAL_DISMISS: (id: string) =>
       `/v1/product-manual/admin/proposals/${encodeURIComponent(id)}/dismiss`,
-    ADMIN_AGENT_KEYS: "/v1/product-manual/admin/agent-keys",
-    ADMIN_AGENT_KEY: (id: string) =>
-      `/v1/product-manual/admin/agent-keys/${encodeURIComponent(id)}`,
-    /** The proposal MCP a coding agent connects to (no admin session, its own key). */
-    MCP: "/v1/product-manual/mcp",
   },
   // The Handbook (ally-be `src/handbook`): `/v1/handbooks/:slug/*`, gated by the `handbook` toggle.
   // No route accepts or returns a filename: a document is a numbered label.
   // The Product Hub's Settings (ally-be `src/product-hub`), every route behind `product_hub`.
   PRODUCT_HUB: {
     // 12-15 (HP11): the product owners' decisions and the draft PRD.
+    // Decisions, the one inbox: cards any agent posts, one at a time (ally-be `decision-cards`).
+    DECISION_CARD_NEXT: "/v1/product-hub/decision-cards/next",
+    DECISION_CARD_COUNT: "/v1/product-hub/decision-cards/count",
+    DECISION_CARD_HISTORY: "/v1/product-hub/decision-cards/history",
+    DECISION_CARD_ACT: (id: string, act: "answer" | "skip" | "reopen") =>
+      `/v1/product-hub/decision-cards/${encodeURIComponent(id)}/${act}`,
     OWNER_DECISIONS: "/v1/product-hub/owner-decisions",
     OWNER_DECISION: (id: string) => `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}`,
     OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen") =>
@@ -1691,10 +1716,20 @@ export const ApiEndpoints = {
     SETTINGS: "/v1/product-hub/settings",
     // Chunk 13g: Settings › Hub agent, its runs, and the drafts it writes.
     SETTINGS_HUB_AGENT: "/v1/product-hub/settings/hub-agent",
+    /** 12-17: Settings › Models. */
+    SETTINGS_MODELS: "/v1/product-hub/settings/models",
     HUB_AGENT_RUNS: "/v1/product-hub/hub-agent/runs",
     HUB_AGENT_RUN: (id: string) => `/v1/product-hub/hub-agent/runs/${encodeURIComponent(id)}`,
     HUB_AGENT_QUESTIONS: "/v1/product-hub/hub-agent/questions",
     HUB_AGENT_PASS_OPTIONS: "/v1/product-hub/hub-agent/pass-options",
+    /** Pieces 8-9: candidate cards and the owner's reaction. */
+    HUB_AGENT_CANDIDATES: "/v1/product-hub/hub-agent/candidates",
+    /** Piece 10: the Hub agent's suggestions and strategy questions. */
+    HUB_AGENT_PROPOSALS: "/v1/product-hub/hub-agent/proposals",
+    HUB_AGENT_PROPOSAL: (id: string) =>
+      `/v1/product-hub/hub-agent/proposals/${encodeURIComponent(id)}`,
+    HUB_AGENT_CANDIDATE_REACTION: (id: string) =>
+      `/v1/product-hub/hub-agent/candidates/${encodeURIComponent(id)}/reaction`,
     HUB_AGENT_DRAFT: (id: string) => `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}`,
     HUB_AGENT_DRAFT_QUESTION: (id: string, questionId: string, act: "answer" | "pass") =>
       `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}/${act}`,
@@ -1847,10 +1882,6 @@ export const ApiEndpoints = {
     RUN: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}`,
     RUN_FEEDBACK: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}/feedback`,
     RUN_COMMENTS: (ref: string) => `/v1/roleplay-lab/runs/${encodeURIComponent(ref)}/comments`,
-    AGENT_KEYS: "/v1/roleplay-lab/agent-keys",
-    AGENT_KEY: (id: string) => `/v1/roleplay-lab/agent-keys/${encodeURIComponent(id)}`,
-    // The Lab's read-only MCP for Claude Code (`rlk_` keys, never the admin's session).
-    MCP: "/v1/roleplay-lab/mcp",
     // Releasing Lab roleplays to organizations (staff only; ally-be src/roleplay-lab-release).
     RELEASES: "/v1/roleplay-lab/releases",
     RELEASES_FOR_ORG: (tenantId: string) =>
@@ -1862,6 +1893,10 @@ export const ApiEndpoints = {
       `/v1/roleplay-lab/releases/${scenarioId}/organizations/${encodeURIComponent(tenantId)}/audience`,
     RELEASE_WITHDRAW: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/withdraw`,
     RELEASE_DEBRIEF: (scenarioId: number) => `/v1/roleplay-lab/releases/${scenarioId}/debrief`,
+    /** What the Lab built for a released roleplay, for Studio's view and edit pages. */
+    STUDIO_DETAILS: (scenarioId: number) => `/v1/learn/lab-roleplays/${scenarioId}/studio-details`,
+    /** Turn a released Lab roleplay into a normal roleplay (stays live). */
+    CONVERT: (scenarioId: number) => `/v1/learn/lab-roleplays/${scenarioId}/convert`,
     // Staff sign-off on a Lab roleplay's story version (any staff with Lab access).
     RELEASE_SIGNOFFS: "/v1/roleplay-lab/releases/signoffs",
     RELEASE_SIGNOFF_HISTORY: (roleplayId: string) =>
@@ -1870,6 +1905,8 @@ export const ApiEndpoints = {
     ROLEPLAY_PORTRAIT: (id: string) =>
       `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/portrait`,
     ROLEPLAY_VOICE: (id: string) => `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/voice`,
+    PRACTICE_CALLS: (id: string) =>
+      `/v1/roleplay-lab/roleplays/${encodeURIComponent(id)}/practice-calls`,
     VOICES: "/v1/roleplay-lab/voices",
     VOICE_PREVIEW: (voiceId: string) =>
       `/v1/roleplay-lab/voices/${encodeURIComponent(voiceId)}/preview`,
@@ -2005,7 +2042,9 @@ export const ROUTES = {
   TERMS: "/terms",
   PRIVACY: "/privacy",
   // Fully public, no-login gallery of the centralised design-system components.
-  DESIGN_SYSTEM: "/designsystem",
+  DESIGN_SYSTEM: "/design-system",
+  /** The old public gallery's address; it now redirects to DESIGN_SYSTEM. */
+  DESIGN_SYSTEM_LEGACY: "/designsystem",
   BLOG: "/blog",
   /** Landing pages: the list, and one page open in the editor. */
   LANDING_PAGES: "/landing-pages",
@@ -2254,8 +2293,6 @@ export const TAG_TYPES = {
   BLOGS: "blogs",
   // Landing pages. Also registered in baseApi.ts's `tagTypes`.
   LANDING_PAGES: "landingPages",
-  // Keys for Claude Code to write blog drafts. Also registered in baseApi.ts's `tagTypes`.
-  BLOG_AUTHORING_KEYS: "blogAuthoringKeys",
   // Review link and suggestions for one blog post. Also registered in baseApi.ts's `tagTypes`.
   BLOG_REVIEW: "blogReview",
   // Product updates. Also registered in baseApi.ts's `tagTypes`.
@@ -2418,7 +2455,6 @@ export const TAG_TYPES = {
   CONTEXT_LIBRARY_USE_CASES: "contextLibraryUseCases",
   CONTEXT_LIBRARY_INSIGHTS: "contextLibraryInsights",
   CONTEXT_LIBRARY_LOOPS: "contextLibraryLoops",
-  CONTEXT_LIBRARY_READER_KEYS: "contextLibraryReaderKeys",
   // Builder's "Principles in play", per session. Also registered in baseApi.ts's `tagTypes`.
   BUILDER_PRINCIPLES: "builderPrinciples",
   // Roadmap → Product Manual. Also registered in baseApi.ts's `tagTypes`.
@@ -2440,8 +2476,8 @@ export const TAG_TYPES = {
   // baseApi.ts's `tagTypes`.
   ROLEPLAY_LAB_ROLEPLAYS: "roleplayLabRoleplays",
   ROLEPLAY_LAB_RUNS: "roleplayLabRuns",
-  ROLEPLAY_LAB_KEYS: "roleplayLabKeys",
   ROLEPLAY_LAB_RELEASES: "roleplayLabReleases",
+  ROLEPLAY_LAB_BUILDS: "roleplayLabBuilds",
   ROLEPLAY_LAB_VOICE: "roleplayLabVoice",
   // Your Ally MCP keys (Connect Claude Code). Also registered in baseApi.ts's `tagTypes`.
   ALLY_MCP_KEYS: "allyMcpKeys",

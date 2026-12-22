@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { ClickableTile, SkeletonText, Tag, Tile } from "@ally-ui-mono/ui-shared";
+import { ClickableTile, Tile } from "@ally-ui-mono/ui-shared";
 import {
   useGetCostOverviewQuery,
   useGetCreditAccountsQuery,
@@ -10,6 +10,8 @@ import {
   useGetPermissionsQuery,
   useGetUnknownBillingModelsQuery,
 } from "@api";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES } from "@constants";
 
 import { ASSISTANTS_ADMIN_COPY as COPY } from "./copy";

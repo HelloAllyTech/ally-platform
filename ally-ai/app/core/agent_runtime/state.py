@@ -62,6 +62,7 @@ class BotConfig(TypedDict, total=False):
     # --- SS1: each only when sent
     pinned_passages: List[Dict[str, Any]]  # always-read documents' passages
     session: Dict[str, Any]  # the guided session's waiting step (SessionBlock)
+    recipe_limits: Dict[str, Any]  # MESH3: {steps, parts, questions}, only when sent
 
 
 class RunInput(TypedDict, total=False):

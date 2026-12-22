@@ -458,6 +458,8 @@ function setup(
     bugsOn?: boolean;
     /** hub-qa 12-11: the Manual/Analytics tools each asker may use (unset: no access service). */
     sources?: (u: number) => string[];
+    /** 12-18: what the decision model answers for Home's one box (unset: no answer). */
+    kinds?: Record<string, number>;
   } = {},
 ) {
   const world = new World();
@@ -484,6 +486,17 @@ function setup(
       model: 'gpt-4o-mini',
       error: null,
     })),
+  };
+  const kindReader = {
+    read: jest.fn(async () =>
+      opts.kinds
+        ? {
+            probabilities: opts.kinds,
+            model: 'typesafe/jev-1.14.0',
+            error: null,
+          }
+        : { probabilities: {}, model: null, error: 'OpenRouter answered 503' },
+    ),
   };
   const captures = {
     capture: jest.fn(async (u: number, i: { words: string }) => ({
@@ -585,6 +598,8 @@ function setup(
     bugs,
     sourceAccess as never,
     new NotesService(notesStore, toggles as never),
+    undefined,
+    kindReader,
   );
   tools = new HubAgentTools(
     { register: jest.fn() } as never,
@@ -628,6 +643,7 @@ function setup(
     service,
     tools,
     classifier,
+    kindReader,
     captures,
     needsYou,
     ai,
@@ -1577,5 +1593,142 @@ describe('the composer: a kind picked on Home (12-15)', () => {
       t.service.composer(OWNER, { words: 'A note', kind: 'note' }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(t.notesStore.rows).toHaveLength(0);
+  });
+});
+
+describe("the composer: Home's one box (12-18)", () => {
+  it('a clear note is saved, nothing answers it, and the model is logged', async () => {
+    const t = setup({ kinds: { note: 0.91, question: 0.06, broken: 0.03 } });
+    const out = await t.service.composer(OWNER, {
+      words: 'Trainers want to replay just the upset part',
+      kind: 'auto',
+    });
+    expect(out).toMatchObject({ reading: 'note', confidence: 0.91 });
+    expect(t.notesStore.rows).toHaveLength(1);
+    expect(t.classifier.classify).not.toHaveBeenCalled();
+    expect(t.ai.run).not.toHaveBeenCalled();
+    expect(t.world.decisions[0]).toMatchObject({
+      label: 'note',
+      modelLabel: 'note',
+      model: 'typesafe/jev-1.14.0',
+      error: 'auto',
+    });
+  });
+
+  it('a clear question is answered by the Hub', async () => {
+    const t = setup({ kinds: { question: 0.88, note: 0.12 } });
+    const out = await t.service.composer(OWNER, {
+      words: 'How many ideas are in interview?',
+      kind: 'auto',
+    });
+    expect(out.reading).toBe('question');
+    expect(t.ai.run).toHaveBeenCalled();
+    expect(t.notesStore.rows).toHaveLength(0);
+  });
+
+  it('below the bar nothing happens: the person picks, most likely first', async () => {
+    const t = setup({ kinds: { note: 0.45, question: 0.4, broken: 0.15 } });
+    const out = await t.service.composer(OWNER, {
+      words: 'the summaries thing',
+      kind: 'auto',
+    });
+    expect(out).toMatchObject({
+      reading: 'unsure',
+      choices: ['note', 'question', 'bug'],
+    });
+    expect(t.notesStore.rows).toHaveLength(0);
+    expect(t.ai.run).not.toHaveBeenCalled();
+    expect(t.bugs.file).not.toHaveBeenCalled();
+    expect(t.world.decisions[0]).toMatchObject({
+      label: 'unsure',
+      error: 'unsure',
+    });
+  });
+
+  it('no answer from the model asks the person too, never guesses', async () => {
+    const t = setup();
+    const out = await t.service.composer(OWNER, { words: 'x', kind: 'auto' });
+    expect(out).toMatchObject({ reading: 'unsure' });
+    expect(t.world.decisions[0]).toMatchObject({
+      label: 'unsure',
+      error: 'OpenRouter answered 503',
+    });
+  });
+
+  it('a clear bug is filed only with "Home reports bugs" on; off, the person picks', async () => {
+    const off = setup({ kinds: { broken: 0.93, note: 0.07 } });
+    const asked = await off.service.composer(OWNER, {
+      words: 'The debrief PDF downloads blank',
+      kind: 'auto',
+    });
+    expect(asked).toMatchObject({
+      reading: 'unsure',
+      choices: ['bug', 'note', 'question'],
+    });
+    expect(off.bugs.file).not.toHaveBeenCalled();
+    const on = setup({ kinds: { broken: 0.93, note: 0.07 }, bugsOn: true });
+    const filed = await on.service.composer(OWNER, {
+      words: 'The debrief PDF downloads blank',
+      kind: 'auto',
+    });
+    expect(filed.reading).toBe('broken');
+    expect(on.bugs.file).toHaveBeenCalled();
+  });
+
+  it('"This was a question" withdraws the note the box saved and answers it', async () => {
+    const t = setup({ kinds: { note: 0.8, question: 0.2 } });
+    const words = 'Do trainers replay roleplays?';
+    const out = (await t.service.composer(OWNER, { words, kind: 'auto' })) as {
+      decisionId: string;
+      note: { id: string };
+    };
+    const fixed = await t.service.switchReading(OWNER, out.decisionId, {
+      to: 'question',
+      words,
+      noteId: out.note.id,
+    });
+    expect(fixed.reading).toBe('question');
+    expect(t.notesStore.rows[0].withdrawnAt).toBeTruthy();
+    expect(t.ai.run).toHaveBeenCalled();
+    expect(t.world.decisions[0]).toMatchObject({
+      outcome: 'switch',
+      switchedTo: 'question',
+    });
+  });
+
+  it('"Save as a note" keeps a message the box answered as a question', async () => {
+    const t = setup({ kinds: { question: 0.7, note: 0.3 } });
+    const words = 'Supervisors want voice feedback';
+    const out = await t.service.composer(OWNER, { words, kind: 'auto' });
+    const fixed = await t.service.switchReading(OWNER, out.decisionId, {
+      to: 'note',
+      words,
+    });
+    expect(fixed).toMatchObject({ reading: 'note', note: { body: words } });
+    expect(t.world.decisions[0]).toMatchObject({ switchedTo: 'note' });
+  });
+
+  it('a picked note still never switches, and a picked question never becomes a note', async () => {
+    const t = setup({ label: 'question' });
+    const note = await t.service.composer(OWNER, {
+      words: 'A note',
+      kind: 'note',
+    });
+    await expect(
+      t.service.switchReading(OWNER, note.decisionId, {
+        to: 'question',
+        words: 'A note',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    const q = await t.service.composer(OWNER, {
+      words: 'A question?',
+      kind: 'question',
+    });
+    await expect(
+      t.service.switchReading(OWNER, q.decisionId, {
+        to: 'note',
+        words: 'A question?',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });

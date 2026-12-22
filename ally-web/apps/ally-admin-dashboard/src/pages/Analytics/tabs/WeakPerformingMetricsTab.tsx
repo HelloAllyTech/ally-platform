@@ -6,20 +6,20 @@ import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
 import {
-  CarbonDropdown as Dropdown,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  Tag,
   Tile,
   Tooltip,
 } from "@ally-ui-mono/ui-shared";
 import { useGetWeakPerformingMetricsQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { LineChart, SimpleBarChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES } from "@constants";
 import {
   AnalyticsRange,

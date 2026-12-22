@@ -20,6 +20,8 @@ import { SessionEventModule } from 'src/session-event/session-event.module';
 import { AiModule } from 'src/ai/ai.module';
 import { ScenarioSessionMessages } from './entity/scenario-session-messages.entity';
 import { RoleplayScoreJudgment } from './entity/roleplay-score-judgment.entity';
+import { IntegrityReviewController } from './controller/integrity-review.controller';
+import { IntegrityReviewService } from './service/integrity-review.service';
 import { RoleplayScoreJudgeService } from './service/roleplay-score-judge.service';
 import { LearnMessageAndEventConsumer } from './consumer/learn-message-and-event.consumer';
 import { LearnMessageProcessor } from './processor/learn-message.processor';
@@ -101,6 +103,7 @@ import { StartMetricsProcessor } from './processor/start-metrics.processor';
 import { LlmUsageProcessor } from './processor/llm-usage.processor';
 import { SessionMemoryProcessor } from './processor/session-memory.processor';
 import { SupervisorNoteProcessor } from './processor/supervisor-note.processor';
+import { IntegrityReportProcessor } from './processor/integrity-report.processor';
 import { RetrievalLogProcessor } from 'src/knowledge-base/processor/retrieval-log.processor';
 import { WmRecallProcessor } from './processor/wm-recall.processor';
 import { WmRecallSelection } from './entity/wm-recall-selection.entity';
@@ -157,6 +160,8 @@ import { ScenarioSessionRecordingController } from './controller/scenario-sessio
 import { ScenarioSessionRecordingService } from './service/scenario-session-recording.service';
 import { TranscriptTranslationModule } from 'src/transcript-translation/transcript-translation.module';
 import { SettingsModule } from 'src/settings/settings.module';
+import { NotificationModule } from 'src/notification/notification.module';
+import { AgentJoinAlertService } from './monitoring/agent-join-alert.service';
 
 @Module({
   imports: [
@@ -229,8 +234,11 @@ import { SettingsModule } from 'src/settings/settings.module';
     // LearnModule already forms a cycle; this edge closes it, so it needs
     // forwardRef too or Nest resolves an undefined module at load time.
     forwardRef(() => SettingsModule),
+    // Slack for the agent-join alert.
+    NotificationModule,
   ],
   controllers: [
+    IntegrityReviewController,
     LearnController,
     SimulationCreditsController,
     BehaviorController,
@@ -244,6 +252,7 @@ import { SettingsModule } from 'src/settings/settings.module';
     RoomMetadataWebhookController,
   ],
   providers: [
+    AgentJoinAlertService,
     ScenarioService,
     StageDirectorMemoriesService,
     PreviewMonologueService,
@@ -263,6 +272,7 @@ import { SettingsModule } from 'src/settings/settings.module';
     LlmUsageProcessor,
     SessionMemoryProcessor,
     SupervisorNoteProcessor,
+    IntegrityReportProcessor,
     RetrievalLogProcessor,
     WmRecallProcessor,
     KbRetrievalRepository,
@@ -325,6 +335,7 @@ import { SettingsModule } from 'src/settings/settings.module';
     AutofillService,
     AgentBuilderReviewService,
     RoleplayScoreJudgeService,
+    IntegrityReviewService,
     AgentBuilderChainService,
     ScenarioSessionRecordingRepository,
     ScenarioSessionRecordingService,
@@ -341,6 +352,7 @@ import { SettingsModule } from 'src/settings/settings.module';
     LlmUsageProcessor,
     SessionMemoryProcessor,
     SupervisorNoteProcessor,
+    IntegrityReportProcessor,
     RetrievalLogProcessor,
     WmRecallProcessor,
     ScenarioSessionService,

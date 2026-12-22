@@ -2,8 +2,9 @@ import React, { useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useImportStrategyTargetsMutation } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyTargetsImportResult } from "@types";
 import { getErrorMessage } from "@utils";
 

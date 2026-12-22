@@ -94,6 +94,17 @@ export interface InboxMemory {
   beforeChat: { label: string; value: string }[];
   /** This chat's rolling summary, when it has one. */
   summary: string | null;
+  /**
+   * MESH5: the summariser helper's note at this chat's end (hand-over, or 30 minutes idle), for
+   * the bot's staff only. Null without the helper or before the chat ends.
+   */
+  chatEndNote?: {
+    summary: string;
+    asks: string[];
+    openItems: string[];
+    reason: 'handover' | 'idle';
+    at: string;
+  } | null;
   /** What it never keeps: the pack's defaults, then the owner's own. */
   neverStore: string[];
   lines: InboxMemoryLine[];
@@ -280,15 +291,40 @@ export class MemoryService {
   private async chatOf(
     chatbotId: string,
     conversationId: string,
-  ): Promise<{ summary: string | null; intake: StoredIntake | null }> {
+  ): Promise<{
+    summary: string | null;
+    intake: StoredIntake | null;
+    note: InboxMemory['chatEndNote'];
+  }> {
     const [row] = (await this.dataSource.query(
-      `SELECT summary, metadata->'intake' AS intake
+      `SELECT summary, metadata->'intake' AS intake, metadata->'helperSummary' AS note
          FROM chatbot_conversations WHERE id = $1 AND chatbot_id = $2`,
       [conversationId, chatbotId],
-    )) as { summary: string | null; intake: StoredIntake | null }[];
+    )) as {
+      summary: string | null;
+      intake: StoredIntake | null;
+      note: {
+        summary?: string;
+        asks?: string[];
+        open_items?: string[];
+        reason?: 'handover' | 'idle';
+        at?: string;
+      } | null;
+    }[];
+    const note = row?.note;
     return {
       summary: row?.summary?.trim() || null,
       intake: row?.intake ?? null,
+      note:
+        note?.summary && note.at
+          ? {
+              summary: note.summary,
+              asks: note.asks ?? [],
+              openItems: note.open_items ?? [],
+              reason: note.reason ?? 'idle',
+              at: note.at,
+            }
+          : null,
     };
   }
 
@@ -972,6 +1008,7 @@ export class MemoryService {
       name: stored ?? intakeName(chat?.intake),
       beforeChat: beforeChat(chat?.intake),
       summary: chat?.summary ?? null,
+      chatEndNote: chat?.note ?? null,
       neverStore: neverStoreList(chatbot.safetyPack, settings.neverStore),
       lines: rows.map((r) => ({
         id: r.id,
@@ -1036,25 +1073,47 @@ export class MemoryService {
   }
 
   /**
-   * Forget this person: every line about them, and the summaries of their chats. Their messages
-   * stay (erasure is a separate step). Returns how many lines went.
+   * Forget this person: their name, every line about them, what is held for their yes, and the
+   * summaries of their chats. Their messages stay (erasure is a separate step).
+   *
+   * FX20 J (T20-18, TR-25): the name too, and whether memory is on or off. The Inbox's dialog says
+   * "Forget everything about {name}", but the name stayed and the answer was `{"forgotten":0}` on a
+   * bot with memory off. The name goes as "forget my name" takes it (`forgetName`): nothing fills
+   * it back until they give it again.
    */
-  async forgetPerson(chatbotId: string, contactId: string): Promise<number> {
+  async forgetPerson(
+    chatbotId: string,
+    contactId: string,
+  ): Promise<{ lines: number; name: boolean; summaries: number }> {
     await this.redis?.del(this.heldKey(chatbotId, contactId)).catch(() => 0);
+    const [named] = (await this.dataSource.query(
+      `SELECT 1 FROM chatbot_contacts
+        WHERE id = $1 AND chatbot_id = $2
+          AND display_name IS NOT NULL AND btrim(display_name) <> ''`,
+      [contactId, chatbotId],
+    )) as unknown[];
+    await this.forgetName(chatbotId, contactId);
     const rows = returned(
       await this.dataSource.query(
         `DELETE FROM memory_entries WHERE chatbot_id = $1 AND contact_id = $2 RETURNING id`,
         [chatbotId, contactId],
       ),
     );
-    await this.dataSource.query(
-      `UPDATE chatbot_conversations
-          SET summary = NULL, metadata = metadata - 'summaryUpto', "updatedAt" = now()
-        WHERE chatbot_id = $1 AND contact_id = $2
-          AND (summary IS NOT NULL OR metadata ? 'summaryUpto')`,
-      [chatbotId, contactId],
+    const summaries = returned(
+      await this.dataSource.query(
+        `UPDATE chatbot_conversations
+            SET summary = NULL, metadata = metadata - 'summaryUpto', "updatedAt" = now()
+          WHERE chatbot_id = $1 AND contact_id = $2
+            AND (summary IS NOT NULL OR metadata ? 'summaryUpto')
+          RETURNING id`,
+        [chatbotId, contactId],
+      ),
     );
-    return rows.length;
+    return {
+      lines: rows.length,
+      name: Boolean(named),
+      summaries: summaries.length,
+    };
   }
 
   /** Give a contact a name, only if it has none (chunk 8a: the name given before the chat). */

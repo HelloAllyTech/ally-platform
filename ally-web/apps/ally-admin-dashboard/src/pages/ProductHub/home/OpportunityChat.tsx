@@ -20,6 +20,7 @@ import {
 } from "@api/productHubRoadmap";
 
 import { homeCopy, oppChatCopy as c, shortDate } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 
@@ -296,14 +297,14 @@ export const OpportunityChat: React.FC<{
         {earlier !== null && (
           <>
             {" · "}
-            <button
-              type="button"
+            <Button
+              kind="ghost"
+              size="sm"
               aria-expanded={showEarlier}
               onClick={() => setShowEarlier(v => !v)}
-              className="border-0 bg-transparent p-0 text-sm text-primary-500 underline hover:text-primary-600"
             >
               {showEarlier ? c.hideEarlier : c.showEarlier}
-            </button>
+            </Button>
           </>
         )}
       </p>

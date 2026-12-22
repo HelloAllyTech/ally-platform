@@ -111,7 +111,15 @@ export interface PackDiff {
   changed: boolean;
 }
 
+/** FX17 A: the count and token a bulk write repeats. */
+export interface ConfirmPlan {
+  count: number;
+  token: string;
+}
+
 export interface PackReleaseDetail extends PackRelease {
+  /** FX17 A: releasing reaches this many bots; the release repeats it. */
+  confirm: ConfirmPlan;
   content: PackContent;
   currentContent: PackContent;
   diff: PackDiff;
@@ -129,6 +137,8 @@ export interface SafetyPackSummary {
   currentVersion: number | null;
   canRollBack: boolean;
   chatbots: number;
+  /** FX17 A: a rollback reaches this many bots; it repeats this. */
+  confirmRollback: ConfirmPlan;
   releases: PackRelease[];
 }
 
@@ -189,14 +199,21 @@ export const safetyPacksApi = baseAPI.injectEndpoints({
         body: { chatbotId },
       }),
     }),
-    releaseSafetyPack: builder.mutation<PackReleaseDetail, string>({
-      query: id => ({ url: SAFETY_PACKS_API.RELEASE_IT(id), method: HttpMethod.POST }),
+    releaseSafetyPack: builder.mutation<PackReleaseDetail, { id: string; plan: ConfirmPlan }>({
+      query: ({ id, plan }) => ({
+        url: SAFETY_PACKS_API.RELEASE_IT(id),
+        method: HttpMethod.POST,
+        body: { confirm: plan.count, confirmToken: plan.token },
+      }),
     }),
-    rollbackSafetyPack: builder.mutation<PackReleaseDetail, { packId: string; note?: string }>({
-      query: ({ packId, note }) => ({
+    rollbackSafetyPack: builder.mutation<
+      PackReleaseDetail,
+      { packId: string; note?: string; plan: ConfirmPlan }
+    >({
+      query: ({ packId, note, plan }) => ({
         url: SAFETY_PACKS_API.ROLLBACK(packId),
         method: HttpMethod.POST,
-        body: { note },
+        body: { note, confirm: plan.count, confirmToken: plan.token },
       }),
     }),
   }),

@@ -1,4 +1,3 @@
-import { OWNER_WALLET_MESSAGES } from '../constants/wallet.copy';
 import {
   HttpException,
   HttpStatus,
@@ -11,7 +10,7 @@ import { UsageChannel, UsageKind } from '../enum/billing.enum';
 import { randomUUID } from 'crypto';
 import { CREDITS, runEstimateMicros } from '../constants/credits.constants';
 import { EndPersonService } from './end-person.service';
-import { OWNER_CREDITS_MESSAGES, creditPauseKind } from '../util/credit-pause';
+import { WHY_BLOCKED_TEXT, whyBlocked } from '../util/why-blocked';
 import {
   CreditBlockReason,
   LedgerService,
@@ -98,6 +97,21 @@ export class LimitsService {
     @Optional() private readonly persons?: EndPersonService,
   ) {}
 
+  /**
+   * FX20 G2: the hold for one customer reply. Estimating never refuses a turn: on any error it
+   * holds the old flat estimate.
+   */
+  private async replyEstimate(
+    chatbotId: string,
+    kind: UsageKind | null | undefined,
+  ): Promise<number> {
+    try {
+      return await this.ledger!.replyEstimateMicros(chatbotId);
+    } catch {
+      return runEstimateMicros(kind);
+    }
+  }
+
   /** Credit enforcement is on (the kill switch), and the ledger is wired. */
   private async creditsOn(): Promise<boolean> {
     return Boolean(this.ledger && (await this.ledger.switches()).enforcement);
@@ -153,7 +167,10 @@ export class LimitsService {
       const result = await ledger.reserve({
         runId,
         funding: owner ? 'free' : 'budget',
-        estimateMicros: runEstimateMicros(context.runKind),
+        // FX20 G2: a customer reply holds the bot's measured cost per reply, not the flat worst case.
+        estimateMicros: owner
+          ? runEstimateMicros(context.runKind)
+          : await this.replyEstimate(input.chatbotId, context.runKind),
         chatbotId: input.chatbotId,
         draftId: context.draftId ?? null,
         creatorUserId: input.creatorUserId ?? null,
@@ -372,10 +389,9 @@ export class LimitsService {
       {
         errorCode: 'credits_required',
         reason,
-        // Never "out of credits" for a reason that isn't (a stopped feed, no billing account).
-        message:
-          OWNER_WALLET_MESSAGES[reason] ??
-          OWNER_CREDITS_MESSAGES[creditPauseKind(reason)],
+        // FX17 F4: one "why blocked" for every owner screen; never "out of credits" for a limit.
+        why: whyBlocked(reason),
+        message: WHY_BLOCKED_TEXT[whyBlocked(reason)],
       },
       HttpStatus.PAYMENT_REQUIRED,
     );

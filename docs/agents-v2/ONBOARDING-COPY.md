@@ -587,6 +587,7 @@ says when a save can't be made. More lines for the home's sections are added her
 - **Someone else has it:** {name} is replying in this chat.
 - **Safety label:** Safety
 - **To the visitor, hand-over in hours:** I've asked the team to join. They usually reply within {hours}.
+- **To the visitor, hand-over with no hours and no time the owner gave** (FX17 C4a, approved 17 Dec, `TEXTS-FX17.md`): I've asked the team to join. They'll reply as soon as they can.
 - **To the visitor, hand-over out of hours:** The team is away now. They'll reply when they're back at {time}.
 - **To the visitor, auto hand-back:** The team couldn't reply this time, so I'm back to help. You can ask for a person again any time.
 - **Human reply name shown to visitor:** {first name} from {business}
@@ -1189,6 +1190,12 @@ says when a save can't be made. More lines for the home's sections are added her
 - Kept until forgotten
 - This chat so far
 - Your good bot's own summary of the earlier messages, which it no longer reads word for word.
+- Note at chat end
+- Written when the chat was handed to a person.
+- Written after 30 minutes with no message.
+- They asked
+- Left to do
+- Only your team sees this note.
 - It never keeps:
 - Change this in How it works
 

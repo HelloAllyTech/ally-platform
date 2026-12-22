@@ -9,27 +9,25 @@ import { ProductPlanningModule } from 'src/product-planning/product-planning.mod
 import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
 import { ManualAgentAdminController } from './controller/manual-agent-admin.controller';
 import { ManualChatController } from './controller/manual-chat.controller';
-import { ManualMcpController } from './controller/manual-mcp.controller';
-import { ManualAgentKey } from './entity/manual-agent-key.entity';
 import { ManualConversation } from './entity/manual-conversation.entity';
 import { ManualRun } from './entity/manual-run.entity';
 import { ProductManualModule } from './product-manual.module';
 import { ManualAgentCore } from './service/manual-agent-core';
-import { ManualAgentKeyService } from './service/manual-agent-key.service';
 import { ManualAnalyticsPort } from './service/manual-analytics.port';
 import { ManualChatToolsService } from './service/manual-chat-tools.service';
 import { ManualChatService } from './service/manual-chat.service';
 import { ManualCodeFreshnessService } from './service/manual-code-freshness.service';
 import { ManualConversationService } from './service/manual-conversation.service';
+import { ManualSyncEditorService } from './service/manual-sync-editor.service';
 import { ManualRunService } from './service/manual-run.service';
 import { ManualSchedulerRegistrationService } from './service/manual-scheduler-registration.service';
 import { ManualWeeklyAgentService } from './service/manual-weekly-agent.service';
 
 /**
- * Product Manual, agent half (docs/product-manual.md → Chat, Agents, Proposal MCP): the chat and its
- * drafts tray, the weekly agent and its schedule, Run now, the coding agents' keys and the proposal
- * MCP. Both agents run one shared loop (`ManualAgentCore`) and write pages only through the core
- * module's `ManualPageService.write`.
+ * Product Manual, agent half (docs/product-manual.md → Chat, Agents): the chat and its drafts tray,
+ * the weekly agent and its schedule, and Run now. Both agents run one shared loop (`ManualAgentCore`)
+ * and write pages only through the core module's `ManualPageService.write`. Coding agents file
+ * proposals through the one Ally MCP (`src/ally-mcp`), which calls the core module's tools.
  *
  * Model calls go through LlmAgentModule's provider factory with the model resolved by LlmModule's
  * resolver (registry rows `product-manual-chat` / `product-manual-agent`, tier REASONING). Redis,
@@ -37,7 +35,7 @@ import { ManualWeeklyAgentService } from './service/manual-weekly-agent.service'
  */
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ManualConversation, ManualAgentKey, ManualRun]),
+    TypeOrmModule.forFeature([ManualConversation, ManualRun]),
     ProductManualModule,
     // RoadmapDraftService (save a tray card), RoadmapItemReadService (search_roadmap).
     ProductRoadmapModule,
@@ -51,22 +49,18 @@ import { ManualWeeklyAgentService } from './service/manual-weekly-agent.service'
     // AnalyticsAgentService, behind ManualAnalyticsPort (analytics_agent holders only).
     AnalyticsAgentModule,
   ],
-  controllers: [
-    ManualChatController,
-    ManualAgentAdminController,
-    ManualMcpController,
-  ],
+  controllers: [ManualChatController, ManualAgentAdminController],
   providers: [
     ManualAgentCore,
     ManualAnalyticsPort,
     ManualChatToolsService,
     ManualConversationService,
     ManualChatService,
-    ManualAgentKeyService,
     ManualRunService,
     ManualCodeFreshnessService,
     ManualWeeklyAgentService,
     ManualSchedulerRegistrationService,
+    ManualSyncEditorService,
   ],
   exports: [ManualWeeklyAgentService],
 })

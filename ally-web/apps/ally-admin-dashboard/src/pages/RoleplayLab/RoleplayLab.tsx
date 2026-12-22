@@ -3,25 +3,37 @@ import React, { useState } from "react";
 import { RoomAudioRenderer, RoomContext } from "@livekit/components-react";
 import { useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { useGetRoleplayLabRoleplaysQuery, type RoleplayLabRoleplay } from "@api";
+import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
+import { BuildView } from "./BuildView";
 import { CallScreen } from "./CallScreen";
-import { ConnectClaudeCode } from "./ConnectClaudeCode";
 import { IngredientsView } from "./IngredientsView";
 import { JoinScreen } from "./JoinScreen";
 import { ErrorNote } from "./LabPanels";
+import { roleplayMatches } from "./labSearch";
 import { ReleasesView } from "./ReleasesView";
 import { ResultsScreen } from "./ResultsScreen";
+import { ReviewView } from "./ReviewView";
 import { RoleplayCard } from "./RoleplayCard";
 import { RunDetail, RunsList } from "./RunsView";
 import { TestsView } from "./TestsView";
 import { useRoleplayLabSession, type UseRoleplayLabSession } from "./useRoleplayLabSession";
 import { WisdomView } from "./WisdomView";
 
-type LabView = "roleplays" | "runs" | "ingredients" | "wisdom" | "releases" | "connect";
-const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "wisdom", "releases", "connect"];
+type LabView = "roleplays" | "runs" | "ingredients" | "wisdom" | "releases" | "build" | "review";
+const VIEWS: LabView[] = [
+  "roleplays",
+  "runs",
+  "ingredients",
+  "wisdom",
+  "releases",
+  "build",
+  "review",
+];
 
 /**
  * Roleplay Lab: play a roleplay written as code (ally-ai-learn `app/roleplays/`) by voice, like a
@@ -29,7 +41,7 @@ const VIEWS: LabView[] = ["roleplays", "runs", "ingredients", "wisdom", "release
  * and leave feedback on the run: overall, and as comments on any words selected in its saved
  * conversation (ResultsScreen, CommentableTranscript). Staff then ask Claude
  * Code to improve a roleplay by its code (`LAB-001`), and it reads the runs and feedback through
- * the Lab's MCP. Each roleplay's focus skills and test cases, with their latest results, open
+ * the Lab's tools on the Ally MCP (a key from Connect Claude Code, in the profile menu). Each roleplay's focus skills and test cases, with their latest results, open
  * read-only from its card. Ingredients lists the shared building blocks roleplays are made from
  * (ally-ai-learn `app/ingredients/`), each with a doc to read. Behind the `roleplay_lab` toggle.
  *
@@ -54,6 +66,8 @@ export const RoleplayLab: React.FC = () => {
   const ingredient = params.get("ingredient");
   const forRoleplay = params.get("for") ?? "";
   const testsFor = params.get("tests");
+  const buildId = params.get("build");
+  const reviewId = params.get("review");
 
   const go = (next: Record<string, string>) => setParams(next);
 
@@ -88,6 +102,7 @@ export const RoleplayLab: React.FC = () => {
         />
       ) : (
         <>
+          <ConnectClaudeCodeMoved />
           <div role="tablist" aria-label={t.pageTitle} className="flex flex-wrap gap-1">
             {VIEWS.map(item => (
               <Button
@@ -161,8 +176,21 @@ export const RoleplayLab: React.FC = () => {
             />
           )}
           {view === "wisdom" && <WisdomView />}
-          {view === "connect" && <ConnectClaudeCode />}
           {view === "releases" && <ReleasesView />}
+          {view === "build" && (
+            <BuildView
+              open={buildId}
+              onOpen={id => go({ view: "build", build: id })}
+              onOpenReview={id => go({ view: "review", review: id })}
+            />
+          )}
+          {view === "review" && (
+            <ReviewView
+              open={reviewId}
+              onOpen={id => go(id ? { view: "review", review: id } : { view: "review" })}
+              onOpenBuild={id => go({ view: "build", build: id })}
+            />
+          )}
         </>
       )}
     </div>
@@ -179,6 +207,9 @@ const Catalog: React.FC<{
   const t = en.roleplayLab;
   const { data, isLoading, isError, refetch } = useGetRoleplayLabRoleplaysQuery();
   const roleplays = data?.roleplays ?? [];
+  const [search, setSearch] = useState("");
+  const shown = roleplays.filter(roleplay => roleplayMatches(roleplay, search));
+  const searching = search.trim() !== "";
 
   if (isLoading) return <p className="text-sm text-typography-500">{t.loading}</p>;
   if (isError) {
@@ -194,10 +225,33 @@ const Catalog: React.FC<{
   return (
     <div className="flex flex-col gap-4">
       {lab.error && <ErrorNote>{t.errors[lab.error]}</ErrorNote>}
+      {roleplays.length > 0 && (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full max-w-md">
+            <TextInput
+              id="roleplay-lab-search"
+              labelText={t.search}
+              hideLabel
+              placeholder={t.searchPlaceholder}
+              value={search}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setSearch(event.target.value)
+              }
+            />
+          </div>
+          {searching && (
+            <p role="status" className="text-xs text-typography-500 pb-2">
+              {t.matchCount(shown.length, roleplays.length)}
+            </p>
+          )}
+        </div>
+      )}
       {roleplays.length === 0 ? (
         <p className="text-sm text-typography-500">{t.empty}</p>
+      ) : shown.length === 0 ? (
+        <p className="text-sm text-typography-500">{t.noMatch(search.trim())}</p>
       ) : (
-        roleplays.map(roleplay => (
+        shown.map(roleplay => (
           <RoleplayCard
             key={roleplay.id}
             roleplay={roleplay}

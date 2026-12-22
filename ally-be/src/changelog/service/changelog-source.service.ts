@@ -17,6 +17,14 @@ import {
 /** The repo and file that ARE the changelog. */
 const CHANGELOG_REPO = 'ally-private';
 const CHANGELOG_PATH = 'CHANGELOG.md';
+/**
+ * The branch the changelog bot writes to. The repo's default branch also holds
+ * private code, so it is protected (every change through a reviewed pull
+ * request) and the bot writes here instead. Until this branch exists the file
+ * is read from the default branch, so this service and the bot's switch can
+ * ship in either order.
+ */
+const CHANGELOG_BRANCH = 'changelog';
 
 /** How old the parsed copy may get before the next read refreshes it. */
 const REFRESH_AFTER_MS = 5 * 60 * 1000;
@@ -194,26 +202,43 @@ export class ChangelogSourceService implements OnModuleInit {
 
     let response;
     try {
-      response = await axios.get<string>(url, {
-        headers: {
-          Accept: 'application/vnd.github.raw',
-          Authorization: `Bearer ${token}`,
-          'X-GitHub-Api-Version': '2022-11-28',
-        },
-        // The raw media type returns markdown; without this axios would try to
-        // parse a document that happens to start with "#" as something else.
-        responseType: 'text',
-        transformResponse: [(data: string) => data],
-        timeout: 20_000,
-      });
+      response = await this.getRaw(`${url}?ref=${CHANGELOG_BRANCH}`, token);
     } catch (error) {
-      throw new Error(this.describeFetchFailure(url, error));
+      // No changelog branch yet (or a token that cannot see the repo, which the
+      // default-branch read below reports): read the default branch.
+      if (this.statusOf(error) !== 404) {
+        throw new Error(this.describeFetchFailure(url, error));
+      }
+      try {
+        response = await this.getRaw(url, token);
+      } catch (fallbackError) {
+        throw new Error(this.describeFetchFailure(url, fallbackError));
+      }
     }
 
     if (typeof response.data !== 'string' || response.data.length === 0) {
       throw new Error(`Empty response reading ${CHANGELOG_PATH}.`);
     }
     return response.data;
+  }
+
+  private getRaw(url: string, token: string) {
+    return axios.get<string>(url, {
+      headers: {
+        Accept: 'application/vnd.github.raw',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      // The raw media type returns markdown; without this axios would try to
+      // parse a document that happens to start with "#" as something else.
+      responseType: 'text',
+      transformResponse: [(data: string) => data],
+      timeout: 20_000,
+    });
+  }
+
+  private statusOf(error: unknown): number | undefined {
+    return (error as { response?: { status?: number } })?.response?.status;
   }
 
   /**

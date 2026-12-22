@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Type
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from app.core.agent_runtime.tools.base import Tool, ToolContext, ToolResult
+from app.core.agent_runtime.tools.confirmed import chosen_records
 
 #: At most this many definitions a run (ally-be caps them too).
 MAX_LIST_TOOLS = 12
@@ -130,17 +131,27 @@ def list_tool(definition: Mapping[str, Any]) -> Tool:
     """One definition as a gateway tool."""
     name = str(definition["name"])
     kind = str(definition.get("kind") or "find")
+    properties: Dict[str, Any] = (definition.get("input_schema") or {}).get(
+        "properties"
+    ) or {}
 
     async def handler(args: BaseModel, ctx: ToolContext) -> ToolResult:
         # A create or update is checked in ally-be's gateway (chunk H1 Part B): it
         # writes only after the person said yes, in a later turn, to a question that
         # named exactly this entry; otherwise it answers `needs_confirmation` with the
         # question to ask. No check here can let a write through, so none is done.
+        body = _prepare(args)
+        if kind == "create":
+            # FX20 K (TR-1): the option the person tapped or said yes to is the
+            # entry, when the model left its link empty.
+            body.update(
+                chosen_records(properties, body, ctx.passages, ctx.messages, ctx.today)
+            )
         if ctx.gateway is None or ctx.run_id is None or ctx.step is None:
             outcome: Dict[str, Any] = {"ok": False, "error": "no_gateway"}
         else:
             outcome = await ctx.gateway.call(
-                name, run_id=ctx.run_id, step=ctx.step, input=_prepare(args)
+                name, run_id=ctx.run_id, step=ctx.step, input=body
             )
         ok = bool(outcome.get("ok"))
         result = (
@@ -163,7 +174,7 @@ def list_tool(definition: Mapping[str, Any]) -> Tool:
                 key.endswith(_TIME_FILTERS) for key in _prepare(args) if key != "sort"
             ):
                 record["timed"] = True
-            for fact in ("own", "list_empty"):
+            for fact in ("own", "list_empty", "without_words"):
                 if result.get(fact) is True:
                     record[fact] = True
             if result.get("nearest") in (True, "other_details"):
@@ -316,6 +327,31 @@ def books_into(definitions: Optional[List[Mapping[str, Any]]]) -> bool:
         (d or {}).get("kind") == "create" and (d or {}).get("playbook") == "booking"
         for d in definitions or []
     )
+
+
+def unread_finds(
+    calls: Sequence[Mapping[str, Any]],
+    definitions: Optional[List[Mapping[str, Any]]],
+) -> List[str]:
+    """FX15 B-C1: the finds this run offers on lists of what the bot has (Events,
+    Courses, Free times) that it never called. Not the person's own records (orders,
+    details): those answer "my booking", never "what's on"."""
+    called = {str(c.get("tool") or "") for c in calls if c.get("list_kind") == "find"}
+    # What's already booked (Registrations, Booked sessions) isn't what's on.
+    booked = {
+        (d or {}).get("list_name")
+        for d in definitions or []
+        if (d or {}).get("kind") == "create" and d.get("playbook") == "booking"
+    }
+    return [
+        str(d.get("name"))
+        for d in definitions or []
+        if (d or {}).get("kind") == "find"
+        and d.get("playbook") not in ("orders", "details")
+        and d.get("name")
+        and str(d.get("name")) not in called
+        and d.get("list_name") not in booked
+    ]
 
 
 def looks_up_records(definitions: Optional[List[Mapping[str, Any]]]) -> bool:

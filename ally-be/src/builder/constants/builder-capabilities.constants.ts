@@ -752,6 +752,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'the copilot share it. A new copilot tool: add it to the tools service and its registry row.',
     modules: [
       'ally-be:src/assistant-copilot',
+      'ally-be:src/copilot-core',
       'ally-be:src/knowledge-base/book',
     ],
     docs: ['ally-be:DATA_SCHEMA.md'],
@@ -1297,7 +1298,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'from a single grounded source instead of writing a new help page or wiki entry.',
     extendVia:
       'ManualPageService.write (the single writer: scrub, revision, links) and the proposal-scoped ' +
-      'MCP tools for coding agents; new pages are imported, never committed.',
+      'tools coding agents reach through the Ally MCP; new pages are imported, never committed.',
     modules: ['ally-be:src/product-manual'],
     docs: ['ally-be:docs/product-manual.md'],
     adminRoute: '/roadmap/manual',
@@ -1452,7 +1453,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'Roleplay Lab tab, which shows every agent at work and a live skills report. Each roleplay ' +
       'has a code (LAB-001) and each run a reference (LAB-001-R12); a run keeps its transcript, ' +
       'agent activity and report as text (no score, no audio), staff add feedback on it, and Claude ' +
-      'Code reads runs and feedback through a read-only MCP to improve the roleplay. Staff can ' +
+      'Code reads runs and feedback through the Ally MCP to improve the roleplay. Staff can ' +
       'release a roleplay whose test cases all pass to organizations and pick the groups who see ' +
       'it; counselors then play it from Learn → Simulations (web and mobile) and Courses, scored ' +
       'from its skills report. Dark: switched on per admin, off by default.',
@@ -1505,6 +1506,41 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'sso',
       'partner login',
       'signed jwt login',
+    ],
+  },
+  {
+    id: 'shelf',
+    name: 'The shelf: ready-made parts and starter helpers for good bots',
+    whatItIs:
+      'A shelf of ready-made parts a builder adds to a good bot in one step: official parts ' +
+      '(lists, steps, rules, exact answers) taken from the use-case templates, with a clinician ' +
+      'sign-off for any that touch wellbeing, an account\'s own saved parts, and "Suggest to Ally" ' +
+      'for staff to promote one. Also holds the four starter helpers (fact-checker, translator, ' +
+      'tone polisher, summariser at chat end), which never run on a crisis reply or an exact ' +
+      "answer. A part added to a live bot waits for the next Publish. The Copilot's part designer " +
+      'drafts new parts in the same format.',
+    reuseWhen:
+      'A request wants to reuse a piece of one bot in another, share a ready-made list or rule ' +
+      'across bots or accounts, offer templates of bot parts, or add an optional step that checks, ' +
+      'translates, polishes or summarises replies. Add a shelf part or a helper rather than a new ' +
+      'per-feature copy mechanism.',
+    extendVia:
+      'A new kind of part: a kind in shelf/part-format.ts with its validator and installer. A new ' +
+      'helper: a definition in shelf/helpers/helper-definitions.ts plus its AI task registry row.',
+    modules: ['ally-be:src/shelf'],
+    docs: ['ally-be:DATA_SCHEMA.md'],
+    keywords: [
+      'shelf',
+      'ready-made part',
+      'reuse a part',
+      'part template',
+      'save this part',
+      'suggest to ally',
+      'helper',
+      'fact-checker',
+      'translator',
+      'tone polisher',
+      'summariser',
     ],
   },
 ];

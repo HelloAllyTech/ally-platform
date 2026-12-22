@@ -115,10 +115,10 @@ describe('"stop" on a session assistant, through the engine (TE1 findings)', () 
     expect(t.state()).toMatchObject({ stopReason: 'person' });
   });
 
-  it('leaves the keyword reply as it is on any other assistant', async () => {
+  it('FX17 C2: on any other assistant the web chat\'s "stop" is an ordinary turn, not the opt-out', async () => {
     const t = setup('answer');
     const decision = await t.engine.respond(t.turn('stop'));
-    expect(decision.handledBy).toBe(WaHandledBy.TEMPLATE);
-    expect(decision.body).toBe(OPT_OUT);
+    expect(decision.handledBy).not.toBe(WaHandledBy.TEMPLATE);
+    expect(decision.body).not.toContain('Reply START');
   });
 });

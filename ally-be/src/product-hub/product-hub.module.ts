@@ -7,6 +7,7 @@ import { BuilderModule } from 'src/builder/builder.module';
 import { LlmModule } from 'src/llm/llm.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
+import { PmAgentModule } from 'src/pm-agent/pm-agent.module';
 import { StrategyAgentModule } from 'src/strategy-agent/strategy-agent.module';
 import { RoadmapIdeaTranscriptionService } from 'src/product-roadmap/service/roadmap-idea-transcription.service';
 import { CaptureDictationService } from './capture/capture-dictation.service';
@@ -39,6 +40,15 @@ import {
 } from './draft-notes/draft-notes.store';
 import { ProductHubNeedsYouController } from './controller/product-hub-needs-you.controller';
 import { ProductHubIdeasController } from './controller/product-hub-ideas.controller';
+import { ProductHubAgentDecisionCardsController } from './controller/product-hub-agent-decision-cards.controller';
+import { ProductHubDecisionCardsController } from './controller/product-hub-decision-cards.controller';
+import { DecisionCardsService } from './decision-cards/decision-cards.service';
+import { PmDecisionBridge } from './decision-cards/pm-decision-bridge';
+import { StrategyDecisionBridge } from './decision-cards/strategy-decision-bridge';
+import {
+  DECISION_CARD_STORE,
+  DecisionCardStore,
+} from './decision-cards/decision-cards.store';
 import { ProductHubOwnerDecisionsController } from './controller/product-hub-owner-decisions.controller';
 import { OwnerDecisionsService } from './owner-decisions/owner-decisions.service';
 import {
@@ -143,12 +153,27 @@ import {
 import { HUB_GENERATOR_GATEWAY } from './generator/generator-gateway.port';
 import { GENERATOR_WEB, GeneratorWebSearch } from './generator/generator-web';
 import { HubGeneratorService } from './generator/generator.service';
+import { HubAgentLearningService } from './generator/learning.service';
+import { LEARNING_STORE, LearningStore } from './generator/learning.store';
 import { GENERATOR_STORE, GeneratorStore } from './generator/generator.store';
+import { ShippedConnector } from './generator/connectors/shipped.connector';
+import { DraftAnswersConnector } from './generator/connectors/draft-answers.connector';
+import { HubQuestionsConnector } from './generator/connectors/hub-questions.connector';
+import { QualityJudgesConnector } from './generator/connectors/quality-judges.connector';
+import { OrgUsageConnector } from './generator/connectors/org-usage.connector';
+import { StrategyQuestionsConnector } from './generator/connectors/strategy-questions.connector';
+import { HUB_SIGNAL_CONNECTORS } from './generator/signal-connectors';
 import { GENERATED_DRAFT_DECISIONS } from './owner-decisions/owner-decisions.hook';
 import { HubAgentSourceAccess } from './front-door/hub-agent-sources';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { HUB_BUG_REPORTS, HubBugReports } from './front-door/hub-bug-reports';
 import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
+import {
+  DecisionHubKindReader,
+  HUB_KIND_READER,
+} from './front-door/hub-kind-reader';
+import { HubPrivacyFence } from './privacy/hub-privacy-fence';
+import { HubModelsService } from './hub-models';
 import { PRD_DOCUMENT_HOOK } from './prd-document/prd-document.hook';
 import { PrdDocumentService } from './prd-document/prd-document.service';
 import {
@@ -190,6 +215,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     AwsModule,
     // Chunk 09: Strategy fit reads the Strategy Agent's model and files conflicts on its feed.
     StrategyAgentModule,
+    PmAgentModule,
     // Chunk 10r: the Context Library's retrieval, for the researcher's context_library_search.
     ContextLibraryModule,
     // Chunk 10o: the interview researcher reads the admin Analytics page's aggregates.
@@ -204,6 +230,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubOldRoadmapController,
     ProductHubIdeasController,
     ProductHubOwnerDecisionsController,
+    ProductHubDecisionCardsController,
+    ProductHubAgentDecisionCardsController,
     ProductHubPiecesController,
     ProductHubInterviewController,
     ProductHubDraftNotesController,
@@ -215,6 +243,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubGeneratorController,
   ],
   providers: [
+    HubPrivacyFence,
+    HubModelsService,
     ProductHubAccessService,
     ProductHubSettingsService,
     OldRoadmapReader,
@@ -274,6 +304,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // the agent's tools register on the shared gateway as `product_hub_agent`.
     { provide: FRONT_DOOR_STORE, useClass: FrontDoorStore },
     { provide: HUB_CLASSIFIER, useClass: LlmHubClassifier },
+    { provide: HUB_KIND_READER, useClass: DecisionHubKindReader },
     // Chunk 10l: Home files "something's broken" through the sidebar's bug-reports service.
     { provide: HUB_BUG_REPORTS, useClass: HubBugReports },
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
@@ -297,6 +328,10 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: PRD_WRITER, useClass: GeminiPrdWriter },
     PrdDocumentService,
     { provide: OWNER_DECISION_STORE, useClass: OwnerDecisionStore },
+    { provide: DECISION_CARD_STORE, useClass: DecisionCardStore },
+    DecisionCardsService,
+    StrategyDecisionBridge,
+    PmDecisionBridge,
     OwnerDecisionsService,
     { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },
@@ -305,10 +340,35 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: GENERATOR_STORE, useClass: GeneratorStore },
     { provide: GENERATOR_AI, useClass: GeneratorAiClient },
     { provide: GENERATOR_WEB, useClass: GeneratorWebSearch },
+    // Piece 7: one connector per source other than notes, packed as signals into each run.
+    StrategyQuestionsConnector,
+    ShippedConnector,
+    DraftAnswersConnector,
+    HubQuestionsConnector,
+    QualityJudgesConnector,
+    OrgUsageConnector,
+    {
+      provide: HUB_SIGNAL_CONNECTORS,
+      useFactory: (...connectors: unknown[]) => connectors,
+      inject: [
+        StrategyQuestionsConnector,
+        ShippedConnector,
+        DraftAnswersConnector,
+        HubQuestionsConnector,
+        QualityJudgesConnector,
+        OrgUsageConnector,
+      ],
+    },
     HubGeneratorService,
     { provide: HUB_GENERATOR_GATEWAY, useExisting: HubGeneratorService },
+    { provide: LEARNING_STORE, useClass: LearningStore },
+    HubAgentLearningService,
     { provide: GENERATED_DRAFT_DECISIONS, useExisting: HubGeneratorService },
   ],
-  exports: [ProductHubSettingsService, ProductHubAccessService],
+  exports: [
+    ProductHubSettingsService,
+    ProductHubAccessService,
+    DecisionCardsService,
+  ],
 })
 export class ProductHubModule {}

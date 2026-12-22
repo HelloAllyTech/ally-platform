@@ -2,7 +2,9 @@ import React from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import { Tag, TabNav, type TabNavItem } from "@ally-ui-mono/design-system";
 import type { HubNeedsYouCount } from "@api/productHubNeedsYou";
+import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy } from "./copy";
@@ -15,11 +17,13 @@ import {
   type NeedsShow,
   needsShowHref,
 } from "./needs-you/NeedsWork";
+import { useLitTabInView } from "./useLitTabInView";
+import { usePhone } from "./usePhone";
 
 const p = hubCopy.panel;
 
 /** The tools that are Settings tabs (12-15): their pages light Settings. */
-const SETTINGS_TOOLS: HubTab[] = ["interviews", "manual", "updates", "strategy"];
+const SETTINGS_TOOLS: HubTab[] = ["interviews", "manual", "updates", "strategy", "pmAgent"];
 
 /** A count beside a tab: red for what waits on you, grey for bugs; nothing when none wait. */
 const Count: React.FC<{ n: number; red?: boolean; label: string; testId?: string }> = ({
@@ -72,6 +76,11 @@ export const HubTabs: React.FC<{
   const shown: NeedsShow | null = isNeedsShow(show) ? show : null;
   const split = needs?.edits !== undefined;
 
+  const row = React.useRef<HTMLElement>(null);
+  useLitTabInView(row, lit);
+  const phone = usePhone();
+  const v2 = useDesignSystemV2();
+
   const tabLink = (key: HubTab, label: string, to: string, extra?: React.ReactNode) => (
     <Link
       key={key}
@@ -112,38 +121,140 @@ export const HubTabs: React.FC<{
     );
   };
 
-  return (
-    <div data-testid="hub-tabs" className="shrink-0 bg-white">
-      <nav
-        aria-label={p.label}
-        className="flex items-center overflow-x-auto border-0 border-b border-solid border-border-light px-2 lg:px-4"
+  // 12-18: on a phone the sections are in the Menu drawer (`HubSections`), and Decisions' lists
+  // are one select, so nothing here scrolls sideways.
+  if (phone) {
+    if (lit !== "needsYou" || !shown) return null;
+    const options: { key: NeedsShow | null; label: string; n: number }[] = [
+      {
+        key: null,
+        label: p.questions,
+        n: split ? (needs?.questions ?? 0) : needsYouCount,
+      },
+      ...NEEDS_SHOWS.flatMap(key =>
+        needs?.[key] === undefined ? [] : [{ key, label: p[key], n: needs[key] ?? 0 }],
+      ),
+    ];
+    return (
+      <div
+        data-testid="hub-tabs"
+        className="shrink-0 border-0 border-b border-solid border-border-light bg-white px-4 py-2"
       >
-        {tabLink("home", p.home, hubPath.home())}
-        {tabLink("roadmap", p.roadmap, hubPath.roadmap())}
-        {tabLink(
+        <label className="flex items-center gap-3 text-sm text-typography-700">
+          {p.show}
+          <select
+            value={shown ?? ""}
+            onChange={e => {
+              const key = e.target.value as NeedsShow | "";
+              navigate(key ? needsShowHref(key) : hubPath.needsYou());
+            }}
+            data-testid="hub-needs-select"
+            className="min-w-0 flex-1 border border-solid border-border-medium bg-white px-3 text-typography-900"
+          >
+            {options.map(o => (
+              <option key={o.key ?? "questions"} value={o.key ?? ""}>
+                {o.n > 0 ? `${o.label} (${o.n})` : o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    );
+  }
+
+  // The new design system's tab bar (toggle `design_system_v2`): the same sections, counts and
+  // bell as the old row below, drawn by the library. The Decisions sub-row is unchanged for now.
+  const v2Item = (key: HubTab, label: string, to: string, badge?: React.ReactNode): TabNavItem => ({
+    id: key,
+    label,
+    href: to,
+    badge,
+  });
+  const v2Count = (n: number, tone: "danger" | "neutral", label: string, testId: string) =>
+    n > 0 ? (
+      <span aria-label={label} data-testid={testId}>
+        <Tag tone={tone}>{n}</Tag>
+      </span>
+    ) : undefined;
+  const v2Row = (
+    <TabNav
+      label={p.label}
+      activeId={lit}
+      onNavigate={(item, e) => {
+        // Home always opens a clean Home, not the last conversation (owner, 12-10).
+        navigate(item.href, item.id === "home" ? { state: { freshHome: Date.now() } } : undefined);
+        e.currentTarget.blur();
+      }}
+      items={[
+        v2Item("home", p.home, hubPath.home()),
+        v2Item("roadmap", p.roadmap, hubPath.roadmap()),
+        v2Item(
           "needsYou",
           p.needsYou,
           hubPath.needsYou(),
-          <Count
-            n={needsYouCount}
-            red
-            label={hubCopy.header.needsYouCount(needsYouCount)}
-            testId="hub-needs-count"
-          />,
-        )}
-        {bugs &&
-          tabLink(
-            "bugs",
-            p.bugs,
-            hubPath.bugs(),
-            <Count n={bugsWaiting} label={p.bugsWaiting(bugsWaiting)} testId="hub-bugs-waiting" />,
+          v2Count(
+            needsYouCount,
+            "danger",
+            hubCopy.header.needsYouCount(needsYouCount),
+            "hub-needs-count",
+          ),
+        ),
+        ...(bugs
+          ? [
+              v2Item(
+                "bugs",
+                p.bugs,
+                hubPath.bugs(),
+                v2Count(bugsWaiting, "neutral", p.bugsWaiting(bugsWaiting), "hub-bugs-waiting"),
+              ),
+            ]
+          : []),
+      ]}
+      trailing={<HubUpdatesBell place="panel" />}
+      endItems={[v2Item("settings", p.settings, hubPath.settings())]}
+    />
+  );
+
+  return (
+    <div data-testid="hub-tabs" className={`shrink-0 ${v2 ? "bg-ds-paper" : "bg-white"}`}>
+      {v2 && v2Row}
+      {!v2 && (
+        <nav
+          ref={row}
+          aria-label={p.label}
+          className="flex items-center overflow-x-auto border-0 border-b border-solid border-border-light px-2 lg:px-4"
+        >
+          {tabLink("home", p.home, hubPath.home())}
+          {tabLink("roadmap", p.roadmap, hubPath.roadmap())}
+          {tabLink(
+            "needsYou",
+            p.needsYou,
+            hubPath.needsYou(),
+            <Count
+              n={needsYouCount}
+              red
+              label={hubCopy.header.needsYouCount(needsYouCount)}
+              testId="hub-needs-count"
+            />,
           )}
-        <span className="min-w-4 flex-1" />
-        <span className="flex shrink-0 items-center">
-          <HubUpdatesBell place="panel" />
-        </span>
-        {tabLink("settings", p.settings, hubPath.settings())}
-      </nav>
+          {bugs &&
+            tabLink(
+              "bugs",
+              p.bugs,
+              hubPath.bugs(),
+              <Count
+                n={bugsWaiting}
+                label={p.bugsWaiting(bugsWaiting)}
+                testId="hub-bugs-waiting"
+              />,
+            )}
+          <span className="min-w-4 flex-1" />
+          <span className="flex shrink-0 items-center">
+            <HubUpdatesBell place="panel" />
+          </span>
+          {tabLink("settings", p.settings, hubPath.settings())}
+        </nav>
+      )}
       {/* HP11: Decisions is one list with a kind filter; the sub-row stays only on a list it opened. */}
       {lit === "needsYou" && shown && (
         <nav
@@ -164,5 +275,58 @@ export const HubTabs: React.FC<{
         </nav>
       )}
     </div>
+  );
+};
+
+/**
+ * The Hub's sections as a list, for the phone's Menu drawer (12-18): the tab row's sections, one
+ * per thumb-sized row with its count, the page you're on marked. Following one closes the drawer.
+ */
+export const HubSections: React.FC<{ needsYouCount: number; onNavigate?: () => void }> = ({
+  needsYouCount,
+  onNavigate,
+}) => {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const tab = hubTabFor(pathname);
+  const lit: HubTab = SETTINGS_TOOLS.includes(tab) ? "settings" : tab;
+  const bugs = useHubBugs().allowed;
+  const bugsWaiting = useBugsWaitingCount();
+  const rows: { key: HubTab; label: string; to: string; n?: number; red?: boolean }[] = [
+    { key: "home", label: p.home, to: hubPath.home() },
+    { key: "roadmap", label: p.roadmap, to: hubPath.roadmap() },
+    { key: "needsYou", label: p.needsYou, to: hubPath.needsYou(), n: needsYouCount, red: true },
+    ...(bugs ? [{ key: "bugs" as HubTab, label: p.bugs, to: hubPath.bugs(), n: bugsWaiting }] : []),
+    { key: "settings", label: p.settings, to: hubPath.settings() },
+  ];
+  return (
+    <nav aria-label={p.sections} data-testid="hub-sections">
+      <ul className="m-0 list-none border-0 border-b border-solid border-border-light p-0 py-1">
+        {rows.map(row => (
+          <li key={row.key}>
+            <Link
+              to={row.to}
+              aria-current={lit === row.key ? "page" : undefined}
+              data-testid={`hub-section-${row.key}`}
+              onClick={e => {
+                onNavigate?.();
+                if (row.key === "home" && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                  e.preventDefault();
+                  navigate(row.to, { state: { freshHome: Date.now() } });
+                }
+              }}
+              className={`flex min-h-12 items-center gap-3 border-0 border-l-4 border-solid px-4 text-base no-underline ${
+                lit === row.key
+                  ? "border-primary-500 bg-primary-50 font-semibold text-typography-900"
+                  : "border-transparent text-typography-900 hover:bg-gray-100"
+              }`}
+            >
+              <span className="flex-1">{row.label}</span>
+              <Count n={row.n ?? 0} red={row.red} label={`${row.label}: ${row.n ?? 0}`} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 };

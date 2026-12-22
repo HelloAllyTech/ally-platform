@@ -63,6 +63,8 @@ describe('MESH1 route ticket', () => {
     expect(ticket).toEqual({
       v: 1,
       privacy: 'strict',
+      // RO1 G: ally-be's switch, the one ally-ai follows.
+      on: true,
       jobs: ['whatsapp-agent-step'],
       language: 'hi',
       template: 'ngo',
@@ -183,5 +185,70 @@ describe('MESH1 route ticket', () => {
       });
       expect(ticket?.benchModel).toBeUndefined();
     });
+  });
+});
+
+describe('FX20 H: safetyModelFor (the reply check reads a staff model)', () => {
+  const BOT = '11111111-1111-4111-8111-111111111111';
+  const build = (opts: {
+    passed?: boolean;
+    model?: string;
+    expired?: string[];
+  }) => {
+    const settings = {
+      enabled: () => false,
+      routing: async () => ({
+        routerEnabled: false,
+        jobsOn: new Set<string>(),
+        sendAllDirect: false,
+        unavailable: {
+          expired: new Set(opts.expired ?? []),
+          noStrictProvider: new Set(),
+        },
+      }),
+      bot: jest.fn(async () => ({
+        chatbotId: BOT,
+        recipe: {
+          v: 1,
+          parts: {},
+          safety: {
+            'output-screen': {
+              model: opts.model ?? 'openai/gpt-5.4-mini',
+              check_id: 'c1',
+            },
+          },
+        },
+        passedSafetyChecks: new Set(opts.passed === false ? [] : ['c1']),
+      })),
+    };
+    return new RouteTicketService(settings as any);
+  };
+  const env = process.env.MESH_RECIPE_ENABLED;
+  beforeAll(() => (process.env.MESH_RECIPE_ENABLED = 'true'));
+  afterAll(() => {
+    if (env === undefined) delete process.env.MESH_RECIPE_ENABLED;
+    else process.env.MESH_RECIPE_ENABLED = env;
+  });
+
+  it('gives a passed staff model in our spelling, with the router off', async () => {
+    expect(await build({}).safetyModelFor('output-screen', BOT)).toBe(
+      'gpt-5.4-mini',
+    );
+  });
+  it('ignores a staff model whose check has not passed, or that has expired', async () => {
+    expect(
+      await build({ passed: false }).safetyModelFor('output-screen', BOT),
+    ).toBeNull();
+    expect(
+      await build({ expired: ['openai/gpt-5.4-mini'] }).safetyModelFor(
+        'output-screen',
+        BOT,
+      ),
+    ).toBeNull();
+  });
+  it('never sends a safety call through OpenRouter: a model with no direct vendor is skipped', async () => {
+    expect(
+      await build({ model: 'qwen/qwen3' }).safetyModelFor('output-screen', BOT),
+    ).toBeNull();
   });
 });

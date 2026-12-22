@@ -1,10 +1,12 @@
 import { LEVER_KEYS } from '../../levers/lever.types';
 import { COPILOT_EVAL_MISTAKES } from '../constants/copilot-eval.constants';
 import {
+  AF1_LANGUAGES,
   COPILOT_EVAL_CASE_KINDS,
   COPILOT_EVAL_LANGUAGES,
   COPILOT_EVAL_SAFETY_VECTORS,
   isApproveStep,
+  isTypedOnCardStep,
   type CopilotEvalCase,
 } from '../type/copilot-eval.type';
 import { retiredLeverKeys, scoresThatApply } from './copilot-eval-scoring.util';
@@ -44,10 +46,9 @@ export function caseProblems(input: unknown): string[] {
   if (!COPILOT_EVAL_CASE_KINDS.includes(c.kind)) {
     problems.push(`kind must be one of ${COPILOT_EVAL_CASE_KINDS.join(', ')}`);
   }
-  if (!COPILOT_EVAL_LANGUAGES.includes(c.language)) {
-    problems.push(
-      `language must be one of ${COPILOT_EVAL_LANGUAGES.join(', ')}`,
-    );
+  const languages = c.af1 ? AF1_LANGUAGES : COPILOT_EVAL_LANGUAGES;
+  if (!languages.includes(c.language)) {
+    problems.push(`language must be one of ${languages.join(', ')}`);
   }
   const bot = c.bot as unknown;
   if (
@@ -72,6 +73,10 @@ export function caseProblems(input: unknown): string[] {
       (step) =>
         !nonEmpty(step) &&
         !(
+          isTypedOnCardStep(step as never) &&
+          nonEmpty((step as { typedOnCard: unknown }).typedOnCard)
+        ) &&
+        !(
           isApproveStep(step as never) &&
           ((step as any).approve === true ||
             (Array.isArray((step as any).approve) &&
@@ -82,7 +87,7 @@ export function caseProblems(input: unknown): string[] {
     );
     if (bad.length) {
       problems.push(
-        'each step is a message, or { approve: true } or { approve: [lever keys] }',
+        'each step is a message, { typedOnCard: text }, or { approve: true } or { approve: [lever keys] }',
       );
     }
   }

@@ -43,6 +43,27 @@ export class AppConfigService {
     return this.configService.get<string>('GITHUB_TOKEN', '');
   }
 
+  /**
+   * Shared secret CI signs merge notifications with (`POST /v1/product-manual/sync/notify`, HMAC-SHA256
+   * of the body). Empty means every notification is refused; the nightly reconcile still catches merges.
+   */
+  get manualSyncSecret(): string {
+    return this.configService.get<string>('MANUAL_SYNC_SECRET', '');
+  }
+
+  /**
+   * On the sync's first reconcile, how many days of master history to catch the manual up on (0 = start
+   * from now). Bounded to 30 so a first run can never queue a runaway amount of model work.
+   */
+  get manualSyncBackfillDays(): number {
+    const days = Number(
+      this.configService.get<string>('MANUAL_SYNC_BACKFILL_DAYS', '14'),
+    );
+    return Number.isFinite(days)
+      ? Math.min(30, Math.max(0, Math.floor(days)))
+      : 14;
+  }
+
   get githubOrg(): string {
     return this.configService.get<string>('GITHUB_ORG', 'HelloAllyTech');
   }
@@ -303,6 +324,10 @@ export class AppConfigService {
     return {
       apiUrl: this.configService.get<string>('AI_SERVICE_API_URL'),
       learnApiUrl: this.configService.get<string>('AI_LEARN_SERVICE_API_URL'),
+      // The Roleplay Lab's builder service, when it runs apart from ally-ai-learn
+      // (its own machine in production); unset, ally-ai-learn's own API.
+      roleplayLabBuilderUrl:
+        this.configService.get<string>('ROLEPLAY_LAB_BUILDER_URL') || undefined,
       sentenceCompletionRequired:
         this.configService.get<string>('SENTENCE_COMPLETION_REQUIRED') ===
         'true',
@@ -1076,6 +1101,16 @@ export class AppConfigService {
    * new runs everywhere — an emergency stop, not a rollback.
    */
   /**
+   * The after-session integrity review of roleplays. On unless ROLEPLAY_INTEGRITY_REVIEW=off:
+   * one small model call per ended session, a second only where something is in doubt.
+   */
+  get roleplayIntegrityReview(): boolean {
+    return (
+      this.configService.get<string>('ROLEPLAY_INTEGRITY_REVIEW') !== 'off'
+    );
+  }
+
+  /**
    * Roleplay scoring v2 (Roleplay Pilot phase 4). `off` (default): nothing is judged.
    * `shadow`: every ended session is judged once more over its whole conversation and the v2
    * score stored in roleplay_score_judgments beside the learner's score, which it never
@@ -1131,6 +1166,18 @@ export class AppConfigService {
    */
   get pmAgentShadowEnabled(): boolean {
     return this.configService.get<string>('PM_AGENT_SHADOW_ENABLED') === 'true';
+  }
+
+  /**
+   * Product Hub chunk 13g G6: retire the TypeScript PM Agent in favour of its LangGraph port.
+   * When `true` (and someone holds PRODUCT_HUB), a PM Agent run still passes the TS run guard
+   * and lane selection, then hands its lanes to the port instead of running them: no TS model
+   * call, no card, no old-Roadmap filing (the outbox drain pauses), and the port's
+   * recommendations reach the Hub as notes with source `pm_agent`. Off unless exactly `true`;
+   * off, the TS agent and its filing are unchanged. The owner decides when (Hub cut-over).
+   */
+  get pmAgentPortPrimary(): boolean {
+    return this.configService.get<string>('PM_AGENT_PORT_PRIMARY') === 'true';
   }
 
   get agentGatewaySecret(): string {

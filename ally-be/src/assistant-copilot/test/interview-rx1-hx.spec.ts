@@ -12,6 +12,7 @@ import {
   computeInterviewState,
   emptyInterviewMeta,
 } from '../util/interview-state.util';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 const INTERVIEW_TXT = readFileSync(
   join(__dirname, '../../prompts/assistant_copilot/interview.txt'),
@@ -122,7 +123,7 @@ describe('RX1 H2: a non-name never answers the name essential', () => {
       { notes: jest.fn(async () => []), addNote: jest.fn() } as never,
       {
         findOne: jest.fn(async () => ({ metadata: {} })),
-        patchMetadata: jest.fn(),
+        ...withConfirmationWrites(jest.fn()),
       } as never,
       {} as never,
       {} as never,

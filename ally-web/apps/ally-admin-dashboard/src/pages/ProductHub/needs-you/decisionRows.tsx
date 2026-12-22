@@ -1,0 +1,252 @@
+import {
+  type HubDraftQuestionRow,
+  useGetHubAgentProposalsQuery,
+  useGetHubCandidatesQuery,
+  useGetHubDraftQuestionsQuery,
+} from "@api/productHubGenerator";
+import { type HubNeedsYou, useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
+import {
+  useGetHubMyDecisionsQuery,
+  useSeenHubOwnerDecisionMutation,
+} from "@api/productHubOwnerDecisions";
+
+import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
+import { hubAgentCopy, ownerDecisionCopy, shortDate } from "../copy";
+import { homeNeeds, type HomeNeedKind } from "../home/HomeNeeds";
+import { hubWatch } from "../hubLive";
+import { hubPath } from "../hubRoutes";
+import { useHubSignedIn } from "../useHubSignedIn";
+
+const d = ownerDecisionCopy.decisions;
+
+/** Chunk 13g: `draftQuestion` and `generated` are the Hub agent's drafts. */
+export type DecisionKind =
+  | "owner"
+  | "assigned"
+  | "draftQuestion"
+  | "generated"
+  | "candidate"
+  | "proposal"
+  | HomeNeedKind;
+
+export interface DecisionRow {
+  id: string;
+  kind: DecisionKind;
+  title: string;
+  meta: string;
+  at: string | null;
+  to: string;
+  action: string;
+  /** Why it is mine, when it was passed or sent back to me. */
+  why?: string | null;
+  /** Assigned work: opening it clears its card. */
+  seenId?: string;
+  /** 12-22: what the card is about, so it reads without opening it. */
+  context?: string | null;
+  /** 12-22: what deciding it does, in a plain line. */
+  hint?: string | null;
+  /** 12-22: the answers it suggests, shown before Answer opens the full page. */
+  suggested?: string[];
+  /** 12-22 (Decisions redesign): a draft's card, its questions beside it. */
+  draftId?: string;
+}
+
+/**
+ * 12-22 (Decisions redesign): the tag each card carries, a word and a tone, never colour alone.
+ * The same words filter the queue. `sub` says which of a shared tag it is.
+ */
+export interface CardTag {
+  tag: string;
+  tone: string;
+  sub?: string;
+}
+
+/** Decisions opens filtered to one tag (`?tag=Idea`), as Home's rows link to it. */
+export const DECISIONS_TAG_PARAM = "tag";
+
+export const cardTag = (kind: DecisionKind): CardTag => {
+  const t = d.tags;
+  switch (kind) {
+    case "candidate":
+      return { tag: t.idea, tone: "bg-primary-50 text-primary-600", sub: t.fromHubAgent };
+    case "draftQuestion":
+      return { tag: t.draft, tone: "bg-success-50 text-success-600", sub: t.needsAnswers };
+    case "generated":
+      return { tag: t.draft, tone: "bg-success-50 text-success-600", sub: t.readyToDecide };
+    case "proposal":
+      return { tag: t.suggestion, tone: "bg-gray-100 text-typography-900", sub: t.fromHubAgent };
+    case "owner":
+      return { tag: t.owner, tone: "bg-primary-500 text-white" };
+    case "assigned":
+      return { tag: t.assigned, tone: "bg-success-50 text-success-600" };
+    case "question":
+      return { tag: t.question, tone: "bg-warning-50 text-warning-600" };
+    case "decision":
+      return { tag: t.decision, tone: "bg-gray-900 text-white" };
+    case "bug":
+      return { tag: t.bug, tone: "bg-destructive-50 text-destructive-600" };
+    default:
+      // edit, reply, ready, stuck: something on an idea I own.
+      return {
+        tag: t.yourIdea,
+        tone: "border border-solid border-border-light bg-white text-typography-900",
+        sub: d.kinds[kind],
+      };
+  }
+};
+
+export const ACTION: Record<DecisionKind, string> = {
+  owner: d.actions.decide,
+  assigned: d.actions.open,
+  question: d.actions.answer,
+  decision: d.actions.decide,
+  edit: d.actions.review,
+  reply: d.actions.reply,
+  ready: d.actions.send,
+  stuck: d.actions.open,
+  bug: d.actions.decide,
+  draftQuestion: d.actions.answer,
+  generated: d.actions.decide,
+  candidate: d.actions.decide,
+  proposal: d.actions.decide,
+};
+
+/** Why a draft's question is mine (the draft page says the same). */
+export const draftQuestionWhy = (why: string | null | undefined): string =>
+  why === "author"
+    ? hubAgentCopy.question.whyAuthor
+    : why === "expertise"
+      ? hubAgentCopy.question.whyExpertise
+      : why === "similar_work"
+        ? hubAgentCopy.question.whySimilar
+        : hubAgentCopy.question.whyOwner;
+
+/** A draft's questions together, drafts in the order their first question came. */
+const byDraft = (list: HubDraftQuestionRow[]): HubDraftQuestionRow[][] => {
+  const groups = new Map<string, HubDraftQuestionRow[]>();
+  for (const q of list) groups.set(q.draftId, [...(groups.get(q.draftId) ?? []), q]);
+  return [...groups.values()];
+};
+
+const oldestFirst = <T extends { at: string | null }>(list: T[]): T[] =>
+  list
+    .map((n, i) => ({ n, i }))
+    .sort((a, b) => {
+      if (!a.n.at || !b.n.at) return a.n.at ? -1 : b.n.at ? 1 : a.i - b.i;
+      return a.n.at.localeCompare(b.n.at) || a.i - b.i;
+    })
+    .map(x => x.n);
+
+/**
+ * 12-15 (plan.md HP11) and 12-19: everything that waits on me, as rows, oldest first within its
+ * kind: product owner decisions first, then work assigned to me, then what Needs you always listed
+ * (questions, decisions, edits to review, replies and mentions, ready to send again, stuck) and
+ * bugs waiting on a verdict. Decisions shows them one at a time (`NeedsHead`), never as a list.
+ */
+export const useDecisionRows = (
+  data: HubNeedsYou | undefined,
+  /** Rows answered in place a moment ago (their Undo still open). */
+  hidden?: (id: string) => boolean,
+  /** Needs you's own line for a question or decision: where it is from, and why me. */
+  detail?: Map<string, { title: string; meta: string; why: string | null }>,
+): { rows: DecisionRow[]; loading: boolean; markSeen: (id: string) => void } => {
+  const { userId: me } = useHubSignedIn();
+  const myQuery = useGetHubMyDecisionsQuery(null, hubWatch(true, 60_000));
+  const mine = myQuery.data;
+  const draftQuestions = useGetHubDraftQuestionsQuery(undefined, hubWatch(true, 60_000)).data;
+  const bugsAllowed = useHubBugs().allowed;
+  const bugsWaiting = useBugsWaitingCount();
+  const [seen] = useSeenHubOwnerDecisionMutation();
+  const rows: DecisionRow[] = [
+    ...(mine?.owner ?? []).map(
+      (r): DecisionRow =>
+        r.origin === "agent" && r.generatedDraftId
+          ? {
+              id: `owner:${r.id}`,
+              kind: "generated",
+              title: r.title,
+              meta: hubAgentCopy.decisions.generatedLine(shortDate(r.since) ?? ""),
+              context: r.summary || null,
+              hint: hubAgentCopy.decisions.generatedAsk,
+              at: r.since,
+              to: hubPath.generatedDraft(r.generatedDraftId),
+              action: ACTION.generated,
+            }
+          : {
+              id: `owner:${r.id}`,
+              kind: "owner",
+              title: r.title,
+              meta:
+                r.round > 1
+                  ? d.sentAgainLine(r.from?.name ?? "")
+                  : d.fromLine(r.from?.name ?? "", shortDate(r.since) ?? ""),
+              // 12-22: sent again, the card says what was asked last time.
+              context: r.earlierFeedback
+                ? hubAgentCopy.decisions.earlierFeedback(r.earlierFeedback)
+                : null,
+              at: r.since,
+              to: hubPath.ownerDecision(r.id),
+              action: ACTION.owner,
+            },
+    ),
+    // Chunk 13g: questions on drafts the Hub agent wrote, waiting on me. 12-22: one card per
+    // draft, its questions beside it (a question means little without its draft).
+    ...byDraft(draftQuestions ?? []).map(
+      (qs): DecisionRow => ({
+        id: `draft:${qs[0].draftId}`,
+        kind: "draftQuestion",
+        title: qs[0].draftTitle,
+        meta: hubAgentCopy.decisions.draftQuestionsLine(qs.length),
+        context: qs[0].summary || null,
+        draftId: qs[0].draftId,
+        at: qs[0].since,
+        to: hubPath.generatedDraft(qs[0].draftId),
+        action: ACTION.draftQuestion,
+      }),
+    ),
+    ...(mine?.assigned ?? []).map(
+      (r): DecisionRow => ({
+        id: `assigned:${r.id}`,
+        kind: "assigned",
+        title: [r.code, r.title].filter(Boolean).join(" · "),
+        meta: d.acceptedBy(r.by.name ?? ""),
+        at: r.since,
+        to: r.code
+          ? hubPath.opportunity(r.code)
+          : r.ideaId
+            ? hubPath.idea(r.ideaId)
+            : hubPath.needsYou(),
+        action: ACTION.assigned,
+        seenId: r.id,
+      }),
+    ),
+    // What Needs you listed keeps its order: oldest first, as Needs you sorted it.
+    ...oldestFirst(data ? homeNeeds(data, bugsAllowed ? bugsWaiting : 0, me) : []).map(
+      (n): DecisionRow => ({
+        id: n.id,
+        kind: n.kind,
+        title: n.kind === "ready" ? n.meta : (detail?.get(n.id)?.title ?? n.title),
+        meta: n.kind === "ready" ? "" : (detail?.get(n.id)?.meta ?? n.meta),
+        why: detail?.get(n.id)?.why ?? null,
+        at: n.at,
+        to: n.kind === "ready" && n.readyIdea ? hubPath.idea(n.readyIdea) : n.to,
+        action: ACTION[n.kind],
+      }),
+    ),
+  ];
+  const listed = hidden ? rows.filter(r => !hidden(r.id)) : rows;
+  return { rows: listed, loading: myQuery.isLoading, markSeen: id => void seen(id) };
+};
+
+/**
+ * How many cards wait besides the ones agents posted to the card table: what Needs you always
+ * listed, the Hub agent's ideas and its suggestions. Decisions adds it to the card table's own
+ * total, so "Card 1 of N" counts everything that waits on me.
+ */
+export const useOtherWaitingCount = (): number => {
+  const needs = useGetHubNeedsYouQuery(undefined, hubWatch(false)).data;
+  const { rows } = useDecisionRows(needs);
+  const ideas = useGetHubCandidatesQuery(undefined, hubWatch(true, 60_000)).data?.candidates;
+  const suggestions = useGetHubAgentProposalsQuery(undefined, hubWatch(true, 300_000)).data;
+  return rows.length + (ideas?.length ?? 0) + (suggestions?.length ?? 0);
+};

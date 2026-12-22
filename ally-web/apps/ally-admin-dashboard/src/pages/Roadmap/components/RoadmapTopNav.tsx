@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { FeatureToggleKey, Permissions, ROUTES, en } from "@constants";
-import { hasFeature, hasPermissions, hubTakesOverOldRoadmap } from "@utils";
+import { hasFeature, hasPermissions, hubHoldsAgents, hubTakesOverOldRoadmap } from "@utils";
 
 import { NewIdeaButton } from "./NewIdeaButton";
 import { RoadmapMoreMenu, RoleTabKey, tabLabel } from "./RoadmapAreaNav";
@@ -209,12 +209,13 @@ export const RoadmapTopNav: React.FC<{
                     ROUTES.PRODUCT_UPDATES,
                   )}
                 {canSeeManual && tab("manual", en.productManual.tab, ROUTES.ROADMAP_MANUAL)}
-                {tab(
-                  "strategy",
-                  strategyCopy.tabLabel,
-                  ROUTES.ROADMAP_STRATEGY,
-                  strategyOwner ? <StrategyTabBadge /> : undefined,
-                )}
+                {!hubHoldsAgents(features) &&
+                  tab(
+                    "strategy",
+                    strategyCopy.tabLabel,
+                    ROUTES.ROADMAP_STRATEGY,
+                    strategyOwner ? <StrategyTabBadge /> : undefined,
+                  )}
                 {/* The page you are on from the menu (Agent, Settings, Measures) takes a tab of its own,
                   so you always see where you are. */}
                 {roleTab && tab(roleTab, tabLabel(roleTab), roleTabTarget(roleTab))}

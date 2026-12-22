@@ -7,6 +7,7 @@ import type { HubUpdate } from "@api/productHubNeedsYou";
 
 import { needsYouCopy, shellCopy } from "./copy";
 import { quotedTitle, useMissedUpdates, updateTarget } from "./home/SinceAway";
+import { Button } from "./HubButton";
 import { hubIcon } from "./hubIcons";
 import { hubPath } from "./hubRoutes";
 
@@ -122,18 +123,18 @@ export const HubUpdatesBell: React.FC<{
               {b.title(n)}
             </strong>
             {n > 0 && (
-              <button
-                type="button"
+              <Button
+                kind="ghost"
+                size="sm"
                 disabled={marking}
                 onClick={() =>
                   void markAll().then(ok => {
                     if (!ok) toast.error(b.markFailed);
                   })
                 }
-                className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:underline disabled:opacity-50"
               >
                 {b.markAll}
-              </button>
+              </Button>
             )}
           </div>
           <div className="max-h-[50vh] overflow-y-auto">
@@ -233,17 +234,17 @@ export const HubUpdateToast: React.FC = () => {
           {[quotedTitle(u), t.justNow, more > 0 ? t.more(more) : null].filter(Boolean).join(" · ")}
         </span>
       </span>
-      <button
-        type="button"
+      <Button
+        kind="ghost"
+        size="sm"
         onClick={() => {
           markOne(u.id);
           setShown(null);
           navigate(updateTarget(u));
         }}
-        className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:underline"
       >
         {t.view}
-      </button>
+      </Button>
       <button
         type="button"
         aria-label={t.dismiss}

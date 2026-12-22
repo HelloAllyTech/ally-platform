@@ -108,7 +108,7 @@ type WithRun<T> = T & { runRef: string; roleplayVersion: string };
 
 /**
  * Runs and feedback for the Roleplay Lab
- * (ally-ai-learn/docs/roleplay-lab.md → Runs and feedback).
+ * (the private repo's roleplay-lab/docs/roleplay-lab.md → Runs and feedback).
  *
  * A run is recorded when a session starts, and the worker fills in its log —
  * the conversation as text, the activity log, the report, how it ended — when

@@ -20,7 +20,7 @@ export class ProductHubDraftSignal {
   draftId!: string;
 
   /** The agent's ref for it within the draft (claims cite it). */
-  @Column({ type: 'varchar', length: 60 })
+  @Column({ type: 'varchar', length: 700 })
   ref!: string;
 
   @Column({ type: 'varchar', length: 20 })
@@ -37,6 +37,10 @@ export class ProductHubDraftSignal {
 
   @Column({ type: 'text', nullable: true })
   quote?: string | null;
+
+  /** Pieces 8-9: who wrote it, when a person did, so a 👍 candidate's draft can ask them. */
+  @Column({ type: 'integer', nullable: true })
+  authorUserId?: number | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;

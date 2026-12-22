@@ -1,3 +1,4 @@
+import { AI_COSTS_CREATOR_ONLY } from '../../../billing/constants/wallet.copy';
 import {
   BadRequestException,
   ConflictException,
@@ -39,6 +40,15 @@ import {
   setByAlly,
 } from '../../config/lever-merges';
 import { byLine } from '../../history/change-sentence';
+import { allowedActionsOf } from 'src/chatbot/access/permission/action-catalogue';
+import { ROLE_CAPABILITIES } from 'src/chatbot/access/chatbot-roles';
+import { ChatbotMemberRole } from 'src/chatbot/enum/chatbot.enum';
+import {
+  readinessOf,
+  type GoLiveChecklist,
+} from 'src/bot-draft/home/readiness/readiness';
+import { usageFigureOf } from 'src/billing/usage/usage-query';
+import { InMemoryCopilotMemory } from 'src/copilot-core/memory/copilot-memory';
 import { leverGroupOf, leverGroupViews } from '../../levers/lever-groups';
 import {
   ownerOnlyLoosen,
@@ -336,6 +346,22 @@ export class CopilotEvalStores {
     },
     findOne: async (options: { where: { id?: string } }) =>
       options?.where?.id === this.sessionRow.id ? this.sessionRow : null,
+    keepConfirmation: async (id: string, card: { id: string }) => {
+      if (id !== this.sessionRow.id) return;
+      const confirmations = {
+        ...(this.sessionRow.metadata?.confirmations ?? {}),
+      };
+      confirmations[card.id] = clone(card);
+      this.sessionRow.metadata = { ...this.sessionRow.metadata, confirmations };
+    },
+    dropConfirmation: async (id: string, confirmationId: string) => {
+      if (id !== this.sessionRow.id) return;
+      const confirmations = {
+        ...(this.sessionRow.metadata?.confirmations ?? {}),
+      };
+      delete confirmations[confirmationId];
+      this.sessionRow.metadata = { ...this.sessionRow.metadata, confirmations };
+    },
   };
 
   readonly messages = {
@@ -414,6 +440,7 @@ export class CopilotEvalStores {
             : this.view(field, this.values[field.name]);
         }),
         practiceSteps: false,
+        orgName: 'the organisation',
       };
     },
     read: async (chatbotId: string, name: string) => {
@@ -425,6 +452,13 @@ export class CopilotEvalStores {
     status: async (chatbotId: string) => {
       this.assertBot(chatbotId);
       return this.status;
+    },
+    /** AF1: the registry's `assertMayWrite`, by the same rules a write here refuses with. */
+    assertMayWrite: async (chatbotId: string, name: string) => {
+      this.assertBot(chatbotId);
+      const field = this.require(name, false);
+      this.refuseAccess(field, field.label, name);
+      return { field, roles: [] };
     },
     leverWrite: (field: string, value: unknown) =>
       this.leverWrite(field, value),
@@ -534,6 +568,14 @@ export class CopilotEvalStores {
       throw new ForbiddenException({
         errorCode: 'cost_locked',
         message: `An Author has locked ${label.toLowerCase()}. Ask them to change it.`,
+        details: { field: name },
+      });
+    }
+    // AF1: as live, the AI and costs fields are the creator's (BotWalletFieldsService.write).
+    if (field.source === 'wallet' && !isAuthor) {
+      throw new ForbiddenException({
+        errorCode: 'only_creator',
+        message: AI_COSTS_CREATOR_ONLY,
         details: { field: name },
       });
     }
@@ -848,6 +890,44 @@ export class CopilotEvalStores {
         .slice(0, Math.min(filter.limit ?? 50, 500))
         .map((row) => clone(row));
     },
+    /**
+     * Undo by event id, by the registry's own rules (`ConfigRegistryService.undo`): already undone
+     * or not the newest change to its field is refused; else its before comes back as a new row
+     * that names the one it undoes.
+     */
+    undo: async (
+      chatbotId: string,
+      eventId: string,
+      userId: number,
+    ): Promise<ConfigWriteResult> => {
+      this.assertBot(chatbotId);
+      const row = this.historyRows.find((r) => r.id === eventId);
+      if (!row || !row.field) {
+        throw new NotFoundException('That change was not found.');
+      }
+      if (row.undone) {
+        throw new ConflictException({
+          errorCode: 'already_undone',
+          message: 'That change was already undone.',
+        });
+      }
+      const latest = this.historyRows.find((r) => r.field === row.field);
+      if (latest?.id !== row.id) {
+        throw new ConflictException({
+          errorCode: 'not_newest',
+          message:
+            'Something changed this since. Use "Restore this version" to bring a value back.',
+        });
+      }
+      const result = this.registry.writeSync(row.field, clone(row.before), {
+        actor: ChangeActor.PERSON,
+        origin: row.origin,
+        userId,
+        undoes: row.id,
+      });
+      row.undone = true;
+      return result;
+    },
   };
 
   // ── knowledge, masked as the real service masks it ─────────────────
@@ -965,6 +1045,51 @@ export class CopilotEvalStores {
     },
   };
 
+  // ── AF1 shared pieces (§7b–d), by the same pure rules as live ──────────
+
+  readonly permission = {
+    allowedActions: async (chatbotId: string, userId: number) => {
+      this.assertBot(chatbotId);
+      const role = this.bot.builderIsOwner
+        ? ChatbotMemberRole.OWNER
+        : ChatbotMemberRole.EDITOR;
+      return allowedActionsOf({
+        capabilities: ROLE_CAPABILITIES[role],
+        role: this.bot.builderIsOwner ? 'owner' : 'editor',
+        isCreator: Number(userId) === Number(this.ownerId),
+        costLocked: this.sessionRow.costLocked,
+      });
+    },
+  };
+
+  readonly readiness = {
+    get: async (chatbotId: string) =>
+      readinessOf(
+        chatbotId,
+        (await this.goLive.checklist(chatbotId)) as GoLiveChecklist,
+      ),
+  };
+
+  /** The Copilot's memory for this run only: empty files at the start, nothing in the tables. */
+  readonly memory = new InMemoryCopilotMemory();
+
+  /** A made-up bot has no usage records: nothing is recorded, as for a new live bot. */
+  readonly usage = {
+    usage: async (req: {
+      chatbotId: string;
+      viewerUserId: number;
+      creatorUserId: number | null;
+    }) => {
+      this.assertBot(req.chatbotId);
+      return usageFigureOf(
+        null,
+        req.chatbotId,
+        req.creatorUserId != null &&
+          Number(req.creatorUserId) === Number(req.viewerUserId),
+      );
+    },
+  };
+
   /**
    * Good Bots phase 3: the mistakes checklist over the made-up bot, by the real rules. What the
    * sandbox can't hold reads as production would find it: a source with private details is one held
@@ -1024,6 +1149,8 @@ export class CopilotEvalStores {
         tried: this.bot.live,
         whatsappConnected: this.values.whatsappAccess != null,
         live: this.bot.live,
+        // FX20 B-C12: setup's classified industry, which the subject is read from.
+        industry: (this.values.industry as string | undefined) ?? null,
       };
     },
     open: async (chatbotId: string) => {

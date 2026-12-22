@@ -1,6 +1,10 @@
 import React, { useMemo } from "react";
 
-import { useGetFeatureTogglesQuery, useGetPermissionsQuery } from "@api";
+import {
+  useGetFeatureTogglesQuery,
+  useGetPermissionsQuery,
+  useGetPlatformSwitchesQuery,
+} from "@api";
 import { AdminHub } from "@components/admin-hub/AdminHub";
 import { ROUTES } from "@constants";
 
@@ -21,14 +25,19 @@ import "./assistantsAdmin.css";
 export const AssistantsAdmin: React.FC = () => {
   const { data: permissions, isLoading: loadingPermissions } = useGetPermissionsQuery();
   const { data: features, isLoading: loadingFeatures } = useGetFeatureTogglesQuery();
+  const { data: switches, isLoading: loadingSwitches } = useGetPlatformSwitchesQuery();
 
   const sections = useMemo(() => {
     const access = accessFrom(
       permissions as string[] | undefined,
       features as string[] | undefined,
     );
-    return buildSections().filter(s => s.allowed(access));
-  }, [permissions, features]);
+    return buildSections({
+      recipe: Boolean(switches?.recipe),
+      shelf: Boolean(switches?.shelf),
+      wisdom: Boolean(switches?.wisdom),
+    }).filter(s => s.allowed(access));
+  }, [permissions, features, switches]);
 
   return (
     <AdminHub
@@ -36,7 +45,7 @@ export const AssistantsAdmin: React.FC = () => {
       // FX2 §6: no section means none of the staff grants; one plain line, no grant names.
       copy={{ ...COPY, noAccessTitle: COPY.notForYou }}
       sections={sections}
-      loading={loadingPermissions || loadingFeatures}
+      loading={loadingPermissions || loadingFeatures || loadingSwitches}
       testId="assistants-admin"
       testIdPrefix="aa"
     />

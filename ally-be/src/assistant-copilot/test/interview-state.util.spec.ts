@@ -95,6 +95,54 @@ describe('computeInterviewState', () => {
     });
   });
 
+  it('numbers only what is asked: an essential set before the start is not a step (FX15 B-C15)', () => {
+    const values = {
+      ...blank,
+      purposeNote: 'Workshops and events',
+      purpose: 'enquiries',
+    };
+    const state = computeInterviewState({
+      values,
+      hasSources: false,
+      meta: { ...scratch(), before: ['purpose'] },
+    });
+    expect(state.next).toMatchObject({ id: 'audience', position: 1, total: 4 });
+    // An old interview with no record of it numbers as before.
+    const old = computeInterviewState({
+      values,
+      hasSources: false,
+      meta: scratch(),
+    });
+    expect(old.next).toMatchObject({ id: 'audience', position: 2, total: 5 });
+  });
+
+  // FX20 D7 guard (B-C15): the pill and "question N of M" count the same steps, so "question 2
+  // of 9" can't sit beside "1 of 8 done".
+  it('the pill counts the same steps as the question it shows (FX20 D7)', () => {
+    const values = {
+      ...blank,
+      purposeNote: 'Workshops and events',
+      purpose: 'enquiries',
+    };
+    for (const meta of [{ ...scratch(), before: ['purpose'] }, scratch()]) {
+      const state = computeInterviewState({ values, hasSources: false, meta });
+      expect(state.essentialsTotal).toBe(state.next?.total);
+      expect(state.essentialsDone).toBe((state.next?.position ?? 1) - 1);
+    }
+  });
+
+  it('with the knowledge book, the facts given are knowledge (FX15 D-1)', () => {
+    const state = computeInterviewState({
+      values: blank,
+      hasSources: false,
+      meta: scratch(),
+    });
+    expect(renderInterviewBlock(state, blank, { book: true })).toContain(
+      'add_passage',
+    );
+    expect(renderInterviewBlock(state, blank)).not.toContain('FACTS:');
+  });
+
   it('the default English is not an answer until confirmed; confirming it counts', () => {
     const values = {
       ...blank,
@@ -194,6 +242,30 @@ describe('computeInterviewState', () => {
     expect(renderInterviewBlock(state, blank)).toContain('question limit');
   });
 
+  it('FX15 F8: a stage with as many topics as its flat limit still asks its last topic after a re-ask', () => {
+    const many = Array.from({ length: 6 }, (_, i) => ({
+      key: `q${i}`,
+      ask: `Question ${i}?`,
+      kind: 'text',
+      answered: i < 5,
+    }));
+    const state = computeInterviewState({
+      values: { ...blank, purposeNote: 'x', audience: 'y', name: 'Z' },
+      hasSources: true,
+      meta: {
+        ...emptyInterviewMeta('template'),
+        unlockReason: 'template',
+        unlockedAt: 'x',
+        covered: ['language'],
+        // The flat limit, used up by 5 answers and one re-ask.
+        asked: { essentials: 0, deeper: INTERVIEW_LIMITS.deeper.maxQuestions },
+      },
+      templateQuestions: many,
+    });
+    expect(state.limitReached).toBe(false);
+    expect(state.next?.id).toBe('template:q5');
+  });
+
   it('a template start unlocks at once and asks only the open template questions first', () => {
     const state = computeInterviewState({
       values: blank,
@@ -244,6 +316,25 @@ describe('computeInterviewState', () => {
     expect(state.finished).toBe(true);
     expect(state.next).toBeNull();
   });
+
+  it('FX15 F8: a finished interview with nothing put off ends on "All done — try it now."', () => {
+    const state = computeInterviewState({
+      values: { ...blank, purposeNote: 'x', audience: 'y', name: 'Z' },
+      hasSources: true,
+      meta: scratch({ covered: ['language'], finishedAt: 'x' }),
+    });
+    const block = renderInterviewBlock({ ...state, todo: [] }, blank);
+    expect(block).toContain('ends with exactly: "All done — try it now."');
+    // As the reply, not bare prose (donors at 390: the working-notes warning).
+    expect(block).toContain('Call finish_turn');
+    expect(block).toContain('Do not mention cards');
+    const later = renderInterviewBlock(
+      { ...state, todo: [{ id: 'tone', label: 'Tone' }] },
+      blank,
+    );
+    expect(later).toContain('Put off for later, in the form: Tone');
+    expect(later).toContain('as the message of finish_turn');
+  });
 });
 
 describe('readInterviewMeta', () => {
@@ -274,6 +365,27 @@ describe('renderInterviewBlock', () => {
     expect(block).toContain('NEXT: ask about "purpose"');
     expect(block).toContain('Essentials 1 of 5');
     expect(block).toContain('formUnlocked="false"');
+  });
+
+  it("FX15 F8: cites the current value in the owner's words, never the stored one", () => {
+    const state = computeInterviewState({
+      values: blank,
+      hasSources: false,
+      meta: scratch(),
+    });
+    const block = renderInterviewBlock(
+      {
+        ...state,
+        next: {
+          ...state.next!,
+          id: 'answerMode',
+          current: 'documents_only',
+        },
+      },
+      blank,
+    );
+    expect(block).toContain('Current value: Only its documents');
+    expect(block).not.toContain('documents_only');
   });
 });
 

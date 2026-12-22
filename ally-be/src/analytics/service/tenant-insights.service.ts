@@ -113,22 +113,25 @@ export class TenantInsightsService {
       const chartData = data.get(this.chartKey(rule));
       if (chartData === undefined) continue;
       try {
-        const draft = rule.evaluate(chartData);
-        if (!draft) continue;
-        out.push({
-          fingerprint: [rule.id, draft.subjectKey, week]
-            .filter(Boolean)
-            .join(':'),
-          ruleId: rule.id,
-          polarity: rule.polarity,
-          severity: Math.round(draft.severity * 100) / 100,
-          params: draft.params,
-          chartId: draft.evidence.chartId,
-          view: draft.evidence.view,
-          ...(draft.evidence.filters
-            ? { filters: draft.evidence.filters as Record<string, string> }
-            : {}),
-        });
+        const found = rule.evaluate(chartData);
+        const drafts =
+          found === null ? [] : Array.isArray(found) ? found : [found];
+        for (const draft of drafts)
+          out.push({
+            fingerprint: [rule.id, draft.subjectKey, week]
+              .filter(Boolean)
+              .join(':'),
+            ruleId: rule.id,
+            polarity: rule.polarity,
+            severity: Math.round(draft.severity * 100) / 100,
+            params: draft.params,
+            chartId: draft.evidence.chartId,
+            view: draft.evidence.view,
+            ...(draft.evidence.filters
+              ? { filters: draft.evidence.filters as Record<string, string> }
+              : {}),
+            ...(draft.evidence.show ? { show: draft.evidence.show } : {}),
+          });
       } catch (error) {
         // One rule failing must not take the rest down.
         this.logger.warn(`Insight rule ${rule.id} failed: ${error}`);

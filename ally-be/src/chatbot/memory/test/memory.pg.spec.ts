@@ -799,7 +799,10 @@ describePg('Memory, light (Postgres)', () => {
 
     it('Forget this person deletes their lines and blanks their summaries', async () => {
       const { contactId, conversationId } = await remembered();
-      expect(await memory.forgetPerson(bot, contactId)).toBe(1);
+      expect(await memory.forgetPerson(bot, contactId)).toMatchObject({
+        lines: 1,
+        summaries: 1,
+      });
       expect(await lines(contactId)).toEqual([]);
       expect(await summaryOf(conversationId)).toEqual({
         summary: null,

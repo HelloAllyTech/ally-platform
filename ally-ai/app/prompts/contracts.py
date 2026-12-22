@@ -1065,6 +1065,26 @@ class MemoryCheckInputs(PromptInputs):
     never_store: str = ""
 
 
+class HelperFactCheckInputs(PromptInputs):
+    """`helper/fact_check.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_helper_fact_check",
+        name="Helper: fact-checker",
+        description=(
+            "MESH5 starter helper, the last step of the reply check: corrects or "
+            "removes a number, fee, date, address, phone, email or link the sources "
+            "don't hold, and adds nothing. Code then refuses any value that is in "
+            "neither the draft nor the sources, and the checked reply goes as it was."
+        ),
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    reply: str
+    sources: str
+
+
 class InstructionsJudgeInputs(PromptInputs):
     """`agent/instructions_judge.txt`."""
 
@@ -1411,6 +1431,66 @@ class BuilderDraftInputs(PromptInputs):
     prechat_rule: str
     safety_pack: str
     tone_hint: str
+
+
+class CopilotGraphClassifyInputs(PromptInputs):
+    """`copilot_graph/classify.txt` (AF1, TEXTS-AF1.md P1)."""
+
+    prompt = PromptInfo(
+        code="ally_ai_copilot_graph_classify",
+        name="Copilot core: sort a builder's message",
+        description=(
+            "AF1's new Copilot core: when code can't tell, sorts a builder's message"
+            " into request, answer, closer or correction, with its intent."
+        ),
+        category="copilot",
+    )
+
+    bot_summary: str
+    open_question: str
+    message: str
+
+
+class CopilotGraphPlanInputs(PromptInputs):
+    """`copilot_graph/plan.txt` (AF1, TEXTS-AF1.md P2): one JSON action per pass."""
+
+    prompt = PromptInfo(
+        code="ally_ai_copilot_graph_plan",
+        name="Copilot core: plan the next action",
+        description=(
+            "AF1's new Copilot core: chooses one validated action at a time (read,"
+            " change on a card, ask, refuse, answer from reads) for a message."
+        ),
+        category="copilot",
+    )
+
+    language_name: str
+    bot_summary: str
+    allowed_actions: str
+    open_question: str
+    tools: str
+    reads: str
+    notes_head: str
+    message: str
+
+
+class CopilotGraphRelanguageInputs(PromptInputs):
+    """`copilot_graph/relanguage.txt` (AF1, TEXTS-AF1.md P4): a line in the wrong
+    language, rewritten once."""
+
+    prompt = PromptInfo(
+        code="ally_ai_copilot_graph_relanguage",
+        name="Copilot core: rewrite a line in the builder's language",
+        description=(
+            "AF1's new Copilot core: when a line the model wrote is in the wrong"
+            " language, rewrites it once, keeping numbers, names and quoted values."
+        ),
+        category="copilot",
+    )
+
+    language_name: str
+    script: str
+    text: str
 
 
 def _collect_contracts() -> dict[str, type[PromptInputs]]:

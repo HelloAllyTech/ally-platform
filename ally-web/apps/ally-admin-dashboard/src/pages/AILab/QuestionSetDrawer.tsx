@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Delete } from "@icons";
 import { toast } from "sonner";
 
-import { Select, SelectItem } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetQuestionSetQuery,
   useCreateQuestionSetMutation,
@@ -11,6 +11,7 @@ import {
   usePublishQuestionSetMutation,
 } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { LabEvalQuestionType, QuestionSet, QuestionSetQuestionInput } from "@types";

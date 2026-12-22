@@ -6,6 +6,7 @@ import type { HubOpportunity, HubOpportunityStatus } from "@api/productHubRoadma
 
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
 import { decisionCardCopy as dc, homeCopy, roadmapCopy as c, shortDate } from "../copy";
+import { Button } from "../HubButton";
 
 export const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
@@ -58,13 +59,9 @@ export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opport
             {c.leader.led(l.current.name ?? "Someone")}
           </span>
           {l.canChoose && !changing && (
-            <button
-              type="button"
-              className={`${linkButton} cursor-pointer`}
-              onClick={() => setChanging(true)}
-            >
+            <Button kind="ghost" size="sm" onClick={() => setChanging(true)}>
               {c.leader.changeShort}
-            </button>
+            </Button>
           )}
           {l.chosenBy && (
             <span className="basis-full text-xs text-typography-700">

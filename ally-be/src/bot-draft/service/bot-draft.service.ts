@@ -82,6 +82,7 @@ import {
   pathsOverlap,
 } from './json-patch';
 import { canAdvance, previousStep } from './step-machine';
+import { writeBotPack } from '../safety-pack/bot-pack';
 import {
   mergeOnboarding,
   type OnboardingPatch,
@@ -131,6 +132,8 @@ const DRAFT_PATHS: Record<BotDraftActor, readonly string[]> = {
     '/packRules',
     // CP1: the chat page's look.
     '/pageLook',
+    // MESH3: the parts' AI and cost (the builder route checks the creator first).
+    '/recipe',
     '/branding',
     '/access',
     '/design',
@@ -642,6 +645,16 @@ export class BotDraftService {
       draft.version,
       [event],
     );
+    // FX17 B: the bot's row is the pack's one home; written as it is chosen, not at publish.
+    if (saved.chatbotId) {
+      await writeBotPack(
+        this.dataSource,
+        saved.chatbotId,
+        next.id,
+        packChange,
+        packChange.by,
+      );
+    }
     // The reason stays in the record; the log names only the move.
     LoggerService.getInstance(BotDraftService.name).warn(
       `Safety pack corrected by the owner in setup for draft ${draft.id}: ${packChange.from ?? 'none'} → ${next.id}${lessStrict ? ' (less strict, with a reason)' : ''}`,
@@ -710,6 +723,11 @@ export class BotDraftService {
       draft.version,
       [event],
     );
+    // FX17 B: in setup the bot has no pack until this one, so the row's privacy default (Strict
+    // for health packs) follows from it now, not from Go live.
+    if (saved.chatbotId) {
+      await writeBotPack(this.dataSource, saved.chatbotId, chosen.id);
+    }
     await this.events.publish(draft.id, {
       type: 'safety',
       packId: chosen.id,

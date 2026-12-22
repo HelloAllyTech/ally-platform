@@ -201,6 +201,10 @@ export enum LlmTask {
   // IST month), so chat and weekly spend share one cap.
   PRODUCT_MANUAL_CHAT = 'product_manual_chat',
   PRODUCT_MANUAL_AGENT = 'product_manual_agent',
+  // Merge-driven sync (docs/product-manual-sync): triage of one commit, and the diff-grounded editor.
+  // Same `product_manual_` prefix, so both count against the manual's one monthly budget.
+  PRODUCT_MANUAL_SYNC_TRIAGE = 'product_manual_sync_triage',
+  PRODUCT_MANUAL_SYNC_EDITOR = 'product_manual_sync_editor',
   // Strategy Agent (src/strategy-agent, docs/strategy-agent/spec.md): every model call the agent
   // makes (interpreter, researchers, writer, critic, question selector, drift, lessons, digest,
   // roleplay themes). One label because the agent's monthly spending limit is read from llm_usage
@@ -259,6 +263,10 @@ export enum LlmTask {
   // are deliberately absent from TASK_AREA (non-learner spend).
   HELPLINE_RISK_CLASSIFY = 'helpline_risk_classify',
   HELPLINE_COPILOT_TURN = 'helpline_copilot_turn',
+  // AF1: the builder Copilot's new core (ally-ai copilot_graph), behind MANAGER_ENABLED.
+  COPILOT_GRAPH_CLASSIFY = 'copilot_graph_classify',
+  COPILOT_GRAPH_PLAN = 'copilot_graph_plan',
+  COPILOT_GRAPH_RELANGUAGE = 'copilot_graph_relanguage',
   HELPLINE_QA_JUDGE = 'helpline_qa_judge',
   // Chatbots in Agent mode (Agents v2), made by ally-ai's /agent/run: one call
   // per loop iteration on the bot's answer model. Chatbot spend, not a learner practising, so
@@ -464,6 +472,10 @@ export enum LlmTask {
   COURSE_COPILOT_ROLEPLAY_PLAN_CRITIC = 'course_copilot_roleplay_plan_critic',
   /** Scoring v2: one judgement of a whole ended roleplay against its rubric (shadow mode). */
   ROLEPLAY_SCORING_SESSION_JUDGE = 'roleplay_scoring_session_judge',
+  /** Integrity review: did the learner answer for themselves? (first read) */
+  ROLEPLAY_INTEGRITY_SCREEN = 'roleplay_integrity_screen',
+  /** Integrity review: the second read of a session in doubt (AI or a person). */
+  ROLEPLAY_INTEGRITY_VERIFY = 'roleplay_integrity_verify',
   COURSE_COPILOT_IMAGE_PROMPT = 'course_copilot_image_prompt',
   COURSE_COPILOT_IMAGE = 'course_copilot_image',
   // The one Course Copilot call made outside a session: an admin's click on the
@@ -504,6 +516,11 @@ export enum LlmTask {
   // Good Bots phase 5: the output screen, one check of an AI-written reply (or a practice line)
   // against the harm list before it is sent. Every row carries metadata.chatbotId and the kind.
   OUTPUT_SCREEN = 'output_screen',
+  // MESH5: the starter helpers run in ally-be (the fact-checker runs in ally-ai's reply check).
+  HELPER_FACT_CHECK = 'helper_fact_check',
+  HELPER_TRANSLATE = 'helper_translate',
+  HELPER_TONE = 'helper_tone',
+  HELPER_SUMMARISE = 'helper_summarise',
 
   // The Ally guide (src/guide): the learner-facing course companion. One label
   // per role; every row carries metadata.guideThreadId and guideTurnId, and
@@ -537,6 +554,11 @@ export enum LlmTask {
   // A Lab roleplay's portrait, made once by an engineer from a working copy
   // (ally-ai-learn scripts/make_portrait.py).
   ROLEPLAY_LAB_PORTRAIT = 'roleplay_lab_portrait',
+  // The Build tab's brief writer (ally-be): a trainer's idea turned into a
+  // brief for the builder, before a build starts.
+  ROLEPLAY_LAB_BRIEF = 'roleplay_lab_brief',
+  // One-click replies under the builder's last message in the Build tab's chat.
+  ROLEPLAY_LAB_REPLY_SUGGESTIONS = 'roleplay_lab_reply_suggestions',
   ROLEPLAY_LAB_STT = 'roleplay_lab_stt',
   ROLEPLAY_LAB_TTS = 'roleplay_lab_tts',
   // The guide's learning loop (src/guide-learning): offline, never on a

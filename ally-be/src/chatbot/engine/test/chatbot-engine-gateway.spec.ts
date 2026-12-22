@@ -15,8 +15,10 @@ import {
 } from './engine.fixtures';
 
 const CONVERSATION = '6f9c1a52-1111-4a8e-9a0c-1b2c3d4e5f60';
+import { HANDOVER_WARM_LEAD } from '../../handover/handover';
+
 const HANDOVER_TEXT =
-  "I've asked the team to join. They usually reply within a few hours.";
+  "I've asked the team to join. They'll reply as soon as they can.";
 const CRISIS_TEXT = 'Crisis line: 14416';
 
 /** `/agent/run`'s answer, as the agent returns it. */
@@ -188,7 +190,8 @@ describe('ChatbotEngineService: the tool gateway', () => {
       const decision = await h.engine.respond(h.turn());
       expect(decision).toMatchObject({
         handledBy: WaHandledBy.HANDOVER,
-        body: HANDOVER_TEXT,
+        // FX17 C4: never the line alone; warm words first.
+        body: `${HANDOVER_WARM_LEAD.en}\n\n${HANDOVER_TEXT}`,
         handover: 'assistant',
         agent: { runtime: AgentRuntimeUsed.V2, runId: 'run-1' },
       });
@@ -236,7 +239,8 @@ describe('ChatbotEngineService: the tool gateway', () => {
       const decision = await h.engine.respond(h.turn());
       expect(decision).toMatchObject({
         handledBy: WaHandledBy.HANDOVER,
-        body: HANDOVER_TEXT,
+        // FX17 C4: never the line alone; warm words first.
+        body: `${HANDOVER_WARM_LEAD.en}\n\n${HANDOVER_TEXT}`,
         handover: 'assistant',
         agent: {
           runtime: AgentRuntimeUsed.V2_FAILED,

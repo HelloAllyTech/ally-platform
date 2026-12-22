@@ -13,6 +13,25 @@
 export const MANUAL_AI_TASK_IDS = {
   CHAT: 'product-manual-chat',
   AGENT: 'product-manual-agent',
+  SYNC_TRIAGE: 'product-manual-sync-triage',
+  SYNC_EDITOR: 'product-manual-sync-editor',
+} as const;
+
+/** Limits for the merge-driven sync agent (docs/product-manual-sync, chunk S3). */
+export const MANUAL_SYNC_LIMITS = {
+  /** Commits taken per 5-minute tick. */
+  EVENTS_PER_TICK: 3,
+  /** A tick may reserve at most monthly budget / this. */
+  TICK_CAP_DIVISOR: 20,
+  DIFF_MAX_CHARS: 60_000,
+  PAGE_IN_PROMPT_MAX_CHARS: 6_000,
+  PAGES_IN_PROMPT_MAX: 4,
+  TRIAGE_MAX_TOKENS: 400,
+  EDITOR_ITERATIONS: 6,
+  EDITOR_MAX_TOKENS: 6_000,
+  PASS_TIMEOUT_MS: 120_000,
+  EVIDENCE_MAX: 8,
+  EVIDENCE_QUOTE_MAX: 300,
 } as const;
 
 export const MANUAL_CHAT_LIMITS = {
@@ -88,10 +107,6 @@ export const MANUAL_WEEKLY_TASK = 'product-manual-weekly';
 export const MANUAL_DAILY_PROPOSALS_TASK = 'product-manual-daily-proposals';
 /** Redis key prefix for the per-conversation chat lock. */
 export const MANUAL_CHAT_LOCK_PREFIX = 'product-manual:chat:';
-/** Redis key prefix for the MCP per-key rate counter. */
-export const MANUAL_MCP_RATE_PREFIX = 'product-manual:mcp:rate:';
-/** MCP requests per key per minute. */
-export const MANUAL_MCP_RATE_PER_MINUTE = 60;
 /** pg advisory lock key for starting a weekly run ("PMAN" as four ASCII bytes). */
 export const MANUAL_RUN_ADVISORY_LOCK = 0x504d414e;
 

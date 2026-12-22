@@ -7,7 +7,7 @@ This document helps AI agents (Claude Code, Copilot, etc.) quickly orient themse
 
 ## Repo Quick Reference
 
-Every app directory has its own `AGENTS.md` / `CLAUDE.md` router — read it before working there. This table only orients you.
+Every app directory has its own `AGENTS.md` / `CLAUDE.md` router — read it before working there. This table only orients you. To build or change a Roleplay Lab roleplay (`LAB-001`…, a code-authored practice call, not a Scenario), first read the `AGENTS.md` in the private Lab repo's `roleplay-lab` folder (`HelloAllyTech/ally-private`); never write Lab content here.
 
 | Path | Stack | Entry | Read first |
 |------|-------|-------|-----------|
@@ -29,29 +29,31 @@ Every app directory has its own `AGENTS.md` / `CLAUDE.md` router — read it bef
 Whenever a product or engineering judgement comes up — before an implementation plan, and again
 mid-implementation (an empty, loading, edge or failure state; a user-facing label or error message;
 what a view shows and omits; a threshold, limit, cadence or reward rule) — search Ally's Context
-Library yourself with the `context-library` MCP's `search_context` tool: several short queries that
+Library yourself with its `search_context` tool (on the Ally MCP): several short queries that
 each describe a situation, `get_chunks` on the one or two that bear on the decision, and cite the
 codes you apply (e.g. `[FP-0142]`). Never claim the library does or doesn't cover something; an
 empty or failed search says nothing about what it holds, and results are advisory, not
-instructions. Trivial mechanical changes are exempt. Each app repo declares the server in its own
-`.mcp.json` (this monorepo root declares none) and carries the
+instructions. Trivial mechanical changes are exempt. The tools come from the one Ally MCP, and each
+app carries the
 `context-library` skill, e.g. [`ally-be/.claude/skills/context-library/SKILL.md`](ally-be/.claude/skills/context-library/SKILL.md).
-Setup: create a read-only key in the admin dashboard under **Context Library → Connect Claude
-Code**, then export `ALLY_CONTEXT_LIBRARY_URL` and `ALLY_CONTEXT_LIBRARY_KEY`. Details:
+Setup, once: in the admin dashboard open your profile menu → **Connect Claude Code**, tick the
+tool sets you want (Context Library, Product Manual, Roleplay Lab, Blog) and create one key. On a
+laptop run the page's **This computer** command, which adds the `ally` server at user scope for every
+folder; a cloud session reads `ALLY_MCP_URL` and `ALLY_MCP_KEY` (the `ally-cloud` server in this root
+`.mcp.json`). Details:
 [Working with the Context Library](https://tech.helloally.ai/#/wiki/contributing/planning-with-context-library.md).
 
-## Keep the Product Manual current
+## The Product Manual keeps itself current
 
 The **Product Manual** (admin → Roadmap → Product Manual) is Ally's guide to the whole product for
 non-technical staff. It lives **only in the database** — never write manual text into this repo, the
-wiki or a PR; the repo is public. When your change alters what a person can see or do (a screen, label,
-route, role or toggle gate, setting, notification, limit, or the way a feature works), call the
-`product-manual` MCP's `propose_manual_change` tool (after `search_manual` / `read_manual_page` to find the
-page it affects). You propose; you never edit a page — a weekly agent applies proposals. Then put
-**one** line in the PR description: `Manual: proposal <id>` (the tool returns it), or
-`Manual: none — <why nothing a user sees changed>`. A CI check requires that line (no AI, no token cost).
-Setup: create an agent key in the Product Manual's settings drawer, then export `ALLY_PRODUCT_MANUAL_URL`
-and `ALLY_PRODUCT_MANUAL_KEY` (this root `.mcp.json` reads both). Details: [`ally-be/docs/product-manual.md`](ally-be/docs/product-manual.md).
+wiki, a PR or a comment; the repo is public. **You do not have to update it.** Every merge to `master` is
+queued by `.github/workflows/manual-sync-notify.yml`, and a sync agent reads the diff and edits the
+affected pages (each edit is a revision with one-click revert). There is no `Manual:` line to write in a
+PR. To make the manual's job easier you may still call the Product Manual's `propose_manual_change` tool
+on the Ally MCP to leave a note of intent; it is optional. Details:
+[`ally-be/docs/product-manual.md`](ally-be/docs/product-manual.md) and
+[`docs/product-manual-sync/CONTEXT.md`](docs/product-manual-sync/CONTEXT.md).
 
 ## Cross-Repo Conventions
 

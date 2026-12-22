@@ -4,6 +4,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  assertConfirmed,
+  ConfirmFields,
+  confirmPlan,
+} from 'src/common/confirmed-action/confirmed-action';
 import { DataSource } from 'typeorm';
 import { AiService } from 'src/ai/service/ai.service';
 import { LoggerService } from 'src/logger/logger.service';
@@ -142,6 +147,12 @@ export class KbBookMigrationService {
     )) as Array<{ chunks: number; indexed: number }>;
     return {
       exact,
+      // FX17 A: the run reaches the selected bots not on the book yet; it repeats this.
+      confirm: confirmPlan(
+        'book.migrate',
+        migrationScope(bots),
+        bots.filter(notOnBook).length,
+      ),
       assumptions: SIZING_ASSUMPTIONS,
       totals: {
         assistants: assistants.filter((a) => a.eligible).length,
@@ -260,16 +271,21 @@ export class KbBookMigrationService {
   async start(
     selection: MigrationSelection,
     userId: number,
-    options: { seedNotes?: boolean } = {},
+    options: { seedNotes?: boolean; confirm?: ConfirmFields } = {},
   ) {
-    const bots = (await this.select(selection)).filter(
-      (b) => !b.knowledge_book && b.migration_state !== 'migrated',
-    );
+    const selected = await this.select(selection);
+    const bots = selected.filter(notOnBook);
     if (!bots.length) {
       throw new BadRequestException(
         'Nothing to migrate: every selected good bot is on the knowledge book already.',
       );
     }
+    assertConfirmed(
+      'book.migrate',
+      bots.length,
+      options.confirm,
+      migrationScope(selected),
+    );
     const queued: string[] = [];
     for (const bot of bots) {
       const rows = returned(
@@ -709,8 +725,9 @@ export class KbBookMigrationService {
   }
 
   /** Seed decision notes for the selected assistants (live ones included: notes change nothing). */
-  async seedNotesFor(selection: MigrationSelection) {
+  async seedNotesFor(selection: MigrationSelection, confirm?: ConfirmFields) {
     const bots = await this.select({ ...selection, includeLive: true }, true);
+    assertConfirmed('book.seed-notes', bots.length, confirm);
     const seeded: Array<{ chatbotId: string; notes: number }> = [];
     for (const bot of bots) {
       seeded.push({ chatbotId: bot.id, notes: await this.seedNotes(bot.id) });
@@ -857,3 +874,16 @@ export class KbBookMigrationService {
     );
   }
 }
+
+/** FX17 A: a bot the migration would still move. */
+const notOnBook = (b: {
+  knowledge_book?: boolean;
+  migration_state?: string | null;
+}) => !b.knowledge_book && b.migration_state !== 'migrated';
+
+/** FX17 A: the selection a confirmation is for (its bots, in order). */
+const migrationScope = (bots: Array<{ id: string }>) =>
+  bots
+    .map((b) => b.id)
+    .sort()
+    .join(',');

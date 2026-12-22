@@ -603,6 +603,111 @@ const memory = (a: unknown, b: unknown): Piece | null => {
   };
 };
 
+// MESH3: each part's model, said part by part with the approved lever sentences (TEXTS-MESH3).
+const RECIPE_PART_NAMES: Record<string, string> = {
+  knowledge: 'Knowledge',
+  bot: 'The whole bot',
+  'procedures:session': 'The session',
+  memory: 'Memory',
+  'settings:translation': 'Languages',
+  'settings:tone': 'Tone',
+};
+const RECIPE_WHEN: Record<string, string> = {
+  always: 'every time this part leads the reply',
+  hard: 'only for hard questions',
+  asked: 'only when someone asks about this part',
+};
+const recipePartName = (ref: string): string =>
+  RECIPE_PART_NAMES[ref] ?? (ref.startsWith('tables:') ? ref.slice(7) : ref);
+
+// FX17 F3 (T16-1): a recipe card's From and To, part by part, never "Details in History".
+// COPY: approved by Shehbaz 17 Dec (TEXTS-FX17 F4–F6)
+const RECIPE_WORDS = {
+  defaultModel: "the bot's default model",
+  steps: (n: number) => `up to ${n} step${n === 1 ? '' : 's'}`,
+  time: (n: number) => `Replies within ${n} seconds`,
+  noTime: 'No time limit of its own',
+} as const;
+
+const recipePartWords = (p: Record<string, unknown>): string => {
+  const bits = [blank(p.model) ? RECIPE_WORDS.defaultModel : String(p.model)];
+  const when = blank(p.when) ? undefined : RECIPE_WHEN[String(p.when)];
+  if (when) bits.push(when);
+  if (!blank(p.steps)) bits.push(RECIPE_WORDS.steps(Number(p.steps)));
+  return bits.join(', ');
+};
+
+/** Each part (and the reply time) that differs between two recipes, one line a side. */
+function recipeWords(a: unknown, b: unknown): { from: string[]; to: string[] } {
+  const x = isRecord(a) ? a : {};
+  const y = isRecord(b) ? b : {};
+  const xParts = isRecord(x.parts) ? x.parts : {};
+  const yParts = isRecord(y.parts) ? y.parts : {};
+  const from: string[] = [];
+  const to: string[] = [];
+  for (const ref of [
+    ...new Set([...Object.keys(xParts), ...Object.keys(yParts)]),
+  ]) {
+    if (ref.startsWith('safety')) continue;
+    const was = isRecord(xParts[ref]) ? xParts[ref] : {};
+    const now = isRecord(yParts[ref]) ? yParts[ref] : {};
+    if (same(was, now)) continue;
+    const part = recipePartName(ref);
+    from.push(`${part}: ${recipePartWords(was)}`);
+    to.push(`${part}: ${recipePartWords(now)}`);
+  }
+  const xTime = isRecord(x.bot) ? x.bot.time_s : undefined;
+  const yTime = isRecord(y.bot) ? y.bot.time_s : undefined;
+  if (!same(xTime ?? null, yTime ?? null)) {
+    from.push(
+      blank(xTime) ? RECIPE_WORDS.noTime : RECIPE_WORDS.time(Number(xTime)),
+    );
+    to.push(
+      blank(yTime) ? RECIPE_WORDS.noTime : RECIPE_WORDS.time(Number(yTime)),
+    );
+  }
+  return { from, to };
+}
+
+const recipe = (a: unknown, b: unknown): Piece | null => {
+  const x = isRecord(a) ? a : {};
+  const y = isRecord(b) ? b : {};
+  const xParts = isRecord(x.parts) ? x.parts : {};
+  const yParts = isRecord(y.parts) ? y.parts : {};
+  const sentences: string[] = [];
+  for (const ref of [
+    ...new Set([...Object.keys(xParts), ...Object.keys(yParts)]),
+  ]) {
+    const before = isRecord(xParts[ref]) ? xParts[ref] : {};
+    const after = isRecord(yParts[ref]) ? yParts[ref] : {};
+    const part = recipePartName(ref);
+    if (!same(before.model ?? null, after.model ?? null)) {
+      sentences.push(
+        blank(after.model)
+          ? `${part} uses the bot's default again`
+          : `Use ${String(after.model)} for ${part}`,
+      );
+    }
+    const when = RECIPE_WHEN[String(after.when ?? 'always')];
+    if (!same(before.when ?? 'always', after.when ?? 'always') && when) {
+      sentences.push(`${part}'s model writes the reply ${when}`);
+    }
+    if (
+      !same(before.steps ?? null, after.steps ?? null) &&
+      !blank(after.steps)
+    ) {
+      sentences.push(`${part} may take up to ${Number(after.steps)} steps`);
+    }
+  }
+  const xBot = isRecord(x.bot) ? x.bot : {};
+  const yBot = isRecord(y.bot) ? y.bot : {};
+  if (!same(xBot.time_s ?? null, yBot.time_s ?? null) && !blank(yBot.time_s)) {
+    sentences.push(`Replies within ${Number(yBot.time_s)} seconds`);
+  }
+  if (!sentences.length) return null;
+  return { change: '', whole: sentences.join('. '), complete: true };
+};
+
 // Good Bots phase 5: Feedback from people, part by part; cleared, it says what that means.
 // COPY: needs approval
 const FEEDBACK_AS_BEFORE =
@@ -985,6 +1090,9 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
     },
   },
   audienceAge: { speech: { kind: 'choice', labels: AGES } },
+  aboutChildren: {
+    speech: { kind: 'toggle', on: 'about children', off: 'not about children' },
+  },
   // Good Bots phase 5: "Age check: Asks their age: off → on; Minimum age: 16 years".
   ageCheck: {
     speech: {
@@ -1117,6 +1225,8 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
       }),
     },
   },
+  // MESH3: one part's model, when and steps; the card names the part, the History says it changed.
+  recipe: { speech: { kind: 'custom', say: recipe } },
   botMonthlyCap: { speech: { kind: 'number', unit: 'dollars' } },
   conversationCap: { speech: { kind: 'number', unit: 'dollars' } },
 };
@@ -1493,6 +1603,10 @@ export function valueWords(field: string | null, value: unknown): string {
     return STATUS[value] ?? humanise(value);
   }
   if (field === 'retrieval') return readingName(value);
+  if (field === 'recipe' && isRecord(value)) {
+    const { to } = recipeWords({}, value);
+    return to.length ? to.join('\n') : VALUE_WORDS.blank;
+  }
   const viaForm = field ? formWords(field, value) : undefined;
   if (viaForm !== undefined) return viaForm ?? VALUE_WORDS.details;
   const known = field ? FIELDS[field] : undefined;
@@ -1559,6 +1673,10 @@ export function changeWords(
         after: to.join('\n') || VALUE_WORDS.blank,
       };
     }
+  }
+  if (field === 'recipe' && (isRecord(before) || isRecord(after))) {
+    const { from, to } = recipeWords(before, after);
+    if (from.length) return { before: from.join('\n'), after: to.join('\n') };
   }
   return { before: valueWords(field, before), after: valueWords(field, after) };
 }

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyTargetDimension, StrategyTargetsSummary } from "@types";
 
 import { InfoTip } from "../../../../../components/ally-guide/InfoTip";

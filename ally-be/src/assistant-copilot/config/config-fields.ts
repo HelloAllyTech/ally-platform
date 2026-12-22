@@ -4,6 +4,7 @@ import {
 } from '../../chatbot/enum/chatbot.enum';
 import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { STAGED_FIELDS } from '../../bot-draft/working-copy/staged-fields';
+import { AUDIENCE_AGES } from '../../chatbot/safety/safety-settings';
 import {
   addsATemplate,
   FOLLOW_UPS_COST_NOTE,
@@ -111,6 +112,11 @@ export interface ConfigFieldDef {
    * form, the copilot's tools or the snapshot, and a write to it is refused.
    */
   needs?: keyof BuilderFeatures;
+  /**
+   * MESH3-FX C: no longer offered while this feature is on, because the feature's field is then
+   * the one home of the value (MESH2 `modelChoice` → MESH3 `recipe` parts).
+   */
+  supersededBy?: keyof BuilderFeatures;
   /**
    * Good Bots phase 1: no longer a setting of its own. `into`: now a part of the lever written
    * through that field (`config/lever-merges.ts`); `cut`: removed, with what covers it. Not in the
@@ -243,6 +249,16 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     readOnly: 'The chat page look is changed on Share → Chat page → Look.',
   }),
   wc('design', 'Look and feel', 'channels', { retired: { into: 'pageLook' } }),
+  // MESH3: a model per part, set by the bot's creator on each part's AI and cost block or through
+  // the copilot's card (the registry checks the creator and the models). Safety models are Ally's,
+  // never here.
+  wc('recipe', 'AI and cost of each part', 'settings', {
+    affectsAnswers: true,
+    costRaising: true,
+    needs: 'recipe',
+    // FX17 F3 (T16-1): a patch, never the whole value; parts and keys not named stay as they are.
+    hint: 'only what changes: { parts: { "<part>": { model?, when?: always | hard | asked, steps?: 1-6 } | null }, bot?: { time_s? } }; name only the parts and keys that were asked about; null puts a key or a part back to the bot\'s default; parts are knowledge, bot, tables:<key>, procedures:session, memory, settings:translation; never safety',
+  }),
 
   // ── home fields (live row and page) ──
   home('disclaimer', 'Start notice', 'safety', { confirm: true }),
@@ -371,9 +387,19 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     emergency: true,
     confirmToLoosen: true,
   }),
+  // FX20 T20-12: its row carried no choices, so the form drew a text box with `includes_minors` in
+  // it. A setting with fixed values lists them here; the form shows them in words.
   setting('audienceAge', 'Who it serves (age)', 'safety', {
     confirm: true,
     affectsAnswers: true,
+    hint: AUDIENCE_AGES.join(' | '),
+  }),
+  // FX15 B-C16: about children (for parents, carers, teachers): the support box adds Childline 1098.
+  // A safety check like the age check: on a live bot turning it on reaches people at once; turning it
+  // off asks a person to confirm.
+  setting('aboutChildren', 'About children', 'safety', {
+    liveSafety: true,
+    confirmToLoosen: true,
   }),
   // Good Bots phase 5: ask their age, and turn away anyone younger (`chatbot/age-check/age-check.ts`).
   setting('ageCheck', 'Age check', 'safety', {
@@ -487,6 +513,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     costRaising: true,
     affectsAnswers: true,
     needs: 'wallet',
+    supersededBy: 'recipe',
   },
   {
     name: 'botMonthlyCap',
@@ -527,7 +554,11 @@ export function fieldAvailable(
   field: ConfigFieldDef,
   features: BuilderFeatures = builderFeatures(),
 ): boolean {
-  return !field.retired && (!field.needs || Boolean(features[field.needs]));
+  return (
+    !field.retired &&
+    (!field.needs || Boolean(features[field.needs])) &&
+    !(field.supersededBy && features[field.supersededBy])
+  );
 }
 
 /** The fields offered on this platform, in registry order (no retired ones). */

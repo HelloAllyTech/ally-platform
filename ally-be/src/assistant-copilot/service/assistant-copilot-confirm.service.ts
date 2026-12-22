@@ -21,6 +21,7 @@ import {
 } from './assistant-copilot-before-after.service';
 import { AssistantCopilotActionsService } from './assistant-copilot-actions.service';
 import { headlineOf, withoutState } from '../history/change-sentence';
+import { recipePatchBetween } from '../../llm/router/recipe/recipe-patch';
 
 /** A knowledge card's line, in the History's words (its state is shown beside it). */
 const passageWords = (kind: string, before: unknown, after: unknown) =>
@@ -36,6 +37,16 @@ const passageWords = (kind: string, before: unknown, after: unknown) =>
  * as theirs (they clicked it), with the copilot as its origin; declining drops it. Either way the
  * card on the transcript row records the answer, so a reload shows it settled.
  */
+/**
+ * FX17 F3 (T16-1): what Approve writes. A recipe card writes only what it changed (its before to
+ * its after) onto what is staged now, so a change made since the card was shown stays.
+ */
+export const approvedValue = (
+  field: string,
+  before: unknown,
+  after: unknown,
+): unknown => (field === 'recipe' ? recipePatchBetween(before, after) : after);
+
 @Injectable()
 export class AssistantCopilotConfirmService {
   constructor(
@@ -84,9 +95,7 @@ export class AssistantCopilotConfirmService {
             userId,
           )
         : null;
-      const rest = { ...pending };
-      delete rest[confirmationId];
-      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.sessions.dropConfirmation(session.id, confirmationId);
       await this.settleCard(card.messageId, confirmationId, accept, userId);
       return summary
         ? {
@@ -114,9 +123,7 @@ export class AssistantCopilotConfirmService {
       const applied = accept
         ? await this.actions!.apply(chatbotId, card.action, userId)
         : null;
-      const rest = { ...pending };
-      delete rest[confirmationId];
-      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.sessions.dropConfirmation(session.id, confirmationId);
       await this.settleCard(card.messageId, confirmationId, accept, userId);
       return applied
         ? {
@@ -138,9 +145,7 @@ export class AssistantCopilotConfirmService {
     }
     if (card.parts) {
       const answered = await this.answerBatch(chatbotId, card, accept, userId);
-      const rest = { ...pending };
-      delete rest[confirmationId];
-      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.sessions.dropConfirmation(session.id, confirmationId);
       await this.settleCard(card.messageId, confirmationId, accept, userId);
       return answered.finish();
     }
@@ -148,9 +153,7 @@ export class AssistantCopilotConfirmService {
       const change = accept
         ? await this.applyKnowledge(chatbotId, card, userId)
         : null;
-      const rest = { ...pending };
-      delete rest[confirmationId];
-      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.sessions.dropConfirmation(session.id, confirmationId);
       await this.settleCard(card.messageId, confirmationId, accept, userId);
       return change
         ? { accepted: true, change }
@@ -158,7 +161,10 @@ export class AssistantCopilotConfirmService {
     }
     // Good Bots phase 1: a card asked on a field that has since become part of a lever (who can
     // chat on WhatsApp, how people reach a person …) changes that part of the lever.
-    const target = this.registry.leverWrite(card.field, card.after);
+    const target = this.registry.leverWrite(
+      card.field,
+      approvedValue(card.field, card.before, card.after),
+    );
     // OX1 §2: a change that shapes answers is tested: its questions are answered on the working
     // copy before it is written, and again after. The change is written whatever happens (K16).
     const testing =
@@ -190,9 +196,7 @@ export class AssistantCopilotConfirmService {
         })
       : null;
 
-    const rest = { ...pending };
-    delete rest[confirmationId];
-    await this.sessions.patchMetadata(session.id, { confirmations: rest });
+    await this.sessions.dropConfirmation(session.id, confirmationId);
     await this.settleCard(card.messageId, confirmationId, accept, userId);
 
     // After the card is settled, so the two never write the transcript row at once.
@@ -259,7 +263,10 @@ export class AssistantCopilotConfirmService {
       : null;
     const { operationId, results } = await this.registry.writeBatch(
       chatbotId,
-      parts.map((p) => ({ field: p.field, value: p.after })),
+      parts.map((p) => ({
+        field: p.field,
+        value: approvedValue(p.field, p.before, p.after),
+      })),
       {
         actor: ChangeActor.PERSON,
         origin: ChangeOrigin.COPILOT,

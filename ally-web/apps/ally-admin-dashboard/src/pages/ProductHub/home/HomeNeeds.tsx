@@ -35,6 +35,8 @@ import { queueHref, questionHref } from "../needs-you/NeedsOverview";
 import { NEEDS_SHOW_PARAM } from "../needs-you/NeedsWork";
 import { useHubSignedIn } from "../useHubSignedIn";
 
+import type { DecisionGroup } from "./HomeDecisionGroups";
+
 const c = homeCopy.act;
 
 /** Questions and decisions waiting on me (never updates), as Home's list counts them. */
@@ -235,7 +237,11 @@ const LeaderQuick: React.FC<{ code: string; onPick: (p: HubLeaderOption) => void
  * where it comes from, the one-click answer when there is a recommended one, and Open. A one-click
  * answer folds to "✓ Answered: … · Undo" and waits `UNDO_MS` before it is sent [FP-1425].
  */
-export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
+export const HomeNeeds: React.FC<{
+  data: HubNeedsYou;
+  /** 12-22: what waits in Decisions beyond these rows, one row per tag. */
+  groups?: DecisionGroup[];
+}> = ({ data, groups = [] }) => {
   const bugsAllowed = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
   const { userId: me } = useHubSignedIn();
@@ -326,7 +332,7 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
     );
   };
 
-  if (!rows.length && !Object.keys(answered).length) return null;
+  if (!rows.length && !groups.length && !Object.keys(answered).length) return null;
   return (
     <section
       aria-labelledby="home-needs-title"
@@ -362,16 +368,20 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
             <li
               key={row.id}
               data-testid="home-need"
-              className="flex flex-wrap items-center gap-x-4 gap-y-2 border-0 border-b border-solid border-border-light px-4 py-3 last:border-b-0 md:flex-nowrap"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 border-0 border-b border-solid border-border-light px-4 py-3 last:border-b-0 md:flex-nowrap max-md:py-4"
             >
-              {/* 12-15: on a phone the tag and title fill the first line, the actions the next. */}
-              <span className="shrink-0 md:w-[104px]">
+              {/* 12-15: on a phone the tag and title fill the first line, the actions the next.
+                  12-18: there the tag sits above a title of up to two lines, so it reads whole. */}
+              <span className="shrink-0 md:w-[104px] max-md:basis-full">
                 <span className={`whitespace-nowrap px-2 py-0.5 text-xs ${TAG_TONE[row.kind]}`}>
                   {row.stuck ? c.stuckDays(row.stuck.days) : c.kind[row.kind]}
                 </span>
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-sm text-typography-900" title={row.title}>
+                <span
+                  className="text-sm text-typography-900 md:truncate max-md:line-clamp-2"
+                  title={row.title}
+                >
                   {row.title}
                 </span>
                 {row.meta && (
@@ -380,7 +390,7 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
                   </span>
                 )}
               </span>
-              <span className="flex w-full min-w-0 items-center justify-end gap-4 md:w-auto md:shrink-0">
+              <span className="flex w-full min-w-0 items-center justify-end gap-4 md:w-auto md:shrink-0 max-md:justify-between">
                 {row.quick && (
                   <button
                     type="button"
@@ -421,13 +431,36 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
                     {workCopy.acceptForBuilding}
                   </button>
                 )}
-                <Link to={row.to} className="shrink-0 text-sm text-primary-500">
+                <Link
+                  to={row.to}
+                  className="shrink-0 text-sm text-primary-500 max-md:ml-auto max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-2"
+                >
                   {row.kind === "reply" ? workCopy.reply : c.open}
                 </Link>
               </span>
             </li>
           ),
         )}
+        {groups.map(g => (
+          <li
+            key={`group:${g.tag}`}
+            data-testid="home-decision-group"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 border-0 border-b border-solid border-border-light px-4 py-3 last:border-b-0 md:flex-nowrap max-md:py-4"
+          >
+            <span className="shrink-0 md:w-[104px] max-md:basis-full">
+              <span className={`whitespace-nowrap px-2 py-0.5 text-xs ${g.tone}`}>{g.tag}</span>
+            </span>
+            <span className="min-w-0 flex-1 text-sm text-typography-900 md:truncate">
+              {g.label}
+            </span>
+            <Link
+              to={g.to}
+              className="shrink-0 text-sm text-primary-500 max-md:ml-auto max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-2"
+            >
+              {c.open}
+            </Link>
+          </li>
+        ))}
       </ul>
     </section>
   );

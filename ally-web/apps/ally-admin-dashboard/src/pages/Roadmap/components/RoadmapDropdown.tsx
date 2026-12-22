@@ -1,6 +1,6 @@
 import React from "react";
 
-import { CarbonDropdown } from "@ally-ui-mono/ui-shared";
+import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
 
 export interface RoadmapDropdownOption {
   value: string;

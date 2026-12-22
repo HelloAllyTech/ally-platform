@@ -84,27 +84,34 @@ describe('TenantDepthRepository', () => {
       {
         uid: 1,
         name: 'Asha',
+        email: 'asha@example.test',
         completed_items: 10,
         total_items: 10,
-        started_at: '2026-11-01T00:00:00Z',
+        enrolled: true,
+        begun: true,
         completed_at: '2026-11-20T00:00:00Z',
         last_at: '2026-11-20T00:00:00Z',
       },
       {
         uid: 2,
         name: 'Ravi',
+        email: 'ravi@example.test',
         completed_items: '4',
         total_items: '10',
-        started_at: null,
+        enrolled: true,
+        begun: true,
         completed_at: null,
         last_at: '2026-11-25T00:00:00Z',
       },
       {
+        // Can take the course, never pressed Start, has not set a name.
         uid: 3,
         name: null,
-        completed_items: 0,
+        email: 'new@example.test',
+        completed_items: null,
         total_items: 10,
-        started_at: null,
+        enrolled: false,
+        begun: false,
         completed_at: null,
         last_at: null,
       },
@@ -150,7 +157,10 @@ describe('TenantDepthRepository', () => {
         {
           learnerId: 1,
           name: 'Asha',
+          email: 'asha@example.test',
           status: 'completed',
+          enrolled: true,
+          stalled: false,
           completedItems: 10,
           totalItems: 10,
           completedAt: '2026-11-20T00:00:00.000Z',
@@ -167,7 +177,11 @@ describe('TenantDepthRepository', () => {
         {
           learnerId: 2,
           name: 'Ravi',
+          email: 'ravi@example.test',
           status: 'inProgress',
+          enrolled: true,
+          // Nothing done for more than 14 days.
+          stalled: true,
           completedItems: 4,
           totalItems: 10,
           completedAt: null,
@@ -183,8 +197,11 @@ describe('TenantDepthRepository', () => {
         },
         {
           learnerId: 3,
-          name: '',
+          name: 'new@example.test',
+          email: 'new@example.test',
           status: 'notStarted',
+          enrolled: false,
+          stalled: false,
           completedItems: 0,
           totalItems: 10,
           completedAt: null,
@@ -205,12 +222,11 @@ describe('TenantDepthRepository', () => {
         { sectionId: 's3', title: 'Module 3' },
       ]);
       expect(out.truncated).toBe(false);
-      expect(query.mock.calls[0][1]).toEqual(['t', 'code', 'c1']);
-      // Tenant-scoped, learners only.
-      expect(query.mock.calls[0][0]).toContain(
-        'e."tenantId"::text IN ($1, $2)',
-      );
+      expect(query.mock.calls[0][1]).toEqual(['t', 'c1']);
+      // Tenant-scoped, learners only, everyone who can take the course.
+      expect(query.mock.calls[0][0]).toContain('u."tenant_id"::text = $1');
       expect(query.mock.calls[0][0]).toContain("g.name = 'LEARNER'");
+      expect(query.mock.calls[0][0]).toContain('track_cohort_restrictions');
       expect(query.mock.calls[1][1]).toEqual(['c1']);
       expect(query.mock.calls[2][1]).toEqual(['t', 'code', 'c1', [1, 2, 3]]);
     });

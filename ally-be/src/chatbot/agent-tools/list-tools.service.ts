@@ -1,3 +1,4 @@
+import type { ListNextStep } from '../entity/collection.entity';
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -59,7 +60,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export const isPreviewConversation = (conversationId: string): boolean =>
   conversationId.startsWith('preview-') ||
-  conversationId.startsWith('checkup-');
+  conversationId.startsWith('checkup-') ||
+  // MESH3: the dress rehearsal replays past messages; no list write may stay.
+  conversationId.startsWith('rehearsal-');
 
 /**
  * The agent's list tools at run time (chunk 6): which a run is offered, and each call, through 5a's
@@ -96,6 +99,7 @@ export class ListToolsService {
     /** What happened, by what the list is for (Q4 G5): a callback, a registration… */
     headline: CardHeadline;
     details: { label: string; value: string }[];
+    next_step?: ListNextStep;
   } | null> {
     if (!UUID.test(recordId)) return null;
     const [row] = (await this.dataSource.query(
@@ -375,6 +379,36 @@ export class ListToolsService {
             loosened = nearest.length > 0;
           }
         }
+        // FX15 B-C1: words with a time or a choice ("workshop", from now, open) found nothing
+        // near then either, because no entry is named with the person's word ("Pottery for
+        // beginners" is a workshop). The entries the other details fit, marked as not matching
+        // the words, so the agent offers them rather than saying it has none. `withoutWords`
+        // still keeps such a lookup as asked; this runs only once that and the nearest are empty.
+        let unmatchedWords = false;
+        const otherDetails = withOnlyOtherDetails(input);
+        if (
+          found.total === 0 &&
+          !found.aggregate &&
+          !nearest.length &&
+          otherDetails
+        ) {
+          const wider = await this.freeOnly(
+            ctx.chatbotId,
+            list,
+            await this.records.query(
+              ctx.chatbotId,
+              list.key,
+              actor,
+              toListQuery(list, otherDetails),
+              scope,
+            ),
+            held,
+          );
+          if (wider.total > 0) {
+            found = wider;
+            unmatchedWords = true;
+          }
+        }
         return {
           ok: true,
           result: {
@@ -388,6 +422,7 @@ export class ListToolsService {
               : {}),
             ...(found.aggregate ? { aggregate: found.aggregate } : {}),
             ...(otherLanguage ? { searched_without_text: true } : {}),
+            ...(unmatchedWords ? { without_words: true } : {}),
             // RX1 I3: what an empty look means, for ally-ai's check. The person's own entries
             // ("you have no bookings") are an answer; a list with nothing on it never is, so
             // the agent searches the information before saying it doesn't have it.
@@ -552,7 +587,7 @@ export class ListToolsService {
             list: about,
             question: asked.questions.en,
             questions: asked.questions,
-            message: askFirstMessage(asked.questions.en),
+            message: askFirstMessage(asked.questions.en, asked.questions),
             // Not the dry-run record: its "booked" would read as done.
             passages: [],
           },
@@ -658,9 +693,9 @@ export class ListToolsService {
       );
       const target =
         field && lists.find((l) => l.key === relationTarget(field));
-      const dated = target?.fields.find(
-        (f) => !f.archived_at && f.type === ListFieldType.DATETIME,
-      );
+      // FX20 J (T20-16): a list of days ("Claim-help days": a date, no time) is dated too. Before,
+      // only a date-and-time field counted, so a full day was refused with no other day offered.
+      const dated = target && datedField(target);
       if (!field || !target || !dated) return null;
       const actor: ListActor = { kind: 'agent', runId: ctx.runId };
       const scope = { contactId: ctx.contactId };
@@ -896,15 +931,24 @@ export class ListToolsService {
     timeOnly = false,
     held: ReadonlySet<string> = new Set(),
   ): Promise<ListRecordView[]> {
-    const field = list.fields.find(
-      (f) =>
-        !f.archived_at &&
-        f.type === ListFieldType.DATETIME &&
-        ['at', 'from', 'to'].some(
-          (op) => input[`${f.key}_${op}`] !== undefined,
+    const field = [ListFieldType.DATETIME, ListFieldType.DATE]
+      .map((type) =>
+        list.fields.find(
+          (f) =>
+            !f.archived_at &&
+            f.type === type &&
+            ['at', 'from', 'to'].some(
+              (op) => input[`${f.key}_${op}`] !== undefined,
+            ),
         ),
-    );
+      )
+      .find(Boolean);
     if (!field) return [];
+    // A date field is searched by days (FX20 J): its bounds as dates, never as instants.
+    const bound = (at: Date) =>
+      field.type === ListFieldType.DATE
+        ? at.toISOString().slice(0, 10)
+        : at.toISOString();
     const asked = Date.parse(
       String(
         input[`${field.key}_at`] ??
@@ -929,8 +973,8 @@ export class ListToolsService {
     );
     const query = toListQuery(list, {
       ...rest,
-      [`${field.key}_from`]: from.toISOString(),
-      [`${field.key}_to`]: to.toISOString(),
+      [`${field.key}_from`]: bound(from),
+      [`${field.key}_to`]: bound(to),
       sort: field.key,
       limit: NEAREST_LOOK,
     });
@@ -1123,6 +1167,37 @@ export function withoutWords(
 }
 
 /**
+ * FX15 B-C1: a lookup's other details (a time, a number, a choice) without its words, when it
+ * has both; null otherwise. A lookup by words alone is `withoutWords`' case.
+ */
+export function withOnlyOtherDetails(
+  input: Record<string, string | number>,
+): Record<string, string | number> | null {
+  const keys = Object.keys(input).filter(
+    (key) => input[key] !== '' && input[key] !== undefined,
+  );
+  const words = keys.filter((key) => key.endsWith('_contains'));
+  if (!words.length) return null;
+  if (!keys.some((key) => !key.endsWith('_contains') && !NOT_FILTERS.has(key)))
+    return null;
+  const rest = { ...input };
+  for (const key of words) delete rest[key];
+  return rest;
+}
+
+/**
+ * The field a list's entries are dated by (FX20 J): its date and time, else its date. A list of
+ * days with no time is still dated, so a full day can offer the nearest days with places.
+ */
+export function datedField(list: ListDefinitionView) {
+  const live = list.fields.filter((f) => !f.archived_at);
+  return (
+    live.find((f) => f.type === ListFieldType.DATETIME) ??
+    live.find((f) => f.type === ListFieldType.DATE)
+  );
+}
+
+/**
  * What the agent is told about a refusal (Q4 B8): plain words, and what to offer instead. Fixed
  * text, in `Q4-PROMPTS.md` for review; the owner-facing wording stays the list's own.
  */
@@ -1219,6 +1294,7 @@ export function cardOf(
   title: string;
   headline: CardHeadline;
   details: { label: string; value: string }[];
+  next_step?: ListNextStep;
 } {
   const titleKey = list.settings?.title_field;
   const fields = list.fields
@@ -1255,5 +1331,7 @@ export function cardOf(
     title: cardTitle(list, record.title),
     headline: headlineFor(list, action, booking),
     details,
+    // FX15 B-C9: carried on the card, so the line after a tap says it in Try it too.
+    ...(list.settings?.next_step ? { next_step: list.settings.next_step } : {}),
   };
 }

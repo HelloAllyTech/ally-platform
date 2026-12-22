@@ -123,6 +123,8 @@ vi.mock("@pages", () => ({
   Builder: () => <div>BuilderPage</div>,
   PmAgentFeed: () => <div>PmAgentFeedPage</div>,
   RoadmapSuggestedPage: () => <div>RoadmapSuggestedPage</div>,
+  // The route wrapper that sends a Product Hub holder to the Hub (2026-12-20); same stand-in.
+  RoadmapSuggestedRoute: () => <div>RoadmapSuggestedPage</div>,
   Contacts: () => <div>ContactsPage</div>,
   BuilderRoom: () => <div>BuilderRoomPage</div>,
   BuilderSession: () => <div>BuilderSessionPage</div>,

@@ -236,6 +236,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
           ideaId: r.ideaId,
           generatedDraftId: r.generatedDraftId,
           title: r.title,
+          // 12-22: what the draft is about, for its Decisions card.
+          summary: r.origin === 'agent' ? (r.draftSummary ?? null) : null,
           round: r.round,
           since: r.submittedAt,
           from:
@@ -460,6 +462,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       },
     );
     if (!decided) throw await this.alreadyDecided(row.id);
+    port.afterAccept?.(decided.out);
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] accepted decision=${row.id} draft=${draftId} by=${userId} assignee=${assignee}${assigneeUserId ? `:${assigneeUserId}` : ''} code=${decided.out.code}`,
     );

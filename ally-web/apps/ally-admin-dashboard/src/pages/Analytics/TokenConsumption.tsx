@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 
 import { ScaleTypes } from "@carbon/charts";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import { useGetTokenConsumptionQuery } from "@api";
 import { StackedBarChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { AnalyticsTabFilters, asOf, windowLabel } from "./analyticsFilters";
 import { ChartDetailModal } from "./ChartDetailModal";

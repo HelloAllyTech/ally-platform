@@ -22,9 +22,11 @@ OPENAI__ORGANIZATION_ID=<openai-org-id>
 OPENAI__RATE_LIMIT=100
 OPENAI__WINDOW_SECONDS=30
 
-# MESH1 model router: off unless both this and ally-be's MODEL_ROUTER_ENABLED are on.
+# MESH1 model router (RO1 G): one switch, ally-be's MODEL_ROUTER_ENABLED, which ally-ai
+# follows through the route ticket. Leave this unset. `false` keeps ally-ai on today's
+# direct path whatever ally-be says; `true` is the pre-RO1 behaviour.
 # The OpenRouter key is set in Good Bots admin -> Models & routing; ally-ai fetches it from ally-be.
-MODEL_ROUTER__ENABLED=false
+# MODEL_ROUTER__ENABLED=
 # OPENROUTER__BASE_URL=https://openrouter.ai/api/v1
 
 LANGSMITH__TRACING=true

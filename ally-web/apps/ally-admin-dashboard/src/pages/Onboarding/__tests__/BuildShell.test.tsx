@@ -1,10 +1,10 @@
 import React from "react";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import "@constants";
+import { ROUTES } from "@constants";
 
 import { useWorkspaceShell } from "@components/assistant-workspace";
 
@@ -14,6 +14,8 @@ import { useWorkspaceShell } from "@components/assistant-workspace";
  * menu, the section and ONE side panel. On a phone the menu is a Section picker.
  */
 const media = vi.hoisted(() => ({ phone: false, split: false }));
+// FX20 I (T20-8): the server's PL1 switch, as the Copilot thread carries it.
+const thread = vi.hoisted(() => ({ partsLayout: false }));
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
@@ -24,6 +26,11 @@ vi.mock("@api", async importOriginal => ({
   useGetGoLiveChecklistQuery: () => ({
     data: { ok: false, items: [{ item: "purpose", done: true }], languages: [] },
   }),
+  useGetAssistantCopilotThreadQuery: () => ({ data: { partsLayout: thread.partsLayout } }),
+  useGetCopilotModelPartsQuery: () => ({ data: undefined }),
+  useGetAssistantChecklistQuery: () => ({ data: undefined }),
+  useGetPlatformSwitchesQuery: () => ({ data: { shelf: true } }),
+  useGetShelfQuery: () => ({ data: undefined }),
 }));
 
 /** A stand-in for the workspace: what the shell hands it. */
@@ -32,10 +39,15 @@ const Workspace: React.FC = () => {
   if (!shell) return <div data-testid="stand-in">no shell</div>;
   return (
     <div data-testid="stand-in">
-      {`screen=${shell.screen} target=${shell.target} panel=${shell.panel} changes=${shell.changes?.open} resume=${shell.resumeInHeader} split=${shell.split} form=${shell.form}`}
+      {`screen=${shell.screen} target=${shell.target} panel=${shell.panel} changes=${shell.changes?.open} resume=${shell.resumeInHeader} split=${shell.split} form=${shell.form} copilot=${shell.copilot}`}
       {shell.menu}
     </div>
   );
+};
+
+const Where: React.FC = () => {
+  const at = useLocation();
+  return <div data-testid="where">{at.pathname + at.search}</div>;
 };
 
 // eslint-disable-next-line import/first
@@ -60,6 +72,7 @@ const renderShell = (over: Partial<React.ComponentProps<typeof BuildShell>> = {}
 const said = () => screen.getByTestId("stand-in").textContent ?? "";
 
 beforeEach(() => {
+  thread.partsLayout = false;
   media.phone = false;
   media.split = false;
   window.matchMedia = ((query: string) => ({
@@ -131,6 +144,52 @@ describe("The Create screen as one shell (TE1 UI)", () => {
     expect(said()).toContain("changes=waiting");
   });
 
+  it("FX20 I: on a phone with the parts layout on, a new bot gets PL1's part list, not the setup sections in a picker", () => {
+    media.phone = true;
+    thread.partsLayout = true;
+    renderShell();
+    expect(screen.getByTestId("part-list")).toBeTruthy();
+    expect(screen.getByTestId("part-row-lists")).toBeTruthy();
+    expect(screen.getByTestId("part-row-shelf")).toBeTruthy();
+    // The picker keeps only the open section (so it never reads blank), Go live and the pages.
+    fireEvent.click(screen.getByTestId("home-menu-picker").querySelector("button")!);
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
+      "About the bot",
+      "Go live",
+    ]);
+  });
+
+  it("FX20 I: Lists, a part on the bot's page, opens that page from the Create screen", () => {
+    media.phone = true;
+    thread.partsLayout = true;
+    render(
+      <MemoryRouter initialEntries={["/assistants/new/d1"]}>
+        <Routes>
+          <Route
+            path="/assistants/new/d1"
+            element={
+              <BuildShell
+                chatbotId="b1"
+                name="Sunrise"
+                onRename={async () => true}
+                canEdit
+                live={false}
+                initialPanel="copilot"
+              >
+                <Workspace />
+              </BuildShell>
+            }
+          />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByTestId("part-row-lists"));
+    expect(screen.getByTestId("where").textContent).toBe(
+      `${ROUTES.CHATBOT_DETAIL.replace(":botId", "b1")}?section=knowledge&part=lists`,
+    );
+  });
+
   it("on a phone: a Section picker for the menu, and no panel until a button opens one", () => {
     media.phone = true;
     renderShell();
@@ -152,8 +211,9 @@ describe("The Create screen as one shell (TE1 UI)", () => {
       expect(said()).toContain("form=false");
       expect(screen.getByTestId("header-form")).toHaveAttribute("aria-expanded", "false");
       expect(screen.queryByTestId("header-try")).toBeNull();
-      // Copilot and Form are two switches; the preview is always there.
-      expect(screen.getByTestId("header-copilot")).toHaveAttribute("aria-expanded", "true");
+      // FX15 F8: one switch; Settings opens in the Copilot's place. The preview is always there.
+      expect(screen.queryByTestId("header-copilot")).toBeNull();
+      expect(said()).toContain("copilot=true");
       // The menu travels with the form, so the shell's own body has none.
       expect(screen.getByTestId("build-shell").getAttribute("data-split")).toBe("chat");
       expect(
@@ -169,6 +229,9 @@ describe("The Create screen as one shell (TE1 UI)", () => {
       expect(said()).toContain("form=true");
       expect(screen.getByTestId("header-form")).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByTestId("build-shell").getAttribute("data-split")).toBe("form");
+      // FX15 F8: in the Copilot's place, and the button says how to get it back.
+      expect(said()).toContain("copilot=false");
+      expect(screen.getByTestId("header-form")).toHaveTextContent("Back to Copilot");
       fireEvent.click(screen.getByTestId("header-form"));
       expect(said()).toContain("form=false");
     });

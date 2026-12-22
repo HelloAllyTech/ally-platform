@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
 import { AppConfigService } from 'src/config/config.service';
+import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import type { InterviewRoleSpec } from '../interview/interview-ai.client';
 import { FRONT_DOOR_LIMITS, type AgentMode } from './front-door.constants';
 
@@ -42,14 +43,19 @@ export const HUB_AGENT_AI = Symbol('HUB_AGENT_AI');
 
 @Injectable()
 export class HubAgentAiClient implements HubAgentAiPort {
-  constructor(private readonly config: AppConfigService) {}
+  constructor(
+    private readonly config: AppConfigService,
+    private readonly privacy: HubPrivacyFence,
+  ) {}
 
   async run(body: HubAgentRunRequest): Promise<HubAgentRunResult> {
+    // No end user's personal data reaches a model (owner, 12-16).
+    const safe = await this.privacy.scrubBody(body);
     const { apiUrl, outboundApiKey } = this.config.ai;
     try {
       const res = await axios.post<HubAgentRunResult>(
         `${apiUrl}/api/v1/product-hub/agent-runs`,
-        body,
+        safe,
         {
           headers: { 'x-api-key': outboundApiKey },
           timeout: FRONT_DOOR_LIMITS.RUN_TIMEOUT_MS,

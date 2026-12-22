@@ -1,6 +1,6 @@
 import React from "react";
 
-import { InlineLoading, Tag } from "@ally-ui-mono/ui-shared";
+import { InlineLoading, Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { KbDocumentStatus } from "@types";
 

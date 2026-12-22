@@ -3,13 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import {
-  Button,
-  InlineNotification,
-  SidePanel,
-  SkeletonText,
-  Tooltip,
-} from "@ally-ui-mono/ui-shared";
+import { SidePanel, Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useApproveCourseCopilotBlueprintMutation,
   useArchiveCourseCopilotSessionMutation,
@@ -29,6 +23,8 @@ import {
   ChatMessage,
 } from "@components/agent-chat";
 import { CourseCopilotWorkPane, ReferenceFiles } from "@components/course-copilot";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ErrorBoundary } from "@components/error-boundary";
 import { ButtonVariant } from "@components/types";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";

@@ -4,8 +4,6 @@ import { Edit } from "@icons";
 import { toast } from "sonner";
 
 import {
-  Checkbox,
-  Select,
   SelectItem,
   Table,
   TableBody,
@@ -13,7 +11,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tag,
   Toggle,
 } from "@ally-ui-mono/ui-shared";
 import {
@@ -25,6 +22,7 @@ import {
   useUpdateProductUpdateMutation,
 } from "@api";
 import { Button, EmptyState } from "@components";
+import { Checkbox, Select, Tag } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { formatDate } from "@utils";

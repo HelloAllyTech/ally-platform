@@ -11,6 +11,7 @@ import {
   isAssistantCopilotEdit,
   isAssistantCopilotLookup,
 } from '../util/assistant-copilot-turn.util';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 /** K10 (assistant book P8): the copilot adds and tidies knowledge through the book service. */
 
@@ -97,7 +98,9 @@ function setup(
     { notes: jest.fn(async () => []), addNote: jest.fn() } as never,
     {
       findOne: jest.fn(async () => ({ metadata: {} })),
-      patchMetadata: jest.fn(async (_id, patch) => patched.push(patch)),
+      ...withConfirmationWrites(
+        jest.fn(async (_id, patch) => patched.push(patch)),
+      ),
     } as never,
     { checklist: jest.fn() } as never,
     {} as never,
@@ -335,7 +338,7 @@ describe('Confirming a knowledge card (K10)', () => {
         id: 's1',
         metadata: { confirmations: { c1: card } },
       })),
-      patchMetadata: jest.fn(),
+      ...withConfirmationWrites(jest.fn()),
     };
     const service = new AssistantCopilotConfirmService(
       { assertMember: jest.fn() } as never,

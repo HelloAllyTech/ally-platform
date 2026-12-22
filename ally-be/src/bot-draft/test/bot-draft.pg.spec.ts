@@ -16,6 +16,7 @@ import {
   resetTables,
   seedChatbot,
 } from '../../whatsapp/shared-store/test/shared-store.pg';
+import { writeBotPack } from '../safety-pack/bot-pack';
 import { BotDraftEntity } from '../entity/bot-draft.entity';
 import {
   BotDraftActor,
@@ -148,6 +149,8 @@ describePg('Onboarding drafts (Postgres)', () => {
       draftConfig: config,
       chatbotId: bot,
     } as Partial<BotDraftEntity>);
+    // FX17 B: setSafety writes the bot's own row as it chooses the pack.
+    await writeBotPack(dataSource, bot, SafetyPackId.MENTAL_HEALTH);
     return (await drafts.findById(saved.id))!;
   }
 
@@ -261,5 +264,75 @@ describePg('Onboarding drafts (Postgres)', () => {
       [bot],
     );
     expect(chatbot.status).toBe('draft');
+  });
+
+  // FX17 B (M12-1): the pack chosen in setup is on the bot's own row at once, so the row's privacy
+  // default (Strict for health packs) applies from the first test chat, not from Go live.
+  const STRICT = new Set<string>([
+    SafetyPackId.MENTAL_HEALTH,
+    SafetyPackId.MINORS,
+    SafetyPackId.MEDICAL,
+    SafetyPackId.PHARMACY,
+    SafetyPackId.CARE_TEAM_INTERNAL,
+  ]);
+  async function draftWithoutPack() {
+    const saved = await dataSource.getRepository(BotDraftEntity).save({
+      ownerUserId: 7,
+      step: BotDraftStep.LEARNED,
+      source: {},
+      draftConfig: BotDraftService.defaultDraft('Sunrise Mind'),
+      chatbotId: bot,
+    } as Partial<BotDraftEntity>);
+    return (await drafts.findById(saved.id))!;
+  }
+  const botRow = async () =>
+    (
+      await dataSource.query(
+        `SELECT safety_pack, safety_pack_version, privacy_level FROM chatbots WHERE id = $1`,
+        [bot],
+      )
+    )[0];
+
+  it.each(Object.values(SafetyPackId))(
+    'setup’s pack %s lands on the bot row with its privacy default (FX17 B)',
+    async (packId) => {
+      const draft = await draftWithoutPack();
+      await drafts.setSafety(draft, draft.industry, packId, {
+        careTeamTemplate: true,
+      });
+      expect(await botRow()).toEqual({
+        safety_pack: packId,
+        safety_pack_version: SAFETY_PACKS[packId].version,
+        privacy_level: STRICT.has(packId) ? 'strict' : 'standard',
+      });
+    },
+  );
+
+  it('the owner’s correction in setup moves the bot row; a privacy someone chose stays (FX17 B)', async () => {
+    const draft = await drafts.setSafety(
+      await draftWithoutPack(),
+      null,
+      SafetyPackId.STANDARD,
+    );
+    expect(await botRow()).toMatchObject({ privacy_level: 'standard' });
+    await drafts.correctPack(draft, SafetyPackId.MEDICAL, null);
+    expect(await botRow()).toMatchObject({
+      safety_pack: SafetyPackId.MEDICAL,
+      privacy_level: 'strict',
+    });
+    // Someone set Open by hand: a later pack change leaves their choice alone.
+    await dataSource.query(
+      `UPDATE chatbots SET privacy_level = 'open' WHERE id = $1`,
+      [bot],
+    );
+    await drafts.correctPack(
+      (await drafts.findById(draft.id))!,
+      SafetyPackId.MENTAL_HEALTH,
+      null,
+    );
+    expect(await botRow()).toMatchObject({
+      safety_pack: SafetyPackId.MENTAL_HEALTH,
+      privacy_level: 'open',
+    });
   });
 });

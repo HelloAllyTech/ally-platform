@@ -225,6 +225,14 @@ describe("Your own rules (TE1 §5)", () => {
     expect(screen.queryByText("+ Add a rule")).toBeNull();
   });
 
+  it("on a session bot, says rules don't change the session's steps (FX15 N9)", () => {
+    const { unmount } = render(<OwnRules chatbotId="b1" canEdit />);
+    expect(screen.queryByTestId("own-rules-session")).toBeNull();
+    unmount();
+    render(<OwnRules chatbotId="b1" canEdit session />);
+    expect(screen.getByTestId("own-rules-session").textContent).toBe(R.session);
+  });
+
   it("switches a rule off and on", async () => {
     h.setOn.mockResolvedValue({ ok: true });
     render(<OwnRules chatbotId="b1" canEdit />);

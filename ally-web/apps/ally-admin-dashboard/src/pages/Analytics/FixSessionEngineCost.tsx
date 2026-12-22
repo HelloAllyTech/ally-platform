@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import { useGetFixSessionEngineCostQuery } from "@api";
 import { SimpleBarChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { asOf } from "./analyticsFilters";
 import { CHART_HEIGHT, ChartCard, ScrollableChart, barOpts, buildSource } from "./chartKit";

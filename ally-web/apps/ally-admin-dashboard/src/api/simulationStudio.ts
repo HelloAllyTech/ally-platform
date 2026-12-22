@@ -98,6 +98,7 @@ import {
   AiTaskRow,
   LlmCatalogModel,
   LlmCatalogModelPayload,
+  OpenRouterModelCheck,
   ElevenLabsVoiceSyncResult,
   ElevenLabsVoiceLookupResult,
   ElevenLabsBulkSyncSummary,
@@ -440,6 +441,15 @@ export const simulationStudioAPI = baseAPI.injectEndpoints({
         ...(args && args.runtime ? { params: { runtime: args.runtime } } : {}),
       }),
       providesTags: [TAG_TYPES.LLM_MODEL_CATALOG],
+    }),
+
+    /** 12-17: look a model id up in OpenRouter's model list before saving it. */
+    checkOpenRouterModel: builder.query<OpenRouterModelCheck, string>({
+      query: model => ({
+        url: ApiEndpoints.SIMULATION_STUDIO.LLM_MODEL_CATALOG_OPENROUTER_CHECK,
+        method: HttpMethod.GET,
+        params: { model },
+      }),
     }),
 
     /**
@@ -1801,6 +1811,7 @@ export const {
   usePreviewLlmConfigMutation,
   useGetAiTasksQuery,
   useGetLlmModelCatalogQuery,
+  useLazyCheckOpenRouterModelQuery,
   usePreviewLlmModelMutation,
   useTestPromptMutation,
   useSyncElevenLabsVoiceMutation,

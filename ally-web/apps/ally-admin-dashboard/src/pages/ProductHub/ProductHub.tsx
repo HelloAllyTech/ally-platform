@@ -2,14 +2,16 @@ import React, { Suspense, lazy, useCallback, useState } from "react";
 
 import { Navigate, Route, Routes } from "react-router-dom";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubNeedsYouCountQuery } from "@api/productHubNeedsYou";
+import { DesignSystemV2Scope } from "@components/design-system-v2/DesignSystemV2Scope";
+import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
 import { BugPage, BugReportPage, BugsHome } from "./bugs/BugsPages";
 import { HubHome } from "./home/HubHome";
 import { IdeaPage } from "./home/IdeaPage";
 import { NotePage } from "./home/NotePage";
 import { QuestionChatPage } from "./home/QuestionChatPage";
+import { InlineLoading } from "./HubControls";
 import { HubHeader } from "./HubHeader";
 import { useHubListeners, hubWatch } from "./hubLive";
 import { HubDrawer } from "./HubPanel";
@@ -22,9 +24,11 @@ import {
   InterviewsHome,
   NewInterviewNotePage,
 } from "./interviews/InterviewsPages";
+import { DecisionStream } from "./needs-you/DecisionStream";
 import { GeneratedDraftPage } from "./needs-you/GeneratedDraftPage";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { OwnerDecisionPage } from "./needs-you/OwnerDecisionPage";
+import { useDecisionsTotal } from "./needs-you/useDecisionsTotal";
 import { RecentChatsRail } from "./RecentChats";
 import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
@@ -44,6 +48,23 @@ const HubManualPage = lazy(() =>
 // demand, as the old route's do.
 const HubStrategyPage = lazy(() =>
   import("./strategy/HubStrategyPage").then(module => ({ default: module.HubStrategyPage })),
+);
+
+// The PM Agent (12-20): the old Suggested tab's page, loaded on demand like the Strategy page.
+const HubPmAgentPage = lazy(() =>
+  import("./pm-agent/HubPmAgentPage").then(module => ({ default: module.HubPmAgentPage })),
+);
+
+const pmAgentPage = (
+  <Suspense
+    fallback={
+      <div className="p-6">
+        <InlineLoading />
+      </div>
+    }
+  >
+    <HubPmAgentPage />
+  </Suspense>
 );
 
 const strategyPage = (
@@ -78,8 +99,8 @@ const manualPage = (
  * own trail, then the Hub's sections as tabs (`HubTabs`: Home · Roadmap · Needs you · Bugs,
  * Settings at the right). The tools (Manual, Strategy, Interviews, Updates) are Settings tabs. The page under them comes
  * from these routes and scrolls on its own; Recent chats is a rail on its right that folds to a
- * thin strip (`RecentChatsRail`, the choice kept per person). On a phone the tabs scroll sideways
- * and the trail's Menu opens Recent chats as a drawer. A new Hub page is one
+ * thin strip (`RecentChatsRail`, the choice kept per person). On a phone (12-18) one app bar
+ * replaces the trail and the tabs: its Menu opens the sections and Recent chats as a drawer. A new Hub page is one
  * `<Route>` here plus its segment in `hubRoutes.ts`. Board F §2: a toast when something moves on
  * your ideas while you're here.
  */
@@ -88,14 +109,18 @@ export const ProductHub: React.FC = () => {
   // Hub reads refetch when the tab comes back into focus, while the Hub is on screen.
   useHubListeners();
   const { data: needsYou } = useGetHubNeedsYouCountQuery(undefined, hubWatch(true, 120_000));
-  const count = needsYou?.count ?? 0;
+  // 12-22: the badge counts as Decisions and Home do (one shared count).
+  const count = useDecisionsTotal(needsYou?.count ?? 0);
+  const v2 = useDesignSystemV2();
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
-  return (
-    // `hub-sans`: the Hub's body text is IBM Plex Sans; its titles are Serif like the rest of the
-    // admin (board K, "Serif titles only": `font-serif` on the page title and the greeting).
+  const page = (
+    // `hub-sans` only sets the phone type scale now (styles.css); the Hub is IBM Plex Serif like
+    // the rest of the admin, so it inherits the app's serif and sets no family of its own.
     <div
-      className="hub-sans relative flex h-full flex-col overflow-hidden bg-white"
+      className={`hub-sans relative flex h-full flex-col overflow-hidden ${
+        v2 ? "bg-ds-paper font-ds-serif text-ds-ink" : "bg-white"
+      }`}
       data-testid="product-hub"
     >
       <HubHeader needsYouCount={count} onMenu={() => setMenu(true)} />
@@ -107,7 +132,10 @@ export const ProductHub: React.FC = () => {
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
             <Route path={`${HUB_SEGMENTS.chats}/:id`} element={<QuestionChatPage />} />
             <Route path={`${HUB_SEGMENTS.notes}/:id`} element={<NotePage />} />
-            <Route path={HUB_SEGMENTS.needsYou} element={<NeedsYouPage />} />
+            <Route
+              path={HUB_SEGMENTS.needsYou}
+              element={<DecisionStream whenEmpty={<NeedsYouPage />} />}
+            />
             {/* 12-15 (HP11): a product owner's decision, under Decisions. */}
             <Route path={`${HUB_SEGMENTS.needsYou}/decide/:id`} element={<OwnerDecisionPage />} />
             <Route path={`${HUB_SEGMENTS.needsYou}/drafts/:id`} element={<GeneratedDraftPage />} />
@@ -134,6 +162,9 @@ export const ProductHub: React.FC = () => {
               <Route element={<ToolColumn tool="strategy" />}>
                 <Route path={HUB_SEGMENTS.strategy} element={strategyPage} />
               </Route>
+              <Route element={<ToolColumn tool="pmAgent" />}>
+                <Route path={HUB_SEGMENTS.pmAgent} element={pmAgentPage} />
+              </Route>
               <Route element={<ToolColumn tool="updates" />}>
                 <Route path={HUB_SEGMENTS.updates} element={<UpdatesHome />} />
                 <Route path={`${HUB_SEGMENTS.updates}/:id`} element={<UpdatePage />} />
@@ -153,10 +184,13 @@ export const ProductHub: React.FC = () => {
         </div>
         <RecentChatsRail />
       </div>
-      {menu && <HubDrawer onClose={closeMenu} />}
+      {menu && <HubDrawer onClose={closeMenu} needsYouCount={count} />}
       <HubUpdateToast />
     </div>
   );
+  // New design system (toggle `design_system_v2`): the tab bar is the library's so far; the pages
+  // under it move over in later steps of wave 1.
+  return v2 ? <DesignSystemV2Scope>{page}</DesignSystemV2Scope> : page;
 };
 
 export default ProductHub;

@@ -7,19 +7,17 @@ description: Get guidance from Ally's Context Library — how a feature should b
 
 Ally's own retrieval library: product, UX and engineering principles distilled from documentation
 the team chose, learning-design principles, and the lessons Builder and Bug Hunter have written. Reached
-over MCP as the `context-library` server declared in this repo's `.mcp.json`. Plan:
+through the one Ally MCP (server `ally` on a laptop, `ally-cloud` in a cloud session). Plan:
 `docs/context-library/PLAN.md` in the monorepo.
 
 ## Setup (once)
 
-Create a read-only key in the admin dashboard: **Context Library → Connect Claude Code**. Then set two
-environment variables in your shell profile (the sheet shows both; the key is shown only once, and
-**Test connection** checks it against the library while it is still on screen):
-
-```bash
-export ALLY_CONTEXT_LIBRARY_URL="<the URL shown in the sheet>"
-export ALLY_CONTEXT_LIBRARY_KEY="clr_…"
-```
+In the admin dashboard, open your profile menu → **Connect Claude Code**, tick the Context Library
+(and any other tool set you want on the same key) and create a key. It is shown only once, and
+**Test connection** checks it while it is still on screen. Run the page's **This computer**
+command: it adds the `ally` server at user scope, so every folder on the laptop has it and no
+environment variable is needed. A cloud session reads `ALLY_MCP_URL` and `ALLY_MCP_KEY` from the
+cloud environment instead (the monorepo root `.mcp.json`'s `ally-cloud` server).
 
 ## Search it yourself
 

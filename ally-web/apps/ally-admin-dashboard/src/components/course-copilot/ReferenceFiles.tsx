@@ -3,12 +3,12 @@ import React, { useRef, useState } from "react";
 import { FileText, FileUp, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import {
   useGetCourseCopilotSourcesQuery,
   useRemoveCourseCopilotSourceMutation,
   useUploadCourseCopilotSourceMutation,
 } from "@api";
+import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { CourseCopilotSource } from "@types";
 

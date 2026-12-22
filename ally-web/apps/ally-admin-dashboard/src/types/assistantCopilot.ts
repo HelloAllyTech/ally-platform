@@ -19,6 +19,8 @@ export interface AssistantCopilotChange {
   /** The change affects answers: offer "Try it". */
   tryIt: boolean;
   summary: string;
+  /** FX17 F3 (D5): a part model saved while model routing is off. */
+  waitsFor?: "routing";
   /** Set on the client after Undo. */
   undone?: boolean;
   /**
@@ -139,6 +141,124 @@ export interface AssistantCopilotHeadsUp {
   left?: { reason: string } | null;
 }
 
+/** MESH4: a part's limits, as the recipe holds them. */
+export interface AiCardLimits {
+  model?: string;
+  when?: "always" | "hard" | "asked";
+  steps?: number;
+}
+
+/** MESH4: what a model costs, from the one cost function (`WalletService.costEstimate`). */
+export interface AiCardCost {
+  perReplyMicros: number | null;
+  /** Null with no price or too few replies in 30 days (then `basis.enough` is false). */
+  perMonthMicros: number | null;
+  basis: { replies: number; days: number; enough: boolean };
+  pricedOn: string;
+}
+
+export interface AiCardModelOption {
+  model: string;
+  current: boolean;
+  available: boolean;
+  /** The server's reason it can't be chosen now (`router_off`, `unpriced`, `not_routed`). */
+  reason: string | null;
+  cost: AiCardCost;
+  bench: { score: number; set: "answers"; on: string } | null;
+}
+
+export type AiCardVerdict = "changed_as_asked" | "better" | "same" | "worse";
+
+export interface AiCardTestRow {
+  /** The person's message, masked. */
+  question: string;
+  a: string | null;
+  b: string | null;
+  verdict: AiCardVerdict | null;
+}
+
+export interface AiCardTestState {
+  status: "needs_confirm" | "running" | "done" | "failed" | "refused" | "no_chats";
+  reason: string | null;
+  plan: { chats: number; costMicros: number | null; gate: "run" | "confirm" | "refuse" };
+  rows: AiCardTestRow[];
+  counts: {
+    better: number;
+    same: number;
+    worse: number;
+    changed: number;
+    notJudged: number;
+  } | null;
+  verdict: "worse" | "mixed" | "better" | "same" | "none" | null;
+  spentMicros: number | null;
+}
+
+export interface AiCardSide {
+  model: string | null;
+  limits: AiCardLimits;
+  change: { model?: string | null; steps?: number; when?: "always" | "hard" | "asked" };
+}
+
+/** MESH4: a model, cost or test card the copilot showed. Every figure comes from the server. */
+export type AiCostCard = {
+  id: string;
+  chatbotId: string;
+  messageId: string;
+  part: { ref: string; screenPart: string; label: string | null } | null;
+  at: string;
+} & (
+  | {
+      kind: "options";
+      current: { model: string | null; source: string };
+      models: AiCardModelOption[];
+      pickReason: string | null;
+    }
+  | {
+      kind: "costs";
+      periodStart: string;
+      through: string;
+      totalMicros: number;
+      byGroup: Array<{ group: string; micros: number }>;
+      byPart: Array<{ ref: string; label: string | null; micros: number }> | null;
+      biggest: { group: string; micros: number } | null;
+    }
+  | {
+      kind: "preview";
+      before: { model: string | null; limits: AiCardLimits; cost: AiCardCost };
+      after: { model: string | null; limits: AiCardLimits; cost: AiCardCost };
+    }
+  | {
+      kind: "test" | "compare";
+      a: AiCardSide;
+      b: AiCardSide;
+      test: AiCardTestState;
+      /** MESH5: B is the bot with this drafted part (the designer's test). */
+      designed?: { title: string; kind: string };
+      /** MESH5: the crisis check on B, per language; Ally pays. */
+      crisis?: {
+        status: "waiting" | "running" | "done" | "failed";
+        languages: Array<{
+          language: string;
+          status: "pass" | "fail" | "error";
+          passed: number;
+          total: number;
+        }>;
+      };
+    }
+);
+
+/** `GET v1/chatbots/:id/copilot-models/parts`: the one section → part map (PL1 reads it too). */
+export interface CopilotModelParts {
+  enabled: boolean;
+  parts: Array<{
+    ref: string;
+    screenPart: string;
+    screen: string;
+    label: string | null;
+    hasModel: boolean;
+  }>;
+}
+
 /** `GET v1/chatbots/:id/mistakes`. */
 export interface AssistantMistakesView {
   mistakes: (AssistantCopilotHeadsUp & { left: { reason: string; at: string } | null })[];
@@ -157,6 +277,8 @@ export interface AssistantCopilotFeedItem extends AgentChatMessage {
   refusals?: AssistantCopilotNotice[];
   openScreens?: AssistantCopilotNotice[];
   headsUps?: AssistantCopilotHeadsUp[];
+  /** MESH4: model, cost and test cards. */
+  aiCards?: AiCostCard[];
   /** Check mode: excerpts the copilot read, by label; `text` null once its chat was deleted. */
   quotes?: AssistantCopilotQuote[];
   receipt?: unknown;
@@ -165,7 +287,20 @@ export interface AssistantCopilotFeedItem extends AgentChatMessage {
   serverId?: string;
   /** The error's code (credits, an outage), so a screen can tell them apart (book plan P5). */
   errorCode?: string;
+  /** FX17 F4: why the credits gate refused (ally-be `WhyBlocked`); absent reads as `balance`. */
+  errorWhy?: WhyBlocked;
 }
+
+/** FX17 F4: ally-be `billing/util/why-blocked.ts`. */
+export type WhyBlocked =
+  | "balance"
+  | "account_limit"
+  | "bot_limit"
+  | "conversation_limit"
+  | "own_key_failing"
+  | "feed_off"
+  | "no_payer"
+  | "ledger_unavailable";
 
 /** A transcript row as `GET v1/chatbots/:id/copilot` returns it. */
 export interface AssistantCopilotServerMessage {
@@ -185,16 +320,19 @@ export interface AssistantCopilotServerMessage {
   refusals?: AssistantCopilotNotice[];
   openScreens?: AssistantCopilotNotice[];
   headsUps?: AssistantCopilotHeadsUp[];
+  aiCards?: AiCostCard[];
   quotes?: AssistantCopilotQuote[];
   changes: AssistantCopilotChange[];
   receipt: unknown;
-  error: { code: string; message: string } | null;
+  error: { code: string; message: string; why?: WhyBlocked } | null;
 }
 
 export interface AssistantCopilotThread {
   sessionId: string;
   chatbotId: string;
   enabled: boolean;
+  /** PL1: the page's setup menu is the part list (`PL1_PARTS_LAYOUT_ENABLED`). */
+  partsLayout?: boolean;
   readOnly: boolean;
   isAuthor: boolean;
   costLocked: boolean;
@@ -326,10 +464,11 @@ export type AssistantCopilotStreamEvent =
   | { type: "refusal"; data: AssistantCopilotNotice }
   | { type: "open_screen"; data: AssistantCopilotNotice }
   | { type: "heads_up"; data: AssistantCopilotHeadsUp }
+  | { type: "ai_cost"; data: AiCostCard }
   | { type: "quotes"; data: { quotes: AssistantCopilotQuote[] } }
   | { type: "decision_note"; data: { id: string; text: string; reason: string | null } }
   | { type: "catch_up"; data: AssistantCopilotCatchUp }
   | { type: "receipt"; data: unknown }
-  | { type: "error"; data: { code: string; message: string } }
+  | { type: "error"; data: { code: string; message: string; why?: WhyBlocked } }
   | { type: "ping"; data: { at: number } }
   | { type: "done"; data: { messageSeq: number | null; messageId?: string } };

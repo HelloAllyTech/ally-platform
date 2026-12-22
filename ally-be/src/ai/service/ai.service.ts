@@ -1,6 +1,8 @@
 import { RouteTicketService } from 'src/llm/router/route-ticket.service';
 import type {
   RoleplayLabCatalog,
+  RoleplayLabHandover,
+  RoleplayLabPracticeCalls,
   RoleplayLabIngredientCatalog,
 } from 'src/roleplay-lab/type/roleplay-lab.types';
 import { usageHeaders } from 'src/billing/context/usage-context';
@@ -513,12 +515,17 @@ export class AiService {
   async bulkUpsertKnowledgeChunks(
     request: KnowledgeChunkBulkUpsertRequest,
     corpus: KnowledgeCorpus,
+    /** MESH3: another model's collection (3-large); absent: the corpus's own (3-small). */
+    embeddingModel?: string,
   ) {
+    const url = withCorpus(ENDPOINTS.KNOWLEDGE_CHUNK_BULK_UPSERT, corpus);
     return this.makeRequest<
       KnowledgeChunkBulkUpsertResponse,
       KnowledgeChunkBulkUpsertRequest
     >(
-      withCorpus(ENDPOINTS.KNOWLEDGE_CHUNK_BULK_UPSERT, corpus),
+      embeddingModel
+        ? `${url}&embedding_model=${encodeURIComponent(embeddingModel)}`
+        : url,
       request,
       true,
       'post',
@@ -1786,6 +1793,8 @@ export class AiService {
     alertOnFailure = true,
     // Cancels the request (Q3-fast Part 1: a crisis reply that no longer waits for the run).
     signal?: AbortSignal,
+    // Another base URL for the service (the Lab's builder service, run apart).
+    baseUrl?: string,
   ): Promise<R> {
     const requestTimeout = timeoutMs ?? this.maxTimeout;
     const execId = uuidv4();
@@ -1800,9 +1809,9 @@ export class AiService {
       }
     })();
     try {
-      const apiUrl = isLearnService
-        ? this.config.ai.learnApiUrl
-        : this.config.ai.apiUrl;
+      const apiUrl =
+        baseUrl ??
+        (isLearnService ? this.config.ai.learnApiUrl : this.config.ai.apiUrl);
       const url = `${apiUrl}/${endpoint}`;
       this.logger.info(
         `AI Request START | execId=${execId} | endpoint=${endpoint} | url=${url} | ` +
@@ -2122,6 +2131,62 @@ export class AiService {
     );
   }
 
+  /**
+   * The Lab's Build tab: ally-ai-learn holds the builds and their agents, and
+   * answers 404 while its builder is switched off. No Slack alert: a builder
+   * switched off is down by design.
+   */
+  async roleplayLabBuilds<R>(
+    path: string,
+    method: 'get' | 'post' = 'get',
+    data?: Record<string, unknown>,
+    timeoutMs = 120_000, // a new build makes a worktree and starts its agent
+  ): Promise<R> {
+    return this.makeRequest<R, Record<string, unknown> | undefined>(
+      `api/v1/roleplay-lab/builds${path}`,
+      data,
+      true,
+      method,
+      undefined,
+      true, // isLearnService — ally-ai-learn's key
+      timeoutMs,
+      false,
+      false,
+      undefined,
+      this.config.ai.roleplayLabBuilderUrl, // its own service, when set
+    );
+  }
+
+  /** One whole call per practice player from a Lab roleplay's release scorecard. */
+  async getRoleplayLabPracticeCalls(
+    roleplayId: string,
+  ): Promise<RoleplayLabPracticeCalls> {
+    return this.makeRequest<RoleplayLabPracticeCalls, undefined>(
+      `api/v1/roleplay-lab/roleplays/${encodeURIComponent(roleplayId)}/practice-calls`,
+      undefined,
+      true,
+      'get',
+      undefined,
+      true, // isLearnService — routes to ally-ai-learn
+      15_000,
+    );
+  }
+
+  /** A Lab roleplay as plain data, for turning a released copy into a normal roleplay. */
+  async getRoleplayLabHandover(
+    roleplayId: string,
+  ): Promise<RoleplayLabHandover> {
+    return this.makeRequest<RoleplayLabHandover, undefined>(
+      `api/v1/roleplay-lab/roleplays/${encodeURIComponent(roleplayId)}/handover`,
+      undefined,
+      true,
+      'get',
+      undefined,
+      true, // isLearnService — routes to ally-ai-learn
+      15_000,
+    );
+  }
+
   /** The shared ingredients Lab roleplays are built from (ally-ai-learn's catalog). */
   async listRoleplayLabIngredients(): Promise<RoleplayLabIngredientCatalog> {
     return this.makeRequest<RoleplayLabIngredientCatalog, undefined>(
@@ -2173,7 +2238,7 @@ export class AiService {
   /**
    * The Roleplay Lab's revision journals and lessons as the deployed worker
    * reads them from its files: what the one-time wisdom import copies into
-   * ally-be's private store (ally-ai-learn/docs/roleplay-lab-wisdom.md).
+   * ally-be's private store (the private repo's roleplay-lab/docs/roleplay-lab-wisdom.md).
    */
   async exportRoleplayLabWisdom(): Promise<RoleplayLabWisdomExport> {
     return this.makeRequest<RoleplayLabWisdomExport, undefined>(

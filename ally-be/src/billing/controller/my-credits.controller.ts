@@ -269,6 +269,7 @@ export class MyCreditsController {
       dto.period,
       dto.usd,
       user.id,
+      { acceptBelowSpend: dto.acceptBelowSpend },
     );
     return this.wallet().accountCaps(account);
   }
@@ -324,8 +325,13 @@ export class MyCreditsController {
       };
     }
     const prices: Record<string, number | null> = {};
+    // FX20 G5 (T20-10): every price on the card from the bot's measured tokens per reply.
+    const measured = (model: string) =>
+      this.wallet()
+        .costEstimate(model, chatbotId, { replies: 0 })
+        .then((e) => e.perReplyMicros);
     for (const model of ai.models) {
-      prices[model] = await this.wallet().pricePerReplyMicros(model);
+      prices[model] = await measured(model);
     }
     return {
       readOnly: false,
@@ -333,6 +339,13 @@ export class MyCreditsController {
       usage: await this.wallet().botUsage(chatbotId),
       ...ai,
       pricePerReplyMicros: prices,
+      // MESH3-FX E: the card's "about $x a reply", from the same estimator as each part's block.
+      replyEstimate: ai.answeringModel
+        ? {
+            model: ai.answeringModel,
+            micros: await measured(ai.answeringModel),
+          }
+        : null,
     };
   }
 
@@ -355,6 +368,7 @@ export class MyCreditsController {
         'month',
         dto.monthUsd,
         user.id,
+        { acceptBelowSpend: dto.acceptBelowSpend },
       );
     }
     if (dto.conversationUsd !== undefined) {

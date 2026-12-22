@@ -2,9 +2,10 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { RadioButton, RadioButtonGroup, Select, SelectItem, Slider } from "@ally-ui-mono/ui-shared";
+import { RadioButton, RadioButtonGroup, SelectItem, Slider } from "@ally-ui-mono/ui-shared";
 import { useGetLlmModelsQuery, useUpdateChatbotMutation } from "@api";
 import { Button, EntityField } from "@components";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { Chatbot, ChatbotAnswerMode } from "@types";

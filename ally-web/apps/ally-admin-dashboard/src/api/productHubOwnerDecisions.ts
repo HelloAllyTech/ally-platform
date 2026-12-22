@@ -58,6 +58,8 @@ export interface HubMyDecisions {
     /** Set on an `agent` row: the draft it decides. */
     generatedDraftId?: string | null;
     title: string;
+    /** 12-22: an `agent` row's draft summary, for its Decisions card. */
+    summary?: string | null;
     round: number;
     since: string;
     from: { userId: number; name: string | null } | null;

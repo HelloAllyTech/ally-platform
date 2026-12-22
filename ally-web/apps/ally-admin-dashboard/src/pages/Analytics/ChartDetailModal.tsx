@@ -3,8 +3,6 @@ import { ReactNode, useState } from "react";
 import { Download } from "@icons";
 
 import {
-  Button,
-  CarbonToggle,
   ComposedModal,
   ContentSwitcher,
   ModalBody,
@@ -18,6 +16,8 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 
 import { CHART_HEIGHT_EXPANDED } from "./chartKit";
 

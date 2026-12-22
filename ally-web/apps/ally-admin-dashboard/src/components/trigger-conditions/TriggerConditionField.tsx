@@ -1,7 +1,8 @@
 import React, { useCallback } from "react";
 
-import { AutoExpandableTextarea, TextArea } from "@ally-ui-mono/ui-shared";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { NumberInput, TimeInput } from "@components";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { TRIGGER_FIELD_TYPES } from "@constants";
 
 import { TriggerConditionDropdown } from "./TriggerConditionDropdown";

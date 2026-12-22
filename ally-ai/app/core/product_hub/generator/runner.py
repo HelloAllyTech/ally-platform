@@ -25,18 +25,27 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.store.base import BaseStore
 from langsmith.run_helpers import tracing_context
 
+from app.core.llm import openrouter_key
 from app.core.product_hub.generator import memory as mem
 from app.core.product_hub.generator.agent import build_hub_agent
+from app.core.product_hub.generator.candidates import propose
+from app.core.product_hub.generator.drafter import build_drafter_graph
+from app.core.product_hub.generator.reviewer import build_reviewer_graph
 from app.core.product_hub.generator.runtime import Embedder, HubRun, build_run
 from app.core.product_hub.generator.schemas import GeneratorRunRequest
 from app.core.product_hub.generator.signals import (
     RENEW_TOOL,
+    bar_counts,
     exploration_slots,
     input_signals,
 )
 from app.core.product_hub.generator.submit import ALREADY_SUBMITTED, assemble, submit
 from app.core.strategy_agent.gateway import HttpStrategyGateway, StrategyGateway
-from app.core.strategy_agent.guard import default_models_factory
+from app.core.strategy_agent.guard import (
+    default_models_factory,
+    models_in,
+    warm_openrouter_key,
+)
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -94,6 +103,106 @@ def render_inputs(
     )
 
 
+async def review_the_rest(
+    run: HubRun, state: Dict[str, Any], memory_themes: Dict[str, Dict[str, Any]]
+) -> Dict[str, Any]:
+    """Reviews every draft the agent left without a verdict (12-18: on prod it named
+    only some drafts to the reviewer, and the rest were dropped "not reviewed"). Code
+    owns the bookkeeping; the reviewer still judges each one."""
+    drafts = state.get("drafts") or {}
+    verdicts = dict(state.get("verdicts") or {})
+    missing = [k for k in drafts if k not in verdicts]
+    if not missing:
+        return state
+    graph = build_reviewer_graph(run, memory_themes)
+    try:
+        out = await graph.ainvoke(
+            {
+                "messages": [HumanMessage(content="Review " + ", ".join(missing))],
+                "drafts": drafts,
+                "themes": state.get("themes") or {},
+                "verdicts": verdicts,
+            }
+        )
+    except Exception as e:  # noqa: BLE001 - the unreviewed stay "not reviewed"
+        logger.error(
+            "product hub generator %s review of the rest failed: %s",
+            run.request.run_id,
+            type(e).__name__,
+        )
+        return state
+    verdicts.update(out.get("verdicts") or {})
+    return {**state, "verdicts": verdicts}
+
+
+def candidate_themes(run: HubRun) -> Dict[str, Any]:
+    """Piece 9: the 👍 candidates as the drafter's themes, with the signals ally-be
+    stored for them (their quotes are the text the drafter reads)."""
+    themes: Dict[str, Any] = {}
+    for c in run.request.candidates:
+        signals = {}
+        for s in c.signals:
+            text = (s.quote or "").strip()
+            signals[s.ref] = {
+                "ref": s.ref,
+                "source": s.source,
+                "sourceRef": s.source_ref,
+                "noteId": s.note_id,
+                "seenAt": s.seen_at,
+                "quote": s.quote,
+                "text": text,
+                "authorUserId": s.author_user_id,
+                **({"packed": True} if s.ref.startswith("sig:") else {}),
+            }
+        themes[c.theme_key] = {
+            "key": c.theme_key,
+            "title": c.title,
+            "problem": c.problem or c.title,
+            "refs": list(signals),
+            "signals": signals,
+            "counts": bar_counts(list(signals.values())),
+            # The owner chose it: the bar was checked when it became a candidate.
+            "meetsBar": True,
+            "missing": None,
+        }
+    return themes
+
+
+async def draft_candidates(
+    run: HubRun, memory_themes: Dict[str, Dict[str, Any]]
+) -> Dict[str, Any]:
+    """Piece 9: draft and review the 👍 candidates: two fixed graphs, no agent."""
+    themes = candidate_themes(run)
+    by_key = {c.theme_key: c for c in run.request.candidates}
+    state: Dict[str, Any] = {"themes": themes}
+    if not themes:
+        return state
+    out = await build_drafter_graph(run).ainvoke(
+        {
+            "messages": [HumanMessage(content="Draft " + ", ".join(themes))],
+            "themes": themes,
+            "findings": {},
+        }
+    )
+    drafts = {}
+    for k, d in (out.get("drafts") or {}).items():
+        c = by_key.get(k)
+        drafts[k] = {
+            **d,
+            **(
+                {
+                    "candidateDraftId": c.draft_id,
+                    "bucket": c.bucket,
+                    "laneId": c.lane_id,
+                }
+                if c
+                else {}
+            ),
+        }
+    state["drafts"] = drafts
+    return await review_the_rest(run, state, memory_themes)
+
+
 async def run_generator(
     req: GeneratorRunRequest,
     *,
@@ -103,6 +212,11 @@ async def run_generator(
     embedder: Optional[Embedder] = None,
     gateway_url: Optional[str] = None,
 ) -> Dict[str, Any]:
+    # 12-17: an OpenRouter model's key is fetched before the run (its model builder
+    # cannot wait). The decision checks (decisions.py) go through OpenRouter too.
+    await warm_openrouter_key(models_in(req.model_dump()))
+    if req.decision_checks and openrouter_key.is_stale():
+        await openrouter_key.refresh()
     own_gateway = gateway is None
     url = req.gateway_url or gateway_url
     if gateway is None and not url:
@@ -139,10 +253,37 @@ async def run_generator(
                 }
             unlearned.append({"f": f, "theme": theme})
         new_notes = [n.id for n in req.notes if n.id not in seen]
-        if not new_notes and not unlearned:
+        drafting = req.mode == "draft_candidates"
+        # Cards come from every source, not notes alone (12-21: the first weekly card
+        # run was skipped as quiet because no note was new): a candidate run is quiet
+        # only when no signal is new either. Draft runs keep the notes-only rule.
+        new_signals: List[str] = []
+        if req.mode == "candidates":
+            seen_sigs = set(await mem.seen_signals(store))
+            new_signals = [
+                s.source_ref for s in req.signals if s.source_ref not in seen_sigs
+            ]
+        if (
+            not drafting
+            and not new_notes
+            and not new_signals
+            and not unlearned
+            and not req.fresh_look
+        ):
             status, note = "quiet", QUIET
         elif run.guard.remaining_usd <= 0:
             status, note = "budget_spent", "The run's cap is zero."
+        elif drafting:
+            try:
+                state = await draft_candidates(run, memory_themes)
+            except Exception as e:  # noqa: BLE001 - submit what finished
+                logger.error(
+                    "product hub generator %s failed: %s", req.run_id, type(e).__name__
+                )
+                error = f"{type(e).__name__}: {e}"[:500]
+                status = "failed"
+            if run.stopped_for_budget and status == "finished":
+                status = "budget_spent"
         else:
             config = {
                 "configurable": {"thread_id": f"hub-generator:{req.run_id}"},
@@ -175,6 +316,10 @@ async def run_generator(
                 error = f"{type(e).__name__}: {e}"[:500]
                 state = dict((await agent.aget_state(config)).values or {})
                 status = "failed"
+            if req.mode == "candidates":
+                state = {**state, "proposal": await propose(run, state, memory_themes)}
+            elif not run.stopped_for_budget:
+                state = await review_the_rest(run, state, memory_themes)
             if run.stopped_for_budget and status == "finished":
                 status = "budget_spent"
         payload, kept = assemble(run, state, note=note or error)
@@ -184,7 +329,9 @@ async def run_generator(
         else:
             error = error or f"submit_drafts not accepted: {json.dumps(answer)[:300]}"
             status = "failed"
-        return _result(run, status, ok, len(payload.drafts), error)
+        return _result(
+            run, status, ok, len(payload.drafts) + len(payload.candidates), error
+        )
     except Exception as e:  # noqa: BLE001 - a failed run answers 200 with a reason
         logger.error(
             "product hub generator %s failed: %s", req.run_id, type(e).__name__
@@ -232,7 +379,7 @@ async def _remember(
                 "title": d["title"],
                 "problem": t.get("problem") or d["summary"],
                 "sources": sorted({s.get("source") for s in d["signals"]}),
-                "noteIds": [s["noteId"] for s in d["signals"] if s.get("noteId")][:50],
+                "noteIds": sorted(mem.note_ids_of(s["ref"] for s in d["signals"]))[:50],
                 "runId": req.run_id,
                 **(
                     {"generatedDraftId": ids[d["themeKey"]]}
@@ -241,7 +388,41 @@ async def _remember(
                 ),
             },
         )
-    drafted = {d["themeKey"] for d in kept}
+    for c in (state.get("proposal") or {}).get("candidates") or []:
+        if _written_list(answer) is not None and c["themeKey"] not in ids:
+            continue
+        old = memory_themes.get(c["themeKey"]) or {}
+        await mem.put_theme(
+            store,
+            c["themeKey"],
+            {
+                # A rejected theme proposed again on new-source evidence stays
+                # rejected until the owner's next reaction says otherwise.
+                "status": (
+                    "candidate" if old.get("status") != "rejected" else "rejected"
+                ),
+                "title": c["title"],
+                "problem": c["problem"],
+                # A rejected theme keeps the sources it was rejected on, so the
+                # new-source rule still holds when it is drafted.
+                "sources": (
+                    old.get("sources")
+                    if old.get("status") == "rejected" and old.get("sources")
+                    else sorted({s.get("source") for s in c["signals"]})
+                ),
+                "noteIds": sorted(mem.note_ids_of(s["ref"] for s in c["signals"]))[:50],
+                "bucket": c["bucket"],
+                "runId": req.run_id,
+                **(
+                    {"generatedDraftId": ids[c["themeKey"]]}
+                    if c["themeKey"] in ids
+                    else {}
+                ),
+            },
+        )
+    drafted = {d["themeKey"] for d in kept} | {
+        c["themeKey"] for c in (state.get("proposal") or {}).get("candidates") or []
+    }
     for key, t in themes.items():
         if key in drafted:
             continue
@@ -270,6 +451,7 @@ async def _remember(
         )
     await _learn(store, run, state, unlearned)
     await mem.mark_seen(store, [n.id for n in req.notes])
+    await mem.mark_signals_seen(store, [s.source_ref for s in req.signals])
 
 
 async def _learn(

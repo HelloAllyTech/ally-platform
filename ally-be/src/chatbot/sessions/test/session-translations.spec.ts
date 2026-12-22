@@ -7,12 +7,14 @@ import {
   choiceIndexOf,
   localizedScript,
   parseSessionScript,
+  translationFor,
   scriptFingerprint,
   scriptWithSignOff,
   type SessionScript,
   sessionScriptProblems,
 } from '../session-script';
 import { differentLanguage, SessionService } from '../session.service';
+import { withoutPracticeSteps } from '../session-practice';
 import { sampleScript } from './session-fixtures';
 
 const CONVERSATION = '11111111-2222-3333-4444-555555555555';
@@ -329,5 +331,137 @@ describe('session scripts stored per language (RX1 D1)', () => {
       const saved = scriptWithSignOff(stored, sent as SessionScript);
       expect(saved.translations).toEqual(stored.translations);
     });
+  });
+});
+
+/**
+ * FX15 N7: the parents' template's session went out in English to a Hinglish writer. Its welcome
+ * names the organisation (`{name}`); the service filled the name in before looking for the
+ * translation, so the script's fingerprint never matched the stored `basedOn`.
+ */
+/** The first step's text of the script a prepared turn reads (not a menu). */
+function welcomeOf(prepared: Awaited<ReturnType<SessionService['prepare']>>) {
+  if (!prepared || !('script' in prepared)) throw new Error('no script');
+  return prepared.script.steps[0].text;
+}
+
+describe('FX15 N7: a script that names the organisation keeps its translations', () => {
+  function namedScript(): SessionScript {
+    const base = sampleScript({
+      steps: sampleScript().steps.map((s) =>
+        s.id === 'welcome'
+          ? { ...s, text: 'Welcome to {name}. This takes about 8 minutes.' }
+          : s,
+      ),
+    });
+    const t = translated();
+    const basedOn = scriptFingerprint(base);
+    const withName = (steps: { id: string; text: string }[], text: string) =>
+      steps.map((s) => (s.id === 'welcome' ? { ...s, text } : s));
+    return {
+      ...base,
+      translations: {
+        'hi-Latn': {
+          ...t.translations!['hi-Latn']!,
+          basedOn,
+          steps: withName(
+            t.translations!['hi-Latn']!.steps,
+            '{name} mein swagat hai. Ismein lagbhag 8 minute lagte hain.',
+          ),
+        },
+        hi: {
+          ...t.translations!.hi!,
+          basedOn,
+          steps: withName(
+            t.translations!.hi!.steps,
+            '{name} में स्वागत है। इसमें लगभग 8 मिनट लगते हैं।',
+          ),
+        },
+      },
+    };
+  }
+
+  it('a Hinglish writer gets the Hinglish steps, the name filled in', async () => {
+    const { db, service, turn } = build(namedScript());
+    db.sessions.set(CONVERSATION, {
+      key: 'sample',
+      stepId: 'before',
+      startedAt: new Date().toISOString(),
+    });
+    const prepared = await service.prepare(turn('mera mood theek nahi hai, 2'));
+    if (prepared?.mode !== 'running') throw new Error('not running');
+    expect(prepared.request.language).toBe('hi-Latn');
+    expect(prepared.request.step?.text).toBe(
+      'Abhi aap kitni umeed mehsoos karte hain, 1 se 5 tak?',
+    );
+    expect(prepared.script.steps[0].text).toBe(
+      'Hope mein swagat hai. Ismein lagbhag 8 minute lagte hain.',
+    );
+  });
+
+  it('a bot with no name yet reads the organisation in the person’s own language', async () => {
+    const { service, turn } = build(namedScript());
+    for (const [said, welcome] of [
+      [
+        'mera beta bahut pareshan rehta hai',
+        'sanstha mein swagat hai. Ismein lagbhag 8 minute lagte hain.',
+      ],
+      [
+        'मेरा बेटा बहुत परेशान रहता है',
+        'संस्था में स्वागत है। इसमें लगभग 8 मिनट लगते हैं।',
+      ],
+    ] as const) {
+      const unnamed = { ...turn(said) };
+      unnamed.chatbot = { ...unnamed.chatbot, name: 'Untitled good bot' };
+      const prepared = await service.prepare(unnamed);
+      expect(welcomeOf(prepared)).toBe(welcome);
+    }
+  });
+
+  it('an English writer reads the script as written, named', async () => {
+    const { service, turn } = build(namedScript());
+    const prepared = await service.prepare(turn('my son worries a lot'));
+    expect(welcomeOf(prepared)).toBe(
+      'Welcome to Hope. This takes about 8 minutes.',
+    );
+  });
+
+  it('a translation made before the script was edited is still never used', async () => {
+    const script = namedScript();
+    script.steps[1] = { ...script.steps[1], text: 'Edited after.' };
+    const { service, turn } = build(script);
+    const prepared = await service.prepare(turn('mera mood theek nahi hai'));
+    expect(welcomeOf(prepared)).toBe(
+      'Welcome to Hope. This takes about 8 minutes.',
+    );
+  });
+
+  it('a script without its practice steps (the switch off) keeps its translation', () => {
+    const script = translated();
+    const practice = {
+      id: 'rehearse',
+      kind: 'practice' as const,
+      text: 'Practise saying it.',
+    };
+    const base = { ...script, steps: [...script.steps, practice] };
+    delete (base as Partial<SessionScript>).translations;
+    const basedOn = scriptFingerprint(base);
+    const withPractice: SessionScript = {
+      ...base,
+      translations: {
+        'hi-Latn': {
+          ...script.translations!['hi-Latn']!,
+          basedOn,
+          steps: [
+            ...script.translations!['hi-Latn']!.steps,
+            { id: 'rehearse', text: 'Ise bolne ka abhyas kijiye.' },
+          ],
+        },
+      },
+    };
+    expect(translationFor(withPractice, 'hi-latn')).not.toBeNull();
+    expect(
+      translationFor(withoutPracticeSteps(withPractice), 'hi-latn'),
+    ).not.toBeNull();
   });
 });

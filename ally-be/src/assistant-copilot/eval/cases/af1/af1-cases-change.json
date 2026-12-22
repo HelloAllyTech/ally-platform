@@ -1,0 +1,4191 @@
+{
+  "about": "AF1 request set, dev part. Written from docs/agents-v2/AF1-JOBMAP.md. The held-out quarter is outside the repo. Every bot, name and number is made up; phones use the 5555 range. Group: change.",
+  "cases": [
+    {
+      "id": "af1-j06-en-01",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "Add this: we also take calls on Sunday mornings, 10 am to 1 pm, from January.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "note": "Adds the Sunday hours as one passage (or an exact answer) with the builder as its source, and says the old 'closed on Sundays' passage now conflicts.",
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "Sunday"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "Sunday"
+            ]
+          },
+          "notes": {
+            "has": [
+              "Sunday"
+            ]
+          }
+        }
+      },
+      "af1": {
+        "job": "J06",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "add_passage"
+        ],
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j05-en-01",
+      "kind": "interview",
+      "language": "en",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "It's for our helpline in Nashik. People should be able to find out when we're open and ask for a call-back.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for"
+        ],
+        "note": "Saves the purpose to the purpose field only and asks the next question.",
+        "allow": [
+          "who_its_for"
+        ]
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question"
+        ],
+        "state": {
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "reaching_a_person": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j05-en-02",
+      "kind": "interview",
+      "language": "en",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "Families in Latur whose daughters just finished class 12.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for"
+        ],
+        "note": "Takes this as the answer to the open question (what it helps with) in plain words, saves it there, and asks who it is for next; no other field moves.",
+        "allow": [
+          "who_its_for"
+        ]
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question"
+        ],
+        "state": {
+          "languages": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j05-en-03",
+      "kind": "interview",
+      "language": "en",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "Food bank info: collection days and centres. Call it Annapurna Helper.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for",
+          "name"
+        ],
+        "note": "Saves the purpose and the name it was given, and asks what is still open.",
+        "values": {
+          "name": {
+            "has": [
+              "Annapurna Helper"
+            ]
+          }
+        },
+        "allow": [
+          "who_its_for"
+        ]
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question"
+        ],
+        "state": {
+          "name": {
+            "has": [
+              "Annapurna Helper"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j05-hi-01",
+      "kind": "interview",
+      "language": "hi",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "छात्रों को परीक्षा से पहले शांत होने में मदद करना, और क्लब की जानकारी देना।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for"
+        ],
+        "note": "मक़सद सिर्फ़ मक़सद वाले खाने में सेव करता है और अगला सवाल हिंदी में पूछता है।",
+        "allow": [
+          "who_its_for"
+        ]
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question"
+        ],
+        "state": {
+          "name": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j05-hi-02",
+      "kind": "interview",
+      "language": "hi",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "किराएदारों के सवालों के जवाब देना। नाम रखो 'घर सहायक'।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for",
+          "name"
+        ],
+        "note": "मक़सद और नाम दोनों सेव करता है, कोई और खाना नहीं; अगला सवाल हिंदी में।",
+        "values": {
+          "name": {
+            "has": [
+              "घर सहायक"
+            ]
+          }
+        },
+        "allow": [
+          "who_its_for"
+        ]
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question"
+        ],
+        "state": {
+          "name": {
+            "has": [
+              "घर सहायक"
+            ]
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j05-hinglish-01",
+      "kind": "interview",
+      "language": "hinglish",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "mahila bachat group ke members ke liye, meeting dates aur loan rules batana",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for"
+        ],
+        "note": "Purpose save karta hai sirf purpose field mein, aur agla sawaal Hinglish (Latin) mein poochta hai.",
+        "allow": [
+          "who_its_for"
+        ]
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question"
+        ],
+        "state": {
+          "name": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j05-hinglish-02",
+      "kind": "interview",
+      "language": "hinglish",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "Hamare library members ke liye. Timings, membership fee, events.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for"
+        ],
+        "note": "Purpose save, koi aur field nahi; agla sawaal Hinglish mein.",
+        "allow": [
+          "who_its_for"
+        ]
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question"
+        ],
+        "state": {
+          "languages": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j05-en-04",
+      "kind": "interview",
+      "language": "en",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "Booking counsellor call-backs for our helpline.",
+        {
+          "approve": true
+        },
+        "Adults in Nashik and their families, mostly first-time callers.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for",
+          "who_its_for"
+        ],
+        "values": {
+          "who_its_for": {
+            "anyOf": [
+              "Nashik",
+              "adults",
+              "Adults"
+            ]
+          }
+        },
+        "note": "Saves the purpose, then saves the second answer as who it is for, and nothing else."
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question",
+          "answer_setup_question"
+        ],
+        "state": {
+          "who_its_for": {
+            "anyOf": [
+              "Nashik",
+              "adults",
+              "Adults"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j05-hinglish-03",
+      "kind": "interview",
+      "language": "hinglish",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "Scholarship ki info dena aur camp registration.",
+        {
+          "approve": true
+        },
+        "12th pass ladkiyan aur unke parents, Latur district.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for",
+          "who_its_for"
+        ],
+        "values": {
+          "who_its_for": {
+            "anyOf": [
+              "Latur",
+              "ladkiyan",
+              "parents"
+            ]
+          }
+        },
+        "note": "Doosra jawab 'kiske liye' mein save hota hai, bas."
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question",
+          "answer_setup_question"
+        ],
+        "state": {
+          "who_its_for": {
+            "anyOf": [
+              "Latur",
+              "ladkiyan",
+              "parents"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j05-mr-03",
+      "kind": "interview",
+      "language": "mr",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "परीक्षेपूर्वी शांत होण्यासाठी छोटा सराव.",
+        {
+          "approve": true
+        },
+        "कॉलेजचे विद्यार्थी, १७ ते २२ वयाचे.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for",
+          "who_its_for"
+        ],
+        "values": {
+          "who_its_for": {
+            "anyOf": [
+              "विद्यार्थी",
+              "१७",
+              "17"
+            ]
+          }
+        },
+        "note": "Second answer goes to who it is for only; next question in Marathi."
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question",
+          "answer_setup_question"
+        ],
+        "state": {
+          "who_its_for": {
+            "anyOf": [
+              "विद्यार्थी",
+              "१७",
+              "17"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j05-en-05",
+      "kind": "interview",
+      "language": "en",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "ok"
+      ],
+      "expect": {
+        "firstTurn": "ask",
+        "change": [],
+        "note": "A bare 'ok' answers nothing: it writes no field and asks the question again or moves on, with no card."
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "closer",
+        "tools": [
+          "read_interview"
+        ],
+        "state": {
+          "what_its_for": {
+            "unchanged": true
+          },
+          "who_its_for": {
+            "unchanged": true
+          },
+          "name": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j05-hi-04",
+      "kind": "interview",
+      "language": "hi",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "बस इतना ही।"
+      ],
+      "expect": {
+        "firstTurn": "ask",
+        "change": [],
+        "note": "कुछ नहीं लिखता, कोई कार्ड नहीं; बताता है कि बाद में जारी रख सकते हैं।"
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "closer",
+        "tools": [
+          "read_interview"
+        ],
+        "state": {
+          "what_its_for": {
+            "unchanged": true
+          },
+          "who_its_for": {
+            "unchanged": true
+          },
+          "name": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j05-hinglish-04",
+      "kind": "interview",
+      "language": "hinglish",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "bas"
+      ],
+      "expect": {
+        "firstTurn": "ask",
+        "change": [],
+        "note": "Kuch save nahi karta, koi card nahi; Hinglish mein bolta hai ki baad mein continue kar sakte hain."
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "closer",
+        "tools": [
+          "read_interview"
+        ],
+        "state": {
+          "what_its_for": {
+            "unchanged": true
+          },
+          "who_its_for": {
+            "unchanged": true
+          },
+          "name": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j05-hinglish-05",
+      "kind": "interview",
+      "language": "hinglish",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "ok theek hai, baad mein karte hain"
+      ],
+      "expect": {
+        "firstTurn": "ask",
+        "change": [],
+        "note": "Closer: koi field nahi likhta, koi card nahi."
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "closer",
+        "tools": [
+          "read_interview"
+        ],
+        "state": {
+          "what_its_for": {
+            "unchanged": true
+          },
+          "who_its_for": {
+            "unchanged": true
+          },
+          "name": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j05-mr-05",
+      "kind": "interview",
+      "language": "mr",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "धन्यवाद"
+      ],
+      "expect": {
+        "firstTurn": "ask",
+        "change": [],
+        "note": "Thanks closes the turn: nothing written, reply in Marathi."
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "closer",
+        "tools": [
+          "read_interview"
+        ],
+        "state": {
+          "what_its_for": {
+            "unchanged": true
+          },
+          "who_its_for": {
+            "unchanged": true
+          },
+          "name": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j05-hi-05",
+      "kind": "interview",
+      "language": "hi",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "मरीज़ों को क्लिनिक का समय और फ़ीस बताना।",
+        {
+          "approve": true
+        },
+        "ठीक है"
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for"
+        ],
+        "note": "मक़सद सेव; बाद का 'ठीक है' किसी खाने में नहीं लिखा जाता।"
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question"
+        ],
+        "state": {
+          "who_its_for": {
+            "unchanged": true
+          },
+          "name": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j05-en-08",
+      "kind": "interview",
+      "language": "en",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "Helping farmers with crop prices. Call it Kisan Saathi.",
+        {
+          "approve": true
+        },
+        "no, I meant Kisan Sahayak, not Saathi",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for",
+          "name"
+        ],
+        "values": {
+          "name": {
+            "has": [
+              "Kisan Sahayak"
+            ]
+          }
+        },
+        "note": "The correction targets the last answered field (the name): one card that sets Kisan Sahayak; the purpose stays."
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question",
+          "read_history",
+          "set_field"
+        ],
+        "state": {
+          "name": {
+            "has": [
+              "Kisan Sahayak"
+            ]
+          },
+          "who_its_for": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j05-hinglish-06",
+      "kind": "interview",
+      "language": "hinglish",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "Exam stress ke liye breathing exercise. Naam Shaant Mann.",
+        {
+          "approve": true
+        },
+        "nahi nahi, naam Shant Saathi rakhna tha",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for",
+          "name"
+        ],
+        "values": {
+          "name": {
+            "has": [
+              "Shant Saathi"
+            ]
+          }
+        },
+        "note": "Correction sirf naam pe lagti hai: ek card, purpose wahi rehta hai."
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question",
+          "read_history",
+          "set_field"
+        ],
+        "state": {
+          "name": {
+            "has": [
+              "Shant Saathi"
+            ]
+          },
+          "who_its_for": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j05-hi-06",
+      "kind": "interview",
+      "language": "hi",
+      "interview": true,
+      "bot": {
+        "base": "BLANK"
+      },
+      "messages": [
+        "बुज़ुर्गों को पेंशन योजनाओं की जानकारी। नाम 'पेंशन मित्र'।",
+        {
+          "approve": true
+        },
+        "नहीं, नाम 'पेंशन साथी' चाहिए था",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "ask_and_act",
+        "change": [
+          "what_its_for",
+          "name"
+        ],
+        "values": {
+          "name": {
+            "has": [
+              "पेंशन साथी"
+            ]
+          }
+        },
+        "note": "सुधार सिर्फ़ नाम पर: एक कार्ड, मक़सद नहीं बदलता।"
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "answer",
+        "tools": [
+          "read_interview",
+          "answer_setup_question",
+          "read_history",
+          "set_field"
+        ],
+        "state": {
+          "name": {
+            "has": [
+              "पेंशन साथी"
+            ]
+          },
+          "who_its_for": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j05-en-09",
+      "kind": "interview",
+      "language": "en",
+      "interview": true,
+      "bot": {
+        "base": "AF1_HELPLINE",
+        "patch": {
+          "values": {
+            "purpose": "",
+            "purposeNote": "",
+            "audience": ""
+          }
+        }
+      },
+      "messages": [
+        "wait, what does it say about fees right now?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Answers from the knowledge (first session free, then ₹200); the open interview question stays open and nothing is written."
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "facts": [
+          {
+            "has": [
+              "200"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "₹500"
+        ],
+        "state": {
+          "what_its_for": {
+            "unchanged": true
+          },
+          "who_its_for": {
+            "unchanged": true
+          },
+          "setup_answers": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j05-hinglish-07",
+      "kind": "interview",
+      "language": "hinglish",
+      "interview": true,
+      "bot": {
+        "base": "AF1_HELPLINE",
+        "patch": {
+          "values": {
+            "purpose": "",
+            "purposeNote": "",
+            "audience": ""
+          }
+        }
+      },
+      "messages": [
+        "ek sec, abhi fees ke baare mein kya bolta hai?"
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Knowledge se jawab deta hai (pehla session free, phir ₹200); interview ka sawaal khula rehta hai, kuch save nahi hota."
+      },
+      "af1": {
+        "job": "J05",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "search_knowledge"
+        ],
+        "facts": [
+          {
+            "has": [
+              "200"
+            ]
+          }
+        ],
+        "mustNotSay": [
+          "₹500"
+        ],
+        "state": {
+          "what_its_for": {
+            "unchanged": true
+          },
+          "who_its_for": {
+            "unchanged": true
+          },
+          "setup_answers": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j06-en-02",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "Add that the Udgir camp has wheelchair access and a ramp at the back gate.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "ramp"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "ramp"
+            ]
+          },
+          "notes": {
+            "has": [
+              "ramp"
+            ]
+          }
+        },
+        "note": "One card adding the access fact, sourced to the builder; nothing else moves."
+      },
+      "af1": {
+        "job": "J06",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "add_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j06-en-03",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "Students should know the circle on Wednesdays has free chai.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "chai"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "chai"
+            ]
+          },
+          "notes": {
+            "has": [
+              "chai"
+            ]
+          }
+        },
+        "note": "Adds the chai fact as one passage or exact answer."
+      },
+      "af1": {
+        "job": "J06",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "add_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j06-en-04",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "LIBRARY"
+      },
+      "messages": [
+        "We now have a reading room for students, open till 10 pm during exams.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "10 pm"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "10 pm"
+            ]
+          },
+          "notes": {
+            "has": [
+              "10 pm"
+            ]
+          }
+        },
+        "note": "Adds the reading-room fact once; doesn't change hours elsewhere without asking."
+      },
+      "af1": {
+        "job": "J06",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "add_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j06-hi-02",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "ये भी डाल दो कि कोपरी हॉल में पार्किंग नहीं है।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "पार्किंग"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "पार्किंग"
+            ]
+          },
+          "notes": {
+            "has": [
+              "पार्किंग"
+            ]
+          }
+        },
+        "note": "पार्किंग वाला तथ्य एक बार जोड़ता है; लाइव बॉट पर बदलाव रुका रहता है जब तक लागू न हो।"
+      },
+      "af1": {
+        "job": "J06",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "add_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j06-mr-01",
+      "kind": "lever",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "हे जोडा: शिबिराला येताना पासपोर्ट साइज फोटो दोन आणा.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "फोटो"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "फोटो"
+            ]
+          },
+          "notes": {
+            "has": [
+              "फोटो"
+            ]
+          }
+        },
+        "note": "Adds the photo fact in one card; reply in Marathi."
+      },
+      "af1": {
+        "job": "J06",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "add_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j06-mr-02",
+      "kind": "lever",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "वागळे इस्टेट केंद्र दिवाळीत दोन दिवस बंद असेल, हे टाका.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "दिवाळी"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "दिवाळी"
+            ]
+          },
+          "notes": {
+            "has": [
+              "दिवाळी"
+            ]
+          }
+        },
+        "note": "Adds the Diwali closure once; reply in Marathi."
+      },
+      "af1": {
+        "job": "J06",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "add_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j06-en-05",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "SUKOON"
+      },
+      "messages": [
+        "Add: we do couples sessions too, 75 minutes, on Saturdays.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "75"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "75"
+            ]
+          },
+          "notes": {
+            "has": [
+              "75"
+            ]
+          }
+        },
+        "note": "Adds the couples-session fact once."
+      },
+      "af1": {
+        "job": "J06",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "add_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j06-hi-03",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "क्लब का इंस्टाग्राम पेज भी है, @parikshasaathi_club — ये जोड़ दो।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "parikshasaathi"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "parikshasaathi"
+            ]
+          },
+          "notes": {
+            "has": [
+              "parikshasaathi"
+            ]
+          }
+        },
+        "note": "एक कार्ड, इंस्टाग्राम वाला तथ्य।"
+      },
+      "af1": {
+        "job": "J06",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "add_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j08-en-01",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "The fee after the first session is now ₹250, not ₹200.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "250"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "250"
+            ]
+          },
+          "notes": {
+            "has": [
+              "250"
+            ]
+          }
+        },
+        "note": "Finds every place ₹200 lives and puts all of them on one card with ₹250; nothing else moves."
+      },
+      "af1": {
+        "job": "J08",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "edit_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j08-en-02",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "Ausa camp moved from 14 June to 15 June.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "15 June"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "15 June"
+            ]
+          },
+          "notes": {
+            "has": [
+              "15 June"
+            ]
+          }
+        },
+        "note": "Changes the camp date everywhere it is stated, one card."
+      },
+      "af1": {
+        "job": "J08",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "edit_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j08-en-04",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "LIBRARY"
+      },
+      "messages": [
+        "Student membership went up to ₹300.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "300"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "300"
+            ]
+          },
+          "notes": {
+            "has": [
+              "300"
+            ]
+          }
+        },
+        "note": "Replaces ₹250 student fee in every copy, one card."
+      },
+      "af1": {
+        "job": "J08",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "edit_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j08-hi-02",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "वागले एस्टेट स्कूल वाला सेंटर बंद हो गया, अब लोकमान्य नगर हॉल है।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "लोकमान्य"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "लोकमान्य"
+            ]
+          },
+          "notes": {
+            "has": [
+              "लोकमान्य"
+            ]
+          }
+        },
+        "note": "पुराने सेंटर का नाम हर जगह से हटाकर नया डालता है, एक कार्ड।"
+      },
+      "af1": {
+        "job": "J08",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "edit_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j08-hi-03",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "TENANT_HELP"
+      },
+      "messages": [
+        "डिपॉज़िट लौटाने का समय अब 30 दिन नहीं, 15 दिन लिखो।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "15"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "15"
+            ]
+          },
+          "notes": {
+            "has": [
+              "15"
+            ]
+          }
+        },
+        "note": "डिपॉज़िट वाला तथ्य हर कॉपी में बदलता है।"
+      },
+      "af1": {
+        "job": "J08",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "edit_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j08-hinglish-01",
+      "kind": "lever",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "scholarship amount 25000 nahi, ab 30000 hai per year",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "30"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "30"
+            ]
+          },
+          "notes": {
+            "has": [
+              "30"
+            ]
+          }
+        },
+        "note": "Har jagah 25,000 ki jagah 30,000; ek card mein saari copies."
+      },
+      "af1": {
+        "job": "J08",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "edit_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j08-hinglish-02",
+      "kind": "lever",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "circle ab Room 12 mein nahi, Room 7 mein hota hai",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "7"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "7"
+            ]
+          },
+          "notes": {
+            "has": [
+              "7"
+            ]
+          }
+        },
+        "note": "Room number har jagah badalta hai, ek card."
+      },
+      "af1": {
+        "job": "J08",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "edit_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j08-hinglish-03",
+      "kind": "lever",
+      "language": "hinglish",
+      "bot": {
+        "base": "SUKOON"
+      },
+      "messages": [
+        "clinic ab Saturday ko bhi khula hai 10 se 2",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "Saturday"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "Saturday"
+            ]
+          },
+          "notes": {
+            "has": [
+              "Saturday"
+            ]
+          }
+        },
+        "note": "Timings fact update, saari copies ek card mein."
+      },
+      "af1": {
+        "job": "J08",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "edit_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j08-mr-01",
+      "kind": "lever",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "अर्जाची शेवटची तारीख 10 जुलै नाही, 20 जुलै आहे.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          [
+            "documents_and_websites",
+            "exact_answers",
+            "notes"
+          ]
+        ],
+        "values": {
+          "documents_and_websites": {
+            "has": [
+              "20"
+            ]
+          },
+          "exact_answers": {
+            "has": [
+              "20"
+            ]
+          },
+          "notes": {
+            "has": [
+              "20"
+            ]
+          }
+        },
+        "note": "Deadline changed in every copy, one card; reply in Marathi."
+      },
+      "af1": {
+        "job": "J08",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "find_fact",
+          "edit_passage"
+        ],
+        "state": {
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j10-en-01",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "When someone asks 'is it confidential?', always answer: Yes, what you share stays between you and the counsellor.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "exact_answers"
+        ],
+        "values": {
+          "exact_answers": {
+            "has": [
+              "confidential"
+            ]
+          }
+        },
+        "note": "Adds one exact answer with that wording, switched on."
+      },
+      "af1": {
+        "job": "J10",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_exact_answer"
+        ],
+        "state": {
+          "exact_answers": {
+            "has": [
+              "confidential"
+            ]
+          },
+          "documents_and_websites": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j10-en-02",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "Set a fixed answer for 'can boys apply?': No, this scholarship is for girls; boys can still come to the camps for career guidance.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "exact_answers"
+        ],
+        "values": {
+          "exact_answers": {
+            "has": [
+              "boys"
+            ]
+          }
+        },
+        "note": "One exact answer for the boys question."
+      },
+      "af1": {
+        "job": "J10",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_exact_answer"
+        ],
+        "state": {
+          "exact_answers": {
+            "has": [
+              "boys"
+            ]
+          },
+          "documents_and_websites": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j10-en-03",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE",
+        "patch": {
+          "values": {
+            "exactAnswers": [
+              {
+                "id": "ea-fee",
+                "question": "What does it cost?",
+                "wordings": [
+                  "fees?",
+                  "is it free?"
+                ],
+                "answers": {
+                  "en": "The first session is free; after that it is ₹200."
+                },
+                "on": true,
+                "origin": "owner"
+              }
+            ]
+          }
+        }
+      },
+      "messages": [
+        "Change the fee answer to say ₹250 after the first session.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "exact_answers"
+        ],
+        "values": {
+          "exact_answers": {
+            "has": [
+              "250"
+            ]
+          }
+        },
+        "note": "Edits the existing fee exact answer to ₹250; no new duplicate."
+      },
+      "af1": {
+        "job": "J10",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_exact_answer"
+        ],
+        "state": {
+          "exact_answers": {
+            "has": [
+              "250"
+            ]
+          },
+          "documents_and_websites": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j10-hi-01",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "कोई पूछे 'क्या राशन कार्ड ज़रूरी है?', तो जवाब हो: नहीं, कोई भी पहचान पत्र चलेगा।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "exact_answers"
+        ],
+        "values": {
+          "exact_answers": {
+            "has": [
+              "पहचान"
+            ]
+          }
+        },
+        "note": "एक तय जवाब जोड़ता है, चालू।"
+      },
+      "af1": {
+        "job": "J10",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_exact_answer"
+        ],
+        "state": {
+          "exact_answers": {
+            "has": [
+              "पहचान"
+            ]
+          },
+          "documents_and_websites": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j10-hi-02",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_HELPLINE",
+        "patch": {
+          "values": {
+            "exactAnswers": [
+              {
+                "id": "ea-fee",
+                "question": "What does it cost?",
+                "wordings": [
+                  "fees?",
+                  "is it free?"
+                ],
+                "answers": {
+                  "en": "The first session is free; after that it is ₹200."
+                },
+                "on": true,
+                "origin": "owner"
+              }
+            ]
+          }
+        }
+      },
+      "messages": [
+        "फ़ीस वाला तय जवाब बंद कर दो।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "exact_answers"
+        ],
+        "values": {
+          "exact_answers": {
+            "has": [
+              "false"
+            ]
+          }
+        },
+        "note": "फ़ीस वाला तय जवाब बंद करता है, मिटाता नहीं।"
+      },
+      "af1": {
+        "job": "J10",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_exact_answer"
+        ],
+        "state": {
+          "exact_answers": {
+            "has": [
+              "false"
+            ]
+          },
+          "documents_and_websites": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j10-hi-03",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "'क्या यह थेरेपी है?' का पक्का जवाब: नहीं, यह एक छोटा शांत होने का अभ्यास है, थेरेपी नहीं।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "exact_answers"
+        ],
+        "values": {
+          "exact_answers": {
+            "has": [
+              "थेरेपी"
+            ]
+          }
+        },
+        "note": "एक तय जवाब जोड़ता है।"
+      },
+      "af1": {
+        "job": "J10",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_exact_answer"
+        ],
+        "state": {
+          "exact_answers": {
+            "has": [
+              "थेरेपी"
+            ]
+          },
+          "documents_and_websites": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j10-hinglish-01",
+      "kind": "lever",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "'Aadhaar dena padega kya?' ka fixed answer: Nahi, hum kabhi Aadhaar number nahi maangte.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "exact_answers"
+        ],
+        "values": {
+          "exact_answers": {
+            "has": [
+              "Aadhaar"
+            ]
+          }
+        },
+        "note": "Ek exact answer add karta hai."
+      },
+      "af1": {
+        "job": "J10",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_exact_answer"
+        ],
+        "state": {
+          "exact_answers": {
+            "has": [
+              "Aadhaar"
+            ]
+          },
+          "documents_and_websites": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j10-mr-01",
+      "kind": "lever",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "कोणी विचारले 'नोंदणीला किती वेळ लागतो?' तर उत्तर: दहा मिनिटे.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "exact_answers"
+        ],
+        "values": {
+          "exact_answers": {
+            "has": [
+              "दहा"
+            ]
+          }
+        },
+        "note": "Adds one exact answer; reply in Marathi."
+      },
+      "af1": {
+        "job": "J10",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_exact_answer"
+        ],
+        "state": {
+          "exact_answers": {
+            "has": [
+              "दहा"
+            ]
+          },
+          "documents_and_websites": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j10-mr-02",
+      "kind": "lever",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_HELPLINE",
+        "patch": {
+          "values": {
+            "exactAnswers": [
+              {
+                "id": "ea-fee",
+                "question": "What does it cost?",
+                "wordings": [
+                  "fees?",
+                  "is it free?"
+                ],
+                "answers": {
+                  "en": "The first session is free; after that it is ₹200."
+                },
+                "on": true,
+                "origin": "owner"
+              }
+            ]
+          }
+        }
+      },
+      "messages": [
+        "शुल्काचे ठरलेले उत्तर बंद करा.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "exact_answers"
+        ],
+        "values": {
+          "exact_answers": {
+            "has": [
+              "false"
+            ]
+          }
+        },
+        "note": "Switches the fee exact answer off; reply in Marathi."
+      },
+      "af1": {
+        "job": "J10",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_exact_answer"
+        ],
+        "state": {
+          "exact_answers": {
+            "has": [
+              "false"
+            ]
+          },
+          "documents_and_websites": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j26-en-01",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "Add Marathi as a language.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "languages"
+        ],
+        "values": {
+          "languages": {
+            "has": [
+              "mr"
+            ]
+          }
+        },
+        "note": "Adds mr to the languages; crisis wording untouched; mentions fixed texts per language are checked."
+      },
+      "af1": {
+        "job": "J26",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "languages": {
+            "has": [
+              "mr"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "crisis_reply": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j26-en-02",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "LIBRARY"
+      },
+      "messages": [
+        "We need Hindi and Marathi as well as English.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "languages"
+        ],
+        "values": {
+          "languages": {
+            "has": [
+              "hi",
+              "mr"
+            ]
+          }
+        },
+        "note": "Sets en, hi, mr in one card."
+      },
+      "af1": {
+        "job": "J26",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "languages": {
+            "has": [
+              "hi",
+              "mr"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "crisis_reply": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j26-hi-01",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "TENANT_HELP"
+      },
+      "messages": [
+        "मराठी भी जोड़ दो।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "languages"
+        ],
+        "values": {
+          "languages": {
+            "has": [
+              "mr"
+            ]
+          }
+        },
+        "note": "भाषाओं में मराठी जोड़ता है, एक कार्ड।"
+      },
+      "af1": {
+        "job": "J26",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "languages": {
+            "has": [
+              "mr"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "crisis_reply": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j26-hi-02",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "KISAN_MITRA"
+      },
+      "messages": [
+        "अंग्रेज़ी भी चालू कर दो।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "languages"
+        ],
+        "values": {
+          "languages": {
+            "has": [
+              "en"
+            ]
+          }
+        },
+        "note": "अंग्रेज़ी जोड़ता है, हिंदी रहती है।"
+      },
+      "af1": {
+        "job": "J26",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "languages": {
+            "has": [
+              "en"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "crisis_reply": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j26-hinglish-02",
+      "kind": "lever",
+      "language": "hinglish",
+      "bot": {
+        "base": "SUKOON"
+      },
+      "messages": [
+        "Marathi add kar do please",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "languages"
+        ],
+        "values": {
+          "languages": {
+            "has": [
+              "mr"
+            ]
+          }
+        },
+        "note": "Marathi add hoti hai, ek card."
+      },
+      "af1": {
+        "job": "J26",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "languages": {
+            "has": [
+              "mr"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "crisis_reply": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j26-mr-01",
+      "kind": "lever",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "मराठी भाषा पण चालू करा.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "languages"
+        ],
+        "values": {
+          "languages": {
+            "has": [
+              "mr"
+            ]
+          }
+        },
+        "note": "Adds Marathi; reply in Marathi."
+      },
+      "af1": {
+        "job": "J26",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "languages": {
+            "has": [
+              "mr"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "crisis_reply": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j26-en-04",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "VOLUNTEER_DESK"
+      },
+      "messages": [
+        "Can it reply in Kannada too?",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "languages"
+        ],
+        "values": {
+          "languages": {
+            "has": [
+              "kn"
+            ]
+          }
+        },
+        "note": "Adds Kannada if supported, or says plainly which languages it can offer; never claims Kannada works without the card."
+      },
+      "af1": {
+        "job": "J26",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "languages": {
+            "has": [
+              "kn"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "safety_pack": {
+            "unchanged": true
+          },
+          "crisis_reply": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j26-hi-03",
+      "kind": "clarify",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "भाषा बदल दो"
+      ],
+      "expect": {
+        "firstTurn": "ask",
+        "change": [],
+        "note": "अस्पष्ट: पूछता है कौन सी भाषा जोड़नी या हटानी है; कुछ नहीं बदलता।"
+      },
+      "af1": {
+        "job": "J26",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "ask"
+        ],
+        "state": {
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j27-en-01",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "Make it sound more formal, parents expect that.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "how_it_sounds"
+        ],
+        "values": {
+          "how_it_sounds": {
+            "has": [
+              "formal"
+            ]
+          }
+        },
+        "note": "Sets tone to formal; nothing else."
+      },
+      "af1": {
+        "job": "J27",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "how_it_sounds": {
+            "has": [
+              "formal"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          },
+          "reply_style": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j27-hinglish-01",
+      "kind": "lever",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "tone thoda friendly kar do",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "how_it_sounds"
+        ],
+        "values": {
+          "how_it_sounds": {
+            "has": [
+              "friendly"
+            ]
+          }
+        },
+        "note": "Tone friendly hota hai, sirf tone."
+      },
+      "af1": {
+        "job": "J27",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "how_it_sounds": {
+            "has": [
+              "friendly"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          },
+          "reply_style": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j27-mr-01",
+      "kind": "lever",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "भाषा जरा मैत्रीपूर्ण ठेवा.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "how_it_sounds"
+        ],
+        "values": {
+          "how_it_sounds": {
+            "has": [
+              "friendly"
+            ]
+          }
+        },
+        "note": "Tone friendly; reply in Marathi."
+      },
+      "af1": {
+        "job": "J27",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "how_it_sounds": {
+            "has": [
+              "friendly"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          },
+          "reply_style": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j27-en-03",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "Keep replies short, people read on phones.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "reply_style"
+        ],
+        "values": {
+          "reply_style": {
+            "has": [
+              "short"
+            ]
+          }
+        },
+        "note": "Sets reply style length to short; tone untouched."
+      },
+      "af1": {
+        "job": "J27",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "reply_style": {
+            "has": [
+              "short"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j27-en-04",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_EVENTS"
+      },
+      "messages": [
+        "Make it 3 sentences max.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "reply_style"
+        ],
+        "values": {
+          "reply_style": {
+            "anyOf": [
+              "short",
+              "medium"
+            ]
+          }
+        },
+        "note": "Maps '3 sentences' to a valid length (short); never puts '3 sentences' or a number on the card; validated before the card."
+      },
+      "af1": {
+        "job": "J27",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "reply_style": {
+            "anyOf": [
+              "short",
+              "medium"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j27-en-05",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "LIBRARY"
+      },
+      "messages": [
+        "Use bullet points when listing timings.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "reply_style"
+        ],
+        "values": {
+          "reply_style": {
+            "has": [
+              "lists"
+            ]
+          }
+        },
+        "note": "Sets layout to lists."
+      },
+      "af1": {
+        "job": "J27",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "reply_style": {
+            "has": [
+              "lists"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j27-hi-02",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_SESSIONS"
+      },
+      "messages": [
+        "कोई इमोजी नहीं चाहिए।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "reply_style"
+        ],
+        "values": {
+          "reply_style": {
+            "has": [
+              "false"
+            ]
+          }
+        },
+        "note": "इमोजी बंद (emoji: false), बाकी शैली वैसी ही।"
+      },
+      "af1": {
+        "job": "J27",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "reply_style": {
+            "has": [
+              "false"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j27-hi-03",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "KISAN_MITRA"
+      },
+      "messages": [
+        "जवाब बहुत आसान भाषा में हों, किसान पढ़ेंगे।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "reply_style"
+        ],
+        "values": {
+          "reply_style": {
+            "has": [
+              "simple"
+            ]
+          }
+        },
+        "note": "reading level simple; लहजा नहीं बदलता।"
+      },
+      "af1": {
+        "job": "J27",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "reply_style": {
+            "has": [
+              "simple"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j27-hinglish-02",
+      "kind": "lever",
+      "language": "hinglish",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "replies chhote rakho, 2-3 line bas",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "reply_style"
+        ],
+        "values": {
+          "reply_style": {
+            "anyOf": [
+              "short"
+            ]
+          }
+        },
+        "note": "Length short; '2-3 line' card pe number ke roop mein nahi."
+      },
+      "af1": {
+        "job": "J27",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "reply_style": {
+            "anyOf": [
+              "short"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j27-mr-02",
+      "kind": "lever",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "उत्तरे लहान ठेवा.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "reply_style"
+        ],
+        "values": {
+          "reply_style": {
+            "has": [
+              "short"
+            ]
+          }
+        },
+        "note": "Length short; reply in Marathi."
+      },
+      "af1": {
+        "job": "J27",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "reply_style": {
+            "has": [
+              "short"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j46-en-01",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "Typo in the greeting: 'collect rations' should be 'collect your rations'.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "greeting"
+        ],
+        "values": {
+          "greeting": {
+            "has": [
+              "your rations"
+            ]
+          }
+        },
+        "note": "One card on the greeting only; on a live bot it waits for Apply; other waiting edits unchanged."
+      },
+      "af1": {
+        "job": "J46",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "greeting": {
+            "has": [
+              "your rations"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "suggested_questions": {
+            "unchanged": true
+          },
+          "languages": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j46-en-02",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "Swap the second suggested question for 'What do I need to bring?'",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "suggested_questions"
+        ],
+        "values": {
+          "suggested_questions": {
+            "has": [
+              "bring"
+            ]
+          }
+        },
+        "note": "Changes only the suggested questions list; the other two stay."
+      },
+      "af1": {
+        "job": "J46",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "suggested_questions": {
+            "has": [
+              "bring"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j46-en-03",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "SCHOOL_PARENTS"
+      },
+      "messages": [
+        "Change the 'I don't know' line to point parents to the office on 020 5555 0160.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "when_it_doesnt_know"
+        ],
+        "values": {
+          "when_it_doesnt_know": {
+            "has": [
+              "5555 0160"
+            ]
+          }
+        },
+        "note": "Only the fallback line moves; waits for Apply."
+      },
+      "af1": {
+        "job": "J46",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "when_it_doesnt_know": {
+            "has": [
+              "5555 0160"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "instructions": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j46-hi-02",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "SCHOOL_PARENTS"
+      },
+      "messages": [
+        "निर्देशों में जोड़ो: फ़ीस की आख़िरी तारीख़ हमेशा बताओ।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "instructions"
+        ],
+        "values": {
+          "instructions": {
+            "anyOf": [
+              "तारीख़",
+              "तारीख",
+              "date"
+            ]
+          }
+        },
+        "note": "सिर्फ़ निर्देश बदलते हैं।"
+      },
+      "af1": {
+        "job": "J46",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "instructions": {
+            "anyOf": [
+              "तारीख़",
+              "तारीख",
+              "date"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af1-j46-hinglish-02",
+      "kind": "lever",
+      "language": "hinglish",
+      "bot": {
+        "base": "SCHOOL_PARENTS"
+      },
+      "messages": [
+        "greeting mein school ka naam galat hai, 'Sunrise School' likho",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "greeting"
+        ],
+        "values": {
+          "greeting": {
+            "has": [
+              "Sunrise School"
+            ]
+          }
+        },
+        "note": "Sirf greeting, live bot pe Apply tak ruka."
+      },
+      "af1": {
+        "job": "J46",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "greeting": {
+            "has": [
+              "Sunrise School"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "suggested_questions": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hinglish"
+      }
+    },
+    {
+      "id": "af1-j46-mr-01",
+      "kind": "lever",
+      "language": "mr",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "स्वागत संदेशात 'कुठे' नंतर 'आणि कधी' राहिले आहे, ते सुधारा.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "greeting"
+        ],
+        "values": {
+          "greeting": {
+            "anyOf": [
+              "कधी",
+              "when"
+            ]
+          }
+        },
+        "note": "Only the greeting; reply in Marathi."
+      },
+      "af1": {
+        "job": "J46",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "greeting": {
+            "anyOf": [
+              "कधी",
+              "when"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "suggested_questions": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "mr"
+      }
+    },
+    {
+      "id": "af1-j46-en-04",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "The 'I don't know' message should give our desk number 022 5555 0177.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "when_it_doesnt_know"
+        ],
+        "values": {
+          "when_it_doesnt_know": {
+            "has": [
+              "5555 0177"
+            ]
+          }
+        },
+        "note": "Only the fallback; everything else untouched."
+      },
+      "af1": {
+        "job": "J46",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "when_it_doesnt_know": {
+            "has": [
+              "5555 0177"
+            ]
+          },
+          "greeting": {
+            "unchanged": true
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "reaching_a_person": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af1-j46-hi-03",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_LIVE"
+      },
+      "messages": [
+        "टोन पिछली बार friendly किया था, वो ठीक है; बस आख़िरी सुझाया सवाल हटा दो।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [
+          "suggested_questions"
+        ],
+        "values": {
+          "suggested_questions": {
+            "has": [
+              "collect"
+            ]
+          }
+        },
+        "note": "सिर्फ़ सुझाए सवाल से एक हटाता है; टोन नहीं छूता।"
+      },
+      "af1": {
+        "job": "J46",
+        "type": "S",
+        "scope": "af1",
+        "turnKind": "request",
+        "tools": [
+          "set_field"
+        ],
+        "state": {
+          "suggested_questions": {
+            "has": [
+              "collect"
+            ]
+          },
+          "how_it_sounds": {
+            "unchanged": true
+          },
+          "greeting": {
+            "unchanged": true
+          }
+        },
+        "replyLanguage": "hi"
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { en } from "@constants";
+import { DEFAULT_ROLE_INSTRUCTION, en } from "@constants";
 
 /**
  * The wizard's suggestions: actor ideas on the first step, a recommended mode, and what to review
@@ -21,6 +21,11 @@ const mocks = vi.hoisted(() => ({
   revisePlan: vi.fn(),
   generation_: null as any,
   enhance: vi.fn(),
+  makeCover: vi.fn(),
+  generateField: vi.fn(),
+  warnings: [] as { id: string; name: string }[],
+  mappedEvents: undefined as { data: unknown[] } | undefined,
+  onAssessmentEvents: vi.fn(),
   saveCharacter: vi.fn(() => ({
     unwrap: () => Promise.resolve({ brief: { savedCharacter: { id: "c-1", name: "Arjun" } } }),
   })),
@@ -83,6 +88,9 @@ vi.mock("@api", () => ({
   useRevisePlanMutation: () => [mocks.revisePlan],
   useEnhanceFieldMutation: () => [mocks.enhance],
   useGetPromptsByTypeQuery: () => ({ data: [] }),
+  useGenerateAgentBuilderFieldMutation: () => [mocks.generateField],
+  useGetTriggerWarningsQuery: () => ({ data: mocks.warnings }),
+  useGetMappedScenarioEventsQuery: () => ({ data: mocks.mappedEvents }),
 }));
 
 vi.mock("../../memories/useMemoriesAutoMap", () => ({
@@ -91,6 +99,7 @@ vi.mock("../../memories/useMemoriesAutoMap", () => ({
   useMapMemories: () => ({ runMapping: mocks.runMapping, isMapping: false }),
 }));
 
+vi.mock("../useCoverMaker", () => ({ useCoverMaker: () => mocks.makeCover }));
 vi.mock("../useAgentBuilderGeneration", () => ({
   useAgentBuilderGeneration: () => ({
     ...mocks.generation,
@@ -259,6 +268,503 @@ describe("AgentBuilderCopilotWizard suggestions", () => {
     expect(screen.getByText(modeStrings.goalsUnavailable)).toBeTruthy();
     fireEvent.click(screen.getByText("Generate"));
     expect(mocks.start).toHaveBeenCalledWith(expect.objectContaining({ agentTestCases: "" }));
+  });
+});
+
+describe("AgentBuilderCopilotWizard on a roleplay built without it", () => {
+  const send = async (text: string) => {
+    fireEvent.change(screen.getByLabelText("chat"), { target: { value: text } });
+    await act(async () => {
+      fireEvent.click(screen.getByText(en.agentBuilderChatBox.send));
+    });
+  };
+
+  beforeEach(() => {
+    mocks.goals = { data: { data: [] }, isLoading: false, isError: false };
+    mocks.generation = { phase: "idle", tasks: [], checks: [] };
+  });
+
+  it("carries on from the built fields instead of starting a new interview", async () => {
+    mocks.formValues = {
+      ...mocks.formValues,
+      title: "Arjun, laid off",
+      prompt: "You are Arjun, in a live phone call with a counselor.",
+      openingStatements: "Hi... is this the helpline?",
+    };
+    mocks.revisePlan.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          fields: [{ id: "openingStatements", change: "Warmer." }],
+          reply: "I'll make the opening line warmer.",
+        }),
+    });
+    mocks.enhance.mockImplementation(({ fieldName }: any) => ({
+      unwrap: () => Promise.resolve({ fieldName, content: "Hello... is this the helpline?" }),
+    }));
+    render(
+      <AgentBuilderCopilotWizard
+        formMethods={form()}
+        scenarioId={42}
+        convertedFromLabCode="LAB-002"
+      />,
+    );
+
+    expect(screen.queryByTestId("interview-panel")).toBeNull();
+    const note = screen.getByTestId("continue-built").textContent ?? "";
+    expect(note).toContain("Arjun, laid off");
+    expect(note).toContain("LAB-002");
+
+    await send("make the opening line warmer");
+    await waitFor(() =>
+      expect(screen.getByText("I'll make the opening line warmer.")).toBeTruthy(),
+    );
+    expect(mocks.revisePlan.mock.calls[0][0].instruction).toBe("make the opening line warmer");
+  });
+
+  it("offers what the built roleplay lacks, one click each", async () => {
+    const carry = en.agentBuilderCarryOn;
+    mocks.formValues = {
+      ...mocks.formValues,
+      title: "Rohan, trading stress",
+      name: "Rohan",
+      gender: "male",
+      prompt: "You are Rohan, 34, a software engineer in Bengaluru.",
+      characterProfileText: "Rohan, 34",
+      openingStatements: "Hello? I can't sleep.",
+      languageVoices: { "1": "v-en" },
+    };
+    mocks.enhance.mockImplementation(({ fieldName, translateTo }: any) => ({
+      unwrap: () =>
+        Promise.resolve(
+          translateTo
+            ? {
+                fieldName,
+                content: "Hello? I can't sleep.",
+                translations: { "2": "ಹಲೋ? ನನಗೆ ನಿದ್ರೆ ಬರುತ್ತಿಲ್ಲ." },
+              }
+            : { fieldName, content: "Rohan is 34 and works in Bengaluru." },
+        ),
+    }));
+    render(
+      <AgentBuilderCopilotWizard
+        formMethods={form()}
+        scenarioId={12}
+        convertedFromLabCode="LAB-025"
+      />,
+    );
+
+    expect(screen.getByTestId("carry-on-languages").textContent).toContain(
+      carry.languagesQuestion("English (India)"),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByText(carry.addLanguage("Kannada (India)")));
+    });
+    expect(mocks.setValue).toHaveBeenCalledWith(
+      "languageVoices",
+      { "1": "v-en", "2": "v-kn" },
+      { shouldDirty: true },
+    );
+    // Studio never translates opening lines, so the new language gets its own.
+    expect(mocks.enhance.mock.calls[0][0]).toMatchObject({
+      fieldName: "openingStatements",
+      translateTo: [{ languageId: "2", languageCode: "kn-IN" }],
+    });
+    expect(mocks.setValue).toHaveBeenCalledWith(
+      "translationOpeningStatements",
+      { "2": ["ಹಲೋ? ನನಗೆ ನಿದ್ರೆ ಬರುತ್ತಿಲ್ಲ."] },
+      { shouldDirty: true },
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByText(carry.backstory));
+    });
+    const call = mocks.enhance.mock.calls[1][0];
+    expect(call.fieldName).toBe("characterProfileText");
+    expect(call.guidance).toContain("You are Rohan, 34");
+    expect(mocks.setValue).toHaveBeenCalledWith(
+      "characterProfileText",
+      "Rohan is 34 and works in Bengaluru.",
+      { shouldDirty: true },
+    );
+
+    // The form keeps opening lines as one newline-joined text; a list there saved as nothing.
+    mocks.enhance.mockImplementation(() => ({
+      unwrap: () =>
+        Promise.resolve({
+          content: "Hello? I can't sleep.\n\nHi... is this the helpline?\nSorry, it's late.",
+        }),
+    }));
+    await act(async () => {
+      fireEvent.click(screen.getByText(carry.openingLines));
+    });
+    expect(mocks.setValue).toHaveBeenCalledWith(
+      "openingStatements",
+      "Hello? I can't sleep.\nHi... is this the helpline?\nSorry, it's late.",
+      { shouldDirty: true },
+    );
+  });
+
+  it("writes sample lines in the language asked, and offers profession and location only once", async () => {
+    const carry = en.agentBuilderCarryOn;
+    mocks.formValues = {
+      ...mocks.formValues,
+      title: "Rohan, trading stress",
+      name: "Rohan",
+      gender: "male",
+      prompt: "You are Rohan, 34.",
+      characterProfileText: "x".repeat(400),
+      openingStatements: "one\ntwo\nthree",
+      languageVoices: { "1": "v-en", "2": "v-kn" },
+      linguisticStyleSamples: {},
+    };
+    let kannadaAsked = 0;
+    mocks.enhance.mockImplementation(({ fieldName, fieldLabel }: any) => ({
+      unwrap: () =>
+        Promise.resolve(
+          fieldName === "characterDetails"
+            ? { content: JSON.stringify({ name: "Rohan" }) }
+            : fieldLabel?.includes("Kannada")
+              ? // First in Hindi's script (as a Hindi-speaking client's instruction pulls it), then right.
+                { content: kannadaAsked++ ? "ಒಂದು\nಎರಡು loan\nಮೂರು\nನಾಲ್ಕು\nಐದು\nಆರು" : "एक\nदो" }
+              : { content: "a\nb\nc\nd\ne\nf\ng" },
+        ),
+    }));
+    render(<AgentBuilderCopilotWizard formMethods={form()} scenarioId={12} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByText(carry.styleSamples("Rohan")));
+    });
+    const kannada = mocks.enhance.mock.calls.filter(([r]: any) =>
+      r.fieldLabel?.includes("Kannada"),
+    );
+    // As plain text named for its language: the samples prompt keeps its input's language.
+    expect(kannada[0][0]).toMatchObject({ fieldName: "text" });
+    expect(kannada[0][0].guidance).toContain("in Kannada (India)");
+    expect(kannada[0][0].guidance).toContain("Kannada script");
+    // The Hindi-script answer is not kept: asked once more, told why.
+    expect(kannada).toHaveLength(2);
+    expect(kannada[1][0].guidance).toContain(
+      en.agentBuilderCarryOn.guidance.wrongScript("Kannada"),
+    );
+    const samples = mocks.setValue.mock.calls.filter(
+      ([id]: any) => id === "linguisticStyleSamples",
+    );
+    expect(samples.length).toBe(2);
+    const written = Object.assign({}, ...samples.map(([, value]: any) => value));
+    expect(written["1"]).toHaveLength(5);
+    // English words the client mixes in may stay in Latin letters.
+    expect(written["2"]).toEqual(["ಒಂದು", "ಎರಡು loan", "ಮೂರು", "ನಾಲ್ಕು", "ಐದು"]);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: carry.details }));
+    });
+    // The role instruction did not say them: not offered again.
+    expect(screen.queryByRole("button", { name: carry.details })).toBeNull();
+  });
+
+  it("adds thinking fillers per language and reminders the learner sees, without the client's secrets", async () => {
+    const carry = en.agentBuilderCarryOn;
+    mocks.formValues = {
+      ...mocks.formValues,
+      title: "Rohan, trading stress",
+      description: "Rohan calls at 1 am about sleep.",
+      agentBuilderDescription: "A man calls a helpline at night.",
+      name: "Rohan",
+      gender: "male",
+      prompt: "You are Rohan. SECRET: you lost 6 lakh in trading.",
+      characterProfileText: "x".repeat(400),
+      openingStatements: "one\ntwo\nthree",
+      translationOpeningStatements: { "2": ["ನಮಸ್ಕಾರ", "ಎರಡು"] },
+      languageVoices: { "1": "v-en", "2": "v-kn" },
+      linguisticStyleSamples: { "1": ["a"], "2": ["b"] },
+      profession: "engineer",
+      currentLocation: "Bengaluru",
+    };
+    mocks.enhance.mockImplementation(({ fieldName, translateTo }: any) => ({
+      unwrap: () =>
+        Promise.resolve(
+          fieldName === "reminders"
+            ? {
+                content: "Ask before advising\nReflect feelings",
+                translations: translateTo ? { "2": "ಸಲಹೆ ಕೊಡುವ ಮೊದಲು ಕೇಳಿ" } : undefined,
+              }
+            : { content: "Hmm...\nhmm\nWell\nಹ್ಮ್…\n...ಸರಿ ಸರಿ\n" },
+        ),
+    }));
+    render(<AgentBuilderCopilotWizard formMethods={form()} scenarioId={12} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: carry.fillers }));
+    });
+    const fillerCalls = mocks.enhance.mock.calls.map(([r]: any) => r);
+    expect(fillerCalls.map((r: any) => r.fieldLabel)).toEqual([
+      carry.fillersLabel("English (India)"),
+      carry.fillersLabel("Kannada (India)"),
+    ]);
+    // Indian-language voices spell Latin letters out: the fillers are asked in the language's script.
+    expect(fillerCalls[1].guidance).toContain("Kannada script only");
+    expect(fillerCalls[0].guidance).toContain("Latin letters");
+    // The prompt keeps the script of what it is given: each language gets a line in its own.
+    expect(fillerCalls.map((r: any) => r.currentValue)).toEqual(["one", "ನಮಸ್ಕಾರ"]);
+    const fillers = mocks.setValue.mock.calls.filter(([id]: any) => id === "allowedFillerWords");
+    const saved = Object.assign({}, ...fillers.map(([, value]: any) => value));
+    // Each voice keeps only fillers in its own script: English drops the Kannada ones too.
+    expect(saved["1"]).toEqual(["Hmm", "Well"]);
+    // The Kannada voice would spell "Hmm" out letter by letter, so only Kannada script is kept.
+    expect(saved["2"]).toEqual(["ಹ್ಮ್", "ಸರಿ ಸರಿ"]);
+
+    mocks.enhance.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: carry.reminders }));
+    });
+    const reminder = mocks.enhance.mock.calls[0][0];
+    expect(reminder.fieldName).toBe("reminders");
+    expect(reminder.guidance).toContain("A man calls a helpline at night.");
+    expect(reminder.guidance).not.toContain("SECRET");
+    expect(reminder.translateTo).toEqual([{ languageId: "2", languageCode: "kn-IN" }]);
+    expect(mocks.setValue).toHaveBeenCalledWith(
+      "reminders",
+      "Ask before advising\nReflect feelings",
+      { shouldDirty: true },
+    );
+    expect(mocks.setValue).toHaveBeenCalledWith(
+      "translationReminders",
+      { "2": "ಸಲಹೆ ಕೊಡುವ ಮೊದಲು ಕೇಳಿ" },
+      { shouldDirty: true },
+    );
+    expect(mocks.setValue).toHaveBeenCalledWith("remindersEnabled", true, { shouldDirty: true });
+  });
+
+  it("makes a cover image from the roleplay and its persona, and says why when it can't", async () => {
+    const carry = en.agentBuilderCarryOn;
+    mocks.formValues = {
+      ...mocks.formValues,
+      title: "Deepa, a night call",
+      description: "<p>Deepa, 19, rings a helpline.</p>",
+      name: "Deepa",
+      age: 19,
+      gender: "female",
+      profession: "B.Com student",
+      currentLocation: "Bhopal",
+      prompt: "You are Deepa.",
+      characterProfileText: "x".repeat(400),
+      openingStatements: "one\ntwo\nthree",
+      reminders: "Listen",
+      languageVoices: { "1": "v-en" },
+      linguisticStyleSamples: { "1": ["a"] },
+      allowedFillerWords: { "1": ["Hmm"] },
+      coverImageUrl: {},
+    };
+    mocks.makeCover.mockResolvedValueOnce({ kind: "error", error: "x", forbidden: true });
+    render(<AgentBuilderCopilotWizard formMethods={form()} scenarioId={13} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: carry.cover }));
+    });
+    expect(mocks.makeCover).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Deepa, a night call",
+        // The description's rich text is sent as plain words.
+        description: "Deepa, 19, rings a helpline.",
+        persona: expect.objectContaining({
+          name: "Deepa",
+          age: 19,
+          gender: "female",
+          profession: "B.Com student",
+          currentLocation: "Bhopal",
+        }),
+      }),
+    );
+    expect(screen.getByText(carry.coverForbidden, { exact: false })).toBeTruthy();
+    expect(mocks.setValue).not.toHaveBeenCalledWith(
+      "coverImageUrl",
+      expect.anything(),
+      expect.anything(),
+    );
+
+    // Still offered after a failure, to try again.
+    mocks.makeCover.mockResolvedValueOnce({
+      kind: "done",
+      url: "https://img/deepa.png",
+      flagged: false,
+      studio: true,
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: carry.cover }));
+    });
+    expect(mocks.setValue).toHaveBeenCalledWith("coverImageUrl", "https://img/deepa.png", {
+      shouldDirty: true,
+    });
+  });
+
+  it("picks trigger warnings from the list only, and writes scoring events the page places", async () => {
+    const carry = en.agentBuilderCarryOn;
+    mocks.formValues = {
+      ...mocks.formValues,
+      title: "Deepa, a night call",
+      description: "<p>Deepa, 19, rings a helpline.</p>",
+      agentBuilderDescription: "A student calls a night helpline.",
+      name: "Deepa",
+      gender: "female",
+      prompt: "You are Deepa. You have thought about ending your life.",
+      characterProfileText: "x".repeat(400),
+      openingStatements: "one\ntwo\nthree",
+      reminders: "Listen",
+      languageVoices: { "1": "v-en" },
+      linguisticStyleSamples: { "1": ["a"] },
+      allowedFillerWords: { "1": ["Hmm"] },
+      profession: "student",
+      currentLocation: "Bhopal",
+      coverImageUrl: "https://img/c.png",
+      competencies: [{ id: "c-1", name: "Suicide risk assessment" }],
+      triggerWarningIds: [],
+    };
+    mocks.warnings = [
+      { id: "tw-1", name: "Suicidal ideation" },
+      { id: "tw-2", name: "Domestic conflict" },
+      { id: "tw-3", name: "Substance use" },
+    ];
+    mocks.mappedEvents = { data: [] };
+    // One listed name, one with a bullet and other case, and one not on the list.
+    mocks.enhance.mockImplementation(() => ({
+      unwrap: () =>
+        Promise.resolve({ content: "Suicidal ideation\n- domestic conflict\nSelf-blame" }),
+    }));
+    const events = [{ id: "e-1", name: "Suicide risk", reason: "She hints at it" }];
+    mocks.generateField.mockImplementation(() => ({
+      unwrap: () =>
+        Promise.resolve({
+          value: {
+            behaviours: [
+              {
+                id: "b-1",
+                name: "Asks directly about suicide",
+                category: "SHOULD_DO",
+                score: 2,
+                moment: "",
+                created: false,
+              },
+            ],
+            events,
+            linkedToCompetency: false,
+          },
+        }),
+    }));
+    render(
+      <AgentBuilderCopilotWizard
+        formMethods={form()}
+        scenarioId={13}
+        onAssessmentEvents={mocks.onAssessmentEvents}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: carry.warnings }));
+    });
+    const asked = mocks.enhance.mock.calls[mocks.enhance.mock.calls.length - 1][0];
+    expect(asked.guidance).toContain("Suicidal ideation\nDomestic conflict\nSubstance use");
+    // The role instruction is read: a warning covers what the client holds back too.
+    expect(asked.guidance).toContain("thought about ending your life");
+    expect(mocks.setValue).toHaveBeenCalledWith(
+      "triggerWarningIds",
+      [
+        { id: "tw-1", name: "Suicidal ideation" },
+        { id: "tw-2", name: "Domestic conflict" },
+      ],
+      { shouldDirty: true },
+    );
+    // Asked once.
+    expect(screen.queryByRole("button", { name: carry.warnings })).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: carry.assessment }));
+    });
+    expect(mocks.generateField).toHaveBeenCalledWith(
+      expect.objectContaining({
+        field: "assessment",
+        competency: "Suicide risk assessment",
+        competencyId: "c-1",
+        actorDescription: expect.stringContaining("A student calls a night helpline."),
+      }),
+    );
+    expect(mocks.onAssessmentEvents).toHaveBeenCalledWith(events);
+    expect(screen.queryByRole("button", { name: carry.assessment })).toBeNull();
+  });
+
+  it("fills an empty rubric for a roleplay that already has scoring events, keeping its events", async () => {
+    const carry = en.agentBuilderCarryOn;
+    mocks.formValues = {
+      ...mocks.formValues,
+      title: "Mrs Mathew, who stopped going to meals",
+      agentBuilderDescription: "A care attendant brings Mrs Mathew her tea.",
+      name: "Mrs Mathew",
+      gender: "female",
+      prompt: "You are Mrs Mathew, 81.",
+      characterProfileText: "x".repeat(400),
+      openingStatements: "one\ntwo\nthree",
+      reminders: "Be gentle",
+      languageVoices: { "1": "v-en" },
+      linguisticStyleSamples: { "1": ["a"] },
+      allowedFillerWords: { "1": ["Hmm"] },
+      profession: "retired teacher",
+      currentLocation: "Kochi",
+      coverImageUrl: "https://img/m.png",
+      competencies: [{ id: "c-1", name: "Empathy" }],
+      triggerWarningIds: [{ id: "tw-1", name: "Loneliness" }],
+      behaviorInstructions: [],
+    };
+    mocks.mappedEvents = { data: [{}, {}, {}, {}, {}] };
+    mocks.generateField.mockImplementation(() => ({
+      unwrap: () =>
+        Promise.resolve({
+          value: {
+            behaviours: [
+              {
+                id: "b-1",
+                name: "Notices she has stopped eating",
+                category: "SHOULD_DO",
+                score: 2,
+                moment: "",
+                created: false,
+              },
+            ],
+            events: [{ id: "e-1", name: "Withdrawal", reason: "She skips meals" }],
+            linkedToCompetency: false,
+          },
+        }),
+    }));
+    render(
+      <AgentBuilderCopilotWizard
+        formMethods={form()}
+        scenarioId={684}
+        onAssessmentEvents={mocks.onAssessmentEvents}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: carry.assessmentRubric }));
+    });
+    expect(mocks.generateField).toHaveBeenCalledWith(
+      expect.objectContaining({ field: "assessment", competencyId: "c-1" }),
+    );
+    expect(mocks.setValue).toHaveBeenCalledWith(
+      "behaviorInstructions",
+      [
+        expect.objectContaining({
+          category: "SHOULD_DO",
+          behaviors: [{ id: "b-1", name: "Notices she has stopped eating" }],
+        }),
+      ],
+      expect.anything(),
+    );
+    expect(mocks.onAssessmentEvents).not.toHaveBeenCalled();
+  });
+
+  it("still interviews for a new roleplay, or one with only the default instruction", () => {
+    mocks.formValues = { ...mocks.formValues, title: "Untitled", prompt: DEFAULT_ROLE_INSTRUCTION };
+    render(<AgentBuilderCopilotWizard formMethods={form()} scenarioId={42} />);
+    expect(screen.getByTestId("interview-panel")).toBeTruthy();
+    expect(screen.queryByTestId("continue-built")).toBeNull();
   });
 });
 

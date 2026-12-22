@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Checkbox } from "@ally-ui-mono/ui-shared";
+import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import { Check, Field, issuesOn, Select, TextArea, TextInput } from "./fields";

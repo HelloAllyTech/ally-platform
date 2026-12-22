@@ -6,6 +6,7 @@ import {
 } from '../../chatbot/safety/switches';
 import { MAX_PRACTICE_ATTEMPTS } from '../../chatbot/sessions/session-practice';
 import { walletEnabled } from '../../billing/service/spend-caps';
+import { recipeEnabled } from '../../llm/router/recipe/recipe-switch';
 import {
   PLAN_FIELDS,
   PRACTICE_DIFFICULTIES,
@@ -37,6 +38,8 @@ export interface BuilderFeatures {
   practiceStep: boolean;
   /** MESH2: a bot's AI and costs (privacy, models, its limits), behind `MESH_WALLET_ENABLED`. */
   wallet?: boolean;
+  /** MESH3: a model per part (each part's AI and cost block), behind `MESH_RECIPE_ENABLED`. */
+  recipe?: boolean;
 }
 
 export function builderFeatures(
@@ -50,6 +53,7 @@ export function builderFeatures(
     practiceStep: practiceStepEnabled(env),
     // Only while on, so the feature list stays exactly today's while it's off.
     ...(walletEnabled(env) ? { wallet: true } : {}),
+    ...(recipeEnabled(env) ? { recipe: true } : {}),
   };
 }
 
@@ -246,6 +250,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'Whether its people are adults, include under-18s, or it isn’t stated.',
     when: 'Include minors for anything young people use: stricter rules apply, and a session good bot then never takes contact details.',
   },
+  aboutChildren: {
+    about:
+      'About children: true when the good bot is about children, for the adults around them (parents, carers, teachers, a child development centre). In India the chat page’s support box then adds Childline 1098. Turning it on applies at once; turning it off needs the owner’s confirm.',
+    when: 'Set it to true when the author says who it serves and that is parents, carers or teachers of children, or a service for children; never for a good bot whose people are only adults talking about themselves.',
+    example: 'true',
+  },
   ageCheck: {
     about:
       'Age check: when on, it asks a person’s age at the start of their first conversation and turns away anyone younger than minimumAge (a whole number from 13 to 21) with a kind line and its own helplines. The crisis check always comes first. WhatsApp asks once per number, the chat page once per browser; Try it shows it. Turning it on or raising the age applies at once, even on a live good bot; turning it off or lowering the age needs the owner’s confirm. On a good bot that serves under-18s the minimum age must be below 18, and on an adults-only one 18 or more.',
@@ -341,6 +351,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     when: 'Only when the author asks for a particular model, or to make it cheaper or faster. A different model can change cost; say so.',
     example: '{"mode":"own","groups":{"answering":"openai/gpt-5.4-mini"}}',
     needs: 'wallet',
+  },
+  recipe: {
+    about:
+      'A model per part (knowledge, each list, the session flow, memory, languages): which model writes the reply when that part leads, when (always, only hard questions, only when asked about that part) and how many steps it may take. Safety models are Ally’s and never shown as changeable. The copilot proposes only the parts and keys that change (null puts one back to the bot’s default) on a card, for the bot’s creator only; parts it doesn’t name stay as they are.',
+    when: 'When the author asks for a different model on one part, or to make one part cheaper or faster. Point them to Settings → AI and cost; a different model can change cost.',
+    needs: 'recipe',
   },
   botMonthlyCap: {
     about:

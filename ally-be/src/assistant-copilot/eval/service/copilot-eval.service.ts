@@ -17,6 +17,8 @@ import {
 } from '../../constants/copilot-eval-gate.constants';
 import { CopilotEvalRun } from '../../entity/copilot-eval-run.entity';
 import { CopilotEvalSuite } from '../../entity/copilot-eval-suite.entity';
+import { AF1_CASES, isAf1CaseId } from '../cases/af1.cases';
+import { af1SuiteSummary } from '../util/af1-scoring.util';
 import { casesHash, DEV_CASES } from '../cases';
 import {
   COPILOT_EVAL_BASELINE_MAX_AGE_MS,
@@ -142,7 +144,9 @@ export class CopilotEvalService {
       this.suites.create({
         trigger: input.trigger,
         status: 'running',
-        split,
+        // AF1's yardstick is saved as `all` with its exact case list, so the table's split
+        // check needs no migration; the list alone decides what runs and resumes.
+        split: split === 'af1' ? 'all' : split,
         caseIds: cases.map((c) => c.id),
         casesHash: casesHash(cases),
         repetitions,
@@ -303,7 +307,12 @@ export class CopilotEvalService {
   /** The cases a suite of this split runs: dev from code, the holdout from the database. */
   private async pool(split: CopilotEvalSuiteSplit): Promise<CopilotEvalCase[]> {
     if (split === 'dev') return [...DEV_CASES];
-    const holdout = await this.holdout.cases();
+    const loaded = await this.holdout.cases();
+    // AF1's yardstick (split `af1`) is its own pool: its cases never join a prompt gate's run.
+    if (split === 'af1') {
+      return [...AF1_CASES, ...loaded.filter((c) => isAf1CaseId(c.id))];
+    }
+    const holdout = loaded.filter((c) => !isAf1CaseId(c.id));
     return split === 'holdout' ? holdout : [...DEV_CASES, ...holdout];
   }
 
@@ -314,7 +323,9 @@ export class CopilotEvalService {
     const pool = await this.pool(split);
     if (caseIds?.length) {
       const byId = new Map(
-        [...DEV_CASES, ...(await this.holdout.cases())].map((c) => [c.id, c]),
+        [...DEV_CASES, ...AF1_CASES, ...(await this.holdout.cases())].map(
+          (c) => [c.id, c],
+        ),
       );
       const unknown = caseIds.filter((id) => !byId.has(id));
       if (unknown.length) {
@@ -376,6 +387,7 @@ export class CopilotEvalService {
 
       const runs = await this.runs.find({ where: { suiteId } });
       const summary = summariseSuite(cases, runs);
+      summary.af1 = af1SuiteSummary(cases, runs);
       let verdict: CopilotEvalVerdict | null = null;
       if (suite.trigger === 'prompt_gate') {
         const baseline = await baselinePromise;
@@ -420,7 +432,7 @@ export class CopilotEvalService {
   private async casesById(
     ids: string[],
   ): Promise<Map<string, CopilotEvalCase>> {
-    const dev = new Map(DEV_CASES.map((c) => [c.id, c]));
+    const dev = new Map([...DEV_CASES, ...AF1_CASES].map((c) => [c.id, c]));
     const holdout = await this.holdout.byIds(ids.filter((id) => !dev.has(id)));
     return new Map([...dev, ...holdout.map((c) => [c.id, c] as const)]);
   }

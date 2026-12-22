@@ -40,6 +40,21 @@ export interface RoleplayLabCaseLine {
   text: string;
 }
 
+/** One whole call per practice player from the release scorecard: each player's typical call. */
+export interface RoleplayLabPracticeCalls {
+  ranAt: string | null;
+  current: boolean;
+  turns: number | null;
+  calls: {
+    player: string;
+    name: string;
+    role: "good" | "poor";
+    average: number | null;
+    /** Null for a scorecard run before calls were kept. */
+    example: { score: number; lines: RoleplayLabCaseLine[] } | null;
+  }[];
+}
+
 export interface RoleplayLabCaseResult {
   runs: number;
   passes: number;
@@ -300,18 +315,6 @@ export interface RoleplayLabFeedbackInput {
   whatToChange?: string;
 }
 
-export interface RoleplayLabAgentKey {
-  id: string;
-  label: string;
-  /** `write` keys may also record in the Lab's wisdom store. Absent from an older ally-be. */
-  scope?: "read" | "write";
-  keyPrefix: string;
-  lastUsedAt: string | null;
-  revokedAt: string | null;
-  createdAt: string;
-  owner: RoleplayLabPerson | null;
-}
-
 /** A group of ingredients, as the catalog orders them (ally-ai-learn app/ingredients/catalog.py). */
 export interface RoleplayLabIngredientGroup {
   key: string;
@@ -428,21 +431,6 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_RUNS, TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
     }),
-    getRoleplayLabAgentKeys: builder.query<{ keys: RoleplayLabAgentKey[] }, void>({
-      query: () => ({ url: ApiEndpoints.ROLEPLAY_LAB.AGENT_KEYS, method: HttpMethod.GET }),
-      providesTags: [TAG_TYPES.ROLEPLAY_LAB_KEYS],
-    }),
-    createRoleplayLabAgentKey: builder.mutation<
-      { id: string; key: string; scope?: "read" | "write" },
-      { label: string; scope?: "read" | "write" }
-    >({
-      query: body => ({ url: ApiEndpoints.ROLEPLAY_LAB.AGENT_KEYS, method: HttpMethod.POST, body }),
-      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_KEYS],
-    }),
-    revokeRoleplayLabAgentKey: builder.mutation<void, string>({
-      query: id => ({ url: ApiEndpoints.ROLEPLAY_LAB.AGENT_KEY(id), method: HttpMethod.DELETE }),
-      invalidatesTags: [TAG_TYPES.ROLEPLAY_LAB_KEYS],
-    }),
     /**
      * A roleplay's portrait as an object URL for an `<img>`, which can't send the bearer token
      * the route needs. One per roleplay, kept an hour (ally-be lets the browser cache it as long)
@@ -471,6 +459,11 @@ export const roleplayLabApi = baseAPI.injectEndpoints({
       query: () => ({ url: ApiEndpoints.ROLEPLAY_LAB.VOICES, method: HttpMethod.GET }),
       transformResponse: voiceList,
       keepUnusedDataFor: 600,
+    }),
+    /** 404 until the roleplay's release scorecard has been run. */
+    getRoleplayLabPracticeCalls: builder.query<RoleplayLabPracticeCalls, string>({
+      query: id => ({ url: ApiEndpoints.ROLEPLAY_LAB.PRACTICE_CALLS(id), method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS],
     }),
     getRoleplayLabRoleplayVoice: builder.query<RoleplayLabVoiceSetting, string>({
       query: id => ({ url: ApiEndpoints.ROLEPLAY_LAB.ROLEPLAY_VOICE(id), method: HttpMethod.GET }),
@@ -511,12 +504,10 @@ export const {
   useGetRoleplayLabRunQuery,
   useAddRoleplayLabFeedbackMutation,
   useAddRoleplayLabCommentMutation,
-  useGetRoleplayLabAgentKeysQuery,
-  useCreateRoleplayLabAgentKeyMutation,
-  useRevokeRoleplayLabAgentKeyMutation,
   useGetRoleplayLabPortraitQuery,
   useGetRoleplayLabVoicesQuery,
   useGetRoleplayLabRoleplayVoiceQuery,
+  useGetRoleplayLabPracticeCallsQuery,
   useSetRoleplayLabRoleplayVoiceMutation,
   useLazyGetRoleplayLabVoicePreviewQuery,
 } = roleplayLabApi;

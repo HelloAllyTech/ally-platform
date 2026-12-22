@@ -85,6 +85,8 @@ export const useWorkspaceShell = (): WorkspaceShell | null => useContext(Workspa
 export interface WorkspaceSlots {
   menu?: ReactNode;
   formOverride?: ReactNode;
+  /** PL1: the part list, a column of its own at the split's left while the parts layout is on. */
+  parts?: ReactNode;
 }
 export const WorkspaceSlotsContext = createContext<WorkspaceSlots | null>(null);
 export const useWorkspaceSlots = (): WorkspaceSlots | null => useContext(WorkspaceSlotsContext);

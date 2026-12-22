@@ -53,8 +53,12 @@ export function isAcknowledgement(text: string): boolean {
   );
 }
 
-/** The `[answers question …]` prefix every agent puts on a card answer. */
-const ANSWER_PREFIX = /^\[answers question [^\]]*\]\s*/;
+/**
+ * The `[answers question …]` prefix every agent puts on a card answer, and the Copilot's
+ * `[typed while question … waits]` on text typed while a card waits (FX17 F1).
+ */
+const ANSWER_PREFIX =
+  /^\[(?:answers question|typed while question) [^\]]*\]\s*/;
 
 /**
  * What the person said this turn in their own words — the text a validated
@@ -77,4 +81,26 @@ export function userWordsToApply(
       .trim();
   }
   return text && !isAcknowledgement(text) ? text : null;
+}
+
+/**
+ * FX15 B-C2, B-C5: the text with typographic quotes made plain, for checks written with `'` and
+ * `"`. Models write "I’ve noted…" as often as "I've noted…", and a check that reads only one
+ * spelling lets the other through. Only the checks read it; the reply goes out as written.
+ */
+export function plainQuotes(text: string): string {
+  return text
+    .replace(/[\u2018\u2019\u201B\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u201F\u2033]/g, '"');
+}
+
+/**
+ * FX15 B-C3: the reply names the person it is talking to by the agent's word for them ("the
+ * author"): words from its instructions, about the person, not to them.
+ */
+export function speaksAbout(text: string, userNoun: string): boolean {
+  const noun = userNoun.trim();
+  if (!noun) return false;
+  const escaped = noun.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\bthe ${escaped}s?\\b`, 'i').test(text);
 }

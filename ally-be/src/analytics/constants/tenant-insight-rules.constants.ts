@@ -30,6 +30,11 @@ export interface InsightDraft {
     view: StatisticsViewId;
     chartId: string;
     filters?: Partial<Record<ChartFilterKey, string>>;
+    /**
+     * The rows of a list chart the finding is about (a status, such as
+     * `not_started`), so the link opens the list already narrowed to them.
+     */
+    show?: string;
   };
   /** Tells apart findings of one rule about different things (the course), so each can be dismissed on its own. */
   subjectKey?: string;
@@ -42,7 +47,8 @@ export interface InsightRule<T = unknown> {
   /** The chart whose data the rule reads. */
   chartId: string;
   range?: AnalyticsRange;
-  evaluate: (data: T) => InsightDraft | null;
+  /** One finding, several (one per course, say), or none. */
+  evaluate: (data: T) => InsightDraft | InsightDraft[] | null;
 }
 
 /**
@@ -57,6 +63,8 @@ export const INSIGHT_THRESHOLDS = {
   quietLearnersShare: 0.1,
   /** Learners stalled in, or never started on, one course. */
   courseLearnersMin: 3,
+  /** The most courses one course rule names, biggest first, so one rule cannot fill the list. */
+  coursesPerRule: 3,
   /** Completed sessions before the share reviewed means anything, and the share below which it is low. */
   reviewSessionsMin: 10,
   reviewShareLow: 0.5,
@@ -75,7 +83,7 @@ export const INSIGHT_THRESHOLDS = {
 } as const;
 
 /** The most findings shown of each kind. */
-export const INSIGHT_LIMITS = { attention: 5, celebrate: 3 } as const;
+export const INSIGHT_LIMITS = { attention: 6, celebrate: 3 } as const;
 /** How long a cached set of findings is kept for an organisation. */
 export const INSIGHT_CACHE_SECONDS = 600;
 /** How long "Remind me later" hides a finding, unless the request says otherwise. */
@@ -131,6 +139,13 @@ const quiet = (count: number, total: number) =>
   total > 0 &&
   count / total >= INSIGHT_THRESHOLDS.quietLearnersShare;
 
+/** The courses a course rule names: enough learners behind each, biggest first. */
+const topCourses = (data: CourseRankingData) =>
+  data.rows
+    .filter((row) => row.count >= INSIGHT_THRESHOLDS.courseLearnersMin)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, INSIGHT_THRESHOLDS.coursesPerRule);
+
 export const INSIGHT_RULES: readonly InsightRule<any>[] = [
   {
     id: 'learners.dormant',
@@ -142,7 +157,7 @@ export const INSIGHT_RULES: readonly InsightRule<any>[] = [
       return {
         severity: clamp((count / data.total) * 2),
         params: { count, total: data.total },
-        evidence: { view: 'organisation', chartId: 'TSQ-007' },
+        evidence: { view: 'learner', chartId: 'TSQ-009', show: 'dormant' },
       };
     },
   } satisfies InsightRule<LearnerStatusData>,
@@ -156,7 +171,11 @@ export const INSIGHT_RULES: readonly InsightRule<any>[] = [
       return {
         severity: clamp((count / data.total) * 1.5),
         params: { count, total: data.total },
-        evidence: { view: 'organisation', chartId: 'TSQ-007' },
+        evidence: {
+          view: 'learner',
+          chartId: 'TSQ-009',
+          show: 'never_started',
+        },
       };
     },
   } satisfies InsightRule<LearnerStatusData>,
@@ -164,39 +183,35 @@ export const INSIGHT_RULES: readonly InsightRule<any>[] = [
     id: 'courses.stalled',
     polarity: 'attention',
     chartId: 'TSQ-015',
-    evaluate: (data: CourseRankingData) => {
-      const top = data.rows[0];
-      if (!top || top.count < INSIGHT_THRESHOLDS.courseLearnersMin) return null;
-      return {
-        severity: clamp(0.4 + top.count / 40),
-        params: { title: top.title, count: top.count },
+    evaluate: (data: CourseRankingData) =>
+      topCourses(data).map((course) => ({
+        severity: clamp(0.4 + course.count / 40),
+        params: { title: course.title, count: course.count },
         evidence: {
           view: 'course',
-          chartId: 'TSQ-045',
-          filters: { course: top.id },
+          chartId: 'TSQ-089',
+          filters: { course: course.id },
+          show: 'stalled',
         },
-        subjectKey: top.id,
-      };
-    },
+        subjectKey: course.id,
+      })),
   } satisfies InsightRule<CourseRankingData>,
   {
     id: 'courses.notStarted',
     polarity: 'attention',
     chartId: 'TSQ-016',
-    evaluate: (data: CourseRankingData) => {
-      const top = data.rows[0];
-      if (!top || top.count < INSIGHT_THRESHOLDS.courseLearnersMin) return null;
-      return {
-        severity: clamp(0.3 + top.count / 50),
-        params: { title: top.title, count: top.count },
+    evaluate: (data: CourseRankingData) =>
+      topCourses(data).map((course) => ({
+        severity: clamp(0.3 + course.count / 50),
+        params: { title: course.title, count: course.count },
         evidence: {
           view: 'course',
-          chartId: 'TSQ-041',
-          filters: { course: top.id },
+          chartId: 'TSQ-089',
+          filters: { course: course.id },
+          show: 'not_started',
         },
-        subjectKey: top.id,
-      };
-    },
+        subjectKey: course.id,
+      })),
   } satisfies InsightRule<CourseRankingData>,
   {
     id: 'reviews.backlog',

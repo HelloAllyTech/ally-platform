@@ -70,14 +70,26 @@ describe('MESH1 decideRoute', () => {
 
   describe('OpenRouter, the standard path', () => {
     it('routes a switched-on job with the privacy level’s provider rules', () => {
+      // RO1 D: Strict routes pinned to the model's providers that keep nothing.
       const strict = decideRoute(
-        input({ privacy: PrivacyLevel.STRICT, ...on('whatsapp-agent-step') }),
+        input({
+          privacy: PrivacyLevel.STRICT,
+          ...on('whatsapp-agent-step'),
+          unavailable: {
+            expired: new Set(),
+            noStrictProvider: new Set(),
+            strictProviders: new Map([
+              ['openai/gpt-5.4-mini', [{ tag: 'azure', name: 'Azure' }]],
+            ]),
+          },
+        }),
       );
       expect(strict.route).toBe(RouteTaken.OPENROUTER);
       expect(strict.openRouterModel).toBe('openai/gpt-5.4-mini');
       expect(strict.providerPrefs).toEqual({
         zdr: true,
         data_collection: 'deny',
+        only: ['azure'],
       });
 
       const standard = decideRoute(input(on('whatsapp-agent-step')));
@@ -360,7 +372,7 @@ describe('MESH1 decideRoute: models the daily check found unavailable', () => {
     it('a builder may choose only from the screen’s model list once saved', () => {
       const own = {
         mode: 'own' as const,
-        jobs: { 'whatsapp-agent-step': 'anthropic/claude-haiku-5.5' },
+        jobs: { 'whatsapp-agent-step': 'anthropic/claude-sonnet-5.5' },
       };
       const refused = decideRoute(
         input({
@@ -370,12 +382,12 @@ describe('MESH1 decideRoute: models the daily check found unavailable', () => {
         }),
       );
       expect(refused.ownModel).toBeUndefined();
-      expect(refused.ownModelRefused).toBe('anthropic/claude-haiku-5.5');
+      expect(refused.ownModelRefused).toBe('anthropic/claude-sonnet-5.5');
       const allowed = decideRoute(
         input({
           ...on('whatsapp-agent-step'),
           modelChoice: own,
-          allowlist: ['anthropic/claude-haiku-5.5'],
+          allowlist: ['anthropic/claude-sonnet-5.5'],
         }),
       );
       expect(allowed.ownModel).toBe(true);

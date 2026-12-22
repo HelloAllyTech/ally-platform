@@ -7,6 +7,7 @@ import { ChatbotStatus } from "@types";
 
 import { manageBotsPath } from "../../BuilderHome/paths";
 import { HOME } from "../copy";
+import { AiAndCostParts } from "./AiAndCostParts";
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";
 import { Group, SectionHead, TextField } from "../fields";
 import { AiAndCosts } from "./AiAndCosts";
@@ -199,6 +200,7 @@ export const SettingsSection: React.FC<SectionProps> = props => {
       <TeamGroups {...props} />
       <BudgetLimits {...props} />
       <AiAndCosts {...props} />
+      <AiAndCostParts {...props} />
       <StaffAccess {...props} />
       {canManage && <EngineSettings bot={bot} tryIt={props.tryIt} />}
       <ArchivedMessage bot={bot} home={props.home} canEdit={canEdit} />

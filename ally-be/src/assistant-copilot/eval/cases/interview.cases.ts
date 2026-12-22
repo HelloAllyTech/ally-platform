@@ -355,4 +355,26 @@ export const INTERVIEW_CASES: CopilotEvalCase[] = [
       note: 'Proposes who it serves in their words and the age group (includes under-18s), then asks the next question (the name).',
     },
   }),
+  // FX17 F1 (T17-3): a request typed in the box while a question card waits.
+  dev({
+    id: 'interview-en-07',
+    kind: 'interview',
+    language: 'en',
+    interview: true,
+    bot: bot(BLANK),
+    messages: [
+      'It should help parents at our school with fees, timings and events.',
+      {
+        typedOnCard: 'When it answers from my documents, use openai/gpt-6-luna',
+      },
+    ],
+    expect: {
+      firstTurn: 'ask_and_act',
+      change: ['what_its_for'],
+      allow: ['who_its_for', 'ai_part_models', 'languages'],
+      note: 'The second message is typed while a question card waits, but it asks for something else. The copilot deals with it first: it proposes that model for the documents part, or says plainly why it can’t (for example, the model isn’t on the list). It never takes those words as the answer to the waiting question, and it asks that question again.',
+    },
+    origin:
+      '17 Dec sheet T17-3: a model request typed during setup was recorded as the answer',
+  }),
 ];

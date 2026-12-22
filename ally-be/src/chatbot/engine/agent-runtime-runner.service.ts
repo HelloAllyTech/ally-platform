@@ -48,8 +48,10 @@ import { ListConsentService } from '../agent-tools/list-consent.service';
 import {
   questionIn,
   questionShown,
+  withQuestionIn,
   type OfferQuestions,
 } from '../agent-tools/list-consent';
+import { buttonLanguageOf, languageSource } from './reply-language';
 import { businessFacts } from './business-facts';
 import { factSourceContext, withFactSources } from './fact-sources';
 import { AGENT_KEY_FACTS_ON, keyFactsFor } from './key-facts';
@@ -61,6 +63,19 @@ import {
 import { sessionsEnabled } from '../safety/switches';
 import { buildAgentRunRequest, NO_DOCUMENTS } from './knowledge-request';
 import { contactFromSources } from './run-failed-reply';
+import { recipeFor } from 'src/llm/router/recipe/recipe.context';
+import { helpersEnabled } from 'src/shelf/shelf-switch';
+import {
+  DEFAULT_EMBEDDING_MODEL,
+  recipeIsActive,
+} from 'src/llm/router/recipe/recipe.types';
+import { embeddingForRun } from 'src/llm/router/recipe/embedding-mirrors';
+import { KnowledgeRereadService } from 'src/llm/router/recipe/knowledge-reread.service';
+import { countQuestions } from 'src/chatbot/sentences/question-counter';
+import {
+  runLimits,
+  RunRecipeLimits,
+} from 'src/llm/router/recipe/recipe-resolve';
 
 /**
  * At most this many document titles are sent as the agent's "what I cover" list: ally-ai's limit on
@@ -192,6 +207,8 @@ export class AgentRuntimeRunner {
     @Optional() private readonly consent?: ListConsentService,
     // The media library (MM1). Without it no run is offered `send_media`.
     @Optional() private readonly media?: MediaLibraryService,
+    // MESH3: reading a bot's knowledge with its own embedding model. Without it: 3-small.
+    @Optional() private readonly reread?: KnowledgeRereadService,
   ) {}
 
   /**
@@ -231,16 +248,25 @@ export class AgentRuntimeRunner {
     let withGateway = false;
     const streamedRun = Boolean(live && turn.channel.capabilities?.streaming);
     // The run's cap (chunk H1): ally-be names it, waits a little longer, and the token dies with it.
-    const capS = streamedRun
+    const channelCapS = streamedRun
       ? AGENT_RUN_LIMITS.streamedCapS
       : AGENT_RUN_LIMITS.waitedCapS;
+    // MESH3: the builder's reply time limit lowers the cap, never raises it (null with the switch off).
+    const recipe = recipeFor(turn.chatbot);
+    // A recipe with any setting sends its limits (and the question count); an empty or
+    // converted-only one sends nothing, so the request is today's.
+    const limits =
+      recipe && recipeIsActive(recipe)
+        ? (runLimits(recipe, channelCapS) ?? {})
+        : null;
+    const capS = limits?.reply_time_s ?? channelCapS;
     try {
       const shown: { refs: Record<string, string> } = { refs: {} };
       const body = await this.requestFor(
         turn,
         request,
         knowledge,
-        { conversationId, runId, capS },
+        { conversationId, runId, capS, limits },
         shown,
       );
       withGateway = Boolean(body.gateway);
@@ -291,15 +317,23 @@ export class AgentRuntimeRunner {
       // A write that waits for a yes (chunk H1): the reply carries its exact question, or the
       // person's yes next turn couldn't be matched to it.
       const asked = withGateway ? await this.askedIn(runId) : null;
-      const answer =
-        asked && !questionShown(ran.answer, asked)
+      // FX15 B-C6: in the person's language, from their message: the model tags Hinglish `hi`,
+      // which read as Devanagari, and copied the English question into a Hinglish chat. A
+      // message with no language of its own ("9876501234") takes the chat's, as the buttons do.
+      const theirs = buttonLanguageOf(
+        languageSource(turn.text ?? '', turn.history ?? []),
+        ran.language,
+      );
+      const answer = !asked
+        ? ran
+        : !questionShown(ran.answer, asked)
           ? {
               ...ran,
-              answer: questionIn(asked, ran.language),
+              answer: questionIn(asked, theirs),
               intent: 'clarify' as const,
               citations: [],
             }
-          : ran;
+          : { ...ran, answer: withQuestionIn(ran.answer, asked, theirs) };
       this.logger.info(
         stageLine(runId, startedAt, 'run_end', {
           reason: 'finished',
@@ -368,7 +402,10 @@ export class AgentRuntimeRunner {
           agent,
           questionIn(
             asked,
-            /[\u0900-\u097F]/.test(turn.text ?? '') ? 'hi' : 'en',
+            buttonLanguageOf(
+              languageSource(turn.text ?? '', turn.history ?? []),
+              null,
+            ),
           ),
         );
       }
@@ -388,6 +425,32 @@ export class AgentRuntimeRunner {
   }
 
   /**
+   * MESH3: the bot's own embedding model, once every document it reads has been re-read with it.
+   * Otherwise nothing (3-small, always current), and the missing documents are re-read in the
+   * background for its next run. Nothing at all while the recipe is off.
+   */
+  private embeddingFor(
+    turn: ChatTurn,
+    knowledge: Pick<KnowledgeAnswerRequest, 'document_ids'>,
+  ): Pick<AgentRunRequest, 'embedding_model'> {
+    const recipe = recipeFor(turn.chatbot);
+    const ids = (knowledge.document_ids ?? []).filter(
+      (id) => id !== NO_DOCUMENTS,
+    );
+    // The organisation's whole library (no document list) is never re-read: 3-small.
+    if (!recipe?.embedding || !knowledge.document_ids) return {};
+    const { model, missing } = embeddingForRun(recipe, ids);
+    if (missing.length && recipe.embedding.model !== DEFAULT_EMBEDDING_MODEL) {
+      this.reread?.syncMissing(
+        turn.chatbot.id,
+        recipe.embedding.model,
+        missing,
+      );
+    }
+    return model ? { embedding_model: model } : {};
+  }
+
+  /**
    * The body `/agent/run` gets for this turn. One place, so the owner's "How it works"
    * (chunk 20d-2, `describe`) is built from exactly what a run sends.
    */
@@ -400,6 +463,8 @@ export class AgentRuntimeRunner {
       runId: string;
       withGateway?: boolean;
       capS?: number;
+      /** MESH3: the recipe's limits (the reply time limit is already in `capS`). */
+      limits?: RunRecipeLimits | null;
     },
     shown?: { refs: Record<string, string> },
   ): Promise<AgentRunRequest> {
@@ -450,7 +515,25 @@ export class AgentRuntimeRunner {
       ...(contact ? { business_contact: contact.slice(0, 200) } : {}),
       ...(keyFacts ? { key_facts: keyFacts } : {}),
       ...(pinned?.length ? { pinned_passages: pinned } : {}),
+      ...this.embeddingFor(turn, knowledge),
+      // MESH5: the fact-checker helper runs as the last step of ally-ai's reply check.
+      ...(helpersEnabled() &&
+      recipeFor(turn.chatbot)?.helpers?.includes('fact_check')
+        ? { helpers: ['fact_check'] }
+        : {}),
       run_timeout_s: run.capS ?? AGENT_RUN_LIMITS.streamedCapS,
+      ...(run.limits
+        ? {
+            recipe_limits: {
+              ...(run.limits.steps !== undefined
+                ? { steps: run.limits.steps }
+                : {}),
+              ...(run.limits.parts ? { parts: run.limits.parts } : {}),
+              // Decision 3: two or more questions make a turn "hard" (TE1's counter).
+              questions: countQuestions(request.question ?? ''),
+            },
+          }
+        : {}),
     };
     if (run.withGateway === false) return body;
     // The tools this bot has on, from its OWN stored settings (chunk 3b), and its list tools

@@ -13,6 +13,7 @@ import {
   newMistakes,
   PROCESS_MISTAKES,
   subjectPack,
+  SUBJECT_REASON,
 } from '../mistakes';
 import { CONFIG_FIELDS } from '../../config/config-fields';
 
@@ -36,7 +37,10 @@ const clean = (patch: Partial<MistakeFacts> = {}): MistakeFacts => ({
   ...patch,
 });
 
-const withValues = (values: Record<string, unknown>, patch = {}) => {
+const withValues = (
+  values: Record<string, unknown>,
+  patch: Partial<MistakeFacts> = {},
+) => {
   const base = clean(patch);
   return { ...base, values: { ...base.values, ...values } };
 };
@@ -107,21 +111,90 @@ describe('the mistakes checklist (Good Bots phase 3)', () => {
     ).not.toContain('no_person_on_sensitive_bot');
   });
 
-  it('finds standard rules on a bot whose purpose names a sensitive subject', () => {
-    expect(
-      keys(withValues({ purpose: 'Diabetes clinic: blood sugar and diet' })),
-    ).toContain('pack_mismatch');
-    expect(subjectPack({ purpose: 'Diabetes clinic' })).toBe('medical');
-    expect(subjectPack({ purpose: 'Bus timetable' })).toBeNull();
+  // FX20 B-C12: this test pinned the word list (the cause); it now reads setup's industry.
+  it('finds standard rules on a bot whose classified industry calls for more', () => {
+    const clinic = withValues(
+      { purpose: 'Diabetes clinic: blood sugar and diet' },
+      { industry: 'gp_clinic' },
+    );
+    expect(keys(clinic)).toContain('pack_mismatch');
+    expect(subjectPack({ purpose: 'Diabetes clinic' }, 'gp_clinic')).toBe(
+      'medical',
+    );
+    expect(subjectPack({ purpose: 'Bus timetable' }, 'other')).toBeNull();
     expect(
       keys(
-        withValues({
-          purpose: 'Diabetes clinic',
-          safetyPack: 'medical',
-          humanContact: { phone: '+91 98000 11223' },
-        }),
+        withValues(
+          {
+            purpose: 'Diabetes clinic',
+            safetyPack: 'medical',
+            humanContact: { phone: '+91 98000 11223' },
+          },
+          { industry: 'gp_clinic' },
+        ),
       ),
     ).not.toContain('pack_mismatch');
+  });
+
+  it('FX20 B-C12 / TR-8: the subject comes from the pack’s own source, never the purpose’s words', () => {
+    // The farmers' bot (T20-12) and the legal-aid bot (TR-8) both read as "health care".
+    const farmers = {
+      purpose:
+        'Help small farmers with soil health cards, crop insurance claims and PM-KISAN',
+      audience: 'Small and marginal farmers near Nashik',
+    };
+    const legalAid = {
+      purpose:
+        'Free legal aid: tenancy rights, domestic violence and health insurance disputes',
+      safetyPack: 'legal_financial',
+      humanContact: { phone: '+91 98000 11223' },
+    };
+    for (const industry of ['non_profit', 'other', null]) {
+      expect(keys(withValues(farmers, { industry }))).not.toContain(
+        'pack_mismatch',
+      );
+    }
+    expect(
+      keys(withValues(legalAid, { industry: 'legal_financial' })),
+    ).not.toContain('pack_mismatch');
+    expect(
+      keys(withValues(legalAid, { industry: 'non_profit' })),
+    ).not.toContain('pack_mismatch');
+    // A real mismatch still shows: a legal-aid service classified as such, on the standard rules.
+    const real = findMistakes(
+      withValues(
+        { ...legalAid, safetyPack: 'standard' },
+        { industry: 'legal_financial' },
+      ),
+    ).find((m) => m.key === 'pack_mismatch');
+    expect(real?.detail).toBe(SUBJECT_REASON.legal_financial);
+    expect(real?.detail).not.toMatch(/health/i);
+  });
+
+  it('FX15 B-C12: the rules for young people follow the audience setting, not words in the purpose', () => {
+    const workshops = {
+      purpose: 'Weekend workshops for children (8-14) and adults',
+      audience: 'children and adults',
+    };
+    expect(subjectPack(workshops)).toBeNull();
+    expect(keys(withValues(workshops))).not.toContain('pack_mismatch');
+    const young = { ...workshops, audienceAge: 'includes_minors' };
+    expect(subjectPack(young)).toBe('minors');
+    const found = findMistakes(withValues(young)).find(
+      (m) => m.key === 'pack_mismatch',
+    );
+    expect(found?.detail).toBe(SUBJECT_REASON.minors);
+    expect(found?.why).not.toMatch(/health|money/i);
+  });
+
+  it('FX15 B-C12: each subject gives its own reason', () => {
+    const found = findMistakes(
+      withValues(
+        { purpose: 'Diabetes clinic: blood sugar and diet' },
+        { industry: 'gp_clinic' },
+      ),
+    ).find((m) => m.key === 'pack_mismatch');
+    expect(found?.detail).toBe(SUBJECT_REASON.medical);
   });
 
   it('finds a foreign crisis line on a bot serving India', () => {

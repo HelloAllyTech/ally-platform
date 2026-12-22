@@ -28,6 +28,7 @@ import {
   ProductHubCriteriaDto,
   ProductHubDecisionDto,
   ProductHubGeneralDto,
+  ProductHubModelsDto,
   ProductHubMatrixDto,
   ProductHubTagPeopleDto,
   ProductHubUpdateNamedDto,
@@ -113,6 +114,18 @@ export class ProductHubSettingsController {
     @Req() req: AuthedRequest,
   ) {
     return this.settings.updateHubAgent(
+      dto as unknown as Record<string, unknown>,
+      req.user.id,
+    );
+  }
+
+  @Patch('models')
+  @ApiOperation({
+    summary:
+      'Settings › Models: the model for each Hub role (drafter, critic, backup), from the Language Models list',
+  })
+  updateModels(@Body() dto: ProductHubModelsDto, @Req() req: AuthedRequest) {
+    return this.settings.updateModels(
       dto as unknown as Record<string, unknown>,
       req.user.id,
     );

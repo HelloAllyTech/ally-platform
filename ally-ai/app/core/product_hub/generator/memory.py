@@ -9,7 +9,9 @@ checkpointer's pool; in memory without that database), under its own namespace.
 - `("product_hub_agent", "feedback")`: one item per owner decision learned from, with
   the agent's lesson; a decision is learned once.
 - `("product_hub_agent", "seen")`: the note ids earlier finished runs considered, so a
-  week with nothing new stays quiet without a model call.
+  week with nothing new stays quiet without a model call; and (key `signals`, 12-21) the
+  signal refs earlier runs were given, so a candidate-card run is quiet only when no
+  signal is new either.
 
 Nothing else in ally-ai reads or writes these namespaces. No learner or patient data
 is ever written here: only Hub notes' ids, theme text the agent wrote and the owner's
@@ -74,6 +76,18 @@ async def mark_seen(store: BaseStore, note_ids: Iterable[str]) -> None:
     await store.aput(SEEN_NAMESPACE, "notes", {"ids": ids[-SEEN_CAP:]})
 
 
+async def seen_signals(store: BaseStore) -> List[str]:
+    item = await store.aget(SEEN_NAMESPACE, "signals")
+    return list((item.value or {}).get("refs") or []) if item else []
+
+
+async def mark_signals_seen(store: BaseStore, refs: Iterable[str]) -> None:
+    have_list = await seen_signals(store)
+    have = set(have_list)
+    have_list.extend(r for r in dict.fromkeys(refs) if r not in have)
+    await store.aput(SEEN_NAMESPACE, "signals", {"refs": have_list[-SEEN_CAP:]})
+
+
 async def put_theme(store: BaseStore, key: str, value: Dict[str, Any]) -> None:
     old = await store.aget(THEMES_NAMESPACE, key)
     merged = {**(dict(old.value) if old else {}), **value, "updatedAt": now_iso()}
@@ -98,7 +112,16 @@ def theme_for_draft(
 
 
 def note_ids_of(refs: Iterable[str]) -> Set[str]:
-    return {r.split(":", 1)[1] for r in refs if str(r).startswith("note:")}
+    """Notes' ids and packed signals' refs (piece 7): what makes a theme the same
+    theme next week, whatever the namer calls it."""
+    out: Set[str] = set()
+    for r in refs:
+        r = str(r)
+        if r.startswith("note:"):
+            out.add(r.split(":", 1)[1])
+        elif r.startswith("sig:"):
+            out.add(r)
+    return out
 
 
 def match_by_notes(

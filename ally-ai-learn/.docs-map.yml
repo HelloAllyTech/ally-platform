@@ -57,13 +57,10 @@ rules:
       AGENTS.md and CLAUDE.md must stay byte-identical. `mirror` asserts equality rather
       than requiring a companion edit.
 
-  - id: roleplay-lab-wisdom
+  - id: roleplay-lab-hook
     watch:
-      - "app/core/roleplay_lab/wisdom/**"
-      - "app/ingredients/realism.py"
-      - "app/ingredients/shared_cases.py"
-    requires: docs/roleplay-lab-wisdom.md
+      - "app/core/lab_hook.py"
+    requires: docs/roleplay-lab-hook.md
     why: >
-      The wisdom store's tools (ratings, the ledger, failures, variants, the builder
-      benchmark) are described in one place; a change to them that the doc does not
-      describe leaves staff and Claude Code guessing.
+      The hook is the worker's only link to the private Roleplay Lab: what it loads, what it
+      refuses without the Lab and what its routes answer are described in one place.

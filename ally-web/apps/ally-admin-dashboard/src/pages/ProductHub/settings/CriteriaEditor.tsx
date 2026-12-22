@@ -1,14 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import {
-  Button,
-  Checkbox,
-  Modal,
-  Select,
-  SelectItem,
-  TextArea,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   HUB_ANSWERERS,
   HUB_EVIDENCE_RULES,
@@ -20,6 +12,8 @@ import {
   useSaveHubCriteriaMutation,
 } from "@api/productHub";
 
+import { Button } from "../HubButton";
+import { Checkbox, TextArea, TextInput, Select, Modal } from "../HubControls";
 import { SaveNotice, SaveNoticeState } from "./SaveNotice";
 import { answererLabel, evidenceLabel, hubCopy } from "../copy";
 
@@ -233,9 +227,11 @@ export const CriteriaEditor: React.FC<{
 
   return (
     <div className="flex flex-col gap-3" data-testid="hub-criteria-editor">
-      <div className="overflow-x-auto border border-border-light">
-        <table className="w-full min-w-[620px] border-collapse text-base">
-          <thead>
+      <div className="relative overflow-x-auto border border-border-light">
+        {/* Below md each check is a card: its name, one line of who answers, when it's met and
+            whether it's required, then its buttons. */}
+        <table className="w-full border-collapse text-base max-md:block md:min-w-[620px]">
+          <thead className="max-md:hidden">
             <tr className="bg-gray-200 text-left">
               <th className="px-3 py-2.5 font-semibold">{c.columns.check}</th>
               <th className="px-3 py-2.5 font-semibold">{c.columns.answeredBy}</th>
@@ -248,13 +244,13 @@ export const CriteriaEditor: React.FC<{
               )}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-md:block">
             {draft.map((item, index) => (
               <tr
                 key={item.key ?? `new-${index}`}
-                className={`border-t border-border-light align-top ${item.required ? "" : "text-typography-700"}`}
+                className={`border-t border-border-light align-top max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1 max-md:p-3 ${item.required ? "" : "text-typography-700"}`}
               >
-                <td className="px-3 py-3">
+                <td className="px-3 py-3 max-md:basis-full max-md:p-0">
                   <div>{item.label}</div>
                   <div
                     className="mt-0.5 line-clamp-3 break-words text-xs text-typography-700"
@@ -263,13 +259,17 @@ export const CriteriaEditor: React.FC<{
                     {item.check}
                   </div>
                 </td>
-                <td className="whitespace-nowrap px-3 py-3">{answererText(item, tags)}</td>
-                <td className="whitespace-nowrap px-3 py-3">{evidenceLabel[item.evidenceRule]}</td>
-                <td className="whitespace-nowrap px-3 py-3">
+                <td className="whitespace-nowrap px-3 py-3 max-md:p-0 max-md:text-xs max-md:after:ml-2 max-md:after:content-['·']">
+                  {answererText(item, tags)}
+                </td>
+                <td className="whitespace-nowrap px-3 py-3 max-md:p-0 max-md:text-xs max-md:after:ml-2 max-md:after:content-['·']">
+                  {evidenceLabel[item.evidenceRule]}
+                </td>
+                <td className="whitespace-nowrap px-3 py-3 max-md:p-0 max-md:text-xs">
                   {item.required ? c.yes : c.optional}
                 </td>
                 {!readOnly && (
-                  <td className="whitespace-nowrap px-1 py-1.5 text-right">
+                  <td className="whitespace-nowrap px-1 py-1.5 text-right max-md:-ml-2 max-md:basis-full max-md:p-0 max-md:text-left">
                     <Button kind="ghost" size="sm" onClick={() => setEditing(index)}>
                       {c.editCheck}
                     </Button>

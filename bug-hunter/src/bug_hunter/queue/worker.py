@@ -21,11 +21,11 @@ from __future__ import annotations
 
 import re
 import time
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime
 from datetime import time as dtime
 from datetime import timezone
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from bug_hunter import spend
 from bug_hunter.config import BugHunterConfig
@@ -127,7 +127,6 @@ def work_once(
         spend.record(
             outcome.cost_usd, "worker", f"{bug.source} {bug.signal_key}", path=ledger
         )
-    outcome = staff_report_no_bug_waits(bug, outcome)
     report = Report(
         day=day,
         source=bug.source,
@@ -158,6 +157,20 @@ def work_once(
         )
     elif status == "done":
         reason = "no bug" if outcome.status == "closed_not_bug" else "duplicate"
+    retry_fields: dict[str, Any] = {}
+    if bug.source == REPORTED and outcome.status == "closed_not_bug":
+        tried = tried_apps(bug)
+        nxt = next_app(bug.app, tried, config.limits.signals.apps)
+        if nxt:
+            # a staff report is a person saying something broke, and a run reads one
+            # app: look in the next likely app once before closing (user, 2026-12-21)
+            status = "queued"
+            reason = f"no bug found in {bug.app}: now looking in {nxt}"
+            payload = dict(bug.payload)
+            payload["tried_apps"] = tried
+            retry_fields = {"app": nxt, "payload": payload}
+        else:
+            reason = "no bug (looked in " + ", ".join(tried) + ")"
     pr_url = real_pr_url(outcome.details.get("pr_url"))
     pr_fields: dict[str, Any] = {}
     if pr_url:
@@ -169,8 +182,6 @@ def work_once(
             "pr_number": pr_number(pr_url),
             "pr_opened_by": "agent",
         }
-    elif status == "needs_you" and outcome.details.get("staff_no_bug"):
-        reason = outcome.details.get("stop_reason")
     elif status == "needs_you" and outcome.details.get("pr_gate_blockers"):
         reason = "asks you before a PR: " + "; ".join(
             outcome.details["pr_gate_blockers"]
@@ -182,29 +193,40 @@ def work_once(
         run_id=outcome.run_id or None,
         report_id=saved.id,
         **pr_fields,
+        **retry_fields,
     )
     return WorkResult("ran", bug.id, status, reason, outcome.cost_usd)
 
 
-def staff_report_no_bug_waits(bug: Bug, outcome: RunOutcome) -> RunOutcome:
-    """A staff report Bug Hunter found "no bug" for waits for a person instead of
-    closing itself (user, 2026-12-11).
+# Where a staff report goes next when its app shows no bug: the app on the other end of
+# the call. A screen's error usually comes from ally-be; ally-be's AI features call
+# ally-ai and ally-ai-learn, which are called from ally-be. Seen 2026-12-08..11: a
+# roleplay-start crash filed against ally-ai-learn was in the web app, a Scribe field
+# gap filed against ally-ai was in ally-be.
+NEXT_APP = {
+    "ally-web": "ally-be",
+    "ally-mobile": "ally-be",
+    "ally-ai": "ally-be",
+    "ally-ai-learn": "ally-be",
+    "ally-be": "ally-web",
+}
 
-    "No bug" stays a correct answer (CONTEXT.md rule 5), and it is kept word for word in
-    the report. But a staff report is a person saying something broke, and a run only
-    reads one app: twice on 2026-12-08..11 it searched the wrong one (a roleplay-start
-    crash in the web app, a Scribe field gap in ally-be) and closed real bugs as "no
-    bug". So the run ends as an escalation in Needs you, where a person confirms "not a
-    bug" (which then teaches Bug Hunter) or sends it on. Other sources keep closing.
-    """
-    if bug.source != REPORTED or outcome.status != "closed_not_bug":
-        return outcome
-    details = dict(outcome.details)
-    details["stop_reason"] = (
-        f"no bug found in {bug.app}: a staff report waits for a person to confirm"
-    )
-    details["staff_no_bug"] = True
-    return replace(outcome, status="escalated", details=details)
+
+def tried_apps(bug: Bug) -> list[str]:
+    """The apps this bug has been looked for in, this run's app included."""
+    tried = [a for a in bug.payload.get("tried_apps") or [] if isinstance(a, str)]
+    if bug.app and bug.app not in tried:
+        tried.append(bug.app)
+    return tried
+
+
+def next_app(app: str | None, tried: list[str], apps: Sequence[str]) -> str | None:
+    """One more app to look in after "no bug", or None: a staff report is looked for in
+    two apps at most ("No bug" stays a correct answer, CONTEXT.md rule 5)."""
+    if len(tried) >= 2:
+        return None
+    nxt = NEXT_APP.get(app or "")
+    return nxt if nxt and nxt in apps and nxt not in tried else None
 
 
 def real_pr_url(url: Any) -> str | None:

@@ -155,16 +155,15 @@ describe("BugFindingsTable — sorting", () => {
 
   it("sorts by status in lifecycle order rather than alphabetically", () => {
     mount([
-      finding({ id: "rejected", status: BugFindingStatus.REJECTED }),
       finding({ id: "live", status: BugFindingStatus.RELEASED }),
       finding({ id: "merged", status: BugFindingStatus.MERGED }),
     ]);
 
     fireEvent.click(screen.getByRole("button", { name: /^Status/ }));
 
-    // Merged, then Live, then Rejected — the lifecycle's order within Done, not
-    // the alphabet's, which would have put Live first.
-    expect(titles()).toEqual(["Bug merged", "Bug live", "Bug rejected"]);
+    // Merged, then Live — the lifecycle's order within the Merged tab, not the
+    // alphabet's, which would have put Live first.
+    expect(titles()).toEqual(["Bug merged", "Bug live"]);
   });
 
   // Repo, severity and stage lost their columns on 2026-10-13; a sort the

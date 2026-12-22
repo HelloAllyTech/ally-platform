@@ -4,6 +4,7 @@ import { lastStateStart } from 'src/track/util/roleplay-pass-score.util';
 import { ImageAssetService } from 'src/image-studio/service/image-asset.service';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
@@ -536,6 +537,12 @@ export class ScenarioService {
         triggerWarnings: item.triggerWarnings,
         isPreviewEnabled,
         isPublic: item.scenario_isPublic,
+        // A released Lab roleplay (its row only lists it; it plays from the Lab) and the Lab
+        // code a normal roleplay was turned from, for the list's Lab tag.
+        engine: item.scenario_engine ?? ScenarioEngine.SIMULATION,
+        labRoleplayCode: item.scenario_metadata?.labRoleplay?.code ?? null,
+        convertedFromLabCode:
+          item.scenario_metadata?.convertedFromLab?.code ?? null,
         availableLanguages: languageVoiceIds.length
           ? languageVoiceIds
               .map((languageId) => availableLanguagesMap.get(languageId))
@@ -1874,6 +1881,16 @@ export class ScenarioService {
     await this.pruneStatesIfPromptNotStateful(updateScenarioDto);
 
     const scenario = await this.validateUpdateScenario(id, updateScenarioDto);
+
+    // A released Lab roleplay plays from the Lab's code: its row only lists it. Saving the
+    // Studio form over it would leave a roleplay that plays nothing and, as a draft, take it
+    // away from learners. It is changed in Studio only after it is turned into a normal
+    // roleplay (POST /v1/learn/lab-roleplays/:scenarioId/convert).
+    if (scenario.engine === ScenarioEngine.ROLEPLAY_LAB) {
+      throw new ConflictException(
+        'This roleplay is built in the Roleplay Lab. Turn it into a normal roleplay before changing it here.',
+      );
+    }
 
     const isMultiTenantAdmin =
       await this.permissionsService.isMultiTenantAdmin(userId);
@@ -3670,39 +3687,19 @@ export class ScenarioService {
           });
         }
 
-        const toCreate: Array<any> = [];
-        const toUpdate: Array<any> = [];
-
-        for (const t of translatedList) {
-          const existingRow = existingTranslations.find(
-            (r) => Number(r.languageId) === Number(t.languageId),
-          );
-          const mergedMetadata = {
-            ...(existingRow?.metadata ?? {}),
-            ...this.omitOpeningStatementsFromTranslationMetadata(
-              t.metadata as Partial<MetadataShape>,
-            ),
-          } as MetadataShape;
-          const entry = {
-            scenarioId: t.scenarioId,
-            languageId: t.languageId,
-            metadata: mergedMetadata,
-          };
-          if (existingLanguageIdSet.has(Number(t.languageId)))
-            toUpdate.push(entry);
-          else toCreate.push(entry);
-        }
-
-        // Persist creates first
-        if (toCreate.length) {
-          await this.scenarioTranslationsRepository.createScenarioTranslations(
-            toCreate,
-          );
-        }
-
-        if (toUpdate.length) {
-          await this.scenarioTranslationsRepository.updateScenarioTranslations(
-            toUpdate,
+        // Merged into each row in the database, not read-then-written: a save running alongside
+        // (publishing a new language writes its opening lines and reminders) creates and fills
+        // the same rows while this translates. Opening lines are never auto-translated here.
+        const merges = translatedList.map((t) => ({
+          scenarioId: t.scenarioId,
+          languageId: t.languageId,
+          metadata: this.omitOpeningStatementsFromTranslationMetadata(
+            t.metadata as Partial<MetadataShape>,
+          ) as MetadataShape,
+        }));
+        if (merges.length) {
+          await this.scenarioTranslationsRepository.mergeScenarioTranslations(
+            merges,
           );
         }
 
@@ -3717,7 +3714,7 @@ export class ScenarioService {
         });
       } catch (outerErr) {
         this.logger?.error?.(
-          `[persistTranslationsForScenarios] unexpected error processing scenario ${scenario.id}`,
+          `[persistTranslationsForScenarios] unexpected error processing scenario ${scenario.id}: ${(outerErr as Error)?.message ?? String(outerErr)}`,
           { outerErr },
         );
         emitProgress?.(ScenarioTranslationStatus.FAILED, {

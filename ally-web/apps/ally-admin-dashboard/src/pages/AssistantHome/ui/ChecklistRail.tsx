@@ -130,6 +130,13 @@ export const itemLine = (item: AssistantChecklist["items"][number]): string | nu
       return first ? `${of} · ${first}` : of;
     }
     case "lists": {
+      // FX20 D4: a list the bot can't use comes first: it is why the item is still open.
+      const unusable = list(c.unusable);
+      if (unusable.length)
+        return fill(unusable.length === 1 ? L.listUnusableOne : L.listsUnusable, {
+          list: unusable[0],
+          n: unusable.length,
+        });
       const n = num(c.samples);
       // One list holds them: say which, so it reads as a leftover to remove.
       const where = list(c.in);
@@ -392,6 +399,7 @@ export const ChecklistPill: React.FC<{
           type="button"
           className="ally-check__item"
           data-state={item.state}
+          data-next={item.id === checklist.next ? "" : undefined}
           data-testid={`checklist-${item.id}`}
           onClick={() => {
             setOpen(false);
@@ -446,6 +454,12 @@ export const ChecklistPill: React.FC<{
           <strong className="ally-check__count">
             {fill(C.progress, { done: checklist.done, total: checklist.total })}
           </strong>
+          {/* FX15 F8 (D-18): the list says which step is next, not only what's left. */}
+          {checklist.next && left.length > 0 && (
+            <p className="ally-check__next" data-testid="checklist-next">
+              {fill(C.next, { item: C.items[checklist.next] })}
+            </p>
+          )}
           {left.length > 0 && (
             <>
               <h3 className="ally-check__stage-title">{P.todo}</h3>
@@ -506,6 +520,10 @@ export const NextStepCard: React.FC<{
           {C.nextCard.action[next]}
         </Button>
       )}
+      {/* FX20 D4 (T20-12): the server says it can go live; the optional items left don't hide it. */}
+      {next !== "turn_on" && checklist.canTurnOn && turnOn ? (
+        <div data-testid="next-step-turn-on">{turnOn}</div>
+      ) : null}
     </section>
   );
 };

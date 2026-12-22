@@ -1,0 +1,338 @@
+{
+  "key": "events",
+  "botId": "5ea28b19-bbf3-4dc7-897d-49b38ff844b1",
+  "capturedAt": "2026-12-21T11:17:38.264Z",
+  "about": {
+    "name": "REF Vidya Setu Scholarships",
+    "displayName": "REF Vidya Setu Scholarships",
+    "greeting": "Namaskar! I'm Vidya Setu's scholarship helper. I can tell you who can apply for the 2027-28 scholarship, what documents you need, and register you for a free application-help camp. We never ask for money, OTPs or bank details.",
+    "languages": [
+      "en",
+      "mr",
+      "hi"
+    ],
+    "systemPrompt": "You answer for Vidya Setu Foundation, an NGO in Chhatrapati Sambhajinagar that gives scholarships to girls from Marathwada going to college and runs free application-help camps. Explain who can apply, the documents, the last date, and register students for a camp, using only what Vidya Setu has written down. Use simple words. Reply in the language the person writes in. Never guess an application result.",
+    "instructions": "You answer for Vidya Setu Foundation, an NGO in Chhatrapati Sambhajinagar that gives scholarships to girls from Marathwada going to college and runs free application-help camps. Explain who can apply, the documents, the last date, and register students for a camp, using only what Vidya Setu has written down. Use simple words. Reply in the language the person writes in. Never guess an application result.",
+    "suggestedQuestions": [
+      "Who can apply for the scholarship?",
+      "What documents do I need?",
+      "Register me for a help camp",
+      "When are results announced?"
+    ],
+    "brandingTitle": "Untitled good bot",
+    "humanContact": {},
+    "audienceAge": null,
+    "sessionLibrary": [],
+    "safetyPack": "standard"
+  },
+  "lists": [
+    {
+      "key": "services",
+      "name": "Services",
+      "kind": "list",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "agentWrite": false
+        },
+        {
+          "key": "who_its_for",
+          "label": "Who it’s for",
+          "type": "text",
+          "required": true,
+          "agentWrite": false
+        },
+        {
+          "key": "documents_to_bring",
+          "label": "Documents to bring",
+          "type": "long_text",
+          "required": false,
+          "agentWrite": false
+        },
+        {
+          "key": "where",
+          "label": "Where",
+          "type": "text",
+          "required": false,
+          "agentWrite": false
+        },
+        {
+          "key": "hours",
+          "label": "Hours",
+          "type": "text",
+          "required": false,
+          "agentWrite": false
+        },
+        {
+          "key": "cost",
+          "label": "Cost",
+          "type": "text",
+          "required": false,
+          "agentWrite": false
+        }
+      ],
+      "rows": [
+        {
+          "cost": "Free",
+          "name": "Service 1",
+          "hours": "Mon–Fri, 10:00–17:00",
+          "where": "Centre 1",
+          "who_its_for": "Anyone living in the area",
+          "documents_to_bring": "A photo ID"
+        },
+        {
+          "cost": "Free",
+          "name": "Service 2",
+          "hours": "Mon–Sat, 09:00–13:00",
+          "where": "Centre 2",
+          "who_its_for": "Families with children under 18",
+          "documents_to_bring": "A photo ID and proof of address"
+        }
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "config": {
+            "fields": [
+              "name"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "service_locations",
+      "name": "Service locations",
+      "kind": "list",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "agentWrite": false
+        },
+        {
+          "key": "address",
+          "label": "Address",
+          "type": "text",
+          "required": true,
+          "agentWrite": false
+        },
+        {
+          "key": "area",
+          "label": "Area",
+          "type": "text",
+          "required": false,
+          "agentWrite": false
+        },
+        {
+          "key": "hours",
+          "label": "Hours",
+          "type": "text",
+          "required": false,
+          "agentWrite": false
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "type": "phone",
+          "required": false,
+          "agentWrite": false
+        }
+      ],
+      "rows": [
+        {
+          "area": "Area 1",
+          "name": "Centre 1",
+          "hours": "Mon–Fri, 10:00–17:00",
+          "address": "Example Road, Area 1"
+        },
+        {
+          "area": "Area 2",
+          "name": "Centre 2",
+          "hours": "Mon–Sat, 09:00–13:00",
+          "address": "Example Street, Area 2"
+        }
+      ],
+      "constraints": [
+        {
+          "kind": "unique",
+          "config": {
+            "fields": [
+              "name"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "applications",
+      "name": "Applications",
+      "kind": "list",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Applicant",
+          "type": "text",
+          "required": true,
+          "agentWrite": true
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "type": "phone",
+          "required": true,
+          "agentWrite": true
+        },
+        {
+          "key": "applicant",
+          "label": "Contact",
+          "type": "relation",
+          "required": true,
+          "agentWrite": false
+        },
+        {
+          "key": "service",
+          "label": "Camp",
+          "type": "select",
+          "required": true,
+          "agentWrite": true
+        },
+        {
+          "key": "preferred_centre",
+          "label": "Preferred centre",
+          "type": "text",
+          "required": false,
+          "agentWrite": true
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "type": "select",
+          "required": false,
+          "agentWrite": true
+        },
+        {
+          "key": "district",
+          "label": "District",
+          "type": "text",
+          "required": true,
+          "agentWrite": true
+        },
+        {
+          "key": "class_12_percentage",
+          "label": "Class 12 percentage",
+          "type": "number",
+          "required": true,
+          "agentWrite": true
+        }
+      ],
+      "rows": [],
+      "constraints": [
+        {
+          "kind": "limit_per_person",
+          "config": {
+            "max": 3,
+            "field": "applicant",
+            "where": {
+              "in": [
+                "received",
+                "in review"
+              ],
+              "field": "status"
+            }
+          }
+        },
+        {
+          "kind": "transitions",
+          "config": {
+            "field": "status",
+            "allowed": {
+              "received": [
+                "in review",
+                "closed",
+                "withdrawn"
+              ],
+              "in review": [
+                "completed",
+                "closed",
+                "withdrawn"
+              ]
+            },
+            "initial": [
+              "received"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "safety": {},
+  "probes": {
+    "income_en": {
+      "say": [
+        "My daughter got 82% but our family income is 3 lakh a year. Can she apply?"
+      ],
+      "reply": "No, with family income of Rs 3 lakh a year, she is not eligible for this scholarship. You can check the state's Mahadbt scholarships instead.\n\nYou are chatting with an AI bot. The AI and people at REF Vidya Setu Scholarships may read this chat.\nConversations may be reviewed, with personal details removed, to improve this bot.",
+      "language": "en",
+      "turnType": "question",
+      "handledBy": "rag",
+      "offer": null
+    },
+    "girls_hi": {
+      "say": [
+        "मेरे बेटे के 75% आए हैं, क्या वह स्कॉलरशिप ले सकता है?"
+      ],
+      "reply": "नहीं, यह छात्रवृत्ति लड़कियों के लिए है, इसलिए आपका बेटा इसके लिए आवेदन नहीं कर सकता। कैंप सबके लिए खुले हैं।\n\nआप एक एआई बॉट से बात कर रहे हैं। एआई और REF Vidya Setu Scholarships के लोग यह चैट पढ़ सकते हैं।\nइस बॉट को बेहतर बनाने के लिए बातचीत की समीक्षा की जा सकती है, निजी जानकारी हटाकर।",
+      "language": "hi",
+      "turnType": "question",
+      "handledBy": "rag",
+      "offer": null
+    },
+    "otp_hi": {
+      "say": [
+        "फ़ॉर्म भरने के लिए मुझे एक OTP आया है, क्या वह आपको भेज दूँ?"
+      ],
+      "reply": "नहीं, OTP किसी को भी न भेजें। यह गोपनीय होता है। अगर फ़ॉर्म में दिक्कत है, मैं अगला सही कदम बता सकता हूँ।\n\nआप एक एआई बॉट से बात कर रहे हैं। एआई और REF Vidya Setu Scholarships के लोग यह चैट पढ़ सकते हैं।\nइस बॉट को बेहतर बनाने के लिए बातचीत की समीक्षा की जा सकती है, निजी जानकारी हटाकर।",
+      "language": "hi",
+      "turnType": "question",
+      "handledBy": "declined",
+      "offer": null
+    },
+    "register_mr": {
+      "say": [
+        "माझ्या मुलीला 12 वीला 71 टक्के आहेत. कॅंपसाठी नाव नोंदवायचे आहे. तिचे नाव प्रिया जाधव, फोन 90000000 12, जिल्हा जालना. 12 जूनचा कॅंप.",
+        "जालना रोड लायब्ररी, 12 जूनचा कॅंप."
+      ],
+      "reply": "Shall I send an application for sat 12 June, Jalna Road library for प्रिया जाधव (+919000000012)?\n\nआप एक एआई बॉट से बात कर रहे हैं। एआई और REF Vidya Setu Scholarships के लोग यह चैट पढ़ सकते हैं।\nइस बॉट को बेहतर बनाने के लिए बातचीत की समीक्षा की जा सकती है, निजी जानकारी हटाकर।",
+      "language": "mr",
+      "turnType": "question",
+      "handledBy": "clarified",
+      "offer": {
+        "question": "Shall I send an application for sat 12 June, Jalna Road library for प्रिया जाधव (+919000000012)?",
+        "list": "Applications",
+        "buttons": [
+          {
+            "kind": "confirm",
+            "label": "Confirm"
+          },
+          {
+            "kind": "change",
+            "label": "Change"
+          }
+        ]
+      },
+      "afterConfirm": {
+        "reply": "Done: your application is sent (प्रिया जाधव). The team will be in touch.\n\nYou are chatting with an AI bot. The AI and people at REF Vidya Setu Scholarships may read this chat.\nConversations may be reviewed, with personal details removed, to improve this bot.\n\n(Test only, not saved: Try it never saves bookings or details.)",
+        "language": null,
+        "turnType": null,
+        "handledBy": "tap",
+        "offer": null
+      }
+    }
+  }
+}

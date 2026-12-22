@@ -1,0 +1,133 @@
+/*
+ * Bridge for screens that are moving to the new design system. Inside the scope it re-points the
+ * old neutral Tailwind classes (white panels, grey fills, hairline borders, grey text) at the
+ * design-system tokens, so a screen follows the toggle without editing every class. Tokens only:
+ * no raw colours here. Delete this file when the last screen no longer uses those classes.
+ */
+.ds-v2-scope .bg-white {
+  background-color: var(--ds-surface);
+}
+.ds-v2-scope .bg-gray-50,
+.ds-v2-scope .bg-gray-100,
+.ds-v2-scope .bg-gray-200 {
+  background-color: var(--ds-paper);
+}
+.ds-v2-scope .border-border-light,
+.ds-v2-scope .border-gray-400 {
+  border-color: var(--ds-line);
+}
+.ds-v2-scope .border-border-medium,
+.ds-v2-scope .border-border-dark,
+.ds-v2-scope .border-gray-500 {
+  border-color: var(--ds-line-strong);
+}
+.ds-v2-scope .text-gray-700,
+.ds-v2-scope .text-gray-800 {
+  color: var(--ds-ink);
+}
+.ds-v2-scope .text-neutral-400,
+.ds-v2-scope .text-gray-400 {
+  color: var(--ds-muted);
+}
+
+/* Text and link colours: body and heading text use the ink, quiet text the muted tone, and the
+   old blue links, outlines and soft fills use the single accent. */
+.ds-v2-scope .text-typography-700,
+.ds-v2-scope .text-typography-900 {
+  color: var(--ds-ink);
+}
+.ds-v2-scope .text-typography-500 {
+  color: var(--ds-muted);
+}
+.ds-v2-scope .text-primary-500,
+.ds-v2-scope .text-primary-600 {
+  color: var(--ds-accent);
+}
+.ds-v2-scope .border-primary-500 {
+  border-color: var(--ds-accent);
+}
+.ds-v2-scope .bg-primary-50 {
+  background-color: var(--ds-accent-soft);
+}
+
+/* Shell and navigation classes: hover fills, secondary text and neutral chips. */
+.ds-v2-scope .bg-secondary-50,
+.ds-v2-scope .bg-background-secondary,
+.ds-v2-scope .hover\:bg-background-secondary:hover,
+.ds-v2-scope .bg-neutral-100 {
+  background-color: var(--ds-paper);
+}
+.ds-v2-scope .text-typography-600,
+.ds-v2-scope .text-typography-800 {
+  color: var(--ds-ink);
+}
+.ds-v2-scope .text-typography-placeholder {
+  color: var(--ds-muted);
+}
+
+/* Owner decision: no rounded corners anywhere. Spinners keep their circle. */
+.ds-v2-scope [class*="rounded"]:not(.animate-spin) {
+  border-radius: 0;
+}
+
+/*
+ * Agents v2 screens (`.ally-v2`, with or without `.ally-gb`): re-point their component variables
+ * at the design-system tokens, so the v2 buttons, fields, chips, cards and notices follow the
+ * toggle. Three classes beat `.ally-v2.ally-gb`. Visitor previews (`.brand-surface`) keep their
+ * own look because they match their own element.
+ */
+.ds-v2-scope .ally-v2.ally-gb,
+.ds-v2-scope .ally-v2:not(.ally-gb) {
+  --ally-font-serif: var(--ds-font-serif);
+  --ally-font-display: var(--ds-font-serif);
+  --ally-font-ui: var(--ds-font-serif);
+  --ally-font-label: var(--ds-font-serif);
+  --ally-font-mono: var(--ds-font-mono);
+  --ally-radius-xs: 0;
+  --ally-radius-sm: 0;
+  --ally-radius-md: 0;
+  --ally-radius-lg: 0;
+  --ally-radius-xl: 0;
+  --ally-radius-pill: 0;
+  --ally-shadow-hover: none;
+  --ally-shadow-float: var(--ds-shadow-float);
+  --ally-bg: var(--ds-paper);
+  --ally-surface: var(--ds-surface);
+  --ally-surface-2: var(--ds-paper);
+  --ally-sunken: var(--ds-sunken);
+  --ally-line: var(--ds-line);
+  --ally-line-strong: var(--ds-line-strong);
+  --ally-ink: var(--ds-ink);
+  --ally-ink-2: var(--ds-ink-2);
+  --ally-muted: var(--ds-muted);
+  --ally-faint: var(--ds-muted);
+  --ally-clay: var(--ds-accent);
+  --ally-accent: var(--ds-accent);
+  --ally-accent-soft: var(--ds-accent-soft);
+  --ally-on-accent: var(--ds-on-accent);
+  --ally-good: var(--ds-success);
+  --ally-good-bg: var(--ds-success-bg);
+  --ally-warn: var(--ds-warning);
+  --ally-warn-bg: var(--ds-warning-bg);
+  --ally-info: var(--ds-ink-2);
+  --ally-info-bg: var(--ds-sunken);
+  --ally-danger: var(--ds-danger);
+  --ally-on-danger: var(--ds-on-danger);
+}
+/* Compact density: the one height for every v2 button and field. */
+.ds-v2-scope .ally-btn,
+.ds-v2-scope .ally-btn--primary,
+.ds-v2-scope .ally-v2.ally-gb .ally-btn--primary {
+  min-height: 32px;
+}
+.ds-v2-scope .ally-input {
+  min-height: 32px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.ds-v2-scope textarea.ally-input {
+  min-height: 80px;
+}
+.ds-v2-scope .ally-chip {
+  min-height: 32px;
+}

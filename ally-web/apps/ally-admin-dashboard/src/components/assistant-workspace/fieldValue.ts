@@ -1,6 +1,7 @@
 import type { AssistantConfigField } from "@types";
 
 import { TE1_COPY } from "./te1/copy";
+import { SAFETY_PRIVACY_COPY } from "../../pages/AssistantHome/copy/safetyPrivacy";
 
 /** How the form edits a setting, from its value and the registry's hint. */
 export type FieldKind = "text" | "long" | "lines" | "choice" | "toggle" | "json";
@@ -96,6 +97,14 @@ export const showValue = (value: unknown, empty = "—"): string => {
  */
 const CHOICE_WORDS: Readonly<Record<string, Record<string, string>>> = {
   answerMode: TE1_COPY.answers.modes,
+  // FX15 N10: "What it is for" showed "session"; the same words the go-live step uses.
+  purpose: SAFETY_PRIVACY_COPY.goLive.purposes,
+  // FX20 T20-12: "Who it serves (age)" showed `includes_minors`; the words Safety and privacy uses.
+  audienceAge: {
+    unstated: SAFETY_PRIVACY_COPY.audience.unstated,
+    adults: SAFETY_PRIVACY_COPY.audience.adults,
+    includes_minors: SAFETY_PRIVACY_COPY.audience.includes_minors,
+  },
   // FIX-14DEC 6 (P20): never "selected"; the same words the change receipts use (ally-be
   // change-sentence.ts KNOWLEDGE_SOURCES).
   knowledgeSource: {
@@ -115,14 +124,14 @@ export const choiceHelp = (field: string, choice: string): string | null =>
  * Languages as words (English, Hindi, Hinglish), not codes (`en`, `hi`, `hi-Latn`). The form shows
  * the words; typed words go back as codes, and anything else is kept as typed.
  */
-const LANGUAGE_WORDS = TE1_COPY.languages;
+export const LANGUAGE_WORDS = TE1_COPY.languages;
 
 let displayNames: Intl.DisplayNames | null | undefined;
 /**
  * FIX-14DEC 6 (P20): a code outside our three by its English name ("as" → "Assamese"), so the
  * form never shows a bare code; Hinglish stays ours (the runtime says "Hindi (Latin)").
  */
-const languageWord = (code: string): string => {
+export const languageWord = (code: string): string => {
   const own = LANGUAGE_WORDS[code] ?? LANGUAGE_WORDS[code.replace(/-latn$/i, "-Latn")];
   if (own) return own;
   if (displayNames === undefined) {

@@ -1,4 +1,4 @@
-import { withOrgName } from '../../bot-draft/name-placeholders';
+import { UNNAMED_ORG, withOrgName } from '../../bot-draft/name-placeholders';
 import { Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -17,6 +17,7 @@ import { replyLanguageOf, ReplyLanguage } from '../engine/reply-language';
 import { practiceStepEnabled, SWITCHES, switchOn } from '../safety/switches';
 import { feedbackOf } from '../feedback/feedback-asks';
 import { helplineLines } from '../engine/phone-text';
+import { crisisHelplines } from '../engine/crisis-helplines';
 import {
   advanceSession,
   asksToRestart,
@@ -35,7 +36,7 @@ import {
   upcomingTexts,
   waitingStep,
 } from './session-progress';
-import { planRisk, planRiskReply } from './session-plan-safety';
+import { asPlanRisk, planRisk, planRiskReply } from './session-plan-safety';
 import { PracticeModelService } from './practice-model.service';
 import {
   type OutputScreenKind,
@@ -75,8 +76,10 @@ import {
   choiceIndexOf,
   choicesOf,
   localizedScript,
+  carryTranslations,
   SessionScript,
   SessionStep,
+  type SessionTranslationLanguage,
   storedSessionScript,
 } from './session-script';
 import {
@@ -85,6 +88,7 @@ import {
   checkInDeclinedLine,
   checkInOfferLine,
   crisisLikelihoodChoices,
+  crisisLikelihoodIndex,
   crisisLikelihoodQuestion,
   crisisLikelyLine,
   crisisPersonChoice,
@@ -106,6 +110,7 @@ import {
   sessionFinishedLine,
   sessionHelplinesLine,
   sessionNotRunningStopLine,
+  sessionClosedAfterRiskLine,
   sessionSupportContactsLine,
   startAgainLabel,
 } from './session-texts';
@@ -342,16 +347,14 @@ export class SessionService {
 
     // S8: the answer to "How likely are you to contact one of these now?".
     if (state?.crisisFollowUp === 'asked') {
-      const [likely, maybe, unlikely] = crisisLikelihoodChoices(language).map(
-        (c) => c.toLowerCase(),
-      );
-      if ([likely, maybe, unlikely].includes(said)) {
+      const answered = crisisLikelihoodIndex(said);
+      if (answered > -1) {
         const next: StoredSessionState = {
           ...state,
           crisisFollowUp: 'answered',
         };
         await this.save(conversationId, next);
-        const isLikely = said === likely;
+        const isLikely = answered === 0;
         return {
           ...base,
           mode: 'tap',
@@ -412,6 +415,32 @@ export class SessionService {
     }
 
     if (state && isEnded(state)) {
+      // FX15 N1: asked to go on or start again after a risk reply stopped it, code says it can't
+      // (with the organisation's number), so no reply can promise a restart. A crisis verdict on
+      // this message still wins (`tap`).
+      if (
+        state.stopReason === 'crisis' &&
+        (asksToRestart(turn.text) ||
+          asksToRestartMidway(turn.text) ||
+          asksToResume(turn.text))
+      ) {
+        const numbers = crisisHelplines(turn.chatbot?.settings as never);
+        return {
+          ...base,
+          mode: 'tap',
+          state,
+          crisisInformation: false,
+          decision: {
+            handledBy: WaHandledBy.TEMPLATE,
+            body: sessionClosedAfterRiskLine(
+              language,
+              numbers
+                ? { organisation: turn.chatbot?.name ?? '', numbers }
+                : null,
+            ),
+          },
+        };
+      }
       // A session stopped by a crisis never resumes (S8).
       if (state.stopReason === 'crisis' || !asksToRestart(turn.text)) {
         return { ...base, mode: 'ended', state };
@@ -796,12 +825,14 @@ export class SessionService {
       const resolved = resolveMove(step, prepared.fromCode, model);
       move = resolved.move;
       if (step.kind === 'plan' && move === 'answered') {
-        const risk = planRisk(
-          turn.text,
-          model?.plan?.what,
-          model?.plan?.when,
-          model?.plan?.where,
-        );
+        // FX15 N2: the word list, and the step's own reading of the plan in any language.
+        const risk =
+          planRisk(
+            turn.text,
+            model?.plan?.what,
+            model?.plan?.when,
+            model?.plan?.where,
+          ) ?? asPlanRisk(model?.plan?.risk);
         if (risk) {
           // S6: the step stays open; the person is asked, kindly, for another small step.
           return {
@@ -1499,12 +1530,39 @@ function sessionLanguage(
  * RX1 D2: a script with `{name}` filled in from the bot's current name ("the organisation" while
  * it has none). Scripts installed before keep the name they were given.
  */
-function named(script: SessionScript, name: string | null | undefined) {
-  const fill = (text: string) => withOrgName(text, name, 'the organisation');
-  return {
-    ...script,
-    title: fill(script.title),
-    steps: script.steps.map((step) => ({ ...step, text: fill(step.text) })),
-    ...(script.takeaway ? { takeaway: fill(script.takeaway) } : {}),
-  };
+function named(
+  script: SessionScript,
+  name: string | null | undefined,
+): SessionScript {
+  const fill = (text: string) => withOrgName(text, name, UNNAMED_ORG);
+  return carryTranslations(
+    script,
+    {
+      ...script,
+      title: fill(script.title),
+      steps: script.steps.map((step) => ({ ...step, text: fill(step.text) })),
+      ...(script.takeaway ? { takeaway: fill(script.takeaway) } : {}),
+    },
+    // The translation is named the same way, in its own language.
+    (t, language) => {
+      const own = (text: string) =>
+        withOrgName(text, name, UNNAMED_ORGANISATION[language]);
+      return {
+        ...t,
+        ...(t.title ? { title: own(t.title) } : {}),
+        ...(t.takeaway ? { takeaway: own(t.takeaway) } : {}),
+        steps: t.steps.map((step) => ({
+          ...step,
+          text: own(step.text),
+          ...(step.choices ? { choices: step.choices.map(own) } : {}),
+        })),
+      };
+    },
+  );
 }
+
+/** FX15 N7: what `{name}` reads as in a translation while the bot has no name of its own. */
+const UNNAMED_ORGANISATION: Record<SessionTranslationLanguage, string> = {
+  hi: 'संस्था',
+  'hi-Latn': 'sanstha',
+};

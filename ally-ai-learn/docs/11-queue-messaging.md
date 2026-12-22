@@ -102,11 +102,12 @@ to `UnknownEventProcessor` and is dropped -- adding a type here means adding a p
 | `llm_usage` | `llm_usage` | Per-AI-call billable usage for the AI-cost dashboard; `service` (`llm` / `stt` / `tts`) selects the unit -- tokens, `audio_ms`, or `characters` |
 | `session_memory` | `session_memory` | Once per session at shutdown: the final rolling summary, which Core persists case-scoped and hands to the next session as `previousMemory` |
 | `supervisor_note` | `supervisor_note` | One live supervisor note as it goes to the learner; the durable copy the post-session debrief reads back. `seq` is 1-based per session and is Core's idempotency key, so an SQS redelivery collides instead of duplicating |
+| `integrity_report` | `integrity_report` | The integrity monitor's read on a session: whether the learner may be relaying another AI's words (`level` clear/watch/flagged, `score`, plain-language `signals`). Flag-for-review only. Sent once mid-call the first time the session reaches `flagged` (`final` false) and once at the end (`final` true); each carries the session's worst moment, and `seq` rises so Core's upsert never lets an older report overwrite a newer one |
 
 Each type has its own factory on `CoreEventMessageType` -- `create()` (which picks `message` vs
 `event` from whether `chat_message` was passed), `create_behavior_instruction()`,
 `create_turn_metrics()`, `create_start_metrics()`, `create_llm_usage()`,
-`create_session_memory()`, `create_supervisor_note()`.
+`create_session_memory()`, `create_supervisor_note()`, `create_integrity_report()`.
 
 Two things about `llm_usage` are unlike the rest: `room_id` can be an empty string, because usage is
 also emitted for AI calls with no room (and ally-ai publishes to the same queue for autofill,
@@ -238,6 +239,7 @@ When running inside Docker Compose, the app reaches LocalStack at `http://locals
 - `app/core/llm_usage/emitter.py` -- `llm_usage`
 - `app/core/queue/utils.py` -- `session_memory`
 - `app/core/supervisor/service.py` -- `supervisor_note`
+- `app/core/integrity/service.py` -- `integrity_report`
 - `docker-compose.yml` -- LocalStack configuration
 
 Consuming side in ally-be:

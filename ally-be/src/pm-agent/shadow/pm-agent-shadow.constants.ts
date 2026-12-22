@@ -10,6 +10,12 @@ import { HUB_GOOGLE_MODELS } from 'src/product-hub/hub-models';
  */
 export const PM_SHADOW_GATEWAY_AGENT = 'pm_agent_shadow';
 
+/**
+ * Chunk 13g G6: a primary port run's recommendation copied to the Hub as a note has
+ * `sourceRef = pm_port:<shadowRunId>:<n>` (a TS filing's is `pm_card:<cardId>`, G3).
+ */
+export const PM_PORT_NOTE_REF = 'pm_port:';
+
 /** ally-ai's endpoint (app/api/v1/endpoints/product_pm_agent.py). */
 export const PM_SHADOW_AI_PATH = '/api/v1/product-pm-agent/shadow-runs';
 

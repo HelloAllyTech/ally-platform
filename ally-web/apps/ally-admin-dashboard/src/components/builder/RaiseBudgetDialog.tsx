@@ -2,8 +2,9 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, ComposedModal, ModalBody, NumberInput } from "@ally-ui-mono/ui-shared";
+import { ComposedModal, ModalBody, NumberInput } from "@ally-ui-mono/ui-shared";
 import { useRaiseBuilderSessionBudgetMutation } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { BuilderBudgetState } from "@types";
 

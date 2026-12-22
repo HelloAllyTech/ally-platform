@@ -215,6 +215,14 @@ describe("ChecklistPill (OX1, 8 Dec)", () => {
     expect(screen.queryByTestId("checklist")).toBeNull();
   });
 
+  it("FX15 D-18: says which step is next and marks it, done or not", () => {
+    render(<ChecklistPill checklist={LIST} onOpen={() => undefined} />);
+    fireEvent.click(screen.getByTestId("checklist-pill"));
+    expect(screen.getByTestId("checklist-next").textContent).toBe("Next: Its lists");
+    expect(screen.getByTestId("checklist-lists").hasAttribute("data-next")).toBe(true);
+    expect(screen.getByTestId("checklist-sources").hasAttribute("data-next")).toBe(false);
+  });
+
   it("closes on Escape, and says All done when nothing is left", () => {
     render(
       <ChecklistPill
@@ -228,5 +236,40 @@ describe("ChecklistPill (OX1, 8 Dec)", () => {
     expect(screen.getByTestId("checklist")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("checklist")).toBeNull();
+  });
+});
+
+describe("FX20 D4: Turn on shows whenever the server says it can go live", () => {
+  const base = {
+    items: [
+      { id: "common_questions", stage: "practise", state: "todo", counts: {} },
+      { id: "turn_on", stage: "on", state: "todo", counts: {} },
+    ],
+    done: 0,
+    total: 2,
+    next: "common_questions",
+    ready: false,
+  } as unknown as AssistantChecklist;
+
+  it("shows beside an optional next step when canTurnOn", () => {
+    render(
+      <NextStepCard
+        checklist={{ ...base, canTurnOn: true }}
+        onOpen={() => undefined}
+        turnOn={<button>Turn it on</button>}
+      />,
+    );
+    expect(screen.getByTestId("next-step-turn-on")).toBeTruthy();
+  });
+
+  it("stays hidden while the server says it can't", () => {
+    render(
+      <NextStepCard
+        checklist={{ ...base, canTurnOn: false }}
+        onOpen={() => undefined}
+        turnOn={<button>Turn it on</button>}
+      />,
+    );
+    expect(screen.queryByTestId("next-step-turn-on")).toBeNull();
   });
 });

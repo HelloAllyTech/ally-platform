@@ -17,6 +17,13 @@ export const REFUSALS = {
   no_access: "You don't have access to change that.",
   publish:
     "I don't publish. When you're happy, press Publish changes at the top.",
+  // FX17 F2 (T17-3, CL-11): the reasons a request can't be done here, so the copilot never has to
+  // pick a wrong one ("You can't give someone more access…" for a model it couldn't set). Approved
+  // by Shehbaz 17 Dec (TEXTS-FX17 F1–F3).
+  switched_off:
+    "That isn't switched on for this good bot yet, so I can't change it here.",
+  not_on_list: "That model isn't on this good bot's list, so I can't use it.",
+  not_a_setting: "That isn't something a good bot can be set to do.",
 } as const;
 export type RefusalReason = keyof typeof REFUSALS;
 export const REFUSAL_REASONS = Object.keys(REFUSALS) as RefusalReason[];
@@ -25,6 +32,8 @@ export const REFUSAL_REASONS = Object.keys(REFUSALS) as RefusalReason[];
 export const REFUSAL_SCREENS: Partial<Record<RefusalReason, GuideScreen>> = {
   crisis_text: 'safety',
   terms_or_clinical: 'safety',
+  // FX17 F2: the list of models is there.
+  not_on_list: 'ai_and_cost',
 };
 
 /** G1–G13, and two more: the screens the copilot opens instead of doing something itself. */
@@ -46,6 +55,8 @@ export const GUIDE_SCREENS = {
   setup_answers: 'Edit → How it answers',
   // COPY: needs approval
   chat_page_look: 'Chat page → Look',
+  // MESH3 (texts approved 16 Dec)
+  ai_and_cost: 'Settings → AI and cost',
 } as const;
 export type GuideScreen = keyof typeof GUIDE_SCREENS;
 export const GUIDE_SCREEN_IDS = Object.keys(GUIDE_SCREENS) as GuideScreen[];
@@ -60,11 +71,11 @@ export function screenName(
     .replace('{source}', names.source?.trim() || 'the source');
 }
 
-// COPY: §3d pattern (TEXTS-OX1)
-export function guideLine(name: string, filled?: string | null): string {
-  return `I can't do that from here, but I've opened ${name} for you${
-    filled?.trim() ? `, with ${filled.trim()} filled in` : ''
-  }.`;
+// COPY: §3d pattern (TEXTS-OX1). FX15 B-C2: true on every screen that shows it. The interview
+// can't open a screen, and no screen applies a pre-fill, so it never says "opened" or "filled in";
+// the workspace opens the screen beside it.
+export function guideLine(name: string): string {
+  return `I can't do that from here. It's done in ${name}.`;
 }
 
 // COPY: §3d button

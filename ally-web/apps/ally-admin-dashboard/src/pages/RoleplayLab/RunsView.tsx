@@ -1,12 +1,14 @@
 import React, { useState } from "react";
 
-import { Button, Checkbox, Select, SelectItem } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabRoleplaysQuery,
   useGetRoleplayLabRunQuery,
   useGetRoleplayLabRunsQuery,
   type RoleplayLabRunSummary,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox, Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 

@@ -47,6 +47,16 @@ vi.mock("../home/AnswerFirst", () => ({
   ),
 }));
 vi.mock("@ally-ui-mono/ui-shared", () => ({
+  Button: ({
+    children,
+    kind: _kind,
+    size: _size,
+    ...rest
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: string; size?: string }) => (
+    <button type="button" {...rest}>
+      {children}
+    </button>
+  ),
   Modal: ({
     open,
     children,

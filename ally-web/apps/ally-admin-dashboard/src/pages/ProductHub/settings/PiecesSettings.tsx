@@ -2,7 +2,7 @@ import React, { useCallback, useState } from "react";
 
 import { Link, useSearchParams } from "react-router-dom";
 
-import { Button, Checkbox, Modal, Select, SelectItem, TextInput } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   HUB_AGENTS,
   HubAgent,
@@ -22,6 +22,8 @@ import {
   requirementLabel,
   shortDate,
 } from "../copy";
+import { Button } from "../HubButton";
+import { Checkbox, TextInput, Select, Modal } from "../HubControls";
 import { hubPath } from "../hubRoutes";
 import { CheckDialog, CriteriaEditor, DraftCriterion } from "./CriteriaEditor";
 import { keyFromName, runHubSave } from "./feedback";
@@ -177,7 +179,8 @@ const PieceDetail: React.FC<{
         </Select>
         <fieldset className="flex min-w-0 flex-col gap-1">
           <legend className="mb-1 text-xs text-typography-700">{c.defaultExpertise}</legend>
-          <div className="flex gap-2 overflow-x-auto whitespace-nowrap">
+          {/* A phone wraps these (a pick-several list, 12-18) instead of scrolling sideways. */}
+          <div className="flex gap-2 overflow-x-auto whitespace-nowrap max-md:flex-wrap max-md:overflow-visible">
             {tags
               .filter(t => !t.archived || piece.defaultExpertiseTagIds.includes(t.id))
               .map(tag => {

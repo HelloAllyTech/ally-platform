@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 
 import {
-  Select,
   SelectItem,
   Table,
   TableBody,
@@ -18,6 +17,7 @@ import {
   useGetTenantsQuery,
 } from "@api";
 import { ComboChart, LineChart } from "@components/charts";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyRate, AllyWeek } from "@types";
 

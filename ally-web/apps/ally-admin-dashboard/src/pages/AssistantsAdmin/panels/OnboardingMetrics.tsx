@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
-import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useGetOnboardingMetricsQuery } from "@api";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import { FLOW_COPY } from "../../Onboarding/flow/copy";
 

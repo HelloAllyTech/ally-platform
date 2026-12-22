@@ -23,7 +23,10 @@ import {
   RoleplayLabReleaseAction,
   RoleplayLabReleaseEvent,
 } from '../entity/roleplay-lab-release-event.entity';
-import { RoleplayLabRelease } from '../entity/roleplay-lab-release.entity';
+import {
+  RoleplayLabRelease,
+  RoleplayLabReleaseStatus,
+} from '../entity/roleplay-lab-release.entity';
 import { RoleplayLabSignoff } from '../entity/roleplay-lab-signoff.entity';
 import {
   LabReleaseScorecard,
@@ -54,7 +57,7 @@ export interface LabReleaseOrganization {
 
 export interface LabReleaseView {
   scenarioId: number;
-  status: 'released' | 'withdrawn';
+  status: RoleplayLabReleaseStatus;
   allTenants: boolean;
   releasedAt: string;
   withdrawnAt: string | null;
@@ -94,7 +97,7 @@ export interface LabTenantReleaseItem {
   roleplayId: string;
   code: string | null;
   title: string;
-  status: 'released' | 'withdrawn';
+  status: RoleplayLabReleaseStatus;
   allTenants: boolean;
   offered: boolean;
   audience: LabAudienceView | null;
@@ -117,6 +120,10 @@ const UNASSIGNED_NAME = 'Unassigned';
  * test case passing on the current code (the release gate). Every change is
  * written to `roleplay_lab_release_events`.
  */
+/** A converted roleplay is a normal Studio roleplay now: the Lab no longer manages it. */
+const CONVERTED_MESSAGE =
+  'This roleplay was turned into a normal roleplay in Studio, so it can no longer be sent or withdrawn from the Lab. Change it in Studio.';
+
 @Injectable()
 export class RoleplayLabReleaseService {
   private readonly logger = LoggerService.getInstance(
@@ -422,6 +429,9 @@ export class RoleplayLabReleaseService {
         .getRepository(RoleplayLabRelease)
         .findOne({ where: { roleplayId: digest.id } });
       let scenarioId: number;
+      if (existing?.status === 'converted') {
+        throw new ConflictException(CONVERTED_MESSAGE);
+      }
       if (existing) {
         scenarioId = existing.scenarioId;
         await manager.getRepository(Scenarios).update(scenarioId, {
@@ -501,7 +511,7 @@ export class RoleplayLabReleaseService {
     scenarioId: number,
     input: { allTenants: boolean; tenantIds: string[] },
   ): Promise<LabReleaseView> {
-    const release = await this.requireRelease(scenarioId);
+    const release = await this.requireManaged(scenarioId);
     await this.dataSource.transaction(async (manager) => {
       const change = await this.applyOrganizations(manager, scenarioId, input);
       await this.record(manager, {
@@ -525,7 +535,7 @@ export class RoleplayLabReleaseService {
     tenantId: string,
     input: { everyone: boolean; cohortIds: string[] },
   ): Promise<LabAudienceView> {
-    const release = await this.requireRelease(scenarioId);
+    const release = await this.requireManaged(scenarioId);
     const offered = await this.scenarioTenants.findOne({
       where: { scenarioId, tenantId },
     });
@@ -596,7 +606,7 @@ export class RoleplayLabReleaseService {
     scenarioId: number,
     on: boolean,
   ): Promise<LabReleaseView> {
-    const release = await this.requireRelease(scenarioId);
+    const release = await this.requireManaged(scenarioId);
     await this.dataSource.transaction(async (manager) => {
       await this.writeDebrief(manager, scenarioId, on);
       await manager
@@ -619,6 +629,9 @@ export class RoleplayLabReleaseService {
   /** Hide it from new plays everywhere. Past sessions stay in history. */
   async withdraw(actorId: number, scenarioId: number): Promise<LabReleaseView> {
     const release = await this.requireRelease(scenarioId);
+    if (release.status === 'converted') {
+      throw new ConflictException(CONVERTED_MESSAGE);
+    }
     if (release.status === 'withdrawn') return this.view(scenarioId);
     await this.dataSource.transaction(async (manager) => {
       await manager.getRepository(RoleplayLabRelease).update(release.id, {
@@ -736,6 +749,17 @@ export class RoleplayLabReleaseService {
       // jsonb: TypeORM's deep-partial type rejects free-form objects.
       detail: row.detail as never,
     });
+  }
+
+  /** A release the Lab still manages: not one turned into a normal roleplay. */
+  private async requireManaged(
+    scenarioId: number,
+  ): Promise<RoleplayLabRelease> {
+    const release = await this.requireRelease(scenarioId);
+    if (release.status === 'converted') {
+      throw new ConflictException(CONVERTED_MESSAGE);
+    }
+    return release;
   }
 
   private async requireRelease(

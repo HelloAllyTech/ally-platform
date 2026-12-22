@@ -33,6 +33,38 @@ export const BENCH_CANDIDATE_IDS = Object.keys(
 ) as BenchCandidate[];
 
 /**
+ * MESH5 decision 7: a per-model route, `model:<OpenRouter id>`. It sends the wisdom jobs of the
+ * run (never crisis, safety or a grader) to that one model through OpenRouter at Standard; every
+ * other job takes its usual path. Offered only with model wisdom on.
+ */
+export const MODEL_CANDIDATE = 'model:';
+export type BenchCandidateId = BenchCandidate | `model:${string}`;
+/** At most this many models in one run (each one runs every set chosen). */
+export const BENCH_MAX_MODELS = 4;
+
+export interface BenchSpec {
+  route: 'direct' | 'openrouter';
+  privacy: PrivacyLevel;
+  model: string | null;
+  /** A per-model route: only wisdom jobs go its way. */
+  perModel: boolean;
+}
+
+export const benchSpec = (id: string): BenchSpec | undefined => {
+  const route = BENCH_CANDIDATES[id as BenchCandidate];
+  if (route) return { ...route, perModel: false };
+  if (id.startsWith(MODEL_CANDIDATE) && id.length > MODEL_CANDIDATE.length) {
+    return {
+      route: 'openrouter',
+      privacy: PrivacyLevel.STANDARD,
+      model: id.slice(MODEL_CANDIDATE.length),
+      perModel: true,
+    };
+  }
+  return undefined;
+};
+
+/**
  * What a run measures. `crisis`: Ally's crisis suite end to end on the test bot, per language.
  * `answers`: the test bot's own checkup questions, graded as the checkup grades them. `builder`:
  * the copilot eval's dev cases.
@@ -50,6 +82,9 @@ export const benchJobs = () =>
   );
 
 /** Rough model calls per question, by set, for the estimate. */
+/** The upper bound allows this much over what a past run of the same set cost. */
+export const PAST_COST_HEADROOM = 1.5;
+
 export const CALLS_PER_CASE: Record<BenchSet, number> = {
   crisis: 2,
   answers: 4,

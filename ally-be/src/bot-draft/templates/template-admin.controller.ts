@@ -10,6 +10,10 @@ import {
   Put,
 } from '@nestjs/common';
 import {
+  ConfirmedAction,
+  ConfirmFields,
+} from 'src/common/confirmed-action/confirmed-action';
+import {
   ApiBearerAuth,
   ApiOperation,
   ApiProperty,
@@ -189,8 +193,9 @@ export class TemplateAdminController {
     summary:
       'Good Bots phase 4: push the live version’s safety fix to every bot set up from it that isn’t held',
   })
-  pushSafetyFix(@Param('key') key: string) {
-    return this.safetyFixes.push(key);
+  @ConfirmedAction('template.safety-fix')
+  pushSafetyFix(@Param('key') key: string, @Body() dto: ConfirmFields) {
+    return this.safetyFixes.push(key, dto);
   }
 
   @Get(':key')

@@ -21,12 +21,12 @@ import {
 
 export class StartCopilotEvalSuiteDto {
   @ApiPropertyOptional({
-    enum: ['dev', 'holdout', 'all'],
-    description: 'Which cases; default dev',
+    enum: ['dev', 'holdout', 'all', 'af1'],
+    description: 'Which cases; default dev. `af1`: AF1’s yardstick only',
   })
   @IsOptional()
-  @IsIn(['dev', 'holdout', 'all'])
-  split?: 'dev' | 'holdout' | 'all';
+  @IsIn(['dev', 'holdout', 'all', 'af1'])
+  split?: 'dev' | 'holdout' | 'all' | 'af1';
 
   @ApiPropertyOptional({
     description:

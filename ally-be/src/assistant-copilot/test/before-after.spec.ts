@@ -5,6 +5,7 @@ import {
   parseVerdict,
 } from '../service/assistant-copilot-before-after.service';
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
+import { withConfirmationWrites } from './session-writes.fixture';
 
 const card = {
   id: 'c1',
@@ -111,6 +112,8 @@ describe('before/after after Approve (OX1 §2)', () => {
       name: 'working',
       // Good Bots phase 5: compared on answers, never stopped by the age check.
       skipAgeCheck: true,
+      // FX15 D-8: and without the start notice, the same in both.
+      withoutNotice: true,
     });
   });
 
@@ -227,7 +230,7 @@ describe('Approve with before/after', () => {
           id: 's1',
           metadata: { confirmations: { c1: pendingCard } },
         })),
-        patchMetadata: jest.fn(),
+        ...withConfirmationWrites(jest.fn()),
       } as never,
       {
         findOne: jest.fn(async () => null),

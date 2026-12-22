@@ -1,3 +1,5 @@
+import { whyBlocked } from '../../billing/util/why-blocked';
+import type { WhyBlocked } from '../../billing/util/why-blocked';
 import type { ReplyLanguage } from './reply-language';
 
 /**
@@ -195,17 +197,25 @@ export const OWNER_CREDITS_TEXTS = {
     'Your account has reached its spending limit for this period. Raise it in Credits → Account limits to keep testing.',
   own_key_failing:
     'OpenRouter refused your own key, so the test chatbot cannot answer. Check the key in Credits → Your own OpenRouter key.',
+  // FX17 F4 (TEXTS-FX17 F9–F10). COPY: approved by Shehbaz 17 Dec.
+  bot_cap:
+    "This bot has reached its monthly limit, so the test chatbot cannot answer. Raise it in the bot's AI and costs.",
+  conversation_cap:
+    'This test conversation has reached its limit. Start a new test conversation to carry on.',
 } as const;
 
+/** FX17 F4: Try it's words, by the same `whyBlocked` the Copilot and the owner gate use. */
+const TRY_IT_TEXT_FOR: Record<WhyBlocked, string> = {
+  balance: OWNER_CREDITS_TEXT,
+  account_limit: OWNER_CREDITS_TEXTS.account_cap,
+  bot_limit: OWNER_CREDITS_TEXTS.bot_cap,
+  conversation_limit: OWNER_CREDITS_TEXTS.conversation_cap,
+  own_key_failing: OWNER_CREDITS_TEXTS.own_key_failing,
+  feed_off: OWNER_CREDITS_TEXTS.feed_off,
+  no_payer: OWNER_CREDITS_TEXTS.no_payer,
+  ledger_unavailable: OWNER_CREDITS_TEXTS.ledger_unavailable,
+};
+
 export function ownerCreditsText(reason: string | null | undefined): string {
-  switch (reason) {
-    case 'feed_off':
-    case 'no_payer':
-    case 'ledger_unavailable':
-    case 'account_cap':
-    case 'own_key_failing':
-      return OWNER_CREDITS_TEXTS[reason];
-    default:
-      return OWNER_CREDITS_TEXT;
-  }
+  return TRY_IT_TEXT_FOR[whyBlocked(reason)];
 }

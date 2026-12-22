@@ -1,14 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import {
-  Button,
-  Checkbox,
-  CarbonToggle,
-  Modal,
-  Select,
-  SelectItem,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   HubDecision,
   HubExpertiseTag,
@@ -23,7 +15,10 @@ import {
   useUpdateHubGeneralMutation,
   useUpdateHubTagMutation,
 } from "@api/productHub";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 
+import { Button } from "../HubButton";
+import { Checkbox, TextInput, Select, Modal } from "../HubControls";
 import { pickerLabeller } from "../pickerLabels";
 import { keyFromName, runHubSave, runHubSaveOk } from "./feedback";
 import {
@@ -35,6 +30,7 @@ import {
   roleLabel,
 } from "../copy";
 import { HubLoadFailed, useHeldValue } from "../hubLive";
+import { usePhone } from "../usePhone";
 
 const p = hubCopy.people;
 const od = ownerDecisionCopy.settings;
@@ -184,7 +180,8 @@ const DecisionsSection: React.FC<{
         <div className="text-md font-medium">{title}</div>
         <div className="mt-0.5 text-sm text-typography-700">{hint}</div>
       </div>
-      <div className="shrink-0">{control}</div>
+      {/* Never wider than the row: a wide control (the people picker) takes its own line. */}
+      <div className="min-w-0 max-w-full shrink-0">{control}</div>
     </div>
   );
 
@@ -445,23 +442,32 @@ const DecisionsSection: React.FC<{
           ))}
         </Select>,
       )}
-      <div className="overflow-x-auto border-t border-border-light">
-        <table className="w-full min-w-[640px] border-collapse text-base">
-          <thead>
+      {/* Below md each decision stacks: its name, then its two pickers, each with its label. */}
+      <div className="relative border-t border-border-light md:overflow-x-auto">
+        <table className="w-full border-collapse text-base max-md:block md:min-w-[640px]">
+          <thead className="max-md:hidden">
             <tr className="bg-gray-200 text-left">
               <th className="px-5 py-2.5 font-semibold">{p.decisionColumns.decision}</th>
               <th className="px-3 py-2.5 font-semibold">{p.decisionColumns.decidedBy}</th>
               <th className="px-3 py-2.5 pr-5 font-semibold">{p.decisionColumns.backup}</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-md:block">
             {decisions.map(d => {
               const overridden =
                 d.effectiveHolder && holderValue(d.effectiveHolder) !== holderValue(d.holder);
               return (
-                <tr key={d.key} className="border-t border-border-light align-top">
-                  <td className="whitespace-nowrap px-5 py-3">{decisionLabel[d.key]}</td>
-                  <td className="px-3 py-2">
+                <tr
+                  key={d.key}
+                  className="border-t border-border-light align-top max-md:flex max-md:flex-col max-md:gap-2 max-md:px-5 max-md:py-3"
+                >
+                  <td className="whitespace-nowrap px-5 py-3 max-md:p-0 max-md:font-medium">
+                    {decisionLabel[d.key]}
+                  </td>
+                  <td className="px-3 py-2 max-md:p-0">
+                    <span aria-hidden className="text-xs text-typography-700 md:hidden">
+                      {p.decisionColumns.decidedBy}
+                    </span>
                     <HolderSelect
                       id={`hub-decision-${d.key}`}
                       label={`${decisionLabel[d.key]}: ${p.decisionColumns.decidedBy}`}
@@ -489,7 +495,10 @@ const DecisionsSection: React.FC<{
                       </div>
                     )}
                   </td>
-                  <td className="px-3 py-2 pr-5">
+                  <td className="px-3 py-2 pr-5 max-md:p-0">
+                    <span aria-hidden className="text-xs text-typography-700 md:hidden">
+                      {p.decisionColumns.backup}
+                    </span>
                     <HolderSelect
                       id={`hub-decision-backup-${d.key}`}
                       label={`${decisionLabel[d.key]}: ${p.decisionColumns.backup}`}
@@ -718,6 +727,7 @@ const ExpertiseSection: React.FC<{
     void runHubSave(() => setPeople({ id: tag.id, people: moved }));
   };
 
+  const phone = usePhone();
   const chip = (key: string | null, label: string, count: number) => (
     <button
       key={key ?? "all"}
@@ -752,23 +762,45 @@ const ExpertiseSection: React.FC<{
           </div>
         )}
       </div>
-      {/* Never wraps: the tags scroll sideways in their own row. */}
-      <div
-        role="toolbar"
-        aria-label={p.tagFilter}
-        data-testid="hub-tag-filter"
-        className="flex gap-2 overflow-x-auto whitespace-nowrap px-5 pb-4"
-      >
-        {chip(null, p.all, rows.length)}
-        {active.map(tag => chip(tag.id, tag.name, tag.people.length))}
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[680px] border-collapse text-base">
+      {/* Never wraps: the tags scroll sideways in their own row. 12-18: on a phone, one select
+          with the same choices and counts, so nothing scrolls sideways. */}
+      {phone ? (
+        <div className="px-4 pb-4" data-testid="hub-tag-filter">
+          <label className="flex items-center gap-3 text-sm text-typography-700">
+            {p.tagFilter}
+            <select
+              value={filter ?? ""}
+              onChange={e => setFilter(e.target.value || null)}
+              className="min-w-0 flex-1 border border-solid border-border-medium bg-white px-3 text-typography-900"
+            >
+              <option value="">{`${p.all} · ${rows.length}`}</option>
+              {active.map(tag => (
+                <option key={tag.id} value={tag.id}>
+                  {`${tag.name} · ${tag.people.length}`}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      ) : (
+        <div
+          role="toolbar"
+          aria-label={p.tagFilter}
+          data-testid="hub-tag-filter"
+          className="flex gap-2 overflow-x-auto whitespace-nowrap px-5 pb-4"
+        >
+          {chip(null, p.all, rows.length)}
+          {active.map(tag => chip(tag.id, tag.name, tag.people.length))}
+        </div>
+      )}
+      <div className="relative overflow-x-auto">
+        {/* Below md the areas column goes (the person's dialog shows them) and the rest fits. */}
+        <table className="w-full border-collapse text-base md:min-w-[680px]">
           <thead>
             <tr className="bg-gray-200 text-left">
-              <th className="px-5 py-2.5 font-semibold">{p.columns.person}</th>
+              <th className="px-5 py-2.5 font-semibold max-md:px-4">{p.columns.person}</th>
               <th className="px-3 py-2.5 font-semibold">{p.columns.expertise}</th>
-              <th className="px-3 py-2.5 font-semibold">{p.columns.areas}</th>
+              <th className="px-3 py-2.5 font-semibold max-md:hidden">{p.columns.areas}</th>
               {!readOnly && (
                 <th className="px-3 py-2.5 pr-5">
                   <span className="sr-only">{p.edit}</span>
@@ -789,7 +821,7 @@ const ExpertiseSection: React.FC<{
               const areas = held ? held.areas : [...new Set(row.tags.flatMap(t => t.areas))];
               return (
                 <tr key={row.userId} className="border-t border-border-light">
-                  <td className="whitespace-nowrap px-5 py-3">
+                  <td className="whitespace-nowrap px-5 py-3 max-md:px-4">
                     {row.name}
                     {held?.isDefault && (
                       <span className="ml-2 text-xs text-typography-700">
@@ -798,19 +830,19 @@ const ExpertiseSection: React.FC<{
                     )}
                   </td>
                   <td
-                    className="max-w-[280px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3"
+                    className="max-w-[280px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 max-md:max-w-[110px]"
                     title={row.tags.map(t => t.tag.name).join(", ")}
                   >
                     {row.tags.map(t => t.tag.name).join(", ")}
                   </td>
                   <td
-                    className="max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 text-typography-700"
+                    className="max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 text-typography-700 max-md:hidden"
                     title={areas.length ? areas.join(", ") : p.everyArea}
                   >
                     {areas.length ? areas.join(", ") : p.everyArea}
                   </td>
                   {!readOnly && (
-                    <td className="whitespace-nowrap px-3 py-2 pr-5 text-right">
+                    <td className="whitespace-nowrap px-3 py-2 pr-5 text-right max-md:pr-2">
                       {filterTag && held && !held.isDefault && (
                         <Button
                           kind="ghost"

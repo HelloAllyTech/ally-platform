@@ -4,7 +4,7 @@ import { BarChart3, Book, Chemistry, MachineLearningModel, Settings, Timer } fro
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Checkbox, SkeletonText, Tag, Tile } from "@ally-ui-mono/ui-shared";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useArchiveBuilderSessionMutation,
@@ -17,6 +17,9 @@ import {
 } from "@api";
 import { FilterDropdown, ListPagination, ListToolbar } from "@components";
 import { BuilderNotificationBell } from "@components/builder";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox, Tag } from "@components/design-system-v2/adapters/Controls";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { FilterChipProps } from "@components/types";
 import { en, ROUTES } from "@constants";
 import { BuilderSession, BuilderSessionStatus } from "@types";

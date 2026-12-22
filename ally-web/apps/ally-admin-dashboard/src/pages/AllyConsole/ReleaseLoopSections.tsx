@@ -4,7 +4,6 @@ import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
-  Button,
   Table,
   TableBody,
   TableCell,
@@ -28,6 +27,7 @@ import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { RootState } from "@store";
 import { AllyGuideRelease, AllyGuideShadowReport } from "@types";

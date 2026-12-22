@@ -1,5 +1,4 @@
 import { ForbiddenException } from '@nestjs/common';
-import { RoleplayLabMcpController } from '../../controller/roleplay-lab-mcp.controller';
 import { RoleplayLabMcpToolsService } from '../../service/roleplay-lab-mcp-tools.service';
 import {
   RoleplayLabWisdomMcp,
@@ -33,14 +32,36 @@ const build = () => {
     summary: jest.fn(),
     inbox: jest.fn(),
   };
+  const briefings = {
+    assemble: jest.fn().mockResolvedValue({ briefing: 'BRF-1', lessons: [] }),
+    impact: jest.fn().mockResolvedValue([]),
+    recordOutcome: jest.fn().mockResolvedValue({ briefing: 'BRF-1' }),
+  };
+  const curator = { run: jest.fn().mockResolvedValue({ actions: [] }) };
+  const playDigest = { digest: jest.fn().mockResolvedValue({ roleplays: [] }) };
+  const readAudit = { recent: jest.fn().mockResolvedValue([]) };
   const importer = { run: jest.fn().mockResolvedValue({ dryRun: true }) };
   const mcp = new RoleplayLabWisdomMcp(
     ratings as never,
     ledger as never,
     failures as never,
     importer as never,
+    briefings as never,
+    curator as never,
+    readAudit as never,
+    playDigest as never,
   );
-  return { mcp, ratings, ledger, failures, importer };
+  return {
+    mcp,
+    ratings,
+    ledger,
+    failures,
+    importer,
+    briefings,
+    curator,
+    readAudit,
+    playDigest,
+  };
 };
 
 const reader = { id: 'k1', ownerId: 7, scope: 'read' as const };
@@ -58,6 +79,69 @@ describe('RoleplayLabWisdomMcp', () => {
     expect(ledger.listBriefs).not.toHaveBeenCalled();
     expect(failures.record).not.toHaveBeenCalled();
     expect(importer.run).not.toHaveBeenCalled();
+  });
+
+  it('runs the curator as a dry run unless told otherwise, for a write key only', async () => {
+    const { mcp, curator } = build();
+    await expect(
+      mcp.call('run_lab_curator', {}, reader),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await mcp.call('run_lab_curator', {}, writer);
+    expect(curator.run).toHaveBeenLastCalledWith(true, {
+      userId: 9,
+      keyId: 'k2',
+    });
+    await mcp.call('run_lab_curator', { dryRun: false }, writer);
+    expect(curator.run).toHaveBeenLastCalledWith(false, {
+      userId: 9,
+      keyId: 'k2',
+    });
+  });
+
+  it('serves the play digest to a read key', async () => {
+    const { mcp, playDigest } = build();
+    await mcp.call(
+      'lab_play_digest',
+      { code: 'lab-001', sinceDays: 7 },
+      reader,
+    );
+    expect(playDigest.digest).toHaveBeenCalledWith({
+      code: 'LAB-001',
+      sinceDays: 7,
+    });
+  });
+
+  it('shows the read audit to a write key only', async () => {
+    const { mcp, readAudit } = build();
+    await expect(mcp.call('lab_read_audit', {}, reader)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await mcp.call('lab_read_audit', { limit: 5 }, writer);
+    expect(readAudit.recent).toHaveBeenCalledWith(5);
+  });
+
+  it('serves the briefing to a read key but takes outcomes only from a write key', async () => {
+    const { mcp, briefings } = build();
+    await mcp.call('get_lab_briefing', { roleplay: 'lab-002' }, reader);
+    expect(briefings.assemble).toHaveBeenCalledWith(
+      expect.objectContaining({ roleplay: 'LAB-002' }),
+      { userId: 7, keyId: 'k1' },
+    );
+    await expect(
+      mcp.call(
+        'record_briefing_outcome',
+        { briefing: 'BRF-1', passed: 1, total: 2 },
+        reader,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await mcp.call(
+      'record_briefing_outcome',
+      { briefing: 'BRF-1', passed: 1, total: 2 },
+      writer,
+    );
+    expect(briefings.recordOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({ passed: 1, total: 2 }),
+    );
   });
 
   it("records each write under the key's owner and the key", async () => {
@@ -136,94 +220,64 @@ describe('RoleplayLabWisdomMcp', () => {
   });
 });
 
-describe('the Lab MCP with the wisdom tools', () => {
-  const fakeRes = () => {
-    const res: any = {};
-    res.status = jest.fn(() => res);
-    res.json = jest.fn(() => res);
-    res.end = jest.fn(() => res);
-    return res;
-  };
-  const controllerFor = (scope: 'read' | 'write') => {
-    const keys = {
-      verify: jest.fn().mockResolvedValue({ id: 'k', ownerId: 3, scope }),
-    };
+describe('the Lab tools with the wisdom tools', () => {
+  const toolsWith = () => {
     const wisdom = {
       handles: (name: string) =>
         name === 'find_lab_lessons' || name === 'record_lab_lesson',
       call: jest.fn().mockResolvedValue({ ok: true }),
     };
-    const controller = new RoleplayLabMcpController(
-      keys as never,
-      new RoleplayLabMcpToolsService(
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        wisdom as never,
-      ),
+    const tools = new RoleplayLabMcpToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      wisdom as never,
+      { log: jest.fn() } as never,
     );
-    return { controller, wisdom };
+    return { tools, wisdom };
   };
 
-  it('lists write tools only to a write-scoped key', async () => {
+  it('lists write tools only to a caller with Lab write', () => {
+    const { tools } = toolsWith();
     for (const scope of ['read', 'write'] as const) {
-      const { controller } = controllerFor(scope);
-      const res = fakeRes();
-      await controller.mcp(
-        'Bearer rlk_x',
-        { jsonrpc: '2.0', id: 1, method: 'tools/list' },
-        res,
-      );
-      const names = res.json.mock.calls[0][0].result.tools.map(
-        (t: any) => t.name,
-      );
+      const names = tools.definitions(scope).map((t) => t.name);
       expect(names).toContain('find_lab_lessons');
       expect(names.includes('record_lab_lesson')).toBe(scope === 'write');
     }
   });
 
-  it('passes the verified key to a wisdom tool', async () => {
-    const { controller, wisdom } = controllerFor('write');
-    const res = fakeRes();
-    await controller.mcp(
-      'Bearer rlk_x',
-      {
-        jsonrpc: '2.0',
-        id: 2,
-        method: 'tools/call',
-        params: { name: 'find_lab_lessons', arguments: { skill: 'MS-06' } },
-      },
-      res,
+  it('passes the caller to a wisdom tool', async () => {
+    const { tools, wisdom } = toolsWith();
+    const caller = { id: 'k', ownerId: 3, scope: 'write' as const };
+    const result = await tools.call(
+      'find_lab_lessons',
+      { skill: 'MS-06' },
+      caller,
     );
     expect(wisdom.call).toHaveBeenCalledWith(
       'find_lab_lessons',
       { skill: 'MS-06' },
-      { id: 'k', ownerId: 3, scope: 'write' },
+      caller,
     );
-    expect(res.json.mock.calls[0][0].result.content[0].text).toBe(
-      '{"ok":true}',
-    );
+    expect(result.content[0].text).toBe('{"ok":true}');
   });
 
   it('answers a refused write as a tool error, not a crash', async () => {
-    const { controller, wisdom } = controllerFor('read');
+    const { tools, wisdom } = toolsWith();
     wisdom.call.mockRejectedValue(
-      new ForbiddenException('needs a key with write scope'),
+      new ForbiddenException('needs a key with Lab write'),
     );
-    const res = fakeRes();
-    await controller.mcp(
-      'Bearer rlk_x',
+    const result = await tools.call(
+      'record_lab_lesson',
+      {},
       {
-        jsonrpc: '2.0',
-        id: 3,
-        method: 'tools/call',
-        params: { name: 'record_lab_lesson', arguments: {} },
+        id: 'k',
+        ownerId: 3,
+        scope: 'read',
       },
-      res,
     );
-    const result = res.json.mock.calls[0][0].result;
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toMatch(/write scope/);
+    expect(result.content[0].text).toMatch(/Lab write/);
   });
 });

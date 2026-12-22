@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { DataSource } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
@@ -15,6 +15,7 @@ import {
 } from '../constants/pm-agent.constants';
 import { PmAgentCardService } from './pm-agent-card.service';
 import { PmAgentFilingService } from './pm-agent-filing.service';
+import { PmAgentPortHandOffService } from '../shadow/pm-agent-port-handoff.service';
 
 /**
  * Wires the PM Agent's background work.
@@ -44,6 +45,7 @@ export class PmAgentSchedulerService implements OnModuleInit {
     private readonly dataSource: DataSource,
     private readonly filingService: PmAgentFilingService,
     private readonly cardService: PmAgentCardService,
+    @Optional() private readonly handOff?: PmAgentPortHandOffService,
   ) {}
 
   onModuleInit(): void {
@@ -65,6 +67,12 @@ export class PmAgentSchedulerService implements OnModuleInit {
   async drainOutbox(): Promise<void> {
     if (this.draining) return; // a slow tick on this instance is still running
     this.draining = true;
+    // G6: once the port runs the PM Agent, nothing more is filed to the old Roadmap. Rows stay
+    // pending, so switching back files them as before.
+    if (this.handOff && (await this.handOff.active().catch(() => false))) {
+      this.draining = false;
+      return;
+    }
     const runner = this.dataSource.createQueryRunner();
     try {
       await runner.connect();

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { InlineNotification } from "@ally-ui-mono/ui-shared";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { ManualState } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";

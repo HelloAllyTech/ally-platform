@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonToggle, InlineNotification, SkeletonText, Tag } from "@ally-ui-mono/ui-shared";
 import {
   type ModelRouterJob,
   useGetModelRouterLiveQuery,
@@ -16,6 +15,9 @@ import {
   useSetModelRouterKeyMutation,
   useTestModelRouterKeyMutation,
 } from "@api";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 /** MESH1: Assistants admin → Models & routing. // COPY: needs approval */
 const C = {
@@ -24,6 +26,9 @@ const C = {
   saveFailed: "Couldn't save that.",
   codeDefault: "Code default",
   todays: "Today's model",
+  // FX20 H (TEXTS-FX20 H1, staff only).
+  runsOn: (m: string) => `Runs on ${m}`,
+  retires: (d: string) => `Retires ${d}`,
   changed: (when: string) => `Changed ${when}`,
   status: {
     title: "Router in this environment",
@@ -45,6 +50,7 @@ const C = {
     empty: "No Assistant model calls in this window.",
     cols: [
       "Job",
+      "Route",
       "Calls",
       "Failed",
       "Fell back",
@@ -55,6 +61,12 @@ const C = {
       "Model",
       "Served by",
     ],
+    routes: {
+      openrouter: "OpenRouter",
+      direct: "Direct",
+      emergency_direct: "Emergency switch",
+      crisis_direct_fallback: "Crisis rescue (direct)",
+    } as Record<string, string>,
     errors: "Failures by reason",
     noErrors: "No failures in this window.",
   },
@@ -189,8 +201,9 @@ export const ModelsLivePanel: React.FC = () => {
             </thead>
             <tbody>
               {data.jobs.map(j => (
-                <tr key={j.job} className="border-t border-border-light">
+                <tr key={`${j.job}:${j.route ?? ""}`} className="border-t border-border-light">
                   <td className="py-2 pr-3 font-medium">{j.job}</td>
+                  <td className="pr-3">{j.route ? (C.live.routes[j.route] ?? j.route) : "–"}</td>
                   <td className="pr-3">{j.calls.toLocaleString()}</td>
                   <td
                     className={`pr-3 ${j.failed / j.calls >= 0.1 ? "font-semibold text-support-error" : ""}`}
@@ -297,12 +310,25 @@ const JobRow: React.FC<{ job: ModelRouterJob; models: readonly string[] }> = ({ 
         </>
       ) : (
         <>
-          <td className="pr-3">{job.model ?? C.todays}</td>
+          <td className="pr-3">
+            <div>{job.model ?? C.todays}</div>
+            {!job.model && job.runsOn && (
+              <div className="text-xs text-typography-500">{C.runsOn(job.runsOn)}</div>
+            )}
+            {job.retiresOn && (
+              <div
+                className="text-xs font-medium text-red-700"
+                data-testid={`mr-retires-${job.id}`}
+              >
+                {C.retires(retireDate(job.retiresOn))}
+              </div>
+            )}
+          </td>
           <td className="pr-3">{job.fallbackModel ?? C.todays}</td>
         </>
       )}
       <td className="pr-3">
-        {job.path === "openrouter" ? (
+        {job.path === "openrouter" && !job.alwaysDirect ? (
           <CarbonToggle
             id={`mr-${job.id}-route`}
             labelText={`${job.id}: ${C.map.cols[3]}`}
@@ -643,3 +669,16 @@ export const ModelEmergencyPanel: React.FC = () => {
     </section>
   );
 };
+
+/** FX20 H: an end date as staff read it ("14 Jan 2027"); the raw value if it isn't a date. */
+export function retireDate(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+}

@@ -25,6 +25,7 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
   const runs: string[] = [];
   const draftIds: string[] = [];
   const pmCard = randomUUID();
+  const candCard = randomUUID();
   // A week far ahead, so it never meets a real scheduled run.
   const week = '2099-01-05';
 
@@ -47,6 +48,15 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
         ref: 's1',
         source: 'web',
         sourceRef: 'web:https://example.org',
+        noteId: null,
+        seenAt: null,
+        quote: 'q',
+      },
+      {
+        // 12-18: a packed signal's ref is `sig:` + its source ref, past 60 characters.
+        ref: `sig:draft_answer:${'a'.repeat(36)}:${'b'.repeat(36)}`,
+        source: 'draft_answers',
+        sourceRef: `draft_answer:${'a'.repeat(36)}:${'b'.repeat(36)}`,
         noteId: null,
         seenAt: null,
         quote: 'q',
@@ -100,10 +110,160 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
         `DELETE FROM "product_hub_generation_runs" WHERE "id" = ANY($1)`,
         [runs],
       );
-    await ds.query(`DELETE FROM "product_hub_notes" WHERE "sourceRef" = $1`, [
-      `pm_card:${pmCard}`,
-    ]);
+    await ds.query(
+      `DELETE FROM "product_hub_notes" WHERE "sourceRef" = ANY($1)`,
+      [[`pm_card:${pmCard}`, `pm_card:${candCard}`]],
+    );
     if (ds?.isInitialized) await ds.destroy();
+  });
+
+  it('pieces 8-9: candidates are written, reacted to once, taken by one run, drafted in place, and a 👎 is feedback', async () => {
+    const run = await store.insertRun({
+      trigger: 'candidate',
+      scheduledFor: null,
+      requestedBy: user,
+      status: 'running',
+      capUsd: 1,
+      maxDrafts: 1,
+      inputCounts: {},
+      inputRefs: { mode: 'candidates', laneIds: ['b1'] },
+      settings: {},
+    });
+    runs.push(run!.id);
+    await store.insertPmNote(candCard, '[TEST] a note for candidates');
+    const [{ id: note }] = await ds.query(
+      `SELECT "id" FROM "product_hub_notes" WHERE "sourceRef" = $1`,
+      [`pm_card:${candCard}`],
+    );
+    try {
+      const cand = (themeKey: string) => ({
+        themeKey,
+        title: `[TEST] ${themeKey}`,
+        problem: 'A test problem.',
+        why: 'Why it matters.',
+        size: 'Small',
+        evidence: '1 note from 1 person',
+        labels: ['Outside current strategy'],
+        bucket: 'emerging' as const,
+        laneId: null,
+        score: 1.5,
+        signals: [
+          {
+            ref: 's1',
+            source: 'notes' as const,
+            sourceRef: `note:${note}`,
+            noteId: note,
+            seenAt: null,
+            quote: 'q',
+          },
+        ],
+      });
+      const written = await store.transaction((m) =>
+        store.insertCandidates(
+          m,
+          run!.id,
+          [cand('pg-up'), cand('pg-down')],
+          new Map([[note, user]]),
+        ),
+      );
+      draftIds.push(...written.map((w) => w.draftId));
+      const [up, down] = written.map((w) => w.draftId);
+      const open = await store.openCandidates(100);
+      const row = open.find((d) => d.id === up)!;
+      expect(row).toMatchObject({
+        state: 'candidate',
+        bucket: 'emerging',
+        reaction: null,
+        card: expect.objectContaining({ why: 'Why it matters.', score: 1.5 }),
+      });
+      expect((await store.signals(up))[0].authorUserId).toBe(user);
+
+      // 12-22: only the named, still-unanswered cards lapse (in the run's transaction).
+      const [extra] = (
+        await store.transaction((m) =>
+          store.insertCandidates(
+            m,
+            run!.id,
+            [cand('pg-extra')],
+            new Map([[note, user]]),
+          ),
+        )
+      ).map((w) => w.draftId);
+      draftIds.push(extra);
+      expect(
+        await store.transaction((m) => store.lapseCandidates(m, [extra])),
+      ).toBe(1);
+      expect(
+        await store.transaction((m) => store.lapseCandidates(m, [extra])),
+      ).toBe(0);
+      expect((await store.openCandidates(100)).map((x) => x.id)).toEqual(
+        expect.arrayContaining([up, down]),
+      );
+
+      expect(
+        await store.react(up, {
+          reaction: 'up',
+          reason: null,
+          note: null,
+          userId: user,
+        }),
+      ).toMatchObject({ reaction: 'up', state: 'candidate' });
+      // Once only.
+      expect(
+        await store.react(up, {
+          reaction: 'down',
+          reason: 'too_small',
+          note: null,
+          userId: user,
+        }),
+      ).toBeNull();
+      await store.react(down, {
+        reaction: 'down',
+        reason: 'too_small',
+        note: 'Fold it in',
+        userId: user,
+      });
+      const declined = await store.declinedSince(
+        new Date(Date.now() - 60_000),
+        50,
+      );
+      expect(declined.find((d) => d.id === down)).toMatchObject({
+        reason: 'too_small',
+        note: 'Fold it in',
+      });
+
+      expect((await store.likedToDraft(50)).map((d) => d.id)).toContain(up);
+      expect(await store.takeForRun([up, down], run!.id)).toEqual([up]);
+      expect(await store.takeForRun([up], run!.id)).toEqual([]);
+      const d = draft('pg-up');
+      d.signals = [
+        { ...cand('x').signals[0] },
+        {
+          ref: 's2',
+          source: 'bug_hunter',
+          sourceRef: 'bug_finding:x',
+          noteId: null,
+          seenAt: null,
+          quote: null,
+        },
+      ];
+      expect(
+        await store.transaction((m) =>
+          store.writeCandidateDraft(m, up, d, [question(user)]),
+        ),
+      ).toBe(true);
+      const drafted = (await store.draft(up))!;
+      expect(drafted).toMatchObject({ state: 'asking', reaction: 'up' });
+      const sigs = await store.signals(up);
+      expect(sigs.map((x) => x.ref).sort()).toEqual(['s1', 's2']);
+      expect(sigs.find((x) => x.ref === 's1')!.authorUserId).toBe(user);
+    } finally {
+      await store.finishRun(run!.id, {
+        status: 'finished',
+        stopReason: 'drafts_written',
+        report: {},
+      });
+    }
   });
 
   it('reads the Hub agent setting (an empty object by default)', async () => {
@@ -163,12 +323,41 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
       (await store.staleRuns(new Date(Date.now() + 60_000))).map((r) => r.id),
     ).toContain(run!.id);
 
+    // Piece 12: the Opportunity case and the types the run sends (whatever Settings holds).
+    const kase = await store.caseShape();
+    const types = await store.ideaTypes();
+    if (kase) {
+      expect(kase.criteria.length).toBeGreaterThan(0);
+      for (const c of kase.criteria)
+        expect(c).toEqual({
+          key: expect.any(String),
+          label: expect.any(String),
+          check: expect.any(String),
+          required: expect.any(Boolean),
+        });
+    }
+    for (const t of types)
+      expect(t).toEqual({
+        id: expect.any(String),
+        key: expect.any(String),
+        name: expect.any(String),
+      });
+
     // Drafts: one asking with its signals, one dropped with its reason, in one transaction.
     const written = await store.transaction(async (m) => {
       const out = await store.insertDrafts(
         m,
         run!.id,
-        [{ draft: draft('asks'), questions: [question(user)] }],
+        [
+          {
+            draft: {
+              ...draft('asks'),
+              typeId: types[0]?.id ?? null,
+              caseCriteriaSetId: kase?.criteriaSetId ?? null,
+            },
+            questions: [question(user)],
+          },
+        ],
         [{ themeKey: 'thin', title: null, reason: 'Below the evidence bar.' }],
       );
       expect(
@@ -186,6 +375,10 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
       return out;
     });
     draftIds.push(written[0].draftId);
+    expect(await store.draft(written[0].draftId)).toMatchObject({
+      typeId: types[0]?.id ?? null,
+      caseCriteriaSetId: kase?.criteriaSetId ?? null,
+    });
     expect(
       await store.finishRun(run!.id, {
         status: 'failed',
@@ -206,10 +399,12 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
     ).toEqual([
       ['s1', 'web'],
       ['s2', 'bug_hunter'],
+      [`sig:draft_answer:${'a'.repeat(36)}:${'b'.repeat(36)}`, 'draft_answers'],
     ]);
     expect((await store.draft(id))!.signalMix).toEqual({
       web: 1,
       bug_hunter: 1,
+      draft_answers: 1,
     });
     expect((await store.askingDrafts()).map((d) => d.id)).toContain(id);
 
@@ -287,5 +482,116 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
     await expect(store.pmFindings('', 3)).resolves.toBeInstanceOf(Array);
     expect(typeof (await store.openDraftCount())).toBe('number');
     await expect(store.runs(3)).resolves.toBeInstanceOf(Array);
+  });
+
+  it('reads not-started Roadmap ideas, never a started or archived one, and a copied PM filing is no second finding', async () => {
+    await expect(
+      ds.transaction(async (m) => {
+        const s = new GeneratorStore(m as unknown as DataSource);
+        const ins = async (state: string, archived: boolean, words: string) =>
+          (
+            await m.query(
+              `INSERT INTO "product_hub_ideas" ("kind", "status", "words", "title", "source", "ownerUserId", "state", "archivedAt", "createdAt")
+               VALUES ('idea', 'new', $1, '[TEST] t', 'typed', $2, $3, $4, '1990-01-01') RETURNING "id"`,
+              [words, user, state, archived ? new Date() : null],
+            )
+          )[0].id as string;
+        const open = await ins('not_started', false, '[TEST] open idea');
+        const started = await ins('opportunity', false, '[TEST] started idea');
+        const archived = await ins('not_started', true, '[TEST] archived idea');
+        const rows = await s.notStartedIdeas(5000);
+        const ids = rows.map((r) => r.id);
+        expect(ids).toContain(open);
+        expect(ids).not.toContain(started);
+        expect(ids).not.toContain(archived);
+        expect(rows.find((r) => r.id === open)).toMatchObject({
+          ownerUserId: user,
+          words: '[TEST] open idea',
+        });
+
+        const card = randomUUID();
+        await m.query(
+          `INSERT INTO "pm_agent_cards" ("id", "kind", "category", "status", "versionHash", "title", "payload", "openedAt")
+           VALUES ($1, 'recommendation', 'product', 'open', 'test', '[TEST] zqxfiling', '{"problem":"zqxfiling"}', now())`,
+          [card],
+        );
+        const before = await s.pmFindings('zqxfiling', 5);
+        expect(before.map((f) => f.sourceRef)).toContain(`pm_finding:${card}`);
+        await s.insertPmNote(card, '[TEST] copied');
+        const after = await s.pmFindings('zqxfiling', 5);
+        expect(after.map((f) => f.sourceRef)).not.toContain(
+          `pm_finding:${card}`,
+        );
+        throw new Rollback();
+      }),
+    ).rejects.toMatchObject({ constructor: Rollback });
+  });
+
+  it('12-18 (piece 12): accepting a case draft makes an idea of its type with pinned pieces, the answers as evidence, and locks the case when sources settle it', async () => {
+    const kase = await store.caseShape();
+    const types = await store.ideaTypes();
+    const type = types.find((t) => t.key === 'feature') ?? types[0];
+    if (!kase || !type || !draftIds.length) return; // a database with no Hub Settings
+    const base = (await store.draft(draftIds[0]))!;
+    const keys = kase.criteria.map((c) => c.key);
+    const view = await store.caseView(kase.criteriaSetId, type.id);
+    expect(view.typeName).toBe(type.name);
+    expect(view.criteria.map((c) => c.key)).toEqual(keys);
+    const d = {
+      ...base,
+      typeId: type.id,
+      caseCriteriaSetId: kase.criteriaSetId,
+      prd: Object.fromEntries(keys.map((k) => [k, `[TEST] answer ${k}`])),
+      // Each answer cites the web signal and the Bug Hunter one: 2 sources, so met.
+      claims: keys.map((k) => ({
+        section: k,
+        text: 'c',
+        signalRefs: ['s1', 's2'],
+      })),
+    };
+    await expect(
+      store.transaction(async (m) => {
+        const out = await store.writeOpportunity(m, {
+          draft: d,
+          decidedBy: user,
+          leaderUserId: user,
+        });
+        expect(out.pinned).toBe(true);
+        const [idea] = await m.query(
+          `SELECT "typeId" FROM "product_hub_ideas" WHERE "id" = $1`,
+          [out.ideaId],
+        );
+        expect(idea.typeId).toBe(type.id);
+        const pieces = await m.query(
+          `SELECT ip."id", ip."state", ip."criteriaSetId" FROM "product_hub_idea_pieces" ip
+            WHERE ip."ideaId" = $1`,
+          [out.ideaId],
+        );
+        expect(pieces.length).toBeGreaterThan(1);
+        const casePiece = pieces.find(
+          (p: { criteriaSetId: string }) =>
+            p.criteriaSetId === kase.criteriaSetId,
+        );
+        expect(casePiece.state).toBe('locked');
+        const ev = await m.query(
+          `SELECT "criterionKey", "kind", "grade", "recordedByCheck" FROM "product_hub_criterion_evidence"
+            WHERE "ideaPieceId" = $1`,
+          [casePiece.id],
+        );
+        expect(ev).toHaveLength(keys.length * 3); // the answer and its 2 sources
+        expect(
+          ev.every(
+            (e: { grade: string; recordedByCheck: string }) =>
+              e.grade === 'met' && e.recordedByCheck === 'hub_agent',
+          ),
+        ).toBe(true);
+        const prd = await m.query(
+          `SELECT "version" FROM "product_hub_prd_versions" WHERE "ideaId" = $1`,
+          [out.ideaId],
+        );
+        expect(prd).toHaveLength(1);
+        throw new Rollback();
+      }),
+    ).rejects.toMatchObject({ constructor: Rollback });
   });
 });

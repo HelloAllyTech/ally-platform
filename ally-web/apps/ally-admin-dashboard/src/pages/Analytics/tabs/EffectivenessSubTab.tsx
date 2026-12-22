@@ -1,6 +1,5 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import {
   useGetActivationQuery,
   useGetCourseImpactQuery,
@@ -12,6 +11,7 @@ import {
   useGetTenantsQuery,
 } from "@api";
 import { ComboChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { asOfStamp } from "../analyticsFilters";
 import { useAnalyticsOrgScope } from "../analyticsOrgScope";

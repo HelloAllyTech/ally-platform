@@ -66,8 +66,32 @@ describe('ChangelogSourceService', () => {
     expect(url).toContain(
       '/repos/HelloAllyTech/ally-private/contents/CHANGELOG.md',
     );
+    // The bot writes to the changelog branch; the default branch is protected.
+    expect(url).toContain('?ref=changelog');
     // The JSON representation caps at 1 MB; the raw one does not.
     expect((config as any).headers.Accept).toBe('application/vnd.github.raw');
+  });
+
+  it('reads the default branch while the changelog branch does not exist', async () => {
+    mockedAxios.get
+      .mockRejectedValueOnce({ response: { status: 404 } })
+      .mockResolvedValueOnce({ data: MARKDOWN });
+
+    const entries = await service.getEntries();
+
+    expect(entries).toHaveLength(2);
+    expect(mockedAxios.get).toHaveBeenCalledTimes(2);
+    const [fallbackUrl] = mockedAxios.get.mock.calls[1];
+    expect(fallbackUrl).toMatch(/\/contents\/CHANGELOG\.md$/);
+  });
+
+  it('does not fall back on a failure other than 404', async () => {
+    mockedAxios.get.mockRejectedValue({ response: { status: 403 } });
+
+    await expect(service.getEntries()).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    expect(mockedAxios.get).toHaveBeenCalledTimes(1);
   });
 
   it('serves the parsed copy without calling GitHub again', async () => {

@@ -1,4 +1,12 @@
-import { ComponentType, Fragment, createContext, useContext, useMemo, useState } from "react";
+import {
+  ComponentType,
+  Fragment,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import { LineChart } from "@carbon/charts-react";
 import { TFunction } from "i18next";
@@ -38,7 +46,6 @@ import type {
   ItemFormatData,
   LearnerStatusCountsData,
   LearnerTrendData,
-  LearnerTableData,
   MostUsedSimulationsData,
   PracticeHeatmapData,
   QuizPassData,
@@ -56,6 +63,8 @@ import type {
 } from "@types";
 
 import { PALETTE, lineOpts } from "../chartKit";
+import { LearnerTable } from "./LearnerTable";
+import { useOpenChart, useShowFor } from "./navigation";
 import { StatCard } from "./StatCard";
 import { STATUS_ORDER, STATUS_STYLE } from "./statusStyle";
 
@@ -89,6 +98,8 @@ export interface DataRendererProps<T> {
   data: T;
   /** True when the backend says the sample is small: prefer counts to shares. */
   sparse: boolean;
+  /** The period chosen at the top of the tab, for a chart that says which it counts. */
+  range?: OrganizationMetricsRange;
 }
 
 export interface SelfRendererProps {
@@ -154,8 +165,10 @@ const StatusChip = ({ status }: { status: keyof typeof STATUS_STYLE }) => {
 
 // ── TSQ-001 Headline numbers ───────────────────────────────────
 
-const HeadlineNumbers = ({ data }: DataRendererProps<HeadlineNumbersData>) => {
+const HeadlineNumbers = ({ data, range }: DataRendererProps<HeadlineNumbersData>) => {
   const { t } = useTranslation();
+  // "Active" depends on the period: say which, so it is not read as "active now".
+  const period = range ? ` · ${t(`organizationMetrics.ranges.${range}`)}` : "";
   const activeShare =
     data.totalRegisteredLearners > 0
       ? Math.round((data.activeUsers / data.totalRegisteredLearners) * 100)
@@ -181,7 +194,7 @@ const HeadlineNumbers = ({ data }: DataRendererProps<HeadlineNumbersData>) => {
   }> = [
     {
       key: "active",
-      label: t("statisticsLibrary.headline.activeLearners"),
+      label: `${t("statisticsLibrary.headline.activeLearners")}${period}`,
       value: data.activeUsers.toLocaleString(),
       change: change(data.activeUsers, data.previous?.activeUsers),
       note:
@@ -197,7 +210,7 @@ const HeadlineNumbers = ({ data }: DataRendererProps<HeadlineNumbersData>) => {
     },
     {
       key: "simulations",
-      label: t("statisticsLibrary.headline.simulationsCompleted"),
+      label: `${t("statisticsLibrary.headline.simulationsCompleted")}${period}`,
       value: data.simulationsCompleted.toLocaleString(),
       change: change(data.simulationsCompleted, data.previous?.simulationsCompleted),
       note:
@@ -267,7 +280,13 @@ const HeadlineNumbers = ({ data }: DataRendererProps<HeadlineNumbersData>) => {
 
 const LearnerStatus = ({ data }: DataRendererProps<LearnerStatusCountsData>) => {
   const { t } = useTranslation();
+  const openChart = useOpenChart();
   const { learnerTableOnPage } = useContext(DashboardContext);
+  // The learner table, narrowed to some statuses: on this tab if it is here, else on its own.
+  const seeLearners = (statuses: string[]) =>
+    openChart
+      ? openChart({ chartId: "TSQ-009", show: statuses.join(",") })
+      : learnerTableOnPage && scrollToLearnerTable();
   const counted = STATUS_ORDER.reduce((n, s) => n + data.counts[s], 0);
   const label = (s: (typeof STATUS_ORDER)[number]) => t(STATUS_STYLE[s].labelKey);
 
@@ -295,12 +314,24 @@ const LearnerStatus = ({ data }: DataRendererProps<LearnerStatusCountsData>) => 
       </div>
       <ul className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
         {STATUS_ORDER.map(s => (
-          <li key={s} className="flex items-center gap-2">
-            <span
-              className="inline-block h-3 w-3 rounded-sm"
-              style={{ background: STATUS_STYLE[s].bar }}
-            />
-            {label(s)} <strong className="font-semibold">{data.counts[s]}</strong>
+          <li key={s}>
+            <button
+              type="button"
+              disabled={data.counts[s] === 0 || (!openChart && !learnerTableOnPage)}
+              onClick={() => seeLearners([s])}
+              className="flex min-h-11 items-center gap-2 rounded px-1 text-left hover:underline disabled:no-underline"
+              aria-label={t("statisticsLibrary.status.seeStatus", {
+                status: label(s),
+                count: data.counts[s],
+              })}
+              data-testid={`statistics-status-${s}`}
+            >
+              <span
+                className="inline-block h-3 w-3 rounded-sm"
+                style={{ background: STATUS_STYLE[s].bar }}
+              />
+              {label(s)} <strong className="font-semibold">{data.counts[s]}</strong>
+            </button>
           </li>
         ))}
       </ul>
@@ -309,10 +340,10 @@ const LearnerStatus = ({ data }: DataRendererProps<LearnerStatusCountsData>) => 
           {t("statisticsLibrary.status.truncated", { count: counted })}
         </p>
       )}
-      {learnerTableOnPage && quiet > 0 && (
+      {(openChart || learnerTableOnPage) && quiet > 0 && (
         <button
           type="button"
-          onClick={scrollToLearnerTable}
+          onClick={() => seeLearners(["dormant", "never_started"])}
           className="min-h-11 self-start text-sm font-medium text-[#2a5db0] underline"
           data-testid="statistics-see-learners"
         >
@@ -514,7 +545,7 @@ const mostUsedTakeaway = (data: MostUsedSimulationsData, t: TFunction) =>
       })
     : null;
 
-// ── TSQ-009 / TSQ-013 compact tables ───────────────────────────
+// ── TSQ-013 compact table (TSQ-009 is in LearnerTable.tsx) ───────────────────────────
 
 const TABLE_PAGE_SIZE = 5;
 
@@ -563,95 +594,9 @@ const Pager = ({
   );
 };
 
-const LearnerTable = ({ entry, range }: SelfRendererProps) => {
-  const { t } = useTranslation();
-  const [offset, setOffset] = useState(0);
-  const [search, setSearch] = useState("");
-  const { data, isFetching, isError, refetch } = useGetStatisticsChartQuery({
-    id: entry.id,
-    range,
-    limit: TABLE_PAGE_SIZE,
-    offset,
-    search: search || undefined,
-  });
-  const table = data?.data as LearnerTableData | undefined;
-
-  return (
-    <div data-testid="statistics-card-TSQ-009">
-      <StatCard
-        title={entry.question}
-        basis={entry.basis}
-        takeaway={
-          table ? t("statisticsLibrary.takeaway.learnerTable", { count: table.count }) : null
-        }
-        loading={isFetching && !table}
-        error={isError}
-        onRetry={refetch}
-      >
-        {table && (
-          <div className="flex flex-col gap-3" data-testid="statistics-learner-table">
-            <label className="flex max-w-xs flex-col gap-1 text-xs text-typography-600">
-              {t("statisticsLibrary.table.search")}
-              <input
-                type="search"
-                value={search}
-                onChange={e => {
-                  setOffset(0);
-                  setSearch(e.target.value);
-                }}
-                placeholder={t("statisticsLibrary.table.searchPlaceholder")}
-                className="min-h-11 rounded border border-[#cfc9bb] px-3 text-sm text-typography-900"
-              />
-            </label>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] border-collapse text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-typography-600">
-                    <th className="py-2 pr-2 font-medium">
-                      {t("statisticsLibrary.table.learner")}
-                    </th>
-                    <th className="p-2 font-medium">{t("statisticsLibrary.table.status")}</th>
-                    <th className="p-2 font-medium">
-                      {t("statisticsLibrary.table.lastPractised")}
-                    </th>
-                    <th className="p-2 font-medium">{t("statisticsLibrary.table.sessions")}</th>
-                    <th className="p-2 font-medium">
-                      {t("statisticsLibrary.table.coursesCompleted")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {table.data.map(row => (
-                    <tr key={row.id} className="border-t border-[#efebe0]">
-                      <td className="py-3 pr-2 text-typography-900">{row.name}</td>
-                      <td className="p-2">
-                        <StatusChip status={row.status} />
-                      </td>
-                      <td className="p-2 text-typography-700">
-                        {fmtDays(row.daysSinceLastActivity, t)}
-                      </td>
-                      <td className="p-2 text-typography-700">{row.roleplaySessionsCompleted}</td>
-                      <td className="p-2 text-typography-700">{row.coursesCompleted}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <Pager
-              offset={offset}
-              shown={table.data.length}
-              total={table.count}
-              onChange={setOffset}
-            />
-          </div>
-        )}
-      </StatCard>
-    </div>
-  );
-};
-
 const CourseTable = ({ entry }: SelfRendererProps) => {
   const { t } = useTranslation();
+  const openChart = useOpenChart();
   const [offset, setOffset] = useState(0);
   const { data, isFetching, isError, refetch } = useGetStatisticsChartQuery({
     id: entry.id,
@@ -679,23 +624,66 @@ const CourseTable = ({ entry }: SelfRendererProps) => {
                 <thead>
                   <tr className="text-left text-xs text-typography-600">
                     <th className="py-2 pr-2 font-medium">{t("statisticsLibrary.table.course")}</th>
-                    <th className="p-2 font-medium">{t("statisticsLibrary.table.assigned")}</th>
+                    <th className="p-2 font-medium">{t("statisticsLibrary.table.canTake")}</th>
+                    <th className="p-2 font-medium">
+                      {t("statisticsLibrary.table.notStartedYet")}
+                    </th>
                     <th className="p-2 font-medium">{t("statisticsLibrary.table.started")}</th>
-                    <th className="p-2 font-medium">{t("statisticsLibrary.table.completed")}</th>
+                    <th className="p-2 font-medium">
+                      {t("statisticsLibrary.table.completedOfAll")}
+                    </th>
                     <th className="p-2 font-medium">{t("statisticsLibrary.table.medianDays")}</th>
                     <th className="p-2 font-medium">{t("statisticsLibrary.table.stalled")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {table.data.map(row => {
+                    const notStarted = Math.max(0, row.learnersAssigned - row.learnersStarted);
                     const donePct =
                       row.learnersAssigned > 0
                         ? Math.round((row.learnersCompleted100 / row.learnersAssigned) * 100)
                         : 0;
                     return (
                       <tr key={row.id} className="border-t border-[#efebe0]">
-                        <td className="py-3 pr-2 text-typography-900">{row.title}</td>
+                        <td className="py-3 pr-2 text-typography-900">
+                          {openChart ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openChart({ chartId: "TSQ-089", filters: { course: row.id } })
+                              }
+                              className="min-h-11 text-left text-[#2a5db0] underline"
+                              data-testid={`statistics-course-table-open-${row.id}`}
+                            >
+                              {row.title}
+                            </button>
+                          ) : (
+                            row.title
+                          )}
+                        </td>
                         <td className="p-2 text-typography-700">{row.learnersAssigned}</td>
+                        <td className="p-2 text-typography-700">
+                          {notStarted > 0 && openChart ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openChart({
+                                  chartId: "TSQ-089",
+                                  filters: { course: row.id },
+                                  show: "not_started",
+                                })
+                              }
+                              className="min-h-11 text-[#2a5db0] underline"
+                              aria-label={t("statisticsLibrary.courseLinks.seeWho", {
+                                title: row.title,
+                              })}
+                            >
+                              {notStarted}
+                            </button>
+                          ) : (
+                            notStarted
+                          )}
+                        </td>
                         <td className="p-2 text-typography-700">{row.learnersStarted}</td>
                         <td className="p-2 text-typography-700">
                           <span className="flex items-center gap-2">
@@ -736,14 +724,36 @@ const CourseTable = ({ entry }: SelfRendererProps) => {
 const Bars = ({
   rows,
 }: {
-  rows: Array<{ key: string; label: string; count: number; colour: string; suffix?: string }>;
+  rows: Array<{
+    key: string;
+    label: string;
+    count: number;
+    colour: string;
+    suffix?: string;
+    /** Makes the label a link, for bars that open a list of their own. */
+    onOpen?: () => void;
+    openLabel?: string;
+  }>;
 }) => {
   const top = Math.max(1, ...rows.map(r => r.count));
   return (
     <ul className="flex flex-col gap-3">
       {rows.map(row => (
         <li key={row.key} className="flex items-center gap-3 text-sm">
-          <span className="flex-[0_0_38%] truncate text-typography-900">{row.label}</span>
+          {row.onOpen ? (
+            <button
+              type="button"
+              onClick={row.onOpen}
+              aria-label={row.openLabel}
+              title={row.label}
+              className="min-h-11 flex-[0_0_38%] truncate text-left text-[#2a5db0] underline"
+              data-testid={`statistics-bar-open-${row.key}`}
+            >
+              {row.label}
+            </button>
+          ) : (
+            <span className="flex-[0_0_38%] truncate text-typography-900">{row.label}</span>
+          )}
           <span className="h-3 flex-1 rounded-md bg-[#efebe0]">
             <span
               className="block h-3 rounded-md"
@@ -818,28 +828,41 @@ const coursesInUseTakeaway = (data: CoursesInUseData, t: TFunction) =>
 
 // ── TSQ-015 / TSQ-016 Courses ranked ───────────────────────────
 
-const makeCourseRanking = (noneKey: string, colour: string) =>
+/** `show`: the rows of Completion by learner a bar opens on. */
+const makeCourseRanking = (noneKey: string, colour: string, show: string) =>
   function CourseRanking({ data }: DataRendererProps<CourseRankingData>) {
     const { t } = useTranslation();
+    const openChart = useOpenChart();
     if (data.rows.length === 0) {
       return <p className="text-sm text-typography-600">{t(noneKey)}</p>;
     }
     return (
-      <div data-testid="statistics-course-ranking">
+      <div className="flex flex-col gap-2" data-testid="statistics-course-ranking">
         <Bars
           rows={data.rows.map(r => ({
             key: r.id,
             label: r.title,
             count: r.count,
             colour,
+            onOpen: openChart
+              ? () => openChart({ chartId: "TSQ-089", filters: { course: r.id }, show })
+              : undefined,
+            openLabel: t("statisticsLibrary.courseLinks.seeWho", { title: r.title }),
           }))}
         />
+        {openChart && (
+          <p className="text-xs text-typography-500">{t("statisticsLibrary.courseLinks.hint")}</p>
+        )}
       </div>
     );
   };
 
-const StalledCourses = makeCourseRanking("statisticsLibrary.stalled.none", "#b4490a");
-const NotStartedCourses = makeCourseRanking("statisticsLibrary.notStarted.none", "#c98a1b");
+const StalledCourses = makeCourseRanking("statisticsLibrary.stalled.none", "#b4490a", "stalled");
+const NotStartedCourses = makeCourseRanking(
+  "statisticsLibrary.notStarted.none",
+  "#c98a1b",
+  "not_started",
+);
 
 const stalledTakeaway = (data: CourseRankingData, t: TFunction) =>
   data.rows[0]
@@ -1603,12 +1626,12 @@ const coursesByStatusTakeaway = (data: MeasuresData, t: TFunction) => {
 };
 
 const participationTakeaway = (data: MeasuresData, t: TFunction) => {
-  const learners = measureValue(data, "learnersOnCourses");
+  const learners = measureValue(data, "learnersWithCourses");
   return learners === 0
     ? t("statisticsLibrary.takeaway.participationNone")
-    : t("statisticsLibrary.takeaway.participation", {
+    : t("statisticsLibrary.takeaway.participationEach", {
         learners,
-        inProgress: measureValue(data, "inProgress"),
+        notStarted: measureValue(data, "notStartedAny"),
       });
 };
 
@@ -2637,12 +2660,13 @@ const cohortsTakeaway = (data: CohortsData, t: TFunction) =>
 // ── TSQ-041 Course facts ───────────────────────────────────────
 
 const courseFactsTakeaway = (data: MeasuresData, t: TFunction) => {
-  const enrolled = measureValue(data, "enrolled");
-  return enrolled === 0
+  const canTake = measureValue(data, "canTake");
+  return canTake === 0
     ? t("statisticsLibrary.takeaway.courseFactsNone")
-    : t("statisticsLibrary.takeaway.courseFacts", {
+    : t("statisticsLibrary.takeaway.courseFactsAudience", {
         completed: measureValue(data, "completed"),
-        enrolled,
+        notStarted: measureValue(data, "notStarted"),
+        count: canTake,
       });
 };
 
@@ -2729,10 +2753,44 @@ const moduleDuration = (minutes: number, t: TFunction): string => {
   });
 };
 
+type CourseLearnerRow = CourseLearnersData["rows"][number];
+/** Where a learner is on the course, each learner in exactly one. */
+type CourseLearnerState = "notStarted" | "stalled" | "inProgress" | "completed";
+const COURSE_LEARNER_STATES: CourseLearnerState[] = [
+  "notStarted",
+  "stalled",
+  "inProgress",
+  "completed",
+];
+const learnerState = (r: CourseLearnerRow): CourseLearnerState =>
+  r.status === "inProgress" && r.stalled ? "stalled" : r.status;
+/** A link's `show` (as the API and For you write it) to the chip it opens on. */
+const SHOW_TO_STATE: Record<string, CourseLearnerState> = {
+  not_started: "notStarted",
+  stalled: "stalled",
+  in_progress: "inProgress",
+  completed: "completed",
+};
+const STATE_COLOUR: Record<CourseLearnerState, string> = {
+  completed: "rgb(var(--color-tone-sage))",
+  inProgress: "rgb(var(--color-primary-500))",
+  stalled: "#b4490a",
+  notStarted: "rgb(var(--color-border-dark))",
+};
+
 const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
   const { t, i18n } = useTranslation();
+  const show = useShowFor("TSQ-089");
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const [state, setState] = useState<CourseLearnerState | "all">(
+    (show && SHOW_TO_STATE[show]) || "all",
+  );
+  // A later link to this card (another course, other rows) narrows it again.
+  useEffect(() => {
+    if (show && SHOW_TO_STATE[show]) setState(SHOW_TO_STATE[show]);
+  }, [show]);
+  const [copied, setCopied] = useState(false);
   const [openTimes, setOpenTimes] = useState<Set<number>>(new Set());
   const modules = data.modules ?? [];
   const toggleTimes = (learnerId: number) =>
@@ -2748,9 +2806,17 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
     );
   }
   const needle = search.trim().toLowerCase();
-  const matching = needle
-    ? data.rows.filter(r => r.name.toLowerCase().includes(needle))
-    : data.rows;
+  const counts = COURSE_LEARNER_STATES.reduce(
+    (acc, s) => ({ ...acc, [s]: data.rows.filter(r => learnerState(r) === s).length }),
+    {} as Record<CourseLearnerState, number>,
+  );
+  const matching = data.rows.filter(
+    r =>
+      (state === "all" || learnerState(r) === state) &&
+      (!needle ||
+        r.name.toLowerCase().includes(needle) ||
+        (r.email ?? "").toLowerCase().includes(needle)),
+  );
   const shown = showAll ? matching : matching.slice(0, COURSE_LEARNER_PREVIEW);
   const date = (iso: string | null) =>
     iso
@@ -2760,14 +2826,28 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
           year: "numeric",
         })
       : "—";
-  const status = (s: CourseLearnersData["rows"][number]["status"]) =>
-    t(`statisticsLibrary.learnerCourses.status.${s}`);
+  const status = (r: CourseLearnerRow) =>
+    t(`statisticsLibrary.courseLearners.state.${learnerState(r)}`);
+
+  // The emails of the learners listed now, for a follow-up message.
+  const onCopyEmails = async () => {
+    const emails = [...new Set(matching.map(r => r.email).filter(Boolean))];
+    try {
+      await navigator.clipboard.writeText(emails.join(", "));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   const onDownload = () => {
     const isoDate = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
     const header = [
       t("statisticsLibrary.courseLearners.columns.learner"),
+      t("statisticsLibrary.courseLearners.columns.email"),
       t("statisticsLibrary.courseLearners.columns.status"),
+      t("statisticsLibrary.courseLearners.columns.inTheirList"),
       t("statisticsLibrary.courseLearners.columns.itemsDone"),
       t("statisticsLibrary.courseLearners.columns.itemsTotal"),
       t("statisticsLibrary.courseLearners.columns.percent"),
@@ -2780,10 +2860,15 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
         t("statisticsLibrary.courseLearners.columns.moduleMinutes", { module: m.title }),
       ),
     ];
-    const lines = data.rows.map(r =>
+    // What is listed: the chip and search a person set are what they download.
+    const lines = matching.map(r =>
       [
         r.name,
-        status(r.status),
+        r.email,
+        status(r),
+        r.enrolled
+          ? t("statisticsLibrary.courseLearners.yes")
+          : t("statisticsLibrary.courseLearners.no"),
         r.completedItems,
         r.totalItems,
         itemsPercent(r.completedItems, r.totalItems),
@@ -2810,6 +2895,40 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
 
   return (
     <div className="flex flex-col gap-3" data-testid="statistics-course-learners">
+      <div
+        className="flex flex-wrap gap-2"
+        role="group"
+        aria-label={t("statisticsLibrary.courseLearners.filterBy")}
+      >
+        {(["all", ...COURSE_LEARNER_STATES] as const).map(s => (
+          <button
+            key={s}
+            type="button"
+            aria-pressed={state === s}
+            onClick={() => {
+              setState(s);
+              setShowAll(false);
+            }}
+            className={`flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm ${
+              state === s
+                ? "border-primary-500 bg-primary-50 font-medium text-primary-700"
+                : "border-border-light bg-white text-typography-700"
+            }`}
+            data-testid={`statistics-course-learners-state-${s}`}
+          >
+            {s !== "all" && (
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full"
+                style={{ background: STATE_COLOUR[s] }}
+                aria-hidden="true"
+              />
+            )}
+            {s === "all"
+              ? t("statisticsLibrary.courseLearners.allStates", { count: data.rows.length })
+              : t(`statisticsLibrary.courseLearners.stateCount.${s}`, { count: counts[s] })}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <label className="flex max-w-xs flex-1 flex-col gap-1 text-xs text-typography-600">
           {t("statisticsLibrary.table.search")}
@@ -2817,23 +2936,39 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
             type="search"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder={t("statisticsLibrary.courseLearners.searchPlaceholder")}
+            placeholder={t("statisticsLibrary.courseLearners.searchNameOrEmail")}
             className="min-h-11 rounded border border-border-light px-3 text-sm text-typography-900"
             data-testid="statistics-course-learners-search"
           />
         </label>
-        <button
-          type="button"
-          onClick={onDownload}
-          className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900"
-          data-testid="statistics-course-learners-download"
-        >
-          {t("statisticsLibrary.courseLearners.download")}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onCopyEmails}
+            disabled={matching.length === 0}
+            className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900 disabled:opacity-50"
+            data-testid="statistics-course-learners-copy"
+          >
+            {copied
+              ? t("statisticsLibrary.courseLearners.copied")
+              : t("statisticsLibrary.courseLearners.copyEmails", { count: matching.length })}
+          </button>
+          <button
+            type="button"
+            onClick={onDownload}
+            disabled={matching.length === 0}
+            className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900 disabled:opacity-50"
+            data-testid="statistics-course-learners-download"
+          >
+            {t("statisticsLibrary.courseLearners.download")}
+          </button>
+        </div>
       </div>
       {matching.length === 0 ? (
         <p className="text-sm text-typography-600">
-          {t("statisticsLibrary.courseLearners.noMatch", { search: search.trim() })}
+          {needle
+            ? t("statisticsLibrary.courseLearners.noMatch", { search: search.trim() })
+            : t("statisticsLibrary.courseLearners.noneInState")}
         </p>
       ) : (
         <div className="overflow-x-auto">
@@ -2863,15 +2998,29 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
                 return (
                   <Fragment key={r.learnerId}>
                     <tr className="border-t border-border-light">
-                      <td className={`${TD} font-medium text-typography-900`}>{r.name}</td>
+                      <td className={TD}>
+                        <span className="block font-medium text-typography-900">{r.name}</span>
+                        {r.email && r.email !== r.name && (
+                          <span className="block text-xs text-typography-500">{r.email}</span>
+                        )}
+                      </td>
                       <td className={TD}>
                         <span className="flex items-center gap-2">
                           <span
                             className="inline-block h-3 w-3 flex-none rounded-full"
-                            style={{ background: STATUS_COLOUR[r.status] }}
+                            style={{ background: STATE_COLOUR[learnerState(r)] }}
                             aria-hidden="true"
                           />
-                          {status(r.status)}
+                          <span>
+                            {status(r)}
+                            {r.status === "notStarted" && (
+                              <span className="block text-xs text-typography-500">
+                                {r.enrolled
+                                  ? t("statisticsLibrary.courseLearners.pressedStart")
+                                  : t("statisticsLibrary.courseLearners.notInList")}
+                              </span>
+                            )}
+                          </span>
                         </span>
                       </td>
                       <td className={TD}>
@@ -2879,7 +3028,10 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
                           <span className="h-2 flex-1 rounded-md bg-background-tertiary">
                             <span
                               className="block h-2 rounded-md"
-                              style={{ width: `${percent}%`, background: STATUS_COLOUR[r.status] }}
+                              style={{
+                                width: `${percent}%`,
+                                background: STATE_COLOUR[learnerState(r)],
+                              }}
                             />
                           </span>
                           <span className="flex-none text-xs text-typography-600">
@@ -2994,10 +3146,12 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
 const courseLearnersTakeaway = (data: CourseLearnersData, t: TFunction) =>
   data.rows.length === 0
     ? null
-    : t("statisticsLibrary.takeaway.courseLearners", {
-        done: data.rows.filter(r => r.status === "completed").length,
-        inProgress: data.rows.filter(r => r.status === "inProgress").length,
-        notStarted: data.rows.filter(r => r.status === "notStarted").length,
+    : t("statisticsLibrary.takeaway.courseLearnersAudience", {
+        count: data.rows.length,
+        done: data.rows.filter(r => learnerState(r) === "completed").length,
+        inProgress: data.rows.filter(r => learnerState(r) === "inProgress").length,
+        stalled: data.rows.filter(r => learnerState(r) === "stalled").length,
+        notStarted: data.rows.filter(r => learnerState(r) === "notStarted").length,
       });
 
 // ── Pinned cards ───────────────────────────────────────────────
@@ -3093,10 +3247,10 @@ const pinCoursesLive = (data: MeasuresData, t: TFunction): PinSummary => ({
 });
 
 const pinLearnersOnCourses = (data: MeasuresData, t: TFunction): PinSummary => ({
-  label: t("statisticsLibrary.pins.labels.learnersOnCourses"),
-  value: String(measureValue(data, "learnersOnCourses")),
-  caption: t("statisticsLibrary.pins.captions.inProgress", {
-    count: measureValue(data, "inProgress"),
+  label: t("statisticsLibrary.pins.labels.learnersWithCourses"),
+  value: String(measureValue(data, "learnersWithCourses")),
+  caption: t("statisticsLibrary.pins.captions.notStartedAny", {
+    count: measureValue(data, "notStartedAny"),
   }),
 });
 

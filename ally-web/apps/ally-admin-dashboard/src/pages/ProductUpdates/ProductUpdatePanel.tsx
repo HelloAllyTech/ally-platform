@@ -2,14 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import {
-  Checkbox,
-  Select,
-  SelectItem,
-  TextArea,
-  TextInput,
-  Tooltip,
-} from "@ally-ui-mono/ui-shared";
+import { SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   ProductUpdate,
   ProductUpdateAudience,
@@ -22,6 +15,12 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { EntitySidePanel } from "@components";
+import {
+  Checkbox,
+  Select,
+  TextArea,
+  TextInput,
+} from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDate, formatDateTime } from "@utils";
 

@@ -3,12 +3,13 @@ import React from "react";
 import { Filter, Search } from "@carbon/icons-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { TreeRail } from "@pages/Roadmap/manual/components/TreeRail";
 
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { manualCopy as c } from "./copy";
 import { manualSlugFrom, setHubManualUi, useHubManualData, useHubManualUi } from "./useHubManual";
+import { InlineLoading } from "../HubControls";
 
 /**
  * The left panel's middle on Manual (board HubManual): "Product manual", the search field (it opens
@@ -52,16 +53,16 @@ export const ManualPane: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
         wrapTitles
         footer={
           <p className="m-0 flex flex-wrap items-center gap-1.5 text-sm text-typography-700">
-            <button
-              type="button"
+            <Button
+              kind="ghost"
+              size="sm"
               onClick={() => {
                 setHubManualUi({ changes: { open: true, slug: null } });
                 onNavigate?.();
               }}
-              className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:underline"
             >
               {c.recentChanges}
-            </button>
+            </Button>
             <span aria-hidden>·</span>
             <Link
               to={hubPath.manualMap()}

@@ -18,6 +18,7 @@ const mockRuns = vi.fn();
 const mockRun = vi.fn();
 const mockAddFeedback = vi.fn();
 const mockIngredients = vi.fn();
+const mockPracticeCalls = vi.fn();
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@api", async importOriginal => ({
@@ -28,13 +29,11 @@ vi.mock("@api", async importOriginal => ({
   useLabelRoleplayLabTurnMutation: () => [vi.fn(), { isLoading: false }],
   useGetRoleplayLabRoleplaysQuery: () => mockCatalog(),
   useGetRoleplayLabIngredientsQuery: () => mockIngredients(),
+  useGetRoleplayLabPracticeCallsQuery: (id: string) => mockPracticeCalls(id),
   useGetRoleplayLabRunsQuery: (filter: unknown) => mockRuns(filter),
   useAddRoleplayLabFeedbackMutation: () => [mockAddFeedback, { isLoading: false }],
   useGetRoleplayLabRunQuery: (ref: string, options: unknown) => mockRun(ref, options),
   useAddRoleplayLabCommentMutation: () => [vi.fn(), { isLoading: false }],
-  useGetRoleplayLabAgentKeysQuery: () => ({ data: { keys: [] }, isLoading: false }),
-  useCreateRoleplayLabAgentKeyMutation: () => [vi.fn(), { isLoading: false }],
-  useRevokeRoleplayLabAgentKeyMutation: () => [vi.fn()],
   // No portrait in these tests: each card and screen shows the character's initials.
   useGetRoleplayLabPortraitQuery: () => ({ data: undefined, isError: false }),
   useGetRoleplayLabVoicesQuery: () => ({ data: [], isLoading: false, isError: false }),
@@ -230,6 +229,11 @@ const labState = (overrides: Record<string, unknown> = {}) => ({
 
 describe("RoleplayLab", () => {
   beforeEach(() => {
+    mockPracticeCalls.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: { status: 404 },
+    });
     mockCatalog.mockReturnValue({
       data: { roleplays: [roleplay] },
       isLoading: false,
@@ -346,6 +350,31 @@ describe("RoleplayLab", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("didn't load");
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
+  });
+
+  it("searches the roleplays by name or code, and says when none match", async () => {
+    const other = { ...roleplay, id: "meenakshi-retired", code: "LAB-043", title: "Meenakshi" };
+    mockCatalog.mockReturnValue({
+      data: { roleplays: [roleplay, other] },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(<RoleplayLab />);
+    const search = screen.getByRole("textbox", { name: "Search roleplays" });
+
+    await userEvent.type(search, "lab-043");
+    expect(screen.getByRole("heading", { name: "Meenakshi" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: roleplay.title })).not.toBeInTheDocument();
+    expect(screen.getByText("1 of 2 roleplays")).toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "nobody");
+    expect(screen.getByText('No roleplays match "nobody".')).toBeInTheDocument();
+
+    await userEvent.clear(search);
+    expect(screen.getByRole("heading", { name: "Meenakshi" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: roleplay.title })).toBeInTheDocument();
   });
 
   it("says when there is nothing to play", () => {
@@ -626,6 +655,52 @@ describe("RoleplayLab", () => {
     await waitFor(() => expect(location).toBe("/roleplay-lab"));
   });
 
+  it("shows a typical whole call for each practice player", async () => {
+    mockPracticeCalls.mockReturnValue({
+      data: {
+        ranAt: "2026-12-17T09:00:00+00:00",
+        current: true,
+        turns: 12,
+        calls: [
+          {
+            player: "listener",
+            name: "The listener",
+            role: "good",
+            average: 75,
+            example: {
+              score: 75,
+              lines: [
+                { speaker: "counselor", text: "What has tonight been like?" },
+                { speaker: "character", text: "I keep checking my scores." },
+              ],
+            },
+          },
+          { player: "rusher", name: "The rusher", role: "poor", average: 40, example: null },
+        ],
+      },
+      isLoading: false,
+      error: undefined,
+    });
+    render(<RoleplayLab />, "/roleplay-lab?tests=LAB-001");
+    const calls = screen.getByRole("region", { name: "Whole practice calls" });
+    expect(mockPracticeCalls).toHaveBeenCalledWith(roleplay.id);
+    expect(within(calls).getByText("Good counselor")).toBeInTheDocument();
+    expect(within(calls).getByText("Average score 40")).toBeInTheDocument();
+    await userEvent.click(within(calls).getByText("Read a typical call (scored 75)"));
+    expect(within(calls).getByText("I keep checking my scores.")).toBeInTheDocument();
+    expect(within(calls).getByText(/played before calls were kept/)).toBeInTheDocument();
+  });
+
+  it("says plainly when no practice calls have been played yet", () => {
+    mockPracticeCalls.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: { status: 404 },
+    });
+    render(<RoleplayLab />, "/roleplay-lab?tests=LAB-001");
+    expect(screen.getByText(/No practice calls yet/)).toBeInTheDocument();
+  });
+
   it("says when results are out of date, and when a roleplay is not in the catalog", () => {
     mockCatalog.mockReturnValue({
       data: { roleplays: [{ ...roleplay, tests: { ...tests, current: false } }] },
@@ -659,16 +734,23 @@ describe("RoleplayLab", () => {
     await waitFor(() => expect(location).toBe("/roleplay-lab?view=ingredients"));
   });
 
-  it("switches between roleplays, runs, ingredients and Connect Claude Code", async () => {
+  it("switches between roleplays, runs and ingredients", async () => {
     render(<RoleplayLab />);
     await userEvent.click(screen.getByRole("tab", { name: "Runs and feedback" }));
     expect(await screen.findByText(/No runs yet/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "Ingredients" }));
     expect(await screen.findByText(/shared building blocks/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("tab", { name: "Connect Claude Code" }));
-    expect(await screen.findByText(/never who played or wrote them/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "Roleplays" }));
     await waitFor(() => expect(location).toBe("/roleplay-lab"));
+  });
+
+  it("points at Connect Claude Code in the profile menu instead of a key tab of its own", async () => {
+    render(<RoleplayLab />, "/roleplay-lab?view=connect");
+    expect(screen.queryByRole("tab", { name: "Connect Claude Code" })).not.toBeInTheDocument();
+    // An old link to the key tab lands on the roleplays.
+    expect(screen.getByRole("tab", { name: "Roleplays" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(screen.getByRole("link", { name: "Connect Claude Code" }));
+    await waitFor(() => expect(location).toBe("/connect-claude-code"));
   });
 
   it("shows the run's reference while playing", () => {

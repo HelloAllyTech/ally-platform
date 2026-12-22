@@ -72,11 +72,28 @@ class Status(Exception):
         self.status_code = status
 
 
+#: RO1 D: the Strict pins ally-be's model check lists (an endpoint that keeps
+#: nothing) for the models these tests send. Strict routes only a pinned model.
+STRICT_PINS = {
+    m: ["azure"]
+    for m in (
+        "openai/gpt-5.4-mini",
+        "openai/gpt-5.4",
+        "openai/gpt-5.4-nano",
+        "openai/gpt-6-luna",
+        "anthropic/claude-sonnet-5.5",
+        "anthropic/claude-haiku-4.5",
+        "mistralai/x",
+    )
+}
+
+
 def ticket(**overrides):
     body = {
         "v": 1,
         "privacy": "strict",
         "jobs": ["whatsapp-agent-step", "whatsapp-crisis-classify"],
+        "strictProviders": STRICT_PINS,
     }
     body.update(overrides)
     return model_router.parse_ticket(json.dumps(body))
@@ -186,7 +203,10 @@ class TestOpenRouter:
             "provider": {
                 "zdr": True,
                 "data_collection": "deny",
+                "only": ["azure"],
                 "allow_fallbacks": True,
+                # FX20 B3: only providers that honour the strict schema.
+                "require_parameters": True,
             }
         }
         assert meta["provider"] == "openrouter" and meta["route"] == "openrouter"
@@ -206,11 +226,12 @@ class TestOpenRouter:
         ] == {
             "data_collection": "deny",
             "allow_fallbacks": True,
+            "require_parameters": True,
         }
         _, _, _, openrouter = await run(AGENT_STEP, the_ticket=ticket(privacy="open"))
         assert openrouter.chat.completions.create.await_args.kwargs["extra_body"][
             "provider"
-        ] == {"allow_fallbacks": True}
+        ] == {"allow_fallbacks": True, "require_parameters": True}
 
     async def test_an_unknown_level_is_read_as_strict(self):
         assert ticket(privacy="loose").privacy == "strict"
@@ -261,16 +282,19 @@ class TestOpenRouter:
             (True, None, True),
         ]
 
-    async def test_no_fallback_onto_the_same_model(self, logged):
+    async def test_no_openrouter_retry_onto_the_same_model(self, logged):
+        # FX20 B1: no second OpenRouter call on the model that just failed; the
+        # call goes direct with today's default instead.
         openrouter = client(Status(503))
-        with (
-            patch.object(
-                dispatch.settings.KNOWLEDGE_AGENT, "FALLBACK_MODEL", "gpt-5.4-mini"
-            ),
-            pytest.raises(dispatch.LLMInvocationFailedException),
+        with patch.object(
+            dispatch.settings.KNOWLEDGE_AGENT, "FALLBACK_MODEL", "gpt-5.4-mini"
         ):
-            await run(AGENT_STEP, the_ticket=ticket(), openrouter=openrouter)
+            _, meta, openai, _ = await run(
+                AGENT_STEP, the_ticket=ticket(), openrouter=openrouter
+            )
         assert openrouter.chat.completions.create.await_count == 1
+        assert openai.chat.completions.create.await_count == 1
+        assert meta["route"] == "direct"
 
     async def test_never_fallback_fails_instead(self, logged):
         openrouter = client(Status(503))
@@ -285,10 +309,73 @@ class TestOpenRouter:
 
     async def test_no_text_in_the_log(self, logged):
         openrouter = client(Status(400))
-        with pytest.raises(dispatch.LLMInvocationFailedException):
-            await run(AGENT_STEP, the_ticket=ticket(), openrouter=openrouter)
+        await run(AGENT_STEP, the_ticket=ticket(), openrouter=openrouter)
         assert PROMPT not in json.dumps(logged)
         assert logged[0]["error_code"] == "400"
+
+
+class TestDirectFallback:
+    """FX20 B1 guard (T20-1): a routed job that fails on OpenRouter, with an error,
+    a timeout or output that doesn't fit, ends in a direct answer on today's
+    default with `fallback_used`; the person gets the answer."""
+
+    @pytest.mark.parametrize(
+        "failure, code",
+        [
+            (Status(400), "400"),
+            (asyncio.TimeoutError(), "timeout"),
+            (response(content='{"answer": "a"}\n{"action": "find_claim_he'), None),
+        ],
+        ids=["400-grammar-too-large", "timeout", "bad-json"],
+    )
+    async def test_ends_in_a_direct_answer(self, logged, failure, code):
+        openrouter = client(failure, failure)
+        parsed, meta, openai, _ = await run(
+            AGENT_STEP, the_ticket=ticket(), openrouter=openrouter
+        )
+        assert parsed.answer == "a"
+        assert openai.chat.completions.create.await_count == 1
+        assert meta["route"] == "direct" and meta["fell_back_from"] == "openrouter"
+        assert meta["provider"] == "openai" and meta["model"] == "gpt-5.4-mini"
+        last = logged[-1]
+        assert (last["ok"], last["route"], last["fallback_used"]) == (
+            True,
+            "direct",
+            True,
+        )
+        assert all(not r["ok"] for r in logged[:-1])
+        if code:
+            assert logged[0]["error_code"] == code
+
+    async def test_a_builders_part_model_falls_back_to_todays_default(self, logged):
+        the_ticket = ticket(
+            models={"whatsapp-agent-step": "anthropic/claude-haiku-4.5"}
+        )
+        _, meta, openai, _ = await run(
+            AGENT_STEP, the_ticket=the_ticket, openrouter=client(Status(400))
+        )
+        assert openai.chat.completions.create.await_args.kwargs["model"] == (
+            "gpt-5.4-mini"
+        )
+        assert meta["route"] == "direct"
+
+    async def test_a_failed_attempt_carries_an_estimated_input(self, logged):
+        """FX20 B4: the vendor may bill a failed call's input; it is estimated from
+        the length sent, never the text, and only on the failed attempt."""
+        await run(AGENT_STEP, the_ticket=ticket(), openrouter=client(Status(400)))
+        failed, answered = logged[0], logged[-1]
+        assert failed["estimated_input_tokens"] == -(-len(PROMPT) // 4)
+        assert answered["estimated_input_tokens"] is None
+        assert PROMPT not in json.dumps(logged)
+
+    async def test_never_for_a_never_fallback_call(self, logged):
+        with pytest.raises(dispatch.LLMInvocationFailedException):
+            await run(
+                AGENT_STEP,
+                the_ticket=ticket(),
+                openrouter=client(Status(400)),
+                never_fallback=True,
+            )
 
 
 class TestCrisis:
@@ -447,13 +534,18 @@ class TestUnavailableModels:
         with patch.object(
             dispatch.settings.KNOWLEDGE_AGENT, "FALLBACK_MODEL", "gpt-6-luna"
         ):
-            with pytest.raises(dispatch.LLMInvocationFailedException):
-                await run(
-                    AGENT_STEP,
-                    the_ticket=ticket(expired=["openai/gpt-6-luna"]),
-                    openrouter=client(Status(503), Status(503)),
-                )
-        assert [r["ok"] for r in logged] == [False]
+            _, _, openai, openrouter = await run(
+                AGENT_STEP,
+                the_ticket=ticket(expired=["openai/gpt-6-luna"]),
+                openrouter=client(Status(503), Status(503)),
+            )
+        # No OpenRouter retry on the expired model; FX20 B1: today's default, direct.
+        assert openrouter.chat.completions.create.await_count == 1
+        assert openai.chat.completions.create.await_args.kwargs["model"] != "gpt-6-luna"
+        assert [(r["ok"], r["route"]) for r in logged] == [
+            (False, "openrouter"),
+            (True, "direct"),
+        ]
 
     def test_a_malformed_list_is_ignored(self):
         parsed = ticket(expired="openai/gpt-5.4", noStrict=[1, " ", "x/y"])
@@ -530,8 +622,10 @@ class TestFromAssistantsAdmin:
         built = []
 
         class FakeClient:
-            def __init__(self, api_key, base_url):
+            def __init__(self, api_key, base_url, default_headers=None):
                 built.append(api_key)
+                # RO1 D: every client names Ally to OpenRouter.
+                assert default_headers == dispatch.OPENROUTER_APP_HEADERS
 
         with (
             patch("openai.AsyncOpenAI", FakeClient),
@@ -593,3 +687,115 @@ class TestBenchTicket:
                 patch.object(dispatch.settings.MODEL_ROUTER, "ENABLED", False),
             ):
                 assert model_router.decide(AGENT_STEP, "gpt-5.4-mini") is None
+
+
+class TestStrictPinning:
+    """RO1 D (M12-6): Strict sent ``zdr`` alone and OpenAI served it. On OpenRouter's
+    zero-retention list OpenAI's endpoints keep flagged requests for a safety
+    review; Strict is now pinned with ``provider.only`` to the endpoints that keep
+    nothing, and a model with none takes today's direct path."""
+
+    async def test_a_pinned_model_routes_with_only_its_providers(self, logged):
+        _, _, openai, openrouter = await run(
+            AGENT_STEP,
+            the_ticket=ticket(
+                strictProviders={"openai/gpt-5.4-mini": ["azure", "bad tag;"]}
+            ),
+        )
+        assert openai.chat.completions.create.await_count == 0
+        provider = openrouter.chat.completions.create.await_args.kwargs["extra_body"][
+            "provider"
+        ]
+        assert provider["only"] == ["azure"]
+        assert provider["zdr"] is True
+
+    async def test_an_unpinned_model_stays_direct_at_strict(self, logged):
+        _, meta, openai, openrouter = await run(
+            AGENT_STEP, the_ticket=ticket(strictProviders={})
+        )
+        assert openrouter.chat.completions.create.await_count == 0
+        assert openai.chat.completions.create.await_count == 1
+
+    async def test_an_unpinned_own_model_is_dropped_for_a_pinned_standard_one(
+        self, logged
+    ):
+        _, _, _, openrouter = await run(
+            AGENT_STEP,
+            the_ticket=ticket(
+                models={"whatsapp-agent-step": "anthropic/claude-sonnet-5.5"},
+                strictProviders={"openai/gpt-5.4-mini": ["azure"]},
+            ),
+        )
+        assert (
+            openrouter.chat.completions.create.await_args.kwargs["model"]
+            == "openai/gpt-5.4-mini"
+        )
+
+    def test_pins_are_read_for_a_strict_ticket_only(self):
+        strict = ticket(strictProviders={"openai/gpt-5.4": ["azure"]})
+        assert strict.strict_providers == {"openai/gpt-5.4": ("azure",)}
+        standard = ticket(
+            privacy="standard", strictProviders={"openai/gpt-5.4": ["azure"]}
+        )
+        assert standard.strict_providers == {}
+        assert model_router.provider_prefs("standard", ("azure",)) == {
+            "data_collection": "deny"
+        }
+
+    def test_every_job_at_strict_routes_only_pinned(self):
+        """The guard: no job in the router table goes through OpenRouter at Strict
+        without ``provider.only``."""
+        routed = 0
+        for job in model_router._jobs_by_task().values():
+            if job.path != model_router.ROUTE_OPENROUTER:
+                continue
+            for pins in (STRICT_PINS, {}):
+                body = {
+                    "v": 1,
+                    "privacy": "strict",
+                    "jobs": [job.id],
+                    "strictProviders": pins,
+                }
+                token = model_router._TICKET.set(
+                    model_router.parse_ticket(json.dumps(body))
+                )
+                try:
+                    with patch.object(model_router, "router_on", lambda *_: True):
+                        decision = model_router.decide(job.task, "gpt-5.4-mini")
+                finally:
+                    model_router._TICKET.reset(token)
+                if decision is not None and decision.route == "openrouter":
+                    assert decision.provider_prefs.get("only"), job.id
+                    routed += 1
+        assert routed > 0
+
+
+class TestOneSwitch:
+    """RO1 G (M12-8): the router needed both ally-be's ``MODEL_ROUTER_ENABLED`` and
+    ally-ai's ``MODEL_ROUTER__ENABLED``. Now ally-be's switch, carried on the
+    ticket, is the one switch; this service's own setting, when set, overrides."""
+
+    @pytest.mark.parametrize(
+        "own, ticket_on, routes",
+        [
+            (None, True, True),  # unset here: follows ally-be
+            (None, False, False),
+            (False, True, False),  # a local off
+            (True, False, True),  # the pre-RO1 lock, on
+        ],
+    )
+    async def test_follows_ally_bes_switch_unless_set_here(
+        self, logged, own, ticket_on, routes
+    ):
+        body = {"on": True} if ticket_on else {}
+        with patch.object(dispatch.settings.MODEL_ROUTER, "ENABLED", own):
+            _, _, openai, openrouter = await run(
+                AGENT_STEP, the_ticket=ticket(**body), router_on=own
+            )
+        assert (openrouter.chat.completions.create.await_count == 1) is routes
+        assert (openai.chat.completions.create.await_count == 1) is not routes
+
+    def test_reads_on_only_as_true(self):
+        assert ticket(on=True).router_on is True
+        assert ticket(on="true").router_on is False
+        assert ticket().router_on is False

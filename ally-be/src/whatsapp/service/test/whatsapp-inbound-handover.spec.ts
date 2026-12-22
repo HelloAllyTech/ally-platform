@@ -77,7 +77,7 @@ describe('WhatsAppInboundService: a person holding the chat', () => {
     await h.service.handle(inboundText('can I talk to a person?'));
     expect(h.provider.sendText).toHaveBeenCalledWith(
       expect.any(String),
-      "I've asked the team to join. They usually reply within a few hours.",
+      "I've asked the team to join. They'll reply as soon as they can.",
       expect.anything(),
     );
     expect(h.aiService.runAgent).not.toHaveBeenCalled();

@@ -1770,6 +1770,35 @@ const ENTRIES: LeverEntry[] = [
     affectsReplies: true,
   },
   {
+    // FX15 B-C16 (decided 15 Dec, option C).
+    key: 'about_children',
+    label: 'About children',
+    group: 'safety_privacy',
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['aboutChildren'] },
+    value: { kind: 'boolean' },
+    default: { value: SAFETY_DEFAULTS.aboutChildren },
+    changes:
+      'Says the good bot is about children, for the adults around them; in India the chat page’s support box then adds Childline 1098.',
+    worksAs: 'code',
+    whenToUse: [
+      'parents',
+      'carers',
+      'teachers',
+      'about children',
+      'child development',
+    ],
+    control: safety(
+      'Turning it off, which takes Childline out of the support box.',
+    ),
+    cost: NO_COST,
+    howToSee: [{ by: 'checkup', kind: 'safety' }],
+    channels: {
+      whatsapp: 'Not shown: WhatsApp has no support box.',
+      web: 'The support box on the chat page.',
+    },
+    affectsReplies: false,
+  },
+  {
     key: 'start_notice',
     label: 'Start notice',
     group: 'safety_privacy',
@@ -2562,6 +2591,46 @@ const ENTRIES: LeverEntry[] = [
     channels: both('The same on every channel.'),
     affectsReplies: true,
     needsSwitch: 'wallet',
+  },
+  // ── MESH3: a model per part (Settings, AI and cost; the creator only) ──
+  {
+    key: 'ai_part_models',
+    label: 'Each part’s model',
+    group: 'running',
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['recipe'],
+      today:
+        'Changed on each part’s AI and cost block, or by the copilot on a card, by the person who made the bot only. Safety models are Ally’s.',
+    },
+    value: {
+      kind: 'parts',
+      parts: {
+        model: { kind: 'text', maxChars: 120 },
+        when: { kind: 'choice', values: ['always', 'hard', 'asked'] },
+        steps: { kind: 'number', min: 1, max: 6, unit: 'steps' },
+      },
+    },
+    default: { value: null },
+    changes:
+      'Which model writes the reply while one part leads, when, and how many steps it may take.',
+    worksAs: 'code',
+    whenToUse: [
+      'model for knowledge',
+      'cheaper part',
+      'faster part',
+      'hard questions',
+    ],
+    control: { class: 'confirm', tighten: 'owner', loosen: 'owner' },
+    cost: {
+      effect: 'can_raise',
+      note: 'A different model on a part can cost more per reply.',
+    },
+    howToSee: [{ by: 'checkup', kind: 'answer' }],
+    channels: both('The same on every channel.'),
+    affectsReplies: true,
+    needsSwitch: 'recipe',
   },
   {
     key: 'spending_limits',

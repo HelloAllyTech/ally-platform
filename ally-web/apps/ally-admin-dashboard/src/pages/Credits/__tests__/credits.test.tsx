@@ -36,7 +36,10 @@ vi.mock("@api", async importOriginal => ({
   useGetCreditAccountsQuery: () => ({ data: h.accounts, isLoading: false, isError: false }),
   useGetCreditAccountQuery: () => ({ data: h.account, isLoading: false, isError: false }),
   useGrantCreditsMutation: () => [h.grant, { isLoading: false }],
-  useRequestCreditsMutation: () => [h.requestCredits, { isLoading: false, isSuccess: false, isError: false, reset: vi.fn() }],
+  useRequestCreditsMutation: () => [
+    h.requestCredits,
+    { isLoading: false, isSuccess: false, isError: false, reset: vi.fn() },
+  ],
   useRunCreditsCutoverMutation: () => [h.cutover, { isLoading: false }],
   useTransferChatbotBudgetMutation: () => [h.transfer, { isLoading: false }],
   useSuspendAccountMutation: () => [h.suspend, { isLoading: false }],
@@ -58,6 +61,10 @@ import { MyCreditsBody } from "../MyCredits";
 import { StaffCredits } from "../StaffCredits";
 
 const ok = (value: unknown = {}) => ({ unwrap: () => Promise.resolve(value) });
+
+/** FX17 A: the confirm button inside the shared dialog (the page's own button has the same name). */
+const dialogButton = (name: string) =>
+  screen.getAllByRole("button", { name }).find(b => b.closest(".z-50"))!;
 
 const CREDITS: MyCredits = {
   accountId: "a1",
@@ -364,6 +371,7 @@ describe("Ally admin credits", () => {
         builders: [],
         budgets: [{ chatbotId: "c9", userId: 1, outcome: "skipped", reason: "no credits" }],
         totals: { buildersGranted: 3, budgetsSet: 2, skipped: 1, grantedUsd: 60 },
+        confirm: { count: 5, token: "cut-token" },
       }),
     );
     render(<StaffCredits />);
@@ -376,6 +384,11 @@ describe("Ally admin credits", () => {
     expect(report).toHaveTextContent("$60.00");
     expect(report).toHaveTextContent("no credits");
     expect(screen.getByRole("button", { name: "Run the cutover" })).toBeEnabled();
+    // FX17 A: the real run asks first, then repeats the dry run's count and token.
+    h.cutover.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Run the cutover" }));
+    expect(h.cutover).not.toHaveBeenCalled();
+    expect(dialogButton("Run the cutover")).toBeDisabled(); // irreversible: tick first
   });
 
   // FX2 D3: suspend and resume, monthly top-up, reverse a grant; each needs a note and a confirm.

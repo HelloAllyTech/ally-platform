@@ -62,6 +62,9 @@ describe('RoleplaySessionLogsService', () => {
       // [] rather than null: a session that predates the monologue and one that
       // stayed silent should read the same to the panel.
       findInternalMonologue: jest.fn().mockResolvedValue([]),
+      // null: most sessions have no integrity report (text chat, pre-monitor).
+      findIntegrity: jest.fn().mockResolvedValue(null),
+      findIntegrityReview: jest.fn().mockResolvedValue(null),
       findScoringV2: jest.fn().mockResolvedValue(null),
       getGlossaryActivity: jest.fn().mockResolvedValue({
         glossaryMeta: null,
@@ -172,6 +175,27 @@ describe('RoleplaySessionLogsService', () => {
       expect(row.outcome).toBe('COMPLETED');
     });
 
+    it('threads the integrity rating through the list row, and omits it when not selected', async () => {
+      repo.list.mockResolvedValue({
+        rows: [
+          { ...baseRow, integrityLevel: 'flagged', integrityScore: '79.4' },
+          { ...baseRow, id: 's2', integrityLevel: null, integrityScore: null },
+          { ...baseRow, id: 's3' },
+        ],
+        total: 3,
+      });
+
+      const { data } = await service.list({});
+
+      expect(data[0].integrityLevel).toBe('flagged');
+      expect(data[0].integrityScore).toBe(79.4);
+      // Selected but no report: present and null, so the UI can show "not monitored".
+      expect(data[1].integrityLevel).toBeNull();
+      expect(data[1].integrityScore).toBeNull();
+      // A query that never selected it leaves the keys off entirely.
+      expect('integrityLevel' in data[2]).toBe(false);
+    });
+
     it('computes durationSeconds from the session window minus pauses', async () => {
       repo.list.mockResolvedValue({
         rows: [{ ...baseRow, callDuration: null, totalPausedMs: '60000' }],
@@ -276,6 +300,83 @@ describe('RoleplaySessionLogsService', () => {
           },
         ],
       });
+    });
+
+    it('has no integrity block for a session that was not monitored', async () => {
+      repo.findOne.mockResolvedValue(baseRow);
+      expect((await service.getById('s1')).integrity).toBeNull();
+    });
+
+    it('shapes the integrity report: pg numerics become numbers, signals pass through', async () => {
+      repo.findOne.mockResolvedValue(baseRow);
+      const updatedAt = new Date('2026-06-01T10:06:00Z');
+      repo.findIntegrity.mockResolvedValue({
+        level: 'flagged',
+        score: '79.4', // numeric(5,1) arrives as a string from pg
+        signals: [
+          {
+            name: 'reply_latency_regular',
+            strength: 1,
+            points: 70,
+            detail: 'Steady 3.7s after the client finished.',
+          },
+        ],
+        learnerTurns: 22,
+        longReplies: 14,
+        latencySamples: 12,
+        latencyMedianS: '3.70',
+        latencyCv: '0.160',
+        final: true,
+        language: 'en-IN',
+        updatedAt,
+      });
+
+      const { integrity } = await service.getById('s1');
+
+      expect(integrity).toEqual({
+        level: 'flagged',
+        score: 79.4,
+        signals: [
+          {
+            name: 'reply_latency_regular',
+            strength: 1,
+            points: 70,
+            detail: 'Steady 3.7s after the client finished.',
+          },
+        ],
+        learnerTurns: 22,
+        longReplies: 14,
+        latencySamples: 12,
+        latencyMedianS: 3.7,
+        latencyCv: 0.16,
+        final: true,
+        language: 'en-IN',
+        updatedAt,
+      });
+    });
+
+    it('keeps a mid-call-only flag marked non-final, with null timing when unmeasured', async () => {
+      repo.findOne.mockResolvedValue(baseRow);
+      repo.findIntegrity.mockResolvedValue({
+        level: 'watch',
+        score: '40.0',
+        signals: null,
+        learnerTurns: 3,
+        longReplies: 0,
+        latencySamples: 0,
+        latencyMedianS: null,
+        latencyCv: null,
+        final: false,
+        language: null,
+        updatedAt: new Date(),
+      });
+
+      const { integrity } = await service.getById('s1');
+
+      expect(integrity?.final).toBe(false);
+      expect(integrity?.signals).toEqual([]);
+      expect(integrity?.latencyMedianS).toBeNull();
+      expect(integrity?.latencyCv).toBeNull();
     });
 
     it('has no scoring v2 block for a session the trial has not judged', async () => {

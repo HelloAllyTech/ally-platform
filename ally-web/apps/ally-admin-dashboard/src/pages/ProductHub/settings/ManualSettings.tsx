@@ -1,11 +1,11 @@
 import React from "react";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetManualStateQuery } from "@api";
 import { ManualAdminSections } from "@pages/Roadmap/manual/components/AdminDrawer";
 
 import "../../../components/v2/core/tokens.css";
 import { liveCopy } from "../copy";
+import { InlineLoading } from "../HubControls";
 import { HubLoadFailed } from "../hubLive";
 import { manualCopy } from "../manual/copy";
 

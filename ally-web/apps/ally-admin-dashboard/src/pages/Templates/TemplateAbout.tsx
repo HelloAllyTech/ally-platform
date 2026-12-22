@@ -2,7 +2,8 @@ import React, { useState } from "react";
 
 import { Information } from "@carbon/icons-react";
 
-import { Link, SidePanel, Tag } from "@ally-ui-mono/ui-shared";
+import { Link, SidePanel } from "@ally-ui-mono/ui-shared";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { Button } from "@components/v2";
 import type { TemplateAbout as About } from "@types";
 

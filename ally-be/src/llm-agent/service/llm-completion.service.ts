@@ -5,6 +5,7 @@ import { LlmUsageService } from 'src/analytics/service/llm-usage.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { callConfigForAiTask } from 'src/llm/constants/ai-task-registry.constants';
 import {
+  inferProvider,
   LlmTargetResolverService,
   LlmTargetSource,
   ResolvedLlmTarget,
@@ -32,10 +33,11 @@ import {
   ownAllowlist,
   OwnKeyRoute,
 } from 'src/llm/router/model-router-settings.service';
-import { openRouterProviderPrefs } from 'src/llm/router/privacy';
+import { openRouterProviderPrefs, strictTagsFor } from 'src/llm/router/privacy';
 import { toOpenRouterModel } from 'src/llm/router/openrouter-model';
 import {
   errorCodeOf,
+  estimateTokens,
   ModelCallService,
 } from 'src/llm/service/model-call.service';
 
@@ -275,7 +277,66 @@ export class LlmCompletionService {
       }
     }
 
-    // OpenRouter: the standard path. One fallback, at the same privacy level.
+    // OpenRouter: the standard path. One fallback, at the same privacy level; then, FX20 B1
+    // (T20-1), today's direct path, so the person gets an answer.
+    try {
+      return await this.routedWithRetry(
+        request,
+        target,
+        job,
+        decision,
+        state,
+        bot,
+        ownKey,
+      );
+    } catch (error) {
+      if (!this.mayGoDirect(job, decision, error)) throw error;
+      this.logger.warn(
+        `[ROUTER-DIRECT-FALLBACK] ${request.taskId}: OpenRouter failed ` +
+          `(${errorCodeOf(error)}); answering on today's path`,
+      );
+      const result = await this.completeToday(request, {
+        decision: { ...decision, route: RouteTaken.DIRECT },
+        bot,
+        fallbackUsed: true,
+      });
+      return {
+        ...result,
+        fellBackFrom: {
+          provider: 'openrouter',
+          model: decision.model,
+          reason: errorCodeOf(error),
+        },
+      };
+    }
+  }
+
+  /**
+   * FX20 B1: whether a failed routed call may go direct with today's default. Never after a
+   * refused own key or on a bot's own-key route (Ally's key would pay), never for a
+   * `neverFallback` job. Any failure counts: an error, a timeout or output that doesn't fit.
+   */
+  private mayGoDirect(
+    job: NonNullable<ReturnType<typeof routerJob>>,
+    decision: RouteDecision,
+    error: unknown,
+  ): boolean {
+    if (job.neverFallback) return false;
+    if (decision.keySource === 'own') return false;
+    if (ownKeyErrorCode(decision, error)) return false;
+    return true;
+  }
+
+  /** MESH1: the routed call and its one OpenRouter retry, unchanged. */
+  private async routedWithRetry(
+    request: LlmCompletionRequest,
+    target: ResolvedLlmTarget,
+    job: NonNullable<ReturnType<typeof routerJob>>,
+    decision: RouteDecision,
+    state: Awaited<ReturnType<ModelRouterSettingsService['routing']>>,
+    bot: BotRouteSettings | null,
+    ownKey: OwnKeyRoute | null,
+  ): Promise<LlmCompletionResult> {
     try {
       return await this.run(request, target, {
         decision,
@@ -285,7 +346,17 @@ export class LlmCompletionService {
       });
     } catch (error) {
       const fallbackModel = job.fallbackModel ?? target.tierModel;
+      // RO1 D: a Strict retry is pinned like the first call; a fallback with no provider that
+      // keeps nothing is not tried through OpenRouter.
+      const fallbackTags =
+        decision.privacy === PrivacyLevel.STRICT && fallbackModel
+          ? strictTagsFor(
+              toOpenRouterModel(fallbackModel),
+              state.unavailable?.strictProviders,
+            )
+          : undefined;
       if (
+        (decision.privacy === PrivacyLevel.STRICT && !fallbackTags) ||
         // MESH2: a refused own key is the builder's to fix; never retried, never on Ally's key.
         ownKeyErrorCode(decision, error) ||
         job.neverFallback ||
@@ -304,7 +375,7 @@ export class LlmCompletionService {
         ...decision,
         model: fallbackModel,
         openRouterModel: toOpenRouterModel(fallbackModel),
-        providerPrefs: openRouterProviderPrefs(decision.privacy),
+        providerPrefs: openRouterProviderPrefs(decision.privacy, fallbackTags),
       };
       const result = await this.run(
         request,
@@ -433,8 +504,11 @@ export class LlmCompletionService {
     if (!target.fallbackEnabled) return undefined;
     if (target.model === target.tierModel) return undefined;
 
-    const provider = 'openai';
-    if (!this.factory.isConfigured(provider)) return undefined;
+    // The floor's own provider (12-17: a Gemini or OpenRouter floor is no longer sent to OpenAI).
+    const provider = inferProvider(target.tierModel);
+    if (provider !== 'openrouter' && !this.factory.isConfigured(provider)) {
+      return undefined;
+    }
 
     return {
       ...target,
@@ -447,13 +521,34 @@ export class LlmCompletionService {
     };
   }
 
+  /**
+   * The adapter for one target. 12-17: an OpenRouter catalog model (`google/gemini-2.5-flash`)
+   * goes through OpenRouter with Ally's key (Good Bots admin → Models & routing, else the env
+   * key) at the Standard privacy level: no provider that trains on the data. Every other model
+   * goes to its vendor, as before.
+   */
+  private async adapterFor(
+    target: ResolvedLlmTarget,
+  ): Promise<IAgentLlmProvider> {
+    if (target.provider !== 'openrouter') {
+      return this.factory.create(target.provider, target.model);
+    }
+    const openRouter = this.routerSettings
+      ? await this.routerSettings.openRouter()
+      : this.factory.envOpenRouter;
+    return this.factory.createOpenRouter(
+      openRouter,
+      openRouterProviderPrefs(PrivacyLevel.STANDARD),
+    );
+  }
+
   private async run(
     request: LlmCompletionRequest,
     target: ResolvedLlmTarget,
     routing?: RoutingContext,
   ): Promise<LlmCompletionResult> {
     if (routing) return this.runLogged(request, target, routing);
-    const provider = this.factory.create(target.provider, target.model);
+    const provider = await this.adapterFor(target);
 
     const stream = provider.stream({
       model: target.model,
@@ -546,7 +641,7 @@ export class LlmCompletionService {
                 )
               : await this.routerSettings!.openRouter(),
           )
-        : this.factory.create(target.provider, model);
+        : await this.adapterFor({ ...target, model });
     } catch (error) {
       void this.modelCalls?.record({
         id,
@@ -559,6 +654,12 @@ export class LlmCompletionService {
         chatbotId: bot?.chatbotId ?? null,
         modelRequested: decision.model,
         ok: false,
+        estimatedInputTokens: estimateTokens(
+          request.system,
+          request.prompt,
+          // Length only: the text is never stored.
+          request.messages ? JSON.stringify(request.messages) : null,
+        ),
         errorCode: ownKeyErrorCode(decision, error) ?? errorCodeOf(error),
       });
       throw error;
@@ -619,6 +720,12 @@ export class LlmCompletionService {
         providerServed: routed ? null : provider.name,
         latencyMs: Date.now() - started,
         ok: false,
+        estimatedInputTokens: estimateTokens(
+          request.system,
+          request.prompt,
+          // Length only: the text is never stored.
+          request.messages ? JSON.stringify(request.messages) : null,
+        ),
         errorCode: ownKeyErrorCode(decision, error) ?? errorCodeOf(error),
       });
       throw error;

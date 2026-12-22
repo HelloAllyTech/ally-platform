@@ -1,6 +1,6 @@
 /**
  * The Roleplay Lab's codes, run references and limits
- * (ally-ai-learn/docs/roleplay-lab.md → Runs and feedback).
+ * (the private repo's roleplay-lab/docs/roleplay-lab.md → Runs and feedback).
  *
  * A roleplay's code (`LAB-001`) lives in its manifest in ally-ai-learn and
  * never changes. Every run gets a number from one sequence, so its reference
@@ -79,10 +79,3 @@ export const ROLEPLAY_LAB_VOICE_PREVIEW_TEXT =
 
 /** Portraits change only with a deploy; the admin keeps one per roleplay for an hour. */
 export const ROLEPLAY_LAB_PORTRAIT_CACHE_CONTROL = 'private, max-age=3600';
-
-/** Keys a coding agent uses on the Lab's MCP. Only the sha256 is stored. */
-export const ROLEPLAY_LAB_KEY_PREFIX = 'rlk_';
-/** Redis key prefix for the MCP per-key rate counter. */
-export const ROLEPLAY_LAB_MCP_RATE_PREFIX = 'roleplay-lab:mcp:rate:';
-/** MCP requests per key per minute. */
-export const ROLEPLAY_LAB_MCP_RATE_PER_MINUTE = 60;

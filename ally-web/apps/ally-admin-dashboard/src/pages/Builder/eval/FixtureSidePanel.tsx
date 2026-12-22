@@ -3,8 +3,10 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, SidePanel, Tag, TextArea, TextInput } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/ui-shared";
 import { useDeleteBuilderEvalFixtureMutation, useUpdateBuilderEvalFixtureMutation } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tag, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import type { BuilderEvalChecklistItem, BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";

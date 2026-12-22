@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
@@ -12,7 +13,7 @@ import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.servi
 import { LoggerService } from 'src/logger/logger.service';
 import { PRODUCT_HUB_COMPOSER_AGENT, renderPrompt } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
-import { HUB_GOOGLE_MODELS } from '../hub-models';
+import { HubModelsService, pickHubModel } from '../hub-models';
 import { CaptureService, type CaptureResult } from '../capture/capture.service';
 import { cleanWords, istDayStart } from '../capture/capture.rules';
 import { InterviewService } from '../interview/interview.service';
@@ -90,6 +91,8 @@ export class ComposerAgentService {
     private readonly toggles: FeatureToggleService,
     private readonly prompts: PromptSharedService,
     private readonly completion: LlmCompletionService,
+    /** 12-17: Settings › Models (absent in older specs: today's model). */
+    @Optional() private readonly models?: HubModelsService,
   ) {}
 
   async send(
@@ -282,12 +285,18 @@ export class ComposerAgentService {
         '(none)',
       previous: previous ? describeTurn(previous) : '(none)',
     });
+    const { model } = await pickHubModel(this.models, {
+      taskId: PRODUCT_HUB_COMPOSER_AGENT_TASK_ID,
+      role: 'drafter',
+      promptCode: PRODUCT_HUB_COMPOSER_AGENT.code,
+      backup: false,
+    });
     const result = await this.completion.complete({
       taskId: PRODUCT_HUB_COMPOSER_AGENT_TASK_ID,
       task: LlmTask.PRODUCT_HUB_COMPOSER_AGENT,
       promptCode: PRODUCT_HUB_COMPOSER_AGENT.code,
-      // Chunk 10q: Google only; Gemini 3 takes no temperature.
-      model: HUB_GOOGLE_MODELS.DRAFTER,
+      // 12-17: the prompt's model, else Settings › Models' drafter. No temperature is sent.
+      model,
       system,
       prompt: 'Decide now.',
       maxTokens: L.MAX_TOKENS,

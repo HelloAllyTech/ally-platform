@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { decisionCardCopy as dc } from "../copy";
+import { Button } from "../HubButton";
 
 /**
  * One shared decision card (board A, "One card for everything that waits on you"): questions,
@@ -64,8 +65,6 @@ export const moveLink =
   "cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
 export const moveQuiet =
   "cursor-pointer border-0 bg-transparent p-0 text-sm text-typography-700 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
-export const cardPrimary =
-  "cursor-pointer border-0 bg-primary-500 px-4 py-[9px] text-sm text-white hover:bg-primary-600 disabled:cursor-default disabled:opacity-50";
 
 export const SourceChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span className="inline-flex items-center whitespace-nowrap border border-solid border-border-light bg-background-secondary px-1.5 text-xs leading-[18px] text-gray-700">
@@ -166,9 +165,9 @@ export const AnsweredLine: React.FC<{
     <span className="text-typography-700">{label}</span>
     <span className="min-w-0 flex-1 break-words text-typography-900">{text}</span>
     {onUndo && (
-      <button type="button" className={moveQuiet} onClick={onUndo}>
+      <Button kind="ghost" size="sm" onClick={onUndo}>
         {dc.undo}
-      </button>
+      </Button>
     )}
   </div>
 );
@@ -382,14 +381,14 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       {(primary || shownMoves.length > 0 || trailing) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {primary && (
-            <button
-              type="button"
-              className={cardPrimary}
+            <Button
+              kind="primary"
+              size="sm"
               disabled={busy || !ready(draft)}
               onClick={() => primary.onConfirm(draft)}
             >
               {typeof primary.label === "function" ? primary.label(draft) : primary.label}
-            </button>
+            </Button>
           )}
           {shownMoves.map(m => (
             <button

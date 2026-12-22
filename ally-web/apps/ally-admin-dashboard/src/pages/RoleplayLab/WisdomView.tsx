@@ -1,7 +1,7 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { useGetRoleplayLabWisdomQuery, type WisdomExperiment } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 

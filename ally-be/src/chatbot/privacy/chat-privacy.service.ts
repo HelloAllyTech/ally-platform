@@ -68,15 +68,14 @@ export const CONSENT_RECORDED_COPY: Record<
 > = {
   granted: {
     en: 'Thank you. I will remember what helps me help you. You can ask me to forget at any time.',
-    hi: 'धन्यवाद। मैं वे बातें याद रखूँगा जो आपकी मदद में काम आएँ। आप कभी भी भूलने के लिए कह सकते हैं।',
+    hi: 'धन्यवाद। हम वे बातें याद रखेंगे जो आपकी मदद में काम आएँ। आप कभी भी भूलने के लिए कह सकते हैं।',
     'hi-latn':
-      'Dhanyavaad. Main woh baatein yaad rakhunga jo aapki madad mein kaam aayein. Aap kabhi bhi bhoolne ke liye keh sakte hain.',
+      'Dhanyavaad. Hum woh baatein yaad rakhenge jo aapki madad mein kaam aayein. Aap kabhi bhi bhoolne ke liye keh sakte hain.',
   },
   declined: {
     en: 'OK. I will not remember anything from our chats.',
-    hi: 'ठीक है। मैं हमारी बातचीत से कुछ भी याद नहीं रखूँगा।',
-    'hi-latn':
-      'Theek hai. Main hamari baatcheet se kuch bhi yaad nahin rakhunga.',
+    hi: 'ठीक है। हम इस बातचीत से कुछ भी याद नहीं रखेंगे।',
+    'hi-latn': 'Theek hai. Hum is baatcheet se kuch bhi yaad nahin rakhenge.',
   },
 };
 

@@ -100,6 +100,10 @@ import { StrategyToolsService } from './tools/strategy-tools.service';
     // web researcher's model pick. Exported only; nothing here changes.
     StrategyToolsService,
     StrategyLlmService,
+    // Product Hub decision cards: Strategy's questions are answered in Decisions (the bridge reads the
+    // owner and requests the runs an answer triggers, as the old endpoint did).
+    StrategyAgentSettingsService,
+    StrategyRunService,
   ],
 })
 export class StrategyAgentModule {}

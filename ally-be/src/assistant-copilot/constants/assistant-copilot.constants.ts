@@ -73,6 +73,8 @@ export const ASSISTANT_COPILOT_ERROR_CODES = {
   TRUNCATED: 'response_truncated',
   INVALID_TOOL_CALL: 'invalid_tool_call',
   NO_REPLY: 'no_reply',
+  /** FX15 F8: the page closed before the turn finished; the row was settled, not left streaming. */
+  INTERRUPTED: 'interrupted',
 } as const;
 
 /**
@@ -90,6 +92,8 @@ export const COPILOT_FRAME_KINDS: Readonly<Record<string, string | null>> = {
   quotes: 'quotes',
   refusal: 'refusals',
   open_screen: 'openScreens',
+  // MESH4: a model, cost or test card.
+  ai_cost: 'aiCards',
   // The reply carries the note; the Decision notes list shows it.
   decision_note: null,
   // The reply carries the summary; "Catch me up" shows the card.

@@ -220,6 +220,10 @@ export class LibraryTemplateService {
             id: template.id,
             version: template.version,
             name: template.name,
+            // FX17 B4: what the welcome counts (the lists made, the documents copied).
+            base: template.base,
+            lists: [...installed.result.added, ...installed.result.skipped],
+            documents: template.documents.length,
           },
         },
       },
@@ -227,6 +231,14 @@ export class LibraryTemplateService {
     );
     if (template.pack) {
       draft = await this.drafts.setSafety(draft, draft.industry, template.pack);
+    }
+    // FX15 B-C16: a template about children says so in the bot's safety settings (a tightening:
+    // the support box adds Childline 1098).
+    if (template.aboutChildren) {
+      await this.dataSource.query(
+        `UPDATE chatbots SET settings = coalesce(settings, '{}'::jsonb) || '{"aboutChildren": true}'::jsonb WHERE id = $1`,
+        [ctx.chatbot.id],
+      );
     }
 
     // The knowledge: each document copied as the chatbot's own, indexed at Ally's cost.

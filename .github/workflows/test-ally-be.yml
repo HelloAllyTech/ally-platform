@@ -91,6 +91,79 @@ jobs:
           npx jest --testPathPatterns '\.pg\.spec\.ts$' --testPathIgnorePatterns "${skip[@]}" \
             --runInBand --forceExit --testTimeout 60000
 
+  # MESH3-FX A3: every spec passed while `node dist/main` answered 500 on every recipe Save. A
+  # dynamic `import('src/…')` resolves under ts-jest and `nest start` but not in the compiled build,
+  # which is what production runs. This starts the compiled app against a migrated, seeded database
+  # and calls the routes that broke (scripts/dist-smoke.mjs). No model call is made.
+  dist-smoke:
+    name: Compiled app smoke (node dist/main)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ally_smoke_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_DATABASE: ally_smoke_test
+      REDIS_HOST: localhost
+      REDIS_PORT: "6379"
+      REDIS_URL: redis://localhost:6379
+      REDIS_PREFIX: smoke
+      # Nothing listens here: the SQS pollers and S3 calls fail fast and the app keeps serving.
+      AWS_ENDPOINT_URL: http://localhost:1
+      GUPSHUP_PARTNER_EMAIL: smoke@example.com
+      GUPSHUP_CLIENT_SECRET: smoke
+      GUPSHUP_WALLET_ID: smoke
+      POSTHOG_API_KEY: smoke
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: ally-be/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Env (the example, with throwaway keys; the job's env overrides the rest)
+        run: |
+          cp .env.example .env
+          {
+            echo "PHI_DATA_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "WHATSAPP_CREDENTIALS_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+          } >> "$GITHUB_ENV"
+      - name: Build (nest build)
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npm run build
+      - name: Migrate and seed
+        run: |
+          npm run migration:run
+          npm run seed
+      - name: Smoke the compiled app
+        run: node scripts/dist-smoke.mjs
+
   builder-runner:
     name: Builder runner harnesses
     runs-on: ubuntu-22.04

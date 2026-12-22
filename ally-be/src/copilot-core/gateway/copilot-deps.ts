@@ -1,0 +1,203 @@
+import type { AssistantChangeView } from 'src/assistant-copilot/type/change-event.type';
+import type { InterviewState } from 'src/assistant-copilot/util/interview-state.util';
+import { Injectable } from '@nestjs/common';
+import type { AllowedActions } from 'src/chatbot/access/permission/action-catalogue';
+import type { Readiness } from 'src/bot-draft/home/readiness/readiness';
+import type { UsageFigure } from 'src/billing/usage/usage-query';
+import type {
+  MemoryFile,
+  MemoryLineCheck,
+  MemoryOwner,
+  MemoryWriter,
+} from '../memory/copilot-memory';
+import type {
+  ConfigSnapshot,
+  ConfigWriteOptions,
+  ConfigWriteResult,
+} from 'src/assistant-copilot/service/config-registry.service';
+
+/**
+ * What the core's gateway reads and writes through: the screens' own services live, or one eval
+ * run's in-memory stores (`CopilotEvalStores`), which implement the same calls by the same rules.
+ * Nothing here holds logic of its own.
+ */
+export interface CopilotCoreDeps {
+  access: {
+    assertMember(
+      chatbotId: string,
+      userId: number,
+    ): Promise<{
+      chatbot: { id: string; createdBy?: number | null };
+      isAuthor: boolean;
+    }>;
+  };
+  sessions: {
+    ensure(
+      chatbotId: string,
+      userId: number,
+    ): Promise<{ id: string; metadata?: Record<string, any> | null }>;
+    keepConfirmation(id: string, card: { id: string }): Promise<unknown>;
+    patchMetadata?(
+      id: string,
+      patch: Record<string, unknown>,
+    ): Promise<unknown>;
+    dropConfirmation(id: string, confirmationId: string): Promise<unknown>;
+  };
+  messages: {
+    appendMessage(
+      sessionId: string,
+      row: Record<string, unknown>,
+    ): Promise<{ id: string; seq: number }>;
+    checkpointMessage(
+      id: string,
+      patch: Record<string, unknown>,
+    ): Promise<unknown>;
+  };
+  registry: {
+    snapshot(chatbotId: string, userId: number): Promise<ConfigSnapshot>;
+    read(
+      chatbotId: string,
+      name: string,
+    ): Promise<{
+      field: { name: string; label: string };
+      value: unknown;
+      version: string;
+    }>;
+    write(
+      chatbotId: string,
+      name: string,
+      value: unknown,
+      options: ConfigWriteOptions,
+    ): Promise<ConfigWriteResult>;
+    assertMayWrite(
+      chatbotId: string,
+      name: string,
+      userId: number,
+    ): Promise<unknown>;
+    /** A merged lever's value, as the part a write goes to (the confirm route's own step). */
+    leverWrite?(
+      field: string,
+      value: unknown,
+    ): { field: string; value: unknown };
+  };
+  /** The bot's History, and Undo by its event id (the History screen's own calls). */
+  changes: {
+    history(
+      chatbotId: string,
+      filter?: { limit?: number },
+      viewerId?: number | null,
+    ): Promise<AssistantChangeView[]>;
+    undo(
+      chatbotId: string,
+      eventId: string,
+      userId: number,
+    ): Promise<ConfigWriteResult>;
+  };
+  /** What this person may do on this bot (the permission catalogue, §7b). */
+  permission: {
+    allowedActions(chatbotId: string, userId: number): Promise<AllowedActions>;
+  };
+  /** What is left before going live, as the go-live gate counts it (§7c). */
+  readiness: { get(chatbotId: string): Promise<Readiness> };
+  /** This bot's spend from the usage records; amounts for its creator only (§7d). */
+  usage: {
+    usage(req: {
+      chatbotId: string;
+      viewerUserId: number;
+      creatorUserId: number | null;
+    }): Promise<UsageFigure>;
+  };
+  /** The bot's knowledge, masked as the knowledge screens mask it (search and one passage). */
+  knowledge?: {
+    search(
+      chatbotId: string,
+      query: string,
+      limit?: number,
+    ): Promise<
+      Array<{
+        id: string;
+        sourceTitle?: string | null;
+        section?: string | null;
+        text: string;
+      }>
+    >;
+  } | null;
+  /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
+  memory?: {
+    heads(input: {
+      chatbotId: string;
+      userId: number;
+    }): Promise<Record<string, { version: number; head: string }>>;
+    read(owner: MemoryOwner): Promise<MemoryFile>;
+    append(
+      owner: MemoryOwner,
+      text: string,
+      by: { kind: MemoryWriter; userId?: number | null; reason: string },
+    ): Promise<MemoryLineCheck & { version?: number }>;
+  } | null;
+  /** The setup interview, when the bot has one running (the interview screen's own service). */
+  interview: {
+    snapshot(
+      chatbotId: string,
+      userId: number,
+    ): Promise<{ state: InterviewState }>;
+    recordQuestion(
+      chatbotId: string,
+      userId: number,
+      topicId: string,
+    ): Promise<
+      | { ok: true; position: number; total: number; stage: string }
+      | { ok: false; message: string }
+    >;
+    /** A confirmed change answers its topic (v1's `coverInterviewTopic`). */
+    noteFieldChanged?(
+      chatbotId: string,
+      userId: number,
+      field: string,
+    ): Promise<void>;
+  } | null;
+}
+
+/**
+ * The eval runs whose sandbox the gateway may reach, by eval run id. A run token that names a
+ * sandbox reaches only that run's stores, and only while the run is open here (in this process).
+ */
+@Injectable()
+export class CopilotSandboxes {
+  private readonly open = new Map<string, CopilotCoreDeps>();
+
+  enter(evalRunId: string, deps: CopilotCoreDeps): void {
+    this.open.set(evalRunId, deps);
+  }
+
+  leave(evalRunId: string): void {
+    this.open.delete(evalRunId);
+  }
+
+  get(evalRunId: string): CopilotCoreDeps | undefined {
+    return this.open.get(evalRunId);
+  }
+}
+
+/** The live services behind the shared pieces (§7b–d), as the core's deps call them. */
+export function liveSharedDeps(services: {
+  permission: {
+    allowedActions(
+      userId: number,
+      scope: { chatbotId: string },
+    ): Promise<AllowedActions>;
+  };
+  readiness: CopilotCoreDeps['readiness'];
+  usage: CopilotCoreDeps['usage'];
+  memory?: CopilotCoreDeps['memory'];
+}): Pick<CopilotCoreDeps, 'permission' | 'readiness' | 'usage' | 'memory'> {
+  return {
+    permission: {
+      allowedActions: (chatbotId, userId) =>
+        services.permission.allowedActions(userId, { chatbotId }),
+    },
+    readiness: services.readiness,
+    usage: services.usage,
+    memory: services.memory ?? null,
+  };
+}

@@ -12,6 +12,7 @@ import {
 import { ReporterContextDto } from 'src/product-roadmap/dto/roadmap-opportunity.dto';
 import { CAPTURE_SOURCES } from '../capture/capture.constants';
 import {
+  AUTO_KIND,
   COMPOSER_KINDS,
   FRONT_DOOR_LIMITS,
 } from '../front-door/front-door.constants';
@@ -51,9 +52,9 @@ export class ProductHubComposerDto {
    * 12-15: what the person picked on Home's capture control. Given, the message goes straight to
    * that kind and no classifier reads it; a note is saved and never answered.
    */
-  @ApiPropertyOptional({ enum: COMPOSER_KINDS })
+  @ApiPropertyOptional({ enum: [...COMPOSER_KINDS, AUTO_KIND] })
   @IsOptional()
-  @IsIn(COMPOSER_KINDS as unknown as string[])
+  @IsIn([...COMPOSER_KINDS, AUTO_KIND])
   kind?: string;
 }
 
@@ -73,8 +74,9 @@ export class ProductHubComposerTurnDto extends ProductHubComposerDto {
 }
 
 export class ProductHubSwitchDto {
-  @ApiProperty({ enum: ['idea', 'question'] })
-  @IsIn(['idea', 'question'])
+  /** 12-18: `note` only for a message Home's one box read (never a picked kind). */
+  @ApiProperty({ enum: ['idea', 'question', 'note'] })
+  @IsIn(['idea', 'question', 'note'])
   to!: string;
 
   @ApiProperty({ description: 'The same message, sent again' })
@@ -88,6 +90,14 @@ export class ProductHubSwitchDto {
   @IsOptional()
   @IsUUID()
   ideaId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "12-18: the note Home's one box saved (withdrawn when it was a question)",
+  })
+  @IsOptional()
+  @IsUUID()
+  noteId?: string;
 
   @ApiPropertyOptional({ enum: CAPTURE_SOURCES })
   @IsOptional()

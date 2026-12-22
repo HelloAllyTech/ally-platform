@@ -3,7 +3,6 @@ import React, { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, isHubConflict } from "@api/productHub";
 import {
   type HubCheckRow,
@@ -13,10 +12,12 @@ import {
 } from "@api/productHubInterview";
 
 import { draftCopy as c } from "../copy";
+import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { RoundOneByOne } from "./AnswerFirst";
 import { DraftMargin, type DraftSelection, useDraftNotes } from "./DraftMargin";
 import { OWNER_DECIDES } from "./OwnerDecision";
+import { Modal } from "../HubControls";
 
 /**
  * An idea in interview as its draft PRD (revamp R5, canvas "Draft" and "Draft · Make it an
@@ -192,16 +193,16 @@ export const IdeaDraft: React.FC<{ data: HubInterview }> = ({ data }) => {
           </span>
         )}
         {mine && !OWNER_DECIDES && (
-          <button
-            type="button"
+          <Button
+            kind="primary"
+            size="sm"
             data-testid="idea-draft-make"
             disabled={!ready}
             title={ready ? undefined : c.makeWaits}
             onClick={() => setMaking(true)}
-            className="cursor-pointer border-0 bg-primary-500 px-4 py-2 text-sm text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-typography-700"
           >
             {c.make}
-          </button>
+          </Button>
         )}
       </div>
 

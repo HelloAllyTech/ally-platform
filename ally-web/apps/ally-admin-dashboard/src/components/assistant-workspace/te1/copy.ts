@@ -52,6 +52,9 @@ export const TE1_COPY = {
     title: "Your own rules",
     intro: "Tell it how to behave: when something happens, what it does. Ally makes sure it does.",
     notOn: "**Not on yet.** Rules are saved but not used in chats until Ally turns them on.",
+    // FX15 N9: a session's steps are written by the owner and run as written.
+    session:
+      "Rules shape what your good bot says in its own words. A session's steps stay as you wrote them: to make the session shorter, change its steps.",
     scopeBot: "For the whole bot",
     scopeList: "For {list}",
     fromTemplate: "from the template",

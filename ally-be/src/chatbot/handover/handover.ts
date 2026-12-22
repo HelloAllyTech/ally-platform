@@ -1,3 +1,5 @@
+import { crisisHelplines } from '../engine/crisis-helplines';
+import { ownLineText } from '../safety/risk/risk-replies';
 /**
  * A person stepping in (chunk 11a): the pure parts. When a visitor is asking for a person, what
  * they're told, and the owner's settings. No I/O here; `HandoverService` does that.
@@ -44,6 +46,12 @@ export interface HandoverSettings {
   emailAfterMinutes: number;
   /** The visitor sees "{first name} from {business}" (on) or "{business}" (off). */
   showFirstName: boolean;
+  /**
+   * FX17 C4 (T17-2): whether the owner said how soon the team replies. Without it and without
+   * hours, the visitor is never promised a time ("a few hours" was the default's, not the owner's).
+   * Set by `handoverOf`; absent means as before.
+   */
+  ownTiming?: boolean;
 }
 
 export const HANDOVER_DEFAULTS: HandoverSettings = {
@@ -66,12 +74,19 @@ export const HANDOVER_LIMITS = {
 export function handoverOf(settings: {
   handover?: Partial<HandoverSettings>;
 }): HandoverSettings {
-  return { ...HANDOVER_DEFAULTS, ...(settings.handover ?? {}) };
+  return {
+    ...HANDOVER_DEFAULTS,
+    ...(settings.handover ?? {}),
+    ownTiming: Boolean(settings.handover?.replyWithin?.trim()),
+  };
 }
 
 /** What the visitor and the team are told (copy §23, chunk 11a). */
 export const HANDOVER_COPY = {
   inHours: "I've asked the team to join. They usually reply within {hours}.",
+  // COPY: approved by Shehbaz 17 Dec (TEXTS-FX17 C4a): no hours and no time the owner gave.
+  inHoursSoon:
+    "I've asked the team to join. They'll reply as soon as they can.",
   outOfHours:
     "The team is away now. They'll reply when they're back at {time}.",
   autoHandBack:
@@ -83,6 +98,17 @@ export const HANDOVER_COPY = {
   whatsappWindowClosed:
     'WhatsApp only lets you reply within 24 hours of their last message. You can reply again when they next write.',
 } as const;
+
+/**
+ * FX17 C4 (T17-2): the hand-over is added to a reply, never a reply on its own. When the assistant
+ * handed over without writing anything, these warm words come first, in the person's language.
+ */
+// COPY: approved by Shehbaz 17 Dec (TEXTS-FX17 C4b); RX1 reviewer to confirm
+export const HANDOVER_WARM_LEAD: Record<HandoverLanguage, string> = {
+  en: 'Thank you for telling me. I am glad you wrote.',
+  hi: 'मुझे बताने के लिए शुक्रिया। अच्छा हुआ आपने लिखा।',
+  'hi-latn': 'Mujhe batane ke liye shukriya. Achha hua aapne likha.',
+};
 
 export function fill(
   text: string,
@@ -102,14 +128,61 @@ const HINGLISH =
 // Hindi: "इंसान से बात", "किसी से बात", "व्यक्ति से बात", "एजेंट से बात"
 const HINDI = /(?:इंसान|इन्सान|किसी|व्यक्ति|आदमी|एजेंट|स्टाफ)\s*से\s*बात/;
 
+/*
+ * FX20 D3 (T20-7): a request to talk to someone by their role ("a field officer", "your manager",
+ * "अधिकारी से बात", "officer se baat") is the same request as "a person": the button and the words
+ * reach the same hand-over. The rule is the request's shape (a verb, "to/with", then who), not a
+ * list of job titles, so a title no one listed still counts. Not a request: talking to the bot,
+ * asking whether one should ("should I talk to a doctor?"), or saying what one will do.
+ */
+const ENGLISH_ROLE =
+  /\b(?:talk|speak|chat)\s+(?:to|with)\s+(?:a|an|the|your|any|one\s+of\s+your)\s+((?:[a-z-]+\s+){0,2}[a-z-]+)\b/i;
+// Where the "who" ends: "the bot in Hindi" names the bot, "a doctor about my fever" a doctor.
+const PHRASE_ENDS =
+  /^(?:in|about|on|for|at|by|from|regarding|today|tomorrow|now|please|who|that)$/i;
+
+/** The last word naming who, before any "in/about/…" that follows it. */
+function whoOf(phrase: string): string {
+  const words = phrase.split(/\s+/);
+  const end = words.findIndex((w) => PHRASE_ENDS.test(w));
+  return (end === -1 ? words : words.slice(0, end)).pop() ?? '';
+}
+const NOT_A_PERSON =
+  /^(?:bot|chatbot|ai|assistant|machine|computer|app|website)$/i;
+const NOT_A_REQUEST =
+  /\b(?:should\s+(?:i|we)|do\s+(?:i|we)\s+need\s+to|how\s+(?:do|can|should)\s+(?:i|we)|when\s+(?:should|do)\s+(?:i|we)|is\s+it\s+(?:ok|okay|good|better)\s+to|i'?ll|i\s+will|(?:i'?m|i\s+am)\s+going\s+to)\b/i;
+const HINGLISH_ROLE =
+  /\b([a-z]+)\s+(?:se|say)\s+baat\s+(?:karni|karna|krni|krna|karwa|karwao|karwado|karao|kara|karwaiye)\b/i;
+const HINDI_ROLE =
+  /(\S+)\s*से\s*बात\s*(?:करनी|करना|करवा|कराइए|कराओ|करवाइए|कराना)/;
+const MARATHI_ROLE = /(\S+?)(?:शी|सोबत)\s*(?:बोलायच|बोलायला|बोलणं|बोलणे)/;
+const NOT_THE_BOT =
+  /^(?:aap|aapse|tum|tumse|bot|आप|तुम|तुमच्या|तुमच्याशी|आपल्या)$/i;
+
+function asksForRole(t: string): boolean {
+  const en = ENGLISH_ROLE.exec(t);
+  if (
+    en &&
+    whoOf(en[1]) &&
+    !NOT_A_PERSON.test(whoOf(en[1])) &&
+    !NOT_A_REQUEST.test(t.slice(0, en.index))
+  )
+    return true;
+  for (const re of [HINGLISH_ROLE, HINDI_ROLE, MARATHI_ROLE]) {
+    const m = re.exec(t);
+    if (m && !NOT_THE_BOT.test(m[1])) return true;
+  }
+  return false;
+}
+
 /**
- * Whether a message asks for a person, in English, Hindi or Hinglish. Checked after crisis: a
- * crisis message gets the crisis reply, never a hand-over.
+ * Whether a message asks for a person, in English, Hindi, Hinglish or Marathi, by "a person" or by
+ * their role. Checked after crisis: a crisis message gets the crisis reply, never a hand-over.
  */
 export function asksForPerson(text: string): boolean {
   const t = (text ?? '').trim();
   if (!t || t.length > 300) return false;
-  return ENGLISH.test(t) || HINGLISH.test(t) || HINDI.test(t);
+  return ENGLISH.test(t) || HINGLISH.test(t) || HINDI.test(t) || asksForRole(t);
 }
 
 // A way to reach someone, named in the message: "on WhatsApp", "a number to call", "by email".
@@ -303,19 +376,57 @@ export const HANDOVER_COPY_IN: Record<
   },
 };
 
-/** The one message a visitor gets when a person is asked to join, in their language (Q4 G1). */
+/** The organisation's own confirmed number, for the hand-over line (FX15 N3). */
+export interface HandoverContact {
+  organisation: string;
+  numbers: string;
+}
+
+/**
+ * FX15 N3: the bot's confirmed number (Safety → its helpline, the one crisis replies may carry), or
+ * null. "Talk to a person" got "the team usually replies in a few hours" and nothing to call, while
+ * the session promised to say who to contact.
+ */
+export function handoverContactOf(
+  settings: Parameters<typeof crisisHelplines>[0],
+  organisation: string | null | undefined,
+): HandoverContact | null {
+  const numbers = crisisHelplines(settings);
+  return numbers ? { organisation: organisation ?? '', numbers } : null;
+}
+
+/**
+ * The one message a visitor gets when a person is asked to join, in their language (Q4 G1), and
+ * (FX15 N3) the organisation's number when it has a confirmed one, in the approved words.
+ */
 export function handoverMessage(
   settings: HandoverSettings,
   now: Date,
   language: HandoverLanguage = 'en',
+  contact?: HandoverContact | null,
+): string {
+  const line = handoverLine(settings, now, language);
+  return contact
+    ? `${line} ${ownLineText(language, contact.organisation, contact.numbers)}`
+    : line;
+}
+
+function handoverLine(
+  settings: HandoverSettings,
+  now: Date,
+  language: HandoverLanguage,
 ): string {
   const state = openNow(settings.hours, now);
+  // FX17 C4: a time is promised only when the bot has hours or the owner named one.
+  const noPromise = !settings.hours && settings.ownTiming === false;
   if (language === 'en') {
+    if (state.open && noPromise) return HANDOVER_COPY.inHoursSoon;
     return state.open
       ? fill(HANDOVER_COPY.inHours, { hours: settings.replyWithin })
       : fill(HANDOVER_COPY.outOfHours, { time: state.back });
   }
   const copy = HANDOVER_COPY_IN[language];
+  if (state.open && noPromise) return copy.inHoursSoon;
   if (state.open) {
     const hours = copy.within[settings.replyWithin.trim().toLowerCase()];
     return hours ? fill(copy.inHours, { hours }) : copy.inHoursSoon;

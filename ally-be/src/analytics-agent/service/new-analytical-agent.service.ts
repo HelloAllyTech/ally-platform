@@ -427,6 +427,8 @@ export const AVAILABLE_TABLES = {
     'stg_track_journal_entries_pk_test.yml',
   'ally-analytics-prod.dbt_dev_staging.stg_track_quiz_attempts':
     'stg_track_quiz_attempts_pk_test.yml',
+  'ally-analytics-prod.dbt_dev_staging.stg_track_quiz_question_options':
+    'stg_track_quiz_question_options_pk_test.yml',
   'ally-analytics-prod.dbt_dev_staging.stg_track_sections':
     'stg_track_sections_pk_test.yml',
   'ally-analytics-prod.dbt_dev_staging.stg_track_tenants':

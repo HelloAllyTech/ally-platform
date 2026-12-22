@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import {
   useGetOrgEngagementQuery,
   useGetOrgHealthQuery,
   useGetOrgSessionDistributionQuery,
 } from "@api";
 import { LineChart, SimpleBarChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { asOfStamp, PLATFORM_WIDE_NOTE } from "../analyticsFilters";
 import { ChartDetailModal } from "../ChartDetailModal";

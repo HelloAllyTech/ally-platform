@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
 import { GlobalSettingsRepository } from 'src/settings/repository/global-settings.repository';
 import { LoggerService } from 'src/logger/logger.service';
+import { StrictProvider, strictProvidersFrom } from './model-router-check.util';
 import { ModelRouterConfigService } from './model-router-config.service';
 import { ModelRouterKeyService } from './model-router-key.service';
 import { asPrivacyLevel } from './privacy';
@@ -15,6 +16,8 @@ import {
   RouterJob,
   STANDARD_MODEL_CHOICE,
 } from './router.types';
+import { recipeEnabled } from './recipe/recipe-switch';
+import { parseRecipe, Recipe } from './recipe/recipe.types';
 
 /** The `global_settings` row holding the emergency switch. */
 export const MODEL_ROUTER_SETTING = 'model_router';
@@ -32,6 +35,11 @@ export interface UnavailableModels {
   expired: ReadonlySet<string>;
   /** No zero-retention provider left: never sent for a Strict bot. */
   noStrictProvider: ReadonlySet<string>;
+  /**
+   * RO1 D: model id → the providers a Strict call to it is pinned to (OpenRouter's `only`).
+   * A model not here is never sent through OpenRouter for a Strict bot.
+   */
+  strictProviders?: ReadonlyMap<string, readonly StrictProvider[]>;
 }
 
 export const NO_UNAVAILABLE_MODELS: UnavailableModels = {
@@ -74,6 +82,10 @@ export interface BotRouteSettings {
   modelChoice: ModelChoice;
   language: string | null;
   template: string | null;
+  /** MESH3: the bot's recipe (empty while `MESH_RECIPE_ENABLED` is off). */
+  recipe?: Recipe;
+  /** MESH3: the safety-model checks that passed and were applied, for `recipe.safety`. */
+  passedSafetyChecks?: ReadonlySet<string>;
 }
 
 /**
@@ -310,10 +322,14 @@ export class ModelRouterSettingsService {
   async setUnavailableModels(lists: {
     expired: string[];
     noStrictProvider: string[];
+    strictProviders?: Record<string, StrictProvider[]>;
   }): Promise<UnavailableModels> {
     const stored = {
       expired: [...new Set(lists.expired)].sort(),
       noStrictProvider: [...new Set(lists.noStrictProvider)].sort(),
+      ...(lists.strictProviders
+        ? { strictProviders: lists.strictProviders }
+        : {}),
       checkedAt: new Date().toISOString(),
     };
     const existing = await this.globalSettings.findOne({
@@ -349,10 +365,21 @@ export class ModelRouterSettingsService {
     const hit = this.botCache.get(chatbotId);
     if (hit && now - hit.at < CACHE_MS) return hit.value;
     try {
+      // MESH3: the recipe is read only while its switch is on, so a database without the column
+      // (or a bot without a recipe) routes exactly as before.
+      const recipeOn = recipeEnabled();
       const rows: Array<Record<string, any>> = await this.dataSource.query(
         `SELECT c.id, c.created_by, c.privacy_level, c.model_choice, c.persona,
                 (SELECT i.template_id FROM chatbot_template_installs i
-                  WHERE i.chatbot_id = c.id ORDER BY i.installed_at DESC LIMIT 1) AS template_id
+                  WHERE i.chatbot_id = c.id ORDER BY i.installed_at DESC LIMIT 1) AS template_id${
+                    recipeOn
+                      ? `,
+                c.recipe,
+                (SELECT coalesce(jsonb_agg(s.id::text), '[]'::jsonb) FROM chatbot_recipe_safety_checks s
+                  WHERE s.chatbot_id = c.id AND s.status = 'passed'
+                    AND s.applied_at IS NOT NULL) AS passed_safety_checks`
+                      : ''
+                  }
            FROM chatbots c WHERE c.id = $1`,
         [chatbotId],
       );
@@ -365,6 +392,16 @@ export class ModelRouterSettingsService {
             modelChoice: asModelChoice(row.model_choice),
             language: (row.persona?.languages?.[0] as string) ?? null,
             template: row.template_id ?? null,
+            ...(recipeOn
+              ? {
+                  recipe: parseRecipe(row.recipe),
+                  passedSafetyChecks: new Set<string>(
+                    Array.isArray(row.passed_safety_checks)
+                      ? row.passed_safety_checks
+                      : [],
+                  ),
+                }
+              : {}),
           }
         : null;
       this.botCache.set(chatbotId, { at: now, value });
@@ -524,8 +561,25 @@ export const asUnavailableModels = (value: unknown): UnavailableModels => {
         ? raw.filter((m): m is string => typeof m === 'string' && !!m.trim())
         : [],
     );
+  const strict = new Map<string, StrictProvider[]>();
+  const raw = v.strictProviders;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [model, providers] of Object.entries(raw)) {
+      if (!Array.isArray(providers)) continue;
+      const ok = strictProvidersFrom(
+        providers.map((p) => ({
+          model_id: model,
+          tag: p?.tag,
+          provider_name: p?.name,
+          safety_retention: false,
+        })),
+      ).get(model);
+      if (ok?.length) strict.set(model, ok);
+    }
+  }
   return {
     expired: list(v.expired),
     noStrictProvider: list(v.noStrictProvider),
+    ...(raw !== undefined ? { strictProviders: strict } : {}),
   };
 };

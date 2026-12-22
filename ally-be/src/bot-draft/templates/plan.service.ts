@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
+import type { GoalDef } from '../../chatbot/blueprint/blueprint.types';
 import { fromV1 } from '../../chatbot/blueprint/from-v1';
 import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
 import { ListOwnerService } from '../../chatbot/lists/list-owner.service';
@@ -77,9 +78,21 @@ export interface PutBackItem {
   template: string;
 }
 
-const AIMS: Record<string, string> = {
-  callback:
-    'A call back, when someone wants to talk to a person. **Gentle:** it offers once after answering, at most twice in a chat, and never when someone is upset.',
+/**
+ * FX15 N10: what each goal is, in the owner's words. Every outcome has a line (the type makes a
+ * new outcome fail to build without one), so the raw key ("enquiry_left") never reaches a screen.
+ * Gentle is every goal's default (ENGINE-SPEC addendum B.3, B.7).
+ * COPY: approved by Shehbaz 16 Dec (FX15); the callback line is TEXTS-TE1's.
+ */
+const GENTLE =
+  '**Gentle:** it offers once after answering, at most twice in a chat, and never when someone is upset.';
+const AIMS: Record<GoalDef['outcome'], string> = {
+  callback: `A call back, when someone wants to talk to a person. ${GENTLE}`,
+  booking: `An appointment request, when someone wants to be seen. ${GENTLE}`,
+  registration: `A sign-up, when someone wants to join. ${GENTLE}`,
+  application: `An application, when someone wants to apply. ${GENTLE}`,
+  enquiry_left: `Their details left with you, when someone wants to hear more. ${GENTLE}`,
+  session_finished: `A guided session finished, when someone starts one. ${GENTLE}`,
 };
 
 const ABILITY_WORDS = (a: { find: string; create: string; update: string }) =>
@@ -200,7 +213,7 @@ export class PlanService {
       ],
       aims: (blueprint?.goals ?? []).map((g) => ({
         outcome: g.outcome,
-        text: AIMS[g.outcome] ?? g.outcome,
+        text: AIMS[g.outcome],
       })),
       later: laterLine(template?.id),
       not_on: !optInSwitchOn(this.config, OPT_IN_SWITCHES.sentences),
@@ -248,7 +261,7 @@ export class PlanService {
       ],
       aims: (blueprint.goals ?? []).map((g) => ({
         outcome: g.outcome,
-        text: AIMS[g.outcome] ?? g.outcome,
+        text: AIMS[g.outcome],
       })),
       later: laterLine(template.id),
       not_on: !optInSwitchOn(this.config, OPT_IN_SWITCHES.sentences),

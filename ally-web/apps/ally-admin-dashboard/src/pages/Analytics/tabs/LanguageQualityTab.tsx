@@ -6,8 +6,6 @@ import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
 import {
-  Button,
-  CarbonDropdown as Dropdown,
   Table,
   TableBody,
   TableCell,
@@ -18,6 +16,8 @@ import {
 } from "@ally-ui-mono/ui-shared";
 import { useGetLanguageQualityQuery, useSetLanguageReferenceMutation } from "@api";
 import { LineChart, SimpleBarChart, StackedBarChart } from "@components/charts";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES } from "@constants";
 import { LanguageRateByExperiment } from "@types";
 

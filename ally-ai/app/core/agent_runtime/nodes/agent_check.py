@@ -26,6 +26,10 @@ from app.core.agent_runtime.check import (
     organisation_of,
     rejection_feedback,
 )
+from app.core.agent_runtime.check.fact_check import (
+    BUDGET_SECONDS as FACT_CHECK_BUDGET_SECONDS,
+)
+from app.core.agent_runtime.check.fact_check import fact_check
 from app.core.agent_runtime.memory import personal_context
 from app.core.agent_runtime.nodes.agent import seeded_passages
 from app.core.agent_runtime.state import AgentState, json_safe
@@ -37,11 +41,15 @@ from app.core.agent_runtime.tools.lists import (
     may_book,
     offers_change,
     takes_details,
+    unread_finds,
 )
 from app.core.agent_runtime.tools.send_media import sent_media
 from app.core.agent_runtime.trace import Node, traced
 from app.core.knowledge_agent.agent import KnowledgeAgentService
-from app.core.knowledge_agent.schemas import is_general
+from app.core.knowledge_agent.schemas import AnswerIntent, is_general
+from app.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 def _summary(_: AgentState, update: Dict[str, Any]) -> str:
@@ -171,6 +179,9 @@ def make_agent_check_node(service: KnowledgeAgentService) -> Node:
             found_nothing=found_nothing,
             missed_source=missed_source,
             only_empty_finds=only_empty,
+            unread_finds=unread_finds(
+                state.get("tool_calls") or [], state["bot"].get("gateway_definitions")
+            ),
             can_search_again=len(searches(state)) == 1
             and search_budget(state) > 0
             and (state.get("revisions") or 0) < MAX_REVISIONS
@@ -194,9 +205,34 @@ def make_agent_check_node(service: KnowledgeAgentService) -> Node:
         fallback = state.get("fallback_result")
         if fallback and not result["answer"]:
             result = fallback
+        result = await _with_fact_check(state, result)
         return {"result": json_safe(result), "feedback": None, "feedback_text": None}
 
     return agent_check
+
+
+async def _with_fact_check(state: AgentState, result: Dict[str, Any]) -> Dict[str, Any]:
+    """MESH5: the fact-checker helper, on a final answer only, when the bot has it and
+    there is time left for it. Anything else sends the checked reply as it was."""
+    helpers = state["bot"].get("helpers") or ()
+    if "fact_check" not in helpers:
+        return result
+    if result.get("intent") != AnswerIntent.ANSWER or not result.get("answer"):
+        return result
+    budget = min(FACT_CHECK_BUDGET_SECONDS, time_left(state) - 1.0)
+    if budget < 1.0:
+        return result
+    passages = [*(state.get("pinned_passages") or []), *(state.get("passages") or [])]
+    answer, outcome = await fact_check(
+        str(result["answer"]),
+        passages,
+        prompts=state["bot"].get("prompts"),
+        budget_s=budget,
+    )
+    logger.info("Fact-checker: %s", outcome)
+    if outcome != "corrected":
+        return result
+    return {**result, "answer": answer}
 
 
 def route_after_check(state: AgentState) -> Literal["agent", "__end__"]:

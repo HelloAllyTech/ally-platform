@@ -618,6 +618,87 @@ describe('ProductHubSettingsService', () => {
     });
   });
 
+  describe('models (12-17)', () => {
+    const withModels = () =>
+      new ProductHubSettingsService(
+        (service as unknown as { dataSource: never }).dataSource,
+        access as unknown as ProductHubAccessService,
+        {
+          choices: async () => [
+            {
+              model: 'gpt-4.1-mini',
+              label: 'GPT-4.1 mini',
+              provider: 'openai',
+            },
+            {
+              model: 'gemini-2.5-pro',
+              label: 'Gemini 2.5 Pro',
+              provider: 'gemini',
+            },
+          ],
+        } as never,
+      );
+
+    it('saves a listed model for a role, audits it, and clears it back to the default', async () => {
+      const svc = withModels();
+      const view = await svc.updateModels({ drafter: 'gpt-4.1-mini' }, EDITOR);
+      expect(view).toMatchObject({
+        drafter: 'gpt-4.1-mini',
+        critic: 'gemini-2.5-flash',
+        picked: ['drafter'],
+        defaults: { drafter: 'gemini-3-flash-preview' },
+      });
+      expect(view.choices.map((c) => c.model)).toEqual([
+        'gpt-4.1-mini',
+        'gemini-2.5-pro',
+      ]);
+      expect(store.rows(ProductHubSettings)[0].models).toEqual({
+        drafter: 'gpt-4.1-mini',
+      });
+      expect(audit().map((a) => [a.area, a.action])).toEqual([
+        ['general', 'models'],
+      ]);
+      expect(audit()[0].detail).toEqual({
+        before: {},
+        after: { drafter: 'gpt-4.1-mini' },
+      });
+
+      const cleared = await svc.updateModels({ drafter: null }, EDITOR);
+      expect(cleared.drafter).toBe('gemini-3-flash-preview');
+      expect(cleared.picked).toEqual([]);
+    });
+
+    it('refuses an unlisted model, a critic equal to the drafter, and a reader', async () => {
+      const svc = withModels();
+      await expect(
+        svc.updateModels({ drafter: 'claude-sonnet-4-5' }, EDITOR),
+      ).rejects.toThrow('Language Models list');
+      await expect(
+        svc.updateModels(
+          { drafter: 'gpt-4.1-mini', critic: 'gpt-4.1-mini' },
+          EDITOR,
+        ),
+      ).rejects.toThrow('critic must be a different model');
+      await expect(
+        svc.updateModels({ drafter: 'gpt-4.1-mini' }, READER),
+      ).rejects.toThrow(ForbiddenException);
+      expect(audit()).toHaveLength(0);
+    });
+
+    it("an unchanged save writes no audit row; getAll shows today's models", async () => {
+      const svc = withModels();
+      await svc.updateModels({}, EDITOR);
+      expect(audit()).toHaveLength(0);
+      const all = await svc.getAll(EDITOR);
+      expect(all.models).toMatchObject({
+        drafter: 'gemini-3-flash-preview',
+        critic: 'gemini-2.5-flash',
+        backup: 'gemini-2.5-flash',
+        picked: [],
+      });
+    });
+  });
+
   describe('decisions', () => {
     it('"product owner assigns leaders" moves the leader decision to the product owner', async () => {
       const row = store.rows(ProductHubDecisionRow)[0] as ProductHubDecisionRow;

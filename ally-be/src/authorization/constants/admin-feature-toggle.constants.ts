@@ -107,6 +107,9 @@ export enum FeatureToggleKey {
   // Agents v2 CR1: Ally admin → Models (prices), Costs, Plans, and each user's Tokens and Plan.
   // Dollars live behind this key only; customers and owners never see them.
   MANAGE_COSTS = 'manage_costs',
+  // MESH5 decision 2: sign off shelf parts from a safety-pack template ("Clinician reviewed").
+  // Nobody holds it until Shehbaz names someone; such parts stay "Awaiting review".
+  SHELF_CLINICAL_SIGNOFF = 'shelf_clinical_signoff',
   MANAGE_GUARDRAILS = 'manage_guardrails',
   MANAGE_TOOLTIPS = 'manage_tooltips',
   SETTINGS = 'settings',
@@ -169,6 +172,11 @@ export enum FeatureToggleKey {
   // expertise, decisions). Both ship Dark: no backfill, no default, granted person by person.
   PRODUCT_HUB = 'product_hub',
   PRODUCT_HUB_SETTINGS = 'product_hub_settings',
+
+  // The new design system (docs/design-system/MIGRATION-PLAN.md): while screens are migrated
+  // surface by surface, a holder sees the migrated screens in the new look. Ships Dark: no
+  // backfill, no default, granted person by person (the owner first), and promoted by flipping it on.
+  DESIGN_SYSTEM_V2 = 'design_system_v2',
 
   // Course Copilot: the agent that interviews a trainer and builds a whole
   // DRAFT course (Track 2.0) from the answers, then edits it on request.
@@ -431,6 +439,19 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     platformOnly: true,
   },
   {
+    key: FeatureToggleKey.SHELF_CLINICAL_SIGNOFF,
+    label: 'Clinical sign-off for shelf parts',
+    description:
+      'Sign off Ally shelf parts from mental health and other safety-pack templates, so builders can use them. Your name and the date are shown as \u201cClinician reviewed\u201d.',
+    // Nobody has it by default (MESH5 decision 2): granted by name only.
+    legacyGrants: {
+      superAdmin: false,
+      superDuperAdmin: false,
+      multiTenantAdmin: false,
+    },
+    platformOnly: true,
+  },
+  {
     key: FeatureToggleKey.MANAGE_GUARDRAILS,
     label: 'Guardrails',
     description: 'Manage content-safety guardrail configuration.',
@@ -605,6 +626,16 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     description:
       "Edit the Product Hub's Settings: pieces and their criteria, types, expertise and who makes each decision. Needs Product Hub too.",
     legacyGrants: SDA_ONLY,
+    platformOnly: true,
+  },
+  {
+    key: FeatureToggleKey.DESIGN_SYSTEM_V2,
+    label: 'New design system',
+    description:
+      'See the screens that have moved to the new design system in their new look. Screens not yet moved look the same. In development: grant it to the owner first.',
+    // Inert like every key added after the role-collapse cutover: nobody holds it until granted.
+    legacyGrants: SDA_ONLY,
+    // A look-and-feel switch for the whole admin, not tied to one organisation.
     platformOnly: true,
   },
   {

@@ -271,3 +271,17 @@ export interface PmSharedContext {
 export interface PmContextSource {
   sharedContext(settings: PmAgentSettings): Promise<PmSharedContext>;
 }
+
+/**
+ * Chunk 13g G6: the seam to the PM Agent's LangGraph port. Wired only by PmAgentRunService;
+ * when unset, or `active()` answers false (PM_AGENT_PORT_PRIMARY off, or nobody holds
+ * PRODUCT_HUB), the TS run is exactly as before.
+ */
+export interface PmPortHandOff {
+  /** Is the port running the PM Agent instead of the TS lanes? Cheap and query-free when off. */
+  active(): Promise<boolean>;
+  /** Start the port on this (completed, handed-off) run. Never throws. */
+  start(run: PmAgentRun): Promise<boolean>;
+  /** The port's spend and open reservations this IST month, 0 when off. */
+  committedUsd(now: Date): Promise<number>;
+}

@@ -19,6 +19,7 @@ import { HOME, fill } from "../copy";
 import { CP1_COPY } from "../copy/cp1";
 import { START_CARDS_COPY } from "../copy/startCards";
 import { Group, LinesField, TextField } from "../fields";
+import { useGetCrisisNumbersQuery } from "../safety/crisisNumbersApi";
 import { useHomeField, type HomeField } from "../useHomeField";
 
 import "./look.css";
@@ -71,6 +72,8 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   const id = useId();
   const editor = useLookEditor(bot.id, HOME.saving.failed);
   const { data: page } = useGetBotPageQuery(bot.id);
+  // FX17 B5 (T17-4): the support box shows the server's numbers, the crisis reply's own.
+  const { data: crisisNumbers } = useGetCrisisNumbersQuery(bot.id);
   const { data: imageList } = useGetBotImagesQuery(bot.id);
   const [upload] = useUploadBotImageMutation();
   const media = useWelcomeMediaItems(bot.id);
@@ -162,6 +165,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
       startCards={previewStartCards(look.startCards, page?.startCardOptions ?? [], files)}
       startPerson={look.startCards?.person !== false}
       helpline={Boolean(page?.helplineCrisis)}
+      supportNumbers={crisisNumbers?.line ?? null}
       access={page?.access ?? "invite"}
       screen={screen}
       device={sheet ? "phone" : device}

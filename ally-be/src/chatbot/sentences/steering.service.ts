@@ -3,7 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
 import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
 import { PERSON_LINES } from '../blueprint/person-lines';
-import { handoverMessage, handoverOf } from '../handover/handover';
+import {
+  handoverContactOf,
+  handoverMessage,
+  handoverOf,
+} from '../handover/handover';
 import type { ChatTurn, ChatbotDecision } from '../engine/chatbot-engine.types';
 import { replyLanguageOf } from '../engine/reply-language';
 import { OPT_IN_SWITCHES, optInSwitchOn } from '../safety/switches';
@@ -45,7 +49,12 @@ export class SteeringService {
 
   async before(turn: ChatTurn, now = new Date()): Promise<TurnSteering | null> {
     if (!this.enabled()) return null;
-    const rules = await this.sentences.list(turn.chatbot.id);
+    const live = await this.sentences.list(turn.chatbot.id);
+    // MESH5: a test also reads the rules waiting for Publish; a live key wins over a waiting one.
+    const waiting = (turn.previewRules ?? []).filter(
+      (w) => !live.some((s) => s.key === w.key),
+    );
+    const rules = waiting.length ? [...live, ...waiting] : live;
     if (!rules.length) return null;
     const lastBot = [...(turn.history ?? [])]
       .reverse()
@@ -96,6 +105,7 @@ export class SteeringService {
         handoverOf(turn.settings),
         new Date(),
         language,
+        handoverContactOf(turn.settings, turn.chatbot.name),
       );
       out = {
         ...out,

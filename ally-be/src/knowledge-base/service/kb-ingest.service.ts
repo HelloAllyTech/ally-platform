@@ -39,6 +39,10 @@ import { KbChangeLogService } from '../book/kb-change-log.service';
 import { ChangeOrigin } from 'src/assistant-copilot/enum/assistant-copilot.enum';
 import { KbChapter } from '../entity/kb-chapter.entity';
 import { In } from 'typeorm';
+import {
+  embeddingMirrorsFor,
+  markEmbeddingStale,
+} from 'src/llm/router/recipe/embedding-mirrors';
 
 /** The paused-job kind for indexing (stage 6, `credit_paused_jobs.kind`). */
 export const INDEXING_JOB = 'indexing';
@@ -315,6 +319,15 @@ export class KbIngestService {
   }
 
   /** An assistant that answers from this document, if any (the first, for CR1's attribution). */
+  private async creatorOf(chatbotId: string): Promise<number | null> {
+    const rows: Array<{ created_by: number | null }> =
+      await this.documentRepository.manager.query(
+        `SELECT created_by FROM chatbots WHERE id = $1`,
+        [chatbotId],
+      );
+    return rows[0]?.created_by ?? null;
+  }
+
   private async chatbotUsing(documentId: string): Promise<string | null> {
     try {
       const rows: Array<{ chatbot_id: string }> =
@@ -983,6 +996,49 @@ export class KbIngestService {
     return { indexed, paused: false };
   }
 
+  /**
+   * MESH3: write one document's live passages to another embedding model's collection (the
+   * knowledge re-read). Billed as indexing to the document's creator, like a re-index (CR1).
+   */
+  async reindexForModel(
+    documentId: string,
+    model: string,
+    /** The bot the re-read is for: its creator pays, as for its own re-index. */
+    chatbotId?: string,
+  ): Promise<{ passages: number; failed: number }> {
+    const result = { passages: 0, failed: 0 };
+    const document = await this.documentRepository.findOne({
+      where: { id: documentId },
+    });
+    if (!document || document.archivedAt) return result;
+    const rows = await this.chunkRepository.find({
+      where: { documentId, state: KbChunkState.LIVE },
+      order: { chunkIndex: 'ASC' },
+    });
+    if (!rows.length) return result;
+    await usageContext.run(
+      {
+        runId: `reread:${model}:${documentId}`,
+        channel: UsageChannel.OWNER,
+        runKind: UsageKind.INDEXING,
+        creatorUserId: chatbotId
+          ? await this.creatorOf(chatbotId)
+          : (document.createdBy ?? null),
+        chatbotId: chatbotId ?? (await this.chatbotUsing(documentId)),
+      },
+      () =>
+        this.indexChunks(
+          document,
+          rows,
+          document.chunkVersion,
+          undefined,
+          'live',
+          { model, result },
+        ),
+    );
+    return result;
+  }
+
   /** X3: index an assistant's chunks still waiting for credits (the paused job's resume). */
   async indexWaitingChunks(chatbotId: string): Promise<number> {
     const rows: Array<{ id: string; created_by: number | null }> =
@@ -1081,7 +1137,20 @@ export class KbIngestService {
     // Assistant book (P7): the migration writes its version `staged`, out of retrieval until
     // the cutover flips it. Everything else writes `live`, as before.
     state: 'live' | 'staged' = 'live',
+    /**
+     * MESH3: write these passages to one other embedding model's collection only (a re-read),
+     * counting into `only.result`. Postgres's indexing status is 3-small's and is left alone.
+     */
+    only?: { model: string; result: { passages: number; failed: number } },
   ): Promise<{ paused: boolean }> {
+    // MESH3: the models other than 3-small that bots read this document with. Each write here is
+    // mirrored to them, so an edit reaches a bot reading 3-large too. None while the recipe is off.
+    const mirrors = only
+      ? []
+      : await embeddingMirrorsFor(
+          this.documentRepository.manager,
+          document.id,
+        ).catch(() => [] as string[]);
     // Assistant book (P2): each chunk is embedded with its chapter's title.
     const chapterIds = [
       ...new Set(rows.map((r) => r.chapterId).filter(Boolean)),
@@ -1146,11 +1215,33 @@ export class KbIngestService {
         state,
       }));
 
+      if (only) {
+        const response = await this.aiService
+          .bulkUpsertKnowledgeChunks({ items }, document.corpus, only.model)
+          .catch(() => null);
+        only.result.passages += response?.succeeded.length ?? 0;
+        only.result.failed += response ? response.failed.length : items.length;
+        continue;
+      }
+
       try {
         const response = await this.aiService.bulkUpsertKnowledgeChunks(
           { items },
           document.corpus,
         );
+        for (const model of mirrors) {
+          const mirrored = await this.aiService
+            .bulkUpsertKnowledgeChunks({ items }, document.corpus, model)
+            .catch(() => null);
+          if (!mirrored || mirrored.failed.length) {
+            // Never a half-current 3-large: its bots read 3-small until it is re-read.
+            await markEmbeddingStale(
+              this.documentRepository.manager,
+              document.id,
+              model,
+            ).catch(() => undefined);
+          }
+        }
         await this.chunkRepository.markIndexed(
           response.succeeded.map((s) => s.chunk_id),
         );

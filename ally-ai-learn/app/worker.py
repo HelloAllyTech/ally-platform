@@ -17,6 +17,7 @@ from livekit.agents import (
 )
 from livekit.plugins import noise_cancellation, silero
 
+from app.core import lab_hook
 from app.core.agent.factory import (
     cleanup_background_tasks,
     configure_llm_client,
@@ -71,7 +72,6 @@ from app.core.queue.utils import (
     send_session_paused_message,
     send_session_resumed_message,
 )
-from app.core.roleplay_lab.dispatch import lab_dispatch_for_job
 from app.core.scenario.base import Scenario
 from app.core.scoring.score_keeper import ScoreKeeper
 from app.core.session_clock import SessionClock
@@ -1246,6 +1246,12 @@ class AgentWorker:
         # path — see app/core/supervisor/service.py.
         self._setup_supervisor_notes()
 
+        # Learner-integrity monitor: reads how the learner's replies are timed and
+        # worded and flags sessions that look like relayed AI answers. Flag for
+        # admin review only — nothing changes for the learner, and it does no I/O
+        # on the voice path. See app/core/integrity/.
+        self._setup_integrity_monitor()
+
         # Register state-change handlers to track when audio starts playing
         # These capture speaking start times used by conversation_handler
         self.session.on("agent_state_changed")(state_handlers["agent_state"])
@@ -1504,6 +1510,23 @@ class AgentWorker:
                 except Exception as e:  # noqa: BLE001
                     logger.debug(f"Error closing supervisor notes: {e}")
                 self._supervisor_notes = None
+            # Final integrity report (flag-for-review). Bounded: a timeout loses
+            # only the report, never delays the rest of teardown.
+            if getattr(self, "_integrity_monitor", None) is not None:
+                try:
+                    await asyncio.wait_for(
+                        self._integrity_monitor.aclose(),
+                        timeout=float(
+                            getattr(settings, "INTEGRITY_CLOSE_TIMEOUT_S", 3.0)
+                        ),
+                    )
+                except asyncio.TimeoutError:
+                    logger.warning(
+                        "Integrity monitor aclose() timed out; continuing shutdown"
+                    )
+                except Exception as e:  # noqa: BLE001
+                    logger.debug(f"Error closing integrity monitor: {e}")
+                self._integrity_monitor = None
             # Tear down the background-audio track (comfort tone + filler +
             # back-channel).
             if self._bg_audio is not None:
@@ -2384,6 +2407,78 @@ class AgentWorker:
         deferred_task = asyncio.create_task(self._setup_deferred_naturalness())
         self._background_tasks.add(deferred_task)
         deferred_task.add_done_callback(self._background_tasks.discard)
+
+    def _setup_integrity_monitor(self) -> None:
+        """Attach the learner-integrity monitor to this session's events.
+
+        Pure bookkeeping on events already flowing (speaking state, committed
+        turns); the handlers are synchronous and swallow their own errors, so
+        nothing here can add latency to a reply. Best-effort: a failure leaves the
+        session running unmonitored rather than not running.
+        """
+        self._integrity_monitor = None
+        try:
+            from app.core.events.handlers import extract_content
+            from app.core.integrity.service import (
+                IntegrityMonitorService,
+                is_integrity_monitor_enabled,
+            )
+
+            room = self.ctx.room
+            if not is_integrity_monitor_enabled(
+                room.name, is_text_chat=self._is_text_chat
+            ):
+                return
+
+            language_code = (
+                self.scenario.language_config.language_code
+                if getattr(self.scenario, "language_config", None)
+                else None
+            )
+
+            def _is_v2v_tester() -> bool:
+                # The automated voice tester is an AI "learner": its reply timing
+                # is machine-regular by construction and says nothing about a person.
+                return any(
+                    p.identity == "v2v-tester"
+                    for p in room.remote_participants.values()
+                )
+
+            monitor = IntegrityMonitorService(
+                room_id=room.name,
+                scenario_id=getattr(self.scenario, "id", None),
+                language_code=language_code,
+                is_paused=lambda: bool(getattr(self.session_clock, "is_paused", False)),
+                is_excluded=_is_v2v_tester,
+            )
+            self._integrity_monitor = monitor
+
+            # Registered as plain callables (not decorated defs): the handlers are
+            # only ever invoked by the session's event emitter.
+            self.session.on("agent_state_changed")(
+                lambda ev: monitor.on_agent_state(
+                    getattr(ev, "new_state", None), getattr(ev, "created_at", None)
+                )
+            )
+            self.session.on("user_state_changed")(
+                lambda ev: monitor.on_user_state(
+                    getattr(ev, "new_state", None), getattr(ev, "created_at", None)
+                )
+            )
+            self.session.on("conversation_item_added")(
+                lambda ev: monitor.on_item(
+                    getattr(getattr(ev, "item", None), "role", None),
+                    extract_content(getattr(ev, "item", None)),
+                )
+            )
+
+            logger.info("[integrity] monitor attached (room=%s)", room.name)
+        except Exception:  # noqa: BLE001 - a session must start unmonitored
+            self._integrity_monitor = None
+            logger.exception(
+                "[integrity] room=%s setup failed — session continues unmonitored",
+                self.ctx.room.name,
+            )
 
     def _setup_supervisor_notes(self) -> None:
         """Wire the live-supervisor LLM to committed learner turns.
@@ -4830,20 +4925,17 @@ async def dispatch_entrypoint(ctx: agents.JobContext):
     """Entrypoint for every job: routes it to the engine that serves it.
 
     * A ``lab-`` room dispatched with ``kind: roleplay_lab`` is a Roleplay Lab
-      session (``app/core/roleplay_lab``): a code-authored roleplay played from
-      the admin Roleplay Lab tab, with its own agents and no scenario.
+      session: a code-authored roleplay played from the admin Roleplay Lab tab,
+      with its own agents and no scenario. The Lab lives in a private
+      repository and is laid into the image at build time; ``lab_hook`` loads
+      it when it is installed and refuses Lab rooms when it is not.
     * Everything else is the scenario engine, exactly as before.
 
     The Lab check reads only the job's own payload and room name (no network,
     no parse unless the payload names the kind), so it costs the scenario
     path nothing measurable.
     """
-    lab_dispatch = lab_dispatch_for_job(ctx.job)
-    if lab_dispatch is not None:
-        from app.core.roleplay_lab.session import run_lab_session
-
-        return await run_lab_session(ctx, lab_dispatch)
-    return await entrypoint(ctx)
+    return await lab_hook.route_job(ctx, entrypoint)
 
 
 def prewarm(proc: JobProcess):

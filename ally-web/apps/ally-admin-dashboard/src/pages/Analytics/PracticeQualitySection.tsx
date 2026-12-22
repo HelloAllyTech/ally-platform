@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import { useGetPracticeQualityQuery, useGetScenarioLanguagesQuery } from "@api";
 import { LineChart, SimpleBarChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { asOfStamp, windowLabel } from "./analyticsFilters";
 import {

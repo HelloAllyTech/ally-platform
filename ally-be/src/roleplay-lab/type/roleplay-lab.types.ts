@@ -265,6 +265,60 @@ export interface RoleplayLabCatalog {
   roleplays: RoleplayLabRoleplay[];
 }
 
+/** One line of a practice call. */
+export interface RoleplayLabCallLine {
+  speaker: 'counselor' | 'character';
+  text: string;
+}
+
+/**
+ * One whole call per practice player from a roleplay's latest release
+ * scorecard (ally-ai-learn `scorecard.practice_calls`), relayed as is: the
+ * typical call of each player, so staff can read how the roleplay goes with
+ * a good counselor and with poor ones. `example` is null for a scorecard run
+ * before calls were kept.
+ */
+/**
+ * A Lab roleplay as plain data (the worker's `/roleplays/{id}/handover`), for
+ * turning a released copy into a normal Studio roleplay: `instructions` is the
+ * character's first-turn prompt (persona, starting feelings, speaking rules).
+ */
+export interface RoleplayLabHandover {
+  id: string;
+  code: string | null;
+  version: string;
+  title: string;
+  summary: string;
+  brief: string;
+  setting: string;
+  languages: string[];
+  /** Lab skill codes (`MS-05`), in the roleplay's order. */
+  focusSkills: string[];
+  character: string;
+  about: string;
+  openingLine: string;
+  instructions: string;
+  voice: {
+    gender: 'female' | 'male';
+    googleSpeaker: string;
+    name?: string | null;
+    provider?: string | null;
+  } | null;
+}
+
+export interface RoleplayLabPracticeCalls {
+  ranAt: string | null;
+  current: boolean;
+  turns: number | null;
+  calls: {
+    player: string;
+    name: string;
+    role: 'good' | 'poor';
+    average: number | null;
+    example: { score: number; lines: RoleplayLabCallLine[] } | null;
+  }[];
+}
+
 /**
  * The shared ingredients Lab roleplays are built from, as ally-ai-learn's
  * catalog describes them (`GET /api/v1/roleplay-lab/ingredients`, from
@@ -413,17 +467,14 @@ export interface RoleplayLabRunPage {
   nextBefore: number | null;
 }
 
-export interface RoleplayLabAgentKeyRow {
+/**
+ * Who calls the Lab's MCP tools: the Ally MCP key (named on every wisdom-store write), its owner,
+ * and whether it may write (`write` when the key has Lab write ticked).
+ */
+export interface RoleplayLabMcpCaller {
   id: string;
-  label: string;
-  /** `read`, or `write`: may also record in the Lab's wisdom store. */
+  ownerId: number;
   scope: 'read' | 'write';
-  keyPrefix: string;
-  lastUsedAt: string | null;
-  revokedAt: string | null;
-  createdAt: string;
-  /** Whose key it is; a key stops working when its owner loses the Lab toggle. */
-  owner: RoleplayLabPerson | null;
 }
 
 /** A voice from the voice catalog (`scenario_voices`), as the Lab's picker lists it. */

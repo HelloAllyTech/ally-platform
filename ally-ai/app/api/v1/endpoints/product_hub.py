@@ -12,7 +12,7 @@ from app.core.agent_runtime import checkpointer as runtime_checkpointer
 from app.core.pm_agent.store import get_pm_agent_store
 from app.core.product_hub.generator.runner import start_generator_run
 from app.core.product_hub.generator.schemas import GeneratorRunRequest
-from app.core.product_hub.hub_agent import build_hub_agent_graph
+from app.core.product_hub.hub_agent import answer_graph
 from app.core.product_hub.hub_agent_runner import run_hub_agent
 from app.core.product_hub.interview import build_interview_graph
 from app.core.product_hub.runner import run_interview
@@ -26,7 +26,6 @@ from app.core.product_hub.schemas import (
 router = APIRouter()
 
 _graph: dict = {}
-_hub_agent: dict = {}
 
 
 def _interview_graph() -> CompiledStateGraph:
@@ -51,10 +50,9 @@ async def interview_run(req: InterviewRunRequest) -> InterviewRunResponse:
 @router.post("/agent-runs", response_model=HubAgentRunResponse)
 async def hub_agent_run(req: HubAgentRunRequest) -> HubAgentRunResponse:
     """Chunk 10c: one Hub agent run (answer or request) for one asker. No checkpoints:
-    nothing outlives the run."""
-    if "graph" not in _hub_agent:
-        _hub_agent["graph"] = build_hub_agent_graph()
-    result = await run_hub_agent(_hub_agent["graph"], req)
+    nothing outlives the run. The answer graph is the one the generator's researcher
+    runs (13g G5)."""
+    result = await run_hub_agent(answer_graph(), req)
     return HubAgentRunResponse(**result)
 
 

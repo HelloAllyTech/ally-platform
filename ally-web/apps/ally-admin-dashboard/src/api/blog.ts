@@ -57,20 +57,6 @@ export interface BlogImageUploadResponse {
   imageUrl: string;
 }
 
-/** One of your keys for Claude Code. The key itself is never listed, only its start. */
-export interface BlogAuthoringKey {
-  id: string;
-  label: string;
-  keyPrefix: string;
-  lastUsedAt?: string | null;
-  createdAt?: string;
-}
-
-/** `POST keys`: the only response that ever carries the key. */
-export interface BlogAuthoringKeyCreated extends BlogAuthoringKey {
-  key: string;
-}
-
 export interface BlogReviewLink {
   token: string;
   expiresAt: string;
@@ -155,21 +141,6 @@ export const blogAPI = baseAPI.injectEndpoints({
         body,
       }),
     }),
-    getBlogAuthoringKeys: builder.query<BlogAuthoringKey[], void>({
-      query: () => ({ url: ApiEndpoints.BLOG_AUTHORING.KEYS, method: HttpMethod.GET }),
-      providesTags: [TAG_TYPES.BLOG_AUTHORING_KEYS],
-    }),
-    createBlogAuthoringKey: builder.mutation<BlogAuthoringKeyCreated, { label: string }>({
-      query: body => ({ url: ApiEndpoints.BLOG_AUTHORING.KEYS, method: HttpMethod.POST, body }),
-      invalidatesTags: [TAG_TYPES.BLOG_AUTHORING_KEYS],
-    }),
-    revokeBlogAuthoringKey: builder.mutation<void, string>({
-      query: id => ({
-        url: ApiEndpoints.BLOG_AUTHORING.KEY_BY_ID(id),
-        method: HttpMethod.DELETE,
-      }),
-      invalidatesTags: [TAG_TYPES.BLOG_AUTHORING_KEYS],
-    }),
     getBlogReview: builder.query<BlogReviewState, string>({
       query: id => ({ url: ApiEndpoints.BLOG_REVIEW.POST(id), method: HttpMethod.GET }),
       providesTags: (_result, _error, id) => [{ type: TAG_TYPES.BLOG_REVIEW, id }],
@@ -214,7 +185,4 @@ export const {
   useUnpublishBlogMutation,
   useDeleteBlogMutation,
   useGetBlogImageUploadUrlMutation,
-  useGetBlogAuthoringKeysQuery,
-  useCreateBlogAuthoringKeyMutation,
-  useRevokeBlogAuthoringKeyMutation,
 } = blogAPI;

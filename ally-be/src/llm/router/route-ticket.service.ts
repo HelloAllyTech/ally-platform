@@ -1,13 +1,17 @@
+import { cannotRunJob } from './model-job-fit.constants';
 import { Injectable } from '@nestjs/common';
 import { usageContext } from 'src/billing/context/usage-context';
 import { LoggerService } from 'src/logger/logger.service';
 import { BenchRoute, currentBenchRoute } from './bench-route.context';
+import { OPENROUTER_AUTO } from './openrouter-model';
 import {
   ModelRouterSettingsService,
   ownAllowlist,
 } from './model-router-settings.service';
 import {
   allowedModelsFor,
+  bareModelId,
+  directVendorFor,
   isAllowedOwnModel,
   toOpenRouterModel,
 } from './openrouter-model';
@@ -17,6 +21,13 @@ import {
   routerJob,
 } from './router-table.constants';
 import { PrivacyLevel, RouteTicket } from './router.types';
+import {
+  resolveSafetyModels,
+  resolveTicketParts,
+} from './recipe/recipe-resolve';
+import { currentRecipeOverride } from './recipe/recipe.context';
+import { recipeEnabled } from './recipe/recipe-switch';
+import { mayRoute, safetyAllyModel } from './recipe/safety-catalogue';
 
 /** The header ally-ai's router reads. */
 export const ROUTE_TICKET_HEADER = 'X-Ally-Route';
@@ -63,16 +74,23 @@ export class RouteTicketService {
             builderMayChoose(job),
         ).map((job) => job.id)
       : [];
+    const bot = await this.settings.bot(botId);
+    const privacy = bot?.privacy ?? PrivacyLevel.STANDARD;
+    // RO1 C: ally-ai routes only what the ticket names. A crisis or safety job is never put on it
+    // by the admin switch: only by the catalogue, or by a guarded safety model below (a passed
+    // check), which is the catalogue-plus-suite path.
     const aiJobs = ROUTER_TABLE.filter(
       (job) =>
         job.runtime === 'ally-ai' &&
         job.path === 'openrouter' &&
+        mayRoute(job.id, privacy) &&
         (jobsOn.has(job.id) || ownJobs.includes(job.id)),
     );
-    if (!aiJobs.length) return null;
-
-    const bot = await this.settings.bot(botId);
-    const privacy = bot?.privacy ?? PrivacyLevel.STANDARD;
+    const guardedPossible =
+      state.routerEnabled &&
+      recipeEnabled() &&
+      Boolean(bot?.recipe || currentRecipeOverride(botId));
+    if (!aiJobs.length && !guardedPossible) return null;
     const direct = state.sendAllDirect;
     const unavailable = state.unavailable ?? {
       expired: new Set<string>(),
@@ -83,6 +101,12 @@ export class RouteTicketService {
       privacy === PrivacyLevel.STRICT && !direct
         ? [...unavailable.noStrictProvider]
         : [];
+    // RO1 D: a Strict ticket carries each model's pin (OpenRouter's `only`); ally-ai sends a
+    // Strict call through OpenRouter only for a model that has one, else today's direct path.
+    const strictProviders =
+      privacy === PrivacyLevel.STRICT && !direct
+        ? strictPins(unavailable.strictProviders)
+        : {};
     const refused = (model: string) => {
       const id = toOpenRouterModel(model);
       return expired.includes(id) || noStrict.includes(id);
@@ -99,7 +123,9 @@ export class RouteTicketService {
           own &&
           builderMayChoose(job) &&
           isAllowedOwnModel(own, allowlist) &&
-          !refused(own)
+          !refused(own) &&
+          // FX20 B2: never a model that failed this job.
+          !cannotRunJob(own, job.id)
         ) {
           models[job.id] = own;
         }
@@ -121,14 +147,65 @@ export class RouteTicketService {
         };
       }
     }
+    // MESH3: the recipe's part models (builder-choosable jobs only) and the safety models Ally
+    // staff set through the guarded path (safety jobs only, a passed and applied check only).
+    const usable = (model: string) => {
+      if (refused(model)) return false;
+      const allowlist = ownAllowlist(
+        state.allowlist ?? allowedModelsFor(bot?.accountId ?? null, botId),
+        ownKey,
+      );
+      return isAllowedOwnModel(model, allowlist);
+    };
+    const held = recipeEnabled() ? currentRecipeOverride(botId) : undefined;
+    const recipe = held?.recipe ?? bot?.recipe;
+    const parts = recipe
+      ? resolveTicketParts({
+          recipe,
+          routedJobs: aiJobs.map((job) => job.id),
+          usable,
+        })
+      : {};
+    const safety = recipe
+      ? resolveSafetyModels(
+          recipe,
+          bot?.passedSafetyChecks ?? new Set(),
+          (model) => !refused(model),
+        )
+      : {};
+    // The guarded path's crisis suite: the candidate, before any check has passed.
+    for (const [jobId, model] of Object.entries(held?.candidateSafety ?? {})) {
+      const job = routerJob(jobId);
+      if (job && (job.crisis || job.safety) && !refused(model))
+        safety[jobId] = model;
+    }
+    for (const jobId of Object.keys(safety)) {
+      const job = routerJob(jobId);
+      const onTicket = aiJobs.some((j) => j.id === jobId);
+      // A guarded safety model routes its job while the router is on, switch or no switch.
+      if (onTicket) continue;
+      if (
+        state.routerEnabled &&
+        job?.runtime === 'ally-ai' &&
+        job.path === 'openrouter'
+      ) {
+        aiJobs.push(job);
+      } else delete safety[jobId];
+    }
+    if (!aiJobs.length) return null;
     return {
       v: 1,
       privacy,
+      // RO1 G (M12-8): the one switch. ally-ai follows it unless its own setting is set.
+      ...(state.routerEnabled ? { on: true as const } : {}),
       ...(Object.keys(models).length ? { models } : {}),
+      ...(Object.keys(parts).length ? { parts } : {}),
+      ...(Object.keys(safety).length ? { safety } : {}),
       ...(direct ? { direct: true } : {}),
       jobs: aiJobs.map((job) => job.id),
       ...(expired.length ? { expired } : {}),
       ...(noStrict.length ? { noStrict } : {}),
+      ...(Object.keys(strictProviders).length ? { strictProviders } : {}),
       ...(Object.keys(table).length ? { table } : {}),
       language: bot?.language ?? null,
       template: bot?.template ?? null,
@@ -159,16 +236,74 @@ export class RouteTicketService {
     const bot = await this.settings.bot(
       chatbotId ?? usageContext.current()?.chatbotId ?? null,
     );
+    const strictProviders =
+      bench.privacy === PrivacyLevel.STRICT && jobs.length
+        ? strictPins(
+            (await this.settings.routing()).unavailable?.strictProviders,
+          )
+        : undefined;
     return {
       v: 1,
       privacy: bench.privacy,
       jobs,
+      ...(strictProviders ? { strictProviders } : {}),
       bench: true,
       benchRun: bench.runId,
-      ...(bench.model && jobs.length ? { benchModel: bench.model } : {}),
+      ...(bench.model === OPENROUTER_AUTO && jobs.length
+        ? { benchModel: bench.model }
+        : {}),
+      // MESH5: a per-model run's one model (ally-ai never uses it for crisis or safety).
+      ...(bench.model && bench.model !== OPENROUTER_AUTO && jobs.length
+        ? { benchOneModel: bench.model }
+        : {}),
       language: bot?.language ?? null,
       template: bot?.template ?? null,
     };
+  }
+
+  /**
+   * FX20 H (FX17 D2): the model an ally-be safety job runs on for this bot, in our spelling, or
+   * null for today's resolution. A staff model applies only after its guarded check passed and was
+   * applied (the same rule as ally-ai's crisis jobs, `resolveSafetyModels`), and only when its
+   * vendor is one ally-be calls directly: safety jobs never go through OpenRouter. Otherwise Ally's
+   * catalogue model (`allyModel`), else null. Never throws: a failure is today's model.
+   */
+  async safetyModelFor(
+    jobId: string,
+    chatbotId?: string | null,
+  ): Promise<string | null> {
+    const ally = safetyAllyModel(jobId);
+    try {
+      if (recipeEnabled() && chatbotId) {
+        const [bot, state] = await Promise.all([
+          this.settings.bot(chatbotId),
+          this.settings.routing(),
+        ]);
+        const expired = state.unavailable?.expired ?? new Set<string>();
+        const staff = bot?.recipe
+          ? resolveSafetyModels(
+              bot.recipe,
+              bot.passedSafetyChecks ?? new Set(),
+              (model) => !expired.has(toOpenRouterModel(model)),
+            )[jobId]
+          : undefined;
+        // The guarded path's crisis suite runs on the candidate before any check has passed.
+        const candidate =
+          currentRecipeOverride(chatbotId)?.candidateSafety?.[jobId];
+        const chosen = candidate ?? staff;
+        if (chosen && directVendorFor(chosen)) return bareModelId(chosen);
+        if (chosen) {
+          this.logger.warn(
+            `safety model for ${jobId} has no direct vendor; Ally's model is used`,
+          );
+        }
+      }
+    } catch (error) {
+      this.logger.warn(
+        `safety model for ${jobId} unread: ${error instanceof Error ? error.name : 'error'}`,
+      );
+    }
+    return ally ? bareModelId(ally) : null;
   }
 
   /** The header for one request to ally-ai, or `{}` when the router routes nothing. */
@@ -185,3 +320,14 @@ export class RouteTicketService {
     }
   }
 }
+
+/** RO1 D: model → the tags a Strict call is pinned to, as the ticket carries them. */
+const strictPins = (
+  providers?: ReadonlyMap<string, ReadonlyArray<{ tag: string }>>,
+): Record<string, string[]> => {
+  const out: Record<string, string[]> = {};
+  for (const [model, list] of providers ?? []) {
+    if (list.length) out[model] = list.map((p) => p.tag);
+  }
+  return out;
+};

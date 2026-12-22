@@ -77,6 +77,13 @@ describe('LlmCompletionService with the model router', () => {
         unavailable: {
           expired: new Set<string>(),
           noStrictProvider: new Set<string>(),
+          // RO1 D: the models' Strict providers, as the model check lists them.
+          strictProviders: new Map(
+            ['openai/gpt-5.4-mini', 'openai/gpt-5.4'].map((m) => [
+              m,
+              [{ tag: 'azure', name: 'Azure' }],
+            ]),
+          ),
         },
         table: opts.table,
         mapped: opts.mapped,
@@ -150,7 +157,7 @@ describe('LlmCompletionService with the model router', () => {
       {
         via: 'openrouter',
         model: 'openai/gpt-5.4-mini',
-        extraBody: { zdr: true, data_collection: 'deny' },
+        extraBody: { zdr: true, data_collection: 'deny', only: ['azure'] },
       },
     ]);
     expect(modelCalls.record).toHaveBeenCalledWith(
@@ -174,8 +181,14 @@ describe('LlmCompletionService with the model router', () => {
     });
     const result = await service.complete(request);
     expect(calls.map((c) => [c.model, c.extraBody])).toEqual([
-      ['openai/gpt-5.4-mini', { zdr: true, data_collection: 'deny' }],
-      ['openai/gpt-5.4', { zdr: true, data_collection: 'deny' }],
+      [
+        'openai/gpt-5.4-mini',
+        { zdr: true, data_collection: 'deny', only: ['azure'] },
+      ],
+      [
+        'openai/gpt-5.4',
+        { zdr: true, data_collection: 'deny', only: ['azure'] },
+      ],
     ]);
     expect(result.fellBackFrom).toMatchObject({
       provider: 'openrouter',
@@ -188,6 +201,59 @@ describe('LlmCompletionService with the model router', () => {
       [false, '503_no_provider', false],
       [true, null, true],
     ]);
+  });
+
+  // FX20 B1 guard (T20-1): every routed job ends in an answer. A 400, a timeout or output that
+  // doesn't parse, on OpenRouter and on its retry, goes direct with today's default.
+  it.each([
+    [
+      'a 400 (grammar too large)',
+      Object.assign(new Error('400'), { status: 400 }),
+    ],
+    [
+      'a timeout',
+      Object.assign(new Error('timed out'), { name: 'TimeoutError' }),
+    ],
+    [
+      'bad JSON',
+      new SyntaxError('Unexpected non-whitespace character after JSON'),
+    ],
+  ])(
+    'after %s on OpenRouter, answers direct with fallback_used',
+    async (_c, fail) => {
+      const { service, calls, modelCalls } = build({
+        enabled: true,
+        jobsOn: ['whatsapp-campaign-draft'],
+        openRouterFails: [fail, fail],
+      });
+      const result = await service.complete(request);
+      expect(result.text).toBe('direct');
+      expect(calls[calls.length - 1]).toEqual({
+        via: 'openai',
+        model: 'gpt-5.4-mini',
+      });
+      expect(result.fellBackFrom).toMatchObject({ provider: 'openrouter' });
+      const rows = modelCalls.record.mock.calls.map(([row]: any[]) => row);
+      expect(rows[rows.length - 1]).toMatchObject({
+        ok: true,
+        route: RouteTaken.DIRECT,
+        fallbackUsed: true,
+      });
+      expect(rows.slice(0, -1).every((r: any) => !r.ok)).toBe(true);
+    },
+  );
+
+  it('never goes direct on an own-key route or for a never-fallback job (Ally would pay)', () => {
+    const { service } = build({});
+    const may = (job: any, decision: any) =>
+      (service as any).mayGoDirect(
+        job,
+        decision,
+        Object.assign(new Error(), { status: 400 }),
+      );
+    expect(may({ neverFallback: false }, { keySource: 'ally' })).toBe(true);
+    expect(may({ neverFallback: false }, { keySource: 'own' })).toBe(false);
+    expect(may({ neverFallback: true }, { keySource: 'ally' })).toBe(false);
   });
 
   it('with the emergency switch on, goes straight to the vendor', async () => {

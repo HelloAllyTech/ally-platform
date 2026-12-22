@@ -72,6 +72,10 @@ vi.mock("../bugs/useHubBugs", () => ({
   useHubBugs: () => ({ allowed: false }),
   useBugsWaitingCount: () => 0,
 }));
+vi.mock("../pm-agent/access", () => ({
+  // The PM Agent's own gate is tested in agentsInHub.test.tsx; here the panel has no PM Agent cell.
+  useHubPmAgent: () => ({ see: false, known: true }),
+}));
 vi.mock("../strategy/access", async importOriginal => ({
   ...(await importOriginal<typeof import("../strategy/access")>()),
   // Strategy's own gates are tested in strategy.test.tsx; here the panel has no Strategy cell.

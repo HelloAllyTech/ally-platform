@@ -20,8 +20,11 @@ import {
   PM_SHADOW_GATE_TOOLS,
   PM_SHADOW_GATEWAY_AGENT,
   PM_SHADOW_WRITE_TOOLS,
+  PM_PORT_NOTE_REF,
 } from './pm-agent-shadow.constants';
 import { PM_LANES } from '../lane/pm-lane-definitions';
+import { returnedRows } from 'src/product-hub/front-door/hub-events';
+import { pmFilingNote } from 'src/product-hub/generator/generator.rules';
 import { PmAgentShadowPackerService } from './pm-agent-shadow-packer.service';
 import {
   compareFindings,
@@ -83,7 +86,9 @@ export class PmAgentShadowService {
 
   @Cron(PM_SHADOW.CRON)
   async tick(): Promise<void> {
-    if (!this.enabled || this.ticking) return;
+    // G6: primary port runs also need their stale sweep, with the shadow setting off.
+    if ((!this.enabled && !this.config.pmAgentPortPrimary) || this.ticking)
+      return;
     this.ticking = true;
     try {
       const holders = await this.toggles
@@ -91,6 +96,7 @@ export class PmAgentShadowService {
         .catch(() => [] as number[]);
       if (!holders.length) return;
       await this.failStale();
+      if (!this.enabled) return;
       const run = await this.nextRun();
       if (run) await this.start(run);
     } catch (error) {
@@ -115,6 +121,8 @@ export class PmAgentShadowService {
       take: 5,
     });
     for (const run of recent) {
+      // A run handed to the port (G6) is the port's own run, never a shadow.
+      if ((run.lanes as any)?.handedOffToPort) continue;
       const lanes = (run.lanes as any)?.lanes ?? {};
       const revisions = (run.lanes as any)?.revisions ?? {};
       if (!Object.keys(lanes).length && !Object.keys(revisions).length)
@@ -126,22 +134,34 @@ export class PmAgentShadowService {
   }
 
   /** Claim (unique tsRunId), pack and hand to ally-ai. Returns the shadow id, or null. */
-  async start(run: PmAgentRun): Promise<string | null> {
-    if (!this.enabled) return null;
+  async start(
+    run: PmAgentRun,
+    options: { primary?: boolean } = {},
+  ): Promise<string | null> {
+    // G6: a primary run (the TS run handed its lanes over) needs PM_AGENT_PORT_PRIMARY, not the
+    // shadow setting; it has no TS findings to compare, and its recommendations become Hub notes.
+    const primary = Boolean(options.primary);
+    if (primary ? !this.config.pmAgentPortPrimary : !this.enabled) return null;
     const capUsd = Math.min(
       PM_SHADOW.MAX_CAP_USD,
       Number(run.reservedUsd) || 0,
     );
     const claimed: { id: string }[] = await this.shadows.query(
-      `INSERT INTO "pm_agent_shadow_runs" ("tsRunId", "capUsd", "tsSpentUsd")
-       VALUES ($1::uuid, $2, $3) ON CONFLICT ("tsRunId") DO NOTHING RETURNING id`,
-      [run.id, capUsd.toFixed(4), Number(run.spentUsd || 0).toFixed(4)],
+      `INSERT INTO "pm_agent_shadow_runs" ("tsRunId", "capUsd", "tsSpentUsd", "inputs")
+       VALUES ($1::uuid, $2, $3, $4::jsonb) ON CONFLICT ("tsRunId") DO NOTHING RETURNING id`,
+      [
+        run.id,
+        capUsd.toFixed(4),
+        Number(run.spentUsd || 0).toFixed(4),
+        // G6: a primary run is marked at the claim, so the budget counts it from the start.
+        primary ? JSON.stringify({ primary: true }) : null,
+      ],
     );
     const id = claimed?.[0]?.id;
     if (!id) return null;
     try {
       const scope = await this.packer.scope(run.id);
-      const tsFindings = await this.packer.tsFindings(run.id);
+      const tsFindings = primary ? [] : await this.packer.tsFindings(run.id);
       const { body, summary } = await this.packer.pack({
         shadowRunId: id,
         run,
@@ -159,7 +179,7 @@ export class PmAgentShadowService {
         capUsd,
       });
       await this.shadows.update(id, {
-        inputs: summary as never,
+        inputs: (primary ? { ...summary, primary: true } : summary) as never,
         tsFindings: tsFindings as never,
       });
       const { apiUrl, outboundApiKey } = this.config.ai;
@@ -167,7 +187,9 @@ export class PmAgentShadowService {
         headers: { 'x-api-key': outboundApiKey },
         timeout: PM_SHADOW.POST_TIMEOUT_MS,
       });
-      this.logger.info(`[PM_AGENT_SHADOW] Started ${id} for TS run ${run.id}`);
+      this.logger.info(
+        `[PM_AGENT_SHADOW] Started ${primary ? 'primary' : 'shadow'} ${id} for TS run ${run.id}`,
+      );
       return id;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -214,7 +236,51 @@ export class PmAgentShadowService {
       comparison: comparison as never,
       error: result.error ? String(result.error).slice(0, 2000) : null,
     });
-    return { ok: true, matched: comparison.counts.matched };
+    const notes =
+      !failed && (row.inputs as any)?.primary === true
+        ? await this.copyToHub(id, result.findings ?? [])
+        : 0;
+    return {
+      ok: true,
+      matched: comparison.counts.matched,
+      ...(notes ? { notes } : {}),
+    };
+  }
+
+  /**
+   * G6: a primary run's recommendations reach the Hub as notes with source `pm_agent`, in the
+   * words G3 uses for TS filings (`pmFilingNote`), once each (`sourceRef` unique). Questions are
+   * not copied, as G3 copies only filed recommendations. Never throws: the run is already stored.
+   */
+  async copyToHub(
+    id: string,
+    findings: PmShadowSubmit['findings'],
+  ): Promise<number> {
+    let n = 0;
+    for (const [index, f] of findings.entries()) {
+      if (f.kind !== 'recommendation') continue;
+      const payload = (f.payload ?? {}) as Record<string, unknown>;
+      const title = typeof payload.title === 'string' ? payload.title : '';
+      if (!title.trim()) continue;
+      try {
+        const out = await this.shadows.query(
+          `INSERT INTO "product_hub_notes" ("source", "authorUserId", "body", "input", "sourceRef")
+           VALUES ('pm_agent', NULL, $1, 'typed', $2)
+           ON CONFLICT ("sourceRef") WHERE "sourceRef" IS NOT NULL DO NOTHING
+           RETURNING "id"`,
+          [
+            pmFilingNote({ title, payload }),
+            `${PM_PORT_NOTE_REF}${id}:${index + 1}`,
+          ],
+        );
+        if (returnedRows(out).length) n += 1;
+      } catch (error) {
+        this.logger.warn(
+          `[PM_AGENT_SHADOW] Could not copy finding ${index + 1} of ${id} to the Hub: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    return n;
   }
 
   async fail(id: string, error: string): Promise<void> {

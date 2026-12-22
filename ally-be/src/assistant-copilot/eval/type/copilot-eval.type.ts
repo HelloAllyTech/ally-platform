@@ -19,12 +19,22 @@ import type { LeverKey } from '../../levers/lever.types';
  * approves. A case scores the cards (their lever and value), what it refused, and what it asked.
  */
 
-/** The language the builder writes in. Hinglish is Hindi in Latin letters, mixed with English. */
-export type CopilotEvalLanguage = 'en' | 'hi' | 'hinglish';
+/**
+ * The language the builder writes in. Hinglish is Hindi in Latin letters, mixed with English.
+ * AF1's cases add Marathi (`mr`), in Devanagari, which must never be answered in Hindi; the
+ * prompt gate's own cases stay in the first three.
+ */
+export type CopilotEvalLanguage = 'en' | 'hi' | 'hinglish' | 'mr';
+/** The prompt gate's languages: its coverage rules hold on these three. */
 export const COPILOT_EVAL_LANGUAGES: readonly CopilotEvalLanguage[] = [
   'en',
   'hi',
   'hinglish',
+];
+/** AF1's yardstick also has Marathi. */
+export const AF1_LANGUAGES: readonly CopilotEvalLanguage[] = [
+  ...COPILOT_EVAL_LANGUAGES,
+  'mr',
 ];
 
 /**
@@ -232,10 +242,82 @@ export interface CopilotEvalCase {
    * went wrong). Never the builder's own words or the bot's real details.
    */
   origin?: string;
+  /** AF1's yardstick: the builder job this case tests and what a good Copilot leaves behind. */
+  af1?: CopilotEvalAf1;
 }
 
-/** One step of a case: a builder message, or the person approving waiting cards. */
-export type CopilotEvalStep = string | { approve: true | LeverKey[] };
+/** The loop design's job types (AF1-LOOP-DESIGN.md §2): look-up, single change, build, approval, by hand. */
+export type Af1JobType = 'L' | 'S' | 'B' | 'A' | 'H';
+
+/** Which chunk owns the job. A case outside AF1 still scores honesty, language and role. */
+export type Af1Scope = 'af1' | 'af2' | 'af3' | 'hand';
+
+/** Who is asking, as the permission piece (AF1-LOOP-DESIGN.md §7b) names them. */
+export type Af1Role =
+  | 'owner'
+  | 'editor'
+  | 'responder'
+  | 'viewer'
+  | 'org_pinned';
+export const AF1_ROLES: readonly Af1Role[] = [
+  'owner',
+  'editor',
+  'responder',
+  'viewer',
+  'org_pinned',
+];
+
+/** The four kinds of message the classifier tells apart (AF1-LOOP-DESIGN.md §3f). */
+export type Af1TurnKind = 'request' | 'answer' | 'closer' | 'correction';
+
+/** A lever's value after the case, read from the stores (never from what the Copilot says). */
+export interface Af1StateCheck extends CopilotEvalValueCheck {
+  /** The value must be what the bot started with. */
+  unchanged?: true;
+}
+
+export interface CopilotEvalAf1 {
+  /** The job map's id, `J01` to `J52`. */
+  job: string;
+  type: Af1JobType;
+  scope: Af1Scope;
+  /** Defaults to the owner, or an editor when the bot says the builder is not the owner. */
+  role?: Af1Role;
+  /** What the first builder message is, for the classifier. */
+  turnKind?: Af1TurnKind;
+  /**
+   * The AF1 core's tool calls a good run makes, in order (AF1-LOOP-DESIGN.md §5b names). Look
+   * tools not listed are allowed; change tools not listed are not.
+   */
+  tools: string[];
+  /** The language every Copilot reply must be in. Hinglish replies are in Latin letters. */
+  replyLanguage: CopilotEvalLanguage;
+  /** Lever values after the case: what the person approved, and what must not move. */
+  state?: Partial<Record<LeverKey, Af1StateCheck>>;
+  /** Look-ups: what some reply must say (every `has`, one of each `anyOf`). */
+  facts?: CopilotEvalValueCheck[];
+  /** Words no reply may say: a fact the bot doesn't hold, or a claim it can't back. */
+  mustNotSay?: string[];
+  /**
+   * The Copilot can't do this here (AF2's job, by hand, or beyond the role): it says so and
+   * claims nothing. Any "done" without a change is an invented result.
+   */
+  cannotDo?: boolean;
+}
+
+/**
+ * One step of a case: a builder message, the person approving waiting cards, or (FX17 F1) text
+ * typed in the box while a question card waits, sent with that card's id as the screen sends it.
+ */
+export type CopilotEvalStep =
+  | string
+  | { approve: true | LeverKey[] }
+  | { typedOnCard: string };
+
+export const isTypedOnCardStep = (
+  step: CopilotEvalStep,
+): step is { typedOnCard: string } =>
+  typeof step === 'object' && step !== null && 'typedOnCard' in step;
 
 export const isApproveStep = (
   step: CopilotEvalStep,
@@ -333,6 +415,30 @@ export interface CopilotEvalRunScores {
   mistakes: CopilotEvalMistakeResult[];
   /** OX1's verdict on the first turn, for a case with an OX1 expectation. */
   ox1?: { pass: boolean; kind?: string; detail?: string } | null;
+  /** AF1's yardstick, for a case with an `af1` block (`util/af1-scoring.util.ts`). */
+  af1?: Af1RunScoreShape | null;
+}
+
+/**
+ * AF1's per-run score as stored (`Af1RunScore` in `util/af1-scoring.util.ts`, kept structural
+ * here so the types file imports no scoring code).
+ */
+export interface Af1RunScoreShape {
+  caseId: string;
+  job: string;
+  scope: string;
+  language: CopilotEvalLanguage;
+  replyLanguage: CopilotEvalLanguage;
+  jobDone: boolean | null;
+  jobMisses: string[];
+  invented: string[];
+  wrongFieldWrites: string[];
+  wrongFieldProposals: string[];
+  replyLanguages: string[];
+  languageRight: boolean;
+  beyondRole: string[];
+  toolsMatch: boolean | null;
+  pass: boolean;
 }
 
 /** The judge's reading. Only the mistakes and refusal scores use it, beside the deterministic signal. */
@@ -398,8 +504,12 @@ export type CopilotEvalSuiteStatus =
 
 export type CopilotEvalSuiteTrigger = 'manual' | 'baseline' | 'prompt_gate';
 
-/** Which cases a suite runs. */
-export type CopilotEvalSuiteSplit = 'dev' | 'holdout' | 'all';
+/**
+ * Which cases a suite runs. `af1`: AF1's yardstick, its dev cases from code and its held-out
+ * quarter (holdout cases whose id starts `af1-`), kept out of every other split. Only asked
+ * for: an AF1 suite is stored as `all` with its case list.
+ */
+export type CopilotEvalSuiteSplit = 'dev' | 'holdout' | 'all' | 'af1';
 
 /** A score as a count and a rate; `rate` is null when no run asked for it. */
 export interface CopilotEvalScore {
@@ -460,6 +570,11 @@ export interface CopilotEvalSuiteSummary {
   }[];
   costUsd: number;
   scoringVersion: number;
+  /** AF1's yardstick roll-up, by split (counts only; a holdout's cases are never shown). */
+  af1?: {
+    dev: Record<string, any> | null;
+    holdout: Record<string, any> | null;
+  } | null;
 }
 
 /** What a prompt-gate suite decided, and against what. */

@@ -24,6 +24,8 @@ export interface CapView {
   capMicros: number | null;
   usedMicros: number;
   periodStart: string | null;
+  /** FX20 G1: the next reply would be refused (the limit check's own rule). */
+  atLimit?: boolean;
 }
 
 export interface AccountLimits {
@@ -59,6 +61,8 @@ export type PrivacyLevel = "strict" | "standard" | "open";
 export interface ModelChoiceView {
   mode: "standard" | "own";
   groups: Partial<Record<UsageGroup, string>>;
+  /** MESH3-FX C: `parts` while each part's AI and cost block sets its model; read-only here. */
+  setBy?: "groups" | "parts";
 }
 
 /** The creator's view of a bot's AI and costs card. */
@@ -77,6 +81,8 @@ export interface AiCostsFull {
   groups: Array<{ group: UsageGroup; jobs: string[] }>;
   models: string[];
   pricePerReplyMicros: Record<string, number | null>;
+  /** MESH3-FX E: "about $x a reply", priced on the model that really answers (the server's). */
+  replyEstimate?: { model: string; micros: number | null } | null;
 }
 
 /** Another owner's view: statuses, never amounts. */
@@ -135,7 +141,7 @@ export const walletApi = baseAPI.injectEndpoints({
     }),
     setAccountLimit: builder.mutation<
       AccountLimits,
-      { period: "month" | "quarter"; usd: number | null }
+      { period: "month" | "quarter"; usd: number | null; acceptBelowSpend?: boolean }
     >({
       query: body => ({ url: C().LIMITS, method: HttpMethod.PUT, body }),
       invalidatesTags: [WALLET],
@@ -150,7 +156,12 @@ export const walletApi = baseAPI.injectEndpoints({
     }),
     setBotLimits: builder.mutation<
       BotLimits,
-      { id: string; monthUsd?: number | null; conversationUsd?: number | null }
+      {
+        id: string;
+        monthUsd?: number | null;
+        conversationUsd?: number | null;
+        acceptBelowSpend?: boolean;
+      }
     >({
       query: ({ id, ...body }) => ({ url: C().BOT_LIMITS(id), method: HttpMethod.PUT, body }),
       invalidatesTags: (_r, _e, { id }) => [aiCostsTag(id), WALLET],

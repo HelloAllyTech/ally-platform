@@ -2,20 +2,16 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import {
-  Button,
-  CarbonDropdown,
-  ContentSwitcher,
-  SidePanel,
-  SkeletonText,
-  Switch,
-} from "@ally-ui-mono/ui-shared";
+import { ContentSwitcher, SidePanel, Switch } from "@ally-ui-mono/ui-shared";
 import {
   useGetHandbookChapterQuery,
   useSetHandbookChangeGradeMutation,
   useSetHandbookChapterHiddenMutation,
   type HandbookChapter,
 } from "@api";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
+import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
 import { shortDate } from "../handbookRun";

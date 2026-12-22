@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import { useGetRoleplayCostQuery } from "@api";
 import { LineChart, StackedBarChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { PLATFORM_WIDE_NOTE, windowLabel } from "../analyticsFilters";
 import {

@@ -48,6 +48,15 @@ describe('ChatbotService and Agent mode', () => {
       expect(respond.mock.calls[0][0].isFirstMessage).toBe(true);
     });
 
+    it('FX15 D-8: a run that compares answers gets the reply without the start notice', async () => {
+      const result = await service.test('bot-1', { message: 'hi' }, undefined, {
+        withoutNotice: true,
+      });
+      // The body alone: no "You are chatting with an AI bot…".
+      expect(result.reply).toBe('Ally trains counsellors.');
+      expect(respond.mock.calls[0][0].isFirstMessage).toBe(true);
+    });
+
     it('is not a first message once the chat has history', async () => {
       await service.test('bot-1', {
         message: 'and then?',

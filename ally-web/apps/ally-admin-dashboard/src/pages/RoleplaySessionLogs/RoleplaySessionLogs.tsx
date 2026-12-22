@@ -3,7 +3,6 @@ import { FC, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  Select,
   SelectItem,
   Table,
   TableBody,
@@ -14,11 +13,13 @@ import {
 } from "@ally-ui-mono/ui-shared";
 import { useGetScenarioLanguagesQuery } from "@api";
 import { Button, EmptyState } from "@components";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
-import { RoleplaySessionLogRow, RoleplaySessionStatus } from "@types";
+import { IntegrityFlag, RoleplaySessionLogRow, RoleplaySessionStatus } from "@types";
 import { formatDate } from "@utils";
 
+import { INTEGRITY_FLAGS, IntegrityBadge } from "./integrity";
 import { useRoleplaySessionLogs } from "./useRoleplaySessionLogs";
 import { V2VTestModal } from "./V2VTestModal";
 
@@ -88,6 +89,8 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
     onSessionTypeChange,
     language,
     onLanguageChange,
+    integrityFlag,
+    onIntegrityFlagChange,
     dateFrom,
     onDateFromChange,
     dateTo,
@@ -186,6 +189,21 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
           </Select>
         </div>
         <div className="flex flex-col gap-1">
+          <label className="text-xs text-typography-700">Integrity</label>
+          <Select
+            id="roleplay-integrity-filter"
+            labelText="Integrity"
+            hideLabel
+            value={integrityFlag}
+            onChange={e => onIntegrityFlagChange(e.target.value as IntegrityFlag | "")}
+          >
+            <SelectItem value="" text="Any integrity flag" />
+            {Object.entries(INTEGRITY_FLAGS).map(([value, flag]) => (
+              <SelectItem key={value} value={value} text={flag.label} />
+            ))}
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1">
           <label className="text-xs text-typography-700">From</label>
           <input
             type="date"
@@ -263,6 +281,12 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
                 >
                   v2 (trial)
                 </TableHeader>
+                <TableHeader
+                  className="py-3 pr-4 font-medium"
+                  title="Did the learner answer for themselves? Checked after the session, for review only."
+                >
+                  Integrity
+                </TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -308,6 +332,9 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
                     {row.v2Percent === null || row.v2Percent === undefined
                       ? "—"
                       : `${row.v2Percent}%`}
+                  </TableCell>
+                  <TableCell className="py-3 pr-4">
+                    <IntegrityBadge flag={row.integrityFlag} />
                   </TableCell>
                 </TableRow>
               ))}

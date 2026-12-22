@@ -1,3 +1,4 @@
+import { CopilotCoreSharedModule } from 'src/copilot-core/copilot-core-shared.module';
 import { Injectable, Module, OnModuleInit } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
@@ -39,6 +40,8 @@ export class CopilotEvalSchedulerRegistration implements OnModuleInit {
     LlmAgentModule,
     LlmUsageModule,
     PromptModule,
+    // AF1: the new core's relay and its eval sandboxes (used while MANAGER_ENABLED is on).
+    CopilotCoreSharedModule,
   ],
   controllers: [CopilotEvalController],
   providers: [

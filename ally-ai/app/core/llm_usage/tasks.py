@@ -119,6 +119,8 @@ class LLMTask(str, Enum):
     # Memory, light (chunk 8a): after the reply, never while someone waits. The
     # check runs only for health packs; the summary once a chat passes 10 messages.
     CHATBOT_MEMORY_CHECK = "chatbot_memory_check"
+    # MESH5: the fact-checker helper, the last step of the reply check.
+    HELPER_FACT_CHECK = "helper_fact_check"
     # Customer setup spend: the model judge on owner text at Apply.
     APPLY_SAFETY_JUDGE = "apply_safety_judge"
     #: GR1: whether a reply followed one safety rule (Try it, pack release checks).
@@ -151,6 +153,11 @@ class LLMTask(str, Enum):
     MODEL_CALL_JUDGE = "model_call_judge"
     HELPLINE_RISK_CLASSIFY = "helpline_risk_classify"
     HELPLINE_COPILOT_TURN = "helpline_copilot_turn"
+    # AF1: the builder Copilot's new core (behind MANAGER_ENABLED). Classify runs only
+    # when code can't sort a message; plan runs once per action (1-5 per turn).
+    COPILOT_GRAPH_CLASSIFY = "copilot_graph_classify"
+    COPILOT_GRAPH_PLAN = "copilot_graph_plan"
+    COPILOT_GRAPH_RELANGUAGE = "copilot_graph_relanguage"
     # Knowledge embeddings (CR1): the query embedded on each knowledge search, and
     # the passages embedded when a document is indexed. Separate because one runs
     # per reply and the other per upload. Matching members in ally-be's LlmTask.

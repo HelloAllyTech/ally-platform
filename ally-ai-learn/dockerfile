@@ -5,13 +5,21 @@ WORKDIR /app
 # Enable unbuffered logging
 ENV PYTHONUNBUFFERED=1
 
-# Install system dependencies
+# Install system dependencies. make, nodejs and npm are for the Roleplay Lab's
+# Build tab: its agent (OpenCode, below) runs the Makefile's lint and fix.
 RUN apt-get update && apt-get install -y \
     curl \
     ffmpeg \
     libglib2.0-0 \
     libgobject-2.0-0 \
+    make \
+    nodejs \
+    npm \
     && rm -rf /var/lib/apt/lists/*
+
+# The Build tab's agent, pinned: a new OpenCode can change its server API.
+# Unused unless ROLEPLAY_LAB_BUILDER_ENABLED.
+RUN npm install -g opencode-ai@1.19.6 && npm cache clean --force
 
 # Install Poetry
 RUN pip install poetry==2.1.2

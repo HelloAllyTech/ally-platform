@@ -5,4 +5,4 @@ description: Pass 1 of the Ally blog: research. Find what is true and what can b
 
 # Ally blog: research
 
-Call the `blog_guide` tool of the `ally-blog` MCP server with `pass: "research"` and follow the skill it returns. The skill lives in the Skills Store and is the source of truth; this file only points to it. See the `ally-blog` skill for setup and the three passes. Only a person publishes.
+Call the `blog_guide` tool (the Blog tools on the Ally MCP) with `pass: "research"` and follow the skill it returns. The skill lives in the Skills Store and is the source of truth; this file only points to it. See the `ally-blog` skill for setup and the three passes. Only a person publishes.

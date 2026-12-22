@@ -13,6 +13,7 @@ export default [
     ignores: [
       ".github/**",
       ".claude/**",
+      "libs/design-system/src/generated/**",
       ".next/**",
       "node_modules/**",
       "dist/**",

@@ -42,6 +42,7 @@ import {
   type MoveRow,
   type NeedsYouStorePort,
 } from './needs-you.store';
+import { DecisionCardsService } from '../decision-cards/decision-cards.service';
 import { HubGeneratorService } from '../generator/generator.service';
 import { OwnerDecisionsService } from '../owner-decisions/owner-decisions.service';
 
@@ -145,6 +146,8 @@ export class NeedsYouService {
     @Optional() private readonly ownerDecisions?: OwnerDecisionsService,
     /** Chunk 13g: questions on drafts the Hub agent wrote (absent in older specs). */
     @Optional() private readonly generator?: HubGeneratorService,
+    /** Decision cards agents post, shown one at a time in Decisions (absent in older specs). */
+    @Optional() private readonly decisionCards?: DecisionCardsService,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -196,6 +199,10 @@ export class NeedsYouService {
       draftQuestions: this.generator
         ? await this.generator.questionsFor(userId)
         : [],
+      /** Piece 9: the Hub agent's candidate cards, for the product owners. */
+      candidates: this.generator
+        ? await this.generator.candidatesFor(userId)
+        : [],
       secondsPerCard: PASS_LIMITS.SECONDS_PER_CARD,
       updates: updates.map((u) => ({
         id: u.id,
@@ -233,8 +240,15 @@ export class NeedsYouService {
     const draftQuestions = this.generator
       ? (await this.generator.questionsFor(userId)).length
       : 0;
+    const candidates = this.generator
+      ? await this.generator.candidateCount(userId)
+      : 0;
+    const cards = this.decisionCards
+      ? (await this.decisionCards.count(userId)).count
+      : 0;
     return {
       count:
+        cards +
         questions +
         edits +
         replies +
@@ -242,14 +256,16 @@ export class NeedsYouService {
         stuck +
         owned.owner +
         owned.assigned +
-        draftQuestions,
+        draftQuestions +
+        candidates,
       // Revamp R7/R8: the panel's rows (only where this ally-be reads them).
       ...(this.review ? { questions, edits, replies, ready, stuck } : {}),
       // 12-15 (HP11): the product owners' decisions and assigned work.
       ...(this.ownerDecisions
         ? { ownerDecisions: owned.owner, assigned: owned.assigned }
         : {}),
-      ...(this.generator ? { draftQuestions } : {}),
+      ...(this.generator ? { draftQuestions, candidates } : {}),
+      ...(this.decisionCards ? { cards } : {}),
     };
   }
 

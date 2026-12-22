@@ -898,6 +898,36 @@ export const ROLEPLAY_SCORING_SESSION_JUDGE = definePrompt(
   },
 );
 
+/** src/prompts/roleplay_integrity/screen.txt */
+export const ROLEPLAY_INTEGRITY_SCREEN = definePrompt(
+  'roleplay_integrity_screen',
+  { scenario: 'required', transcript: 'required' },
+  {
+    name: 'Integrity Review — First Read',
+    description:
+      'Reads an ended roleplay once and says whether the learner answered for themselves or was helped by an AI or a person, citing lines. It never changes a score. JSON mode.',
+    category: 'evaluation',
+    runtimes: ['ally-be'],
+    defaultModel: { provider: 'openai', model: 'gpt-5.6-luna' },
+    output: 'structured',
+  },
+);
+
+/** src/prompts/roleplay_integrity/verify.txt */
+export const ROLEPLAY_INTEGRITY_VERIFY = definePrompt(
+  'roleplay_integrity_verify',
+  { scenario: 'required', transcript: 'required' },
+  {
+    name: 'Integrity Review — Second Read',
+    description:
+      'A stronger second read of a roleplay the first read or the rules raised: an AI, another person, unsure, or the learner themselves, citing lines. JSON mode.',
+    category: 'evaluation',
+    runtimes: ['ally-be'],
+    defaultModel: { provider: 'openai', model: 'gpt-5.4' },
+    output: 'structured',
+  },
+);
+
 /** src/prompts/course_copilot/roleplay_plan_critic.txt (Roleplay Pilot phase 3) */
 export const COURSE_COPILOT_ROLEPLAY_PLAN_CRITIC = definePrompt(
   'course_copilot_roleplay_plan_critic',
@@ -3055,6 +3085,76 @@ export const OUTPUT_SCREEN = definePrompt(
     description:
       "Good Bots phase 5: on a Mental health pack bot, checks every reply a model wrote (and every practice line, hint and feedback) against a written harm list before the person sees it. Judges the bot's text only; the person's last message is context. A flagged or failed check sends a fixed fallback instead. The harm list was signed off at Ally; changes to it need the same sign-off and review. JSON mode.",
     category: 'Good bots',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** MESH5 §2c: the translator helper. Rewrites a model-written reply in the person's language. */
+export const HELPER_TRANSLATE = definePrompt(
+  'helper_translate',
+  { reply: 'required', language: 'required', names: 'optional' },
+  {
+    name: 'Helper: translator',
+    description:
+      "MESH5 starter helper. Rewrites a reply a model wrote in the person's language and script, keeping meaning, numbers, links and names exact (code checks them after the call and keeps the untranslated reply on a mismatch). Never runs on a crisis turn or a fixed text. JSON mode.",
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** MESH5 §2c: the tone polisher helper. */
+export const HELPER_TONE = definePrompt(
+  'helper_tone',
+  { reply: 'required', tone: 'required', names: 'optional' },
+  {
+    name: 'Helper: tone polisher',
+    description:
+      "MESH5 starter helper. Adjusts a model-written reply to the builder's tone (warm, friendly, professional, formal) in the same language, keeping numbers, links and names exact (checked by code). Never runs on a crisis turn or a fixed text. JSON mode.",
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** MESH5 §2c: the summariser helper, for staff at hand-over and chat end. */
+export const HELPER_SUMMARISE = definePrompt(
+  'helper_summarise',
+  { conversation: 'required' },
+  {
+    name: 'Helper: summariser',
+    description:
+      "MESH5 starter helper. A 3-5 line note, the asks and the open items, written for the bot's staff at hand-over and at chat end (30 minutes after the last message), outside the person's wait. Reads masked text only. JSON mode.",
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/roleplay_lab/brief_writer.txt */
+export const ROLEPLAY_LAB_BRIEF_WRITER = definePrompt(
+  'roleplay_lab_brief_writer',
+  { idea: 'required', skills: 'optional', existing: 'optional' },
+  {
+    name: 'Roleplay Lab: brief writer',
+    description:
+      "Turns a trainer's rough idea into a full brief for the Roleplay Lab's builder (who calls and why, what they keep back, what earns it, what poor counselors get, focus skills, twist, risk), shown in the Build tab before a build starts. JSON mode.",
+    category: 'Roleplay Lab',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/roleplay_lab/reply_suggestions.txt */
+export const ROLEPLAY_LAB_REPLY_SUGGESTIONS = definePrompt(
+  'roleplay_lab_reply_suggestions',
+  { conversation: 'optional', last: 'required' },
+  {
+    name: 'Roleplay Lab: reply suggestions',
+    description:
+      "Two or three one-click replies under the builder's last message in the Build tab's chat, while the builder waits for the trainer (an OK, an answer to its question, or the next step). JSON mode.",
+    category: 'Roleplay Lab',
     runtimes: ['ally-be'],
     output: 'structured',
   },

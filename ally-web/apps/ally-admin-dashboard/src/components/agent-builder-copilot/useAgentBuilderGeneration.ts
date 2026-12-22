@@ -12,15 +12,7 @@ import {
   RoleplayMode,
   useGenerateAgentBuilderFieldMutation,
   useReviewAgentBuilderBuildMutation,
-  useLazyGetCoverImageJobQuery,
-  useStartCoverImageJobMutation,
   useTranslateForAgentBuilderMutation,
-  useAcceptImageMutation,
-  useCreateImageJobsMutation,
-  useDescribeImageMutation,
-  useGetImageSlotsQuery,
-  useGetImageStudioConfigQuery,
-  useLazyGetImageJobsQuery,
   useGetAvailableLanguageVoicesQuery,
 } from "@api";
 import type { LanguageOption } from "@components/linguistic-style-samples/scenarioLanguageUtils";
@@ -48,7 +40,8 @@ import {
 } from "@utils/agentBuilderVoicePick";
 import { roleplayCompletenessProblems } from "@utils/roleplayCompleteness";
 
-import { coverUrlOf, generateRoleplayCover } from "./roleplayCover";
+import { coverUrlOf } from "./roleplayCover";
+import { useCoverMaker } from "./useCoverMaker";
 
 /**
  * Drives Agent Builder Copilot's chained field generation.
@@ -187,9 +180,6 @@ const TRANSLATE_TASK = {
 
 /** The cover row: not a field generator, an image job (start, then poll until it settles). */
 const COVER_TASK = { key: "cover_image", label: "Cover image" };
-const COVER_POLL_MS = 3000;
-/** Image generation can take a minute or two; past this the row gives up, the job may still land. */
-const COVER_MAX_WAIT_MS = 4 * 60 * 1000;
 
 const plainText = (value: unknown, max: number): string =>
   String(value ?? "")
@@ -197,8 +187,6 @@ const plainText = (value: unknown, max: number): string =>
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max);
-
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 /** The fields a library character supplies itself. */
 const CHARACTER_FIELDS: ReadonlySet<AgentBuilderField> = new Set<AgentBuilderField>([
@@ -322,20 +310,8 @@ export const useAgentBuilderGeneration = (
   const scenarioIdRef = useRef(scenarioId);
   scenarioIdRef.current = scenarioId;
   const [trigger] = useGenerateAgentBuilderFieldMutation();
-  const [startCoverJob] = useStartCoverImageJobMutation();
-  const [pollCoverJob] = useLazyGetCoverImageJobQuery();
-  // Image Studio's roleplay_cover slot, when Image Studio is on: the cover the wizard makes.
-  const { data: imageStudioConfig } = useGetImageStudioConfigQuery();
-  const { data: imageSlots } = useGetImageSlotsQuery(undefined, {
-    skip: !imageStudioConfig?.enabled,
-  });
-  const [describeImage] = useDescribeImageMutation();
-  const [createImageJobs] = useCreateImageJobsMutation();
-  const [pollImageJobs] = useLazyGetImageJobsQuery();
-  const [acceptImage] = useAcceptImageMutation();
-  const coverStyleId = imageStudioConfig?.enabled
-    ? imageSlots?.find(slot => slot.kind === "roleplay_cover")?.defaultStyleId
-    : undefined;
+  // Image Studio's roleplay_cover style when it is on, else the older cover job.
+  const makeCoverImage = useCoverMaker();
   const [translateField] = useTranslateForAgentBuilderMutation();
   const [reviewBuild] = useReviewAgentBuilderBuildMutation();
   // The reviewers' last answer (Roleplay Pilot phase 3); its blocking problems disable Publish.
@@ -792,98 +768,46 @@ export const useAgentBuilderGeneration = (
         };
         const description = plainText(formMethods.getValues("description"), 2000) || undefined;
         const keptStock = stock ? " (kept the library character's photo)" : "";
-        try {
-          if (coverStyleId) {
-            const result = await generateRoleplayCover(
-              {
-                describe: describeImage,
-                generate: createImageJobs,
-                poll: ids => pollImageJobs(ids),
-                accept: acceptImage,
-                sleep,
-              },
-              {
-                styleId: coverStyleId,
-                context: { title, ...(description ? { text: description } : {}), persona },
-                ...(inputs.libraryCover?.characterId
-                  ? { characterId: inputs.libraryCover.characterId }
-                  : {}),
-                isAborted: () => abortedRef.current,
-                pollMs: COVER_POLL_MS,
-                maxWaitMs: COVER_MAX_WAIT_MS,
-              },
-            );
-            if (result.kind === "aborted") return;
-            if (result.kind === "done") {
-              formMethods.setValue("coverImageUrl", result.url, {
-                shouldDirty: true,
-                shouldValidate: false,
-              });
-              patchTask(COVER_TASK.key, {
-                status: "done",
-                label: result.flagged
-                  ? `${COVER_TASK.label}: made in Image Studio; its check flagged it, look before publishing`
-                  : `${COVER_TASK.label}: made in Image Studio`,
-              });
-            } else {
-              patchTask(COVER_TASK.key, {
-                status: "error",
-                error:
-                  (result.kind === "still-running"
-                    ? "still generating; pick it later from Image Studio's history"
-                    : result.error) + keptStock,
-              });
-            }
-            return;
-          }
-          // Image Studio off: the older cover job.
-          const started = startCoverJob({
-            title,
-            description,
-            name: persona.name,
-            ...(persona.age ? { age: persona.age } : {}),
-            gender: persona.gender,
-            profession: persona.profession,
-            currentLocation: persona.currentLocation,
+        const outcome = await makeCoverImage({
+          title,
+          description,
+          persona,
+          ...(inputs.libraryCover?.characterId
+            ? { characterId: inputs.libraryCover.characterId }
+            : {}),
+          isAborted: () => abortedRef.current,
+          track: request => handles.push(request),
+        });
+        if (outcome.kind === "aborted") return;
+        if (outcome.kind === "done") {
+          formMethods.setValue("coverImageUrl", outcome.url, {
+            shouldDirty: true,
+            shouldValidate: false,
           });
-          handles.push(started);
-          const job = await started.unwrap();
-          const deadline = Date.now() + COVER_MAX_WAIT_MS;
-          let status = job;
-          while (status.status === "running" && Date.now() < deadline) {
-            await sleep(COVER_POLL_MS);
-            if (abortedRef.current) return;
-            status = await pollCoverJob(job.jobId).unwrap();
-          }
-          if (abortedRef.current) return;
-          if (status.status === "succeeded" && status.imageUrl) {
-            formMethods.setValue("coverImageUrl", status.imageUrl, {
-              shouldDirty: true,
-              shouldValidate: false,
-            });
-            patchTask(COVER_TASK.key, { status: "done" });
-          } else if (status.status === "running") {
-            patchTask(COVER_TASK.key, {
-              status: "error",
-              error: "still generating; pick it later from the image library" + keptStock,
-            });
-          } else {
-            patchTask(COVER_TASK.key, {
-              status: "error",
-              error: (status.error || "generation failed") + keptStock,
-            });
-          }
-        } catch (err) {
-          if (abortedRef.current) return;
-          const forbidden = (err as { status?: number })?.status === 403;
-          patchTask(COVER_TASK.key, {
-            status: "error",
-            error:
-              (forbidden
-                ? "you don't have permission to generate cover images"
-                : errorMessage(err)) + keptStock,
-          });
+          patchTask(
+            COVER_TASK.key,
+            outcome.studio
+              ? {
+                  status: "done",
+                  label: outcome.flagged
+                    ? `${COVER_TASK.label}: made in Image Studio; its check flagged it, look before publishing`
+                    : `${COVER_TASK.label}: made in Image Studio`,
+                }
+              : { status: "done" },
+          );
+          return;
         }
+        patchTask(COVER_TASK.key, {
+          status: "error",
+          error:
+            (outcome.kind === "still-running"
+              ? outcome.studio
+                ? "still generating; pick it later from Image Studio's history"
+                : "still generating; pick it later from the image library"
+              : outcome.forbidden
+                ? "you don't have permission to generate cover images"
+                : outcome.error) + keptStock,
+        });
       };
       if (withCover) runsByField.set("cover_image" as AgentBuilderField, makeCover());
       const runs = [...runsByField.values()];
@@ -1088,21 +1012,7 @@ export const useAgentBuilderGeneration = (
         void formMethods.trigger();
       });
     },
-    [
-      trigger,
-      reviewBuild,
-      startCoverJob,
-      pollCoverJob,
-      translateField,
-      formMethods,
-      patchTask,
-      fieldPlan,
-      coverStyleId,
-      describeImage,
-      createImageJobs,
-      pollImageJobs,
-      acceptImage,
-    ],
+    [trigger, reviewBuild, makeCoverImage, translateField, formMethods, patchTask, fieldPlan],
   );
 
   const abort = useCallback(() => {

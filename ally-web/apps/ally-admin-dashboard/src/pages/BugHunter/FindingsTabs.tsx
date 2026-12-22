@@ -14,6 +14,7 @@ export const bucketLabels = (): Record<LifecycleBucket, string> => ({
   failed: en.bugHunter.tabFailed,
   in_progress: en.bugHunter.tabInProgress,
   backlog: en.bugHunter.tabBacklog,
+  merged: en.bugHunter.tabMerged,
   done: en.bugHunter.tabDone,
 });
 

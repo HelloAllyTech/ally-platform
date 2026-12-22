@@ -20,7 +20,7 @@ Do this on a computer at **claude.ai/code**; the phone app uses the environment 
 1. Open the environment selector under the message box → **New environment**.
 2. **Name:** `Ally`.
 3. **Network access:** **Limited**, with **Allow package managers** ticked. Under **Allowed domains** add:
-   - the host of your `ALLY_*_URL` values (the Ally API), so the MCP servers can connect
+   - the host of your `ALLY_MCP_URL` (the Ally API), so the `ally-cloud` MCP server can connect
    - `storage.googleapis.com` (the Flutter SDK)
    - `pub.dev` (Dart packages)
 4. **Environment variables** (`.env` format). **One key for everything:** in Ally admin, open your
@@ -31,22 +31,21 @@ Do this on a computer at **claude.ai/code**; the phone app uses the environment 
    |---|---|
    | `ALLY_MCP_URL`, `ALLY_MCP_KEY` | profile menu → Connect Claude Code (the `ally-cloud` server: Context Library, Product Manual, Roleplay Lab and Blog tools, whichever the key carries) |
 
-   The older one-key-per-tool pairs still work, if you already have them. Use them **or** the one
-   key, not both, or every tool is listed twice:
-
-   | Variables | Key from |
-   |---|---|
-   | `ALLY_CONTEXT_LIBRARY_URL`, `ALLY_CONTEXT_LIBRARY_KEY` | Context Library → Connect Claude Code |
-   | `ALLY_PRODUCT_MANUAL_URL`, `ALLY_PRODUCT_MANUAL_KEY` | Product Manual → settings drawer |
-   | `ALLY_ROLEPLAY_LAB_URL`, `ALLY_ROLEPLAY_LAB_KEY` | Roleplay Lab → Connect Claude Code |
-   | `ALLY_BLOG_URL`, `ALLY_BLOG_KEY` | Blog → Connect Claude |
-
-   Leave out any you don't use: that server just won't connect. Everyone who uses the environment can
-   read its variables, so keep it personal (the default) rather than shared.
+   The older one-key-per-tool variables (`ALLY_CONTEXT_LIBRARY_*`, `ALLY_PRODUCT_MANUAL_*`,
+   `ALLY_ROLEPLAY_LAB_*`, `ALLY_BLOG_*`) no longer do anything: delete them from the environment.
+   Everyone who uses the environment can read its variables, so keep it personal (the default) rather
+   than shared.
 5. **Setup script:** leave it empty. The repo's SessionStart hook installs what each session needs, and
    it changes through pull requests rather than a settings form.
 
 The Claude GitHub App must be installed on the HelloAllyTech organisation (it is, for all repositories).
+
+**Roleplay Lab work.** The Lab's roleplays, ingredients and runtime live in the private
+`HelloAllyTech/ally-private` repository (folder `roleplay-lab/`), not here. If you have access,
+add that repository to the session too: the SessionStart hook finds it beside this checkout as `ally-private` (or under its old name, `ally-changelog`, in an older clone)
+(or at `$ALLY_LAB_DIR`) and links it into `ally-ai-learn/` with its link script. Without
+it every other app works, the worker's tests pass, and Lab rooms and routes answer "Roleplay Lab
+not installed".
 
 ## Start a session from your phone
 

@@ -44,6 +44,8 @@ export const FeatureToggleKey = {
   MANAGE_LLM_MODEL_CATALOG: "manage_llm_model_catalog",
   // Ally admin → Models and → Costs (CR1): dollars, for Ally super admins only. Mirrors ally-be.
   MANAGE_COSTS: "manage_costs",
+  // MESH5: sign off shelf parts from safety-pack templates. Nobody by default. Mirrors ally-be.
+  SHELF_CLINICAL_SIGNOFF: "shelf_clinical_signoff",
   AI_TASKS: "ai_tasks",
   MANAGE_GUARDRAILS: "manage_guardrails",
   MANAGE_TOOLTIPS: "manage_tooltips",
@@ -103,6 +105,9 @@ export const FeatureToggleKey = {
   PRODUCT_HUB: "product_hub",
   // Editing the Product Hub's Settings, on top of PRODUCT_HUB. Mirrors ally-be.
   PRODUCT_HUB_SETTINGS: "product_hub_settings",
+  // The new design system: holders see migrated screens in the new look; promoted by flipping it
+  // on for everyone. Mirrors ally-be FeatureToggleKey.DESIGN_SYSTEM_V2.
+  DESIGN_SYSTEM_V2: "design_system_v2",
 } as const;
 
 export type FeatureToggleKeyType = (typeof FeatureToggleKey)[keyof typeof FeatureToggleKey];
@@ -272,6 +277,7 @@ export const FEATURE_TOGGLE_KEY_TO_SECTION: Record<string, FeatureToggleSection>
   // Where the editor already put them (DEFAULT_FEATURE_TOGGLE_SECTION): nothing moves.
   [FeatureToggleKey.PRODUCT_HUB]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.PRODUCT_HUB_SETTINGS]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
+  [FeatureToggleKey.DESIGN_SYSTEM_V2]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
 
   [FeatureToggleKey.AGENT_TEST_CASES]: FEATURE_TOGGLE_SECTIONS.TESTING,
   [FeatureToggleKey.ROLEPLAY_SESSION_LOGS]: FEATURE_TOGGLE_SECTIONS.TESTING,

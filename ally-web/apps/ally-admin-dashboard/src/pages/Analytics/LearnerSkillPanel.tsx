@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 
-import { InlineNotification, SidePanel, SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
+import { SidePanel, SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
 import { useGetSkillGrowthLearnerSeriesQuery } from "@api/analytics";
 import { LineChart } from "@components/charts";
+import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 
 import { useAnalyticsOrgScope } from "./analyticsOrgScope";
 import { CHART_HEIGHT, ScrollableChart, boundedDomainNote, lineOpts } from "./chartKit";

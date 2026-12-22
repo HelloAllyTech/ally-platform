@@ -25,6 +25,7 @@ from app.core.product_hub.generator.signals import exploration_slots
 from tests.core.product_hub.generator_fakes import (
     RuleModel,
     fake_embedder,
+    fake_same_change,
     models_factory,
 )
 
@@ -52,7 +53,10 @@ def corpus() -> Dict[str, List[Dict[str, Any]]]:
 
 
 @pytest.fixture(autouse=True)
-def _circuits():
+def _circuits(monkeypatch):
+    monkeypatch.setattr(
+        "app.core.product_hub.generator.reviewer.same_change", fake_same_change
+    )
     reset_model_circuits()
     yield
     reset_model_circuits()
@@ -119,6 +123,35 @@ async def test_planted_week_themes_many_to_many_and_no_single_note_drafts(usage)
     assert {"darkmode", "calendar"} <= watched
     # The ally-be gate accepted everything it was sent.
     assert gw.failures == [] and len(gw.written) == 2
+
+
+@pytest.mark.asyncio
+async def test_drafts_the_agent_left_unreviewed_are_reviewed_in_code(usage):
+    # 12-18, prod: the agent named only some drafts to the reviewer; the rest were
+    # dropped "not reviewed". Code now reviews whatever has no verdict.
+    store = InMemoryStore()
+    model = RuleModel(review_first_only=True)
+    result, gw, _ = await run_week(store, week(), model)
+    assert result["status"] == "finished", result
+    p = submitted(gw)
+    assert {d.theme_key for d in p.drafts} == {"offline", "supervise"}, p.report
+    assert not [d for d in p.report.dropped if d.reason.startswith("not reviewed")]
+    assert all(d.reviewer for d in p.drafts)
+
+
+@pytest.mark.asyncio
+async def test_no_duplicate_drop_on_cosine_when_the_decision_check_is_out(
+    usage, monkeypatch
+):
+    async def none(*a, **k):
+        return None
+
+    monkeypatch.setattr("app.core.product_hub.generator.reviewer.same_change", none)
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    dropped = {d.theme_key: d.reason for d in p.report.dropped}
+    # The reviewer model still judges duplicates; code never drops on cosine.
+    assert "duplicate of OPP-0007" not in dropped.get("pdf", "")
 
 
 @pytest.mark.asyncio
@@ -369,14 +402,26 @@ def test_submit_drafts_never_offered_to_a_model():
     assert "submit_drafts" not in {t.name for t in read_tools(run)}
 
 
-def test_google_models_only_whatever_ally_be_sends():
+def test_runs_the_models_ally_be_picks():
+    """12-17: Settings › Models picks the model; any provider, no longer Gemini only."""
     req = GeneratorRunRequest.model_validate(
-        week(
-            roles={"drafter": {"model": "gpt-4.1", "backupModel": "claude-sonnet-4-5"}}
-        )
+        week(roles={"drafter": {"model": "gpt-4.1", "backupModel": "gemini-2.5-flash"}})
     )
     spec = role_spec(req, "drafter")
-    assert spec.model.startswith("gemini") and spec.backup_model.startswith("gemini")
+    assert spec.model == "gpt-4.1" and spec.backup_model == "gemini-2.5-flash"
+
+
+def test_no_backup_when_ally_be_sends_none():
+    req = GeneratorRunRequest.model_validate(
+        week(roles={"namer": {"model": "gemini-2.5-flash", "backupModel": None}})
+    )
+    assert role_spec(req, "namer").backup_model is None
+
+
+def test_defaults_when_ally_be_sends_no_roles():
+    spec = role_spec(GeneratorRunRequest.model_validate(week()), "agent")
+    assert spec.model == "gemini-3-flash-preview"
+    assert spec.backup_model == "gemini-2.5-flash"
 
 
 def test_contract_round_trip_and_exploration_share():
@@ -453,3 +498,398 @@ async def test_lost_submit_answer_counts_as_submitted_without_guessing(usage):
     remembered = await mem.themes(store)
     assert not any(t.get("status") == "drafted" for t in remembered.values())
     assert await mem.seen_notes(store) == []
+
+
+def test_start_body_takes_ally_be_shapes():
+    """ally-be sends user ids as numbers and an Opportunity without a code as null.
+    The first prod run (12-16) was refused with 422 on exactly these."""
+    from app.core.product_hub.generator.schemas import GeneratorRunRequest
+
+    req = GeneratorRunRequest.model_validate(
+        {
+            "runId": "r1",
+            "runToken": "t",
+            "gatewayUrl": "http://gw",
+            "budgetUsd": 7.5,
+            "notes": [
+                {
+                    "id": "n1",
+                    "source": "person",
+                    "authorUserId": 124,
+                    "authorName": "A",
+                    "body": "b",
+                    "createdAt": "2026-12-16T00:00:00Z",
+                }
+            ],
+            "opportunities": [
+                {
+                    "id": "o1",
+                    "code": None,
+                    "title": "t",
+                    "problem": "p",
+                    "stage": "accepted",
+                    "leaderUserId": 124,
+                    "workerUserIds": [1, 124],
+                    "rejectedFeedback": None,
+                }
+            ],
+            "people": [{"userId": 124, "name": "n", "expertise": []}],
+            "tools": [
+                {
+                    "name": "hub_gen_ux_signals",
+                    "description": "Search UX signals (usage patterns, drop-offs).",
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {"query": {"type": "string"}},
+                        "required": [],
+                    },
+                }
+            ],
+        }
+    )
+    assert req.people[0].user_id == "124"
+    # 12-16: prod runs got no tools, so the researcher skipped every theme.
+    assert [t.name for t in req.tools] == ["hub_gen_ux_signals"]
+    assert req.tools[0].input_schema["properties"]["query"]["type"] == "string"
+    assert req.notes[0].author_user_id == "124"
+    assert req.opportunities[0].code is None
+    assert req.opportunities[0].worker_user_ids == ["1", "124"]
+
+
+@pytest.mark.asyncio
+async def test_research_lifts_a_theme_below_the_bar(usage, monkeypatch):
+    """One person's note plus a UX signal research finds meets 2 signals / 1 note:
+    the tools' evidence counts toward the bar (prod 12-16: it never could)."""
+    extra = corpus()
+    extra["hub_gen_ux_signals"] = extra["hub_gen_ux_signals"] + [
+        {
+            "ref": "ux_signal:night-brightness",
+            "text": "Dark mode: 41% of evening sessions turn screen brightness down.",
+        }
+    ]
+    monkeypatch.setattr(sys.modules[__name__], "corpus", lambda: extra)
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
+    assert dark["research"] >= 1 and dark["meetsBar"] is True
+    assert "darkmode" not in {b["themeKey"] for b in p.report.below_bar}
+    drafted = {d.theme_key: d for d in p.drafts}
+    dropped = {d.theme_key: d.reason for d in p.report.dropped}
+    assert "darkmode" in drafted or "evidence bar" not in dropped.get("darkmode", "")
+    if "darkmode" in drafted:
+        refs = {s.source_ref for s in drafted["darkmode"].signals}
+        assert "ux_signal:night-brightness" in refs
+
+
+@pytest.mark.asyncio
+async def test_researcher_runs_the_shared_answer_graph(usage, monkeypatch):
+    """13g G5: the Deep Agent's researcher is the Hub's answer graph (the one Home
+    questions run), once per theme, with the run's read tools and `submit_findings`.
+    Its tool calls reach the gateway, and what it keeps reaches the bar."""
+    from app.core.product_hub import hub_agent
+    from app.core.product_hub.generator import researcher
+
+    shared = hub_agent.answer_graph()
+    seen: List[Dict[str, Any]] = []
+
+    class Spy:
+        async def ainvoke(self, state, config=None, *, context):
+            seen.append({"state": state, "job": context})
+            return await shared.ainvoke(state, config, context=context)
+
+    assert researcher.answer_graph is hub_agent.answer_graph
+    monkeypatch.setattr(researcher, "answer_graph", lambda: Spy())
+    extra = corpus()
+    extra["hub_gen_ux_signals"] = extra["hub_gen_ux_signals"] + [
+        {
+            "ref": "ux_signal:night-brightness",
+            "text": "Dark mode: 41% of evening sessions turn screen brightness down.",
+        }
+    ]
+    monkeypatch.setattr(sys.modules[__name__], "corpus", lambda: extra)
+    result, gw, _ = await run_week(InMemoryStore(), week())
+    assert result["status"] == "finished", result
+    assert seen, "the researcher never ran the shared answer graph"
+    for call in seen:
+        job = call["job"]
+        assert job.submit.name == "submit_findings"
+        assert job.role_name == "researcher"
+        assert "submit_drafts" not in {t.name for t in job.tools}
+        assert any("this problem" in q for q in call["state"]["questions"])
+    # The shared graph read through this run's gateway...
+    assert any(c["tool"] == "hub_gen_ux_signals" for c in gw.calls)
+    # ...and its findings lifted the theme it researched.
+    dark = {t["themeKey"]: t for t in submitted(gw).report.themes}["darkmode"]
+    assert dark["research"] >= 1 and dark["meetsBar"] is True
+    steps = [s for s in result["steps"] if s["name"].startswith("research:")]
+    assert steps and all(s["status"] == "ok" for s in steps)
+    assert any(s["cost_usd"] > 0 for s in steps)
+
+
+@pytest.mark.asyncio
+async def test_a_theme_whose_research_fails_never_fails_the_run(usage, monkeypatch):
+    """The answer graph's node timeout (Home's) or an error fails that theme only."""
+    from app.core.product_hub.generator import researcher
+
+    class Broken:
+        async def ainvoke(self, state, config=None, *, context):
+            raise TimeoutError
+
+    monkeypatch.setattr(researcher, "answer_graph", lambda: Broken())
+    result, gw, _ = await run_week(InMemoryStore(), week())
+    assert result["status"] == "finished", result
+    steps = [s for s in result["steps"] if s["name"].startswith("research:")]
+    assert steps and all(s["status"] == "failed" for s in steps)
+    submitted(gw)
+
+
+@pytest.mark.asyncio
+async def test_research_never_lifts_with_contradicting_evidence(usage, monkeypatch):
+    from tests.core.product_hub import generator_fakes as fakes
+
+    extra = corpus()
+    extra["hub_gen_ux_signals"] = extra["hub_gen_ux_signals"] + [
+        {
+            "ref": "ux_signal:night-brightness",
+            "text": "Dark mode: almost nobody turns brightness down at night.",
+        }
+    ]
+    monkeypatch.setattr(sys.modules[__name__], "corpus", lambda: extra)
+    original = fakes.RuleModel._research
+
+    def contradicting(self, messages):
+        out = original(self, messages)
+        for c in out.tool_calls:
+            for f in (c.get("args") or {}).get("findings") or []:
+                f["bears"] = "contradicts"
+        return out
+
+    monkeypatch.setattr(fakes.RuleModel, "_research", contradicting)
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
+    assert dark["meetsBar"] is False
+    assert "darkmode" not in {d.theme_key for d in p.drafts}
+
+
+@pytest.mark.asyncio
+async def test_roadmap_ideas_count_as_peoples_notes_and_link_back(usage):
+    body = week()
+    body["sources"] = list(body["sources"]) + ["roadmap_ideas"]
+    body["notes"] = body["notes"] + [
+        {
+            "id": "idea-dark-1",
+            "source": "roadmap_ideas",
+            "authorUserId": 41,
+            "authorName": "Owner A",
+            "body": "Dark mode for night shifts",
+            "createdAt": "2026-12-08T00:00:00Z",
+        },
+        {
+            "id": "idea-dark-2",
+            "source": "roadmap_ideas",
+            "authorUserId": 42,
+            "authorName": "Owner B",
+            "body": "A dark mode option in settings",
+            "createdAt": "2026-12-08T00:00:00Z",
+        },
+    ]
+    _, gw, _ = await run_week(InMemoryStore(), body)
+    p = submitted(gw)
+    dark = {t["themeKey"]: t for t in p.report.themes}["darkmode"]
+    assert dark["personNotes"] == 3 and dark["meetsBar"] is True
+    for d in p.drafts:
+        for s in d.signals:
+            if s.note_id and s.note_id.startswith("idea-"):
+                assert s.source == "roadmap_ideas"
+                assert s.source_ref == f"idea:{s.note_id}"
+
+
+@pytest.mark.asyncio
+async def test_run_now_takes_a_fresh_look_with_nothing_new(usage):
+    store = InMemoryStore()
+    await run_week(store, week())
+    result, gw, model = await run_week(store, week(runId="run-week-2", freshLook=True))
+    assert result["status"] != "quiet"
+    assert model.log, "a fresh look calls the models again"
+
+
+#: Piece 7 (12-18): signals from sources other than notes, about one problem nobody
+#: wrote a note about. Every source can start a theme.
+PACKED = [
+    {
+        "source": "quality_judges",
+        "sourceRef": "judge:language:hi:2026-W51",
+        "area": "Roleplays",
+        "observed": "Language judge: hindi learners got replies in English "
+        "(wrong language)",
+        "rate": 0.12,
+        "count": 412,
+        "seenAt": "2026-12-14T00:00:00Z",
+    },
+    {
+        "source": "strategy_questions",
+        "sourceRef": "strategy_question:q-77",
+        "observed": "Open Strategy question: do Hindi learners stay when "
+        "replies are in the wrong language?",
+        "seenAt": "2026-12-10T00:00:00Z",
+    },
+    {
+        "source": "hub_questions",
+        "sourceRef": "hub_question:c-1",
+        "observed": "Staff asked the Hub: why do roleplay replies in English reach "
+        "hindi learners?",
+        "authorUserId": "u-staff-1",
+        "seenAt": "2026-12-15T00:00:00Z",
+    },
+]
+
+
+def packed_week(**over: Any) -> Dict[str, Any]:
+    body = week(**over)
+    body["signals"] = copy.deepcopy(PACKED)
+    body["sources"] = list(body.get("sources") or []) + [
+        "quality_judges",
+        "strategy_questions",
+        "hub_questions",
+    ]
+    body["evidenceBar"] = {"minSignals": 2, "minPersonNotes": 0}
+    return body
+
+
+@pytest.mark.asyncio
+async def test_every_source_can_start_a_theme(usage):
+    result, gw, _ = await run_week(InMemoryStore(), packed_week())
+    assert result["status"] == "finished", result
+    p = submitted(gw)
+    drafts = [d for d in p.drafts if d.theme_key == "language"]
+    assert len(drafts) == 1, ({d.theme_key for d in p.drafts}, p.report)
+    d = drafts[0]
+    # No note behind it: only the packed signals, each under its own source.
+    assert all(s.note_id is None for s in d.signals)
+    assert {s.source for s in d.signals} >= {"quality_judges", "strategy_questions"}
+    assert {s.source_ref for s in d.signals} <= {x["sourceRef"] for x in PACKED}
+    # ally-be's gate (faked) took it: packed refs are inputs of the run.
+    assert gw.failures == []
+    assert p.report.inputs["signalsBySource"] == {
+        "quality_judges": 1,
+        "strategy_questions": 1,
+        "hub_questions": 1,
+    }
+
+
+@pytest.mark.asyncio
+async def test_a_note_still_required_when_the_owner_keeps_that_bar(usage):
+    body = packed_week(evidenceBar={"minSignals": 2, "minPersonNotes": 1})
+    body["evidenceBar"] = {"minSignals": 2, "minPersonNotes": 1}
+    _, gw, _ = await run_week(InMemoryStore(), body)
+    p = submitted(gw)
+    assert "language" not in {d.theme_key for d in p.drafts}
+    assert "language" in {b["themeKey"] for b in p.report.below_bar}
+
+
+@pytest.mark.asyncio
+async def test_switched_off_sources_send_nothing(usage):
+    body = packed_week()
+    body["sources"] = [s for s in body["sources"] if s != "quality_judges"]
+    body["signals"] = [x for x in body["signals"] if x["source"] != "hub_questions"]
+    _, gw, _ = await run_week(InMemoryStore(), body)
+    p = submitted(gw)
+    # Only the Strategy question is left: one signal, under the bar.
+    assert "language" not in {d.theme_key for d in p.drafts}
+
+
+def test_one_staff_member_asking_twice_counts_once():
+    from app.core.product_hub.generator.signals import bar_counts
+
+    sig = {"source": "hub_questions", "packed": True, "authorUserId": "u-1"}
+    counts = bar_counts(
+        [
+            {**sig, "ref": "sig:hub_question:a", "sourceRef": "hub_question:a"},
+            {**sig, "ref": "sig:hub_question:b", "sourceRef": "hub_question:b"},
+        ]
+    )
+    assert counts["signals"] == 1
+
+
+def test_reviewer_sends_back_a_claim_citing_a_signal_the_draft_does_not_list():
+    """12-18: ally-be's gate drops such a draft, so the reviewer catches it first."""
+    from types import SimpleNamespace
+
+    from app.core.product_hub.generator.reviewer import code_checks
+
+    req = GeneratorRunRequest.model_validate(packed_week())
+    run = SimpleNamespace(request=req, returned_refs=set())
+    refs = [f"sig:{s.source_ref}" for s in req.signals if s.source != "hub_questions"][
+        :2
+    ]
+    draft = {
+        "summary": "Learners get English replies.",
+        "prd": {"problem": "p"},
+        "signals": [
+            {"ref": r, "source": "x", "packed": True, "seenAt": "2026-12-15"}
+            for r in refs
+        ],
+        "claims": [{"text": "c", "signalRefs": [refs[0], "sig:not-listed"]}],
+    }
+    assert "sig:not-listed" in (code_checks(run, draft, {}, None) or "")
+    draft["claims"][0]["signalRefs"] = refs
+    assert "does not list" not in (code_checks(run, draft, {}, None) or "")
+
+
+CASE = [
+    {"key": "user_group", "label": "Says who it is for", "check": "c1"},
+    {"key": "pain", "label": "Says what hurts", "check": "c2"},
+    {"key": "scope", "label": "Says where it stops", "check": "c3"},
+]
+
+
+@pytest.mark.asyncio
+async def test_drafts_answer_the_opportunity_case_criteria_when_sent(usage):
+    """Piece 12: with the Opportunity case's criteria, a draft answers each one (keyed
+    by criterion), claims sit under the criterion they support, and a question names
+    the criterion it would settle (an unknown key is dropped)."""
+    _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=CASE))
+    out = submitted(gw)
+    assert out.drafts
+    for d in out.drafts:
+        assert set(d.prd) == {"user_group", "pain", "scope"}
+        assert {c.section for c in d.claims} == {"pain"}
+        keys = [q.criterion_key for q in d.questions]
+        assert keys[0] == "user_group"
+        assert all(k in (None, "user_group", "pain", "scope") for k in keys)
+
+
+@pytest.mark.asyncio
+async def test_drafts_keep_the_prd_sections_without_criteria(usage):
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    out = submitted(gw)
+    assert out.drafts
+    for d in out.drafts:
+        assert "problem" in d.prd
+        assert all(q.criterion_key is None for q in d.questions)
+
+
+@pytest.mark.asyncio
+async def test_drafts_pick_one_of_the_types_sent(usage):
+    """Piece 12: an accepted draft gets the pieces its type needs."""
+    types = [{"key": "feature", "name": "A"}, {"key": "improvement", "name": "B"}]
+    _, gw, _ = await run_week(InMemoryStore(), week(caseCriteria=CASE, types=types))
+    out = submitted(gw)
+    assert out.drafts and all(d.type_key == "improvement" for d in out.drafts)
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    assert all(d.type_key is None for d in submitted(gw).drafts)
+
+
+def test_answers_name_a_goal_by_its_words_never_an_id():
+    from app.core.product_hub.generator.drafter import readable_ids
+
+    gid = "fd73de3b-e715-4bad-a0ad-8d0883ecdd78"
+    goals = {gid: "Restore reliable analytics"}
+    assert (
+        readable_ids(f"Directly serves this goal (Goal {gid}).", goals)
+        == "Directly serves this goal (\u201cRestore reliable analytics\u201d)."
+    )
+    # An id it doesn't know is removed, not shown.
+    other = "0b0e3c1a-0000-4000-8000-000000000001"
+    assert readable_ids(f"Tied to {other}, see above.", goals) == "Tied to, see above."

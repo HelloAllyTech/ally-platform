@@ -11,6 +11,16 @@
 # - Manually trigger this workflow from GitHub Actions
 # - Specify the version tag in format: learn-v{major}.{minor}.{patch} (e.g., v1.0.0, v1.2.3, v2.0.0)
 # - The workflow will create the tag and release draft automatically
+#
+# Build and deploy run in the private repository (HelloAllyTech/ally-private, workflow
+# roleplay-lab-release.yml): every production worker image carries the Lab's released
+# content, and Lab content must never appear in this public repository's Actions logs or
+# artifacts. This workflow tests the public code, tags it, and sends a repository_dispatch
+# (`learn-release`, payload: tag, version and commit only) with LAB_RELEASE_DISPATCH_TOKEN
+# (falling back to CHANGELOG_DISPATCH_TOKEN, which has the same scope): a token that can only
+# dispatch to that repository. The private run builds this tag plus the
+# latest released Lab content with this repository's build-push action and deploys it with
+# deploy-metal01, as this workflow used to.
 
 name: Production Release - Ally AI Learn
 defaults:
@@ -273,84 +283,6 @@ jobs:
           poetry run python -m app.prompts.contracts > /tmp/prompt-contracts.json
           node ../scripts/prompts/release-check.mjs --contracts /tmp/prompt-contracts.json
 
-  build-push-image:
-    name: Build and Push Image
-    runs-on: ubuntu-22.04
-    permissions:
-      id-token: write
-      pull-requests: write
-      contents: read
-    needs:
-      - validate-and-tag
-      - prepare-env
-      - test
-    if: always() && needs.prepare-env.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped')
-    outputs:
-      APP_IMAGE: ${{ steps.build_and_push.outputs.APP_IMAGE }}
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: master
-
-      - name: Build & Push with version tags
-        id: build_and_push
-        uses: ./.github/actions/ally-ai-learn/build-push
-        with:
-          aws-region: ${{ needs.prepare-env.outputs.AWS_REGION }}
-          aws-role: ${{ needs.prepare-env.outputs.AWS_ROLE }}
-          ecr-repository: ${{ needs.prepare-env.outputs.ECR_REPOSITORY }}
-          release-tag: ${{ needs.validate-and-tag.outputs.VERSION }}
-          environment-bucket: ${{ needs.prepare-env.outputs.ENVIRONMENT_BUCKET }}
-          s3-env-files: ${{ env.S3_ENV_FILES }}
-          build-platform: ${{ env.BUILD_PLATFORM }}
-          build-path: ${{ env.BUILD_PATH }}
-          context-path: ally-ai-learn
-          gcp-project-id: ${{ env.GCP_PROJECT_ID }}
-          gcp-wif-provider: ${{ env.GCP_WIF_PROVIDER }}
-          gcp-service-account: ${{ env.GCP_SERVICE_ACCOUNT }}
-
-      - name: Tag additional version images
-        run: |
-          VERSION=${{ needs.validate-and-tag.outputs.VERSION }}
-          MAJOR=${{ needs.validate-and-tag.outputs.MAJOR }}
-          MINOR=${{ needs.validate-and-tag.outputs.MINOR }}
-
-          # Get the image that was just built (full path with registry)
-          SOURCE_IMAGE="${{ steps.build_and_push.outputs.APP_IMAGE }}"
-
-          # Extract registry URL from the source image (e.g., 123456.dkr.ecr.region.amazonaws.com)
-          ECR_REGISTRY=$(echo $SOURCE_IMAGE | cut -d'/' -f1)
-
-          # Extract repository name from source image
-          ECR_REPO=$(echo $SOURCE_IMAGE | cut -d'/' -f2 | cut -d':' -f1)
-
-          echo "ECR Registry: $ECR_REGISTRY"
-          echo "ECR Repository: $ECR_REPO"
-          echo "Source Image: $SOURCE_IMAGE"
-
-          # Login to ECR using the registry URL
-          aws ecr get-login-password --region ${{ needs.prepare-env.outputs.AWS_REGION }} | docker login --username AWS --password-stdin $ECR_REGISTRY
-
-          # Pull the versioned image
-          docker pull $SOURCE_IMAGE
-
-          # Tag with additional versions (using full registry path)
-          docker tag $SOURCE_IMAGE ${ECR_REGISTRY}/${ECR_REPO}:${MAJOR}.${MINOR}
-          docker tag $SOURCE_IMAGE ${ECR_REGISTRY}/${ECR_REPO}:${MAJOR}
-          docker tag $SOURCE_IMAGE ${ECR_REGISTRY}/${ECR_REPO}:latest
-
-          # Push additional tags
-          docker push ${ECR_REGISTRY}/${ECR_REPO}:${MAJOR}.${MINOR}
-          docker push ${ECR_REGISTRY}/${ECR_REPO}:${MAJOR}
-          docker push ${ECR_REGISTRY}/${ECR_REPO}:latest
-
-          echo "## :package: Docker Images Created" >> $GITHUB_STEP_SUMMARY
-          echo "- \`$SOURCE_IMAGE\`" >> $GITHUB_STEP_SUMMARY
-          echo "- \`${ECR_REGISTRY}/${ECR_REPO}:${MAJOR}.${MINOR}\`" >> $GITHUB_STEP_SUMMARY
-          echo "- \`${ECR_REGISTRY}/${ECR_REPO}:${MAJOR}\`" >> $GITHUB_STEP_SUMMARY
-          echo "- \`${ECR_REGISTRY}/${ECR_REPO}:latest\`" >> $GITHUB_STEP_SUMMARY
-
   # The old run-db-migration ECS task is gone: since the 2026-11-07 cutover to
   # metal01, deploys run via Ansible (ally_learn.yml). If learn migrations are
   # ever enabled, add a migration command to that playbook like core/ai have.
@@ -379,55 +311,58 @@ jobs:
           fi
           echo "ally-be Skills Store present (HTTP $status)."
 
-  deploy-to-ecs-service:
-    # Kept the job id so branch-protection checks and the create-release needs
-    # stay valid; it now deploys to metal01 via Ansible.
-    name: Deploy to metal01
+  release-via-lab-repo:
+    # Replaces build-push-image and deploy-to-ecs-service: the private Lab repository builds
+    # this tag with the Lab's released content and deploys it (see the header).
+    name: Build and deploy (private Lab repository)
     runs-on: ubuntu-22.04
-    timeout-minutes: 35
+    timeout-minutes: 5
     needs:
       - validate-and-tag
-      - prepare-env
-      - build-push-image
+      - test
       - require-skills-store
-
+    defaults:
+      run:
+        working-directory: .
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: master
-
-      - name: Deploy ally-ai-learn via Ansible
-        uses: ./.github/actions/deploy-metal01
-        with:
-          playbook: ally_learn.yml
-          extra-args: >-
-            -e inline_ecr_image=${{ needs.build-push-image.outputs.APP_IMAGE }}
-          ssh-key: ${{ secrets.METAL01_ANSIBLE_SSH_KEY }}
-          infra-deploy-key: ${{ secrets.INFRA_DEPLOY_KEY }}
-          vault-password: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
-
-      - name: Verify health
+      - name: Dispatch the learn release
+        env:
+          # A token that can only dispatch to the private repo; the changelog's one has that scope.
+          DISPATCH_TOKEN: ${{ secrets.LAB_RELEASE_DISPATCH_TOKEN || secrets.CHANGELOG_DISPATCH_TOKEN }}
+          TAG: ${{ needs.validate-and-tag.outputs.TAG }}
+          VERSION: ${{ needs.validate-and-tag.outputs.VERSION }}
         run: |
-          sleep 15
-          for i in $(seq 1 30); do
-            code=$(curl -s -o /dev/null -w "%{http_code}" -m 10 https://learn-prod.helloally.dev/api/health || true)
-            if [ "$code" = "200" ]; then
-              echo "✅ learn-prod healthy" >> $GITHUB_STEP_SUMMARY
-              exit 0
-            fi
-            echo "health returned $code; retrying ($i/30)..."
-            sleep 10
-          done
-          echo "::error::learn-prod did not return healthy after deploy"
-          exit 1
+          set -euo pipefail
+          if [ -z "$DISPATCH_TOKEN" ]; then
+            echo "::error::Neither LAB_RELEASE_DISPATCH_TOKEN nor CHANGELOG_DISPATCH_TOKEN is set: the release cannot be built or deployed."
+            exit 1
+          fi
+          SHA=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${TAG}^{}" | cut -f1)
+          if [ -z "$SHA" ]; then
+            SHA=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${TAG}" | cut -f1)
+          fi
+          [ -n "$SHA" ] || { echo "::error::tag $TAG not found"; exit 1; }
+          body=$(jq -n --arg tag "$TAG" --arg version "$VERSION" --arg sha "$SHA" \
+            '{event_type: "learn-release", client_payload: {learn_tag: $tag, learn_version: $version, learn_sha: $sha}}')
+          code=$(curl -sS -o /dev/null -w "%{http_code}" -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $DISPATCH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/HelloAllyTech/ally-private/dispatches" -d "$body")
+          [ "$code" = "204" ] || { echo "::error::The release could not be dispatched to the private Lab repository (HTTP $code)."; exit 1; }
+          {
+            echo "## :package: Build and deploy dispatched"
+            echo "- **Tag**: $TAG ($SHA)"
+            echo "- The private Lab repository builds this tag with the Lab's latest released content and deploys it to metal01."
+            echo "- Follow it there: Actions → **Roleplay Lab release**."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   create-release:
     name: Create Release Draft
     needs:
       - validate-and-tag
       - prepare-env
-      - build-push-image
-      - deploy-to-ecs-service
+      - release-via-lab-repo
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -491,8 +426,8 @@ jobs:
             - **Service**: learn-core
             - **Environment**: Production
             - **Branch**: master
-            - **Deploy**: metal01 via Ansible `ally_learn.yml`
-            - **Docker Image**: ${{ needs.build-push-image.outputs.APP_IMAGE }}
+            - **Deploy**: metal01 via Ansible `ally_learn.yml`, built and deployed by the private Lab repository's release workflow
+            - **Docker Image**: tagged `${{ needs.validate-and-tag.outputs.VERSION }}-lab<content version>` by that workflow
 
             ${{ steps.changelog.outputs.CHANGELOG }}
 

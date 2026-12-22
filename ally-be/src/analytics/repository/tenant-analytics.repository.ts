@@ -12,6 +12,7 @@ import {
   enrollmentReachedHalfSql,
 } from '../util/course-progress-sql.util';
 import { AnalyticsBucket } from './platform-analytics.repository';
+import { courseAudienceCtes } from './course-audience.sql';
 
 export interface BucketCountRow {
   /** Bucket start as a calendar date string (yyyy-mm-dd). */
@@ -96,10 +97,31 @@ export interface LearnerUsageRow {
   reflectionCompleted: number;
 }
 
+/** Where a learner is on one course, for the learner table's course filter. */
+export const COURSE_STATES = [
+  'not_started',
+  'in_progress',
+  'stalled',
+  'completed',
+] as const;
+export type CourseState = (typeof COURSE_STATES)[number];
+
 export interface LearnerUsageOptions {
   search?: string;
   /** Status facet. Empty/undefined means no status filter. */
   statuses?: LearnerUsageStatus[];
+  /**
+   * Only learners who can take this course and are in one of `courseStates` on
+   * it (all who can take it when no state is given). Same rule as Completion by
+   * learner (`course-audience.sql.ts`).
+   */
+  courseId?: string;
+  courseStates?: CourseState[];
+  /** Only learners whose last activity is at least this many days ago, or who never started. */
+  inactiveDaysMin?: number;
+  /** Sessions completed in the period, inclusive bounds. */
+  sessionsMin?: number;
+  sessionsMax?: number;
   sortBy?: string;
   order?: 'ASC' | 'DESC';
   limit: number;
@@ -183,7 +205,7 @@ export interface CourseUsageOptions {
 }
 
 /** Same 14-day threshold as the learner-usage table's "active" status. */
-const COURSE_IN_PROGRESS_ACTIVE_WITHIN_DAYS = 14;
+export const COURSE_IN_PROGRESS_ACTIVE_WITHIN_DAYS = 14;
 
 const COURSE_USAGE_SORT_COLUMNS: Record<string, string> = {
   title: '"title"',
@@ -232,20 +254,27 @@ export class TenantAnalyticsRepository {
       .createQueryBuilder()
       .select('COUNT(*)::int', 'count')
       .from('scenario_sessions', 's')
+      .innerJoin('users', 'u', 'u.id = s."counselorId"')
       .where('s."tenant_id" = :tenantId', { tenantId })
       .andWhere('s."eventStatus" = :completed', {
         completed: ScenarioSessionEventStatus.COMPLETED,
       })
       .andWhere('COALESCE(s."endedAt", s."createdAt") >= :start', { start })
       .andWhere('COALESCE(s."endedAt", s."createdAt") < :end', { end })
+      .andWhere("u.status != 'SUSPENDED'")
+      .andWhere(
+        `EXISTS (SELECT 1 FROM user_groups ug JOIN groups g ON g.id = ug."groupId"
+                  WHERE ug."userId" = u.id AND g.name = 'LEARNER')`,
+      )
       .getRawOne<{ count: number }>();
 
     return Number(row?.count) || 0;
   }
 
   /**
-   * Distinct tenant users with at least one completed simulation within
-   * [start, end).
+   * Distinct learners of the tenant (LEARNER group, not suspended: the same
+   * people as Registered learners) with at least one completed simulation
+   * within [start, end). Staff who practise are not counted.
    */
   async getActiveUserCount(
     tenantId: string,
@@ -256,12 +285,18 @@ export class TenantAnalyticsRepository {
       .createQueryBuilder()
       .select('COUNT(DISTINCT s."counselorId")::int', 'count')
       .from('scenario_sessions', 's')
+      .innerJoin('users', 'u', 'u.id = s."counselorId"')
       .where('s."tenant_id" = :tenantId', { tenantId })
       .andWhere('s."eventStatus" = :completed', {
         completed: ScenarioSessionEventStatus.COMPLETED,
       })
       .andWhere('COALESCE(s."endedAt", s."createdAt") >= :start', { start })
       .andWhere('COALESCE(s."endedAt", s."createdAt") < :end', { end })
+      .andWhere("u.status != 'SUSPENDED'")
+      .andWhere(
+        `EXISTS (SELECT 1 FROM user_groups ug JOIN groups g ON g.id = ug."groupId"
+                  WHERE ug."userId" = u.id AND g.name = 'LEARNER')`,
+      )
       .getRawOne<{ count: number }>();
 
     return Number(row?.count) || 0;
@@ -655,12 +690,30 @@ export class TenantAnalyticsRepository {
     // Empty array and undefined both mean "no status filter" — an empty
     // `statuses=` would otherwise match nothing and read as a broken table.
     const statuses = opts.statuses?.length ? opts.statuses : null;
+    const courseStates = opts.courseStates?.length ? opts.courseStates : null;
+    const intOrNull = (v: number | undefined) =>
+      v === undefined || !Number.isFinite(v)
+        ? null
+        : Math.max(0, Math.floor(v));
 
     const rows = await this.dataSource.query<
       (LearnerUsageRow & { totalCount: string })[]
     >(
       `
-      WITH learners AS (
+      WITH ${courseAudienceCtes('$1', 'AND $8::uuid IS NOT NULL AND t.id = $8::uuid')},
+      course_state AS (
+        SELECT a.uid,
+               CASE
+                 WHEN a.completed_at IS NOT NULL THEN 'completed'
+                 WHEN NOT a.begun THEN 'not_started'
+                 WHEN a.last_at IS NULL
+                   OR a.last_at < now() - make_interval(days => ${COURSE_IN_PROGRESS_ACTIVE_WITHIN_DAYS})
+                   THEN 'stalled'
+                 ELSE 'in_progress'
+               END AS state
+          FROM course_audience a
+      ),
+      learners AS (
         SELECT u.id, u.name, u.email, u."createdAt" AS "signupDate"
         FROM users u
         WHERE u."tenant_id" = $1
@@ -717,7 +770,18 @@ export class TenantAnalyticsRepository {
           COUNT(*) AS assigned,
           COUNT(*) FILTER (WHERE te."startedAt" IS NOT NULL) AS started,
           COUNT(*) FILTER (WHERE te."completedAt" IS NOT NULL) AS completed,
-          MAX(te."lastActivityAt") AS "lastCourseActivityAt"
+          -- Enrolling sets lastActivityAt, so only a course the learner has
+          -- begun (an item opened or finished) counts as activity: pressing
+          -- Start alone must not make someone "Active" for two weeks.
+          MAX(te."lastActivityAt") FILTER (
+            WHERE te."completedAt" IS NOT NULL OR te."completedItems" > 0
+               OR EXISTS (
+                    SELECT 1 FROM track_item_progress p
+                     WHERE p."trackEnrollmentId" = te.id AND p."deletedAt" IS NULL
+                       AND (p."startedAt" IS NOT NULL OR p."completedAt" IS NOT NULL
+                            OR p.status IN ('IN_PROGRESS', 'COMPLETED'))
+                  )
+          ) AS "lastCourseActivityAt"
         FROM track_enrollments te
         WHERE te."tenantId"::text = $1 AND te."deletedAt" IS NULL
         GROUP BY te."userId"
@@ -846,10 +910,31 @@ export class TenantAnalyticsRepository {
       FROM statused
       WHERE ($4::text IS NULL OR name ILIKE $4 OR email ILIKE $4)
         AND ($7::text[] IS NULL OR status = ANY($7))
-      ORDER BY ${sortColumn} ${order} ${nulls}
+        AND ($8::uuid IS NULL OR EXISTS (
+              SELECT 1 FROM course_state cs
+               WHERE cs.uid = statused.id
+                 AND ($9::text[] IS NULL OR cs.state = ANY($9))))
+        AND ($10::int IS NULL OR "daysSinceLastActivity" IS NULL
+             OR "daysSinceLastActivity" >= $10)
+        AND ($11::int IS NULL OR "roleplaySessionsCompleted" >= $11)
+        AND ($12::int IS NULL OR "roleplaySessionsCompleted" <= $12)
+      ORDER BY ${sortColumn} ${order} ${nulls}, name
       LIMIT $5 OFFSET $6
       `,
-      [tenantId, start, end, searchPattern, opts.limit, opts.offset, statuses],
+      [
+        tenantId,
+        start,
+        end,
+        searchPattern,
+        opts.limit,
+        opts.offset,
+        statuses,
+        opts.courseId ?? null,
+        courseStates,
+        intOrNull(opts.inactiveDaysMin),
+        intOrNull(opts.sessionsMin),
+        intOrNull(opts.sessionsMax),
+      ],
     );
 
     return {
@@ -903,11 +988,12 @@ export class TenantAnalyticsRepository {
    * scoped to the dashboard's period toggle, matching the per-learner usage
    * table's treatment of its own course columns.
    *
-   * `learnersAssigned` is the tenant's total learner headcount, not a
-   * per-course assignment count — Track 2.0 has no per-learner "assigned but
-   * not started" event (enrolling sets `startedAt` immediately), so every
-   * active catalog course is implicitly available to every learner in a
-   * tenant that has it enabled.
+   * `learnersAssigned` is the learners who can take the course and
+   * `learnersStarted` those who have opened or finished an item in it, both
+   * from `course-audience.sql.ts` (cohort limits respected; enrolling alone,
+   * which sets `startedAt`, is not starting). Their difference is the learners
+   * who have not started. In progress, active and stalled count only learners
+   * who have begun.
    */
   async getCourseUsageRows(
     tenantId: string,
@@ -923,16 +1009,22 @@ export class TenantAnalyticsRepository {
       (CourseUsageRow & { totalCount: string })[]
     >(
       `
-      WITH tenant_learner_count AS (
-        SELECT COUNT(*)::int AS cnt
-        FROM users u
-        WHERE u."tenant_id" = $1
-          AND u.status != 'SUSPENDED'
-          AND EXISTS (
-                SELECT 1 FROM user_groups ug
-                JOIN groups g ON g.id = ug."groupId"
-                WHERE ug."userId" = u.id AND g.name = 'LEARNER'
-              )
+      WITH ${courseAudienceCtes('$1')},
+      audience_stats AS (
+        SELECT a.track_id,
+               COUNT(*)::int AS assigned,
+               COUNT(*) FILTER (WHERE a.begun)::int AS begun,
+               COUNT(*) FILTER (
+                 WHERE a.begun AND a.completed_at IS NULL
+                   AND a.last_at >= now() - make_interval(days => ${COURSE_IN_PROGRESS_ACTIVE_WITHIN_DAYS})
+               )::int AS "inProgressActive",
+               COUNT(*) FILTER (
+                 WHERE a.begun AND a.completed_at IS NULL
+                   AND (a.last_at IS NULL
+                        OR a.last_at < now() - make_interval(days => ${COURSE_IN_PROGRESS_ACTIVE_WITHIN_DAYS}))
+               )::int AS "inProgressStalled"
+          FROM course_audience a
+         GROUP BY a.track_id
       ),
       courses AS (
         SELECT t.id, t.title, t.status, t."totalItems"
@@ -995,18 +1087,19 @@ export class TenantAnalyticsRepository {
       joined AS (
         SELECT
           c.id, c.title, c.status, c."totalItems",
-          (SELECT cnt FROM tenant_learner_count) AS "learnersAssigned",
-          COALESCE(es.started, 0) AS "learnersStarted",
+          COALESCE(aud.assigned, 0) AS "learnersAssigned",
+          COALESCE(aud.begun, 0) AS "learnersStarted",
           COALESCE(es."atLeast50", 0) AS "learnersAtLeast50",
           COALESCE(es.completed100, 0) AS "learnersCompleted100",
           es."avgCompletionDays",
           es."medianCompletionDays",
           ss."avgScore",
-          COALESCE(es."inProgressActive", 0) AS "inProgressActive",
-          COALESCE(es."inProgressStalled", 0) AS "inProgressStalled",
+          COALESCE(aud."inProgressActive", 0) AS "inProgressActive",
+          COALESCE(aud."inProgressStalled", 0) AS "inProgressStalled",
           es."lastEnrollmentAt"
         FROM courses c
         LEFT JOIN enrollment_stats es ON es."trackId" = c.id
+        LEFT JOIN audience_stats aud ON aud.track_id = c.id
         LEFT JOIN score_stats ss ON ss."trackId" = c.id
       )
       SELECT *, COUNT(*) OVER ()::int AS "totalCount"

@@ -2,6 +2,7 @@ import React from "react";
 
 import { useGetWidgetSitesQuery } from "@api";
 
+import { plural } from "../../Credits/format";
 import { fill } from "../../Onboarding/copy";
 import { CHANNELS_COPY } from "../copy/channels";
 import { TF1_COPY } from "../copy/tf1";
@@ -43,8 +44,7 @@ export const WidgetSites: React.FC<{
             <li key={site.host}>
               <span className="ally-home__strong">{site.host}</span>
               <span className="ally-small">
-                {fill(t.lastSeen, { date: day(site.lastSeen) })} ·{" "}
-                {fill(t.loads, { n: String(site.loadCount) })}
+                {fill(t.lastSeen, { date: day(site.lastSeen) })} · {plural(site.loadCount, t.loads)}
               </span>
             </li>
           ))}

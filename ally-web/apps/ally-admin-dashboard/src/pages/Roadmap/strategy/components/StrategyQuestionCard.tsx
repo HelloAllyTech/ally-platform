@@ -2,15 +2,9 @@ import React, { useMemo, useState } from "react";
 
 import { ArrowDown, ArrowUp } from "@icons";
 
-import {
-  Button,
-  Checkbox,
-  IconButton,
-  Slider,
-  Tag,
-  TextArea,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
+import { IconButton, Slider } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/design-system-v2/adapters/Button";
+import { Checkbox, Tag, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyAnswerBody, StrategyQuestionOption, StrategyQuestionView } from "@types";
 
 import { InfoTip } from "../../../../components/ally-guide/InfoTip";

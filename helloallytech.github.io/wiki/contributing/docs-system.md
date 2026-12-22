@@ -133,9 +133,10 @@ is all — no second repo, no second PR. Then:
 Pages repository whenever it changes on `master`, so a merged PR is live on the site within
 minutes. **Never edit the Pages repository directly** — the next publish overwrites it.
 
-`master` has no branch protection and the repository is public: nothing reviews a wiki
-change but the PR's own reviewer, so check it for secrets, hostnames, IPs and region details
-yourself.
+`master` is protected by a ruleset (see
+[Release Process](release-process.md#master-protection)), but nothing in it scans wiki text
+for secrets beyond `gitleaks`, and the repository is public: the PR's reviewer is the only
+person who reads a wiki change, so check it for hostnames, IPs and region details yourself.
 
 *Before the monorepo*, wiki edits went through `scripts/wiki-pr.sh`, which opened a draft PR
 in the separate wiki repo, and `wiki-pr-lifecycle.yml` merged it when its source PR merged.

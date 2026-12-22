@@ -3588,7 +3588,7 @@ export const en = {
     agentStatusOnShiftDetailManual:
       "Nothing on my desk. My next sweep runs tonight — I'll check with you before I fix anything.",
     // ── Tabs over the bugs table (2026-10-13) ───────────────────────────────
-    // Five tabs replaced seven chips and "Everything": one question each, in
+    // Five tabs (six since Merged split from Done, 2026-12-21) replaced seven chips and "Everything": one question each, in
     // the order a reader asks them. Plain words, named by what is in them —
     // see lifecycleBucket.ts for which statuses each holds.
     tabsLabel: "Bugs by what happens next",
@@ -3596,6 +3596,7 @@ export const en = {
     tabFailed: "Failed",
     tabInProgress: "In progress",
     tabBacklog: "Backlog",
+    tabMerged: "Merged",
     tabDone: "Done",
     // An empty tab says what lands in it, so it reads as "nothing yet" rather
     // than as something broken. App voice: this is the page describing itself.
@@ -3609,8 +3610,10 @@ export const en = {
       "Bugs being fixed or released, and fixes with a pull request open for review, land here.",
     tabEmptyBacklogTitle: "The backlog is empty",
     tabEmptyBacklogSubtitle: "New bugs that nobody has started yet land here.",
+    tabEmptyMergedTitle: "No merged fixes yet",
+    tabEmptyMergedSubtitle: "Fixes whose PR was merged, and those already released, land here.",
     tabEmptyDoneTitle: "Nothing done yet",
-    tabEmptyDoneSubtitle: "Merged, live and closed bugs land here.",
+    tabEmptyDoneSubtitle: "Bugs closed without a fix (no bug, dismissed, rejected) land here.",
 
     // ── What I need from you (the decision queue) ────────────────────────────
     // First person, and it ends with what happens next — the voice rules in
@@ -6504,19 +6507,27 @@ export const en = {
       who: (who: string) => `It’s for ${who.replace(/\.$/, "")}.`,
       setUp: (parts: string) => `It’s already set up with ${parts}.`,
       safe: "Nothing is live yet, and every part of it can be changed.",
-      ask: "You can try it on the right as it is, or make it yours. Ready to customise it?",
+      // FX15 B-C14: "on the right" was wrong (Preview is on the left at 1440, "Try it" on a phone).
+      // No place is named: the "Try it first" button is under this line. COPY: approved by Shehbaz 16 Dec (FX15)
+      ask: "You can try it as it is, or make it yours. Ready to customise it?",
       customise: "Customise it",
       tryFirst: "Try it first",
       lists: (n: number) => (n === 1 ? "1 list of information" : `${n} lists of information`),
       documents: (n: number) => (n === 1 ? "1 starter document" : `${n} starter documents`),
       checkups: (n: number) => (n === 1 ? "1 test question" : `${n} test questions`),
-      pack: (name: string) => `the ${name} safety pack`,
+      // FX15 B-C14: a pack's name says what it is ("Mental health safety", "Facts only"), so it is
+      // never wrapped in "safety pack" ("the Mental health safety safety pack").
+      // COPY: approved by Shehbaz 16 Dec (FX15)
+      pack: (name: string) => `its safety pack, ${name}`,
     },
     // The Copilot's last message asked something in words: this box is where the answer goes.
     // COPY: proposed (copilot-first builder, 11 Dec)
     placeholderAnswer: "Type your answer here…",
     placeholderWithQuestion:
       "Answer above, or say something else: change a setting, ask why, add a document…",
+    // FX15 F8 (D-15): the box answers the open question. COPY: approved by Shehbaz 16 Dec
+    placeholderAnswerTo: (question: string) =>
+      `Your answer to: ${question.length > 60 ? `${question.slice(0, 57).trimEnd()}…` : question}`,
     empty:
       "Ask about any setting, or say what you want changed. The copilot keeps this conversation for your whole team.",
     // TE1 UI (11 Dec): example asks under the empty line; each sends its own words.
@@ -6718,6 +6729,10 @@ export const en = {
     creditsOut: {
       line: "You're out of credits.",
       action: "Add credits",
+      // FX17 F4: an account limit is changed in Credits. CL-12: a later turn worked.
+      // COPY: approved by Shehbaz 17 Dec (TEXTS-FX17 F11–F12)
+      raiseLimit: "Change the limit",
+      resolved: "Sorted since.",
     },
     // Good Bots phase 3: a common mistake, as a Heads-up card [FP-1301].
     // COPY: needs approval
@@ -6778,6 +6793,8 @@ export const en = {
       addCustomPlaceholder: "Your own answer…",
       add: "Add",
       freeTextPlaceholder: "Your answer…",
+      // FX15 F8 (D-15): where the host's own box answers the card. COPY: approved by Shehbaz 16 Dec
+      answerBelow: "Type your answer in the box below.",
       submitAnswer: "Answer",
       selectPlaceholder: "Choose…",
       confirmSelection: "Confirm",
@@ -16964,89 +16981,6 @@ export const en = {
           `Shown ${surfaced} ${surfaced === 1 ? "time" : "times"} · judged off-topic ${offTopic} of ${judged}`,
       },
     },
-    connect: {
-      button: "Connect Claude Code",
-      title: "Connect Claude Code",
-      intro:
-        "Lets engineers' Claude Code search this library while it works, and cite what it used.",
-      introKeys:
-        "Keys are personal and read-only. They reach only what engineers may read: nothing clinical, learner-facing or organisation-specific.",
-      createHeading: "Create a key",
-      labelLabel: "Name it after the machine it's for",
-      labelPlaceholder: "My laptop",
-      create: "Create key",
-      creating: "Creating…",
-      createFailed: "Couldn't create a key. Nothing changed.",
-      newKeyHeading: (label: string) => `Your key for ${label}`,
-      newKeyWarning: "Copy it now. You won't see this key again.",
-      copyKey: "Copy key",
-      copied: "Copied",
-      copyFailed: "Couldn't copy. Select the text and copy it yourself.",
-      done: "I've copied it",
-      testConnection: "Test connection",
-      testing: "Testing…",
-      testHelp: "Checks this key against the library the way Claude Code will.",
-      testResult: {
-        reachable: "Connected. Claude Code can reach the library with this key.",
-        refused: "The library turned this key away. Revoke it, create a new one and test again.",
-        unreachable:
-          "Couldn't reach the library from here. Check the address in the first line, then test again.",
-      } as Record<"reachable" | "refused" | "unreachable", string>,
-      shellHeading: "Set these in your shell",
-      shellHelp:
-        "Add both lines to your shell profile, then restart Claude Code. Never commit either.",
-      keyPlaceholder: "<your key>",
-      copyCommands: "Copy both lines",
-      keysHeading: "Your keys",
-      noKeys: "No keys yet.",
-      created: (date: string) => `Created ${date}`,
-      lastUsed: (date: string) => `last used ${date}`,
-      neverUsed: "never used",
-      revoke: "Revoke",
-      revokeLabel: (label: string) => `Revoke ${label}`,
-      revoked: (label: string) => `${label} revoked`,
-    },
-  },
-  blogClaudeConnect: {
-    button: "Connect Claude",
-    title: "Connect Claude",
-    intro: "Lets Claude Code write blog posts as drafts.",
-    introKeys: "A person always publishes them here.",
-    createHeading: "Create a key",
-    labelLabel: "Name it after the machine it's for",
-    labelPlaceholder: "My laptop",
-    create: "Create key",
-    creating: "Creating…",
-    createFailed: "Couldn't create a key. Nothing changed.",
-    newKeyHeading: (label: string) => `Your key for ${label}`,
-    newKeyWarning: "Copy it now. You won't see this key again.",
-    copyKey: "Copy key",
-    copied: "Copied",
-    copyFailed: "Couldn't copy. Select the text and copy it yourself.",
-    done: "I've copied it",
-    testConnection: "Test connection",
-    testing: "Testing…",
-    testHelp: "Checks this key the way Claude Code will use it.",
-    testResult: {
-      reachable: "Connected. Claude Code can write drafts with this key.",
-      refused: "The blog turned this key away. Revoke it, create a new one and test again.",
-      unreachable:
-        "Couldn't reach the blog from here. Check the address in the first line, then test again.",
-    } as Record<"reachable" | "refused" | "unreachable", string>,
-    shellHeading: "Set these in your shell",
-    shellHelp:
-      "Add both lines to your shell profile, then restart Claude Code. Never commit either.",
-    keyPlaceholder: "<your key>",
-    copyCommands: "Copy both lines",
-    keysHeading: "Your keys",
-    noKeys: "No keys yet.",
-    created: (date: string) => `Created ${date}`,
-    lastUsed: (date: string) => `last used ${date}`,
-    neverUsed: "never used",
-    revoke: "Revoke",
-    revokeLabel: (label: string) => `Revoke ${label}`,
-    revoked: (label: string) => `${label} revoked`,
-    revokeFailed: "Couldn't revoke that key. Nothing changed.",
   },
   blogPostPreview: {
     button: "Preview",
@@ -17430,6 +17364,107 @@ export const en = {
         ? `Generated on ${when}, stopped early: ${applied} of ${total} fields filled. Your edits on the left since then are kept.`
         : `Generated on ${when}: ${applied} of ${total} fields filled. Your edits on the left since then are kept.`,
     startOver: "Start a new generation",
+    /** A roleplay built without the agent (the form, an older build, the Lab): it carries on. */
+    continuing: (title: string) =>
+      `Carrying on with "${title}" as it's built: its fields are on the left. Tell me what to change, for example "make the opening line warmer" or "more guarded about family", and I'll change only those fields.`,
+    continuingFromLab: (code: string) =>
+      `Its character, opening line and instructions came from Lab roleplay ${code}.`,
+  },
+
+  // Roleplay agent, carrying on: one-click suggestions for what a built roleplay still lacks.
+  agentBuilderCarryOn: {
+    languagesQuestion: (spoken: string) =>
+      spoken
+        ? `Learners can practise this in ${spoken}. Add another language?`
+        : "Which language should learners practise this in?",
+    addLanguage: (label: string) => `Add ${label}`,
+    stepsTitle: "Or let me fill in what's missing:",
+    styleSamples: (name: string) => `Write sample lines in ${name || "the client"}'s voice`,
+    openingLines: "Add two more opening lines",
+    fillers: "Add thinking fillers",
+    reminders: "Write reminders for the learner",
+    fillersFor: (label: string) => `Thinking fillers (${label})`,
+    fillersLabel: (language: string) =>
+      `Thinking fillers in ${language}: very short sounds or words the client says before answering, one per line`,
+    remindersShown:
+      "Reminders are shown to learners during the call. Turn them off under Reminders if this roleplay is an assessment.",
+    backstory: "Write a fuller backstory",
+    details: "Fill in profession and location",
+    languageDone: (label: string, voice: string) =>
+      `${label}: voice ${voice}. The title and description are translated into ${label} when you save.`,
+    openingLinesIn: (label: string) => `Opening lines in ${label}`,
+    styleSamplesFor: (label: string) => `Sample lines (${label})`,
+    styleSamplesLabel: (language: string) =>
+      `Sample lines in ${language}: short things the client says on the call, one per line`,
+    detailsUnchanged: "Nothing new found in the role instruction.",
+    warnings: "Add trigger warnings",
+    warningsLabel:
+      "Trigger warnings a learner sees before this call, chosen from the list, one per line",
+    warningsNone: "None of the trigger warnings fit this roleplay.",
+    warningsNoList: "No trigger warnings are set up to choose from.",
+    assessment: "Write scoring events",
+    assessmentRubric: "Write the scoring rubric",
+    assessmentEmpty: "came back without any behaviours to score",
+    cover: "Make a cover image",
+    coverFlagged: "Its image check flagged it: look at it before publishing.",
+    coverForbidden: "You don't have permission to generate cover images.",
+    coverStillRunning: "Still generating. Pick it later from the image library.",
+    guidance: {
+      styleSamples: (name: string, language: string, prompt: string, script: string) =>
+        `Write 4 short things ${name || "the client"} might say on this call, in ${language}, one per line, ` +
+        "as natural spoken sentences in their own voice. Match how the role instruction below says they speak " +
+        "(words, code-mixing, pace), but the language is " +
+        language +
+        ", even if the role instruction is in another one. " +
+        (script === "Latin"
+          ? "Write them in Latin letters."
+          : `Write them in ${script} script; only English words the client mixes in may stay in Latin letters.`) +
+        " Don't reveal anything they are holding back.\n\nRole instruction:\n" +
+        prompt,
+      fillers: (name: string, language: string, prompt: string, script: string) =>
+        `Write 8 thinking fillers ${name || "the client"} might say in ${language} the moment before answering, ` +
+        "one per line: very short (one to three words), like a sound or a word of thinking, never a sentence. " +
+        "The language is " +
+        language +
+        ", even if the role instruction below is in another one. " +
+        (script === "Latin"
+          ? "Write them in Latin letters."
+          : `Write every filler in ${script} script only, with no other letters at all: the voice reads ` +
+            "other letters out one by one.") +
+        "\n\nRole instruction:\n" +
+        prompt,
+      warnings: (list: string, prompt: string) =>
+        "Choose the trigger warnings a learner should see before this practice call: only topics the " +
+        "call really involves, said or held back by the client. Choose only from the list below, " +
+        'written exactly as listed, one per line, nothing else. If none fit, write "none".' +
+        "\n\nList:\n" +
+        list +
+        "\n\nRole instruction:\n" +
+        prompt,
+      wrongScript: (script: string) =>
+        `Your last answer was not written in ${script} script. Write every line in ${script} script.`,
+      reminders: (about: string) =>
+        "Write 4 short reminders for the learner (the counselor) practising this call, one per line: what good " +
+        'practice looks like with this client, in a few words each (for example "Ask before giving advice"). ' +
+        "Don't name or hint at anything the client is holding back.\n\nThe roleplay:\n" +
+        about,
+      keepAsIs:
+        "Don't change these lines: return them exactly as they are, one per line. Only the translation is wanted.",
+      openingLines:
+        "Add two more opening lines the client might start the call with: the same person, mood and voice, " +
+        "each a little different. Keep the existing first line exactly as it is and first. One line each.",
+      backstory: (prompt: string) =>
+        "Write the client's backstory in 120 to 220 words, third person, using only facts in the role " +
+        "instruction below: who they are, their life, what is going on, what they hold back and why. " +
+        "Don't invent new facts.\n\nRole instruction:\n" +
+        prompt,
+      details: (prompt: string) =>
+        "Fill in profession and currentLocation from the role instruction below, only if it says them. " +
+        'profession is a short job or study title (for example "B.Com student"). currentLocation is the town ' +
+        'or city they live in (for example "Bhopal"), never where they are sitting or the scene of the call. ' +
+        "Keep every other detail exactly as it is.\n\nRole instruction:\n" +
+        prompt,
+    },
   },
 
   // Agent Builder wizard: example actor descriptions and what to review after generating.
@@ -17720,62 +17755,6 @@ export const en = {
       keys: "Connect a coding agent",
       keysHelp:
         "Lets Claude Code, Cursor, Codex or any coding agent that supports MCP suggest manual updates when it changes the product. It can read the manual and send suggestions. It can't edit pages.",
-      stepCreate: "1. Create a key",
-      stepCreateHelp: "One key per machine, so you can revoke a lost laptop on its own.",
-      keyLabel: "Name it after the machine it's for",
-      keyPlaceholder: "My laptop",
-      createKey: "Create key",
-      creatingKey: "Creating…",
-      newKeyHeading: (label: string) => `Your key for ${label}`,
-      keyWarning:
-        "Copy it now. You won't see this key again. The commands in step 2 already contain it.",
-      copyKey: "Copy key",
-      stepAdd: "2. Add it to your agent",
-      stepAddNoKey: "Create a key first and the commands below fill in with it.",
-      targets: {
-        "claude-code": "Claude Code",
-        repo: "ally-platform repo",
-        other: "Cursor and others",
-      } as Record<"claude-code" | "repo" | "other", string>,
-      targetHelp: {
-        "claude-code": [
-          "Run this once, in any terminal. It works in every folder.",
-          "Then restart Claude Code, type /mcp and check product-manual says connected.",
-        ],
-        repo: [
-          "This repo already declares the server in .mcp.json. Add both lines to ~/.zshrc, then open a new terminal and restart Claude Code.",
-          "Opening Claude Code from the desktop app? It doesn't read ~/.zshrc, so use the Claude Code tab instead.",
-        ],
-        other: [
-          "Cursor: paste this into ~/.cursor/mcp.json (or add the server in Cursor's MCP settings).",
-          "Any other agent needs three things: a remote HTTP server (not stdio) named product-manual, the URL above, and the header Authorization: Bearer plus your key.",
-        ],
-      } as Record<"claude-code" | "repo" | "other", string[]>,
-      copySnippet: "Copy",
-      keepSecret: "The key is a password. Keep it out of git and chat.",
-      stepTest: "3. Check it works",
-      testConnection: "Test connection",
-      testing: "Testing…",
-      testNeedsKey: "Testing needs the key, which only this page has right after you create it.",
-      testResult: {
-        reachable: "Connected. A coding agent can use this key.",
-        refused: "The manual turned this key away. Revoke it, create a new one and test again.",
-        unreachable: "Couldn't reach the manual from here. Try again in a moment.",
-      } as Record<"reachable" | "refused" | "unreachable", string>,
-      askAgent:
-        "Then ask your agent: “List the Product Manual pages.” It should answer with a list.",
-      whatHappens:
-        "From then on, when your agent changes something people see, it proposes a manual update and adds a “Manual: proposal …” line to the pull request.",
-      keysHeading: "Your keys",
-      noKeys: "No keys yet.",
-      revoke: "Revoke",
-      revoked: "Revoked",
-      lastUsed: (when: string) => `Last used ${when}`,
-      neverUsed: "Never used",
-      copy: "Copy",
-      copied: "Copied.",
-      copyFailed: "Couldn't copy. Select the text and copy it yourself.",
-      done: "I've copied it",
       loadFailed: "This didn't load.",
     },
   },
@@ -18742,6 +18721,41 @@ export const en = {
   // COPY: needs approval (every string in this block)
   // Releasing Lab roleplays to organizations (pages/RoleplayLab/ReleasesView.tsx and the
   // organization page's Simulations tab). Staff only.
+  /** A released Lab roleplay in Studio: what the Lab built, and turning it into a normal one. */
+  labRoleplayStudio: {
+    listTag: "Lab roleplay",
+    convertedTag: (code: string) => `From Lab ${code}`,
+    bannerTitle: "Built in the Roleplay Lab",
+    bannerBody:
+      "This roleplay plays from the Lab's code, so its character, opening line and instructions aren't Studio fields yet. Learners can play it as it is.",
+    convertHint:
+      "To keep building it with the Roleplay Agent, turn it into a normal roleplay. It stays live for learners while you do.",
+    convert: "Turn into a normal roleplay",
+    converting: "Turning it into a normal roleplay…",
+    openInLab: "Open in Lab",
+    confirmTitle: (title: string) => `Turn "${title}" into a normal roleplay?`,
+    confirmBody:
+      "Its character, opening line, instructions, voice and skills are copied from the Lab into Studio's fields, and from then on it plays from those fields. It stays live for learners. It stops playing from the Lab's code, so the Lab's tests, scorecard and live coach no longer apply, and it can't be sent from the Lab again.",
+    confirm: "Turn it into a normal roleplay",
+    cancel: "Cancel",
+    converted: "It's a normal roleplay now. The Roleplay Agent can keep building it.",
+    convertFailed: (message: string) => `Couldn't turn it into a normal roleplay: ${message}`,
+    detailsLoading: "Loading what the Lab built…",
+    detailsFailed: "Couldn't load the Lab's details. The roleplay still plays for learners.",
+    withdrawn: "Withdrawn from the Lab: learners can't start it. Send it again from the Lab first.",
+    fields: {
+      character: "Character",
+      openingLine: "Opening line",
+      brief: "What the learner knows before the call",
+      summary: "Summary",
+      skills: "Skills",
+      noCompetency: "no matching competency",
+      languages: "Languages",
+      voice: "Voice",
+      setting: "Setting",
+      version: "Lab version",
+    },
+  },
   roleplayLabRelease: {
     intro:
       "Send a roleplay to organizations so counselors can play it from Learn → Simulations, marked as a Lab roleplay. A roleplay can be sent, and counselors can start it, only while its whole release scorecard passes: its test cases and the standard checks on the current code, the skill gap, its budgets, and a staff sign-off on its story version. It arrives hidden: nobody in an organization sees it until you pick its groups, or everyone.",
@@ -18875,9 +18889,303 @@ export const en = {
       runs: "Runs and feedback",
       ingredients: "Ingredients",
       wisdom: "Wisdom",
-      connect: "Connect Claude Code",
       releases: "Release to organizations",
-    } as Record<"roleplays" | "runs" | "ingredients" | "wisdom" | "connect" | "releases", string>,
+      build: "Build",
+      review: "Review",
+    } as Record<
+      "roleplays" | "runs" | "ingredients" | "wisdom" | "releases" | "build" | "review",
+      string
+    >,
+    build: {
+      intro:
+        "Describe the roleplay you want and the builder writes it: it agrees the brief with you first, then builds and tests it. Once its check passes, send it for review; approving it in the Review tab puts it in the Lab's roleplays, ready to play. It reaches counselors only when you release it to an organization.",
+      off: "The builder is not switched on here.",
+      offHint:
+        "Builds can't be started until an engineer switches the builder on. Builds made before stay below.",
+      notAnswering:
+        "The builder isn't answering just now, perhaps restarting. Your builds are below; open one in a minute to see where it is.",
+      loadFailed: "Couldn't load the builds.",
+      retry: "Try again",
+      newTitle: "What is it about?",
+      newPlaceholder: "A widow in Chennai, six months on",
+      start: "Start a build",
+      starting: "Starting…",
+      startFailed: "Couldn't start a build. Try again.",
+      search: "Search builds",
+      searchPlaceholder: "Search by title, code or person",
+      noMatch: (search: string) => `No builds match "${search}".`,
+      suggestions: {
+        label: "Suggested replies",
+      },
+      briefWriter: {
+        open: "Write the brief with AI",
+        heading: "Write the brief with AI",
+        close: "Close",
+        ideaLabel: "Your idea, in a line or two",
+        ideaPlaceholder:
+          "A teacher who can't sleep after her student was taken out of school to marry",
+        write: "Write the brief",
+        rewrite: "Write it again",
+        writing: "Writing…",
+        writingHint: "This takes about half a minute.",
+        writeFailed: "Couldn't write a brief. Try again.",
+        briefLabel: "The brief",
+        briefHint:
+          "Read it and change anything that isn't right. Starting the build sends it to the builder as your first message; it will still ask about anything unclear.",
+        start: "Start the build with this brief",
+        notSent:
+          "The build started, but the brief didn't reach the builder. Copy it into the build's chat:",
+      },
+      empty: "No builds yet. Start one above.",
+      pick: "Pick a build, or start one.",
+      by: (who: string, when: string) => `${who} · ${when}`,
+      you: "You",
+      builder: "Builder",
+      first:
+        "Tell the builder who calls and why, and what the counselor should practise. It will ask about anything missing before it writes anything.",
+      working: "The builder is working…",
+      stop: "Stop",
+      noAnswer: "The builder didn't answer that. Send it again.",
+      interrupted:
+        "The builder stopped part-way, because its service restarted. Its work so far is kept.",
+      carryOn: "Continue",
+      carryOnMessage: "You were interrupted by a restart. Please continue where you left off.",
+      labNote: "Lab",
+      failed: (what: string) => `The builder stopped: ${what}.`,
+      messagePlaceholder: "Write to the builder",
+      send: "Send",
+      sendFailed: "Couldn't send that. Try again.",
+      cost: (usd: number) => `Builder cost so far: $${usd.toFixed(2)}`,
+      codeKept: (code: string) => `${code} is kept for this build.`,
+      progress: "Progress",
+      progressHelp:
+        "Where the build is, read from what the builder has actually written and tested. You can leave this page: the builder carries on, and this shows where it got to when you come back.",
+      steps: {
+        brief: "Agree the brief",
+        write: (title: string | null) => (title ? `Write ${title}` : "Write the roleplay"),
+        test: (total: number) =>
+          total > 0 ? `Test ${total === 1 ? "1 situation" : `${total} situations`}` : "Test it",
+        check: "Final check",
+        publish: "Review",
+      },
+      stepState: {
+        waitingForYou: "Waiting for you: read the builder's last message",
+        stoppedPartWay: "Stopped part-way: press Continue",
+        working: "Working on it…",
+        testsRunning: "Running the tests now…",
+        notRunYet: "Not run yet",
+        passCount: (passed: number, total: number) => `${passed} of ${total} pass`,
+        checkWaiting: "Click “Check the build” below",
+        checkRunning: "Checking…",
+        checkFailed: "Something failed: see the check below",
+        publishReady: "Ready: click “Send for review”",
+        inReview: "Waiting in the Review tab",
+        published: "Approved and published",
+      },
+      elapsed: (duration: string) => `Building for ${duration}`,
+      duration: (minutes: number) =>
+        minutes < 1
+          ? "under a minute"
+          : minutes < 60
+            ? `${minutes} min`
+            : `${Math.floor(minutes / 60)} h ${minutes % 60} min`,
+      now: {
+        label: "Now",
+        next: "Next",
+        forDuration: (duration: string) => `for ${duration}`,
+        reading: "Looking things up",
+        writing: "Writing the roleplay",
+        fixing: "Changing the roleplay to fix what failed",
+        tests: "Writing the test situations",
+        tidy: "Tidying the code",
+        precheck: "Trying the character out in a few short calls",
+        cases: "Running every test situation (usually 5 to 10 minutes)",
+        retest: (titles: string) => `Testing again: ${titles}`,
+        check: "Running the final check",
+        thinking: "Deciding what to do next",
+      },
+      next: {
+        firstTest: "Try the character out, then run the test situations",
+        retest: "Test the situations that failed again",
+        cases: "Run the test situations",
+        fix: "Fix any situation that fails",
+        allOnce: "Run every situation once more",
+        publish: "Send it for review",
+      },
+      live: {
+        heading: "Test run",
+        running: (round: number, runs: number, played: number, calls: number) =>
+          `Round ${round} of ${runs} · ${played} of ${calls} calls done`,
+        runningNoRound: (played: number, calls: number) => `${played} of ${calls} calls done`,
+        left: (minutes: number) =>
+          minutes < 1 ? "under a minute left" : `about ${minutes} min left`,
+        skipped: (n: number) => `${n} skipped: those cases were already decided`,
+        finished: (passing: number, total: number) =>
+          `Test run finished: ${passing} of ${total} cases pass`,
+        help: "Each case is played up to 5 times and needs 4 passes (safety cases all 5). A case that can no longer pass stops early. ● passed, ✕ failed, ◌ playing now, ○ still to play.",
+        caseState: {
+          passed: "passes",
+          failed: "fails",
+          playing: "playing",
+          waiting: "waiting",
+        },
+      },
+      failing: {
+        heading: "Not passing yet",
+        runs: (passes: number, runs: number, needed: number) =>
+          `${passes} of ${runs} runs pass, needs ${needed}`,
+      },
+      stuck: {
+        retest: (title: string, times: number) =>
+          `The builder has tested “${title}” ${times} times and it still fails. It may be stuck: tell it what to try in the chat, or press Stop.`,
+        tidy: (times: number) =>
+          `The builder has tidied the code ${times} times without testing in between. It may be stuck on formatting: tell it to move on to testing, or press Stop.`,
+        quiet: (minutes: number) =>
+          `Nothing has happened for ${minutes} minutes. Ask the builder what it is doing, or press Stop.`,
+      },
+      soFar: {
+        heading: "The roleplay so far",
+        help: "What the builder has written so far, read from the roleplay itself, not from what the builder says. It changes as the builder works. To change anything, ask the builder in the chat.",
+        notYet: "Nothing written yet. It appears here as the builder writes it.",
+        updating: "The builder is changing it: this is the last version that loaded.",
+        focusSkills: "Focus skills",
+        secrets: "What they keep back",
+        secretsHelp:
+          "Each secret opens once the character's trust reaches its level, and stays open. Until then the character steers away from it.",
+        opensAt: (level: number) => `Opens at trust ${Math.round(level * 100)}%`,
+        noSecrets: "None yet",
+        twists: "Twists",
+        twistAfter: (turn: number) => `From your turn ${turn}`,
+        noTwists: "None yet",
+        story: "Their story and how they speak",
+        agents: "Agents",
+        tests: "Test situations",
+        testsHelp:
+          "What the roleplay must do, each played 5 times by simulated counselors. A situation passes when enough of its runs do.",
+        testPasses: (passes: number, runs: number) => `${passes} of ${runs} runs`,
+        notRun: "not run yet",
+        standardChecks: (passed: number, total: number) =>
+          `Standard checks every roleplay gets: ${passed} of ${total} pass`,
+        resultsOld: "These results are from before its latest change.",
+      },
+      showDetails: "Show details",
+      hideDetails: "Hide details",
+      detailsHelp:
+        "The builder's own steps: each file it read or wrote and each command it ran. Useful for engineers; you don't need them to follow the build.",
+      files: "Files changed",
+      filesHelp:
+        "What the builder changed in its own working copy, where it writes and tests. Nothing in it reaches the live roleplays until a reviewer approves it.",
+      noFiles: "Nothing yet.",
+      check: "Check the build",
+      checkHelp:
+        "Runs the Lab's own checks on what the builder wrote (its tests, the story stamp, the release scorecard and the rest) without trusting the builder's own report. About a minute.",
+      checking: "Checking…",
+      ready: "Ready to send for review",
+      notReady: "Not ready",
+      tools: (n: number) => (n === 1 ? "1 step" : `${n} steps`),
+      submit: "Send for review",
+      submitting: "Sending…",
+      submitHelp:
+        "Sends this roleplay, exactly as the check passed it, to the Review tab. The chat closes while it waits. A reviewer approves it, which puts it in the Lab's roleplays, or sends it back with a reason for the builder to work on.",
+      submitFailed: "Couldn't send it for review.",
+      submitted: "Sent for review. It's waiting in the Review tab.",
+      inReviewBuild:
+        "Waiting for review, so the chat is closed. It opens again if the reviewer sends it back.",
+      openReview: "Open it in the Review tab",
+      sentBack: (who: string) => `Sent back by ${who}:`,
+      publishedBuild: "This build was approved and published, so it can't change any more.",
+      labels: {
+        not_started: "Not started",
+        building: "Building",
+        waiting: "Waiting for you",
+        ready: "Ready to publish",
+        in_review: "In review",
+        sent_back: "Sent back",
+        published: "Published",
+      },
+      offline:
+        "The builder can't be reached just now, so this is the copy kept when it was last read. You can't send messages until it is back.",
+    },
+    review: {
+      intro:
+        "Roleplays from the Build tab wait here, exactly as they passed their checks. Read how the character behaves, then approve it, which puts it in the Lab's roleplays and signs off its story, or send it back with what to change. A roleplay reaches counselors only when you release it to an organization.",
+      loading: "Loading the review queue…",
+      loadFailed: "Couldn't load the review queue.",
+      retry: "Try again",
+      waiting: "Waiting for review",
+      none: "Nothing is waiting. Roleplays appear here when someone sends a build for review.",
+      decided: "Recently decided",
+      noneDecided: "Nothing decided yet.",
+      sentBy: (who: string, when: string) => `Sent by ${who} · ${when}`,
+      decidedBy: (who: string, when: string) => `${who} · ${when}`,
+      approvedTag: (version: number | null) =>
+        version ? `Approved · version ${version}` : "Approved",
+      rejectedTag: "Sent back",
+      cost: (usd: number) => `Build cost $${usd.toFixed(2)}`,
+      tests: (passed: number, total: number) => `Tests: ${passed} of ${total} pass`,
+      noTests: "No test results",
+      scorecard: (gap: number, needed: number, passed: boolean) =>
+        `Skill gap ${gap.toFixed(1)} (needs ${needed})${passed ? "" : ": too small"}`,
+      open: "Review",
+      back: "All reviews",
+      notFound: "This review couldn't be found.",
+      decideHeading: "Your decision",
+      approve: "Approve and publish",
+      approving: "Approving…",
+      approveHelp:
+        "Publishes this roleplay exactly as it was tested, so the Lab can play it from the next call, and signs off its story version. It reaches counselors only when someone releases it to an organization.",
+      approved: (version: number) =>
+        `Approved and published as version ${version}. Release it to organizations when you're ready.`,
+      approveFailed: "Couldn't approve it.",
+      reject: "Send back",
+      reasonLabel: "What should change?",
+      reasonPlaceholder:
+        "For example: She tells the whole story in her first reply; she should hold back until the counselor earns her trust.",
+      reasonHint:
+        "The builder gets these words and works on them, so say what is wrong and, if you can, what good would look like.",
+      reasonTooShort: "Say a little more, so the builder knows what to change.",
+      kindLabel: "What kind of problem is it?",
+      sendBack: "Send back to the builder",
+      sendingBack: "Sending back…",
+      cancel: "Cancel",
+      sentBack: "Sent back. The builder has your reason and the build is open again.",
+      sentBackNotSent:
+        "Sent back and recorded, but the builder was busy and didn't get the reason. Paste it into the build's chat when it's free.",
+      rejectFailed: "Couldn't send it back.",
+      decidedNote: (status: "approved" | "rejected", who: string | null) =>
+        status === "approved"
+          ? `Approved${who ? ` by ${who}` : ""}.`
+          : `Sent back${who ? ` by ${who}` : ""}.`,
+      reasonGiven: "Reason given",
+      testsHeading: "Test situations",
+      passCount: (passes: number, runs: number, needed: number) =>
+        `${passes} of ${runs} runs passed, ${needed} needed`,
+      oneRun: "One run of it",
+      callsHeading: "Whole practice calls",
+      callsIntro:
+        "Practice counselors played whole calls with this character: one good listener and three poor counselors. Here is a typical call for each.",
+      noCalls: "This roleplay's scorecard kept no calls.",
+      readCall: (score: number) => `Read a typical call (scored ${score})`,
+      average: (score: number) => `Average score ${score}`,
+      good: "Good counselor",
+      poor: "Poor counselor",
+      personaHeading: "Who the character is",
+      checkHeading: "The final check",
+      counselor: "Counselor",
+      character: "Character",
+      kinds: {
+        other: "Something else",
+        out_of_character: "Not this person's voice, age, place or manner",
+        too_polished: "Too fluent, written or therapist-like",
+        opened_too_fast: "Shares too much, too soon",
+        stayed_closed: "Doesn't open up when the counselor earns it",
+        invented_detail: "Says things its story doesn't hold",
+        repetitive: "Repeats itself",
+        ignored_counselor: "Doesn't respond to what the counselor says",
+        wrong_reaction: "Reacts the wrong way to good or poor counselling",
+        safety: "Handles risk or a safety question wrongly",
+      } as Record<string, string>,
+    },
     codeHelp: (code: string) =>
       `This roleplay's code. Use it with Claude Code, for example: “Read the feedback on ${code} and improve it.”`,
     runHelp: "This run's reference. Claude Code can open it by this name.",
@@ -19096,64 +19404,15 @@ export const en = {
       feedbackBy: (name: string, when: string) => `${name} · ${when}`,
       ratingValue: (n: number) => `${n}/5`,
     },
-    connect: {
-      intro:
-        "Let Claude Code read every run and all the feedback, so you can ask it to improve a roleplay by its code. For example: “Read the feedback on LAB-001 and improve the roleplay.”",
-      privacy:
-        "Claude Code sees conversations, what the agents did, and feedback, but never who played or wrote them. It can read only: it can't change anything here.",
-      stepCreate: "1. Create a key",
-      stepCreateHelp:
-        "Name it after the computer you'll use it on. Anyone with the key can read the Lab.",
-      writeScope: "Can also write to the wisdom store",
-      writeScopeHelp:
-        "Lets Claude Code record revisions, lessons, failures and experiments in the Lab's private wisdom store, each under your name. Leave it off for a key that only reads.",
-      scopeWrite: "Can write",
-      scopeRead: "Read only",
-      keyLabel: "Key name",
-      keyPlaceholder: "e.g. Asha's laptop",
-      createKey: "Create key",
-      creatingKey: "Creating…",
-      createFailed: "The key wasn't created. Try again.",
-      newKeyHeading: (label: string) => `Your key for ${label}`,
-      keyWarning: "Copy it now. It won't be shown again.",
-      done: "Done",
-      stepAdd: "2. Add it to Claude Code",
-      stepAddNoKey: "Create a key first; the commands below then include it.",
-      targets: {
-        "claude-code": "Any folder",
-        repo: "In ally-platform",
-      } as Record<"claude-code" | "repo", string>,
-      targetHelp: {
-        "claude-code": [
-          "Run this once in a terminal. Claude Code then has the Lab in every folder.",
-        ],
-        repo: [
-          "Add these to your shell profile. The ally-ai-learn folder's .mcp.json reads them.",
-          "Work in ally-ai-learn, where the roleplays' code lives.",
-        ],
-      } as Record<"claude-code" | "repo", string[]>,
-      test: "Test connection",
-      testing: "Testing…",
-      outcomes: {
-        reachable: "Connected. Claude Code can read the Lab with this key.",
-        refused: "The Lab turned this key away. Create a new one.",
-        unreachable:
-          "Couldn't reach the Lab from this browser. The key may still work from Claude Code.",
-      } as Record<"reachable" | "refused" | "unreachable", string>,
-      keysTitle: "Keys",
-      keysEmpty: "No keys yet.",
-      keyMeta: (prefix: string, owner: string) => `${prefix}… · ${owner}`,
-      lastUsed: (when: string) => `Last used ${when}`,
-      neverUsed: "Never used",
-      revoked: "Revoked",
-      revoke: "Revoke",
-      revokeFailed: "The key wasn't revoked. Try again.",
-    },
     loading: "Loading roleplays…",
     loadFailed:
       "The roleplays didn't load. The roleplay service may be restarting. Try again in a minute.",
     retry: "Try again",
     empty: "No roleplays yet. Engineers add them in code.",
+    search: "Search roleplays",
+    searchPlaceholder: "Search by name, code or story",
+    noMatch: (search: string) => `No roleplays match "${search}".`,
+    matchCount: (shown: number, total: number) => `${shown} of ${total} roleplays`,
     version: (version: string) => `Version ${version}`,
     focus: "Focus skills",
     focusHelp:
@@ -19171,6 +19430,23 @@ export const en = {
       unreadable:
         "The roleplay service couldn't read this roleplay's tests. Ask an engineer to check its test cases.",
       notRunNote: "These cases haven't been run yet, so there are no results.",
+      practice: {
+        title: "Whole practice calls",
+        intro:
+          "Before release, practice counselors play whole calls with this character: one good listener and three poor counselors. Here is a typical call for each, so you can read how the character responds to good and poor counselling.",
+        loading: "Loading the practice calls…",
+        none: "No practice calls yet. They are played when the release scorecard runs.",
+        failed: "The practice calls didn't load. Try again in a minute.",
+        outOfDate:
+          "The roleplay has changed since these calls were played, so it may now respond differently.",
+        ranOn: (when: string, turns: number) => `Played ${when} · ${turns} counselor turns each`,
+        good: "Good counselor",
+        poor: "Poor counselor",
+        average: (score: number) => `Average score ${score}`,
+        read: (score: number) => `Read a typical call (scored ${score})`,
+        noExample:
+          "This call was played before calls were kept. It appears after the next scorecard run.",
+      },
       outOfDateNote:
         "The roleplay's code has changed since these results. They may no longer be true until the cases are run again.",
       ranSummary: (passed: number, cases: number, runs: number, when: string, version: string) =>
@@ -19297,10 +19573,19 @@ export const en = {
     none: "None",
     errors: LAB_CALL_STRINGS.errors,
   },
+  // The one design system's read-only tab (profile menu).
+  designSystem: {
+    menuItem: "Design System",
+  },
   // Connect Claude Code (profile menu): one key for every Ally tool set you hold (ally-be src/ally-mcp).
   allyMcp: {
     menuItem: "Connect Claude Code",
     title: "Connect Claude Code",
+    // Shown where the Context Library, Product Manual, Roleplay Lab and Blog made their own keys.
+    moved: {
+      link: "Connect Claude Code",
+      rest: "is now in your profile menu: one key for every tool.",
+    },
     intro:
       "One key gives Claude Code every Ally tool you choose, on your laptop or in a cloud session from your phone. Each tool works only while you still have access to it here.",
     loading: "Loading…",
@@ -19367,7 +19652,7 @@ export const en = {
     targetHelp: {
       "claude-code": [
         "Run this once in a terminal. Claude Code then has the tools in every folder, in the terminal and in the desktop app.",
-        "Already connected the Context Library, Product Manual, Roleplay Lab or Blog with their own keys? Remove those servers, or Claude Code lists each tool twice.",
+        "Still have the Context Library, Product Manual, Roleplay Lab or Blog connected with their own keys? Remove those servers: their keys no longer work.",
       ],
       cloud: [
         "For coding from the Claude app with your computer off. At claude.ai/code, open your cloud environment's settings and paste these into Environment variables.",

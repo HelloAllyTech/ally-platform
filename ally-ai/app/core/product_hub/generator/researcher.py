@@ -1,14 +1,14 @@
-"""The researcher subagent: one shared-researcher loop per theme, side by side.
+"""The researcher subagent: the Hub's answer graph, once per theme, side by side.
 
     plan --Send(theme)--> research_one (parallel) --> report
 
-Each loop is `agent_parts.researcher.research` (a `create_agent` tool loop under the
-run guard, step-capped, ending in one structured submission) over the run token's
-read tools only. Code keeps a finding only when its `ref` came back from a gateway
-tool in this run, and its quote only when the tool's text holds it word for word
-(rule 5). Findings become signals with the tool's source (`signals.TOOL_SOURCES`).
-
-G5 will swap `research` for the Home answer graph; the contract here stays.
+There is no research loop here (13g G5). Each theme is one run of the same answer
+graph Home questions run (`product_hub.hub_agent.answer_graph`), given this run's
+guard, the run token's read tools only, the researcher role and `submit_findings`.
+This module is the adapter around it: which themes to research, then what code keeps.
+Code keeps a finding only when its `ref` came back from a gateway tool in this run,
+and its quote only when the tool's text holds it word for word (rule 5). Findings
+become signals with the tool's source (`signals.TOOL_SOURCES`).
 """
 
 from __future__ import annotations
@@ -21,21 +21,20 @@ from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
-from app.core.agent_parts.researcher import (
-    ResearchBrief,
-    SubmitSpec,
-    ToolSpec,
-    research,
-)
+from app.core.agent_parts.researcher import SubmitSpec, ToolSpec
+from app.core.product_hub.generator.decisions import BUG_HELD
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.signals import (
     CONTEXT_TOOLS,
     NEVER_MODEL_TOOLS,
     TOOL_SOURCES,
+    bar_counts,
     keys_named,
+    meets_bar,
     quote_in,
 )
 from app.core.product_hub.generator.state import SubagentState
+from app.core.product_hub.hub_agent import AnswerJob, answer_graph, tool_specs
 
 MAX_STEPS = 5
 #: Themes researched per call, best first (the agent picks; code holds the line).
@@ -74,15 +73,23 @@ SUBMIT = SubmitSpec(
 def read_tools(run: HubRun) -> List[ToolSpec]:
     """The token's read tools, never `submit_drafts` (rule 2: allowlisted in code by
     ally-be's token; this keeps the write off every model's tool list)."""
-    return [
-        ToolSpec(
-            t.name,
-            t.description,
-            {"type": "object", "properties": {}, **(t.input_schema or {})},
-        )
-        for t in run.request.tools
-        if t.name not in NEVER_MODEL_TOOLS
-    ]
+    return tool_specs([t for t in run.request.tools if t.name not in NEVER_MODEL_TOOLS])
+
+
+def research_job(run: HubRun) -> AnswerJob:
+    """The answer graph's job for one theme: this run's guard and read tools (through
+    `run.call_tool`, which records what each tool returned), `submit_findings`."""
+    return AnswerJob(
+        guard=run.guard,
+        role_name="researcher",
+        role=run.roles["researcher"],
+        tools=read_tools(run),
+        call_tool=run.call_tool,
+        submit=SUBMIT,
+        max_steps=MAX_STEPS,
+        require_tool=False,
+        clean=lambda s: s if isinstance(s, dict) else None,
+    )
 
 
 def build_researcher_graph(run: HubRun):
@@ -92,7 +99,18 @@ def build_researcher_graph(run: HubRun):
     def plan(state: SubagentState):
         themes = state.get("themes") or {}
         asked = state["messages"][-1].content if state.get("messages") else ""
-        eligible = [k for k, t in themes.items() if t.get("meetsBar")]
+        # Every theme may be researched: a theme below the bar can reach it with what
+        # the tools find (that is how bug findings, UX signals and issues count). Over
+        # the bar first, then the closest to it.
+        # A theme held as a bug (decisions.py) is Bug Hunter's: never researched.
+        eligible = sorted(
+            (k for k in themes if not themes[k].get("heldAsBug")),
+            key=lambda k: (
+                not themes[k].get("meetsBar"),
+                -((themes[k].get("counts") or {}).get("signals") or 0),
+                k,
+            ),
+        )
         keys = keys_named(str(asked), eligible) or eligible
         keys = keys[:MAX_THEMES]
         if not keys or not read_tools(run):
@@ -106,30 +124,34 @@ def build_researcher_graph(run: HubRun):
         quotes = [s.get("quote") for s in theme["signals"].values() if s.get("quote")][
             :6
         ]
-        out = await research(
-            guard=run.guard,
-            role_name="researcher",
-            role=run.roles["researcher"],
-            brief=ResearchBrief(
-                questions=[
-                    f"What evidence confirms, sharpens or contradicts this problem: "
-                    f"{theme['title']}: {theme['problem']}",
-                    "Which Opportunities or past work are close to it?",
-                ],
-                context="What the team's notes say:\n"
-                + "\n".join(f"- {q}" for q in quotes),
-            ),
-            tools=read_tools(run),
-            call_tool=run.call_tool,
-            submit=SUBMIT,
-            max_steps=MAX_STEPS,
-        )
-        if out.status == "budget":
+        asked = {
+            "steps": [],
+            "questions": [
+                "What evidence confirms, sharpens or contradicts this problem: "
+                f"{theme['title']}: {theme['problem']}",
+                "Which Opportunities or past work are close to it?",
+            ],
+            "frame": "What the team's notes say:\n"
+            + "\n".join(f"- {q}" for q in quotes),
+        }
+        # A theme that times out (the graph's node timeout) or errors is one failed
+        # theme, not a failed run.
+        try:
+            out = await answer_graph().ainvoke(
+                asked,
+                {"run_name": f"product_hub_researcher:{key}"},
+                context=research_job(run),
+            )
+        except Exception as e:  # noqa: BLE001
+            out = {"outcome": "failed", "steps": [{"error": type(e).__name__}]}
+        outcome = out.get("outcome") or "failed"
+        step = (out.get("steps") or [{}])[-1]
+        if outcome == "budget":
             run.stopped_for_budget = True
         kept: List[Dict[str, Any]] = []
         have = set(theme["refs"])
         now = datetime.now(timezone.utc).isoformat()
-        for f in (out.submission or {}).get("findings") or []:
+        for f in (out.get("answer") or {}).get("findings") or []:
             ref = str((f or {}).get("ref") or "")
             tool = run.returned_refs.get(ref)
             if not tool or ref in have or tool in CONTEXT_TOOLS:
@@ -154,21 +176,52 @@ def build_researcher_graph(run: HubRun):
             have.add(ref)
         run.step(
             f"research:{key}",
-            out.status,
+            outcome,
             started,
-            cost_usd=round(out.cost_usd, 4),
-            model=(out.calls[-1].get("model") if out.calls else None),
+            cost_usd=step.get("cost_usd") or 0.0,
+            model=step.get("model"),
             kept=len(kept),
-            error=out.error,
+            error=step.get("error"),
         )
         return {"findings": {key: kept}}
 
+    def rebar(state: SubagentState) -> Dict[str, Dict[str, Any]]:
+        """Each researched theme's bar again, with what research kept (code, rule 3).
+        Evidence that contradicts a theme never counts toward it."""
+        themes = state.get("themes") or {}
+        out: Dict[str, Dict[str, Any]] = {}
+        for key, kept in (state.get("findings") or {}).items():
+            theme = themes.get(key)
+            if not theme or not kept:
+                continue
+            sigs = list(theme["signals"].values()) + [
+                f for f in kept if f.get("bears") != "contradicts"
+            ]
+            missing = (
+                BUG_HELD
+                if theme.get("heldAsBug")
+                else meets_bar(sigs, req.evidence_bar)
+            )
+            out[key] = {
+                **theme,
+                "counts": bar_counts(sigs),
+                "meetsBar": missing is None,
+                "missing": missing,
+                **(
+                    {"liftedByResearch": True}
+                    if missing is None and not theme.get("meetsBar")
+                    else {}
+                ),
+            }
+        return out
+
     def report(state: SubagentState) -> Dict[str, Any]:
         findings = state.get("findings") or {}
+        rebarred = rebar(state)
         if not read_tools(run):
             text = "No read tools in this run: research skipped."
         elif not findings:
-            text = "Nothing researched (no theme over the bar was named)."
+            text = "Nothing researched (no theme was named)."
         else:
             text = "Research done:\n" + "\n".join(
                 f"- {k}: {len(v)} new signal{'s' if len(v) != 1 else ''}"
@@ -178,11 +231,23 @@ def build_researcher_graph(run: HubRun):
                     if any(s.get("bears") == "contradicts" for s in v)
                     else ""
                 )
+                + (
+                    (
+                        "; now meets the bar"
+                        if rebarred[k]["meetsBar"]
+                        else f"; still below the bar: {rebarred[k]['missing']}"
+                    )
+                    if k in rebarred
+                    else ""
+                )
                 for k, v in findings.items()
             )
         if run.stopped_for_budget:
             text += "\nThe run's budget is spent: finish now."
-        return {"messages": [AIMessage(content=text)]}
+        out: Dict[str, Any] = {"messages": [AIMessage(content=text)]}
+        if rebarred:
+            out["themes"] = rebarred
+        return out
 
     g = StateGraph(SubagentState)
     g.add_node("research_one", research_one)

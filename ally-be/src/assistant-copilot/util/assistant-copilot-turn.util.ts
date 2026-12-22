@@ -6,6 +6,10 @@ import {
   plural,
 } from 'src/llm-agent/runtime/agent-turn-receipt.util';
 import { AgentReplyProblem } from 'src/llm-agent/runtime/agent-turn.types';
+import {
+  plainQuotes,
+  speaksAbout,
+} from 'src/llm-agent/runtime/agent-turn-words.util';
 import { ASSISTANT_COPILOT_LIMITS } from '../constants/assistant-copilot.constants';
 import { configField } from '../config/config-fields';
 import { GROUPED_TOOL_NAMES } from '../config/grouped-tools';
@@ -45,6 +49,12 @@ export const ASSISTANT_COPILOT_TURN_RULES = [
 
 export const ASSISTANT_COPILOT_LOOKUP_TOOLS = new Set([
   'read_config',
+  // MESH4: they read figures and change nothing on the bot.
+  'see_model_options',
+  'see_costs',
+  'preview_cost',
+  'test_on_past_chats',
+  'compare_models',
   'list_knowledge',
   'read_knowledge',
   'research_knowledge',
@@ -72,12 +82,15 @@ export const ASSISTANT_COPILOT_EDIT_TOOLS = new Set([
   'fix_learned_fact',
   'set_media_when',
   'set_helplines',
+  'design_part',
   'record_decision',
   'add_passage',
   'move_passage',
   'edit_passage',
   'delete_passages',
   'archive_source',
+  // MESH4: proposes the published recipe back as a card.
+  'roll_back_ai',
 ]);
 
 export const ASSISTANT_COPILOT_ENDING_TOOLS = new Set([
@@ -133,6 +146,7 @@ export function describeAssistantCopilotAttempt(
     case 'set_chat_page':
     case 'set_access':
     case 'set_safety_settings':
+    case 'set_ai_and_costs':
     case 'edit_knowledge': {
       const fields = Object.keys(input.changes ?? {});
       return fields.length
@@ -198,6 +212,11 @@ export function describeAssistantCopilotAttempt(
         : 'Change when it sends an item';
     case 'set_helplines':
       return 'Set the helpline numbers';
+    // COPY: D-17 (TEXTS-MESH5)
+    case 'design_part':
+      return input.title
+        ? `Design a part: "${clipText(input.title, 60)}"`
+        : 'Design a new part';
     // COPY: needs approval (RX1 C1)
     case 'mark_answered':
       return 'Mark a question answered';
@@ -207,6 +226,9 @@ export function describeAssistantCopilotAttempt(
       return 'Say why it can’t';
     case 'open_screen':
       return 'Open a screen';
+    // COPY: FX15 B-C3 (new)
+    case 'answer_template_question':
+      return 'Save a setup answer';
     case 'set_exact_answer':
       return 'Change an exact answer';
     case 'explain_builder':
@@ -215,6 +237,19 @@ export function describeAssistantCopilotAttempt(
       return 'A guided session check';
     case 'check_upgrade':
       return 'A template upgrade check';
+    // MESH4: model and cost (TEXTS-MESH4).
+    case 'see_model_options':
+      return 'Model options';
+    case 'see_costs':
+      return 'What it cost this month';
+    case 'preview_cost':
+      return 'Cost before and after';
+    case 'test_on_past_chats':
+      return 'Test on past chats';
+    case 'compare_models':
+      return 'Two models, head to head';
+    case 'roll_back_ai':
+      return 'Put back the published AI and cost settings';
     // RX1 C1: never the tool's name.
     // COPY: needs approval (RX1 C1)
     default:
@@ -227,16 +262,13 @@ export function describeAssistantCopilotAttempt(
  * back to the model; the receipt leaves them off.
  */
 const MODEL_MISTAKES: ReadonlySet<string> = new Set([
+  // FX15 F8 (item 4): a settings call with nothing in it; the owner saw "Change settings — Give
+  // at least one of: ownerNotes, alwaysRead." and "An edit failed and nothing repaired it."
+  'nothing_to_change',
   'not_answered',
   'not_now',
   'no_interview',
   'no_question',
-  'unknown_tool',
-  'unknown_field',
-  'unknown_topic',
-  'unknown_step',
-  'unknown_screen',
-  'unknown_reason',
   'wrong_tool',
   'use_set_exact_answer',
   'missing',
@@ -254,6 +286,15 @@ const MODEL_MISTAKES: ReadonlySet<string> = new Set([
   'not_delivered',
 ]);
 
+/**
+ * A failure the model caused, which the owner never sees: a code in MODEL_MISTAKES, or any
+ * `unknown_…` code, which every tool returns when the model names something that isn't there
+ * (FX15 B-C3: "That question isn't in this example" was an invented question key).
+ */
+export function isModelMistake(code: string): boolean {
+  return MODEL_MISTAKES.has(code) || code.startsWith('unknown_');
+}
+
 // COPY: needs approval (RX1 C1)
 const FAILED_STEP = 'It couldn’t do this step.';
 const BAD_VALUE = 'It couldn’t use that value.';
@@ -262,6 +303,8 @@ const BAD_VALUE = 'It couldn’t use that value.';
 const forTheModel = (message: string): boolean =>
   Boolean(visibleLeak(message)) ||
   /\b[a-z]+_[a-z_]+\b/.test(message) ||
+  // A field name (ownerNotes, alwaysRead) is machine text too.
+  /\b[a-z]+[A-Z][a-zA-Z]+\b/.test(message) ||
   /\b(?:the author|the person|Ask them|Read it first|Offer |Use add|Give the)\b/.test(
     message,
   );
@@ -284,7 +327,7 @@ export const ASSISTANT_COPILOT_RECEIPT_VOCABULARY: AgentReceiptVocabulary = {
   isResearch: isAssistantCopilotLookup,
   describeAttempt: describeAssistantCopilotAttempt,
   describeFailure: (call) => ownerFailureLine(call.result ?? {}),
-  hideFailure: (call) => MODEL_MISTAKES.has(String(call.result?.error ?? '')),
+  hideFailure: (call) => isModelMistake(String(call.result?.error ?? '')),
   describeRead: (call: AgentReceiptCall) => {
     if (call.name === 'read_knowledge') {
       const chapter = call.result?.passage?.chapter;
@@ -319,7 +362,75 @@ const CLAIMS_A_CHANGE =
 export function claimsAssistantChange(
   text: string | null | undefined,
 ): boolean {
-  return CLAIMS_A_CHANGE.test(String(text ?? ''));
+  return CLAIMS_A_CHANGE.test(plainQuotes(String(text ?? '')));
+}
+
+/** "I've opened Events for you" (FX15 B-C2): the copilot saying it opened a screen. */
+const CLAIMS_OPENED = /\b(I'?ve|I have|I)\s+(just\s+)?opened\b/i;
+
+export function claimsOpened(text: string | null | undefined): boolean {
+  return CLAIMS_OPENED.test(plainQuotes(String(text ?? '')));
+}
+
+/**
+ * FX15 B-C2: a screen is opened only by open_screen, outside the first-time interview (whose
+ * screen opens nothing). A reply saying it opened one otherwise is held back once.
+ */
+export function openedProblems(
+  message: string,
+  turn: { interview: boolean; openedScreen: boolean },
+): AgentReplyProblem[] {
+  if (!claimsOpened(message) || (turn.openedScreen && !turn.interview)) {
+    return [];
+  }
+  return [
+    {
+      key: 'claims_opened',
+      toModel:
+        (turn.interview
+          ? 'Nothing opens during the first-time interview: the person sees where it is done ' +
+            'and goes there themselves.'
+          : 'You opened no screen this turn.') +
+        ' Do not say you opened it; say where they can do it.',
+      toUser: 'The copilot said it opened a screen, but none opened.',
+    },
+  ];
+}
+
+/** The problems `withoutDisprovedClaims` settles by taking the claim out. */
+export const DISPROVED_CLAIMS = [
+  'claims_change',
+  'claims_opened',
+  'speaks_about_user',
+] as const;
+
+// COPY: FX15 B-C2 (new): what is left when every sentence of a reply claimed what didn't happen.
+export const NOTHING_CHANGED_YET = 'Nothing has changed yet.';
+
+const SENTENCES = /(?<=[.!?])\s+/;
+
+/**
+ * FX15 B-C2, B-C5: a reply still claiming, after being sent back once, a change or an opened
+ * screen this turn disproves: its claiming sentences are dropped, never shown with a warning.
+ */
+export function withoutDisprovedClaims(
+  message: string,
+  problemKeys: string[],
+): string | null {
+  const claims: ((sentence: string) => boolean)[] = [];
+  if (problemKeys.includes(DISPROVED_CLAIMS[0]))
+    claims.push(claimsAssistantChange);
+  if (problemKeys.includes(DISPROVED_CLAIMS[1])) claims.push(claimsOpened);
+  if (problemKeys.includes(DISPROVED_CLAIMS[2])) {
+    claims.push((sentence) =>
+      speaksAbout(sentence, ASSISTANT_COPILOT_TURN_VOCABULARY.userNoun),
+    );
+  }
+  if (!claims.length) return null;
+  const kept = message
+    .split(SENTENCES)
+    .filter((sentence) => !claims.some((claim) => claim(sentence)));
+  return kept.join(' ').trim() || NOTHING_CHANGED_YET;
 }
 
 /** Prose that says the assistant went live, or that the copilot will put it live. */
@@ -327,7 +438,7 @@ const CLAIMS_GO_LIVE =
   /\b(I'?ve|I have|I'?ll|I will|I)\s+(just\s+)?(publish(ed)?|put (it|your (?:good bot|assistant)) live|made (it|your (?:good bot|assistant)) live|go(ne)? live|launch(ed)?)\b/i;
 
 export function claimsWentLive(text: string | null | undefined): boolean {
-  return CLAIMS_GO_LIVE.test(String(text ?? ''));
+  return CLAIMS_GO_LIVE.test(plainQuotes(String(text ?? '')));
 }
 
 /** An open-ended close the voice guide rules out (C3): "anything else?", "let me know". */

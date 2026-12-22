@@ -61,12 +61,14 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | `accessMode` | Who can chat | Confirm, then waits for Apply |
 | `privacyLevel` | Privacy | Confirm, then waits for Apply |
 | `modelChoice` | Models | Confirm, then waits for Apply |
+| `recipe` | AI and cost of each part | Waits for Apply |
 | `botMonthlyCap` | Monthly limit for this bot | Confirm, then waits for Apply |
 | `conversationCap` | Limit per conversation | Confirm, then waits for Apply |
 | `knowledgeSource` | Where its knowledge comes from | Read-only here |
 | `retrieval` | How much it reads | Waits for Apply |
 | `noAnswerMode` | When it doesn’t know | Waits for Apply |
 | `audienceAge` | Who it serves (age) | Confirm, then waits for Apply |
+| `aboutChildren` | About children | Live when saved: a safety check (less strict needs a confirm) |
 | `ageCheck` | Age check | Live when saved: a safety check (less strict needs a confirm) |
 | `alertPolicy` | Who is alerted about risk | Confirm, then waits for Apply |
 | `crisisResumeRule` | After a risk alert | Confirm, then waits for Apply |

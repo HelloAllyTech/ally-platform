@@ -23,6 +23,7 @@ interface Setup {
   live?: Record<string, unknown>;
   left?: { field: string; reason: string; at: Date }[];
   roles?: ChatbotMemberRole[];
+  industry?: string | null;
   waiting?: { id: string; field: string; detail?: Record<string, unknown> }[];
 }
 
@@ -49,6 +50,9 @@ function build(setup: Setup = {}) {
       return [{ at: new Date('2026-12-01') }];
     }
     if (sql.includes('connectors')) return [{ n: 0 }];
+    if (sql.includes('FROM bot_drafts')) {
+      return [{ industry: setup.industry ?? null }];
+    }
     return [];
   });
   const registry = {
@@ -167,9 +171,20 @@ describe('MistakesService (Good Bots phase 3)', () => {
       expect(changes.record).not.toHaveBeenCalled();
     });
 
-    it('lets an owner keep the rules a purpose seemed to call for, and it stops blocking', async () => {
+    it('lets an owner keep the rules its subject seemed to call for, and it stops blocking', async () => {
+      // FX20 B-C12: the subject is setup's industry (a clinic's library desk on the standard rules).
       const mismatch = { purpose: 'Library: health books and events' };
-      const { service, changes } = build({ after: mismatch });
+      expect(
+        (
+          await build({ after: mismatch, industry: 'gp_clinic' }).service.check(
+            CHATBOT,
+          )
+        ).blocking,
+      ).toEqual(['pack_mismatch']);
+      const { service, changes } = build({
+        after: mismatch,
+        industry: 'gp_clinic',
+      });
       await service.leave(
         CHATBOT,
         'pack_mismatch',
@@ -180,6 +195,7 @@ describe('MistakesService (Good Bots phase 3)', () => {
 
       const kept = build({
         after: mismatch,
+        industry: 'gp_clinic',
         left: [
           {
             field: 'mistake:pack_mismatch',
@@ -189,6 +205,17 @@ describe('MistakesService (Good Bots phase 3)', () => {
         ],
       });
       expect((await kept.service.check(CHATBOT)).blocking).toEqual([]);
+    });
+
+    it('FX20 B-C12: reads the subject from the industry setup classified, the pack’s own source', async () => {
+      const { service, query } = build({ industry: 'other' });
+      await service.facts(CHATBOT);
+      expect(
+        query.mock.calls.some(([sql]) =>
+          String(sql).includes('FROM bot_drafts'),
+        ),
+      ).toBe(true);
+      expect((await service.facts(CHATBOT)).industry).toBe('other');
     });
 
     it('lets only an owner keep them', async () => {
