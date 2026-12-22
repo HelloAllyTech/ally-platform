@@ -15,7 +15,7 @@ Now every pre-engine limit goes through one function, `firstRefusal`. When a lim
 
 Now there is one rule, `PermissionsService.isAllyStaff`: system access **and** no `admin_tenants` pin. The staff read path, `StaffOnlyGuard` (404) and `PlatformAdminOnlyGuard` (403) use it. Role assign and remove, super-duper-admin, app-version writes, the stage-director bulk switch and queue stats are now Ally staff only. The full route table, plus what a ticked toggle would still open, is in `docs/agents-v2/FX21-PERMISSIONS-AUDIT.md`.
 
-**TA-25:** "Please wait 478 min" now reads "Please try again in about 8 hours", and the daily limit says it is today's limit. Both in English and Hindi.
+**TA-25:** "Please wait 478 min" now reads "Please try again in 8 hours" (Hindi "8 घंटे में"). The wait is formatted by the browser in the page's language (`Intl.RelativeTimeFormat`), so no new text ships. The bot page was at 69.9 of its 70 KB budget, and adding new strings put it over. Naming the daily limit itself ("today's limit") is left for cause B's texts.
 
 ## Not in this PR
 

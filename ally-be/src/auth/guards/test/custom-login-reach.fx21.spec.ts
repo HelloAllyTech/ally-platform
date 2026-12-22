@@ -60,7 +60,9 @@ describe('FX21 H2: what a custom login can no longer reach', () => {
     ],
     ['GET /v1/queue/stats', QueueController.prototype, 'getStats'],
   ] as const)('%s is staff only', (_, proto, handler) => {
-    expect(marked((proto as Record<string, object>)[handler])).toBe(true);
+    expect(marked((proto as unknown as Record<string, object>)[handler])).toBe(
+      true,
+    );
   });
 
   it('every /v1/super-duper-admins route is staff only (class level)', () => {

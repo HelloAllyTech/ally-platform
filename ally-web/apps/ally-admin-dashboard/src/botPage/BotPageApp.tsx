@@ -86,21 +86,16 @@ export function errorText(copy: BotPageCopy, error: unknown, page?: PublicBotPag
   const off = error.details?.offMessage;
   if (typeof off === "string" && off.trim()) return off.trim();
   const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60));
-  // FX21 (TA-25): "Please wait 478 min" read as a broken page. An hour or more is said in hours,
-  // and the daily limit says it is the daily limit.
-  const throttledKey =
-    error.code !== "BOT_PAGE_THROTTLED"
-      ? null
-      : error.details?.window === "day"
-        ? "BOT_PAGE_THROTTLED_DAY"
-        : minutes >= 60
-          ? "BOT_PAGE_THROTTLED_HOURS"
-          : null;
-  const text =
-    (throttledKey && copy.errors[throttledKey]) ?? copy.errors[error.code] ?? copy.errors.INTERNAL;
+  const text = copy.errors[error.code] ?? copy.errors.INTERNAL;
+  // FX21 (TA-25): "Please wait 478 min" read as a broken page: over an hour is said in hours, in
+  // the page's language by the browser's own words for time (no extra text to ship).
+  const hours = minutes > 60;
+  const wait = new Intl.RelativeTimeFormat(copy.lang).format(
+    hours ? Math.round(minutes / 60) : minutes,
+    hours ? "hour" : "minute",
+  );
   return fill(text, {
-    minutes,
-    hours: Math.max(1, Math.round(minutes / 60)),
+    wait,
     max: Number(error.details?.max ?? page?.maxMessageChars ?? 1000),
   });
 }
