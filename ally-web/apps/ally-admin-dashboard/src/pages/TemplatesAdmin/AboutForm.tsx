@@ -1,6 +1,6 @@
 import React from "react";
 
-import { CarbonDropdown } from "@ally-ui-mono/ui-shared";
+import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
 import { TEMPLATE_EVIDENCE, type TemplateEvidence, type TemplateSource } from "@types";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";

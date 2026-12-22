@@ -1,6 +1,6 @@
 import { FC, ReactNode, useMemo } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 export interface Choice {
   value: string;

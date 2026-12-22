@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/button";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 
 import { LANDING } from "./heroCopy";

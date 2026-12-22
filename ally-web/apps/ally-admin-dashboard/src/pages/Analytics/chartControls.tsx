@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import { useGetChartPreferencesQuery, useSaveChartPreferencesMutation } from "@api";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { AnalyticsGrain, AnalyticsRange, ChartPreference } from "@types";
 
 import { DEFAULT_GROUPING, grainAsBucket } from "./analyticsGrouping";

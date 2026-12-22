@@ -13,6 +13,7 @@ import {
   type TagTone,
 } from "@ally-ui-mono/design-system";
 import {
+  CarbonDropdown as OldDropdown,
   Checkbox as OldCheckbox,
   InlineLoading as OldInlineLoading,
   Modal as OldModal,
@@ -388,3 +389,76 @@ export const Modal: React.FC<React.ComponentProps<typeof OldModal>> = props => {
     </Dialog>
   );
 };
+
+const DROPDOWN_ALLOWED = [
+  "id",
+  "items",
+  "itemToString",
+  "selectedItem",
+  "onChange",
+  "titleText",
+  "label",
+  "size",
+  "disabled",
+  "className",
+  "hideLabel",
+] as const;
+
+/**
+ * The old Carbon dropdown, drawn as the design-system select when the toggle is on. Takes a short
+ * list (fewer than 8 items, the library's own limit for a plain select), a text title and a
+ * controlled selection; anything else keeps the old one.
+ */
+export const Dropdown = (<ItemType,>(props: React.ComponentProps<typeof OldDropdown<ItemType>>) => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as {
+    id?: string;
+    items?: unknown[];
+    itemToString?: (item: unknown) => string;
+    selectedItem?: unknown;
+    onChange?: (change: { selectedItem: unknown }) => void;
+    titleText?: unknown;
+    label?: unknown;
+    hideLabel?: boolean;
+    disabled?: boolean;
+    className?: string;
+  };
+  const items = p.items;
+  if (
+    !v2 ||
+    !Array.isArray(items) ||
+    items.length === 0 ||
+    items.length >= 8 ||
+    !p.onChange ||
+    "selectedItem" in p === false ||
+    (p.titleText !== undefined && typeof p.titleText !== "string") ||
+    (p.label !== undefined && typeof p.label !== "string") ||
+    !supports(p as Record<string, unknown>, DROPDOWN_ALLOWED)
+  )
+    return <OldDropdown {...props} />;
+  const text = (item: unknown): string => (p.itemToString ? p.itemToString(item) : String(item));
+  const labels = items.map(text);
+  if (new Set(labels).size !== labels.length || labels.some(l => l === ""))
+    return <OldDropdown {...props} />;
+  const selected = items.findIndex(i => i === p.selectedItem);
+  const select = (
+    <DsSelect
+      id={p.id}
+      aria-label={typeof p.titleText === "string" ? p.titleText : (p.label as string | undefined)}
+      disabled={p.disabled}
+      placeholder={typeof p.label === "string" ? p.label : undefined}
+      value={selected < 0 ? "" : String(selected)}
+      options={labels.map((label, i) => ({ value: String(i), label }))}
+      onValueChange={v => p.onChange?.({ selectedItem: items[Number(v)] })}
+    />
+  );
+  return (
+    <Wrap className={p.className}>
+      {typeof p.titleText === "string" && !p.hideLabel ? (
+        <Field label={p.titleText}>{select}</Field>
+      ) : (
+        select
+      )}
+    </Wrap>
+  );
+}) as typeof OldDropdown;

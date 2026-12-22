@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import "@carbon/charts/styles.css";
 import "../Analytics/analytics-carbon.scss";
 
-import { CarbonDropdown as Dropdown, SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
+import { SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
 import {
   useGetConversationDriftQuery,
   useGetDriftBackfillStatusQuery,
@@ -13,6 +13,7 @@ import {
 } from "@api";
 import { LineChart, SimpleBarChart } from "@components/charts";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { formatVersionLabel } from "@types";
 

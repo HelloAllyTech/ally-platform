@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonDropdown, ContentSwitcher, SidePanel, Switch } from "@ally-ui-mono/ui-shared";
+import { ContentSwitcher, SidePanel, Switch } from "@ally-ui-mono/ui-shared";
 import {
   useGetHandbookChapterQuery,
   useSetHandbookChangeGradeMutation,
@@ -10,6 +10,7 @@ import {
   type HandbookChapter,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 

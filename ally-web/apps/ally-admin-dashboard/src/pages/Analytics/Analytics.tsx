@@ -7,7 +7,6 @@ import "@carbon/charts/styles.css";
 import "./analytics-carbon.scss";
 
 import {
-  CarbonDropdown as Dropdown,
   Heading,
   Section,
   Tab,
@@ -18,6 +17,7 @@ import {
   Theme,
 } from "@ally-ui-mono/ui-shared";
 import { AnalyticsWindowQuery, useGetScenarioLanguagesQuery, useGetTenantsQuery } from "@api";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { en, FeatureToggleKey } from "@constants";
 import { RootState } from "@store";
 import { hasFeature } from "@utils";

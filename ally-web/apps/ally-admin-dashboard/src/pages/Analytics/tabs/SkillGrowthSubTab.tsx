@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import {
   useGetCompetencyMapQuery,
   useGetSkillGrowthLearnersQuery,
   useGetSkillGrowthQuery,
 } from "@api";
 import { LineChart, ScatterChart, StackedBarChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { SkillGrowthLearnersQuery } from "@types";
 
 import { AnalyticsTabFilters, asOfStamp } from "../analyticsFilters";

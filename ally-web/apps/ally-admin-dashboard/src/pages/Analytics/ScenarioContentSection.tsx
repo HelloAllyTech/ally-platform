@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import {
   useGetScenarioCalibrationQuery,
   useGetScenarioOpportunityCoverageQuery,
@@ -8,6 +7,7 @@ import {
   useGetScenarioRepeatImprovementQuery,
 } from "@api";
 import { StackedBarChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { AnalyticsGrain } from "@types";
 
 import { AnalyticsTabFilters, asOfStamp, windowLabel } from "./analyticsFilters";

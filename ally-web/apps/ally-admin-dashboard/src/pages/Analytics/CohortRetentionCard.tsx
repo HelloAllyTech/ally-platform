@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown, ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
+import { ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
 import { useGetCohortRetentionQuery } from "@api";
 import { LineChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { ChartCard, ScrollableChart, buildSource, lineOpts } from "./chartKit";
 import {

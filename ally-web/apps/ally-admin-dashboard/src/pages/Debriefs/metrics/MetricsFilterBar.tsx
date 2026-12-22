@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefFilterOptions, DebriefMetricsFilter, DebriefPassRateSegment } from "@types";
 
