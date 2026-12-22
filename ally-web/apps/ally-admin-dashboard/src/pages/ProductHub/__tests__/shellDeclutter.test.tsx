@@ -20,6 +20,7 @@ vi.mock("@api/productHubNeedsYou", () => ({
     data: { items: [], updates: api.updates.current, unread: 0, secondsPerCard: 30 },
   }),
   useGetHubNeedsYouCountQuery: () => ({ data: { count: 0 } }),
+  useReadHubUpdatesMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@constants", async importOriginal => ({
   ...(await importOriginal<object>()),

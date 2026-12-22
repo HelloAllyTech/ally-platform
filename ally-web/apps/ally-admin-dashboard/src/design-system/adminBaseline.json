@@ -593,9 +593,6 @@
     "raw-<button>": 5,
     "raw-<input>": 5
   },
-  "components/sidebar/ReportBugButton.tsx": {
-    "raw-<button>": 1
-  },
   "components/sidebar/Sidebar.tsx": {
     "raw-<button>": 8,
     "raw-<input>": 1
@@ -1612,7 +1609,7 @@
   },
   "pages/ProductHub/bugs/BugsList.tsx": {
     "custom-radius": 1,
-    "raw-<button>": 3,
+    "raw-<button>": 2,
     "raw-<input>": 3
   },
   "pages/ProductHub/components/DecisionCard.tsx": {

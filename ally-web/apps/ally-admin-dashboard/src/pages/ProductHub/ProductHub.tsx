@@ -29,7 +29,6 @@ import { GeneratedDraftPage } from "./needs-you/GeneratedDraftPage";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { OwnerDecisionPage } from "./needs-you/OwnerDecisionPage";
 import { useDecisionsTotal } from "./needs-you/useDecisionsTotal";
-import { NotesFeed } from "./notes/NotesFeed";
 import { RecentChatsRail } from "./RecentChats";
 import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
@@ -132,8 +131,8 @@ export const ProductHub: React.FC = () => {
             <Route index element={<HubHome />} />
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
             <Route path={`${HUB_SEGMENTS.chats}/:id`} element={<QuestionChatPage />} />
-            {/* 12-22: everyone's notes; under it, one note. */}
-            <Route path={HUB_SEGMENTS.notes} element={<NotesFeed />} />
+            {/* 12-22: the notes feed is under Home's box; one note opens read-only. */}
+            <Route path={HUB_SEGMENTS.notes} element={<Navigate to={hubPath.home()} replace />} />
             <Route path={`${HUB_SEGMENTS.notes}/:id`} element={<NotePage />} />
             <Route
               path={HUB_SEGMENTS.needsYou}

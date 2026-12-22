@@ -9,6 +9,7 @@ import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { HubAgentRunPage, HubAgentSettings } from "./HubAgentSettings";
 import { ModelsSettings } from "./ModelsSettings";
+import { NotificationsSettings } from "./NotificationsSettings";
 import { OldRoadmap } from "./OldRoadmap";
 import { PeopleSettings } from "./PeopleSettings";
 import { PiecesSettings } from "./PiecesSettings";
@@ -81,6 +82,7 @@ export const HubSettings: React.FC = () => {
         <Routes>
           <Route index element={<Navigate to={hubPath.settings("people")} replace />} />
           <Route path="people" element={<PeopleSettings settings={data} readOnly={readOnly} />} />
+          <Route path="notifications" element={<NotificationsSettings />} />
           <Route path="criteria" element={<PiecesSettings settings={data} readOnly={readOnly} />} />
           <Route path="types" element={<TypesSettings settings={data} readOnly={readOnly} />} />
           <Route path="old-roadmap" element={<OldRoadmap canEdit={!readOnly} />} />
