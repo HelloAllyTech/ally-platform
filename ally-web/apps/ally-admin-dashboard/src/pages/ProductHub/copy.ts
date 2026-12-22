@@ -133,6 +133,7 @@ export const hubCopy = {
     title: "Settings",
     nav: "Settings",
     sections: {
+      notifications: "Notifications",
       people: "People & decisions",
       criteria: "Pieces & criteria",
       types: "Types",
@@ -780,6 +781,67 @@ export const homeCopy = {
    * oldest first; the rest are one link away.
    */
   /** The act-first Home (revamp R2, canvas board 1). */
+  /** 12-22: Home's "Full Opportunity": a detailed, interview-based Opportunity. */
+  fullOpportunity: {
+    button: "Full Opportunity",
+    heading: "Write a full Opportunity",
+    explain:
+      "Say the pain or gain in your own words. The Hub's AI then interviews you, using the product manual, the Context Library, the code and analytics, until it is clear who it affects, why it matters and how we would know it worked. It becomes an Opportunity only when the interview is complete.",
+    label: "What is the pain or gain?",
+    placeholder: "For example: trainers cannot tell which learners are stuck",
+    start: "Start interview",
+    starting: "Starting…",
+    cancel: "Cancel",
+    close: "Close",
+    leave: {
+      title: "Leave this interview?",
+      body: "If you close it now, you will lose your progress. It only becomes an Opportunity once the interview is complete and you submit it.",
+      confirm: "Close and lose progress",
+      stay: "Keep going",
+    },
+    /** The interview as a form, one question at a time (12-22). */
+    flow: {
+      progress: (met: number, checks: number) => `${met} of ${checks} checks clear`,
+      choices: "Suggested answers",
+      orOwn: "Or say it in your own words",
+      yourAnswer: "Your answer",
+      placeholder: "Type your answer",
+      next: "OK",
+      sending: "Sending…",
+      enterHint: "Press Enter to continue",
+      failed: "We could not send that. Your answer is still here. Please try again.",
+      working: "The Hub is reading the manual, the Context Library, the code and analytics…",
+      workingNote: "Your next question appears here when it is ready.",
+      ready: "Every check is clear. Make it an Opportunity?",
+      make: "Make it an Opportunity",
+      making: "Making it…",
+      waitsOnOwner: "Its owner makes it an Opportunity.",
+      acceptFailed: "We could not make that an Opportunity. Please try again.",
+      done: (code: string) =>
+        code ? `Done. This is now ${code}.` : "Done. This is now an Opportunity.",
+    },
+    failed: "We could not start that. Your words are still here. Please try again.",
+  },
+  /** 12-22: the shared feed of notes under Home's box. */
+  noteFeed: {
+    empty: "No notes yet. Whatever you write above is posted here for everyone on the roadmap.",
+    someone: "Someone",
+    detailed: "Detailed note",
+    more: "Show more notes",
+    withdraw: "Withdraw",
+    read: "Read by the agent",
+    search: "Search notes",
+    searchPlaceholder: "Search notes or people",
+    filter: "Show",
+    sort: "Sort",
+    everyone: "Everyone",
+    mine: "Mine",
+    sorts: { newest: "Newest first", oldest: "Oldest first", author: "Person A to Z" },
+    noMatch: "No notes match. Clear the search or change the filter.",
+    count: (shown: number, all: number) =>
+      shown === all ? `${all} ${all === 1 ? "note" : "notes"}` : `${shown} of ${all}`,
+    withdrawFailed: "We could not withdraw that note. Please try again.",
+  },
   act: {
     today: (n: number) =>
       n === 0
@@ -2545,6 +2607,16 @@ export const shellCopy = {
   resize: {
     label: "Resize the panel",
     tip: "Drag to resize · double-click to reset",
+  },
+  /** 12-22: Settings › Notifications (the updates that used to sit under the tab bar's bell). */
+  bell: {
+    label: (n: number) => (n > 0 ? `Updates you missed: ${n}` : "Updates about your ideas"),
+    title: (n: number) => (n > 0 ? `Updates · ${n} you missed` : "Updates"),
+    markAll: "Mark all read",
+    markOne: "Mark as read",
+    none: "Nothing new on your ideas.",
+    older: "Older updates stay in Decisions.",
+    markFailed: "Couldn't mark those read. Try again.",
   },
   toast: {
     view: "View",

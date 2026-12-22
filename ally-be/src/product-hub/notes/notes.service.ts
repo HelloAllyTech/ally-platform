@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -30,12 +31,14 @@ export interface NoteView {
   authorName: string | null;
   createdAt: Date;
   withdrawnAt: Date | null;
-  /** The reader wrote it, so they may withdraw it. */
+  /** The reader wrote it. */
   mine: boolean;
+  /** 12-22: they may withdraw it: it is theirs and the agent has not read it yet. */
+  canWithdraw: boolean;
 }
 
 /** A row of the team's feed, as the admin shows it. */
-export type FeedItemView = FeedRow & { mine: boolean };
+export type FeedItemView = FeedRow & { mine: boolean; canWithdraw: boolean };
 
 export interface FeedView {
   items: FeedItemView[];
@@ -65,6 +68,8 @@ const view = (row: NoteRow, userId: number): NoteView => ({
   createdAt: row.createdAt,
   withdrawnAt: row.withdrawnAt,
   mine: row.authorUserId === userId,
+  canWithdraw:
+    row.authorUserId === userId && !row.readByAgentAt && !row.withdrawnAt,
 });
 
 /**
@@ -131,7 +136,14 @@ export class NotesService {
     const page = rows.slice(0, NOTE_LIMITS.FEED_PAGE);
     const last = page[page.length - 1];
     return {
-      items: page.map((row) => ({ ...row, mine: row.authorUserId === userId })),
+      items: page.map((row) => {
+        const mine = row.authorUserId === userId;
+        return {
+          ...row,
+          mine,
+          canWithdraw: mine && row.kind === 'note' && !row.readByAgentAt,
+        };
+      }),
       people,
       next:
         rows.length > page.length && last
@@ -163,9 +175,24 @@ export class NotesService {
     const row = await this.store.note(id);
     if (!row || row.authorUserId !== userId)
       throw new NotFoundException(NOT_FOUND);
-    if (!row.withdrawnAt) await this.store.withdraw(id, userId, now);
+    if (!row.withdrawnAt) {
+      // 12-22: only until the agent has read it.
+      if (row.readByAgentAt)
+        throw new ConflictException(
+          'The agent has already read this note, so it can no longer be withdrawn.',
+        );
+      if (!(await this.store.withdraw(id, userId, now)))
+        throw new ConflictException(
+          'The agent has already read this note, so it can no longer be withdrawn.',
+        );
+    }
     const after = await this.store.note(id);
     return view(after ?? row, userId);
+  }
+
+  /** The generator read these notes: they can no longer be withdrawn (12-22). */
+  async markReadByAgent(ids: string[], at: Date = new Date()): Promise<void> {
+    if (ids.length) await this.store.markRead(ids, at);
   }
 
   /**

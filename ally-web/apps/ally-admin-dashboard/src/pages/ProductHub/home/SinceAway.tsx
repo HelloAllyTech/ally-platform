@@ -6,6 +6,7 @@ import {
   type HubUpdate,
   useGetHubNeedsYouCountQuery,
   useGetHubNeedsYouQuery,
+  useReadHubUpdatesMutation,
 } from "@api/productHubNeedsYou";
 
 import { shellCopy } from "../copy";
@@ -84,7 +85,7 @@ const subscribe = (l: () => void) => {
 
 /**
  * The updates the toast reads: those you missed, with a slow watch while the Hub is on screen so
- * a new one can arrive. `markOne` hides one in this browser.
+ * a new one can arrive. `markOne` hides one in this browser; `markAll` marks every one read.
  */
 export const useMissedUpdates = () => {
   const { userId } = useHubSignedIn();
@@ -95,9 +96,20 @@ export const useMissedUpdates = () => {
     () => readHereFor(key),
     () => readHereFor(key),
   );
+  const [readAll, { isLoading: marking }] = useReadHubUpdatesMutation();
   const missed = missedUpdates(query.data?.updates, readHere);
   const markOne = useCallback((id: string) => setReadHere(key, [...readHereFor(key), id]), [key]);
-  return { missed, updates: query.data?.updates, markOne };
+  // 12-22: Settings › Notifications clears the lot: read on the server, then the local list.
+  const markAll = useCallback(async () => {
+    try {
+      await readAll().unwrap();
+      setReadHere(key, []);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [readAll, key]);
+  return { missed, updates: query.data?.updates, markOne, markAll, marking };
 };
 
 /**

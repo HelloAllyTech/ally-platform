@@ -17,6 +17,8 @@ export interface NoteRow {
   input: NoteInput;
   createdAt: Date;
   withdrawnAt: Date | null;
+  /** When a generator run first read it; the author cannot withdraw it after. */
+  readByAgentAt: Date | null;
 }
 
 /**
@@ -42,6 +44,8 @@ export interface FeedRow {
   input: NoteInput;
   /** When the note was posted, or when the interview's Opportunity first went to an owner. */
   at: Date;
+  /** Notes only: when the agent first read it; it can no longer be withdrawn after. */
+  readByAgentAt?: Date | null;
 }
 
 /** Everyone with something in the feed, for its name filter. */
@@ -72,7 +76,12 @@ export interface NotesStorePort {
   note(id: string): Promise<NoteRow | null>;
   /** The author's notes not withdrawn, newest first. */
   mine(userId: number, limit: number): Promise<NoteRow[]>;
-  /** Stamps `withdrawnAt` on the author's own note; false when not theirs or already withdrawn. */
+  /** Stamps `readByAgentAt` (first time only) on notes a generator run read. */
+  markRead(ids: string[], at: Date): Promise<void>;
+  /**
+   * Stamps `withdrawnAt` on the author's own note; false when not theirs, already withdrawn, or
+   * already read by the agent.
+   */
   withdraw(id: string, userId: number, at: Date): Promise<boolean>;
   /**
    * For the batch packer (nothing reads this yet): notes not withdrawn, from `after` on, oldest
@@ -87,7 +96,7 @@ export interface NotesStorePort {
 
 const SELECT = `
   SELECT n."id", n."source", n."authorUserId", u."name" AS "authorName", n."body", n."input",
-         n."createdAt", n."withdrawnAt"
+         n."createdAt", n."withdrawnAt", n."readByAgentAt"
     FROM "product_hub_notes" n
     LEFT JOIN "users" u ON u."id" = n."authorUserId"`;
 
@@ -98,12 +107,13 @@ const SELECT = `
  */
 const FEED = `
   WITH "feed" AS (
-    SELECT 'note' AS "kind", n."id", n."authorUserId", n."body", n."input", n."createdAt" AS "at"
+    SELECT 'note' AS "kind", n."id", n."authorUserId", n."body", n."input", n."createdAt" AS "at",
+           n."readByAgentAt"
       FROM "product_hub_notes" n
      WHERE n."source" = 'person' AND n."withdrawnAt" IS NULL
     UNION ALL
     SELECT 'interview', i."id", i."ownerUserId", i."words", i."source",
-           date_trunc('milliseconds', d."at")
+           date_trunc('milliseconds', d."at"), NULL::timestamptz
       FROM (SELECT "ideaId", min("submittedAt") AS "at"
               FROM "product_hub_owner_decisions"
              WHERE "ideaId" IS NOT NULL
@@ -147,10 +157,20 @@ export class NotesStore implements NotesStorePort {
     );
   }
 
+  async markRead(ids: string[], at: Date): Promise<void> {
+    if (!ids.length) return;
+    await this.ds.query(
+      `UPDATE "product_hub_notes" SET "readByAgentAt" = $2
+        WHERE "id" = ANY($1::uuid[]) AND "readByAgentAt" IS NULL`,
+      [ids, at],
+    );
+  }
+
   async withdraw(id: string, userId: number, at: Date): Promise<boolean> {
     const out: unknown = await this.ds.query(
       `UPDATE "product_hub_notes" SET "withdrawnAt" = $3
         WHERE "id" = $1 AND "authorUserId" = $2 AND "withdrawnAt" IS NULL
+          AND "readByAgentAt" IS NULL
         RETURNING "id"`,
       [id, userId, at],
     );
@@ -177,7 +197,7 @@ export class NotesStore implements NotesStorePort {
     return this.ds.query(
       `${FEED}
        SELECT f."kind", f."id", f."authorUserId", u."name" AS "authorName", f."body", f."input",
-              f."at"
+              f."at", f."readByAgentAt"
          FROM "feed" f
          LEFT JOIN "users" u ON u."id" = f."authorUserId"
         WHERE ($1::int IS NULL OR f."authorUserId" = $1)

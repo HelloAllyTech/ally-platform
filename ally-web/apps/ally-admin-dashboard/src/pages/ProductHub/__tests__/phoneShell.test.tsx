@@ -155,7 +155,7 @@ describe("Product Hub shell on a phone", () => {
       within(sections)
         .getAllByRole("link")
         .map(l => l.textContent),
-    ).toEqual(["Home", "Notes", "Roadmap", "Decisions3", "Settings"]);
+    ).toEqual(["Home", "Decisions3", "Roadmap", "Settings"]);
     expect(within(sections).getByTestId("hub-section-roadmap").getAttribute("aria-current")).toBe(
       "page",
     );
