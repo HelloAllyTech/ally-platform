@@ -261,7 +261,9 @@ describe('notes (12-15)', () => {
       'utf8',
     );
     const updates = store.match(/UPDATE "product_hub_notes" SET [^\n]+/g) ?? [];
+    // The agent's read stamp (12-22) and the author's withdraw: nothing touches a note's words.
     expect(updates).toEqual([
+      'UPDATE "product_hub_notes" SET "readByAgentAt" = $2',
       'UPDATE "product_hub_notes" SET "withdrawnAt" = $3',
     ]);
   });
@@ -347,6 +349,21 @@ describe('notes with the toggle off', () => {
     // (`ON DELETE CASCADE` on the new FK is fine; a statement that changes data or tables is not.)
     expect(up).not.toMatch(
       /ALTER TABLE|DROP (TABLE|COLUMN|INDEX)|UPDATE "|DELETE FROM/,
+    );
+  });
+
+  it('cannot be withdrawn once the agent has read it, and the feed says so', async () => {
+    const t = setup();
+    const note = await t.notes.save(AUTHOR, {
+      words: 'Trainers cannot tell who is stuck',
+    });
+    const before = await t.notes.feed(AUTHOR);
+    expect(before.items.find((x) => x.id === note.id)?.canWithdraw).toBe(true);
+    await t.notes.markReadByAgent([note.id]);
+    const after = await t.notes.feed(AUTHOR);
+    expect(after.items.find((x) => x.id === note.id)?.canWithdraw).toBe(false);
+    await expect(t.notes.withdraw(AUTHOR, note.id)).rejects.toThrow(
+      /already read/,
     );
   });
 });

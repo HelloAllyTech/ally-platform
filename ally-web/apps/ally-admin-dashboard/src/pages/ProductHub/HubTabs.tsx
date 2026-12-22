@@ -7,7 +7,8 @@ import type { HubNeedsYouCount } from "@api/productHubNeedsYou";
 import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
-import { hubCopy } from "./copy";
+import { hubCopy, shellCopy } from "./copy";
+import { useMissedUpdates } from "./home/SinceAway";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
 import {
   isNeedsShow,
@@ -71,6 +72,8 @@ export const HubTabs: React.FC<{
   // Bugs (chunk 10l), for whoever could open the old Roadmap's Bugs tab.
   const bugs = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
+  // 12-22: the updates bell moved into Settings › Notifications; a count on Settings says so.
+  const updatesMissed = useMissedUpdates().missed.length;
   const show = new URLSearchParams(search).get(NEEDS_SHOW_PARAM);
   const shown: NeedsShow | null = isNeedsShow(show) ? show : null;
   const split = needs?.edits !== undefined;
@@ -186,8 +189,6 @@ export const HubTabs: React.FC<{
       }}
       items={[
         v2Item("home", p.home, hubPath.home()),
-        v2Item("notes", p.notes, hubPath.notes()),
-        v2Item("roadmap", p.roadmap, hubPath.roadmap()),
         v2Item(
           "needsYou",
           p.needsYou,
@@ -199,6 +200,7 @@ export const HubTabs: React.FC<{
             "hub-needs-count",
           ),
         ),
+        v2Item("roadmap", p.roadmap, hubPath.roadmap()),
         ...(bugs
           ? [
               v2Item(
@@ -210,7 +212,19 @@ export const HubTabs: React.FC<{
             ]
           : []),
       ]}
-      endItems={[v2Item("settings", p.settings, hubPath.settings())]}
+      endItems={[
+        v2Item(
+          "settings",
+          p.settings,
+          hubPath.settings(),
+          v2Count(
+            updatesMissed,
+            "neutral",
+            shellCopy.bell.label(updatesMissed),
+            "hub-settings-updates",
+          ),
+        ),
+      ]}
     />
   );
 
@@ -224,8 +238,6 @@ export const HubTabs: React.FC<{
           className="flex items-center overflow-x-auto border-0 border-b border-solid border-border-light px-2 lg:px-4"
         >
           {tabLink("home", p.home, hubPath.home())}
-          {tabLink("notes", p.notes, hubPath.notes())}
-          {tabLink("roadmap", p.roadmap, hubPath.roadmap())}
           {tabLink(
             "needsYou",
             p.needsYou,
@@ -237,6 +249,7 @@ export const HubTabs: React.FC<{
               testId="hub-needs-count"
             />,
           )}
+          {tabLink("roadmap", p.roadmap, hubPath.roadmap())}
           {bugs &&
             tabLink(
               "bugs",
@@ -249,7 +262,16 @@ export const HubTabs: React.FC<{
               />,
             )}
           <span className="min-w-4 flex-1" />
-          {tabLink("settings", p.settings, hubPath.settings())}
+          {tabLink(
+            "settings",
+            p.settings,
+            hubPath.settings(),
+            <Count
+              n={updatesMissed}
+              label={shellCopy.bell.label(updatesMissed)}
+              testId="hub-settings-updates"
+            />,
+          )}
         </nav>
       )}
       {/* HP11: Decisions is one list with a kind filter; the sub-row stays only on a list it opened. */}
@@ -291,9 +313,8 @@ export const HubSections: React.FC<{ needsYouCount: number; onNavigate?: () => v
   const bugsWaiting = useBugsWaitingCount();
   const rows: { key: HubTab; label: string; to: string; n?: number; red?: boolean }[] = [
     { key: "home", label: p.home, to: hubPath.home() },
-    { key: "notes", label: p.notes, to: hubPath.notes() },
-    { key: "roadmap", label: p.roadmap, to: hubPath.roadmap() },
     { key: "needsYou", label: p.needsYou, to: hubPath.needsYou(), n: needsYouCount, red: true },
+    { key: "roadmap", label: p.roadmap, to: hubPath.roadmap() },
     ...(bugs ? [{ key: "bugs" as HubTab, label: p.bugs, to: hubPath.bugs(), n: bugsWaiting }] : []),
     { key: "settings", label: p.settings, to: hubPath.settings() },
   ];

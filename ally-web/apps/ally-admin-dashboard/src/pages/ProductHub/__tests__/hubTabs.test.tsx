@@ -119,9 +119,9 @@ const lit = () =>
     .map(a => a.textContent);
 
 describe("the Hub's tabs (12-15)", () => {
-  it("is Home, Notes, Roadmap, Needs you and Bugs with their counts, then Settings", () => {
+  it("is Home, Decisions, Roadmap and Bugs with their counts, then Settings", () => {
     tabsAt("/product-hub");
-    expect(names()).toEqual(["Home", "Notes", "Roadmap", "Decisions4", "Bugs3", "Settings"]);
+    expect(names()).toEqual(["Home", "Decisions4", "Roadmap", "Bugs3", "Settings"]);
     expect(within(tabs()).getByLabelText("4 waiting on you").textContent).toBe("4");
     expect(screen.getByTestId("hub-bugs-waiting").textContent).toBe("3");
     // 12-22: no updates bell beside Settings; the row holds only its sections.
@@ -133,21 +133,19 @@ describe("the Hub's tabs (12-15)", () => {
   it("keeps Interviews, Updates, Manual and Strategy out of the tabs (they are in Tools)", () => {
     s.strategy = true;
     tabsAt("/product-hub/strategy");
-    expect(names()).toEqual(["Home", "Notes", "Roadmap", "Decisions4", "Bugs3", "Settings"]);
+    expect(names()).toEqual(["Home", "Decisions4", "Roadmap", "Bugs3", "Settings"]);
     expect(screen.queryByTestId("mid-strategy")).toBeNull();
   });
 
   it("has no Bugs tab without the old Bugs tab's gate", () => {
     s.bugs = false;
     tabsAt("/product-hub");
-    expect(names()).toEqual(["Home", "Notes", "Roadmap", "Decisions4", "Settings"]);
+    expect(names()).toEqual(["Home", "Decisions4", "Roadmap", "Settings"]);
   });
 
   it.each([
     ["/product-hub", ["Home"]],
     ["/product-hub/ideas/i-1", ["Home"]],
-    ["/product-hub/notes", ["Notes"]],
-    ["/product-hub/notes/n-1", ["Notes"]],
     ["/product-hub/roadmap", ["Roadmap"]],
     ["/product-hub/roadmap/OPP-1", ["Roadmap"]],
     ["/product-hub/bugs", ["Bugs3"]],
@@ -209,9 +207,8 @@ describe("the Hub's tabs in the new design system (toggle design_system_v2)", ()
     const links = within(nav).getAllByRole("link");
     expect(links.map(a => a.textContent)).toEqual([
       "Home",
-      "Notes",
-      "Roadmap",
       "Decisions4",
+      "Roadmap",
       "Bugs3",
       "Settings",
     ]);

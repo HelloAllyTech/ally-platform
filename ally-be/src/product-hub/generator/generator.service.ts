@@ -492,6 +492,12 @@ export class HubGeneratorService
       inputRefs: packed.refs,
     });
     if (!run) return null; // this week's scheduled run already exists
+    // 12-22: the run's input included these notes, so their authors can no longer withdraw them.
+    await this.notes.markReadByAgent(
+      packed.notes
+        .filter((n) => n.source === 'person' || n.source === 'pm_agent')
+        .map((n) => n.id),
+    );
     let chosen = liked;
     if (mode === 'draft_candidates') {
       const taken = new Set(

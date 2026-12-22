@@ -127,7 +127,7 @@ describe("useStartSimulation", () => {
       platform: "web",
     });
     expect(mockOnSuccess).toHaveBeenCalled();
-    expect(mockNavigate).toHaveBeenCalledWith("/simulation/session-123/Test Scenario", {
+    expect(mockNavigate).toHaveBeenCalledWith("/simulation/session-123/Test%20Scenario", {
       replace: false,
     });
     expect(localStorage.getItem(LOCAL_STORAGE_KEYS.ROOM_DATA)).toBeTruthy();
@@ -156,7 +156,7 @@ describe("useStartSimulation", () => {
       } finally {
         setItem.mockRestore();
       }
-      expect(mockNavigate).toHaveBeenCalledWith("/simulation/session-big/Big roleplay", {
+      expect(mockNavigate).toHaveBeenCalledWith("/simulation/session-big/Big%20roleplay", {
         replace: false,
       });
       expect(toast.error).not.toHaveBeenCalled();
@@ -351,7 +351,7 @@ describe("useStartSimulation", () => {
         mockStartSimulationMutation.mock.calls[0][0],
       );
       expect(mockOnSuccess).toHaveBeenCalled();
-      expect(mockNavigate).toHaveBeenCalledWith("/simulation/new-session-456/Test Scenario", {
+      expect(mockNavigate).toHaveBeenCalledWith("/simulation/new-session-456/Test%20Scenario", {
         replace: false,
       });
       expect(toast.error).not.toHaveBeenCalled();

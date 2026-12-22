@@ -7,6 +7,8 @@ import { hubAgentCopy, hubCopy, hubModelsCopy } from "../copy";
  */
 export const HUB_SETTINGS_SECTIONS = [
   { key: "people", label: hubCopy.settings.sections.people },
+  // 12-22: the updates that used to sit under the tab bar's bell.
+  { key: "notifications", label: hubCopy.settings.sections.notifications },
   { key: "criteria", label: hubCopy.settings.sections.criteria },
   { key: "types", label: hubCopy.settings.sections.types },
   // Chunk 13g: shown only to people who edit Settings (SettingsTabs).

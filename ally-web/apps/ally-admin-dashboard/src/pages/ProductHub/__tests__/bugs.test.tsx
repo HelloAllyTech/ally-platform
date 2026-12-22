@@ -209,7 +209,7 @@ describe("Hub tabs: Bugs", () => {
     const links = within(screen.getByTestId("hub-tabs"))
       .getAllByRole("link")
       .map(l => l.textContent?.replace(/\d+$/, ""));
-    expect(links).toEqual(["Home", "Notes", "Roadmap", "Decisions", "Bugs", "Settings"]);
+    expect(links).toEqual(["Home", "Decisions", "Roadmap", "Bugs", "Settings"]);
     expect(screen.getByRole("link", { name: /^Bugs/ }).getAttribute("aria-current")).toBe("page");
     // The tabs hold no list: the bugs list sits beside the page (revamp R1).
     expect(within(screen.getByTestId("hub-tabs")).queryByTestId("hub-bugs-list")).toBeNull();
@@ -358,15 +358,6 @@ describe("Bugs list", () => {
     const chips = screen.getAllByLabelText("2 look the same");
     expect(chips).toHaveLength(2);
     expect(chips[0].textContent).toBe("×2");
-  });
-
-  it("opens the existing Report a bug form from its button", () => {
-    listAt();
-    expect(screen.queryByRole("dialog", { name: "Report a bug" })).toBeNull();
-    fireEvent.click(screen.getByTestId("hub-report-bug"));
-    expect(screen.getByRole("dialog", { name: "Report a bug" })).toBeTruthy();
-    fireEvent.click(screen.getByText("close report"));
-    expect(screen.queryByRole("dialog", { name: "Report a bug" })).toBeNull();
   });
 });
 

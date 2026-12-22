@@ -21,6 +21,8 @@ export interface HubNote {
   withdrawnAt: string | null;
   /** The reader wrote it. Missing from an older ally-be, which only served your own notes. */
   mine?: boolean;
+  /** The reader wrote it and the agent has not read it yet (12-22). */
+  canWithdraw?: boolean;
 }
 
 /** A row of the team's feed: a note, or an Opportunity whose interview is finished. */
@@ -34,6 +36,8 @@ export interface HubFeedItem {
   input: "typed" | "spoken";
   at: string;
   mine: boolean;
+  /** A note of the reader's that the agent has not read yet. */
+  canWithdraw: boolean;
 }
 
 export interface HubFeedPerson {

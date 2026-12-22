@@ -147,10 +147,6 @@ vi.mock("@components/notification-bell/NotificationBell", () => ({
 vi.mock("@components/color-mode-toggle/ColorModeToggle", () => ({
   ColorModeToggle: () => <button data-testid="color-mode-toggle" />,
 }));
-// Report a bug has its own suite (ReportBugButton.test.tsx); here it only has to be in the quick actions.
-vi.mock("../ReportBugButton", () => ({
-  ReportBugButton: () => <button data-testid="report-bug-button" />,
-}));
 
 vi.mock("@constants", () => ({
   ReportGenerationStatus: {
@@ -317,13 +313,12 @@ describe("Sidebar", () => {
     expect(sidebar).toContainElement(actions);
     expect(actions).toContainElement(screen.getByTestId("notification-bell"));
     expect(actions).toContainElement(screen.getByTestId("color-mode-toggle"));
-    expect(actions).toContainElement(screen.getByTestId("report-bug-button"));
+    expect(screen.queryByTestId("report-bug-button")).toBeNull();
     expect(actions).toHaveClass("flex-row");
 
     fireEvent.click(screen.getByTitle("Collapse sidebar"));
     expect(screen.getByTestId("sidebar-quick-actions")).toHaveClass("flex-col");
     expect(screen.getByTestId("color-mode-toggle")).toBeInTheDocument();
-    expect(screen.getByTestId("report-bug-button")).toBeInTheDocument();
   });
 
   it("opens user menu and logs out when expanded", () => {

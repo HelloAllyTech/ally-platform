@@ -317,6 +317,7 @@ function world(
   const personNote = randomUUID();
   const pmNote = randomUUID();
   const notes = {
+    markReadByAgent: jest.fn(async () => undefined),
     batch: jest.fn(async () => ({
       notes: [
         {

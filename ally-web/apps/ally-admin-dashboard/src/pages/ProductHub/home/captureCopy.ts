@@ -17,7 +17,7 @@ export const captureCopy = {
   } satisfies Record<HubComposerKind, string>,
   /** 12-18: Home's one box. The Hub reads what each message is. */
   auto: {
-    placeholder: "Write a note, ask the Hub, or say what's broken",
+    placeholder: "Jot a quick note. Everyone on the roadmap will see it",
     hint: "The Hub works out whether it's a note, a question or a bug. You can change it after.",
     newOpportunity: "New Opportunity",
     newOpportunityHelp:

@@ -39,6 +39,7 @@ export class FakeNotesStore implements NotesStorePort {
       input: row.input,
       createdAt: this.at ?? new Date(Date.UTC(2026, 11, 15, 9, this.n)),
       withdrawnAt: null,
+      readByAgentAt: null,
     };
     this.rows.push(note);
     return { ...note };
@@ -54,9 +55,17 @@ export class FakeNotesStore implements NotesStorePort {
       .slice(0, limit)
       .map((r) => ({ ...r }));
   }
+  async markRead(ids: string[], at: Date) {
+    for (const r of this.rows)
+      if (ids.includes(r.id) && !r.readByAgentAt) r.readByAgentAt = at;
+  }
   async withdraw(id: string, userId: number, at: Date) {
     const r = this.rows.find(
-      (x) => x.id === id && x.authorUserId === userId && !x.withdrawnAt,
+      (x) =>
+        x.id === id &&
+        x.authorUserId === userId &&
+        !x.withdrawnAt &&
+        !x.readByAgentAt,
     );
     if (!r) return false;
     r.withdrawnAt = at;
@@ -87,6 +96,7 @@ export class FakeNotesStore implements NotesStorePort {
         body: r.body,
         input: r.input,
         at: r.createdAt,
+        readByAgentAt: r.readByAgentAt,
       }));
     return [...notes, ...this.interviews].sort(
       (a, b) => +b.at - +a.at || (a.id < b.id ? 1 : -1),
