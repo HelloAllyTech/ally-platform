@@ -49,6 +49,7 @@ import {
   guardEdits,
   labelFor,
   mergeContent,
+  withAgentOpen,
   prdDocumentMarkdown,
   readBuildPlan,
   readWriterOutput,
@@ -418,11 +419,10 @@ export class PrdDocumentService implements PrdDocumentHook {
       ...best.content,
       ...(plan?.content ?? {}),
     };
-    const merged = mergeContent(
-      base?.body?.content ?? null,
-      written,
-      writeAll,
-      decision,
+    const merged = withAgentOpen(
+      mergeContent(base?.body?.content ?? null, written, writeAll, decision),
+      facts.evidence,
+      input.sources,
     );
     const guarded = guardEdits(
       base?.body ?? null,

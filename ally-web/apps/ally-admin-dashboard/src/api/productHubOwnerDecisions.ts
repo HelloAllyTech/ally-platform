@@ -29,12 +29,27 @@ export interface HubOwnerDecisionRound {
   code: string | null;
 }
 
+/** 12-22: one part of a manual Opportunity, with who wrote it. */
+export interface HubDraftPart {
+  pieceId: string;
+  key: string;
+  label: string;
+  by: "person" | "agent";
+  /** `open`: a question the agent couldn't settle. `conflict`: it goes against the strategy. */
+  state: "answer" | "open" | "conflict";
+  text: string;
+  sources: string[];
+}
+
 export interface HubIdeaOwnerDecision {
   ideaId: string;
   latest: HubOwnerDecisionRound | null;
   rounds: HubOwnerDecisionRound[];
   /** After a rejection and a reopen, once every section is settled again. */
   canSendAgain: boolean;
+  /** 12-22: the agent wrote part of it, so its creator reads and sends it (older ally-be: absent). */
+  canSend?: boolean;
+  parts?: HubDraftPart[];
   owners: { userId: number; name: string | null }[];
 }
 
@@ -47,6 +62,8 @@ export interface HubOwnerDecisionDetail extends HubOwnerDecisionRound {
   from: { userId: number; name: string | null } | null;
   canDecide: boolean;
   earlier: HubOwnerDecisionRound[];
+  /** 12-22 (older ally-be: absent). */
+  parts?: HubDraftPart[];
 }
 
 export interface HubMyDecisions {
@@ -136,6 +153,17 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
       query: id => ({ url: P.IDEA_OWNER_DECISION(id), method: HttpMethod.POST }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    correctHubDraftPart: builder.mutation<
+      { parts: HubDraftPart[] },
+      { ideaId: string; ideaPieceId: string; criterionKey: string; words: string }
+    >({
+      query: ({ ideaId, ...body }) => ({
+        url: `${P.IDEA_INTERVIEW(ideaId)}/written`,
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
     getHubIdeaDraft: builder.query<HubPrdDocument, { ideaId: string; version?: number | null }>({
       query: ({ ideaId, version }) => ({
         url: P.IDEA_DRAFT(ideaId),
@@ -168,6 +196,7 @@ export const {
   useSeenHubOwnerDecisionMutation,
   useGetHubIdeaOwnerDecisionQuery,
   useSendHubIdeaAgainMutation,
+  useCorrectHubDraftPartMutation,
   useGetHubIdeaDraftQuery,
   useGetHubDraftChangesQuery,
   useAskHubDraftChangeMutation,
