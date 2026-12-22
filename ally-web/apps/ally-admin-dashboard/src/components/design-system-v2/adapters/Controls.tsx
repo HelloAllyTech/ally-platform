@@ -6,6 +6,7 @@ import {
   Dialog,
   Field,
   Input,
+  Menu as DsMenu,
   Select as DsSelect,
   Skeleton,
   Switch as DsSwitch,
@@ -19,6 +20,8 @@ import {
   Checkbox as OldCheckbox,
   InlineLoading as OldInlineLoading,
   Modal as OldModal,
+  OverflowMenu as OldOverflowMenu,
+  OverflowMenuItem as OldOverflowMenuItem,
   Select as OldSelect,
   CarbonToggle as OldToggle,
   ContentSwitcher as OldContentSwitcher,
@@ -574,5 +577,94 @@ export const ContentSwitcher: React.FC<React.ComponentProps<typeof OldContentSwi
         }))}
       />
     </Wrap>
+  );
+};
+
+const MENU_ALLOWED = [
+  "size",
+  "flipped",
+  "align",
+  "renderIcon",
+  "iconDescription",
+  "children",
+] as const;
+const MENU_ITEM_ALLOWED = ["itemText", "onClick", "disabled", "isDelete"] as const;
+
+/** The menu's items, looking through fragments and lists; undefined if any child is not a plain item. */
+const menuItems = (children: React.ReactNode): React.ReactElement[] | undefined => {
+  const out: React.ReactElement[] = [];
+  let ok = true;
+  const walk = (n: React.ReactNode) => {
+    React.Children.forEach(n, c => {
+      if (!React.isValidElement(c)) return;
+      if (c.type === React.Fragment)
+        return walk((c.props as { children?: React.ReactNode }).children);
+      if (c.type === OldOverflowMenuItem) out.push(c);
+      else ok = false;
+    });
+  };
+  walk(children);
+  return ok && out.length > 0 ? out : undefined;
+};
+
+/**
+ * The old Carbon overflow menu, drawn as the design-system menu (a quiet icon button that opens a
+ * list) when the toggle is on. Needs an icon, a text label, and plain items (text, click, disabled,
+ * delete); a custom class or anything else keeps the old menu.
+ */
+export const OverflowMenu: React.FC<React.ComponentProps<typeof OldOverflowMenu>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as {
+    renderIcon?: React.ElementType;
+    iconDescription?: string;
+    children?: React.ReactNode;
+    "aria-label"?: string;
+  };
+  const items = v2 ? menuItems(p.children) : undefined;
+  const label = p["aria-label"] ?? p.iconDescription;
+  const Icon = p.renderIcon;
+  if (
+    !v2 ||
+    !items ||
+    !Icon ||
+    typeof label !== "string" ||
+    !supports(p as Record<string, unknown>, MENU_ALLOWED) ||
+    !items.every(i => {
+      const q = i.props as { itemText?: unknown; onClick?: (...a: unknown[]) => void };
+      return (
+        typeof q.itemText === "string" &&
+        (q.onClick === undefined || q.onClick.length === 0) &&
+        supports(q as Record<string, unknown>, MENU_ITEM_ALLOWED)
+      );
+    })
+  )
+    return <OldOverflowMenu {...props} />;
+  return (
+    <DsMenu
+      trigger={
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-label={label}
+          icon={<Icon size={16} aria-hidden />}
+        />
+      }
+      items={items.map((i, n) => {
+        const q = i.props as {
+          itemText: string;
+          onClick?: () => void;
+          disabled?: boolean;
+          isDelete?: boolean;
+        };
+        return {
+          id: String(i.key ?? n),
+          label: q.itemText,
+          onSelect: () => q.onClick?.(),
+          danger: q.isDelete,
+          disabled: q.disabled,
+        };
+      })}
+    />
   );
 };
