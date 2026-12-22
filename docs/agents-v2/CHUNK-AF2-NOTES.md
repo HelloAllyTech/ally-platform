@@ -141,6 +141,32 @@ bubble's place `widget`, messages per person `pageLimits`, and the bot's spend l
 `set_field` in the parity table. Quick replies (`home/lists/quickReplies`) were mapped to
 `set_start_cards`; they are a job of their own with locked crisis replies, so they are now the
 planned `set_quick_replies`, and the home's other lists (`:list`) are `set_access`.
+- Part run, 6 AF2 cases ×2 (`af2-cases-page.json`): 11/12 (`bb605f41`) → 6/6 on the two J37 cases
+  ×3 (`9f89b4b9`) after both sides took `field` for `part`. The refusal case 2/2. Language right.
+  Seen: a card's label stays English inside a Hindi reply ("The chat page's colour"), as AF1's
+  labels do: for the TEXTS pass.
+- **Receipts TL-15 to TL-19 approved** by the user (22 Dec, "Go ahead").
+
+**Rules** (J20, J24): `set_rule` (add an if→then rule or a reply check from the registry's fixed
+words; switch one on or off; `restore` is remove_rule's Undo), `remove_rule`, and `check_rules`, a
+look (what saving a rule or an instruction would say, nothing saved). Every save goes through the
+Rules screen's own checks (`SentencesService.check`, `lintSentence` in the sandbox); a refused check
+is refused, and a disagreement between two rules is the owner's choice on the screen, never the
+card's. **Decisions:** the Copilot never removes or switches off a rule that keeps people safe (gives
+the helpline, or answers someone upset): refused with "change it on the Rules screen"; rules that
+tell a staff member or fill a list cell, and the clock whens (an entry added, a column reaches), stay
+on the Rules screen (they name staff or cells). The tools are off while `ASSISTANT_SENTENCES_ENABLED`
+is, as the screen's routes are. The home's `PATCH :id/rules` is the own "never" rules
+(`extraNever`), so its parity route is `set_field`. Cards are lever `own_rules`, as the registry says.
+- Part run: **waiting** (22–23 Dec the machine ran out of memory: three 6 GB typechecks, two of
+  another session's, pushed Docker's VM to swap; AF2's Postgres and Weaviate timed out). Specs:
+  rule-tools.spec 4/4, ally-ai 66 passed.
+
+**Helpers and models** (J30, J31): not new tools. Each part's model, its limits and the helpers list
+are the `recipe` field (a patch, creator only; FX17's `patchRecipe`), privacy and models the
+`privacyLevel` / `modelChoice` fields: `set_helpers` and `set_models` left the planned list and
+their routes are `set_field`. The recipe hint now names `helpers`. **Found:** the registry's recipe
+path didn't refuse helpers while `MESH_HELPERS_ENABLED` is off (the screen's route did): it does now.
 
 ## Spend
 
