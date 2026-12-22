@@ -756,6 +756,42 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
  * evidence bar: a wildcard is weak on purpose, and the product owner's 👍 decides. Duplicates of
  * an open or accepted Opportunity are dropped, as for drafts; at most `max`.
  */
+/**
+ * 12-22 (Gopi): cards stay until someone answers them, and no more than `cap` wait at once.
+ * A new card on a theme that already waits replaces the old one (fresher evidence). Otherwise
+ * waiting and new cards compete on score for the places; an old card goes only when a stronger
+ * new one takes its place, and a new card that can't beat the waiting ones isn't written.
+ */
+export function fitWaitingCards<
+  W extends { id: string; themeKey: string; score: number },
+  F extends { themeKey: string; score: number },
+>(
+  waiting: W[],
+  fresh: F[],
+  cap: number,
+): { write: F[]; retire: W[]; replaced: W[] } {
+  const freshThemes = new Set(fresh.map((f) => f.themeKey));
+  const replaced = waiting.filter((w) => freshThemes.has(w.themeKey));
+  const still = waiting.filter((w) => !freshThemes.has(w.themeKey));
+  const pool = [
+    ...still.map((w) => ({ kind: 'old' as const, score: w.score, w })),
+    ...fresh.map((f) => ({ kind: 'new' as const, score: f.score, f })),
+  ].sort(
+    // Higher score first; on a tie the waiting card keeps its place (no churn).
+    (a, b) => b.score - a.score || (a.kind === 'old' ? -1 : 1),
+  );
+  const kept = pool.slice(0, Math.max(0, cap));
+  const out = pool.slice(Math.max(0, cap));
+  return {
+    write: kept.flatMap((x) => (x.kind === 'new' ? [x.f] : [])),
+    retire: [
+      ...replaced,
+      ...out.flatMap((x) => (x.kind === 'old' ? [x.w] : [])),
+    ],
+    replaced,
+  };
+}
+
 export function gateCandidates(
   raw: unknown,
   ctx: GateContext,

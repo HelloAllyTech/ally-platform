@@ -499,6 +499,130 @@ describePg('Learner data analytics: raw SQL (Postgres)', () => {
     });
   });
 
+  describe('one item and its answers', () => {
+    const CONTENT = JSON.stringify({
+      settings: { passScore: 0 },
+      questions: [{ id: 'q1', type: 'mcq_single', prompt: 'Recommend?' }],
+    });
+    const setAnswers = (
+      db: Db,
+      userId: number,
+      attempt: number,
+      optionId: string,
+    ) =>
+      db.query(
+        `UPDATE track_quiz_attempts SET answers = $3::jsonb
+          WHERE "userId" = $1 AND "attemptNumber" = $2`,
+        [
+          userId,
+          attempt,
+          JSON.stringify([{ questionId: 'q1', selectedOptionIds: [optionId] }]),
+        ],
+      );
+
+    it('reads one item with its content and section, and only within its course', async () => {
+      await inRollback(async (db) => {
+        const s = await seed(db);
+        await db.query(
+          `UPDATE track_items SET content = $2::jsonb WHERE id = $1`,
+          [s.quizItem, CONTENT],
+        );
+        const found = await repo(db).getCourseItem(COURSE, s.quizItem);
+        expect(found).toMatchObject({
+          itemId: s.quizItem,
+          courseTitle: 'Listening basics',
+          itemType: 'QUIZ',
+          itemTitle: 'Quiz',
+          sectionTitle: 'Module 1',
+          sectionOrder: 1,
+        });
+        expect((found?.content as any).questions[0].prompt).toBe('Recommend?');
+        expect(
+          await repo(db).getCourseItem(EMPTY_COURSE, s.quizItem),
+        ).toBeNull();
+        expect(
+          await repo(db).getCourseItem(
+            COURSE,
+            '00000000-0000-4000-8000-0000000000ff',
+          ),
+        ).toBeNull();
+      });
+    });
+
+    it('takes one attempt per learner, leaving out deleted attempts and test organisations', async () => {
+      await inRollback(async (db) => {
+        const s = await seed(db);
+        await setAnswers(db, s.alice, 1, 'n');
+        await setAnswers(db, s.alice, 2, 'y');
+        await setAnswers(db, s.bob, 1, 'n');
+        await setAnswers(db, s.carol, 1, 'y');
+
+        const latest = await repo(db).getQuizItemRespondents(
+          COURSE,
+          s.quizItem,
+          {
+            attempt: 'latest',
+            limit: 100,
+          },
+        );
+        // Newest submission first; alice's third attempt is soft-deleted and the tester is excluded.
+        expect(
+          latest.map((r) => [r.userId, r.attemptNumber, r.attempts]),
+        ).toEqual([
+          [s.carol, 1, 1],
+          [s.bob, 1, 1],
+          [s.alice, 2, 2],
+        ]);
+        expect(latest[0]).toMatchObject({
+          organisation: 'Other',
+          tenantId: OTHER,
+        });
+        expect(latest[2].answers).toEqual([
+          { questionId: 'q1', selectedOptionIds: ['y'] },
+        ]);
+        expect(latest[0]).not.toHaveProperty('email');
+
+        const first = await repo(db).getQuizItemRespondents(
+          COURSE,
+          s.quizItem,
+          {
+            attempt: 'first',
+            limit: 100,
+          },
+        );
+        expect(first.find((r) => r.userId === s.alice)).toMatchObject({
+          attemptNumber: 1,
+          attempts: 2,
+        });
+      });
+    });
+
+    it('narrows to an organisation and a window, and cuts at the limit plus one', async () => {
+      await inRollback(async (db) => {
+        const s = await seed(db);
+        const ids = async (o: object) =>
+          (
+            await repo(db).getQuizItemRespondents(COURSE, s.quizItem, {
+              attempt: 'latest',
+              limit: 100,
+              ...o,
+            })
+          ).map((r) => r.userId);
+
+        expect(await ids({ tenantId: ORG })).toEqual([s.bob, s.alice]);
+        expect(await ids({ tenantId: 'other-ld' })).toEqual([s.carol]);
+        expect(await ids({ since: '2026-12-08' })).toEqual([s.carol, s.bob]);
+        expect(await ids({ limit: 2 })).toHaveLength(3);
+        expect(
+          await repo(db).getQuizItemRespondents(COURSE, s.journalItem, {
+            attempt: 'latest',
+            limit: 100,
+          }),
+        ).toEqual([]);
+      });
+    });
+  });
+
   describe('chatbot usage', () => {
     it('sums the window per bot, busiest first, without test orgs or silent bots', async () => {
       await inRollback(async (db) => {

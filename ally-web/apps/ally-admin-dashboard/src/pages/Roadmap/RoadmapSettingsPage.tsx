@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Accordion, AccordionItem, CarbonToggle } from "@ally-ui-mono/ui-shared";
+import { Accordion, AccordionItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderSettingsQuery,
   useGetRoadmapProductGoalsQuery,
@@ -12,6 +12,7 @@ import {
   useUpdateRoadmapV2SettingsMutation,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import {
   Checkbox,
   Modal,

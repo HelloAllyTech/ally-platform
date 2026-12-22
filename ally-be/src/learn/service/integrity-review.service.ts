@@ -1,7 +1,6 @@
 import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { AiService } from 'src/ai/service/ai.service';
 import { AppConfigService } from 'src/config/config.service';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import { LoggerService } from 'src/logger/logger.service';
@@ -27,6 +26,7 @@ import {
   ScreenVerdict,
   VerifyVerdict,
 } from '../util/integrity-review.util';
+import { assessIntegrityRules } from '../util/integrity-rules.util';
 
 /** Wait this long after a session ends: its last messages arrive a beat later. */
 const SETTLE_MINUTES = 3;
@@ -81,7 +81,6 @@ export class IntegrityReviewService implements OnApplicationBootstrap {
   constructor(
     private readonly completion: LlmCompletionService,
     private readonly prompts: PromptSharedService,
-    private readonly ai: AiService,
     private readonly config: AppConfigService,
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
@@ -285,7 +284,7 @@ export class IntegrityReviewService implements OnApplicationBootstrap {
     };
     if (learner.length < MIN_LEARNER_TURNS) return none;
 
-    const found = await this.ai.assessIntegrityRules(learner);
+    const found = assessIntegrityRules(learner);
     // The live monitor also timed the replies, which the text alone cannot show.
     const rules =
       session.liveLevel &&

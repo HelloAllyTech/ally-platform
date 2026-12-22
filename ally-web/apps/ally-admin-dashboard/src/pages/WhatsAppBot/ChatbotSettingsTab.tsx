@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { AutoExpandableTextarea, CarbonToggle, NumberInput } from "@ally-ui-mono/ui-shared";
+import { AutoExpandableTextarea, NumberInput } from "@ally-ui-mono/ui-shared";
 import { useGetChatbotSettingsQuery, useUpdateChatbotSettingsMutation } from "@api";
 import { Button } from "@components";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";

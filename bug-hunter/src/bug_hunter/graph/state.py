@@ -102,6 +102,9 @@ class Verification(BaseModel):
         default_factory=list
     )  # pre-existing, not blamed
     repro_files_unchanged: bool = True  # hashes from reproduce still match
+    # the app's suite was not run because the failing test still fails (verify could not
+    # pass either way); app_tests_pass is then False and new_failures empty
+    app_tests_skipped: bool = False
     commands_run: list[str] = Field(default_factory=list)
     summary: str = ""
     lint_excerpt: str = ""  # scrubbed tail, only when lint failed

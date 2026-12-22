@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { CarbonToggle } from "@ally-ui-mono/ui-shared";
 import { useSetRoadmapRoleForMutation } from "@api";
+import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { FeatureToggleKey, en } from "@constants";
 import type { RoadmapRoleEntry } from "@types";
 

@@ -69,6 +69,7 @@ import {
 } from './generator.constants';
 import {
   enabledSources,
+  fitWaitingCards,
   gateCandidates,
   gateDrafts,
   hubAgentSettings,
@@ -491,10 +492,6 @@ export class HubGeneratorService
       inputRefs: packed.refs,
     });
     if (!run) return null; // this week's scheduled run already exists
-    // Last week's candidates nobody reacted to make way for this week's: only once this run
-    // exists. The tick asks for the week's run every 15 minutes and the store refuses the
-    // repeats; lapsing before that wiped the cards a run had just written (prod, 12-21).
-    if (mode === 'candidates') await this.store.lapseCandidates();
     let chosen = liked;
     if (mode === 'draft_candidates') {
       const taken = new Set(
@@ -1200,15 +1197,32 @@ export class HubGeneratorService
       (run.inputRefs?.notes ?? []).map((n) => [n.id, n.authorUserId]),
     );
     const agentReport = (input.report ?? {}) as Record<string, unknown>;
+    // 12-22: cards wait until answered; at most `candidatesPerRun` wait at once.
+    const waiting = (
+      await this.store.openCandidates(L.CANDIDATES_LIST_MAX)
+    ).map((d) => ({
+      id: d.id,
+      themeKey: d.themeKey,
+      score: Number((d.card as { score?: unknown } | null)?.score) || 0,
+    }));
+    const fit = fitWaitingCards(
+      waiting,
+      gate.accepted,
+      ctx.settings.candidatesPerRun,
+    );
     const written = await this.store.transaction(async (m) => {
+      await this.store.lapseCandidates(
+        m,
+        fit.retire.map((w) => w.id),
+      );
       const out = await this.store.insertCandidates(
         m,
         run.id,
-        gate.accepted,
+        fit.write,
         authors,
       );
       const byBucket: Record<string, number> = {};
-      for (const c of gate.accepted)
+      for (const c of fit.write)
         byBucket[c.bucket] = (byBucket[c.bucket] ?? 0) + 1;
       const done = await this.store.finishRun(
         run.id,
@@ -1225,10 +1239,15 @@ export class HubGeneratorService
             candidates: out.map((w) => ({
               ...w,
               title:
-                gate.accepted.find((c) => c.themeKey === w.themeKey)?.title ??
-                null,
+                fit.write.find((c) => c.themeKey === w.themeKey)?.title ?? null,
             })),
             buckets: byBucket,
+            waiting: {
+              before: waiting.length,
+              replaced: fit.replaced.length,
+              retired: fit.retire.length - fit.replaced.length,
+              notWritten: gate.accepted.length - fit.write.length,
+            },
             written: [],
             dropped: [
               ...(Array.isArray(agentReport.dropped)

@@ -139,6 +139,46 @@ const RowsProbe = () => {
 };
 
 describe("Hub agent (chunk 13g)", () => {
+  it("a generated draft reads on its own card: what it is about and what deciding does (12-22)", () => {
+    generatorApi.questions.current = [];
+    ownerApi.mine.current = {
+      owner: [
+        {
+          id: "o9",
+          origin: "agent",
+          ideaId: null,
+          generatedDraftId: "d9",
+          title: "Debrief scores by email",
+          summary: "Supervisors can't see debrief scores outside the app.",
+          round: 1,
+          since: "2026-12-15T03:30:00Z",
+          from: null,
+          earlierFeedback: null,
+        },
+      ],
+      assigned: [],
+    };
+    const HeadProbe = () => {
+      const { rows, markSeen } = useDecisionRows(empty as never);
+      return <NeedsHead rows={rows} inline={[]} markSeen={markSeen} />;
+    };
+    render(
+      <MemoryRouter>
+        <HeadProbe />
+      </MemoryRouter>,
+    );
+    const card = screen.getByTestId("hub-decision-row");
+    expect(within(card).getByTestId("hub-decision-context").textContent).toMatch(
+      /debrief scores outside the app/,
+    );
+    expect(within(card).getByTestId("hub-decision-hint").textContent).toMatch(
+      /Accept makes it an Opportunity/,
+    );
+    expect(within(card).getByRole("link", { name: "Decide" }).getAttribute("href")).toBe(
+      "/product-hub/needs-you/drafts/d9",
+    );
+  });
+
   it("a question on a draft reads on its own card: what the draft is about, why me, the suggested answers (12-22)", () => {
     generatorApi.questions.current = [
       {
@@ -196,6 +236,7 @@ describe("Hub agent (chunk 13g)", () => {
           ideaId: null,
           generatedDraftId: "d2",
           title: "Debrief scores by email",
+          summary: "Supervisors can't see debrief scores outside the app.",
           round: 1,
           since: "2026-12-15T03:30:00Z",
           from: null,

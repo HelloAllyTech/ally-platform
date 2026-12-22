@@ -39,6 +39,11 @@ const OpenCard: React.FC<{ row: DecisionRow; markSeen: (id: string) => void }> =
       </p>
     )}
     {row.why && <p className="m-0 text-sm text-warning-600">{row.why}</p>}
+    {row.hint && (
+      <p data-testid="hub-decision-hint" className="m-0 text-xs text-typography-700">
+        {row.hint}
+      </p>
+    )}
     {!!row.suggested?.length && (
       <div data-testid="hub-decision-suggested" className="flex flex-col gap-1.5">
         <p className="m-0 text-xs text-typography-700">{c.suggested}</p>

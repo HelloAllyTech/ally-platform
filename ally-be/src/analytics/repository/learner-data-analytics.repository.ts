@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { UserRole } from '../../common/constants/user.constants';
 import { ScenarioSessionEventStatus } from '../../learn/enum/scenario-session-status.enum';
 import { SessionItemStatus } from '../../common/type/common.type';
+import { QuizAnswer } from '../../track/type/quiz.type';
 import {
   countableSessionPredicate,
   notV2vTestPredicate,
@@ -63,6 +64,32 @@ export interface ItemProgressDbRow {
   attemptCount: number;
   startedAt: Date | null;
   completedAt: Date | null;
+}
+
+export interface CourseItemDbRow {
+  itemId: string;
+  trackId: string;
+  courseTitle: string;
+  itemType: string;
+  itemTitle: string;
+  itemDescription: string | null;
+  itemOrder: number;
+  sectionId: string;
+  sectionTitle: string;
+  sectionOrder: number;
+  content: unknown;
+}
+
+export interface QuizRespondentDbRow {
+  userId: number;
+  tenantId: string | null;
+  organisation: string | null;
+  attemptNumber: number;
+  attempts: number;
+  submittedAt: Date | null;
+  scorePct: number | null;
+  passed: boolean | null;
+  answers: QuizAnswer[];
 }
 
 export interface SubmissionDbRow {
@@ -565,6 +592,110 @@ export class LearnerDataAnalyticsRepository {
       learnerName: r.learner_name,
       learnerEmail: r.learner_email,
       tenantId: r.tenant_id ?? null,
+    }));
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // One course item, and what learners answered on a quiz item
+  // ───────────────────────────────────────────────────────────────────────────
+
+  /** One item of a course with its content as stored, or null when it is not in that course. */
+  async getCourseItem(
+    trackId: string,
+    itemId: string,
+  ): Promise<CourseItemDbRow | null> {
+    const rows = await this.dataSource.query(
+      `
+      SELECT i.id AS item_id, i."trackId" AS track_id, t.title AS course_title,
+             i.type::text AS item_type, i.title AS item_title,
+             i.description AS item_description, i."order" AS item_order,
+             s.id AS section_id, s.title AS section_title, s."order" AS section_order,
+             i.content AS content
+        FROM track_items i
+        JOIN tracks t ON t.id = i."trackId" AND t."deletedAt" IS NULL
+        JOIN track_sections s ON s.id = i."trackSectionId" AND s."deletedAt" IS NULL
+       WHERE i.id = $1 AND i."trackId" = $2 AND i."deletedAt" IS NULL
+      `,
+      [itemId, trackId],
+    );
+    const r = rows[0];
+    if (!r) return null;
+    return {
+      itemId: r.item_id,
+      trackId: r.track_id,
+      courseTitle: r.course_title,
+      itemType: r.item_type,
+      itemTitle: r.item_title,
+      itemDescription: r.item_description ?? null,
+      itemOrder: num(r.item_order),
+      sectionId: r.section_id,
+      sectionTitle: r.section_title,
+      sectionOrder: num(r.section_order),
+      content: r.content ?? null,
+    };
+  }
+
+  /**
+   * One attempt per learner on a quiz item (their `first` or `latest`), newest submission first,
+   * with how many attempts they made. Names and emails are not read: a person is a `userId`.
+   * Fetches one row past `limit` so the caller can tell the list was cut.
+   */
+  async getQuizItemRespondents(
+    trackId: string,
+    itemId: string,
+    options: {
+      tenantId?: string;
+      since?: string;
+      attempt: 'first' | 'latest';
+      limit: number;
+    },
+  ): Promise<QuizRespondentDbRow[]> {
+    const params: unknown[] = [itemId, trackId];
+    let filter = excludeTestTenantsByUser('q."userId"');
+    if (options.tenantId) {
+      params.push(options.tenantId);
+      filter += ` AND ${scopeToTenantByUser('q."userId"', `$${params.length}`)}`;
+    }
+    if (options.since) {
+      params.push(options.since);
+      filter += ` AND COALESCE(q."submittedAt", q."createdAt") >= $${params.length}::timestamp`;
+    }
+    const direction = options.attempt === 'first' ? 'ASC' : 'DESC';
+    params.push(options.limit + 1);
+    const rows = await this.dataSource.query(
+      `
+      SELECT d.*
+        FROM (
+          SELECT DISTINCT ON (q."userId")
+                 q."userId" AS user_id, q."attemptNumber" AS attempt_number,
+                 COUNT(*) OVER (PARTITION BY q."userId") AS attempts,
+                 COALESCE(q."submittedAt", q."createdAt") AS submitted_at,
+                 q."scorePct" AS score_pct, q.passed AS passed, q.answers AS answers,
+                 u."tenant_id" AS tenant_id, tn.name AS organisation
+            FROM track_quiz_attempts q
+            JOIN track_items i ON i.id = q."trackItemId" AND i."deletedAt" IS NULL
+            JOIN users u ON u.id = q."userId"
+            LEFT JOIN tenants tn ON (tn.id::text = u."tenant_id"::text
+                                  OR tn.code = u."tenant_id"::text)
+           WHERE q."deletedAt" IS NULL AND i.id = $1 AND i."trackId" = $2
+             AND ${filter}
+           ORDER BY q."userId", q."attemptNumber" ${direction}
+        ) d
+       ORDER BY d.submitted_at DESC NULLS LAST, d.user_id
+       LIMIT $${params.length}
+      `,
+      params,
+    );
+    return rows.map((r: any) => ({
+      userId: num(r.user_id),
+      tenantId: r.tenant_id ?? null,
+      organisation: r.organisation ?? null,
+      attemptNumber: num(r.attempt_number),
+      attempts: num(r.attempts),
+      submittedAt: date(r.submitted_at),
+      scorePct: numOrNull(r.score_pct),
+      passed: r.passed ?? null,
+      answers: Array.isArray(r.answers) ? r.answers : [],
     }));
   }
 

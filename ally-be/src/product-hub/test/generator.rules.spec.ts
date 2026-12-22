@@ -4,6 +4,7 @@ import {
   type HubAgentSettings,
 } from '../generator/generator.constants';
 import {
+  fitWaitingCards,
   gateDrafts,
   hubAgentSettings,
   istMonthStart,
@@ -640,5 +641,40 @@ describe('Hub agent rules (chunk 13g)', () => {
     });
     expect(body).toContain('PM Agent recommendation: Cache the catalog');
     expect(body).toContain('Problem: Slow lists');
+  });
+});
+
+describe('fitWaitingCards (12-22: cards wait until answered, cap 15)', () => {
+  const w = (id: string, themeKey: string, score: number) => ({
+    id,
+    themeKey,
+    score,
+  });
+  const f = (themeKey: string, score: number) => ({ themeKey, score });
+
+  it('keeps every waiting card while there is room', () => {
+    const out = fitWaitingCards([w('a', 'x', 1)], [f('y', 2)], 15);
+    expect(out.write.map((c) => c.themeKey)).toEqual(['y']);
+    expect(out.retire).toEqual([]);
+  });
+
+  it('a new card on a waiting theme replaces it, even with a lower score', () => {
+    const out = fitWaitingCards([w('a', 'x', 9)], [f('x', 1)], 15);
+    expect(out.write.map((c) => c.themeKey)).toEqual(['x']);
+    expect(out.retire.map((c) => c.id)).toEqual(['a']);
+    expect(out.replaced.map((c) => c.id)).toEqual(['a']);
+  });
+
+  it('when full, a stronger new card pushes out the weakest waiting one; a weaker one is not written', () => {
+    const waiting = [w('a', 'p', 5), w('b', 'q', 1)];
+    const out = fitWaitingCards(waiting, [f('r', 3), f('s', 0.5)], 2);
+    expect(out.write.map((c) => c.themeKey)).toEqual(['r']);
+    expect(out.retire.map((c) => c.id)).toEqual(['b']);
+  });
+
+  it('on a tie the waiting card keeps its place', () => {
+    const out = fitWaitingCards([w('a', 'p', 2)], [f('r', 2)], 1);
+    expect(out.write).toEqual([]);
+    expect(out.retire).toEqual([]);
   });
 });

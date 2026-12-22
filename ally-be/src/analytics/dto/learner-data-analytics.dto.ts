@@ -262,6 +262,167 @@ export class CourseSubmissionsResponseDto {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
+// One course item, and the answers to a quiz item
+// ───────────────────────────────────────────────────────────────────────────
+
+export class CourseItemResponseDto {
+  @ApiProperty() trackId!: string;
+  @ApiProperty() courseTitle!: string;
+  @ApiProperty() itemId!: string;
+  @ApiProperty({ description: 'ARTICLE, VIDEO, QUIZ, JOURNAL, ROLEPLAY, …' })
+  itemType!: string;
+  @ApiProperty() itemTitle!: string;
+  @ApiProperty({ nullable: true }) itemDescription!: string | null;
+  @ApiProperty({ description: 'Position within its section, from 1' })
+  itemOrder!: number;
+  @ApiProperty() sectionId!: string;
+  @ApiProperty() sectionTitle!: string;
+  @ApiProperty({ description: 'Position of its section in the course, from 1' })
+  sectionOrder!: number;
+  @ApiProperty({
+    nullable: true,
+    description:
+      'The item as stored: a quiz carries its questions, options and answer key; an article its ' +
+      'HTML; a journal its prompts',
+  })
+  content!: unknown;
+}
+
+export class QuizResponsesQueryDto extends LearnerDataPageQueryDto {
+  @ApiPropertyOptional({
+    enum: ['first', 'latest'],
+    description:
+      'Which attempt counts for each learner: their `latest` (default) or their `first`. One ' +
+      'attempt per learner either way',
+  })
+  @IsOptional()
+  @IsIn(['first', 'latest'])
+  attempt?: 'first' | 'latest';
+
+  @ApiPropertyOptional({
+    description: 'Only attempts submitted at or after this time',
+  })
+  @IsOptional()
+  @IsDateString()
+  since?: string;
+}
+
+export class TallyOptionDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ description: 'What the learner saw' }) text!: string;
+  @ApiProperty() count!: number;
+  @ApiProperty({
+    description: 'Share of the people who answered the question, 0-100',
+  })
+  pct!: number;
+}
+
+export class LikertStatementSummaryDto {
+  @ApiProperty() statementId!: string;
+  @ApiProperty() statement!: string;
+  @ApiProperty() answered!: number;
+  @ApiProperty({
+    nullable: true,
+    description: 'Mean scale position, 1 = the first (lowest) scale point',
+  })
+  mean!: number | null;
+  @ApiProperty({ type: [TallyOptionDto] }) scale!: TallyOptionDto[];
+}
+
+export class TextAnswerDto {
+  @ApiProperty() userId!: number;
+  @ApiProperty() text!: string;
+}
+
+export class QuestionSummaryDto {
+  @ApiProperty() questionId!: string;
+  @ApiProperty({
+    description:
+      'mcq_single, mcq_multi, true_false, likert_scale, open_ended, fill_blank, ordering or matching',
+  })
+  type!: string;
+  @ApiProperty() prompt!: string;
+  @ApiProperty({ description: 'People who gave an answer to this question' })
+  answered!: number;
+  @ApiPropertyOptional({
+    type: [TallyOptionDto],
+    description: 'Choice questions: how many picked each option',
+  })
+  options?: TallyOptionDto[];
+  @ApiPropertyOptional({
+    type: [LikertStatementSummaryDto],
+    description: 'Rating-scale questions: the spread per statement',
+  })
+  statements?: LikertStatementSummaryDto[];
+  @ApiPropertyOptional({
+    type: [TextAnswerDto],
+    description:
+      'Written answers (open-ended and fill-in-the-blank), capped at 200',
+  })
+  texts?: TextAnswerDto[];
+  @ApiPropertyOptional() textsTruncated?: boolean;
+}
+
+export class RenderedAnswerDto {
+  @ApiProperty() questionId!: string;
+  @ApiProperty() prompt!: string;
+  @ApiProperty({
+    nullable: true,
+    description: 'The answer in words; null when the question was left blank',
+  })
+  answer!: string | null;
+}
+
+export class QuizRespondentRowDto {
+  @ApiProperty({
+    description: 'users.id; join to learner-data/learners for a name',
+  })
+  userId!: number;
+  @ApiProperty({ nullable: true }) tenantId!: string | null;
+  @ApiProperty({ nullable: true }) organisation!: string | null;
+  @ApiProperty() attemptNumber!: number;
+  @ApiProperty({ description: 'Attempts this learner made on the item' })
+  attempts!: number;
+  @ApiProperty({ nullable: true }) submittedAt!: string | null;
+  @ApiProperty({ nullable: true }) scorePct!: number | null;
+  @ApiProperty({ nullable: true }) passed!: boolean | null;
+  @ApiProperty({ type: [RenderedAnswerDto] }) answers!: RenderedAnswerDto[];
+}
+
+export class QuizResponsesResponseDto {
+  @ApiProperty() trackId!: string;
+  @ApiProperty() courseTitle!: string;
+  @ApiProperty() itemId!: string;
+  @ApiProperty() itemTitle!: string;
+  @ApiProperty({ enum: ['first', 'latest'] }) attempt!: 'first' | 'latest';
+  @ApiProperty({
+    description:
+      'Learners counted: one attempt each, test organisations excluded',
+  })
+  respondents!: number;
+  @ApiProperty({
+    description:
+      'true when more learners answered than the summary covers (the newest 5000 are counted)',
+  })
+  truncated!: boolean;
+  @ApiProperty({
+    type: [QuestionSummaryDto],
+    description: 'Per question, over every learner counted',
+  })
+  questions!: QuestionSummaryDto[];
+  @ApiProperty({
+    type: [QuizRespondentRowDto],
+    description: "One page of the counted learners' answers, newest first",
+  })
+  responses!: QuizRespondentRowDto[];
+  @ApiProperty() limit!: number;
+  @ApiProperty() offset!: number;
+  @ApiProperty() hasMore!: boolean;
+  @ApiProperty({ nullable: true }) tenantId!: string | null;
+  @ApiProperty() computedAt!: string;
+}
+
+// ───────────────────────────────────────────────────────────────────────────
 // Chatbot usage
 // ───────────────────────────────────────────────────────────────────────────
 

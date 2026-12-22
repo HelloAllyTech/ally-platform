@@ -20,12 +20,15 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import {
   ChatbotUsageQueryDto,
   ChatbotUsageResponseDto,
+  CourseItemResponseDto,
   CourseSubmissionsQueryDto,
   CourseSubmissionsResponseDto,
   LearnerActivityQueryDto,
   LearnerActivityResponseDto,
   LearnerExportQueryDto,
   LearnerExportResponseDto,
+  QuizResponsesQueryDto,
+  QuizResponsesResponseDto,
 } from '../dto/learner-data-analytics.dto';
 import { LearnerDataAnalyticsService } from '../service/learner-data-analytics.service';
 
@@ -115,6 +118,64 @@ export class LearnerDataAnalyticsController {
     @Query() query: CourseSubmissionsQueryDto,
   ): Promise<CourseSubmissionsResponseDto> {
     return this.service.getCourseSubmissions(trackId, query);
+  }
+
+  @Get('courses/:trackId/items/:itemId')
+  // Not `@OrgScopedRoute()`: course content belongs to no organisation, so an admin restricted to
+  // some organisations is refused rather than shown courses outside their allowlist.
+  @RequireFeatureToggle(FeatureToggleKey.ANALYTICS)
+  @ApiOperation({
+    summary: 'One course item with its content (super-admin)',
+    description:
+      'A single item of a course as stored: its type, title and section, and its `content` ' +
+      '(a quiz carries its questions, options and answer key; an article its HTML; a journal its ' +
+      'prompts). Use it to read the wording of one item without fetching the whole course tree, ' +
+      'which can be too large to read. No learner data. 404 when the item is not in that course.',
+  })
+  @ApiParam({ name: 'trackId', description: 'tracks.id of the course' })
+  @ApiParam({ name: 'itemId', description: 'track_items.id of the item' })
+  @ApiResponse({
+    status: 200,
+    description: 'Course item retrieved successfully',
+    type: CourseItemResponseDto,
+  })
+  async getCourseItem(
+    @Param('trackId', ParseUUIDPipe) trackId: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+  ): Promise<CourseItemResponseDto> {
+    return this.service.getCourseItem(trackId, itemId);
+  }
+
+  @Get('courses/:trackId/items/:itemId/responses')
+  @OrgScopedRoute()
+  @RequireFeatureToggle(FeatureToggleKey.ANALYTICS)
+  @ApiOperation({
+    summary:
+      'How learners answered one quiz item, question by question (super-admin)',
+    description:
+      'For a quiz item (a knowledge check, a rating scale or an end-of-course feedback survey): ' +
+      "each question's text with how many learners picked each option (choice questions), the " +
+      'spread and mean per statement (rating scales) or the written answers (open-ended), then ' +
+      "one page of each learner's answers in words, newest first. One attempt per learner: their " +
+      '`latest` (default) or `first`. Learners appear as a `userId` with their organisation: no ' +
+      'names or emails. Filter by `since` or `tenantId`; page the `responses` list with `limit` ' +
+      '(at most 200) and `offset`; the summary always covers everyone counted (the newest 5000). ' +
+      'Written answers are personal data: keep what you export to what the question needs. 404 ' +
+      'on an unknown item; 400 when the item is not a quiz.',
+  })
+  @ApiParam({ name: 'trackId', description: 'tracks.id of the course' })
+  @ApiParam({ name: 'itemId', description: 'track_items.id of the quiz item' })
+  @ApiResponse({
+    status: 200,
+    description: 'Quiz responses retrieved successfully',
+    type: QuizResponsesResponseDto,
+  })
+  async getQuizResponses(
+    @Param('trackId', ParseUUIDPipe) trackId: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Query() query: QuizResponsesQueryDto,
+  ): Promise<QuizResponsesResponseDto> {
+    return this.service.getQuizResponses(trackId, itemId, query);
   }
 
   @Get('chatbots/usage')

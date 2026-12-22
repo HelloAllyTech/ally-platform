@@ -8,6 +8,7 @@ import {
   Input,
   Select as DsSelect,
   Skeleton,
+  Switch as DsSwitch,
   Tag as DsTag,
   Textarea,
   type TagTone,
@@ -17,6 +18,7 @@ import {
   InlineLoading as OldInlineLoading,
   Modal as OldModal,
   Select as OldSelect,
+  CarbonToggle as OldToggle,
   Tag as OldTag,
   TextArea as OldTextArea,
   TextInput as OldTextInput,
@@ -386,5 +388,41 @@ export const Modal: React.FC<React.ComponentProps<typeof OldModal>> = props => {
     >
       {p.children}
     </Dialog>
+  );
+};
+
+const TOGGLE_ALLOWED = [
+  "id",
+  "size",
+  "labelText",
+  "labelA",
+  "labelB",
+  "toggled",
+  "defaultToggled",
+  "onToggle",
+  "disabled",
+  "className",
+] as const;
+
+/**
+ * The old Carbon toggle, drawn as the design-system switch when the toggle is on. Needs a text
+ * label and a plain on/off; its On/Off captions and size are the library's to decide.
+ */
+export const Toggle: React.FC<React.ComponentProps<typeof OldToggle>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as Record<string, unknown>;
+  if (!v2 || !supports(p, TOGGLE_ALLOWED) || typeof p.labelText !== "string") {
+    return <OldToggle {...props} />;
+  }
+  return (
+    <Wrap className={p.className}>
+      <DsSwitch
+        label={p.labelText}
+        checked={p.toggled === undefined ? undefined : Boolean(p.toggled)}
+        defaultChecked={p.defaultToggled === undefined ? undefined : Boolean(p.defaultToggled)}
+        disabled={Boolean(p.disabled)}
+        onCheckedChange={p.onToggle as ((checked: boolean) => void) | undefined}
+      />
+    </Wrap>
   );
 };
