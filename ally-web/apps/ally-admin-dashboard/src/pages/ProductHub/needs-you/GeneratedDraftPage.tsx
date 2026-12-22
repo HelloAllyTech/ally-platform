@@ -22,6 +22,7 @@ import { Button } from "../HubButton";
 import { Modal } from "../HubControls";
 import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
+import { draftQuestionWhy } from "./decisionRows";
 
 const c = hubAgentCopy;
 const field = "min-h-10 border border-solid border-border-light bg-white px-2 text-sm";
@@ -240,15 +241,6 @@ const SectionDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
   );
 };
 
-const whyLine = (why: string | undefined) =>
-  why === "author"
-    ? c.question.whyAuthor
-    : why === "expertise"
-      ? c.question.whyExpertise
-      : why === "similar_work"
-        ? c.question.whySimilar
-        : c.question.whyOwner;
-
 const QuestionCard: React.FC<{
   draftId: string;
   question: HubGeneratedDraft["questions"][number];
@@ -279,7 +271,7 @@ const QuestionCard: React.FC<{
       className="flex flex-col gap-3 border border-solid border-border-medium bg-white p-4"
       data-testid="hub-draft-question"
     >
-      <p className="m-0 text-xs text-typography-700">{whyLine(mine?.why)}</p>
+      <p className="m-0 text-xs text-typography-700">{draftQuestionWhy(mine?.why)}</p>
       <h3 className="m-0 text-base font-semibold text-typography-900">{q.text}</h3>
       {q.proposedAnswers.length > 0 && (
         <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
