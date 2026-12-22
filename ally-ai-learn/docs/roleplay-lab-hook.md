@@ -9,8 +9,7 @@ tests, tools, skills and docs) is in a private repository; this page is the publ
 ## Where the Lab lives
 
 The admin **Roleplay Lab** tab plays code-authored roleplays in `lab-` rooms of this worker.
-Their code is in the private repository `HelloAllyTech/ally-private` (named `ally-changelog` until
-its rename), folder `roleplay-lab/`,
+Their code is in the private repository `HelloAllyTech/ally-private`, folder `roleplay-lab/`,
 laid out as the paths it fills here:
 
 | Path in `ally-ai-learn/` | What |

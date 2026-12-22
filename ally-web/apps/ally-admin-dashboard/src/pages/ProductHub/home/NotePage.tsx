@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -15,13 +15,15 @@ import { captureCopy } from "./captureCopy";
 const c = captureCopy.note;
 
 /**
- * A note, opened from Recent chats (12-15; canvas › Home & capture › "A note opened from Recent"):
+ * A note, opened from the feed (12-22: anyone's) or Recent chats (12-15; canvas › Home & capture › "A note opened from Recent"):
  * read-only, with who posted it and when. There is no Edit: a revised thought is a new note. Its
  * author may withdraw one posted by mistake; the confirmation says what that does with the words
- * [FP-1743]: hidden from Recent, never changed.
+ * [FP-1743]: hidden from everyone, never changed.
  */
 export const NotePage: React.FC = () => {
   const { id = "" } = useParams();
+  // Opened from the feed: back to it, still on the person it was filtered to.
+  const from = (useLocation().state as { notesFrom?: string } | null)?.notesFrom;
   const { data: note, isLoading, isError } = useGetHubNoteQuery(id, { skip: !id });
   const [withdraw, { isLoading: withdrawing }] = useWithdrawHubNoteMutation();
   const [confirming, setConfirming] = useState(false);
@@ -41,7 +43,7 @@ export const NotePage: React.FC = () => {
       className="h-full overflow-y-auto bg-background-secondary px-4 py-6 md:px-6 md:py-10"
     >
       <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4">
-        <Link to={hubPath.home()} className="self-start text-sm text-primary-500 no-underline">
+        <Link to={hubPath.notes(from)} className="self-start text-sm text-primary-500 no-underline">
           ‹ {c.back}
         </Link>
         {isLoading ? (
@@ -61,7 +63,7 @@ export const NotePage: React.FC = () => {
                 {c.by(note.authorName, shortDateTime(note.createdAt) ?? "", note.input)}
               </span>
               <span className="flex-1" />
-              {!note.withdrawnAt && !confirming && (
+              {note.mine !== false && !note.withdrawnAt && !confirming && (
                 <button
                   type="button"
                   onClick={() => setConfirming(true)}

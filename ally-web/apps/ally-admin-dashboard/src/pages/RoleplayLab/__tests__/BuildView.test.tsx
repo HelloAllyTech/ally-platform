@@ -100,6 +100,13 @@ const conversation = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/** The alert with words in it: the search box's input also has an empty counter alert. */
+const spokenAlert = (): HTMLElement => {
+  const spoken = screen.getAllByRole("alert").filter(el => el.textContent?.trim());
+  expect(spoken).toHaveLength(1);
+  return spoken[0];
+};
+
 describe("BuildView", () => {
   beforeEach(() => {
     state.list = { data: { builds: [summary] }, isLoading: false, error: undefined };
@@ -317,7 +324,7 @@ describe("BuildView", () => {
       isError: false,
     };
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
-    expect(screen.getByRole("alert").textContent).toBe(clash);
+    expect(spokenAlert().textContent).toBe(clash);
   });
   it("offers to continue a build a restart cut off", async () => {
     state.build = {
@@ -326,7 +333,7 @@ describe("BuildView", () => {
       isError: false,
     };
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
-    expect(screen.getByRole("alert").textContent).toContain("stopped part-way");
+    expect(spokenAlert().textContent).toContain("stopped part-way");
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(state.say).toHaveBeenCalledWith({
       id: "e3387d01",
@@ -428,7 +435,7 @@ describe("BuildView", () => {
     unmount();
     state.build = { data: conversation({ offline: true }), isLoading: false, isError: false };
     render(<BuildView open="e3387d01" onOpen={vi.fn()} />);
-    expect(screen.getByRole("alert").textContent).toContain("can't be reached");
+    expect(spokenAlert().textContent).toContain("can't be reached");
   });
   it("rides out one read that misses the builder, and says so after two", () => {
     state.published = { data: undefined, error: undefined };
@@ -449,7 +456,7 @@ describe("BuildView", () => {
     );
     state.build = reading(offline, 3);
     rerender(<BuildView open="e3387d01" onOpen={vi.fn()} />);
-    expect(screen.getByRole("alert").textContent).toContain("can't be reached");
+    expect(spokenAlert().textContent).toContain("can't be reached");
   });
   it("shows the Lab's own messages as a short note, not as the person's words", () => {
     state.published = { data: undefined, error: undefined };
@@ -616,7 +623,7 @@ describe("the build's progress", () => {
       stuck: { kind: "retest", id: "LAB-017-T01", title: failing[0].title, times: 3 },
     });
     render(<BuildProgressCard build={build as never} nowMs={T0 + 40 * 60_000} />);
-    expect(screen.getByRole("alert").textContent).toBe(
+    expect(spokenAlert().textContent).toBe(
       "The builder has tested “Real warmth takes a little heat out” 3 times and it still fails. It may be stuck: tell it what to try in the chat, or press Stop.",
     );
     const tidy = activityLines(

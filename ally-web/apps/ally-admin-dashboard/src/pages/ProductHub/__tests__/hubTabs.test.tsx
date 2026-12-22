@@ -19,6 +19,8 @@ const s = vi.hoisted(() => ({
 }));
 
 // Recent chats (revamp R1) reads ideas and the Roadmap: its own suite covers it.
+// The badge's shared count reads what waits; here the server's count stands for it.
+vi.mock("../needs-you/useDecisionsTotal", () => ({ useDecisionsTotal: (n: number) => n }));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
@@ -52,12 +54,7 @@ vi.mock("../manual/access", () => ({
 vi.mock("../home/SinceAway", () => ({
   useMissedUpdates: () => ({ missed: [] }),
 }));
-vi.mock("../HubUpdatesBell", () => ({
-  HubUpdatesBell: ({ place }: { place: string }) => (
-    <button type="button" data-testid={`bell-${place}`}>
-      bell
-    </button>
-  ),
+vi.mock("../HubUpdateToast", () => ({
   HubUpdateToast: () => null,
 }));
 vi.mock("../HubHeader", () => ({ HubHeader: () => <header /> }));
@@ -122,15 +119,13 @@ const lit = () =>
     .map(a => a.textContent);
 
 describe("the Hub's tabs (12-15)", () => {
-  it("is Home, Roadmap, Needs you and Bugs with their counts, then the bell and Settings", () => {
+  it("is Home, Notes, Roadmap, Needs you and Bugs with their counts, then Settings", () => {
     tabsAt("/product-hub");
-    expect(names()).toEqual(["Home", "Roadmap", "Decisions4", "Bugs3", "Settings"]);
+    expect(names()).toEqual(["Home", "Notes", "Roadmap", "Decisions4", "Bugs3", "Settings"]);
     expect(within(tabs()).getByLabelText("4 waiting on you").textContent).toBe("4");
     expect(screen.getByTestId("hub-bugs-waiting").textContent).toBe("3");
-    // The bell sits at the right end, before Settings.
-    const bell = screen.getByTestId("bell-panel");
-    const settings = screen.getByTestId("hub-nav-settings");
-    expect(bell.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 12-22: no updates bell beside Settings; the row holds only its sections.
+    expect(within(tabs()).queryAllByRole("button")).toEqual([]);
     // No second row off Needs you.
     expect(screen.queryByTestId("hub-needs-tabs")).toBeNull();
   });
@@ -138,19 +133,21 @@ describe("the Hub's tabs (12-15)", () => {
   it("keeps Interviews, Updates, Manual and Strategy out of the tabs (they are in Tools)", () => {
     s.strategy = true;
     tabsAt("/product-hub/strategy");
-    expect(names()).toEqual(["Home", "Roadmap", "Decisions4", "Bugs3", "Settings"]);
+    expect(names()).toEqual(["Home", "Notes", "Roadmap", "Decisions4", "Bugs3", "Settings"]);
     expect(screen.queryByTestId("mid-strategy")).toBeNull();
   });
 
   it("has no Bugs tab without the old Bugs tab's gate", () => {
     s.bugs = false;
     tabsAt("/product-hub");
-    expect(names()).toEqual(["Home", "Roadmap", "Decisions4", "Settings"]);
+    expect(names()).toEqual(["Home", "Notes", "Roadmap", "Decisions4", "Settings"]);
   });
 
   it.each([
     ["/product-hub", ["Home"]],
     ["/product-hub/ideas/i-1", ["Home"]],
+    ["/product-hub/notes", ["Notes"]],
+    ["/product-hub/notes/n-1", ["Notes"]],
     ["/product-hub/roadmap", ["Roadmap"]],
     ["/product-hub/roadmap/OPP-1", ["Roadmap"]],
     ["/product-hub/bugs", ["Bugs3"]],
@@ -212,6 +209,7 @@ describe("the Hub's tabs in the new design system (toggle design_system_v2)", ()
     const links = within(nav).getAllByRole("link");
     expect(links.map(a => a.textContent)).toEqual([
       "Home",
+      "Notes",
       "Roadmap",
       "Decisions4",
       "Bugs3",
@@ -220,7 +218,7 @@ describe("the Hub's tabs in the new design system (toggle design_system_v2)", ()
     expect(
       links.filter(a => a.getAttribute("aria-current") === "page").map(a => a.textContent),
     ).toEqual(["Roadmap"]);
-    expect(screen.getByTestId("bell-panel")).toBeInTheDocument();
+    expect(within(nav).queryAllByRole("button")).toEqual([]);
     expect(screen.getByTestId("hub-needs-count").textContent).toBe("4");
     // The old row is not also drawn.
     expect(screen.queryByTestId("hub-nav-home")).toBeNull();

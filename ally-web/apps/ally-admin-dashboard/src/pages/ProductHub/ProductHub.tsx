@@ -17,7 +17,7 @@ import { useHubListeners, hubWatch } from "./hubLive";
 import { HubDrawer } from "./HubPanel";
 import { HUB_SEGMENTS, hubPath } from "./hubRoutes";
 import { HubTabs } from "./HubTabs";
-import { HubUpdateToast } from "./HubUpdatesBell";
+import { HubUpdateToast } from "./HubUpdateToast";
 import {
   EditInterviewNotePage,
   InterviewNotePage,
@@ -28,6 +28,8 @@ import { DecisionStream } from "./needs-you/DecisionStream";
 import { GeneratedDraftPage } from "./needs-you/GeneratedDraftPage";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { OwnerDecisionPage } from "./needs-you/OwnerDecisionPage";
+import { useDecisionsTotal } from "./needs-you/useDecisionsTotal";
+import { NotesFeed } from "./notes/NotesFeed";
 import { RecentChatsRail } from "./RecentChats";
 import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
@@ -95,7 +97,7 @@ const manualPage = (
  * PrivateLayout checks it before this renders, and ally-be refuses every Hub call without it.
  *
  * The page top and its tab bar stay put (12-15, owner: canvas "Product Hub · design"): the admin's
- * own trail, then the Hub's sections as tabs (`HubTabs`: Home · Roadmap · Needs you · Bugs,
+ * own trail, then the Hub's sections as tabs (`HubTabs`: Home · Notes · Roadmap · Needs you · Bugs,
  * Settings at the right). The tools (Manual, Strategy, Interviews, Updates) are Settings tabs. The page under them comes
  * from these routes and scrolls on its own; Recent chats is a rail on its right that folds to a
  * thin strip (`RecentChatsRail`, the choice kept per person). On a phone (12-18) one app bar
@@ -108,7 +110,8 @@ export const ProductHub: React.FC = () => {
   // Hub reads refetch when the tab comes back into focus, while the Hub is on screen.
   useHubListeners();
   const { data: needsYou } = useGetHubNeedsYouCountQuery(undefined, hubWatch(true, 120_000));
-  const count = needsYou?.count ?? 0;
+  // 12-22: the badge counts as Decisions and Home do (one shared count).
+  const count = useDecisionsTotal(needsYou?.count ?? 0);
   const v2 = useDesignSystemV2();
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
@@ -129,6 +132,8 @@ export const ProductHub: React.FC = () => {
             <Route index element={<HubHome />} />
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
             <Route path={`${HUB_SEGMENTS.chats}/:id`} element={<QuestionChatPage />} />
+            {/* 12-22: everyone's notes; under it, one note. */}
+            <Route path={HUB_SEGMENTS.notes} element={<NotesFeed />} />
             <Route path={`${HUB_SEGMENTS.notes}/:id`} element={<NotePage />} />
             <Route
               path={HUB_SEGMENTS.needsYou}

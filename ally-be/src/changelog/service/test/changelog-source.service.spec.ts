@@ -64,7 +64,7 @@ describe('ChangelogSourceService', () => {
     ]);
     const [url, config] = mockedAxios.get.mock.calls[0];
     expect(url).toContain(
-      '/repos/HelloAllyTech/ally-changelog/contents/CHANGELOG.md',
+      '/repos/HelloAllyTech/ally-private/contents/CHANGELOG.md',
     );
     // The bot writes to the changelog branch; the default branch is protected.
     expect(url).toContain('?ref=changelog');
@@ -176,7 +176,7 @@ describe('ChangelogSourceService', () => {
     // A private repo 404s for a token that cannot see it, so the message has
     // to point at the token rather than at a missing file.
     expect(logged).toContain('Contents: read');
-    expect(logged).toContain('HelloAllyTech/ally-changelog');
+    expect(logged).toContain('HelloAllyTech/ally-private');
   });
 
   it('calls a rejected token what it is rather than a missing file', async () => {

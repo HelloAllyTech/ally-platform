@@ -30,6 +30,35 @@ export interface NoteCursor {
 }
 
 /**
+ * One row of the team's feed: a person's note, or an Opportunity whose interview is finished (it
+ * went to a product owner). `id` is the note's id, or the idea's.
+ */
+export interface FeedRow {
+  kind: 'note' | 'interview';
+  id: string;
+  authorUserId: number;
+  authorName: string | null;
+  body: string;
+  input: NoteInput;
+  /** When the note was posted, or when the interview's Opportunity first went to an owner. */
+  at: Date;
+}
+
+/** Everyone with something in the feed, for its name filter. */
+export interface FeedPerson {
+  userId: number;
+  name: string | null;
+  count: number;
+}
+
+export interface FeedQuery {
+  authorUserId?: number;
+  /** The last row of the previous page; the next page is strictly older. */
+  before?: { at: Date; id: string };
+  limit: number;
+}
+
+/**
  * Notes are append-only: insert, read, and withdraw (which only stamps `withdrawnAt`). There is no
  * method that changes a note's words, on purpose.
  */
@@ -50,6 +79,10 @@ export interface NotesStorePort {
    * first by (createdAt, id), at most `limit`.
    */
   batch(after: NoteCursor, limit: number): Promise<NoteRow[]>;
+  /** The team's feed, newest first by (at, id). */
+  feed(query: FeedQuery): Promise<FeedRow[]>;
+  /** Who is in the feed and how many rows each has, by name. */
+  feedPeople(): Promise<FeedPerson[]>;
 }
 
 const SELECT = `
@@ -57,6 +90,27 @@ const SELECT = `
          n."createdAt", n."withdrawnAt"
     FROM "product_hub_notes" n
     LEFT JOIN "users" u ON u."id" = n."authorUserId"`;
+
+/**
+ * What the team's feed holds: people's notes that aren't withdrawn (never the PM Agent's), and
+ * finished interviews the whole Hub may already open (`canReadIdea`'s states), dated by their first
+ * send to a product owner. Times are cut to the millisecond, the most a cursor can carry.
+ */
+const FEED = `
+  WITH "feed" AS (
+    SELECT 'note' AS "kind", n."id", n."authorUserId", n."body", n."input", n."createdAt" AS "at"
+      FROM "product_hub_notes" n
+     WHERE n."source" = 'person' AND n."withdrawnAt" IS NULL
+    UNION ALL
+    SELECT 'interview', i."id", i."ownerUserId", i."words", i."source",
+           date_trunc('milliseconds', d."at")
+      FROM (SELECT "ideaId", min("submittedAt") AS "at"
+              FROM "product_hub_owner_decisions"
+             WHERE "ideaId" IS NOT NULL
+             GROUP BY "ideaId") d
+      JOIN "product_hub_ideas" i ON i."id" = d."ideaId"
+     WHERE i."archivedAt" IS NULL AND i."state" IN ('in_interview', 'opportunity')
+  )`;
 
 @Injectable()
 export class NotesStore implements NotesStorePort {
@@ -116,6 +170,32 @@ export class NotesStore implements NotesStorePort {
       `${SELECT} WHERE n."withdrawnAt" IS NULL AND n."createdAt" >= $1
         ORDER BY n."createdAt" ASC, n."id" ASC LIMIT $2`,
       [after.at, limit],
+    );
+  }
+
+  feed({ authorUserId, before, limit }: FeedQuery): Promise<FeedRow[]> {
+    return this.ds.query(
+      `${FEED}
+       SELECT f."kind", f."id", f."authorUserId", u."name" AS "authorName", f."body", f."input",
+              f."at"
+         FROM "feed" f
+         LEFT JOIN "users" u ON u."id" = f."authorUserId"
+        WHERE ($1::int IS NULL OR f."authorUserId" = $1)
+          AND ($2::timestamptz IS NULL OR (f."at", f."id") < ($2::timestamptz, $3::uuid))
+        ORDER BY f."at" DESC, f."id" DESC
+        LIMIT $4`,
+      [authorUserId ?? null, before?.at ?? null, before?.id ?? null, limit],
+    );
+  }
+
+  feedPeople(): Promise<FeedPerson[]> {
+    return this.ds.query(
+      `${FEED}
+       SELECT f."authorUserId" AS "userId", u."name", count(*)::int AS "count"
+         FROM "feed" f
+         LEFT JOIN "users" u ON u."id" = f."authorUserId"
+        GROUP BY f."authorUserId", u."name"
+        ORDER BY lower(u."name") NULLS LAST, f."authorUserId"`,
     );
   }
 }

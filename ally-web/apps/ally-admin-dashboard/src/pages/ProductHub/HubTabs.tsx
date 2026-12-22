@@ -9,7 +9,6 @@ import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy } from "./copy";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
-import { HubUpdatesBell } from "./HubUpdatesBell";
 import {
   isNeedsShow,
   NEEDS_SHOW_PARAM,
@@ -53,8 +52,8 @@ const tabCls = (on: boolean) =>
 
 /**
  * The Hub's sections as a tab bar under the page title (12-15, owner: canvas "Layout ideas",
- * like the admin's Ally Learning tabs): Home · Roadmap · Needs you · Bugs, and Settings at the
- * right end with the missed-updates bell. It replaces the left panel, so the page gets the width.
+ * like the admin's Ally Learning tabs): Home · Notes (12-22) · Roadmap · Needs you · Bugs, and Settings at the
+ * right end. It replaces the left panel, so the page gets the width.
  * On a phone the tabs scroll sideways. On Needs you, its lists (Questions, Edits to review…) are
  * a second row, each only where this ally-be counts it.
  */
@@ -162,8 +161,8 @@ export const HubTabs: React.FC<{
     );
   }
 
-  // The new design system's tab bar (toggle `design_system_v2`): the same sections, counts and
-  // bell as the old row below, drawn by the library. The Decisions sub-row is unchanged for now.
+  // The new design system's tab bar (toggle `design_system_v2`): the same sections and
+  // counts as the old row below, drawn by the library. The Decisions sub-row is unchanged for now.
   const v2Item = (key: HubTab, label: string, to: string, badge?: React.ReactNode): TabNavItem => ({
     id: key,
     label,
@@ -187,6 +186,7 @@ export const HubTabs: React.FC<{
       }}
       items={[
         v2Item("home", p.home, hubPath.home()),
+        v2Item("notes", p.notes, hubPath.notes()),
         v2Item("roadmap", p.roadmap, hubPath.roadmap()),
         v2Item(
           "needsYou",
@@ -210,7 +210,6 @@ export const HubTabs: React.FC<{
             ]
           : []),
       ]}
-      trailing={<HubUpdatesBell place="panel" />}
       endItems={[v2Item("settings", p.settings, hubPath.settings())]}
     />
   );
@@ -225,6 +224,7 @@ export const HubTabs: React.FC<{
           className="flex items-center overflow-x-auto border-0 border-b border-solid border-border-light px-2 lg:px-4"
         >
           {tabLink("home", p.home, hubPath.home())}
+          {tabLink("notes", p.notes, hubPath.notes())}
           {tabLink("roadmap", p.roadmap, hubPath.roadmap())}
           {tabLink(
             "needsYou",
@@ -249,9 +249,6 @@ export const HubTabs: React.FC<{
               />,
             )}
           <span className="min-w-4 flex-1" />
-          <span className="flex shrink-0 items-center">
-            <HubUpdatesBell place="panel" />
-          </span>
           {tabLink("settings", p.settings, hubPath.settings())}
         </nav>
       )}
@@ -294,6 +291,7 @@ export const HubSections: React.FC<{ needsYouCount: number; onNavigate?: () => v
   const bugsWaiting = useBugsWaitingCount();
   const rows: { key: HubTab; label: string; to: string; n?: number; red?: boolean }[] = [
     { key: "home", label: p.home, to: hubPath.home() },
+    { key: "notes", label: p.notes, to: hubPath.notes() },
     { key: "roadmap", label: p.roadmap, to: hubPath.roadmap() },
     { key: "needsYou", label: p.needsYou, to: hubPath.needsYou(), n: needsYouCount, red: true },
     ...(bugs ? [{ key: "bugs" as HubTab, label: p.bugs, to: hubPath.bugs(), n: bugsWaiting }] : []),

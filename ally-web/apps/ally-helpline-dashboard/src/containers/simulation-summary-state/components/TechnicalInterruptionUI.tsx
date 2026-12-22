@@ -31,7 +31,7 @@ export const TechnicalInterruptionUI: FC<TechnicalInterruptionUIProps> = ({
   const navigate = useNavigate();
   const [showSimulationDetailsModal, setShowSimulationDetailsModal] = useState(false);
 
-  const callDurationInSeconds = Math.floor((summaryData?.details?.callDuration ?? 0) / 1000);
+  const callDurationInSeconds = Math.floor(summaryData?.details?.callDuration ?? 0);
   const formattedCallDuration =
     callDurationInSeconds < 60
       ? `${callDurationInSeconds} sec`

@@ -1159,8 +1159,8 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           not_pursuing: 0,
           archived: 0,
         });
-        // Revamp R4b: the board's idea columns; this fake store has none.
-        expect(feed.ideas).toEqual({ inInterview: [], notStarted: 0 });
+        // 12-22: ideas are not on the Roadmap; it holds only Opportunities.
+        expect(feed).not.toHaveProperty('ideas');
       });
 
       it('says whose idea it was and whether choosing its leader waits on me', async () => {

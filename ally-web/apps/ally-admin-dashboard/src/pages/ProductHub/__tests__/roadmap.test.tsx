@@ -484,12 +484,10 @@ beforeEach(() => {
 });
 
 describe("Roadmap feed", () => {
-  it("says there are no ideas or Opportunities yet", () => {
+  it("says there are no Opportunities yet", () => {
     api.roadmap.current = { items: [], counts: { all: 0, needsLeader: 0, revisiting: 0 } };
     renderAt("/product-hub/roadmap");
-    expect(screen.getByTestId("hub-roadmap-empty").textContent).toMatch(
-      /No ideas or Opportunities yet/,
-    );
+    expect(screen.getByTestId("hub-roadmap-empty").textContent).toMatch(/No Opportunities yet/);
   });
 
   const board = () => {
@@ -582,7 +580,7 @@ describe("Roadmap feed", () => {
     expect(screen.queryByTestId("hub-roadmap-panel")).toBeNull();
   });
 
-  it("revamp R4b: ideas in interview, Not started, Accepted for building and days in a column", () => {
+  it("revamp R4b: Accepted for building and days in a column; ideas are not on the Roadmap (12-22)", () => {
     api.me.current = 9;
     const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
     api.roadmap.current = {
@@ -610,10 +608,17 @@ describe("Roadmap feed", () => {
       counts: { all: 3, needsLeader: 1, revisiting: 0 },
     };
     renderAt("/product-hub/roadmap");
-    expect(screen.getByTestId("hub-board-not-started").textContent).toBe("Not started · 12");
-    const interview = screen.getByTestId("hub-board-in_interview");
-    expect(interview.textContent).toMatch(/Notes vanish.*Idea.*Asha Rao.*4d/);
-    expect(within(interview).getByRole("link").getAttribute("href")).toBe("/product-hub/ideas/i1");
+    // An older ally-be still sends its ideas; none of them shows.
+    expect(
+      [...screen.getByTestId("hub-board-columns").children].map(e => e.getAttribute("data-testid")),
+    ).toEqual([
+      "hub-board-to_build",
+      "hub-board-accepted",
+      "hub-board-building",
+      "hub-board-released",
+    ]);
+    expect(screen.queryByText("Notes vanish")).toBeNull();
+    expect(screen.queryByText(/Not started/)).toBeNull();
     const accepted = screen.getByTestId("hub-board-accepted");
     expect(accepted.textContent).toMatch(/Faster session notes.*You.*8d/);
     // Over 7 days in its column: amber.

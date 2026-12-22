@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
 
 // Chunk 10c: the top-bar search and the activity log read the front door.
 // Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
+// The badge's shared count reads what waits; here the server's count stands for it.
+vi.mock("../needs-you/useDecisionsTotal", () => ({ useDecisionsTotal: (n: number) => n }));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
@@ -58,8 +60,8 @@ vi.mock("@constants", async importOriginal => ({
   },
 }));
 // The panel's middles and the pages have their own suites; here they only say who they are.
-// The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
-vi.mock("../HubUpdatesBell", () => ({ HubUpdatesBell: () => null, HubUpdateToast: () => null }));
+// The update toast (board F §2) has its own suite (shellDeclutter.test.tsx).
+vi.mock("../HubUpdateToast", () => ({ HubUpdateToast: () => null }));
 vi.mock("../home/SinceAway", async importOriginal => ({
   ...(await importOriginal<typeof import("../home/SinceAway")>()),
   useMissedUpdates: () => ({ missed: [] }),
@@ -153,7 +155,7 @@ describe("Product Hub shell on a phone", () => {
       within(sections)
         .getAllByRole("link")
         .map(l => l.textContent),
-    ).toEqual(["Home", "Roadmap", "Decisions3", "Settings"]);
+    ).toEqual(["Home", "Notes", "Roadmap", "Decisions3", "Settings"]);
     expect(within(sections).getByTestId("hub-section-roadmap").getAttribute("aria-current")).toBe(
       "page",
     );

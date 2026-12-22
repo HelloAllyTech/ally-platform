@@ -4,7 +4,8 @@ import { baseAPI } from "./baseApi";
 
 /**
  * Notes (12-15): saved from Home's Note kind through the composer (`kind: "note"`), listed in
- * Recent chats through the composer's chats list (`kind: "note"`), and opened read-only here. A note is never edited; its author may withdraw one, which
+ * Recent chats through the composer's chats list (`kind: "note"`), and read by everyone with the
+ * Hub in the feed (12-22) or opened read-only here. A note is never edited; its author may withdraw one, which
  * hides it and keeps its words. ally-be `src/product-hub/notes`; needs the `product_hub` toggle.
  */
 export interface HubNote {
@@ -18,6 +19,39 @@ export interface HubNote {
   authorName: string | null;
   createdAt: string;
   withdrawnAt: string | null;
+  /** The reader wrote it. Missing from an older ally-be, which only served your own notes. */
+  mine?: boolean;
+}
+
+/** A row of the team's feed: a note, or an Opportunity whose interview is finished. */
+export interface HubFeedItem {
+  kind: "note" | "interview";
+  /** The note's id, or the idea's. */
+  id: string;
+  authorUserId: number;
+  authorName: string | null;
+  body: string;
+  input: "typed" | "spoken";
+  at: string;
+  mine: boolean;
+}
+
+export interface HubFeedPerson {
+  userId: number;
+  name: string | null;
+  count: number;
+}
+
+interface HubFeedCursor {
+  before: string;
+  beforeId: string;
+}
+
+export interface HubFeedPage {
+  items: HubFeedItem[];
+  /** Everyone in the feed, whoever it is filtered to. */
+  people: HubFeedPerson[];
+  next: HubFeedCursor | null;
 }
 
 // Notes share the ideas tag: a withdraw refreshes Recent chats (the composer's chats list).
@@ -25,6 +59,18 @@ const all = [TAG_TYPES.PRODUCT_HUB_IDEAS];
 
 export const productHubNotesApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
+    getHubNotesFeed: builder.infiniteQuery<HubFeedPage, { author?: number }, HubFeedCursor | null>({
+      infiniteQueryOptions: {
+        initialPageParam: null,
+        getNextPageParam: page => page.next ?? undefined,
+      },
+      query: ({ queryArg, pageParam }) => ({
+        url: ApiEndpoints.PRODUCT_HUB.NOTES_FEED,
+        method: HttpMethod.GET,
+        params: { ...(queryArg.author ? { author: queryArg.author } : {}), ...pageParam },
+      }),
+      providesTags: all,
+    }),
     getHubNote: builder.query<HubNote, string>({
       query: id => ({ url: ApiEndpoints.PRODUCT_HUB.NOTE(id), method: HttpMethod.GET }),
       providesTags: all,
@@ -36,4 +82,5 @@ export const productHubNotesApi = baseAPI.injectEndpoints({
   }),
 });
 
-export const { useGetHubNoteQuery, useWithdrawHubNoteMutation } = productHubNotesApi;
+export const { useGetHubNotesFeedInfiniteQuery, useGetHubNoteQuery, useWithdrawHubNoteMutation } =
+  productHubNotesApi;

@@ -1,10 +1,10 @@
 import { createHash } from 'crypto';
 
 /**
- * The label on an entry's first line in `ally-changelog`'s CHANGELOG.md.
+ * The label on an entry's first line in `ally-private`'s CHANGELOG.md.
  *
  * Only `public` ("For release notes") was ever served by the old per-merge
- * feed. The other two exist since ally-changelog#5: `internal` for work no
+ * feed. The other two exist since ally-private#5: `internal` for work no
  * customer can see, `needs_release_note` for an entry whose drafting call
  * failed. Product updates read all three — the label is the drafter's guess
  * about one merge seen in isolation, which is exactly the judgement this

@@ -26,29 +26,27 @@ import { useSendToBuilder } from "./SendToBuilder";
 export const stageOf = (o: Pick<HubOpportunityRow, "stage">): HubStage => o.stage ?? "to_build";
 
 /**
- * The Roadmap (revamp R4a/R4b, canvas "Roadmap", "Roadmap · list", "Roadmap · card"): every idea
- * in interview and every Opportunity as a board, a column per stage, or as a list. An
- * Opportunity's card opens a panel on the right (`?open=OPP-…`) with its leader, the case and who
- * shaped it, the way to its PRD and chat, and "Accept for building" for whoever may move it on;
- * an idea's card opens its chat.
+ * The Roadmap (revamp R4a/R4b, canvas "Roadmap", "Roadmap · list", "Roadmap · card"): every
+ * Opportunity as a board, a column per stage, or as a list. A card opens a panel on the right (`?open=OPP-…`) with its leader, the case and who
+ * shaped it, the way to its PRD and chat, and "Accept for building" for whoever may move it on.
  *
- * Not started is one collapsed strip with its count. A card is amber after 7 days in its column.
+ * 12-22: ideas are not on the Roadmap, whether not started or in interview; they are in Recent
+ * chats and the search. A card is amber after 7 days in its column.
  * Released holds every release, newest release first, three shown and "+ N more" for the rest
  * (12-15: the 482 old-Roadmap releases were hidden under Closed by a 30-day window). Closed holds
  * only Not pursuing and Archived, behind "Show closed".
  */
-export type Column = "in_interview" | "to_build" | "accepted" | "building" | "released" | "closed";
+export type Column = "to_build" | "accepted" | "building" | "released" | "closed";
 const OPEN_COLUMNS: Column[] = ["to_build", "accepted", "building", "released"];
 const CLOSED: HubStage[] = ["not_pursuing", "archived"];
 const SHOWN = 3;
 const DAY = 86_400_000;
 const STALE_DAYS = 7;
 
-/** One card or row: an idea in interview or an Opportunity. */
+/** One card or row: an Opportunity. */
 export interface BoardItem {
   key: string;
-  kind: "idea" | "opp";
-  code: string | null;
+  code: string;
   title: string;
   col: Column;
   person: { userId: number; name: string | null } | null;
@@ -84,21 +82,10 @@ export const settledDate = (iso: string | null, now = new Date()): string => {
   return year === now.getFullYear() ? day : `${day} ${year}`;
 };
 
-/** The board's cards, from the Roadmap feed (Opportunities) and its ideas in interview. */
+/** The board's cards, from the Roadmap feed. */
 export const boardItems = (data: HubRoadmap | undefined): BoardItem[] => [
-  ...(data?.ideas?.inInterview ?? []).map(i => ({
-    key: `idea-${i.id}`,
-    kind: "idea" as const,
-    code: null,
-    title: i.title,
-    col: "in_interview" as const,
-    person: i.owner,
-    since: i.since,
-    goalId: null,
-  })),
   ...(data?.items ?? []).map(o => ({
     key: o.code,
-    kind: "opp" as const,
     code: o.code,
     title: o.title,
     col: columnOf(o),
@@ -125,7 +112,6 @@ export const RoadmapBoard: React.FC = () => {
   const goal = params.get(GOAL_PARAM) ?? "all";
   const showClosed = params.get(CLOSED_PARAM) === "1";
   const open = params.get(OPEN_PARAM);
-  const hasIdeas = !!data?.ideas;
   const phone = usePhone();
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -160,7 +146,7 @@ export const RoadmapBoard: React.FC = () => {
     if (!showClosed && i.col === "closed") return false;
     if (goal !== "all" && i.goalId !== goal) return false;
     if (leader === "anyone") return true;
-    if (leader === "none") return i.kind === "opp" && !i.person;
+    if (leader === "none") return !i.person;
     if (leader === "me") return i.person?.userId === me;
     return i.person?.userId === Number(leader);
   });
@@ -180,11 +166,7 @@ export const RoadmapBoard: React.FC = () => {
       </div>
     );
 
-  const columns: Column[] = [
-    ...(hasIdeas ? (["in_interview"] as const) : []),
-    ...OPEN_COLUMNS,
-    ...(showClosed ? (["closed"] as const) : []),
-  ];
+  const columns: Column[] = [...OPEN_COLUMNS, ...(showClosed ? (["closed"] as const) : [])];
   const listed = view === "list" ? rows : [];
   // 12-18 (owner: "options need horizontal scrolling"): on a phone the filters fold under one
   // Filters button and open as a stacked panel; from md they sit on the row as before.
@@ -236,7 +218,6 @@ export const RoadmapBoard: React.FC = () => {
       </label>
     </>
   );
-  const notStarted = data?.ideas?.notStarted ?? 0;
   return (
     <div data-testid="hub-roadmap-board" className="relative flex min-h-full flex-col bg-gray-200">
       <div className="flex items-center gap-3 whitespace-nowrap px-4 py-2.5 text-sm md:flex-wrap md:px-6">
@@ -299,7 +280,7 @@ export const RoadmapBoard: React.FC = () => {
         <HubSearch phone focus={false} />
       </div>
 
-      {all.length === 0 && !notStarted ? (
+      {all.length === 0 ? (
         <p
           data-testid="hub-roadmap-empty"
           className="m-0 px-4 py-6 text-sm text-typography-700 md:px-6"
@@ -312,19 +293,8 @@ export const RoadmapBoard: React.FC = () => {
           counts={Object.fromEntries(
             columns.map(col => [col, rows.filter(i => i.col === col).length]),
           )}
-          notStarted={hasIdeas ? notStarted : null}
           phone={phone}
         >
-          {hasIdeas && (
-            <div
-              data-testid="hub-board-not-started"
-              className="hidden w-9 shrink-0 items-start justify-center bg-gray-100 py-3 md:flex"
-            >
-              <span className="whitespace-nowrap text-sm font-semibold text-typography-900 [writing-mode:vertical-rl]">
-                {c.notStarted(notStarted)}
-              </span>
-            </div>
-          )}
           {columns.map(col => (
             <BoardColumn
               key={col}
@@ -378,7 +348,7 @@ export const RoadmapBoard: React.FC = () => {
                       key={i.key}
                       data-testid="hub-roadmap-row"
                       className={`border-0 border-b border-solid border-border-light last:border-b-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3 ${
-                        open && open === i.code ? "bg-primary-50" : ""
+                        open === i.code ? "bg-primary-50" : ""
                       }`}
                     >
                       <td className="px-3 py-2 max-md:basis-full max-md:p-0 max-md:font-medium">
@@ -387,7 +357,7 @@ export const RoadmapBoard: React.FC = () => {
                         </ItemLink>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-typography-700 max-md:p-0">
-                        {i.code ?? c.idea}
+                        {i.code}
                       </td>
                       <td className="px-3 py-2 max-md:p-0">
                         <StageTag col={i.col} />
@@ -428,8 +398,7 @@ export const RoadmapBoard: React.FC = () => {
 /**
  * 12-15 (owner): the board on a phone, as Jira, Trello and Basecamp's card table do it: one column
  * at a time, full width, swiped sideways (it snaps to each column), with the columns as tabs above
- * it, each with its count; tapping one scrolls to it and the one in view is lit. Not started, a
- * thin strip on a wide screen, is a line above the tabs. Cards are tapped, never dragged. From
+ * it, each with its count; tapping one scrolls to it and the one in view is lit. Cards are tapped, never dragged. From
  * `md` up it is the desktop board: every column side by side, no tabs.
  *
  * 12-18 (owner: "tabs are not visible, they need horizontal scrolling"): on a phone the columns
@@ -439,10 +408,9 @@ export const RoadmapBoard: React.FC = () => {
 const PhoneColumns: React.FC<{
   columns: Column[];
   counts: Record<string, number>;
-  notStarted: number | null;
   phone?: boolean;
   children: React.ReactNode;
-}> = ({ columns, counts, notStarted, phone = false, children }) => {
+}> = ({ columns, counts, phone = false, children }) => {
   const scroller = React.useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState<Column>(columns[0]);
   const columnEl = (col: Column) =>
@@ -485,9 +453,6 @@ const PhoneColumns: React.FC<{
               ))}
             </select>
           </label>
-          {notStarted !== null && (
-            <p className="m-0 pt-1.5 text-xs text-typography-700">{c.notStarted(notStarted)}</p>
-          )}
         </div>
         <div data-testid="hub-board-columns" className="flex flex-col px-4 pb-6">
           {React.Children.toArray(children).filter(
@@ -500,9 +465,6 @@ const PhoneColumns: React.FC<{
   return (
     <>
       <div className="md:hidden" data-testid="hub-board-phone-tabs">
-        {notStarted !== null && (
-          <p className="m-0 px-4 pb-1 text-xs text-typography-700">{c.notStarted(notStarted)}</p>
-        )}
         <div
           role="tablist"
           aria-label={c.columnsLabel}
@@ -543,35 +505,26 @@ const PhoneColumns: React.FC<{
 const stale = (i: BoardItem, days: number | null) =>
   days !== null && days > STALE_DAYS && !settled(i.col);
 
-/** An Opportunity opens the panel; an idea opens its chat. */
+/** Opens the Opportunity in the panel. */
 const ItemLink: React.FC<{
   item: BoardItem;
   onOpen: (code: string) => void;
   className?: string;
   children: React.ReactNode;
-}> = ({ item, onOpen, className, children }) =>
-  item.code ? (
-    <button
-      type="button"
-      onClick={() => onOpen(item.code as string)}
-      className={
-        className ??
-        "cursor-pointer border-0 bg-transparent p-0 text-left text-sm text-typography-900 hover:underline"
-      }
-    >
-      {children}
-    </button>
-  ) : (
-    <Link
-      to={hubPath.idea(item.key.replace(/^idea-/, ""))}
-      className={className ?? "text-sm text-typography-900 no-underline hover:underline"}
-    >
-      {children}
-    </Link>
-  );
+}> = ({ item, onOpen, className, children }) => (
+  <button
+    type="button"
+    onClick={() => onOpen(item.code)}
+    className={
+      className ??
+      "cursor-pointer border-0 bg-transparent p-0 text-left text-sm text-typography-900 hover:underline"
+    }
+  >
+    {children}
+  </button>
+);
 
 const tagTone: Record<Column, string> = {
-  in_interview: "bg-warning-50 text-warning-700",
   to_build: "bg-primary-50 text-primary-600",
   accepted: "bg-purple-50 text-purple-700",
   building: "bg-purple-50 text-purple-700",
@@ -622,7 +575,7 @@ const BoardColumn: React.FC<{
       {shown.map(i => {
         const who = personName(i);
         const days = daysIn(i.since);
-        const lit = !!i.code && open === i.code;
+        const lit = open === i.code;
         const amber = stale(i, days);
         return (
           <ItemLink
@@ -640,7 +593,7 @@ const BoardColumn: React.FC<{
             <span data-testid="hub-board-card" className="contents">
               <span className="text-sm font-medium text-typography-900">{i.title}</span>
               <span className="text-xs text-typography-700">
-                {i.code ?? c.idea}
+                {i.code}
                 {i.build && (
                   <span data-testid="hub-board-build" className="text-primary-600">
                     {" · "}

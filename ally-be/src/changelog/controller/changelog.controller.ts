@@ -17,7 +17,7 @@ import { CodeActivityService } from '../service/code-activity.service';
  * `/blog/changelog` page with no auth at all.
  *
  * Read-only, and there is nothing to write to: the feed is
- * `ally-changelog`'s CHANGELOG.md, read through ChangelogSourceService. The
+ * `ally-private`'s CHANGELOG.md, read through ChangelogSourceService. The
  * `POST` that used to ingest one entry per merge (and the table behind it) is
  * gone — it made the published feed uncorrectable, since the only way to
  * change a line was to append a new one.

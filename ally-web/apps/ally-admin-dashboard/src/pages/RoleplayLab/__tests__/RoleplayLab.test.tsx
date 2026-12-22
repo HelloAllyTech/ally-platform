@@ -352,6 +352,31 @@ describe("RoleplayLab", () => {
     expect(refetch).toHaveBeenCalled();
   });
 
+  it("searches the roleplays by name or code, and says when none match", async () => {
+    const other = { ...roleplay, id: "meenakshi-retired", code: "LAB-043", title: "Meenakshi" };
+    mockCatalog.mockReturnValue({
+      data: { roleplays: [roleplay, other] },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(<RoleplayLab />);
+    const search = screen.getByRole("textbox", { name: "Search roleplays" });
+
+    await userEvent.type(search, "lab-043");
+    expect(screen.getByRole("heading", { name: "Meenakshi" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: roleplay.title })).not.toBeInTheDocument();
+    expect(screen.getByText("1 of 2 roleplays")).toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "nobody");
+    expect(screen.getByText('No roleplays match "nobody".')).toBeInTheDocument();
+
+    await userEvent.clear(search);
+    expect(screen.getByRole("heading", { name: "Meenakshi" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: roleplay.title })).toBeInTheDocument();
+  });
+
   it("says when there is nothing to play", () => {
     mockCatalog.mockReturnValue({ data: { roleplays: [] }, isLoading: false, isError: false });
     render(<RoleplayLab />);

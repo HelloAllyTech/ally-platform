@@ -33,18 +33,19 @@ export const captureCopy = {
   },
   /** Under the box while Note is picked: what a note is, once. */
   noteHint: "Saved as it is. Notes can't be edited; post a new one to add to it.",
-  saved: "Saved",
+  /** 12-22: notes are the team's, so the reply says who can read it. */
+  saved: "Saved. Everyone in the Hub can read it.",
   open: "Open",
   note: {
     tag: "Note",
-    back: "Home",
+    back: "Notes",
     by: (name: string | null, at: string, source: "typed" | "spoken") =>
-      `${name ?? "You"} · ${at} · ${source === "spoken" ? "spoken" : "typed"}`,
+      `${name ?? "Someone"} · ${at} · ${source === "spoken" ? "spoken" : "typed"}`,
     immutable: "Notes can't be changed. To add to this thought, post a new note.",
     withdraw: "Withdraw",
     withdrawing: "Withdrawing…",
     cancel: "Cancel",
-    confirm: "Withdraw this note? It's hidden from Recent. Its words aren't changed.",
+    confirm: "Withdraw this note? It's hidden from everyone. Its words aren't changed.",
     withdrawn: "You withdrew this note. It's hidden, and its words weren't changed.",
     withdrawFailed: "Couldn't withdraw it. Try again.",
     loading: "Opening the note…",

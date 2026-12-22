@@ -1705,9 +1705,9 @@
     "custom-radius": 1,
     "raw-<select>": 1
   },
-  "pages/ProductHub/HubUpdatesBell.tsx": {
-    "custom-shadow": 2,
-    "raw-<button>": 3
+  "pages/ProductHub/HubUpdateToast.tsx": {
+    "custom-shadow": 1,
+    "raw-<button>": 1
   },
   "pages/ProductHub/interviews/InterviewsList.tsx": {
     "raw-<select>": 1
