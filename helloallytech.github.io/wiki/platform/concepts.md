@@ -376,11 +376,11 @@ out which meaning is in play before you change anything.
 ### Public content channels
 <!-- concept: public-content -->
 **Is:** The signed-out pages Ally publishes to anyone: blog, product-updates feed, changelog, public roadmap, legal pages, and a trial conversational homepage.
-**Also called:** `/blog`, `/blog/changelog`, `/blog/roadmap`, `/terms`, `/privacy`, `/v2` (home-v2) · **Not to be confused with:** the internal [Roadmap](#roadmap); the `ally-changelog` repo file vs Product Updates (plain-language entries an LLM writes from merges).
+**Also called:** `/blog`, `/blog/changelog`, `/blog/roadmap`, `/terms`, `/privacy`, `/v2` (home-v2) · **Not to be confused with:** the internal [Roadmap](#roadmap); the `ally-private` repo file vs Product Updates (plain-language entries an LLM writes from merges).
 **Composed of:** ally-be `blog` (drafts, sanitised HTML, public reads by slug; Claude Code writes drafts, never publishes, through the Blog tools on the [Ally MCP](#ally-mcp)); `product-updates` (a scheduled pipeline: merge journal → sources → LLM consolidation → publish, plus a weekday (IST) digest email that opens with the month's [Roadmap](#roadmap) picks and votes by person and carries each staff member's daily pairs; admins can correct or hide entries); `changelog` (parses the changelog repo's file, with a code-activity heatmap); `public-roadmap` (hand-written cards). Legal text and roadmap cards are edited in admin Settings. home-v2 is scripted, with no model call.
 **Status:** Live — gate: `FeatureToggleKey.BLOG`, `FeatureToggleKey.PRODUCT_UPDATES` (both defaultEnabled), `FeatureToggleKey.SETTINGS` for the legal and roadmap editors; the product-updates pipeline needs env `PRODUCT_UPDATES_ENABLED=true` (default false); home-v2 is Dark (unlinked)
 **Code:** `ally-be/src/blog/` · `ally-be/src/product-updates/` · `ally-be/src/changelog/` · `ally-be/src/public-roadmap/` · `ally-web/apps/ally-admin-dashboard/src/pages/Blog/` · `ally-web/apps/ally-admin-dashboard/src/pages/ProductUpdates/` · `ally-web/apps/ally-admin-dashboard/src/pages/Privacy/` · `ally-web/apps/ally-admin-dashboard/src/pages/Terms/` · `ally-web/apps/ally-admin-dashboard/src/pages/Settings/` · `ally-web/apps/ally-helpline-dashboard/src/pages/blog/` · `ally-web/apps/ally-helpline-dashboard/src/pages/legal/` · `ally-web/apps/ally-helpline-dashboard/src/pages/home-v2/`
-**Deep doc:** [ally-changelog](../repos/ally-changelog.md)
+**Deep doc:** [ally-private](../repos/ally-private.md)
 
 ### Landing pages
 <!-- concept: landing-pages -->

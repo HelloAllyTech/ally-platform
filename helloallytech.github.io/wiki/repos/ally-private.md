@@ -1,18 +1,22 @@
 ---
-title: ally-changelog — Cross-Repo Changelog Journal
-tags: [repo, changelog, automation, github-actions]
-summary: Holds the auto-written CHANGELOG.md fed by merges across every Ally repo, via a shared dispatch workflow.
-last_reconciled: 2026-08-14
+title: ally-private — Ally's Private Repo (Changelog Journal and More)
+tags: [repo, changelog, automation, github-actions, private]
+summary: Ally's private repo (formerly ally-changelog). Holds the auto-written CHANGELOG.md fed by merges across every Ally repo, and other private code.
+last_reconciled: 2026-12-15
 ---
 
-# ally-changelog — Cross-Repo Changelog Journal
+# ally-private — Ally's Private Repo (Changelog Journal and More)
 
 ## Purpose
 
-`ally-changelog` holds `CHANGELOG.md` — a running, auto-written journal of every merge
-across the Ally repos. It is read periodically to draft external release notes; it is
-not itself published anywhere. There is no application code here — the repo *is* the
-changelog file plus the workflow that appends to it.
+`ally-private` (named `ally-changelog` until December 2026; GitHub redirects the old name)
+is Ally's private repository. It holds:
+
+- `CHANGELOG.md` — a running, auto-written journal of every merge across the Ally repos,
+  and the workflow that appends to it. ally-be reads the file from this repo to serve the
+  public changelog and product updates, so an edit here changes what those pages say.
+- Code that must not be public, each in its own top-level folder with its own workflows
+  and docs. Nothing in this wiki describes their contents.
 
 ## How an entry gets here
 
@@ -26,14 +30,14 @@ changelog file plus the workflow that appends to it.
    only — which of its three apps changed.
 3. It fires a `repository_dispatch` (`event_type: new-entry`) at this repo, authenticated
    with a `CHANGELOG_DISPATCH_TOKEN` secret that lives in the source repo and can do
-   nothing except dispatch to `ally-changelog`.
-4. `.github/workflows/append-entry.yml` here receives it, asks Claude to draft a
+   nothing except dispatch to `ally-private`.
+4. `.github/workflows/append-entry.yml` here receives it, asks a model to draft a
    one-line customer-facing paraphrase (falling back to the raw title if that call
    fails), and commits the formatted entry into `CHANGELOG.md`.
 
 ## Secrets
 
-- **`ANTHROPIC_API_KEY`** — set only here; used by `append-entry.yml` to draft the
+- **`GEMINI_API_KEY`** — set only here; used by `append-entry.yml` to draft the
   "For release notes" line. Nothing else in this system needs it.
 - **`CHANGELOG_DISPATCH_TOKEN`** is not a secret *of* this repo — it's a fine-grained PAT
   scoped to only this repository with `Contents: read and write`, added as a secret to
@@ -51,8 +55,8 @@ The new repo starts showing up in `CHANGELOG.md` on its next merge.
 
 ## Gotchas that change what you write
 
-- **This repo has no build, tests, or app code** — the only thing to get right is the
-  workflow contract (dispatch event shape, token scope). Don't add tooling here that
+- **For the changelog, the only thing to get right is the workflow contract** (dispatch
+  event shape, token scope). Other folders here bring their own build and tests. Don't add tooling here that
   belongs in the shared `.github` scripts instead — that would fork the one-copy-of-logic
   design the whole system depends on.
 - Onboarding `calibrate`/`calibrate-backend`/`calibrate-frontend` as changelog sources

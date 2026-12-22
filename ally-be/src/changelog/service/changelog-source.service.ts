@@ -15,7 +15,7 @@ import {
 } from '../util/changelog-parser.util';
 
 /** The repo and file that ARE the changelog. */
-const CHANGELOG_REPO = 'ally-changelog';
+const CHANGELOG_REPO = 'ally-private';
 const CHANGELOG_PATH = 'CHANGELOG.md';
 /**
  * The branch the changelog bot writes to. The repo's default branch also holds
@@ -48,7 +48,7 @@ interface SerialisedCache {
 }
 
 /**
- * Reads the public changelog from `ally-changelog`'s CHANGELOG.md.
+ * Reads the public changelog from `ally-private`'s CHANGELOG.md.
  *
  * That file is the source of truth and always was — it is what a human edits
  * when a drafted line is wrong. Until now ally-be also kept a row per entry,
