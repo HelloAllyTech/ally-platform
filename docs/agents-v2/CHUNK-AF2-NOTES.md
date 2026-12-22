@@ -105,6 +105,43 @@ fact goes only to passages or a setting find_fact found; J06/J08 again (18 cases
 For the fix pass: the panel's Undo on a knowledge receipt uses `operationId` (the relay now
 sends it); check it in the browser run (Part E).
 
+## Part B step 4: the parity tools (22 Dec, in progress)
+
+A screen tool (`copilot-core/gateway/screen-tools/`) gives `propose` (a card with the part's before
+and after, the exact write, the part's version and its inverse), `write` (the screen's own service,
+as the person) and `read` (the part now). The gateway refuses a stale card, writes, reads the part
+back and passes only when it shows the card's after. These screens keep no History, so each change
+is kept on the Copilot session (`screenChanges`, the last 30): `read_history` lists them and
+`undo_change` proposes the inverse as a new card. Receipts: TL-18 "Done: {label}." and TL-19
+"Taken back: {label}." (both **wait for the OK**, with TL-15 to TL-17).
+
+**Lists** (J13–J15): `create_list`, `set_list` (rename, whose entry it is), `set_list_field`,
+`set_list_rule` (capacity, one per person, no two the same) and `set_list_abilities`. Never entries
+(people's data: `edit_list_rows`, its own tool). The plan sees the bot's lists; list tools take
+typed args (the planner rarely wrote a JSON value); a list step with nothing to change, or the same
+change twice, is no card.
+- Part run, 6 AF2 cases ×2 (`af2-cases-lists.json`, AF1's J13–J15 messages approved): 7/12 →
+  10/12 (`f373fc85`) → 12/12 on the two that failed (×3, after rule 25: one list is that list in
+  any words; a box or column is a detail). Language right, invented 0, wrong-field 0.
+- Regression, the 30 step-3 cases ×2 (`f4ecb9d9`): 53/60, wrong-field 0, invented 0. Found and
+  fixed on the way (a step-3 bug): "read all the sources again" (j09-hi) proposed **removing a
+  passage**; rule 21 now keeps remove_passage for a passage the person wants gone, and re-reading
+  is `reread_source` or not_yet. A changed fact is looked up before any refusal (J08 had refused
+  "not yet" on the first pass).
+- Spend note: this regression ran 60 runs (~$0.42) in one go, over the $0.25 line: a case filter
+  that didn't narrow. Reported to the user.
+
+**Chat page** (J17, J37, J40): `set_chat_page` (name, the name on its replies, welcome line, colour,
+bubble colour, theme), `set_start_cards` (add an own card or a list's card, remove one, back to the
+automatic ones; Undo puts the exact choice back), `set_access` (the invite list: emails the person
+gave; taking people off asks the stronger confirm). Never the page's status, never "anyone with the
+link": the owner's own steps. **Decisions:** who may open it is already `set_field accessMode`, the
+bubble's place `widget`, messages per person `pageLimits`, and the bot's spend limits
+`botMonthlyCap` / `botConversationCap` (creator only): `set_limit` is not a new tool, its route is
+`set_field` in the parity table. Quick replies (`home/lists/quickReplies`) were mapped to
+`set_start_cards`; they are a job of their own with locked crisis replies, so they are now the
+planned `set_quick_replies`, and the home's other lists (`:list`) are `set_access`.
+
 ## Spend
 
 The yardstick prints ~$0: `costUsd` is 0 on every run. Spend is priced from `llm_usage` tokens with
@@ -114,7 +151,8 @@ The yardstick prints ~$0: `costUsd` is 0 on every run. Spend is priced from `llm
 |---|---|---|
 | Starting yardstick | 341 | $0.97 |
 | B2 part run | 30 | $0.10 |
-| **Total** | | **$1.08 of $30** |
+| B3 and B4 part runs (lists, regression) | ~250 | ~$1.2 |
+| **Total** (all of 22 Dec in `llm_usage`) | | **~$2.3 of $30** |
 
 ## Found on the way (for the fix pass unless picked up)
 
