@@ -3,13 +3,13 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import {
   useGetDebriefHomeQuery,
   useGetDebriefSessionsQuery,
   useGetDebriefSettingsQuery,
 } from "@api";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { DebriefHomeV2 } from "@types";
 

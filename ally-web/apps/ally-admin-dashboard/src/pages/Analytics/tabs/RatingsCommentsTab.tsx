@@ -4,7 +4,6 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 
 import {
-  CarbonDropdown as Dropdown,
   MultiSelect,
   Search,
   Table,
@@ -17,6 +16,7 @@ import {
 } from "@ally-ui-mono/ui-shared";
 import { useGetLearnerFeedbackQuery, useGetTenantsQuery } from "@api";
 import { Button } from "@components";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";

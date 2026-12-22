@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import { useGetDebriefNightlyQuery } from "@api";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { LineChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefNightlyRow } from "@types";
 

@@ -3,7 +3,6 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  CarbonDropdown as Dropdown,
   Table,
   TableBody,
   TableCell,
@@ -14,6 +13,7 @@ import {
 import { useGetBuilderScoreboardQuery } from "@api";
 import { LineChart } from "@components/charts";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";

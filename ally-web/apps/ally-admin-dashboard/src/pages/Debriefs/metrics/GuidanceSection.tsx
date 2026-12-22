@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from "react";
 
-import { CarbonDropdown as Dropdown } from "@ally-ui-mono/ui-shared";
 import { useGetDebriefGuidanceMetricsQuery } from "@api";
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { LineChart } from "@components/charts";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useColorMode } from "@hooks/useColorMode";
 import { GuidanceMetrics, GuidanceMetricsMode } from "@types";

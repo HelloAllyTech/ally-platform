@@ -1,7 +1,6 @@
 import { FC } from "react";
 
 import {
-  CarbonDropdown as Dropdown,
   CarbonToggle as Toggle,
   ComboBox,
   DatePicker,
@@ -15,6 +14,7 @@ import {
   TableRow,
 } from "@ally-ui-mono/ui-shared";
 import { Button, EmptyState } from "@components";
+import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { AwsLogLevel, AwsLogService } from "@types";
