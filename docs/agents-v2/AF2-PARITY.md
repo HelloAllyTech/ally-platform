@@ -40,14 +40,12 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `set_access` | built | 5 |
 | `set_answer` | planned | 2 |
 | `set_chat_page` | built | 2 |
-| `set_field` | built | 9 |
-| `set_helpers` | planned | 1 |
+| `set_field` | built | 11 |
 | `set_list` | built | 2 |
 | `set_list_abilities` | built | 1 |
 | `set_list_field` | built | 3 |
 | `set_list_rule` | built | 2 |
 | `set_media` | planned | 7 |
-| `set_models` | planned | 1 |
 | `set_quick_replies` | planned | 1 |
 | `set_rule` | built | 2 |
 | `set_safety_pack` | planned | 1 |
@@ -89,7 +87,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `POST /v1/bot-drafts/:id/use-case` | J01 | `use_template` |
 | `POST /v1/bot-drafts/:id/use-case/answers` | J05 | `use_template` |
 | `POST /v1/chatbots` | J02 | `create_bot` |
-| `PUT /v1/chatbots/:chatbotId/recipe` | J30 | `set_helpers` |
+| `PUT /v1/chatbots/:chatbotId/recipe` | J30 | `set_field` |
 | `POST /v1/chatbots/:chatbotId/recipe/reread` | J31 | by hand: re-reading all the knowledge with another model costs real money: the creator's own step |
 | `POST /v1/chatbots/:chatbotId/shelf/parts/:partId/add` | J28 | `add_shelf_part` |
 | `POST /v1/chatbots/:chatbotId/shelf/parts/:partId/suggest` | J28 | `find_shelf_parts` |
@@ -293,7 +291,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `POST /v1/inbox/chatbots/:chatbotId/conversations/:id/take-over` | J41 | by hand: talks to or about real people in the Inbox; the Copilot never sends messages |
 | `PATCH /v1/inbox/chatbots/:chatbotId/memory/:entryId` | J42 | by hand: talks to or about real people in the Inbox; the Copilot never sends messages |
 | `POST /v1/inbox/chatbots/:chatbotId/memory/:entryId/forget` | J42 | by hand: talks to or about real people in the Inbox; the Copilot never sends messages |
-| `PUT /v1/me/credits/chatbots/:chatbotId/ai-settings` | J31 | `set_models` |
+| `PUT /v1/me/credits/chatbots/:chatbotId/ai-settings` | J31 | `set_field` |
 | `PUT /v1/me/credits/chatbots/:chatbotId/budget` | J45 | by hand: money (budget, top-up, who pays): the creator's own step on the Credits screen |
 | `POST /v1/me/credits/chatbots/:chatbotId/budget/top-up` | J45 | by hand: money (budget, top-up, who pays): the creator's own step on the Credits screen |
 | `PUT /v1/me/credits/chatbots/:chatbotId/limits` | J45 | `set_field` |

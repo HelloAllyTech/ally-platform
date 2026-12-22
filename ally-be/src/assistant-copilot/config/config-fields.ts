@@ -257,7 +257,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     costRaising: true,
     needs: 'recipe',
     // FX17 F3 (T16-1): a patch, never the whole value; parts and keys not named stay as they are.
-    hint: 'only what changes: { parts: { "<part>": { model?, when?: always | hard | asked, steps?: 1-6 } | null }, bot?: { time_s? } }; name only the parts and keys that were asked about; null puts a key or a part back to the bot\'s default; parts are knowledge, bot, tables:<key>, procedures:session, memory, settings:translation; never safety',
+    hint: 'only what changes: { parts: { "<part>": { model?, when?: always | hard | asked, steps?: 1-6 } | null }, bot?: { time_s? }, helpers?: ["<helper id from the shelf>", ...] | null (the whole helpers list) }; name only the parts and keys that were asked about; null puts a key or a part back to the bot\'s default; parts are knowledge, bot, tables:<key>, procedures:session, memory, settings:translation; never safety',
   }),
 
   // ── home fields (live row and page) ──

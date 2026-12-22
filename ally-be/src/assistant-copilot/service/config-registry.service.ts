@@ -3,6 +3,7 @@ import {
   isRunMode,
   saferMode,
 } from '../../chatbot/run-mode/run-mode';
+import { helpersEnabled } from 'src/shelf/shelf-switch';
 import { capRefusal } from '../../billing/service/wallet.service';
 import { replyStyleProblem } from '../../chatbot/reply-style/reply-style';
 import {
@@ -338,6 +339,20 @@ function recipeForCreator(
     throw new ForbiddenException({
       errorCode: 'only_creator',
       message: 'Only the person who made this bot can change this.',
+    });
+  }
+  // AF2 step 4: helpers are added or taken away only while the helpers switch is on, as the AI
+  // and cost block's own route refuses.
+  if (
+    patchOnto &&
+    value &&
+    typeof value === 'object' &&
+    (value as { helpers?: unknown }).helpers !== undefined &&
+    !helpersEnabled()
+  ) {
+    throw new BadRequestException({
+      errorCode: 'helpers_off',
+      message: 'Helpers aren’t available yet.',
     });
   }
   try {

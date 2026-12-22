@@ -34,8 +34,6 @@ export const PLANNED_TOOLS: readonly string[] = [
   'remove_shelf_part',
   'find_shelf_parts',
   'save_part',
-  'set_helpers',
-  'set_models',
   'run_test',
   'run_checkup',
   'edit_checkup',
@@ -406,7 +404,8 @@ export const SCREEN_ACTIONS: Readonly<Record<string, ParityEntry>> = {
     job: 'J28',
     tool: 'remove_shelf_part',
   },
-  'PUT /v1/chatbots/:chatbotId/recipe': { job: 'J30', tool: 'set_helpers' },
+  // Each part's model, its limits and the helpers list are the recipe field (a patch).
+  'PUT /v1/chatbots/:chatbotId/recipe': { job: 'J30', tool: 'set_field' },
   'POST /v1/chatbots/:chatbotId/recipe/reread': {
     job: 'J31',
     byHand:
@@ -414,7 +413,8 @@ export const SCREEN_ACTIONS: Readonly<Record<string, ParityEntry>> = {
   },
   'PUT /v1/me/credits/chatbots/:chatbotId/ai-settings': {
     job: 'J31',
-    tool: 'set_models',
+    // Privacy and models are the modelChoice / privacyLevel fields (creator only).
+    tool: 'set_field',
   },
   'POST /v1/chatbots/:id/copilot-models/cards/:messageId/:cardId/run': {
     notBuilder: OLD,
