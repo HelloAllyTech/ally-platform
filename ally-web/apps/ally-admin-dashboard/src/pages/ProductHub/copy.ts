@@ -3215,6 +3215,8 @@ export const decisionFormatCopy = {
 
 /** Decisions shows what waits on me one at a time, whichever kind it is (owner, 2026-12-19). */
 export const needsHeadCopy = {
+  /** 12-22: a draft question's suggested answers, shown on its card before Answer. */
+  suggested: "Suggested answers (pick one or write your own after Answer)",
   /** "Card 1 of 4 · Edit to review". */
   position: (n: number, kind: string) => `Card 1 of ${n} · ${kind}`,
   later: "Later",
