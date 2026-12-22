@@ -267,10 +267,32 @@ def _known_fields(reads: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
     return fields
 
 
+# A topic's aside meant for the model ("the screen shows the ways…; the author may…"),
+# never shown to the builder. Asides with examples for people stay.
+_MODEL_ASIDE = re.compile(r"\s*\([^)]*\b(?:author|screen)\b[^)]*\)", re.I)
+
+
 def _question_of(ask: str) -> str:
     """An interview topic's words ("who will use the good bot") as a question."""
-    text = " ".join(str(ask).split()).rstrip(" ?.")
+    text = _MODEL_ASIDE.sub("", " ".join(str(ask).split())).rstrip(" ?.")
     return f"{text[:1].upper()}{text[1:]}?" if text else ""
+
+
+def _interview_ask(topic: Dict[str, Any]) -> OutwardLine:
+    """An interview topic asked by code: its own words, put in the person's language
+    by the language hook."""
+    return _line(
+        "ASK",
+        "interview",
+        text=_question_of(topic.get("ask") or topic.get("label") or ""),
+        options=[],
+        topic=str(topic.get("question_id") or ""),
+    )
+
+
+def _ask_open(open_question: Optional[Dict[str, Any]]) -> List[OutwardLine]:
+    """After a closer the interview's open question again, so it never stalls."""
+    return [_interview_ask(open_question)] if open_question else []
 
 
 def _known_events(reads: List[Dict[str, Any]]) -> set:
@@ -299,14 +321,15 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             _line("P-8", "context", label="", reason=context.get("code") or "refused")
         )
         return {"outward": outward}
+    interview = context.get("interview") or {}
+    open_question = interview.get("open") if isinstance(interview, dict) else None
     if closer_by_code(message):
         outward.append(_line("P-9", "closer"))
+        outward.extend(_ask_open(open_question))
         return {"outward": outward, "hooks_log": hooks + [{"hook": "closer"}]}
     if planner is None:
         return {}
 
-    interview = context.get("interview") or {}
-    open_question = interview.get("open") if isinstance(interview, dict) else None
     base = {
         "bot_summary": _summary(context),
         "open_question": _clip(interview, 1500) if open_question else "none",
@@ -315,6 +338,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     kind = await planner.classify(base)
     if kind.kind == "closer":
         outward.append(_line("P-9", "closer"))
+        outward.extend(_ask_open(open_question))
         return {"outward": outward}
 
     reads: List[Dict[str, Any]] = []
@@ -544,16 +568,11 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     )
     asked = any(line["text_id"] == "ASK" for line in outward)
     then = (interview.get("then") or []) if answered and not asked else []
-    if then:
-        outward.append(
-            _line(
-                "ASK",
-                "interview",
-                text=_question_of(then[0].get("ask") or then[0].get("label") or ""),
-                options=[],
-                topic=str(then[0].get("question_id") or ""),
-            )
-        )
+    # Not answered ("Let's carry on.", a fact for another setting): the open question
+    # again, so the interview never stalls on a turn that asks nothing (AF1 Part D).
+    ask_next = then[0] if then else (open_question if not (asked or answered) else None)
+    if ask_next:
+        outward.append(_interview_ask(ask_next))
     # Names only: which hooks stopped what, and how the turn was classified.
     logger.info(
         "[COPILOT_GRAPH] planned kind=%s steps=%s lines=%s hooks=%s",

@@ -233,3 +233,59 @@ async def test_an_interview_answer_writes_only_its_own_question():
     hooks = [h.get("decision") for h in state.get("hooks_log") or []]
     assert "wrong_question" in hooks
     assert not [s for s in state.get("steps") or [] if s["tool"] == "set_field"]
+
+
+async def test_a_turn_that_answers_nothing_asks_the_open_question_again():
+    class AskingGateway(HistoryGateway):
+        async def context(self) -> Dict[str, Any]:
+            ctx = await super().context()
+            ctx["interview"]["open"]["ask"] = "what the good bot should help with"
+            return ctx
+
+    state = await run_with(
+        AskingGateway(FakeBe({"purposeNote": ""})),
+        "Let's carry on.",
+        [],
+        kind="closer",
+    )
+    asks = [ln for ln in state.get("outward") or [] if ln["text_id"] == "ASK"]
+    assert [a["values"]["text"] for a in asks] == [
+        "What the good bot should help with?"
+    ]
+
+
+async def test_a_request_for_another_setting_asks_the_open_question_too():
+    class AskingGateway(HistoryGateway):
+        async def context(self) -> Dict[str, Any]:
+            ctx = await super().context()
+            ctx["interview"]["open"]["ask"] = "what the good bot should help with"
+            return ctx
+
+    state = await run_with(
+        AskingGateway(FakeBe({"purposeNote": "", "greeting": "Hi"})),
+        "Make the greeting warmer",
+        [
+            {
+                "action": "call",
+                "tool": "set_field",
+                "args": {"field": "greeting", "value": "Hello, friend"},
+            },
+        ],
+    )
+    asks = [ln for ln in state.get("outward") or [] if ln["text_id"] == "ASK"]
+    assert len(asks) == 1 and asks[0]["values"]["topic"] == "purpose"
+
+
+async def test_a_model_aside_leaves_the_question():
+    from app.core.copilot_graph.understand import _question_of
+
+    ask = (
+        "a document, a website or some pasted text it should answer from (the screen"
+        " shows the ways to add one; the author may also choose to add it later)"
+    )
+    assert _question_of(ask) == (
+        "A document, a website or some pasted text it should answer from?"
+    )
+    assert _question_of("who will use it (for example volunteers)") == (
+        "Who will use it (for example volunteers)?"
+    )
