@@ -9,6 +9,7 @@ import {
   Select as DsSelect,
   Skeleton,
   Switch as DsSwitch,
+  Tabs as DsTabs,
   Tag as DsTag,
   Textarea,
   type TagTone,
@@ -20,6 +21,7 @@ import {
   Modal as OldModal,
   Select as OldSelect,
   CarbonToggle as OldToggle,
+  ContentSwitcher as OldContentSwitcher,
   Tag as OldTag,
   TextArea as OldTextArea,
   TextInput as OldTextInput,
@@ -496,6 +498,80 @@ export const Toggle: React.FC<React.ComponentProps<typeof OldToggle>> = props =>
         defaultChecked={p.defaultToggled === undefined ? undefined : Boolean(p.defaultToggled)}
         disabled={Boolean(p.disabled)}
         onCheckedChange={p.onToggle as ((checked: boolean) => void) | undefined}
+      />
+    </Wrap>
+  );
+};
+
+const SWITCHER_ALLOWED = [
+  "size",
+  "selectedIndex",
+  "onChange",
+  "children",
+  "className",
+  "aria-label",
+] as const;
+
+/**
+ * The old Carbon content switcher, drawn as the design-system segmented control when the toggle is
+ * on. Each child must be a `Switch` with a text `name` and `text` and no label of its own; the
+ * old `onChange` payload (`name`, `index`, `text`) is kept. The panels stay where the screen
+ * draws them, so the library control gets no panel content.
+ */
+export const ContentSwitcher: React.FC<React.ComponentProps<typeof OldContentSwitcher>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as {
+    selectedIndex?: number;
+    onChange?: (e: { name: string; index: number; text: string }) => void;
+    children?: React.ReactNode;
+    className?: string;
+    "aria-label"?: string;
+  };
+  const kids = React.Children.toArray(p.children);
+  const switches = kids.flatMap(c =>
+    React.isValidElement(c)
+      ? [
+          c.props as {
+            name?: unknown;
+            text?: unknown;
+            disabled?: boolean;
+            "aria-label"?: string;
+          },
+        ]
+      : [],
+  );
+  const ok =
+    kids.length > 0 &&
+    switches.length === kids.length &&
+    switches.every(
+      s =>
+        typeof s.name === "string" &&
+        s.name !== "" &&
+        typeof s.text === "string" &&
+        s["aria-label"] === undefined,
+    ) &&
+    new Set(switches.map(s => s.name)).size === switches.length &&
+    typeof p.selectedIndex === "number" &&
+    p.selectedIndex >= 0 &&
+    p.selectedIndex < switches.length;
+  if (!v2 || !ok || !supports(p as Record<string, unknown>, SWITCHER_ALLOWED))
+    return <OldContentSwitcher {...props} />;
+  return (
+    <Wrap className={p.className}>
+      <DsTabs
+        variant="segmented"
+        label={p["aria-label"] ?? "View"}
+        value={String(switches[p.selectedIndex as number].name)}
+        onValueChange={name => {
+          const index = switches.findIndex(s => s.name === name);
+          p.onChange?.({ name, index, text: String(switches[index]?.text ?? "") });
+        }}
+        items={switches.map(s => ({
+          value: String(s.name),
+          label: String(s.text),
+          disabled: s.disabled,
+          content: null,
+        }))}
       />
     </Wrap>
   );

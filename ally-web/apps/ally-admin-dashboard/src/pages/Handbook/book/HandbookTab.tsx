@@ -2,8 +2,9 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
+import { Switch } from "@ally-ui-mono/ui-shared";
 import { useGetHandbookOutlineQuery } from "@api";
+import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 

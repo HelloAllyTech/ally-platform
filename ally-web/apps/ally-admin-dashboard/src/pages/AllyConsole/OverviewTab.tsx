@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
 import {
-  ContentSwitcher,
   SkeletonPlaceholder,
   Switch,
   Table,
@@ -23,6 +22,7 @@ import {
 import { ErrorPanel, EmptyPanel } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyGuideOverview } from "@types";
 import { formatDate } from "@utils";

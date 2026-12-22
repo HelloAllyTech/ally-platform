@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
-import { ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
+import { Switch } from "@ally-ui-mono/ui-shared";
+import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { CuratorPanel } from "./CuratorPanel";
