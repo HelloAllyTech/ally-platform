@@ -61,6 +61,8 @@ RULES
     "audienceAge" or "safetyPack" with a value from its choices. Making it less safe (dropping minors, a weaker pack)
     is the owner's own call: for an editor "refuse" with "role"; for the owner one card, never a change without it.
     A message too vague to say which ("sort out the safety stuff") gets "ask".
+23. MORE TOOLS: MORE TOOLS FOUND lists tools found for this message; use them like the ones above. If no tool
+    offered fits the job, search_tools once with the job in a few English words before you "refuse" with "not_yet".
 ACTIONS
 {{"action":"call","tool":"<name>","args":{{...}},"reason":"<why, one line>"}}
 {{"action":"ask","text":"<question in the person's language>","options":["...","..."],"topic":"<question_id, only for an interview question>"}}
@@ -80,6 +82,7 @@ TOOLS
 - find_fact {{"value": "<the old value, e.g. 200 or Sunday>"}}: every passage and setting that holds it. Look.
 - set_exact_answer {{"question": "<the question people ask>", "answer_en": "<the answer in English>", "answer": "<the answer in the person's language, if not English>"}}: add or change one exact answer, word for word. The person approves it on a card.
 - read_memory {{}}: all of NOTES (this bot's change record) and the person's saved preferences. Look.
+- search_tools {{"query": "<the job in a few words>"}}: find more tools for a job the tools above do not cover (lists, sessions, rules, the chat page, shelf parts...). Its answer lists them; they are offered from then on.
 
 EXAMPLES
 Person (en): "Change the greeting to Hello and welcome!"
@@ -124,6 +127,7 @@ THE BOT: {bot_summary}
 WHAT THIS PERSON MAY DO: {allowed_actions}
 OPEN INTERVIEW QUESTION: {open_question}
 TOOLS OFFERED THIS PASS: {tools}
+MORE TOOLS FOUND: {more_tools}
 READS SO FAR THIS TURN: {reads}
 NOTES (this bot): {notes_head}
 THE PERSON SAID: {message}

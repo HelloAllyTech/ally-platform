@@ -1472,6 +1472,8 @@ class CopilotGraphPlanInputs(PromptInputs):
     reads: str
     notes_head: str
     message: str
+    #: AF2-B: the lines of the tools search_tools found this turn ("none").
+    more_tools: str = ""
 
 
 class CopilotGraphRelanguageInputs(PromptInputs):

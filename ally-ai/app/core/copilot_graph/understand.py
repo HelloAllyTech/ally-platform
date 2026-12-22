@@ -20,6 +20,14 @@ from pydantic import BaseModel, Field
 
 from app.core.copilot_graph.gateway import CopilotRunContext
 from app.core.copilot_graph.state import CopilotState, OutwardLine, Step
+from app.core.copilot_graph.tool_catalogue import (
+    CATALOGUE,
+    SEARCH_TOOLS,
+    core_tools,
+    kinds,
+    search,
+    tool_lines,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -27,17 +35,9 @@ logger = logging.getLogger(__name__)
 MAX_PASSES = 6
 #: How much of the turn's reads the planner sees (a whole settings overview fits).
 READS_CHARS = 9000
-LOOK_TOOLS = (
-    "read_bot",
-    "get_allowed_actions",
-    "read_history",
-    "get_readiness",
-    "get_usage",
-    "read_memory",
-    "search_knowledge",
-    "find_fact",
-)
-CHANGE_TOOLS = ("set_field", "undo_change")
+LOOK_TOOLS = kinds("look")
+#: Changes planned as steps; set_exact_answer is built here over set_field.
+CHANGE_TOOLS = tuple(t for t in kinds("change") if t != "set_exact_answer")
 LANGUAGE_NAMES = {
     "en": "English",
     "hi": "Hindi (Devanagari script)",
@@ -86,6 +86,7 @@ READ_LABELS = {
     "read_memory": "the Copilot's notes",
     "search_knowledge": "the bot's knowledge",
     "find_fact": "the bot's knowledge and settings",
+    SEARCH_TOOLS: "the Copilot's tools",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).
 REFUSAL_TEXTS = {
@@ -344,10 +345,17 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     reads: List[Dict[str, Any]] = []
     steps: List[Step] = []
     seen: set = set()
-    tools = [t for t in context.get("tools") or [] if t in LOOK_TOOLS + CHANGE_TOOLS]
+    # What this person may use (ally-be's run context), as the catalogue knows it.
+    tools = [t for t in context.get("tools") or [] if t in CATALOGUE]
     # Built here over set_field (the registry's own validation), so offered with it.
     if "set_field" in tools:
         tools.append("set_exact_answer")
+    # Run here by code, over the tools above: it never widens them.
+    tools.append(SEARCH_TOOLS)
+    # AF2-B: the core tools on every pass; the rest found by search, the message first.
+    core = set(core_tools())
+    active = [t for t in tools if t in core]
+    active += search(message, tools, exclude=active)
     # A turn that looked but planned nothing and said nothing gets one last pass with no
     # look tools: it answers from what it read, proposes, asks or refuses (J07, J46).
     final = False
@@ -355,7 +363,11 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
         if pass_no == MAX_PASSES - 1 and reads and not steps and not outward:
             final = True
         # The last pass may still change (a card), only not look again.
-        offered = [t for t in tools if t not in LOOK_TOOLS] if final else tools
+        offered = (
+            [t for t in active if t not in LOOK_TOOLS and t != SEARCH_TOOLS]
+            if final
+            else active
+        )
         action = await planner.plan(
             {
                 **base,
@@ -378,6 +390,9 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     READS_CHARS,
                 ),
                 "notes_head": _notes_head(context),
+                "more_tools": tool_lines(t for t in offered if t not in core),
+                # The schema's tool names (popped before the prompt is formatted).
+                "_offered": list(offered),
             }
         )
         # Names only (never the person's words or values): what the plan chose.
@@ -464,6 +479,23 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
         tool = action.tool or ""
         if tool not in offered:
             hooks.append({"hook": "plan", "decision": "tool_not_offered", "tool": tool})
+            continue
+        if tool == SEARCH_TOOLS:
+            query = str(action.args.query or "")
+            found = search(query, tools, exclude=active)
+            active += found
+            reads.append(
+                {
+                    "tool": tool,
+                    "args": {"query": query},
+                    "result": {
+                        "ok": True,
+                        "found": [CATALOGUE[t].line for t in found] or "none",
+                    },
+                    "source": READ_LABELS[SEARCH_TOOLS],
+                }
+            )
+            hooks.append({"hook": "tools", "decision": "search", "found": found})
             continue
         if tool in LOOK_TOOLS:
             args = action.args.as_dict()

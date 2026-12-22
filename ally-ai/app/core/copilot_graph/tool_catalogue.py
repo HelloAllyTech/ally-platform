@@ -1,0 +1,224 @@
+"""The Copilot core's tools, described once (AF2-B, chunk-af2 §1: structured action plus
+tool search).
+
+Each plan pass is one structured call whose schema names only the tools on offer. The
+core tools are always offered and described in the plan prompt's static part (so it
+stays cacheable); every other tool is found by `search_tools`, by code: the message
+seeds a search before the first pass, and the planner may search again with its own
+words. The search is a multilingual word match over each tool's words (English, Hindi,
+Marathi, Hinglish): no model call, so it costs nothing and gives the same answer twice.
+
+A tool is offered only when ally-be's run context lists it (the person's permissions);
+search never widens that.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from typing import Dict, Iterable, List, Literal, Sequence, Tuple
+
+Kind = Literal["look", "change", "turn"]
+
+#: How many tools one search brings in at most.
+SEARCH_LIMIT = 6
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    name: str
+    kind: Kind
+    #: The line the plan prompt shows: its arguments and what it does.
+    line: str
+    #: Words a builder might use for this job, in en / hi / mr / Hinglish.
+    words: Tuple[str, ...] = field(default_factory=tuple)
+    #: Offered on every pass (described in the prompt's static part).
+    core: bool = False
+
+
+SEARCH_TOOLS = "search_tools"
+
+CATALOGUE: Dict[str, ToolSpec] = {
+    spec.name: spec
+    for spec in (
+        ToolSpec(
+            "read_bot",
+            "look",
+            'read_bot {"field": "<field name>"} or {}: the bot\'s settings (name, label, value). Look.',  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "get_allowed_actions",
+            "look",
+            "get_allowed_actions {}: what this person may do on this bot. Look.",
+            core=True,
+        ),
+        ToolSpec(
+            "get_readiness",
+            "look",
+            "get_readiness {}: what is left before going live, with who closes each item. Look.",  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "get_usage",
+            "look",
+            "get_usage {}: this bot's spend this month from the usage records (amounts for its creator only). Look.",  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "set_field",
+            "change",
+            'set_field {"field": "<a field name from THE BOT\'s fields>", "value": <new value>}: change one setting. The person approves it on a card.',  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "read_history",
+            "look",
+            'read_history {} or {"field": "<field name>"}: the bot\'s recent changes, newest first, each with its event_id. Look.',  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "undo_change",
+            "change",
+            'undo_change {"event_id": "<event_id from read_history>"}: put one change back. The person approves it on a card.',  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "search_knowledge",
+            "look",
+            'search_knowledge {"query": "<words>"}: passages the bot answers from, with their source. Look.',  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "find_fact",
+            "look",
+            'find_fact {"value": "<the old value, e.g. 200 or Sunday>"}: every passage and setting that holds it. Look.',  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "set_exact_answer",
+            "change",
+            'set_exact_answer {"question": "<the question people ask>", "answer_en": "<the answer in English>", "answer": "<the answer in the person\'s language, if not English>"}: add or change one exact answer, word for word. The person approves it on a card.',  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            "read_memory",
+            "look",
+            "read_memory {}: all of NOTES (this bot's change record) and the person's saved preferences. Look.",  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
+            SEARCH_TOOLS,
+            "turn",
+            'search_tools {"query": "<the job in a few words>"}: find more tools for a job the tools offered do not cover (lists, sessions, rules, the chat page, shelf parts...). Its answer lists them; they are offered from then on.',  # noqa: E501
+            core=True,
+        ),
+    )
+}
+
+
+def kinds(kind: Kind) -> Tuple[str, ...]:
+    return tuple(name for name, spec in CATALOGUE.items() if spec.kind == kind)
+
+
+def core_tools() -> Tuple[str, ...]:
+    return tuple(name for name, spec in CATALOGUE.items() if spec.core)
+
+
+_TOKEN = re.compile(r"[\wऀ-ॿ]+", re.UNICODE)
+#: Words too common to tell tools apart.
+_STOP = {
+    "the",
+    "a",
+    "an",
+    "to",
+    "of",
+    "and",
+    "or",
+    "it",
+    "my",
+    "bot",
+    "this",
+    "that",
+    "is",
+    "in",
+    "for",
+    "on",
+    "me",
+    "please",
+    "can",
+    "you",
+    "do",
+    "kar",
+    "karo",
+    "kardo",
+    "do",
+    "ka",
+    "ki",
+    "ke",
+    "hai",
+    "ko",
+    "se",
+    "mein",
+    "aur",
+    "ya",
+    "को",
+    "का",
+    "की",
+    "के",
+    "है",
+    "में",
+    "और",
+    "करो",
+    "कर",
+    "दो",
+    "चा",
+    "ची",
+    "चे",
+    "आहे",
+    "मध्ये",
+    "करा",
+}
+
+
+def _tokens(text: str) -> List[str]:
+    plain = unicodedata.normalize("NFC", text.lower())
+    return [t for t in _TOKEN.findall(plain) if t not in _STOP and len(t) > 1]
+
+
+def _score(query: Sequence[str], spec: ToolSpec) -> int:
+    vocab = set(_tokens(" ".join(spec.words) + " " + spec.name.replace("_", " ")))
+    hits = 0
+    for word in query:
+        if word in vocab:
+            hits += 2
+        # A word's stem (bookings → booking, सत्रों → सत्र) still counts, once.
+        elif len(word) > 3 and any(v.startswith(word[:4]) for v in vocab if len(v) > 3):
+            hits += 1
+    return hits
+
+
+def search(
+    query: str, permitted: Iterable[str], *, exclude: Iterable[str] = ()
+) -> List[str]:
+    """The tools (by name) whose words best match the query, at most SEARCH_LIMIT,
+    among those the person may use, leaving out ones already offered."""
+    allowed = set(permitted)
+    skip = set(exclude)
+    words = _tokens(query)
+    if not words:
+        return []
+    scored = [
+        (_score(words, spec), name)
+        for name, spec in CATALOGUE.items()
+        if name in allowed and name not in skip and not spec.core
+    ]
+    ranked = sorted((s for s in scored if s[0] > 0), key=lambda s: (-s[0], s[1]))
+    return [name for _, name in ranked[:SEARCH_LIMIT]]
+
+
+def tool_lines(names: Iterable[str]) -> str:
+    """The prompt lines for these tools, one per line, or "none"."""
+    lines = [f"- {CATALOGUE[n].line}" for n in names if n in CATALOGUE]
+    return "\n".join(lines) if lines else "none"

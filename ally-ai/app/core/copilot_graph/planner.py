@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Dict, Optional
+from functools import lru_cache
+from typing import Any, Dict, Literal, Optional, Tuple
 
-from pydantic import BaseModel
+from pydantic import BaseModel, create_model
 
 from app.core.copilot_graph.understand import Classified, PlanAction
 from app.core.llm.dispatch import generate_structured
@@ -27,7 +28,12 @@ class ModelPlanner:
     def __init__(self, prompts: Optional[Dict[str, Any]] = None):
         self._prompts = prompts
 
-    async def _call(self, path: str, schema, task: str, default_model: str, inputs):
+    async def _call(
+        self, path: str, schema, task: str, default_model: str, inputs, offered=None
+    ):
+        # The same schema, its `tool` narrowed to the tools offered this pass.
+        if offered:
+            schema = plan_schema(offered)
         provider, model, temperature = get_backend_llm_overrides(path, self._prompts)
         prompt = load_and_format(path, prompts=self._prompts, **inputs)
         result, _usage = await generate_structured(
@@ -54,7 +60,9 @@ class ModelPlanner:
         except Exception:  # noqa: BLE001 - a failed sort is a request, never a stop
             return Classified(kind="request")
 
-    async def plan(self, inputs: Dict[str, str]) -> PlanAction:
+    async def plan(self, inputs: Dict[str, Any]) -> PlanAction:
+        inputs = dict(inputs)
+        offered = inputs.pop("_offered", None)
         try:
             return await self._call(
                 PLAN_PATH,
@@ -62,6 +70,7 @@ class ModelPlanner:
                 LLMTask.COPILOT_GRAPH_PLAN.value,
                 PLAN_MODEL,
                 inputs,
+                offered,
             )
         except (
             Exception
@@ -92,3 +101,20 @@ def _without_echo(text: str) -> str:
 
 class Rewritten(BaseModel):
     text: str
+
+
+def plan_schema(offered) -> type:
+    """PlanAction whose `tool` may name only the tools offered this pass (AF2-B: the
+    structured call's schema lists only the tools on offer). No list: PlanAction."""
+    if not offered:
+        return PlanAction
+    return _schema_for(tuple(sorted(set(offered))))
+
+
+@lru_cache(maxsize=64)
+def _schema_for(names: Tuple[str, ...]) -> type:
+    return create_model(
+        "PlanAction",
+        __base__=PlanAction,
+        tool=(Optional[Literal[names]], None),  # type: ignore[valid-type]
+    )
