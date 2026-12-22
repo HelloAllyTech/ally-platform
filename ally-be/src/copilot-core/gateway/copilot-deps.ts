@@ -16,6 +16,22 @@ import type {
   ConfigWriteResult,
 } from 'src/assistant-copilot/service/config-registry.service';
 
+/** A passage as the gateway works on it: its real words, and whether it still answers. */
+export interface CopilotPassage {
+  id: string;
+  text: string;
+  live: boolean;
+  sourceTitle: string;
+  /** Held for a personal-data review: never read or changed by the Copilot. */
+  held: boolean;
+}
+
+/** What every part write carries: one operation per card (one Undo), and the message it came from. */
+export interface CopilotPartWriteOptions {
+  operationId: string;
+  copilotMessageId: string | null;
+}
+
 /**
  * What the core's gateway reads and writes through: the screens' own services live, or one eval
  * run's in-memory stores (`CopilotEvalStores`), which implement the same calls by the same rules.
@@ -92,6 +108,13 @@ export interface CopilotCoreDeps {
       eventId: string,
       userId: number,
     ): Promise<ConfigWriteResult>;
+    /** AF2: "Restore this version" (the History screen's own call), said to come from the Copilot. */
+    restore?(
+      chatbotId: string,
+      eventId: string,
+      userId: number,
+      to: 'after' | 'before',
+    ): Promise<ConfigWriteResult>;
   };
   /** What this person may do on this bot (the permission catalogue, §7b). */
   permission: {
@@ -121,6 +144,32 @@ export interface CopilotCoreDeps {
         text: string;
       }>
     >;
+  } | null;
+  /**
+   * AF2: the knowledge book's own edits (the Knowledge screen's service), as the person, under one
+   * operation id so one Undo takes the card back. `passage` is the real text, never sent to a model.
+   */
+  book?: {
+    passage(chatbotId: string, chunkId: string): Promise<CopilotPassage | null>;
+    edit(
+      chatbotId: string,
+      userId: number,
+      chunkId: string,
+      text: string,
+      options: CopilotPartWriteOptions,
+    ): Promise<{ chunkId: string }>;
+    add(
+      chatbotId: string,
+      userId: number,
+      text: string,
+      options: CopilotPartWriteOptions,
+    ): Promise<{ chunkIds: string[]; waiting: boolean }>;
+    remove(
+      chatbotId: string,
+      userId: number,
+      chunkId: string,
+      options: CopilotPartWriteOptions,
+    ): Promise<void>;
   } | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {

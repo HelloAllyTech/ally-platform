@@ -12,7 +12,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 
 | Tool | Status | Routes |
 |---|---|---|
-| `add_passage` | planned | 1 |
+| `add_passage` | built | 1 |
 | `add_shelf_part` | planned | 1 |
 | `add_source` | planned | 9 |
 | `check_rules` | planned | 2 |
@@ -21,22 +21,22 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `create_list` | planned | 2 |
 | `edit_checkup` | planned | 9 |
 | `edit_list_rows` | planned | 8 |
-| `edit_passage` | planned | 2 |
+| `edit_passage` | built | 2 |
 | `find_shelf_parts` | planned | 1 |
 | `mark_checklist` | planned | 1 |
-| `open_screen` | planned | turn |
+| `open_screen` | built | turn |
 | `regroup_book` | planned | 5 |
-| `remove_passage` | planned | 1 |
+| `remove_passage` | built | 1 |
 | `remove_rule` | planned | 1 |
 | `remove_shelf_part` | planned | 1 |
 | `remove_source` | planned | 6 |
 | `reread_source` | planned | 2 |
-| `restore_change` | planned | 5 |
+| `restore_change` | built | 5 |
 | `run_checkup` | planned | 3 |
 | `run_safety_check` | planned | 2 |
 | `run_test` | planned | 7 |
 | `save_part` | planned | 1 |
-| `search_tools` | planned | turn |
+| `search_tools` | built | turn |
 | `set_access` | planned | 4 |
 | `set_answer` | planned | 2 |
 | `set_chat_page` | planned | 2 |

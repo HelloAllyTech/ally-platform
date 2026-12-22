@@ -88,6 +88,12 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   find_fact: 'bot.read',
   set_field: 'field.write',
   undo_change: 'field.write',
+  // AF2 step 3: History's Restore, the Knowledge screen's edits, and where a by-hand job is done.
+  restore_change: 'field.write',
+  edit_passage: 'field.write',
+  add_passage: 'field.write',
+  remove_passage: 'field.write',
+  open_screen: 'bot.read',
 };
 
 export type DeniedReason =

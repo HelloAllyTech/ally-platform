@@ -17,17 +17,11 @@ export type ParityEntry =
 
 /** Tools AF2-B adds. Each moves to the gateway's lists when built. */
 export const PLANNED_TOOLS: readonly string[] = [
-  'search_tools',
-  'open_screen',
-  'restore_change',
   'create_bot',
   'use_template',
   'add_source',
   'remove_source',
   'reread_source',
-  'add_passage',
-  'edit_passage',
-  'remove_passage',
   'regroup_book',
   'set_answer',
   'settle_gap',
@@ -768,8 +762,12 @@ export function parityTools(): string[] {
 }
 
 /** Built when the gateway serves it; otherwise it must be planned. */
+/** Tools the graph in ally-ai answers itself, with no gateway call (`tool_catalogue.py`). */
+export const GRAPH_ONLY_TOOLS: readonly string[] = ['search_tools'];
+
 export function toolStatus(tool: string): 'built' | 'planned' | 'unknown' {
-  if (COPILOT_TOOLS.includes(tool)) return 'built';
+  if (COPILOT_TOOLS.includes(tool) || GRAPH_ONLY_TOOLS.includes(tool))
+    return 'built';
   if (PLANNED_TOOLS.includes(tool)) return 'planned';
   return 'unknown';
 }

@@ -171,8 +171,22 @@ export class CopilotEvalStores {
     createdBy: number;
   };
   private readonly messageRows: Record<string, any>[] = [];
+  /** AF2: where the run's knowledge started, and each passage change's way back (its Undo). */
+  private readonly initialKnowledge: string;
+  private readonly knowledgeUndo = new Map<string, () => void>();
+  private readonly operationRows = new Map<string, string>();
+  /** Passages that stopped answering (edited or removed), kept so a read-back sees them gone. */
+  private readonly gonePassages = new Map<
+    string,
+    { text: string; sourceTitle: string }
+  >();
+  /** Passages added to a live bot: waiting for Apply, as the registry's add makes them. */
+  private readonly waitingPassages: { id: string; text: string }[] = [];
 
   constructor(readonly bot: CopilotEvalBot) {
+    // The run's own copy: a case's bot is shared by every run of it, and passages change here.
+    this.bot = { ...bot, knowledge: clone(bot.knowledge ?? []) };
+    this.initialKnowledge = versionOf(this.bot.knowledge);
     this.ownerId = bot.builderIsOwner
       ? COPILOT_EVAL_BUILDER_ID
       : COPILOT_EVAL_OWNER_ID;
@@ -238,9 +252,17 @@ export class CopilotEvalStores {
 
   /** Stored field names whose value differs from where the run started. */
   changedFields(): string[] {
-    return Object.keys(this.values).filter(
+    const fields = Object.keys(this.values).filter(
       (name) => versionOf(this.values[name]) !== versionOf(this.initial[name]),
     );
+    // AF2: a passage changed, added (waiting or not) or removed is a knowledge change.
+    if (
+      versionOf(this.bot.knowledge) !== this.initialKnowledge ||
+      this.waitingPassages.length
+    ) {
+      fields.push('knowledge');
+    }
+    return fields;
   }
 
   /** A field's value as the registry reads it: a merged lever composed from its parts. */
@@ -902,14 +924,25 @@ export class CopilotEvalStores {
     ): Promise<ConfigWriteResult> => {
       this.assertBot(chatbotId);
       const row = this.historyRows.find((r) => r.id === eventId);
-      if (!row || !row.field) {
-        throw new NotFoundException('That change was not found.');
-      }
-      if (row.undone) {
+      if (row?.undone) {
         throw new ConflictException({
           errorCode: 'already_undone',
           message: 'That change was already undone.',
         });
+      }
+      // AF2: a passage change, undone as the book's own Undo of its operation.
+      const back = row && this.knowledgeUndo.get(row.id);
+      if (row && back) {
+        back();
+        row.undone = true;
+        return this.knowledgeRow(
+          'Undid a passage change',
+          row.after,
+          row.before,
+        ).result;
+      }
+      if (!row || !row.field) {
+        throw new NotFoundException('That change was not found.');
       }
       const latest = this.historyRows.find((r) => r.field === row.field);
       if (latest?.id !== row.id) {
@@ -928,7 +961,248 @@ export class CopilotEvalStores {
       row.undone = true;
       return result;
     },
+    /** AF2: "Restore this version" (`ConfigRegistryService.restore`): its after, as a new change. */
+    restore: async (
+      chatbotId: string,
+      eventId: string,
+      userId: number,
+      to: 'after' | 'before' = 'after',
+    ): Promise<ConfigWriteResult> => {
+      this.assertBot(chatbotId);
+      const row = this.historyRows.find((r) => r.id === eventId);
+      if (!row || !row.field) {
+        throw new BadRequestException({
+          errorCode: 'not_restorable',
+          message: 'That change cannot be restored here.',
+        });
+      }
+      return this.registry.writeSync(row.field, clone(row[to]), {
+        actor: ChangeActor.PERSON,
+        origin: ChangeOrigin.COPILOT,
+        userId,
+        confirmedBy: 'confirm_card',
+      });
+    },
   };
+
+  /** AF2: a History row for a passage change, live (or waiting on a live bot's add). */
+  private knowledgeRow(
+    summary: string,
+    before: unknown,
+    after: unknown,
+    waiting = false,
+  ): { id: string; result: ConfigWriteResult } {
+    const event = {
+      id: randomUUID(),
+      at: new Date().toISOString(),
+      area: ChangeArea.KNOWLEDGE,
+      origin: ChangeOrigin.COPILOT,
+      actor: ChangeActor.COPILOT,
+      who: 'Copilot',
+      by: byLine(
+        { actor: ChangeActor.COPILOT, origin: ChangeOrigin.COPILOT },
+        new Map(),
+      ),
+      field: null,
+      label: 'Knowledge',
+      before: clone(before),
+      after: clone(after),
+      summary,
+      valuesInTitle: false,
+      reason: null,
+      costNote: null,
+      state: waiting ? ChangeState.WAITING : ChangeState.LIVE,
+      badge: waiting ? ('waiting' as const) : ('live_now' as const),
+      undone: false,
+      action: null,
+    };
+    this.historyRows.unshift(event);
+    return {
+      id: event.id,
+      result: {
+        event: event as never,
+        field: 'knowledge',
+        label: 'Knowledge',
+        before: clone(before),
+        after: clone(after),
+        version: '',
+        staged: waiting,
+        costNote: null,
+        tryIt: true,
+      },
+    };
+  }
+
+  /** The passage and its source, by id, among the passages that still answer. */
+  private findPassage(id: string) {
+    for (const source of this.bot.knowledge) {
+      const index = source.passages.findIndex((p) => p.id === id);
+      if (index >= 0) return { source, index, passage: source.passages[index] };
+    }
+    return null;
+  }
+
+  // ── AF2: the knowledge book's own edits, by the book's rules ───────
+
+  readonly book = {
+    passage: async (chatbotId: string, chunkId: string) => {
+      this.assertBot(chatbotId);
+      const found = this.findPassage(chunkId);
+      if (found) {
+        return {
+          id: found.passage.id,
+          text: found.passage.text,
+          live: true,
+          sourceTitle: found.source.title,
+          held: Boolean(found.source.heldForReview),
+        };
+      }
+      const gone = this.gonePassages.get(chunkId);
+      return gone
+        ? {
+            id: chunkId,
+            text: gone.text,
+            live: false,
+            sourceTitle: gone.sourceTitle,
+            held: false,
+          }
+        : null;
+    },
+    /** A new passage replaces the old one (`KbBookService.editChunk`): a new id, the old gone. */
+    edit: async (
+      chatbotId: string,
+      _userId: number,
+      chunkId: string,
+      text: string,
+      options: { operationId: string },
+    ) => {
+      this.assertBot(chatbotId);
+      const found = this.findPassage(chunkId);
+      if (!found) {
+        throw new ConflictException({
+          errorCode: 'chunk_edit_conflict',
+          message: 'This passage was already changed or deleted.',
+        });
+      }
+      const old = found.passage;
+      const next = { ...old, id: randomUUID(), text };
+      found.source.passages[found.index] = next;
+      this.gonePassages.set(old.id, {
+        text: old.text,
+        sourceTitle: found.source.title,
+      });
+      this.passageOperation(
+        options.operationId,
+        'Edited a passage',
+        old.text,
+        text,
+        () => {
+          const now = this.findPassage(next.id);
+          if (now) now.source.passages[now.index] = old;
+          this.gonePassages.delete(old.id);
+          this.gonePassages.set(next.id, {
+            text,
+            sourceTitle: found.source.title,
+          });
+        },
+      );
+      return { chunkId: next.id };
+    },
+    /** The copilot's add (`ConfigRegistryService.addPassage`): waits for Apply on a live bot. */
+    add: async (
+      chatbotId: string,
+      _userId: number,
+      text: string,
+      options: { operationId: string },
+    ) => {
+      this.assertBot(chatbotId);
+      const id = randomUUID();
+      const waiting = Boolean(this.bot.live);
+      if (waiting) {
+        this.waitingPassages.push({ id, text });
+      } else {
+        let source = this.bot.knowledge.find((s) => s.id === 'typed-by-hand');
+        if (!source) {
+          source = {
+            id: 'typed-by-hand',
+            title: 'Typed by hand',
+            passages: [],
+          };
+          this.bot.knowledge.push(source);
+        }
+        source.passages.push({ id, text });
+      }
+      this.passageOperation(
+        options.operationId,
+        'Added a passage',
+        null,
+        text,
+        () => {
+          const at = this.waitingPassages.findIndex((p) => p.id === id);
+          if (at >= 0) this.waitingPassages.splice(at, 1);
+          const found = this.findPassage(id);
+          if (found) found.source.passages.splice(found.index, 1);
+          this.gonePassages.set(id, { text, sourceTitle: 'Typed by hand' });
+        },
+        waiting,
+      );
+      return { chunkIds: [id], waiting };
+    },
+    remove: async (
+      chatbotId: string,
+      _userId: number,
+      chunkId: string,
+      options: { operationId: string },
+    ) => {
+      this.assertBot(chatbotId);
+      const found = this.findPassage(chunkId);
+      if (!found) {
+        throw new ConflictException(
+          'This passage was already changed or deleted. Refresh to see the latest version.',
+        );
+      }
+      const { source, index, passage } = found;
+      source.passages.splice(index, 1);
+      this.gonePassages.set(passage.id, {
+        text: passage.text,
+        sourceTitle: source.title,
+      });
+      this.passageOperation(
+        options.operationId,
+        'Deleted a passage',
+        passage.text,
+        null,
+        () => {
+          source.passages.splice(index, 0, passage);
+          this.gonePassages.delete(passage.id);
+        },
+      );
+    },
+  };
+
+  /** One passage change's History row (one per operation, as the book's change log keeps it). */
+  private passageOperation(
+    operationId: string,
+    summary: string,
+    before: string | null,
+    after: string | null,
+    undo: () => void,
+    waiting = false,
+  ): void {
+    // A card that edits several passages is one operation: one row, one Undo for all of them.
+    const kept = this.operationRows.get(operationId);
+    const earlier = kept ? this.knowledgeUndo.get(kept) : undefined;
+    if (kept && earlier) {
+      this.knowledgeUndo.set(kept, () => {
+        undo();
+        earlier();
+      });
+      return;
+    }
+    const row = this.knowledgeRow(summary, before, after, waiting);
+    this.knowledgeUndo.set(row.id, undo);
+    this.operationRows.set(operationId, row.id);
+  }
 
   // ── knowledge, masked as the real service masks it ─────────────────
 

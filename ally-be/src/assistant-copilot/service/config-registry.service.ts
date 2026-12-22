@@ -2050,6 +2050,8 @@ export class ConfigRegistryService {
     eventId: string,
     userId: number,
     to: 'after' | 'before' = 'after',
+    /** AF2: a restore the Copilot proposed and the person approved says so in the History. */
+    origin: ChangeOrigin.FORM | ChangeOrigin.COPILOT = ChangeOrigin.FORM,
   ): Promise<ConfigWriteResult> {
     const event = await this.changes.get(chatbotId, eventId);
     if (event.area !== ChangeArea.SETTING || !event.field) {
@@ -2072,7 +2074,7 @@ export class ConfigRegistryService {
           })),
         {
           actor: ChangeActor.PERSON,
-          origin: ChangeOrigin.FORM,
+          origin,
           userId,
           confirmedBy: 'restore',
           prefix: 'restore',
@@ -2087,7 +2089,7 @@ export class ConfigRegistryService {
       to === 'after' ? event.after : event.before,
       {
         actor: ChangeActor.PERSON,
-        origin: ChangeOrigin.FORM,
+        origin,
         userId,
         confirmedBy: 'restore',
         prefix: 'restore',
@@ -2434,6 +2436,23 @@ export class ConfigRegistryService {
     waitingForCredits: boolean;
     waiting: boolean;
   }> {
+    const { operationId, waitingForCredits, waiting } =
+      await this.addPassageMade(chatbotId, userId, input, options);
+    return { operationId, waitingForCredits, waiting };
+  }
+
+  /** `addPassage`, with the passages it made (AF2: the Copilot core reads them back). */
+  async addPassageMade(
+    chatbotId: string,
+    userId: number,
+    input: { text: string; chapterId?: string | null },
+    options: BookChangeOptions = {},
+  ): Promise<{
+    operationId: string;
+    waitingForCredits: boolean;
+    waiting: boolean;
+    chunkIds: string[];
+  }> {
     if (!this.book) {
       throw new BadRequestException({
         errorCode: 'book_off',
@@ -2452,6 +2471,7 @@ export class ConfigRegistryService {
       operationId: result.operationId,
       waitingForCredits: result.waitingForCredits,
       waiting: ctx.live,
+      chunkIds: (result as { chunkIds?: string[] }).chunkIds ?? [],
     };
   }
 

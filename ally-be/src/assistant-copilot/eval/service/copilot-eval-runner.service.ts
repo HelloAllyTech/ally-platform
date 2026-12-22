@@ -167,6 +167,7 @@ export class CopilotEvalRunnerService {
       usage: stores.usage,
       memory: stores.memory,
       knowledge: stores.knowledge,
+      book: stores.book,
     };
   }
 
