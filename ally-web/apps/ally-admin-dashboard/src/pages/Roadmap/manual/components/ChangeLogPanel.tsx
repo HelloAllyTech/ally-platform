@@ -3,10 +3,10 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { OverflowMenu, OverflowMenuItem, SidePanel } from "@ally-ui-mono/ui-shared";
+import { OverflowMenuItem, SidePanel } from "@ally-ui-mono/ui-shared";
 import { useGetManualChangesQuery, useRevertManualPageMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Modal, OverflowMenu, Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { ManualChangeRow } from "@types";

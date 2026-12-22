@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { NumberInput, OverflowMenu, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { NumberInput, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetDebriefMeQuery,
   useGetDebriefOverviewQuery,
@@ -16,6 +16,7 @@ import {
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ContextCollectionLink } from "@components/context-collection-link";
+import { OverflowMenu } from "@components/design-system-v2/adapters/Controls";
 import { en, FeatureToggleKey, ROUTES } from "@constants";
 import { useContextLibraryAccess } from "@pages/ContextLibrary/contextLibraryScope";
 import { RootState } from "@store";
