@@ -1218,17 +1218,12 @@ class Settings(BaseSettings):
             "everywhere; set False to stop monitoring and stop sending reports."
         ),
     )
-    INTEGRITY_FLAG_SCORE: float = Field(
-        default=60.0,
-        description=(
-            "Score (0-100) at which a session is flagged, provided regular reply "
-            "timing is backed by at least one other signal. Calibrated on a few real "
-            "sessions: raise it if admins see too many false flags."
-        ),
-    )
     INTEGRITY_WATCH_SCORE: float = Field(
         default=35.0,
-        description="Score at which a session is marked 'watch' (not flagged).",
+        description=(
+            "Score at which a session is marked 'watch'. Only what was said can flag "
+            "a session; timing and fluency stop here."
+        ),
     )
     INTEGRITY_CLOSE_TIMEOUT_S: float = Field(
         default=3.0,

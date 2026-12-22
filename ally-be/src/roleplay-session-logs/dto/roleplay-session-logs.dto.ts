@@ -29,8 +29,8 @@ export enum RoleplaySessionLogSortBy {
 
 /**
  * The live integrity monitor's verdict on a session (flag for review only).
- * `clear` = nothing notable, `watch` = timing looks regular but unconfirmed,
- * `flagged` = regular timing plus supporting signals: worth an admin's listen.
+ * `clear` = nothing notable, `watch` = timing or wording worth a look,
+ * `flagged` = words that point to an AI or a helper: worth an admin's listen.
  */
 export enum RoleplaySessionIntegrityLevel {
   CLEAR = 'clear',
