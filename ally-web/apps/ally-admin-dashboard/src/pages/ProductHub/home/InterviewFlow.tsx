@@ -43,7 +43,7 @@ const QuestionStep: React.FC<{
     );
   return (
     <div className="flex flex-col gap-5" data-testid="flow-question">
-      <h3 className="m-0 text-xl font-semibold text-typography-900">{card.text}</h3>
+      <h3 className="m-0 text-2xl font-semibold leading-snug text-typography-900">{card.text}</h3>
       {card.why && <p className="m-0 text-sm text-typography-700">{card.why}</p>}
       {card.researchNote && (
         <p className="m-0 border-0 border-l-2 border-solid border-primary-500 pl-3 text-sm text-typography-700">
@@ -191,7 +191,7 @@ export const InterviewFlow: React.FC<{ idea: HubIdea }> = ({ idea }) => {
           <span className="text-xs text-typography-700">{c.progress(met, checks)}</span>
         </div>
       )}
-      <div className="flex flex-1 flex-col justify-center">{body}</div>
+      <div className="my-auto flex flex-col justify-center">{body}</div>
     </div>
   );
 };

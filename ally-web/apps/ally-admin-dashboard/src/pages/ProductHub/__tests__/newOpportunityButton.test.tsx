@@ -22,18 +22,12 @@ vi.mock("../home/IdeaParts", () => ({
   useStartIdea: () => ({ start: api.start, starting: false }),
 }));
 vi.mock("../home/InterviewFlow", () => ({ InterviewFlow: () => <div>interview flow</div> }));
-vi.mock("../home/HubComposerBox", () => ({
-  HubComposerBox: (p: {
-    label: string;
+vi.mock("../HubControls", () => ({
+  TextArea: (p: {
+    labelText: string;
     value: string;
-    onChange: (v: string) => void;
-    onSend: () => void;
-  }) => (
-    <div>
-      <textarea aria-label={p.label} value={p.value} onChange={e => p.onChange(e.target.value)} />
-      <button onClick={p.onSend}>send</button>
-    </div>
-  ),
+    onChange: React.ChangeEventHandler<HTMLTextAreaElement>;
+  }) => <textarea aria-label={p.labelText} value={p.value} onChange={p.onChange} />,
 }));
 vi.mock("@pages/Roadmap/components/bugReportContext", () => ({
   collectBugReportContext: () => ({}),
@@ -61,7 +55,7 @@ describe("Full Opportunity", () => {
     fireEvent.change(screen.getAllByLabelText("What is the pain or gain?")[0], {
       target: { value: "trainers cannot tell who is stuck" },
     });
-    fireEvent.click(screen.getByText("send"));
+    fireEvent.click(screen.getByTestId("new-opportunity-next"));
     await waitFor(() => expect(screen.getByText("interview flow")).toBeTruthy());
     expect(api.send).toHaveBeenCalledWith(
       expect.objectContaining({ words: "trainers cannot tell who is stuck", kind: "opportunity" }),

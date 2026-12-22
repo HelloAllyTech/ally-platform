@@ -11,14 +11,12 @@ import { collectBugReportContext } from "@pages/Roadmap/components/bugReportCont
 
 import { homeCopy } from "../copy";
 import { Button } from "../HubButton";
+import { TextArea } from "../HubControls";
 import { hubPath } from "../hubRoutes";
-import { HubComposerBox } from "./HubComposerBox";
 import { useStartIdea } from "./IdeaParts";
 import { InterviewFlow } from "./InterviewFlow";
 
 const c = homeCopy.fullOpportunity;
-
-const append = (base: string, words: string) => (base.trim() ? `${base.trim()} ${words}` : words);
 
 /**
  * Home's "Full Opportunity" (owner, 12-22): the interview opens at once in a panel beside Home,
@@ -86,35 +84,52 @@ export const NewOpportunityPanel: React.FC<{ onClose: () => void }> = ({ onClose
           {c.close}
         </Button>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-8 sm:px-10">
         {idea ? (
           <InterviewFlow idea={idea} />
         ) : (
           <div
             data-testid="new-opportunity-opening"
-            className="flex flex-col gap-2 border border-solid border-border-light bg-white p-4"
+            className="my-auto flex flex-col gap-6"
+            onKeyDown={e => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void submit();
+              }
+            }}
           >
-            <p className="m-0 text-sm text-typography-700">{c.explain}</p>
-            <p className="m-0 text-base font-semibold text-typography-900">{c.label}</p>
+            <div className="flex flex-col gap-3">
+              <h3 className="m-0 text-2xl font-semibold leading-snug text-typography-900">
+                <span aria-hidden className="mr-3 text-primary-500">
+                  1 →
+                </span>
+                {c.label}
+              </h3>
+              <p className="m-0 text-sm text-typography-700">{c.explain}</p>
+            </div>
+            <TextArea
+              id="new-opportunity-words"
+              labelText={c.label}
+              hideLabel
+              placeholder={c.placeholder}
+              rows={4}
+              value={text}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
+            />
+            <div className="flex items-center gap-3">
+              <Button
+                kind="primary"
+                disabled={!text.trim() || busy}
+                onClick={() => void submit()}
+                data-testid="new-opportunity-next"
+              >
+                {busy ? c.starting : c.flow.next}
+              </Button>
+              <span className="text-xs text-typography-700">{c.flow.enterHint}</span>
+            </div>
           </div>
         )}
       </div>
-      {!idea && (
-        <div className="shrink-0 border-0 border-t border-solid border-border-light bg-white p-3">
-          <HubComposerBox
-            id="new-opportunity-words"
-            label={c.label}
-            value={text}
-            onChange={setText}
-            onSpoken={words => setText(prev => append(prev, words))}
-            onSend={() => void submit()}
-            placeholder={c.placeholder}
-            busy={busy}
-            sendLabel={busy ? c.starting : c.start}
-            busyNote={c.starting}
-          />
-        </div>
-      )}
     </aside>,
     document.body,
   );
