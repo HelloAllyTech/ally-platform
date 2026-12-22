@@ -44,10 +44,6 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
   const [saveJournalDraft] = useSaveJournalDraftMutation();
   const [submitJournal, { isLoading: isSubmitting }] = useSubmitJournalMutation();
 
-  if (!submitted && !alreadyCompleted && prompts.every(prompt => !prompt.required)) {
-    void submitJournal({ itemId });
-  }
-
   const persist = useCallback(async () => {
     setSaving(true);
     try {

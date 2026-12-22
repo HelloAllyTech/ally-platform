@@ -78,8 +78,9 @@ describe("JournalItemPlayer repro", () => {
       />,
     );
 
-    await waitFor(() => expect(submitJournal).toHaveBeenCalled());
-
+    // Nothing is submitted on open: the learner writes, then presses Submit.
+    await waitFor(() => expect(screen.getByLabelText("Prompt q1")).toBeInTheDocument());
+    expect(submitJournal).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Prompt q1")).not.toBeDisabled();
     expect(screen.getByRole("button", { name: "tracks2.journal.submit" })).toBeInTheDocument();
   });
