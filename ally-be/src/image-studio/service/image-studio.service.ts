@@ -12,6 +12,7 @@ import { randomUUID } from 'crypto';
 import { In, Repository } from 'typeorm';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { AppConfigService } from 'src/config/config.service';
+import { LoggerService } from 'src/logger/logger.service';
 import { ScenarioCharacter } from 'src/scenario-character/entity/scenario-character.entity';
 import { Track } from 'src/track/entity/track.entity';
 import {
@@ -118,6 +119,8 @@ interface PreparedRequest {
 
 @Injectable()
 export class ImageStudioService {
+  private readonly logger = LoggerService.getInstance(ImageStudioService.name);
+
   constructor(
     private readonly configService: AppConfigService,
     private readonly repository: GeneratedImageRepository,
@@ -261,6 +264,16 @@ export class ImageStudioService {
           source.status !== GeneratedImageStatus.SUCCEEDED ||
           !source.originalKey
         ) {
+          // A style example only helps the look: the editor adds the course's
+          // one by itself, and a course can keep pointing at an image another
+          // organization made (a copied course) or that never finished. Draw
+          // without it rather than refuse every image in the course's style.
+          if (input.role === 'style') {
+            this.logger.warn(
+              `[IMAGE_STUDIO] style reference ${input.imageId} unusable (${source ? source.status : 'not found for tenant'}); generating without it`,
+            );
+            continue;
+          }
           throw new BadRequestException(
             'A reference image is missing or not finished yet.',
           );

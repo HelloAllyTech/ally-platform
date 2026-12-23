@@ -224,6 +224,21 @@ describe('ImageStudioService.generate', () => {
     ).rejects.toThrow(/missing or not finished/);
   });
 
+  it('draws without the course’s style example when it is unusable, instead of refusing', async () => {
+    const { service, repository } = build({ rows: [] });
+    const result = await service.generate(
+      user,
+      request({
+        references: [
+          { role: 'style', imageId: '0f8fad5b-d9cb-469f-a165-70867728950e' },
+        ],
+      }) as any,
+    );
+    expect(result.images.length).toBeGreaterThan(0);
+    const saved = repository.save.mock.calls[0][0];
+    expect(saved[0].references).toEqual([]);
+  });
+
   it('adds each cast member’s cast sheet, orders by identity first and caps the references', async () => {
     const ids = ['c1', 'c2'];
     const { service, repository } = build({
