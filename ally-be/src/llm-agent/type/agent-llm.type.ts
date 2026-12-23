@@ -280,6 +280,13 @@ export interface AgentStreamRequest {
    * with thinking on, so there "forced" still means "the only tool offered".
    */
   toolChoice?: 'auto' | 'none' | 'required';
+  /**
+   * The one tool this pass must call, by name (it must be in `tools`). OpenAI and Gemini enforce
+   * it at the API and it wins over `toolChoice` there. Offering a single tool is not enough on
+   * Gemini: with earlier calls in the history it goes on calling tools that are no longer
+   * declared. Anthropic ignores it, for the reason `'required'` is ignored there.
+   */
+  forcedTool?: string;
   /** Provider-run tools (Anthropic only); other adapters ignore them. */
   serverTools?: AgentServerTool[];
   /**
