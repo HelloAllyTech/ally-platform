@@ -6,6 +6,7 @@ import { LIST_SCREEN_TOOLS } from './list-tools';
 import { PAGE_SCREEN_TOOLS } from './page-tools';
 import { RULE_SCREEN_TOOLS } from './rule-tools';
 import { SHELF_SCREEN_TOOLS } from './shelf-tools';
+import { NOTE_SCREEN_TOOLS } from './note-tools';
 import {
   type ScreenInverse,
   type ScreenPart,
@@ -21,6 +22,7 @@ export const SCREEN_TOOLS: Readonly<Record<string, ScreenTool>> =
       ...PAGE_SCREEN_TOOLS,
       ...RULE_SCREEN_TOOLS,
       ...SHELF_SCREEN_TOOLS,
+      ...NOTE_SCREEN_TOOLS,
     ].map((t) => [t.name, t]),
   );
 

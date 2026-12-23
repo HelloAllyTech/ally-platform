@@ -389,6 +389,21 @@ CATALOGUE: Dict[str, ToolSpec] = {
             words=RULE_WORDS + ("check", "clash", "conflict", "instruction"),
         ),
         ToolSpec(
+            "write_note",
+            "change",
+            'write_note {"text": "<the decision and why, in the person\'s words>"}: keep a decision in this bot\'s notes, which you read at every start. Never a phone number, email or ID. The person approves it on a card.',  # noqa: E501
+            words=(
+                "note",
+                "remember",
+                "decided",
+                "decision",
+                "keep in mind",
+                "याद",
+                "नोट",
+                "yaad",
+            ),
+        ),
+        ToolSpec(
             "check_session",
             "look",
             'check_session {"value": "<the session script as JSON: title, language, steps>"}: every problem with a guided session before it is saved with set_field "session". Nothing is saved. Look.',  # noqa: E501

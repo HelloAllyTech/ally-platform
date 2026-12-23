@@ -52,7 +52,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `settle_gap` | planned | 8 |
 | `undo_change` | built | 8 |
 | `use_template` | planned | 5 |
-| `write_note` | planned | 3 |
+| `write_note` | built | 3 |
 
 ## Routes
 

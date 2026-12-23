@@ -35,7 +35,6 @@ export const PLANNED_TOOLS: readonly string[] = [
   'mark_checklist',
   'set_quick_replies',
   'set_media',
-  'write_note',
 ];
 
 /** Tools that run in a turn without a screen route behind them. */

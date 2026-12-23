@@ -274,7 +274,9 @@ export class CopilotRelayService {
                   ? 'Rules'
                   : target.startsWith('shelf:')
                     ? 'Shelf'
-                    : target;
+                    : target.startsWith('note:')
+                      ? 'Notes'
+                      : target;
           values.label = configField(name)?.label ?? name;
           values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
             language

@@ -159,6 +159,24 @@ PAGE_ARG_KEYS = ("part", "title", "send", "emails")
 #: AF2 step 4: a rule's typed parts (when, thens or a reply check, blanks, which rule).
 RULE_ARG_KEYS = ("when", "then", "check", "n", "detail", "rule")
 
+#: AF2 step 4: a shelf part's (and a note's) typed parts.
+SHELF_ARG_KEYS = (
+    "op",
+    "value",
+    "part",
+    "title",
+    "kind",
+    "name",
+    "list",
+    "rule",
+    "text",
+)
+
+
+def _screen_of(tool: str) -> str:
+    """The card's screen, for its target (the relay names it)."""
+    return "note" if tool == "write_note" else "shelf"
+
 
 def _same_list_change(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
     """The same change to the same list (a list named in another case is the same)."""
@@ -799,10 +817,10 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 }
             )
             continue
-        if tool in SHELF_TOOLS:
+        if tool in SHELF_TOOLS or tool == "write_note":
             # AF2 step 4: the gateway finds the part and checks its clashes.
             args = action.args.as_dict()
-            keep = ("op", "value", "part", "title", "kind", "name", "list", "rule")
+            keep = SHELF_ARG_KEYS
             mine = {k: v for k, v in args.items() if k in keep}
             if not mine:
                 hooks.append({"hook": "target", "decision": "shelf_without_value"})
@@ -818,7 +836,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     "step_id": f"{run}:s{len(steps) + 1}",
                     "tool": tool,
                     "args": mine,
-                    "target": f"shelf:{tool}:{len(steps) + 1}",
+                    "target": f"{_screen_of(tool)}:{tool}:{len(steps) + 1}",
                     "level": "change_draft",
                     "status": "planned",
                 }
