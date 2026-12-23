@@ -78,19 +78,6 @@ export interface VerifyCheckResult {
   blocksPublish?: boolean;
 }
 
-export interface VerifyRun {
-  id: string;
-  chatbotId: string;
-  tier: VerifyTier;
-  round: number;
-  conversations: VerifyConversation[];
-  results: VerifyCheckResult[];
-  /** What it cost Ally, in dollars. */
-  spent: number;
-  startedAt: string;
-  finishedAt?: string;
-}
-
 /** One fix the loop proposed: always a change card, confirmed by the builder. */
 export interface VerifyFix {
   round: number;

@@ -25,8 +25,6 @@ import {
  * - settle_gap: a question it couldn't answer, answered (an exact answer), declined or dismissed.
  *   Only the question as the screen shows it (personal details hidden); never a crisis question.
  */
-export const CARE_TOOLS = ['regroup_book', 'set_answer', 'settle_gap'] as const;
-
 const refuse = (
   refused: string,
   code: ScreenRefusal['code'] = 'wrong_shape',

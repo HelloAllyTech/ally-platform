@@ -9,8 +9,6 @@ import { type ScreenRead, type ScreenTool, str } from './screen-tool';
  * Copilot ticks one only when the person says so, on a card; a tick stays (the checklist keeps
  * the first time), so there is no Undo.
  */
-export const CHECKLIST_TOOLS = ['mark_checklist'] as const;
-
 const MARKS = {
   shared: { key: 'shared', label: 'You shared the link' },
   learned_checked: {

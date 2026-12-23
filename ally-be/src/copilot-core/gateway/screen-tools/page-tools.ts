@@ -12,7 +12,6 @@ import type {
   CopilotPageView,
 } from '../copilot-deps';
 import {
-  type ScreenDraft,
   type ScreenRead,
   type ScreenRefusal,
   type ScreenTool,
@@ -451,5 +450,3 @@ export const PAGE_SCREEN_TOOLS: ScreenTool[] = [
   setStartCards,
   setAccess,
 ];
-
-export type { ScreenDraft };

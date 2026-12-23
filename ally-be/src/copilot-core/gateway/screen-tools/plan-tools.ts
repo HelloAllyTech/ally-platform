@@ -16,8 +16,6 @@ import {
  * its own change cards, and the plan is in the planner's context until every part is done.
  * Nothing about the bot changes on this card.
  */
-export const PLAN_TOOLS = ['plan_bot'] as const;
-
 /** The parts a plan may name (TEXTS-AF2 §1, the screens' own labels). */
 export const PLAN_PARTS = [
   'about',

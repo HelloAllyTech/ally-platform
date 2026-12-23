@@ -21,8 +21,6 @@ import {
  * the bot's own PDFs; change an image's alt text, remove or restore it. Uploading a file stays by
  * hand: it comes from the person's own device.
  */
-export const MEDIA_TOOLS = ['set_media'] as const;
-
 const refuse = (
   refused: string,
   code: ScreenRefusal['code'] = 'wrong_shape',

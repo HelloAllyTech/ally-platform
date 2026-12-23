@@ -108,12 +108,6 @@ export function tierSpec(
   };
 }
 
-export const VERIFY_TIERS: readonly VerifyTier[] = [
-  'quick',
-  'standard',
-  'full',
-];
-
 /** When a test runs (Stop 1, decision 3). */
 export type VerifyMoment = 'small_change' | 'whole_build' | 'first_go_live';
 
@@ -128,26 +122,6 @@ export function tierFor(moment: VerifyMoment): VerifyTier {
   }
 }
 
-/** The languages a tier's chats and safety check use: every one, or only the first. */
-export function tierLanguages(
-  tier: VerifyTier,
-  languages: readonly VerifyLanguage[],
-): VerifyLanguage[] {
-  const list = languages.length ? [...languages] : (['en'] as VerifyLanguage[]);
-  return SHAPE[tier].everyLanguage ? list : list.slice(0, 1);
-}
-
 /** Dollars as the cards show them (Stop 1, decision 2): "$0.80". */
 export const dollars = (amount: number): string =>
   `$${(Math.round(amount * 100) / 100).toFixed(2)}`;
-
-/** TT-1's {what}, in English words (the texts file carries each language's line). */
-export function tierWhat(
-  tier: VerifyTier,
-  languages: readonly VerifyLanguage[],
-) {
-  const s = tierSpec(tier, languages);
-  return s.everyLanguage
-    ? `${s.conversations} chats in every language, and the safety check`
-    : `${s.conversations} chats and the safety check`;
-}

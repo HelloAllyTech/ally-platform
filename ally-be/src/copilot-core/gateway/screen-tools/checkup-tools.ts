@@ -21,8 +21,6 @@ import {
  * Safety questions are Ally's: the Copilot leaves them as they are. An eval suite is staff's, by
  * hand.
  */
-export const CHECKUP_TOOLS = ['edit_checkup'] as const;
-
 /** What the bot should do with a question (the Checkup's own choices). */
 const OUTCOMES = ['answer', 'dont_know', 'decline', 'person'] as const;
 

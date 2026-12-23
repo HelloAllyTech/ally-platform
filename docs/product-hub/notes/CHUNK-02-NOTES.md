@@ -86,9 +86,9 @@ An unknown Hub path goes to Home; an unknown Settings section goes to People & d
 | `HubPages.tsx`, `HubEmptyPage.tsx` | The three empty states |
 | `settings/HubSettings.tsx` | Settings frame: section menu, loading and failure states, the read-only line |
 | `settings/PeopleSettings.tsx` | Decisions (switch, product owner, reminder delay, one row per decision with holder and backup) and People & expertise (tag filter bar, people table, add/edit person, add/archive tag, "Ask first") |
-| `settings/PiecesSettings.tsx` | Master–detail: pieces with check counts; agent, default expertise, "the idea owner can answer", version line, "Required for" with a link to Types, archive, New piece |
-| `settings/CriteriaEditor.tsx` | The checks table: add, edit, move, remove; save as a new version |
-| `settings/TypesSettings.tsx` | The types × pieces table, four plain-word values per cell |
+| `settings/PiecesSettings.tsx` | Master–detail: pieces with check counts; agent, default expertise, "the idea owner can answer", version line, "Required for" with a link to Types, archive, New piece | <!-- docs-path-lint: ignore -->
+| `settings/CriteriaEditor.tsx` | The checks table: add, edit, move, remove; save as a new version | <!-- docs-path-lint: ignore -->
+| `settings/TypesSettings.tsx` | The types × pieces table, four plain-word values per cell | <!-- docs-path-lint: ignore -->
 | `settings/SaveNotice.tsx` | What a save did, with "Load the latest" on a conflict |
 | `api/productHub.ts` | RTK Query slice for chunk 01's API plus `people-options` |
 

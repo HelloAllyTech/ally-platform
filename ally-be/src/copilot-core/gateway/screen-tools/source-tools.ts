@@ -22,12 +22,6 @@ import {
  * file upload stays by hand (it comes from the person's device); passages typed by hand are
  * changed one by one with the passage tools.
  */
-export const SOURCE_TOOLS = [
-  'add_source',
-  'remove_source',
-  'reread_source',
-] as const;
-
 /** Pasted text longer than this is a file: upload it on the Knowledge screen. */
 export const SOURCE_TEXT_MAX = 50_000;
 

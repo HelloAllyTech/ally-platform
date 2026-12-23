@@ -19,8 +19,6 @@ import {
  * FAQ defaults) is never changed here, and neither is a helpline number on one: those stay on the
  * Quick replies screen, where a fixed safety reply's wording stays Ally's.
  */
-export const QUICK_REPLY_TOOLS = ['set_quick_replies'] as const;
-
 const PART = {
   kind: 'quick_replies',
   key: 'quickReplies',

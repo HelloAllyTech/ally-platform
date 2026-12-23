@@ -23,8 +23,6 @@ import {
  * checkup questions to this bot (the safety pack only ever gets stricter), or upgrades it to its
  * template's newest version, keeping every part the owner changed unless they say otherwise.
  */
-export const BOT_TOOLS = ['create_bot', 'use_template'] as const;
-
 const refuse = (
   refused: string,
   code: ScreenRefusal['code'] = 'wrong_shape',

@@ -14,8 +14,6 @@ import { sameWords, str } from './screen-tool';
  * What a run costs is said before it runs; a run over ASK_FIRST_MICROS is refused here, so the
  * person starts it on the screen (or says yes to a smaller one).
  */
-export const TEST_TOOLS = ['run_test', 'run_checkup'] as const;
-
 /** Over this in one go ($0.25), the Copilot asks first (AF2 rule: spend over $0.25). */
 export const ASK_FIRST_MICROS = 250_000;
 

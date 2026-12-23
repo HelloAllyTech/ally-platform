@@ -22,8 +22,6 @@ import {
  * some (restorable), clear a template's examples, or repeat a time weekly. Entries people made in
  * chat, or tied to a person, are people's data: the Copilot never reads or changes them.
  */
-export const ROW_TOOLS = ['edit_list_rows'] as const;
-
 /** At most this many entries in one card (a timetable's week; more goes through repeat). */
 export const ROWS_MAX = 20;
 

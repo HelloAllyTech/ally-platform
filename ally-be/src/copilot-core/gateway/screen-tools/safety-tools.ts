@@ -17,8 +17,6 @@ import {
  * it, going back to the standard rule and a less strict pack stay on the Safety screen (an
  * owner's, with a reason). Crisis texts, helplines and the care procedure are never touched.
  */
-export const SAFETY_TOOLS = ['set_safety_pack', 'set_safety_rule'] as const;
-
 const SCREEN =
   "Do that on the Safety screen: making safety less strict is the owner's, with a reason.";
 const HELPLINES =

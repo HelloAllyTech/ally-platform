@@ -8,8 +8,6 @@ import type { CopilotCoreDeps } from '../copilot-deps';
  * after a build, and the list checker. Read-only: every write goes through a tool and its card.
  * Entries people made, keys and contacts never appear; a list shows its own entries by count.
  */
-export const BOT_FILES_TOOL = 'read_bot_files';
-
 export interface BotFile {
   path: string;
   text: string;
