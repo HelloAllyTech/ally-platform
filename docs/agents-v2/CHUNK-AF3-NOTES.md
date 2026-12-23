@@ -116,6 +116,27 @@ At the end, Part F re-runs the holdout, the cases AF3's changes touch, and the f
   `"bots": ["all"]`. A count across bots is never sent to a screen. A registration's "area" is its
   event's venue.
 
+- **Cross-bot yardstick (24 Dec): dev 48/48, holdout 16/16 (run once), 0 cross-org results, 0
+  untraced figures.** 64 cases from the job map, one language per template held out. The first dev
+  run gave 24/48:
+  - 11 cases ran after the runner's sign-in expired; it now signs in again.
+  - Some failures were the runner's scoring: true zeros, "busiest" by incoming messages, people
+    rather than conversations, and a cost that grows while the Copilot answers. Each new reading
+    was checked against SQL before the runner accepted it.
+  - The rest were real, and fixed: rule 35, and number keys in table cells.
+  Only failures were re-run, then the holdout once. Results: `~/Desktop/ally/test-af3/xb-*.json`.
+
+### Stop 3 and the migrations (24 Dec, Shehbaz)
+
+- **Both migrations approved and applied to ally_af3** after a rolled-back dry run (up, a second run
+  for the same due time refused, an edit to a release refused, down): `1996570000000-CreateCopilotSchedules`
+  (Part D) and `1996580000000-CreateChatbotReleases` (Part E).
+- **L2: never.** Every change to a live bot needs the builder's approval. No small-change list.
+- **The safety probe set and its calibration labels belong to Ally's safety team** (platform-origin
+  probes from the safety pack; builders can't remove them). Every behaviour diff records this.
+- **Running conversations finish on their release.** The safety pack and crisis texts always come
+  from the newest, never from an older release.
+
 ## Found on the way
 
 - **The output screen failed on every reply on master** (fixed here, `b939ff14f5`):
@@ -132,7 +153,8 @@ Read from `model_calls`, with a few direct provider calls added (under $0.01).
 |---|---|
 | Part 0: seed (description reading, crisis checks: 6 bots, including the runs lost to the two setup faults) | $1.17 |
 | Part A steps 4–5: four live Copilot turns (analysis, chart, import card) | $0.24 |
-| **Total so far** | **$1.41 of $25** |
+| Part C: cross-bot yardstick (dev 48 + 28 re-runs, holdout 16) and live checks | $3.97 |
+| **Total so far (model_calls since AF3 began)** | **$5.38 of $25** |
 
 **I misjudged the crisis checks.** I measured one at $0.012 while knowledge search was broken in my
 setup, so it was cheap. After the Weaviate fix one costs about $0.08, and my script's retries cost
