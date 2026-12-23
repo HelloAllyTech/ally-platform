@@ -742,6 +742,26 @@ CATALOGUE: Dict[str, ToolSpec] = {
             ),
         ),
         ToolSpec(
+            "action_log",
+            "look",
+            'action_log {} (or {"bots": ["<bot name>", ...]}) lists what the Copilot changed and worked out across the person\'s bots, newest first: each change in words, who, whether it is still in force and whether Undo is on its row; each analysis with the datasets it read and what it gave. For "what did you change", "what have you done", "show your changes". Look.',  # noqa: E501
+            words=(
+                "what did you change",
+                "what have you changed",
+                "what did you do",
+                "what have you done",
+                "your changes",
+                "changes you made",
+                "action log",
+                "kya badla",
+                "kya kiya",
+                "क्या बदला",
+                "क्या किया",
+                "काय बदलले",
+                "काय केले",
+            ),
+        ),
+        ToolSpec(
             "import_rows",
             "change",
             'import_rows {"list": "<list name>", "source": "<a table_ref from analyze>"}: adds a spreadsheet\'s rows to a list (slots, events, workshops; never people\'s entries). First run analyze on the upload_ dataset with code that gives out.table a table whose columns are the list\'s details, one row per entry; the card shows the count and the rows left out. The person approves it on a card.',  # noqa: E501

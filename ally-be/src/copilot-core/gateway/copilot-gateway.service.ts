@@ -1,5 +1,6 @@
 import { CopilotAcross } from '../across/copilot-across.service';
 import { myBotsTool } from '../across/my-bots-tool';
+import { actionLogTool } from '../across/action-log';
 import { runSafetyCheck } from './screen-tools/safety-tools';
 import { VerifyLoopService } from '../verify/verify-loop.service';
 import { readBotFiles } from './screen-tools/bot-files';
@@ -118,6 +119,8 @@ export const COPILOT_LOOK_TOOLS = [
   'read_bot',
   // AF3-M: every bot of this organisation the person may read, counts only, an Open link each.
   'my_bots',
+  // AF3-M: what the Copilot changed and worked out across those bots, an Open to each History.
+  'action_log',
   'get_allowed_actions',
   'read_history',
   'get_readiness',
@@ -770,6 +773,8 @@ export class CopilotGatewayService {
           return copilotFence(await analyzeTool(deps, claims, args, callId));
         case 'my_bots':
           return copilotFence(await myBotsTool(deps, claims, args));
+        case 'action_log':
+          return copilotFence(await actionLogTool(deps, claims, args));
         case 'read_history':
           return copilotFence(await this.readHistory(deps, claims, args));
         case 'read_memory':

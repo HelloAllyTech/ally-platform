@@ -105,6 +105,7 @@ READ_LABELS = {
     "check_session": "the guided session's checks",
     "analyze": "your bot's records",
     "my_bots": "your bots' numbers",
+    "action_log": "History",
     SEARCH_TOOLS: "the Copilot's tools",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).

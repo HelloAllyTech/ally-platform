@@ -77,6 +77,11 @@ export interface CopilotCoreDeps {
       patch: Record<string, unknown>,
     ): Promise<unknown>;
     dropConfirmation(id: string, confirmationId: string): Promise<unknown>;
+    /** AF3-M: an analysis's receipt, kept with the bot's thread for the action log. */
+    keepAnalysisReceipt?(
+      id: string,
+      receipt: Record<string, unknown>,
+    ): Promise<unknown>;
   };
   messages: {
     appendMessage(

@@ -27,6 +27,8 @@ export interface BotOverview {
 /** AF3-M: what the cross-bot tools read through. */
 export interface CopilotAcrossDeps {
   scope(userId: number, homeBotId: string): Promise<CrossBotScope>;
+  /** The action log (AF3-M 4); absent in a sandbox run. */
+  actionLog?: import('./action-log').CopilotActionLogDeps['actionLog'];
   overview(
     userId: number,
     ids: string[],

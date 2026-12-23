@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type {
   CopilotAnalyzeDeps,
   CopilotCoreDeps,
@@ -230,5 +230,52 @@ export async function analyzeTool(
         ),
       },
     );
+  await keepReceipt(
+    deps,
+    claims,
+    run,
+    picked.bots.map((b) => b.name),
+  );
   return { ...analyzeAnswer(run), ...opens };
+}
+
+/**
+ * AF3-M: the run's receipt, kept with this bot's thread for the action log: what ran (the code,
+ * which holds only tokens), over what (each dataset's rows and hash), what it gave, who asked.
+ * A receipt that cannot be kept is logged; the answer still goes.
+ */
+async function keepReceipt(
+  deps: CopilotCoreDeps,
+  claims: CopilotRunClaims,
+  run: AnalyzeRun,
+  bots: string[],
+) {
+  if (!deps.sessions?.keepAnalysisReceipt) return;
+  const r = run.receipt;
+  try {
+    const session = await deps.sessions.ensure(claims.chatbotId, claims.userId);
+    await deps.sessions.keepAnalysisReceipt(session.id, {
+      run_id: r.run_id,
+      at: r.started_at,
+      user_id: claims.userId,
+      bots: bots.filter(Boolean),
+      runtime: r.runtime,
+      image: r.image,
+      code: r.code.slice(0, 8_000),
+      code_sha256: r.code_sha256,
+      inputs: r.inputs.map((i) => ({
+        name: i.name,
+        rows: i.rows,
+        sha256: i.sha256,
+      })),
+      outputs: r.outputs,
+      ok: run.result.ok,
+      error: r.error,
+      ms: r.ms,
+    });
+  } catch (error) {
+    new Logger('CopilotAnalyze').warn(
+      `[COPILOT_ANALYZE] receipt not kept: ${String(error).slice(0, 160)}`,
+    );
+  }
 }
