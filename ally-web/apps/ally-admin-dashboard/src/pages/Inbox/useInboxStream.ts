@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { useDispatch } from "react-redux";
 
-import { inboxApi, type InboxCounts } from "@api";
+import { INBOX_LISTS, inboxApi, type InboxCounts } from "@api";
 import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import { fetchWithReauth } from "@hooks/chatStream/fetchWithReauth";
 import { readSse } from "@hooks/chatStream/sse";
@@ -43,10 +43,16 @@ export function useInboxStream(
     let controller: AbortController | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let refresh: ReturnType<typeof setTimeout> | undefined;
-    // Several events in a burst refresh once.
-    const refreshSoon = () => {
+    // Several events in a burst refresh once. FX21 TA-11: a "read" alone refreshes the list and
+    // the counts, not the open chat: opening a chat marks it read, so refetching it looped.
+    let everything = false;
+    const refreshSoon = (type: string) => {
+      if (type !== "read") everything = true;
       clearTimeout(refresh);
-      refresh = setTimeout(() => dispatch(inboxApi.util.invalidateTags([TAG_TYPES.INBOX])), 300);
+      refresh = setTimeout(() => {
+        dispatch(inboxApi.util.invalidateTags([everything ? TAG_TYPES.INBOX : INBOX_LISTS]));
+        everything = false;
+      }, 300);
     };
 
     const connect = async () => {
@@ -63,7 +69,7 @@ export function useInboxStream(
         await readSse(response.body, ({ type, data }) => {
           const event = { ...(data as object), type } as InboxStreamEvent;
           if (type === "hello") event.counts = data as InboxCounts;
-          refreshSoon();
+          refreshSoon(type);
           handler.current(event);
         });
       } catch {

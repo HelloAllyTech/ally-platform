@@ -86,7 +86,7 @@ export interface InboxCounts {
     live: number;
     /** UX2 (§6): WhatsApp people chatting in the last 15 minutes (Share → WhatsApp). */
     whatsappLive: number;
-    /** FIX-14DEC 9: people with a chat waiting for a person, the rows "Waiting for you" lists. */
+    /** FX21 TA-7: chats waiting for a person, the rows "Waiting for you" lists (one per chat). */
     needsPerson: number;
   };
 }
@@ -166,6 +166,12 @@ export class InboxService {
     // FX20 J (T20-18): chats waiting for a person come newest hand-over first. Ordered by their last
     // message, an older hand-over the person wrote to again was listed above the newest one.
     // Read by `needs_person_since`, so a hand-over always opens a waiting list.
+    // FX21 TA-7: "Waiting for you" lists every chat that waits (one row each), so it agrees with
+    // its count; the other views keep one row per person. A person's row shows the newest chat
+    // that waits for a person, ahead of an older unread crisis reply (which still has its own row
+    // under "Waiting for you" while it waits).
+    const partition =
+      filters.view === 'needs_person' ? 'c.id' : 'COALESCE(c.contact_id, c.id)';
     const rows = (await this.dataSource.query(
       `SELECT * FROM (
          SELECT c.id, c.chatbot_id, c.contact_id, b.name AS assistant, c.channel, c.last_message_at,
@@ -183,10 +189,10 @@ export class InboxService {
                 -- TF1 round 2 (Sahyog P2): chats the person erased ("Forget me") aren't counted.
                 COUNT(*) FILTER (WHERE NOT ${ERASED_CHAT}) OVER (PARTITION BY COALESCE(c.contact_id, c.id)) AS chats,
                 ROW_NUMBER() OVER (
-                  PARTITION BY COALESCE(c.contact_id, c.id)
-                  ORDER BY (c.safety_at IS NOT NULL AND c.safety_at > COALESCE(r.read_at, 'epoch')) DESC,
-                           (c.needs_person_since IS NOT NULL AND c.handled_by_user_id IS NULL) DESC,
+                  PARTITION BY ${partition}
+                  ORDER BY (c.needs_person_since IS NOT NULL AND c.handled_by_user_id IS NULL) DESC,
                            CASE WHEN c.handled_by_user_id IS NULL THEN c.needs_person_since END DESC NULLS LAST,
+                           (c.safety_at IS NOT NULL AND c.safety_at > COALESCE(r.read_at, 'epoch')) DESC,
                            c.last_message_at DESC
                 ) AS pick
            FROM chatbot_conversations c
@@ -248,7 +254,8 @@ export class InboxService {
          COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (
            WHERE c.channel = 'whatsapp'
              AND c.last_message_at >= now() - interval '${LIVE_MINUTES} minutes') AS "whatsappLive",
-         COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (
+         -- FX21 TA-7: chats waiting for a person, the rows "Waiting for you" lists (one each).
+         COUNT(*) FILTER (
            WHERE c.needs_person_since IS NOT NULL
              AND c.handled_by_user_id IS NULL) AS "needsPerson"
          FROM chatbot_conversations c

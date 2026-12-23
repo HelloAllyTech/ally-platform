@@ -1032,7 +1032,9 @@ export class BotPagePublicService {
       ConversationChannel.WEB,
       available.botSettings.conversationIdleMinutes,
     );
-    if (current) await this.conversations.closeConversation(current.id);
+    // FX21 TA-7: a chat flagged for a person (a crisis among them) stays open for the team; the
+    // visitor still gets a new chat. Anything else closes, as before.
+    if (current) await this.conversations.leaveForNewChat(current.id);
     return { ok: true };
   }
 

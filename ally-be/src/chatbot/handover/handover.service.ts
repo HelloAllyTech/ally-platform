@@ -22,10 +22,14 @@ import type { Chatbot } from '../entity/chatbot.entity';
 import {
   ConversationChannel,
   ConversationMessageRole,
+  ConversationStatus,
 } from '../enum/conversation.enum';
 import { InboxEventsService } from '../inbox/inbox-events.service';
 import { ChatbotSettingsService } from '../service/chatbot-settings.service';
-import { ConversationService } from '../service/conversation.service';
+import {
+  ConversationService,
+  VISITOR_LEFT_AT,
+} from '../service/conversation.service';
 import { AlertOutboxService } from '../safety/alert-outbox.service';
 import { ALERT_COPY } from '../safety/crisis-copy';
 import { CrisisAlertService } from '../safety/crisis-alert.service';
@@ -365,7 +369,10 @@ export class HandoverService implements OnModuleInit {
     }
   }
 
-  /** Back to the assistant: by the person holding it, or by an owner (`force`). */
+  /**
+   * Back to the assistant: by the person holding it, or by an owner (`force`). FX21 TA-7: a chat
+   * the visitor already left with "New chat" (kept open for the team) is closed by this.
+   */
   async handBack(
     chatbotId: string,
     conversationId: string,
@@ -375,7 +382,9 @@ export class HandoverService implements OnModuleInit {
     const rows = await this.dataSource.query(
       `UPDATE chatbot_conversations
           SET handled_by_user_id = NULL, handled_since = NULL,
-              needs_person_since = NULL, needs_person_reason = NULL
+              needs_person_since = NULL, needs_person_reason = NULL,
+              status = CASE WHEN (metadata->>'${VISITOR_LEFT_AT}') IS NOT NULL
+                            THEN '${ConversationStatus.CLOSED}' ELSE status END
         WHERE id = $1 AND chatbot_id = $2
           AND handled_by_user_id IS NOT NULL
           AND (handled_by_user_id = $3 OR $4)
