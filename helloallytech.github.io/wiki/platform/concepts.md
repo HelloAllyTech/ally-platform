@@ -519,6 +519,15 @@ out which meaning is in play before you change anything.
 **Code:** `ally-be/src/analytics-agent/` · `ally-ai/app/core/analytics_agent/` · `ally-web/apps/ally-admin-dashboard/src/pages/Analytics/tabs/AnalyticsAgentTab.tsx`
 **Deep doc:** [Analytics Agent](analytics-agent.md)
 
+### Copilot analysis sandbox
+<!-- concept: analyze-sandbox -->
+**Is:** The Good Bots Copilot's `analyze` tool: Python the model writes, run in a locked-down container over a builder's own records with people's details masked, for counts, trends, charts and spreadsheet imports.
+**Also called:** `analyze`, AF3-X, the sandbox · **Not to be confused with:** the [Analytics Agent](#analytics-agent) (staff text-to-SQL); [Analytics charts](#analytics); the Copilot's eval sandbox (in-memory stores for evals, `CopilotSandboxes`).
+**Composed of:** ally-be reads a bot's datasets (conversations, replies, sessions, usage for its creator, one per list, and uploaded CSV/TSV sheets), masks them with per-org HMAC tokens, and sends masked CSV with the code to a runtime: Docker locally and in CI, an Incus container on the servers (Stop 1). The runner (no network, non-root, rlimits, fresh per run) returns only named numbers, tables and charts. The relay fills `{{name}}` numbers from the outputs by code and drops a fact with any other figure; charts wait in Redis for the panel and never reach the model. An output table can become an `import_rows` card through the list's own add.
+**Status:** Dark — gate: env `ANALYZE_RUNTIME` (default `docker` off production, `off` when `NODE_ENV=production`; `incus` on the servers needs the `ANALYZE_INCUS_*` settings). It runs only inside the Copilot's core (`MANAGER_ENABLED`).
+**Code:** `ally-be/sandbox/analyze/` · `ally-be/src/copilot-core/analyze/` · `ally-ai/app/core/copilot_graph/analysis.py`
+**Deep doc:** [SANDBOX.md](https://github.com/HelloAllyTech/ally-platform/blob/master/docs/agents-v2/SANDBOX.md)
+
 ### UX Signals
 <!-- concept: ux-signals -->
 **Is:** A scheduled scan that reads PostHog session data back and files what looks broken to [Bug Hunter](#bug-hunter) and what looks like friction as [PM Agent](#pm-agent) evidence.

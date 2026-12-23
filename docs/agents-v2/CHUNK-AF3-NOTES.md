@@ -66,6 +66,25 @@ At the end, Part F re-runs the holdout, the cases AF3's changes touch, and the f
   locally and in CI (`SANDBOX-CHOICE.md`).
 - **gpt-6 temperature (23 Dec): AF3 fixes it** (see below).
 - **Yardstick:** AF2's final score is the starting score.
+- **analyze is a look tool found by search, not a core tool** (step 4). Its words cover counts,
+  trends, charts and comparisons in en/hi/mr/Hinglish. Making it core would change every plan
+  prompt and risk the AF1/AF2 holdout.
+- **Numbers are bound in ally-be's relay, not by the model** (step 4). The plan writes `{{name}}`;
+  the relay fills it from the run's `out.number` before the language hook, then checks the figures
+  again after it. A fact with any other figure (not in the outputs and not in the builder's own
+  message) is dropped, and the turn says AN-3 (a draft text, final at Stop 2).
+- **A chart's SVG never passes through the model's path** (step 4). The gateway keeps it in Redis
+  for 30 minutes under `chart_ref`, and the relay shows it as an `analysis` event. The first live
+  try showed why: the answer went over the gateway's 12 KB fence and came back cut off.
+- **Tokens stay tokens in front of the model.** An output table's rows are unmasked only into
+  Redis (30 minutes, `table_ref`) for an import card. The model sees the masked rows.
+- **Spreadsheet import is CSV or TSV for now** (step 5). ally-be has only `csv-parse`. XLSX needs
+  either a new dependency or a parse step inside the sandbox, which would see raw values. Both are
+  choices for Shehbaz (open question 1).
+- **A list of people is never filled by import_rows** (AF2's rule that the Copilot doesn't write
+  people's entries). The card points to the list's own Import.
+- **A time with no offset in a sheet is the list's own zone**, given its offset by code
+  (`wallTime`, the Lists screen's own helper).
 
 ## Found on the way
 
@@ -82,7 +101,8 @@ Read from `model_calls`, with a few direct provider calls added (under $0.01).
 | Step | Cost |
 |---|---|
 | Part 0: seed (description reading, crisis checks: 6 bots, including the runs lost to the two setup faults) | $1.17 |
-| **Total so far** | **$1.17 of $25** |
+| Part A steps 4–5: four live Copilot turns (analysis, chart, import card) | $0.24 |
+| **Total so far** | **$1.41 of $25** |
 
 **I misjudged the crisis checks.** I measured one at $0.012 while knowledge search was broken in my
 setup, so it was cheap. After the Weaviate fix one costs about $0.08, and my script's retries cost
@@ -90,9 +110,20 @@ $0.85 in one go, over the $0.25 line. I stopped and reported it.
 
 ## For the fix pass
 
+- **A list's date and time stored in UTC shows as UTC wall time** on the Copilot's list cards (and
+  probably the Lists screen). The seed wrote "2026-11-13T04:30:00Z" for a 10:00 IST camp, and the
+  card shows "04:30". Values written with "+05:30" show right. Check whether a value with "Z" from a
+  real import or API can happen; if so, show it in the list's zone.
+
 - **Ship the gpt-6 fix quickly** (`b939ff14f5`), or cherry-pick it. Check production for the
   fallback text: `chatbot_messages` with `handled_by='error'` and the output screen's `model_calls`
   rows with `error_code=400` since FX21 went out.
 - `CustomLoginService.create` writes every default-on toggle OFF, but no Chatbots row. A new custom
   login can't make a bot until Ally admin ticks Chatbots. That is expected, but the seed had to do it.
   The toggle cache (`admin:feature-toggles:v2:<id>`) also has to be cleared after a direct write.
+
+## Open questions
+
+1. **XLSX for spreadsheet import:** add a parsing dependency to ally-be, or parse inside the sandbox
+   with Ally's own fixed code (the sandbox would then see the raw file once)? For now: CSV or TSV.
+2. **FAQ sheets into exact answers** are not built yet (lists only). Build them in AF3, or later?

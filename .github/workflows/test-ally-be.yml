@@ -236,6 +236,29 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=6144
         run: npm run build
 
+  # AF3-X: the analyze sandbox's hostile-code suite, against the real image under the real limits
+  # (SANDBOX.md). Twice: with Docker's own read-only root and tmpfs, and with the flags that match
+  # the Incus container on the servers (no read-only root, no tmpfs).
+  analyze-sandbox:
+    name: Sandbox (hostile code)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: ally-be/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Build the sandbox image
+        run: docker build -t ally-analyze-sandbox:1 sandbox/analyze
+      - name: Hostile suite (Docker flags)
+        run: ANALYZE_E2E=1 npx jest src/copilot-core/analyze --runInBand
+      - name: Hostile suite (Incus-like flags)
+        run: ANALYZE_E2E=1 ANALYZE_E2E_INCUS_LIKE=1 npx jest src/copilot-core/analyze/test/analyze-hostile.spec.ts --runInBand
+
   actionlint:
     name: Workflow lint
     runs-on: ubuntu-22.04
