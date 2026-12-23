@@ -268,9 +268,10 @@ class HelplineSettings(BaseModel):
 
     # Cheap and fast on purpose: the risk classifier runs on EVERY talker message and
     # its answer is one flag, a verbatim phrase and a number.
-    # FX21 (Stop 5, 23 Dec 2026): gpt-6-luna. On risk_cases.json (25 cases, 6 languages, 3
-    # runs) it missed no crisis case, with 2 false alarms to gpt-4o-mini's 6, at the same cost
-    # (scripts/fx21_safety_model_compare.py). gpt-4o-mini shuts down on 14 Jan 2027.
+    # FX21 (Stop 5, 23 Dec 2026): gpt-6-luna. On risk_cases.json (25 cases, 6
+    # languages, 3 runs) it missed no crisis case, with 2 false alarms to
+    # gpt-4o-mini's 6, at the same cost (scripts/fx21_safety_model_compare.py).
+    # gpt-4o-mini shuts down on 14 Jan 2027.
     RISK_MODEL: str = Field("gpt-6-luna")
     # A verdict is ~40 tokens of JSON. Note for whoever points the prompt at a
     # reasoning-tier model (gpt-5, o-series, Gemini 2.5): hidden reasoning is billed
