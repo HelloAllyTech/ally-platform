@@ -342,3 +342,11 @@ Before any Strategy Agent work, **always read `docs/strategy-agent/CONTEXT.md` a
 ## Product Hub
 
 Before any Product Hub work, **always read `docs/product-hub/CONTEXT.md` and the current chunk brief first.**
+
+### Saving a plan for the Product Hub
+
+When someone says "save this plan" (or `/save-plan`), use the `save-plan` skill
+([`.claude/skills/save-plan/SKILL.md`](.claude/skills/save-plan/SKILL.md)): it pushes the plan to the
+`plans` branch of the private repository, and the Product Hub copies its title and summary in as a
+note marked as a plan. Only when asked, and never write a plan's text into this public repository.
+How it works: [`docs/product-hub/notes/PLANS-FROM-CLAUDE-CODE-NOTES.md`](docs/product-hub/notes/PLANS-FROM-CLAUDE-CODE-NOTES.md).
