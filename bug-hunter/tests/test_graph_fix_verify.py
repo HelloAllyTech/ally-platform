@@ -439,3 +439,17 @@ def test_lint_baseline_runs_without_the_repro_file(
     assert not v.lint_pass and out["status"] != "verified", v.summary
     (lint_base,) = [b for b in base_runners if b.calls == [("lint",)]]
     assert lint_base.repro_present == [False]
+
+
+def test_the_vitest_repro_is_ignored_with_its_describe_prefix() -> None:
+    clean = bl.Baseline(
+        "c", "ally-web", "nx test", False, ["Card > shows singular"], False, 1.0, "t"
+    )
+    after = run_result("ally-web", False)
+    broken = after.__class__(
+        **{
+            **after.__dict__,
+            "failing_tests": ["Card > old test", "Card > shows singular"],
+        }
+    )
+    assert new_failures(broken, clean, {"shows singular"}) == ["Card > old test"]
