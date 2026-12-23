@@ -7,14 +7,13 @@ import { useGetHubSettingsQuery } from "@api/productHub";
 import { hubCopy } from "../copy";
 import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
+import { DecisionRules } from "./DecisionRules";
 import { HubAgentRunPage, HubAgentSettings } from "./HubAgentSettings";
 import { ModelsSettings } from "./ModelsSettings";
 import { NotificationsSettings } from "./NotificationsSettings";
 import { OldRoadmap } from "./OldRoadmap";
 import { PeopleSettings } from "./PeopleSettings";
-import { PiecesSettings } from "./PiecesSettings";
 import { SettingsTabs } from "./SettingsTabs";
-import { TypesSettings } from "./TypesSettings";
 import { InlineLoading } from "../HubControls";
 import { useManualAccess } from "../manual/access";
 
@@ -83,8 +82,13 @@ export const HubSettings: React.FC = () => {
           <Route index element={<Navigate to={hubPath.settings("people")} replace />} />
           <Route path="people" element={<PeopleSettings settings={data} readOnly={readOnly} />} />
           <Route path="notifications" element={<NotificationsSettings />} />
-          <Route path="criteria" element={<PiecesSettings settings={data} readOnly={readOnly} />} />
-          <Route path="types" element={<TypesSettings settings={data} readOnly={readOnly} />} />
+          <Route path="decisions" element={<DecisionRules readOnly={readOnly} />} />
+          {/* 12-23: the two tabs this page replaced; old links land on it. */}
+          <Route
+            path="criteria"
+            element={<Navigate to={hubPath.settings("decisions")} replace />}
+          />
+          <Route path="types" element={<Navigate to={hubPath.settings("decisions")} replace />} />
           <Route path="old-roadmap" element={<OldRoadmap canEdit={!readOnly} />} />
           {/* Chunk 13g: the Hub agent, for people who edit Settings only. */}
           <Route

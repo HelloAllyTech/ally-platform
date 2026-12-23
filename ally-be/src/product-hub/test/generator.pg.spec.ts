@@ -578,7 +578,7 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
     ).rejects.toMatchObject({ constructor: Rollback });
   });
 
-  it('12-18 (piece 12): accepting a case draft makes an idea of its type with pinned pieces, the answers as evidence, and locks the case when sources settle it', async () => {
+  it('12-18 (piece 12): accepting a case draft makes an idea of its type with its case pinned, the answers as evidence, and locks the case when sources settle it', async () => {
     const kase = await store.caseShape();
     const types = await store.ideaTypes();
     const type = types.find((t) => t.key === 'feature') ?? types[0];
@@ -618,7 +618,8 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
             WHERE ip."ideaId" = $1`,
           [out.ideaId],
         );
-        expect(pieces.length).toBeGreaterThan(1);
+        // 12-23: the Hub agent's own checks only, whatever the type.
+        expect(pieces).toHaveLength(1);
         const casePiece = pieces.find(
           (p: { criteriaSetId: string }) =>
             p.criteriaSetId === kase.criteriaSetId,

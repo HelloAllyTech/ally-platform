@@ -1716,6 +1716,11 @@ export const ApiEndpoints = {
     SETTINGS: "/v1/product-hub/settings",
     // Chunk 13g: Settings › Hub agent, its runs, and the drafts it writes.
     SETTINGS_HUB_AGENT: "/v1/product-hub/settings/hub-agent",
+    /** 12-23: Settings › How things get decided. */
+    SETTINGS_DECISION_RULES: "/v1/product-hub/settings/decision-rules",
+    SETTINGS_DECISION_RULES_VERSIONS: "/v1/product-hub/settings/decision-rules/versions",
+    SETTINGS_DECISION_RULES_VERSION: (version: number) =>
+      `/v1/product-hub/settings/decision-rules/versions/${version}`,
     /** 12-17: Settings › Models. */
     SETTINGS_MODELS: "/v1/product-hub/settings/models",
     HUB_AGENT_RUNS: "/v1/product-hub/hub-agent/runs",

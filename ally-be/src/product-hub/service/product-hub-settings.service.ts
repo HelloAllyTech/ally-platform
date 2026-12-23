@@ -69,7 +69,7 @@ import {
 } from '../hub-models';
 
 /** Serialises every Settings write (low volume; versions must not race). */
-const SETTINGS_LOCK_KEY = 1994520001;
+export const SETTINGS_LOCK_KEY = 1994520001;
 /** 12-15: the most people told when an Opportunity goes to build. */
 export const BUILD_WATCHERS_MAX = 10;
 /** 12-15 (HP11): product owners who decide manual Opportunities. */
@@ -1185,6 +1185,11 @@ export class ProductHubSettingsService {
     criteria: ReturnType<typeof cleanCriteria>,
     actor: number,
   ) {
+    // Past the highest number, not the current one: the Hub agent's own checks number here too.
+    const last = await m
+      .getRepository(ProductHubCriteriaSet)
+      .findOne({ where: { pieceId }, order: { version: 'DESC' } });
+    version = Math.max(version, (last?.version ?? 0) + 1);
     const set = await m.getRepository(ProductHubCriteriaSet).save(
       m.getRepository(ProductHubCriteriaSet).create({
         pieceId,

@@ -109,6 +109,8 @@ export class World {
   }[] = [];
   moves: { questionId: string; kind: string; fromUserId: number | null }[] = [];
   notifications: NewNotification[] = [];
+  /** 12-23: Settings › How things get decided; null: the type decides, as before. */
+  manualPins: Awaited<ReturnType<NonNullable<PieceTx['manualPins']>>> = null;
   private n = 0;
   id(prefix: string) {
     this.n += 1;
@@ -201,6 +203,9 @@ export class MemoryTx implements PieceTx {
     return this.w.sets
       .filter((s) => s.isCurrent && pieceIds.includes(s.pieceId))
       .map((s) => ({ pieceId: s.pieceId, criteriaSetId: s.id }));
+  }
+  async manualPins() {
+    return this.w.manualPins;
   }
   async reopenHolder() {
     return this.w.holder;

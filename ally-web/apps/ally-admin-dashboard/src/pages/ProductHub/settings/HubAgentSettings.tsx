@@ -44,10 +44,7 @@ const SOURCES: HubAgentSource[] = [
 ];
 const NUMBERS: { key: keyof Values; label: string; step?: number; hint?: string }[] = [
   { key: "maxDrafts", label: c.maxDrafts },
-  { key: "queueMax", label: c.queueMax },
   { key: "monthlyUsd", label: c.monthlyUsd, step: 1 },
-  { key: "evidenceMinSignals", label: c.evidence },
-  { key: "evidenceMinPersonNotes", label: c.personNotes },
   { key: "explorationOneIn", label: c.exploration, hint: c.explorationNone },
   { key: "questionDays", label: c.questionDays },
 ];
@@ -104,10 +101,15 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
   if (!values) return null; // An older ally-be: nothing to show.
   const set = <K extends keyof Values>(k: K, v: Values[K]) =>
     setValues(prev => (prev ? { ...prev, [k]: v } : prev));
-  // What a save sends: every setting, never the derived per-run cap.
+  // What a save sends: every setting on this tab, never the derived per-run cap.
   const editable = (v: Values | undefined): Partial<Values> => {
     const out: Partial<Values> = { ...v };
     delete out.runCapUsd;
+    // 12-23: these four are set on "How things get decided" only.
+    delete out.queueMax;
+    delete out.evidenceMinSignals;
+    delete out.evidenceMinPersonNotes;
+    delete out.candidateCards;
     return out;
   };
   const body = editable(values);
@@ -227,7 +229,7 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
             </label>
           ))}
         </fieldset>
-        {values.candidateCards !== undefined && <CandidateSettings values={values} set={set} />}
+        {values.candidateCards && <CandidateSettings values={values} set={set} />}
         <div>
           <Button
             kind="primary"
@@ -273,16 +275,6 @@ const CandidateSettings: React.FC<{
   return (
     <fieldset className="m-0 flex flex-col gap-3 border-0 p-0" data-testid="hub-agent-candidates">
       <legend className="pb-1 text-base font-semibold">{c.cardsTitle}</legend>
-      <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={!!values.candidateCards}
-          onChange={e => set("candidateCards", e.target.checked)}
-          data-testid="hub-agent-candidateCards"
-        />
-        {c.cards}
-      </label>
-      <p className="m-0 max-w-[640px] text-xs text-typography-700">{c.cardsNote}</p>
       {values.candidateCards && (
         <>
           <div className="flex flex-wrap gap-4">{num("candidatesPerRun", c.perRun)}</div>

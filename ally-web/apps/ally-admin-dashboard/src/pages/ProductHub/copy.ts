@@ -2979,6 +2979,97 @@ export const hubModelsCopy = {
   failed: "Couldn't save the models. Try again.",
 };
 
+/** Settings › How things get decided (12-23). */
+export const decisionRulesCopy = {
+  title: "How things get decided",
+  intro:
+    "What has to be true before something reaches the product owner, for each way work comes in.",
+  version: (n: number) => `Version ${n}`,
+  history: "History",
+  loading: "Loading how things get decided",
+  loadFailed: "We couldn't load this page.",
+  retry: "Try again",
+  count: (required: number, all: number) => `${required} of ${all} checks required`,
+  check: "Check",
+  who: "Who answers",
+  needed: "Needed",
+  whoFor: (label: string) => `Who answers: ${label}`,
+  neededFor: (label: string) => `Needed: ${label}`,
+  person: "Ask the person",
+  agent: "Agent works it out",
+  notesWho: "Agent, or it asks someone who knows",
+  required: "Required",
+  optional: "Optional",
+  allRequired: "Make all required",
+  allOptional: "Make all optional",
+  add: "Add a check",
+  copyManual: "Copy the manual checks",
+  then: "Then:",
+  manual: {
+    title: "Manual opportunities",
+    about: "Someone writes an opportunity. The interview covers every required check below.",
+    then: "the product owner accepts or rejects it. Accepted, it goes on the Roadmap.",
+  },
+  notes: {
+    title: "Notes",
+    about:
+      "People leave notes. The Hub agent reads them with what our tools noticed, and proposes opportunities.",
+    then: "the product owner reads the short PRD and accepts or rejects it. A rejection goes back to the agent with the reason.",
+  },
+  whenTitle: "When it may propose something",
+  containTitle: "What a proposal must contain",
+  limits: {
+    evidenceMinSignals: "Sources that must agree",
+    evidenceMinPersonNotes: "Of those, notes by people",
+    queueMax: "Proposals waiting, at most",
+  },
+  cards:
+    "Show a short card first, and write the full proposal only when the product owner likes it",
+  changes: {
+    title: "What changes when you save",
+    required: (list: string, was: number, now: number) =>
+      `${list}: ${was} required checks now, ${now} after`,
+    sameCount: (list: string, n: number) => `${list}: still ${n} required, but different ones`,
+    removed: (list: string, labels: string) => `${list}, removed: ${labels}`,
+    added: (list: string, labels: string) => `${list}, added: ${labels}`,
+    reworded: (list: string, label: string) => `${list}, reworded: ${label}`,
+    order: (list: string) => `${list}: the checks are in a different order`,
+    asked: (label: string) => `${label}: the person is now asked`,
+    worked: (label: string) => `${label}: the agent now works it out`,
+    limit: (name: string, was: number, now: number) => `${name}: ${was} now, ${now} after`,
+    cardsOn: "A short card comes first",
+    cardsOff: "Full proposals are written straight away",
+  },
+  warnings: {
+    noneRequired: (list: string) =>
+      `${list} has no required check. Keep at least one before saving.`,
+    nobodyAsked: "The person is asked nothing, so the agent works from their first note alone.",
+    notesOverSources: "Notes by people can't be more than the sources that must agree.",
+    range: (name: string, lo: number, hi: number) => `${name}: choose from ${lo} to ${hi}.`,
+  },
+  save: (n: number) => `Save everything as version ${n}`,
+  saving: "Saving…",
+  discard: "Discard changes",
+  saved: (n: number) => `Saved as version ${n}. Ideas already being interviewed keep theirs.`,
+  saveFailed: "We couldn't save this. Try again.",
+  panel: {
+    close: "Close",
+    edit: (list: string) => `Edit check: ${list}`,
+    add: (list: string) => `Add a check: ${list}`,
+    label: "Check",
+    what: "What must be true, in plain words",
+    done: "Done",
+    remove: "Remove this check",
+    inUse: "In use",
+    restore: "Restore",
+    restoreNote: "Restoring fills the page with that version. Nothing changes until you save.",
+    firstVersion: "What the Hub used before this page",
+    savedBy: (name: string, when: string) => `${name}, ${when}`,
+    someone: "Someone",
+    failed: "We couldn't load that version. Try again.",
+  },
+};
+
 export const hubAgentCopy = {
   written: "Written by the Hub agent",
   from: "From the Hub agent",

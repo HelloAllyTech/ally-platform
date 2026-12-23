@@ -35,6 +35,8 @@ import {
   ProductHubUpdatePieceDto,
 } from '../dto/product-hub-settings.dto';
 import { ProductHubHubAgentSettingsDto } from '../dto/product-hub-generator.dto';
+import { ProductHubDecisionRulesDto } from '../dto/product-hub-decision-rules.dto';
+import { DecisionRulesService } from '../decision-rules/decision-rules.service';
 import { ProductHubSettingsService } from '../service/product-hub-settings.service';
 
 type AuthedRequest = { user: { id: number } };
@@ -50,7 +52,10 @@ type AuthedRequest = { user: { id: number } };
 @ApiSecurity('access-token')
 @RequireFeatureToggle(FeatureToggleKey.PRODUCT_HUB)
 export class ProductHubSettingsController {
-  constructor(private readonly settings: ProductHubSettingsService) {}
+  constructor(
+    private readonly settings: ProductHubSettingsService,
+    private readonly decisionRules: DecisionRulesService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -58,6 +63,36 @@ export class ProductHubSettingsController {
   })
   getAll(@Req() req: AuthedRequest) {
     return this.settings.getAll(req.user.id);
+  }
+
+  @Get('decision-rules')
+  @ApiOperation({
+    summary:
+      'How things get decided: the manual checks, the notes checks and when the Hub agent may propose',
+  })
+  currentDecisionRules(@Req() req: AuthedRequest) {
+    return this.decisionRules.current(req.user.id);
+  }
+
+  @Get('decision-rules/versions')
+  @ApiOperation({ summary: 'Every saved version, newest first' })
+  decisionRulesVersions() {
+    return this.decisionRules.versions();
+  }
+
+  @Get('decision-rules/versions/:version')
+  @ApiOperation({ summary: 'One saved version, to put back on the page' })
+  decisionRulesVersion(@Param('version', ParseIntPipe) version: number) {
+    return this.decisionRules.version(version);
+  }
+
+  @Put('decision-rules')
+  @ApiOperation({ summary: 'Save the whole page as a new version' })
+  saveDecisionRules(
+    @Body() dto: ProductHubDecisionRulesDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.decisionRules.save(dto, req.user.id);
   }
 
   @Get('people-options')

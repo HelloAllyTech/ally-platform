@@ -220,6 +220,8 @@ export class PieceStateService {
     await this.store.read(ideaId, async (tx) => {
       const idea = await this.idea(tx, userId);
       if ((idea.typeId ?? null) === (typeId ?? null)) return;
+      // 12-23: a type is only a label once the checks don't come from it.
+      if (await tx.manualPins?.()) return;
       if ((await tx.pieces()).length) {
         throw new ConflictException(
           "This idea's pieces were set up for its type, so the type can't change now.",
@@ -242,7 +244,7 @@ export class PieceStateService {
 
   // ── Pinning (HP5) ────────────────────────────────────────────────────────────
 
-  /** "Set up pieces": pins every piece the idea's type uses, at its current criteria version. */
+  /** "Set up pieces": pins what Settings asks of a manual idea, at its current version. */
   async pin(userId: number, ideaId: string) {
     return this.write(ideaId, async (tx) => {
       const idea = await this.ownIdea(tx, userId);
@@ -253,12 +255,11 @@ export class PieceStateService {
 
   /**
    * After "Start the interview" or a type picked on a ready idea: pins quietly when it can.
-   * An idea with no type yet keeps none; its pieces say "Pick a type".
    */
   async pinIfReady(userId: number, ideaId: string): Promise<void> {
     await this.write(ideaId, async (tx) => {
       const idea = await this.idea(tx, userId);
-      if (idea.state !== 'in_interview' || !idea.typeId) return;
+      if (idea.state !== 'in_interview') return;
       await this.pinIn(tx, idea, false);
     });
   }
@@ -274,6 +275,9 @@ export class PieceStateService {
         'Start the interview first. Pieces are set up when it starts.',
       );
     }
+    // 12-23: the same checks for every manual idea. Its type is a label.
+    const manual = await tx.manualPins?.();
+    if (manual) return tx.insertPieces(manual.matrixVersionId, manual.rows);
     if (!idea.typeId) {
       return refuse(
         'Pick a type first: the type decides which pieces this idea needs.',
@@ -1485,6 +1489,7 @@ export class PieceStateService {
           evidenceRule: c.evidenceRule,
           answeredBy: c.answeredBy,
           expertiseTagId: c.expertiseTagId ?? null,
+          who: c.who ?? null,
           verdict: outcome?.verdict ?? 'missing',
           shortfall: outcome?.shortfall ?? null,
           settledBy: outcome?.settledBy ?? null,
@@ -1581,7 +1586,7 @@ export class PieceStateService {
           ? 'closed'
           : idea.state === 'not_started'
             ? 'start'
-            : !idea.typeId
+            : !idea.typeId && !(await tx.manualPins?.())
               ? 'type'
               : 'setup',
       summary: {
