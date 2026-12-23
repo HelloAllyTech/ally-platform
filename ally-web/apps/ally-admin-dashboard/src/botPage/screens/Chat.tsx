@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { CrisisInfo } from "./Access";
 import { Textarea } from "../../components/v2/core/Input";
 import { LazyMediaView } from "../components/LazyMedia";
@@ -185,9 +187,9 @@ export function Chat({
   return (
     <div className="bp-chat">
       <PageHeader branding={branding} subtitle={status}>
-        <button
-          type="button"
-          className="bp-pill"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => {
             // TF1 round 2: a new chat starts with an empty box, and works while a reply is pending.
             setDraft("");
@@ -196,12 +198,16 @@ export function Chat({
           disabled={(busy && !pending) || (!messages.length && !pending)}
         >
           {copy.chat.newChat}
-        </button>
+        </Button>
         {onClose && (
-          <button type="button" className="bp-close" onClick={onClose}>
-            <span aria-hidden="true">×</span>
-            <span className="ally-sr-only">{copy.embed.close}</span>
-          </button>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<span aria-hidden="true">×</span>}
+            aria-label={copy.embed.close}
+            onClick={onClose}
+          />
         )}
       </PageHeader>
       {signedInAs && (
@@ -306,15 +312,14 @@ export function Chat({
                     {m.id === lastAssistantId && m.consent.yes && m.consent.no && (
                       <div className="bp-consent__actions">
                         {[m.consent.yes, m.consent.no].map(answer => (
-                          <button
+                          <Button
                             key={answer}
-                            type="button"
-                            className="bp-pill"
+                            variant="secondary"
                             disabled={busy}
                             onClick={() => onSend(answer)}
                           >
                             {answer}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     )}
@@ -399,16 +404,16 @@ export function Chat({
         <div className="bp-suggested" data-testid="language-choice">
           <div className="ally-chips">
             {page.languageChoice!.map(c => (
-              <button
+              <Button
                 key={c.label}
-                type="button"
-                className="ally-chip ally-press"
+                variant="secondary"
+                size="sm"
                 lang={c.label === "हिंदी" ? "hi" : "en"}
                 onClick={() => send(c.text)}
                 disabled={busy}
               >
                 {c.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

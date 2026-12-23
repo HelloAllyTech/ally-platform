@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { Input } from "../../components/v2/core/Input";
+import { Input } from "@ally-ui-mono/design-system";
+
 import {
   ErrorText,
   PageHeader,
@@ -348,7 +349,6 @@ export function AccessCode({
           maxLength={6}
           value={code}
           onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="bp-code"
         />
         <PrimaryButton type="submit" disabled={busy || code.length !== 6}>
           {busy ? copy.loading : copy.access.verify}
