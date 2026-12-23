@@ -1,3 +1,5 @@
+import { CopilotAcross } from '../across/copilot-across.service';
+import { myBotsTool } from '../across/my-bots-tool';
 import { runSafetyCheck } from './screen-tools/safety-tools';
 import { VerifyLoopService } from '../verify/verify-loop.service';
 import { readBotFiles } from './screen-tools/bot-files';
@@ -114,6 +116,8 @@ const CLOSED_BY = {
 /** Look tools: read only, any number of times. */
 export const COPILOT_LOOK_TOOLS = [
   'read_bot',
+  // AF3-M: every bot of this organisation the person may read, counts only, an Open link each.
+  'my_bots',
   'get_allowed_actions',
   'read_history',
   'get_readiness',
@@ -322,6 +326,7 @@ export class CopilotGatewayService {
     @Optional() private readonly screens?: CopilotLiveScreens,
     @Optional() private readonly verify?: VerifyLoopService,
     @Optional() private readonly analyzer?: CopilotAnalyzer,
+    @Optional() private readonly across?: CopilotAcross,
   ) {}
 
   /**
@@ -380,6 +385,7 @@ export class CopilotGatewayService {
       media: this.screens?.media() ?? null,
       listRows: this.screens?.listRows() ?? null,
       analyze: this.analyzer ? liveAnalyzeDeps(this.analyzer) : null,
+      across: this.across ?? null,
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,
@@ -482,6 +488,9 @@ export class CopilotGatewayService {
         plan: await planForContext(deps, claims),
         // AF2 Part D: the skills this run may load, one `id: when to use it` line each.
         skills: skillIndex(skillsFor({ tryIds: deps.skillTries })),
+        // AF3-M: THE BOTS, the bots a question may cover (this organisation's, that this
+        // person may read), by name; this one first. Names only.
+        bots: await this.botsOf(deps, claims),
       },
       actor: {
         user_id: claims.userId,
@@ -501,6 +510,23 @@ export class CopilotGatewayService {
       // Heads only (§9 "Size"); the rest comes from read_memory.
       memory: await this.memoryHeads(deps, claims),
     });
+  }
+
+  /** AF3-M: the scope's bot names for the plan, this bot marked. A failed read is this bot alone. */
+  private async botsOf(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+  ): Promise<string[]> {
+    if (!deps.across) return [];
+    try {
+      const scope = await deps.across.scope(claims.userId, claims.chatbotId);
+      return scope.bots.map((b) => (b.home ? `${b.name} (this bot)` : b.name));
+    } catch (error) {
+      this.logger.warn(
+        `[COPILOT_CORE] scope failed: ${String(error).slice(0, 200)}`,
+      );
+      return [];
+    }
   }
 
   /** The memory heads at `load`. A memory that fails to read is no memory, never a failed run. */
@@ -742,6 +768,8 @@ export class CopilotGatewayService {
           return copilotFence(await this.getUsage(deps, claims));
         case 'analyze':
           return copilotFence(await analyzeTool(deps, claims, args, callId));
+        case 'my_bots':
+          return copilotFence(await myBotsTool(deps, claims, args));
         case 'read_history':
           return copilotFence(await this.readHistory(deps, claims, args));
         case 'read_memory':

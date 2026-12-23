@@ -98,14 +98,17 @@ export class AnalyzeDatasetsService {
   /** Every dataset these bots have, read in full (`names` narrows it). */
   async read(
     chatbotIds: string[],
-    opts: { usage: boolean; names?: string[] },
+    opts: { usageBots: string[]; names?: string[] },
   ): Promise<Dataset[]> {
     const want = (n: string) => !opts.names?.length || opts.names.includes(n);
     const out: Dataset[] = [];
     if (want('conversations')) out.push(await this.conversations(chatbotIds));
     if (want('replies')) out.push(await this.replies(chatbotIds));
     if (want('sessions')) out.push(await this.sessions(chatbotIds));
-    if (opts.usage && want('usage')) out.push(await this.usage(chatbotIds));
+    // Spend only for the bots the person made (get_usage's rule), never the rest of the scope.
+    const usageBots = chatbotIds.filter((id) => opts.usageBots.includes(id));
+    if (usageBots.length && want('usage'))
+      out.push(await this.usage(usageBots));
     for (const ds of await this.lists(chatbotIds))
       if (want(ds.name)) out.push(ds);
     return out;

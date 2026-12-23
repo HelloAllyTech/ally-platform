@@ -229,6 +229,8 @@ export interface CopilotCoreDeps {
   listRows?: CopilotListRowsDeps | null;
   /** AF3-X: `analyze`, the sandbox over masked datasets of bots already checked. Absent: off. */
   analyze?: CopilotAnalyzeDeps | null;
+  /** AF3-M: the bots one question may cover (one organisation), and their numbers. */
+  across?: import('../across/my-bots-tool').CopilotAcrossDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {
@@ -1044,7 +1046,8 @@ export interface CopilotAnalyzeDeps {
   orgOf(chatbotIds: string[]): Promise<string | null>;
   datasets(
     chatbotIds: string[],
-    opts: { usage: boolean; names?: string[] },
+    /** `usageBots`: the bots whose spend is read (the ones the person made). */
+    opts: { usageBots: string[]; names?: string[] },
   ): Promise<Dataset[]>;
   run(input: {
     orgId: string;
@@ -1052,11 +1055,11 @@ export interface CopilotAnalyzeDeps {
     datasets: Dataset[];
     runId?: string;
   }): Promise<AnalyzeRun>;
-  /** Keeps a chart's SVG for the panel under its ref (the relay shows it). */
-  keepChart?(ref: string, svg: string): Promise<void>;
+  /** Keeps a chart's SVG for the panel under its ref and its thread's bot (the relay shows it). */
+  keepChart?(owner: string, ref: string, svg: string): Promise<void>;
   /** Step 5: a table's rows, unmasked, for an import card (never sent to a model). */
-  keepTable?(ref: string, table: AnalysisTable): Promise<void>;
-  table?(ref: string): Promise<AnalysisTable | null>;
+  keepTable?(owner: string, ref: string, table: AnalysisTable): Promise<void>;
+  table?(owner: string, ref: string): Promise<AnalysisTable | null>;
   /** Step 5: the spreadsheets this person gave the Copilot for this bot. */
   uploads?(chatbotId: string, userId: number): Promise<Dataset[]>;
 }

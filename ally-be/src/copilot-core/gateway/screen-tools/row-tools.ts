@@ -433,7 +433,9 @@ const importRows: ScreenTool = {
         'refused',
       );
     const ref = str(args.source, 140);
-    const table = ref ? await deps.analyze?.table?.(ref) : null;
+    const table = ref
+      ? await deps.analyze?.table?.(claims.chatbotId, ref)
+      : null;
     if (!table)
       return refuse(
         'No table to import: run analyze on the spreadsheet first and give its table_ref as source.',

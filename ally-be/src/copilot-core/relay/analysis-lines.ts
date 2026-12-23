@@ -90,10 +90,42 @@ export function bindAnalysisLines(
 export const isAnalysis = (l: CopilotOutwardLine) =>
   l.text_id === 'AN-1' || l.text_id === 'AN-2';
 
-/** A chart or table for the panel: rows as given, the SVG (kept by its ref) cleaned once more. */
+/** An Open link as the gateway writes it (`openLink`): a path in the admin dashboard, no more. */
+const OPEN_PATH =
+  /^\/assistants\/[0-9a-fA-F-]{36}\?section=[a-z]+(?:&part=[a-z]+)?$/;
+
+/**
+ * AF3-M: the Open links of the bots an analysis shows: the ones its rows name (every one read,
+ * when its rows name none, e.g. one bot's weekly counts). Paths only, in the gateway's own shape.
+ */
+export function opensOf(
+  values: Record<string, unknown>,
+  rows: unknown[][],
+): Array<{ bot: string; open: string }> {
+  const all = Array.isArray(values.opens) ? values.opens : [];
+  const opens = all
+    .filter(
+      (o): o is { bot: string; open: string } =>
+        !!o &&
+        typeof (o as any).bot === 'string' &&
+        typeof (o as any).open === 'string' &&
+        OPEN_PATH.test((o as any).open),
+    )
+    .map((o) => ({ bot: o.bot.slice(0, 80), open: o.open }))
+    .slice(0, 20);
+  const cells = new Set(rows.flat().map((c) => String(c)));
+  const named = opens.filter((o) => cells.has(o.bot));
+  return named.length ? named : opens.length === 1 ? opens : [];
+}
+
+/**
+ * A chart or table for the panel: rows as given, the SVG (kept by its ref, for this bot's thread
+ * only) cleaned once more, and an Open link per bot it shows.
+ */
 export async function analysisOf(
   l: CopilotOutwardLine,
-  charts?: { get(ref: string): Promise<string | null> },
+  charts?: { get(owner: string, ref: string): Promise<string | null> },
+  chatbotId = '',
 ) {
   const v = l.values ?? {};
   const rows = Array.isArray(v.rows)
@@ -111,11 +143,12 @@ export async function analysisOf(
       ? {
           svg: safeSvg(
             (v.chart_ref && charts
-              ? await charts.get(String(v.chart_ref))
+              ? await charts.get(chatbotId, String(v.chart_ref))
               : null) ?? String(v.svg ?? ''),
           ),
         }
       : {}),
     ...(typeof v.total_rows === 'number' ? { total_rows: v.total_rows } : {}),
+    opens: opensOf(v, rows),
   };
 }

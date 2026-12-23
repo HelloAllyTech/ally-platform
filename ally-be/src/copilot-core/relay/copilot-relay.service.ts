@@ -120,7 +120,37 @@ const REASON: Record<string, Record<CopilotTextLanguage, string>> = {
 
 /** The person's words for who may do a refused action, per language (R-1's {who}). */
 /** The name of a read a fact came from (ally-ai's READ_LABELS), in the person's language. */
+/** AF3-M: "last N days", for XB-1 (TEXTS-AF3.md §2 `{range}`). */
+export function rangeOf(days: number, language: CopilotTextLanguage): string {
+  if (days === 7)
+    return {
+      en: 'last 7 days',
+      hi: 'पिछले 7 दिनों में',
+      hinglish: 'pichhle 7 din mein',
+      mr: 'मागील 7 दिवसांत',
+    }[language];
+  return {
+    en: `last ${days} days`,
+    hi: `पिछले ${days} दिनों में`,
+    hinglish: `pichhle ${days} din mein`,
+    mr: `मागील ${days} दिवसांत`,
+  }[language];
+}
+
 const SOURCE: Record<string, Record<CopilotTextLanguage, string>> = {
+  // AF3: an analysis, and the numbers across this person's bots.
+  "your bot's records": {
+    en: "your bot's records",
+    hi: 'आपके बॉट के रिकॉर्ड',
+    hinglish: 'aapke bot ke records',
+    mr: 'तुमच्या बॉटच्या नोंदी',
+  },
+  "your bots' numbers": {
+    en: "your bots' numbers",
+    hi: 'आपके बॉट्स की संख्याएँ',
+    hinglish: 'aapke bots ke numbers',
+    mr: 'तुमच्या बॉट्सचे आकडे',
+  },
   "your bot's settings": {
     en: "your bot's settings",
     hi: 'आपके बॉट की सेटिंग्स',
@@ -331,6 +361,9 @@ export class CopilotRelayService {
         if (line.text_id === 'TL-12')
           values.screen = screenOf(values).name.replace(/^the\s+/i, '');
         if (line.text_id === 'TL-13') values.date = dayOf(values.date);
+        // AF3-M: XB-1's range comes from code (the days counted), in the person's language.
+        if (line.text_id === 'XB-1')
+          values.range = rangeOf(Number(values.days) || 30, language);
         if (line.text_id === 'R-10') {
           values.name =
             WHO[String(values.name)]?.[language] ?? WHO.author[language];
@@ -436,7 +469,9 @@ export class CopilotRelayService {
       await this.inLanguage(bound.lines, language, usage),
     );
     const analyses = await Promise.all(
-      outward.filter(isAnalysis).map((l) => analysisOf(l, this.charts)),
+      outward
+        .filter(isAnalysis)
+        .map((l) => analysisOf(l, this.charts, chatbotId)),
     );
     // R-13 ("which part do you mean?") is a question, not a no.
     const isRefusal = (l: CopilotOutwardLine) =>

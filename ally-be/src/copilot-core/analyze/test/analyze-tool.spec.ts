@@ -71,8 +71,8 @@ describe('AF3 analyze tool', () => {
           service: new AnalyzeService(runtime, 'secret'),
           datasets: {
             orgOf: async () => ('org' in opts ? opts.org : 'org-a'),
-            read: async (_ids: string[], o: { usage: boolean }) => {
-              usageAsked.push(o.usage);
+            read: async (_ids: string[], o: { usageBots: string[] }) => {
+              usageAsked.push(o.usageBots.length > 0);
               return DATA;
             },
           },
@@ -257,6 +257,7 @@ describe('AF3 numbers bound in the relay', () => {
   it('takes a chart’s SVG by its ref and cleans it again for the panel', async () => {
     const store = new AnalysisChartStore();
     await store.keep(
+      'bot-1',
       'run-1:by_day',
       '<svg><script>alert(1)</script><rect onclick="x()"/></svg>',
     );
@@ -272,6 +273,7 @@ describe('AF3 numbers bound in the relay', () => {
         },
       },
       store,
+      'bot-1',
     );
     expect(chart.svg).toContain('<rect');
     expect(chart.kind).toBe('chart');

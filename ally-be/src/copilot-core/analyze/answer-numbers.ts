@@ -25,7 +25,8 @@ export function formatNumber(n: number, locale = 'en-IN'): string {
 function digitsOf(s: string): string {
   return s
     .replace(/[^\d.]/g, '')
-    .replace(/\.0+$/, '')
+    .replace(/(\.\d*?)0+$/, '$1')
+    .replace(/\.$/, '')
     .replace(/^0+(?=\d)/, '');
 }
 

@@ -1,3 +1,5 @@
+import { CopilotAcross } from 'src/copilot-core/across/copilot-across.service';
+import { CrossBotScopeService } from 'src/copilot-core/across/cross-bot-scope';
 import { VERIFY_BINDINGS } from 'src/copilot-core/verify/verify-bindings';
 import { BotPageModule } from 'src/chatbot/bot-page/bot-page.module';
 import { PermissionService } from 'src/chatbot/access/permission/permission.service';
@@ -168,6 +170,9 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     AnalyzeDatasetsService,
     CopilotAnalyzer,
     CopilotUploads,
+    // AF3-M: one organisation's bots, through AF1's check, and their numbers.
+    CrossBotScopeService,
+    CopilotAcross,
   ],
   exports: [
     ChangeEventService,

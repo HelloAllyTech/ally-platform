@@ -130,6 +130,7 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   read_evidence: 'bot.read',
   // AF3-X: code over the bot's masked datasets in the sandbox; nothing is written.
   analyze: 'bot.read',
+  my_bots: 'bot.read',
   plan_bot: 'field.write',
   load_skill: 'bot.read',
   read_bot_files: 'bot.read',

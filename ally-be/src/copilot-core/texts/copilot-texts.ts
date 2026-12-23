@@ -301,14 +301,61 @@ export const COPILOT_TEXTS: Readonly<
     hinglish: '{fact} ({source} se)',
     mr: '{fact} ({source} मधून)',
   },
-  // AF3-X (draft; final words in TEXTS-AF3.md at Stop 2): an answer whose number the code
-  // could not trace to the analysis is not said.
+  // AF3-X (TEXTS-AF3.md, approved): an answer whose number the code could not trace to the
+  // analysis is not said.
   'AN-3': {
     en: "I worked that out, but I couldn't check one of the numbers against the records, so I won't guess. Ask again and I'll recount.",
     hi: 'मैंने हिसाब लगाया, पर एक संख्या रिकॉर्ड से मिला नहीं पाया, इसलिए अंदाज़ा नहीं लगाऊँगा। फिर से पूछिए, मैं दोबारा गिनूँगा।',
     hinglish:
       'Maine hisaab lagaya, par ek number records se mila nahi paaya, isliye andaaza nahi lagaunga. Phir se poochiye, main dobara ginunga.',
     mr: 'मी हिशोब केला, पण एक आकडा नोंदींशी जुळवता आला नाही, म्हणून अंदाज सांगणार नाही. पुन्हा विचारा, मी पुन्हा मोजतो.',
+  },
+  // AF3 (TEXTS-AF3.md, approved at Stop 2): analysis, and answers across bots.
+  'AN-4': {
+    en: "I can't work out numbers from the records here yet. The Home screen's figures are on the Home screen.",
+    hi: 'मैं यहाँ अभी रिकॉर्ड से संख्याएँ नहीं निकाल सकता। होम स्क्रीन की संख्याएँ होम स्क्रीन पर हैं।',
+    hinglish:
+      'Main yahan abhi records se numbers nahi nikaal sakta. Home screen ke numbers Home screen par hain.',
+    mr: 'मी इथे अजून नोंदींमधून आकडे काढू शकत नाही. होम स्क्रीनचे आकडे होम स्क्रीनवर आहेत.',
+  },
+  'AN-5': {
+    en: "I couldn't work that out this time ({why}). Nothing was changed. Try asking it a simpler way.",
+    hi: 'इस बार मैं यह हिसाब नहीं लगा पाया ({why})। कुछ नहीं बदला। इसे थोड़ा आसान तरीके से पूछकर देखिए।',
+    hinglish:
+      'Is baar main yeh hisaab nahi laga paaya ({why}). Kuch nahi badla. Ise thoda aasaan tareeke se poochkar dekhiye.',
+    mr: 'या वेळी मला याचा हिशोब करता आला नाही ({why}). काहीही बदललं नाही. थोडं सोप्या पद्धतीने विचारून पाहा.',
+  },
+  'XB-1': {
+    en: 'Across your {n} bots, {range}:',
+    hi: 'आपके {n} बॉट्स में, {range}:',
+    hinglish: 'Aapke {n} bots mein, {range}:',
+    mr: 'तुमच्या {n} बॉट्समध्ये, {range}:',
+  },
+  'XB-4': {
+    en: 'I looked at the bots you work on: {bots}.',
+    hi: 'मैंने वे बॉट देखे जिन पर आप काम करते हैं: {bots}।',
+    hinglish: 'Maine woh bots dekhe jin par aap kaam karte hain: {bots}.',
+    mr: 'तुम्ही ज्या बॉट्सवर काम करता ते मी पाहिले: {bots}.',
+  },
+  'XB-5': {
+    en: "I can only look at bots you work on, and that isn't one of them.",
+    hi: 'मैं केवल वही बॉट देख सकता हूँ जिन पर आप काम करते हैं, और यह उनमें से नहीं है।',
+    hinglish:
+      'Main sirf wahi bots dekh sakta hoon jin par aap kaam karte hain, aur yeh unmein se nahi hai.',
+    mr: 'तुम्ही ज्या बॉट्सवर काम करता तेवढेच मी पाहू शकतो, आणि हा त्यापैकी नाही.',
+  },
+  'XB-6': {
+    en: 'You have one bot, {bot}, so this is just about it.',
+    hi: 'आपका एक ही बॉट है, {bot}, इसलिए यह सिर्फ़ उसी के बारे में है।',
+    hinglish:
+      'Aapka ek hi bot hai, {bot}, isliye yeh sirf usi ke baare mein hai.',
+    mr: 'तुमचा एकच बॉट आहे, {bot}, म्हणून हे फक्त त्याच्याबद्दल आहे.',
+  },
+  'XB-7': {
+    en: '{bot}: no conversations in this time.',
+    hi: '{bot}: इस दौरान कोई बातचीत नहीं।',
+    hinglish: '{bot}: is dauraan koi baatcheet nahi.',
+    mr: '{bot}: या काळात एकही संवाद नाही.',
   },
   'L-2': {
     en: "I didn't find that in what your bot has read. You can add it:",

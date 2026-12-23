@@ -99,13 +99,16 @@ describe('AF3 spreadsheet import', () => {
         { events: [{ data: { name: 'Old camp' } }] },
         () => undefined,
       ),
-      analyze: { available: true, table: (ref: string) => store.table(ref) },
+      analyze: {
+        available: true,
+        table: (owner: string, ref: string) => store.table(owner, ref),
+      },
     }) as unknown as CopilotCoreDeps;
   const tool = SCREEN_TOOLS.import_rows;
 
   it('puts the table on one card, with the rows left out and why', async () => {
     const store = new AnalysisChartStore();
-    await store.keepTable('run:events_in', {
+    await store.keepTable('bot', 'run:events_in', {
       columns: ['name', 'seats'],
       rows: [
         ['Kothrud camp', 30],
@@ -137,7 +140,7 @@ describe('AF3 spreadsheet import', () => {
 
   it('never fills a list of people, and needs a table first', async () => {
     const store = new AnalysisChartStore();
-    await store.keepTable('run:people', {
+    await store.keepTable('bot', 'run:people', {
       columns: ['attendee'],
       rows: [['Asha']],
     });

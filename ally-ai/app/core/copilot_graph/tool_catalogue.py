@@ -683,7 +683,7 @@ CATALOGUE: Dict[str, ToolSpec] = {
         ToolSpec(
             "analyze",
             "look",
-            'analyze {} lists the bot\'s datasets (conversations, replies, sessions, usage, each list) with their columns; analyze {"code": "<Python>", "datasets": ["<name>", ...]} runs the code over them in a sandbox and returns what it gave to out (numbers, tables, charts). For counts, trends, comparisons and charts of the bot\'s own records. Write each number in the answer as {{name}} of an out.number. Look.',  # noqa: E501
+            'analyze {} lists the bot\'s datasets (conversations, replies, sessions, usage, each list) with their columns; analyze {"code": "<Python>", "datasets": ["<name>", ...]} runs the code over them in a sandbox and returns what it gave to out (numbers, tables, charts). For counts, trends, comparisons and charts of the bot\'s own records. Add "bots": ["all"] (or ["<bot name>", ...]) for the person\'s other bots too: every row then has its bot\'s name in the bot column, so group by bot. Write each number in the answer as {{name}} of an out.number. Look.',  # noqa: E501
             words=(
                 "how many",
                 "count",
@@ -712,6 +712,33 @@ CATALOGUE: Dict[str, ToolSpec] = {
                 "तुलना",
                 "चार्ट",
                 "ग्राफ",
+            ),
+        ),
+        ToolSpec(
+            "my_bots",
+            "look",
+            'my_bots {} (or {"bots": ["<bot name>", ...]}) lists every bot of this organisation the person may see, with the last 30 days\' messages, people, answered, declined, unanswered questions, conversations waiting for a person, what is left before going live, this month\'s spend for the bots they made, and totals. Counts only. For "my bots", "all my bots", "which bot", "each bot", "across bots". Look.',  # noqa: E501
+            words=(
+                "my bots",
+                "all my bots",
+                "all bots",
+                "every bot",
+                "each bot",
+                "which bot",
+                "across",
+                "other bot",
+                "my assistants",
+                "all assistants",
+                "sab bots",
+                "saare bots",
+                "kaunsa bot",
+                "sabhi",
+                "सभी",
+                "सारे",
+                "कौन सा",
+                "सगळे",
+                "सर्व",
+                "कोणता",
             ),
         ),
         ToolSpec(

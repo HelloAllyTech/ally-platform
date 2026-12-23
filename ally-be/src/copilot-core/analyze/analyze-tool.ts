@@ -8,6 +8,9 @@ import { AnalysisChartStore } from './analysis-charts';
 import { CopilotUploads } from './uploads';
 import { AnalyzeDatasetsService } from './analyze-datasets.service';
 import { AnalyzeService, type AnalyzeRun } from './analyze.service';
+import type { CrossBotScope } from '../across/cross-bot-scope';
+import { pickBots } from '../across/my-bots-tool';
+import { openLink } from '../across/open-links';
 
 /** Rows of one table the model is shown; the whole table stays in the answer's card. */
 export const TABLE_ROWS_SHOWN = 40;
@@ -39,9 +42,9 @@ export function liveAnalyzeDeps(a: CopilotAnalyzer): CopilotAnalyzeDeps {
     orgOf: (ids) => a.datasets.orgOf(ids),
     datasets: (ids, opts) => a.datasets.read(ids, opts),
     run: (input) => a.service.run(input),
-    keepChart: (ref, svg) => a.charts.keep(ref, svg),
-    keepTable: (ref, table) => a.charts.keepTable(ref, table),
-    table: (ref) => a.charts.table(ref),
+    keepChart: (owner, ref, svg) => a.charts.keep(owner, ref, svg),
+    keepTable: (owner, ref, table) => a.charts.keepTable(owner, ref, table),
+    table: (owner, ref) => a.charts.table(owner, ref),
     uploads: (chatbotId, userId) => a.uploads.list(chatbotId, userId),
   };
 }
@@ -108,6 +111,10 @@ export const chartRef = (runId: string, name: string) =>
  * AF3-X: the `analyze` look. With no code, the datasets the code can read (names, columns, row
  * counts; never a value). With code, one sandbox run over the masked datasets: what the code gave
  * to `out`, and the run's receipt. Tokens stay tokens: no unmasked value reaches the model.
+ *
+ * AF3-M: `bots` widens it to the scope's bots (`all`, or names): one organisation, the ones this
+ * person may read (`CrossBotScopeService`). This bot alone when not said. A name outside the scope
+ * is counted, never echoed. Each bot read comes back with an Open link.
  */
 export async function analyzeTool(
   deps: CopilotCoreDeps,
@@ -121,15 +128,39 @@ export async function analyzeTool(
   );
   if (!deps.analyze?.available)
     return { ok: false, refused: 'analyze_off', code: 'off' };
-  const bots = [claims.chatbotId];
+  const scope: CrossBotScope = deps.across
+    ? await deps.across.scope(claims.userId, claims.chatbotId)
+    : {
+        org: null,
+        bots: [
+          {
+            id: claims.chatbotId,
+            name: '',
+            home: true,
+            usage:
+              member.chatbot.createdBy != null &&
+              Number(member.chatbot.createdBy) === Number(claims.userId),
+            status: '',
+          },
+        ],
+      };
+  const picked = pickBots(scope, args.bots, true);
+  if (!picked.bots.length)
+    return {
+      ok: false,
+      refused: 'not_found',
+      code: 'refused',
+      not_found: picked.notFound,
+    };
+  const bots = picked.bots.map((b) => b.id);
   const org = await deps.analyze.orgOf(bots);
   if (!org) return { ok: false, refused: 'org_unknown', code: 'refused' };
   const names = Array.isArray(args.datasets)
     ? args.datasets.map(String).slice(0, 12)
     : undefined;
   const read = await deps.analyze.datasets(bots, {
-    // Spend is the creator's to see (get_usage's rule).
-    usage: (member.chatbot.createdBy ?? null) === claims.userId,
+    // Spend is the creator's to see (get_usage's rule), bot by bot.
+    usageBots: picked.bots.filter((b) => b.usage).map((b) => b.id),
     names,
   });
   // Step 5: this person's spreadsheets for this bot, masked like the rest.
@@ -137,6 +168,13 @@ export async function analyzeTool(
     (await deps.analyze.uploads?.(claims.chatbotId, claims.userId)) ?? []
   ).filter((d) => !names?.length || names.includes(d.name));
   const datasets = [...read, ...sheets];
+  // AF3-M: the bots read, by the name the datasets' `bot` column uses, each with its Open link.
+  const opens = deps.across
+    ? {
+        bots: picked.bots.map((b) => ({ bot: b.name, open: openLink(b.id) })),
+        ...(picked.notFound ? { not_found: picked.notFound } : {}),
+      }
+    : {};
   const code = typeof args.code === 'string' ? args.code : '';
   if (!code.trim()) {
     // Step 5: a table for import_rows names its columns as a list's details.
@@ -147,6 +185,7 @@ export async function analyzeTool(
       ok: true,
       datasets: AnalyzeDatasetsService.infoOf(datasets),
       how: ANALYZE_HOW,
+      ...opens,
       ...(lists.length
         ? {
             lists: lists.map((l) => ({
@@ -169,18 +208,27 @@ export async function analyzeTool(
     datasets,
     runId: callId,
   });
+  const owner = claims.chatbotId;
   for (const c of run.result.charts)
-    await deps.analyze.keepChart?.(chartRef(run.receipt.run_id, c.name), c.svg);
+    await deps.analyze.keepChart?.(
+      owner,
+      chartRef(run.receipt.run_id, c.name),
+      c.svg,
+    );
   // An output table may become an import card: its rows are kept with their real values (the
-  // tokens put back by the org's own map), in Ally only.
+  // tokens put back by the org's own map), in Ally only, for this bot's thread only.
   for (const t of run.result.tables)
-    await deps.analyze.keepTable?.(chartRef(run.receipt.run_id, t.name), {
-      columns: t.columns,
-      rows: t.rows.map((r) =>
-        r.map((cell) =>
-          typeof cell === 'string' ? run.masker.unmaskText(cell) : cell,
+    await deps.analyze.keepTable?.(
+      owner,
+      chartRef(run.receipt.run_id, t.name),
+      {
+        columns: t.columns,
+        rows: t.rows.map((r) =>
+          r.map((cell) =>
+            typeof cell === 'string' ? run.masker.unmaskText(cell) : cell,
+          ),
         ),
-      ),
-    });
-  return analyzeAnswer(run);
+      },
+    );
+  return { ...analyzeAnswer(run), ...opens };
 }
