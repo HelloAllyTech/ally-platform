@@ -17,7 +17,7 @@ const OLD_CHECK = 'goal_before_solution';
 const SHORTER: Record<string, [string, string]> = {
   who_it_affects: [
     'Which users (counsellors, learners mid-track, admins of one organisation), not "users" in general.',
-    'It says which users it is for, by group: "users" in general is not enough.',
+    'It says which group of users has the problem or gains from this, such as counsellors or the admins of one organisation. "Users" in general, or only who would use the feature, is not enough.',
   ],
   pain_or_gain: [
     'A hurt to remove or a win to add for someone, not an activity ("add a dashboard", "use AI here") with no stated benefit.',
