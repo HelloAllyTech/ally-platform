@@ -241,7 +241,11 @@ export const users: UserFixture[] = [
   {
     email: ADMIN_EMAIL,
     name: 'Meera Kulkarni',
-    roles: [UserRole.SUPER_ADMIN],
+    // FX21 TA-31: the login the seed prints must open the whole Good Bots admin. Its Costs,
+    // Models and Credits tabs need the `manage_costs` toggle and its Safety packs tab needs
+    // `manage:safety-packs`; both are SUPER_DUPER_ADMIN grants (seedAdminAccess turns the
+    // group into toggles). SUPER_ADMIN stays so super-admin-tier seeds still match.
+    roles: [UserRole.SUPER_ADMIN, UserRole.SUPER_DUPER_ADMIN],
     tenantCode: TENANT_CODE,
   },
   {

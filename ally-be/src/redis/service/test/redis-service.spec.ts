@@ -66,6 +66,29 @@ describe('RedisService', () => {
     });
   });
 
+  describe('onApplicationShutdown (FX21 TA-21)', () => {
+    it('closes every client it handed out and its own connection', () => {
+      const first = { disconnect: jest.fn() } as any;
+      const second = {
+        disconnect: jest.fn(() => {
+          throw new Error('already closed');
+        }),
+      } as any;
+      mockRedis.duplicate
+        .mockReturnValueOnce(first)
+        .mockReturnValueOnce(second);
+      (mockRedis as any).disconnect = jest.fn();
+
+      service.createClient('rate-limit');
+      service.createClient('subscriber');
+      service.onApplicationShutdown();
+
+      expect(first.disconnect).toHaveBeenCalled();
+      expect(second.disconnect).toHaveBeenCalled();
+      expect((mockRedis as any).disconnect).toHaveBeenCalled();
+    });
+  });
+
   describe('set', () => {
     it('should set without ttl', async () => {
       await service.set('key', 'value');

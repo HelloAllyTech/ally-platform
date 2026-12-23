@@ -80,6 +80,12 @@ async function main(): Promise<void> {
     `login: ${ADMIN_EMAIL} / password: ${DEFAULT_PASSWORD} / otp: ${DEFAULT_OTP}`,
   );
   log('other test users share the same password and OTP.');
+  // FX21 TA-31: an empty assistant_templates is correct. Seeding published copies of the
+  // built-ins would mark each one "overridden" and freeze it at seed time.
+  log(
+    'good bots templates: the built-ins are served from code; assistant_templates ' +
+      'holds only versions staff edit in Good Bots admin → Templates, so it starts empty.',
+  );
 }
 
 main().catch((err) => {
