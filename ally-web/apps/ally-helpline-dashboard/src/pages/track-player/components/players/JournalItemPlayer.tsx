@@ -3,10 +3,11 @@ import { FC, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { TextArea, RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
+import { RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
 import { useSaveJournalDraftMutation, useSubmitJournalMutation } from "@api";
 import { Cloud, RoundCheckmark, CrossRedBackground, TickGreenBackground } from "@assets";
 import { useDebounce } from "@hooks";
+import { TextArea } from "@src/design-system-v2/adapters/Controls";
 import { StartJournalItemPayload, TrackItemCompletionResult } from "@types";
 
 interface JournalItemPlayerProps {

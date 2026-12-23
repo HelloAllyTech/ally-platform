@@ -5,9 +5,9 @@ import { X } from "lucide-react";
 import { LiveAudioVisualizer } from "react-audio-visualize";
 import { useTranslation } from "react-i18next";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { Lock, WarningTriangle } from "@assets";
 import { CallProvider } from "@constants";
+import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 
 import { ErrorScreen } from ".";
 import { CallInterfaceProps } from "../types";

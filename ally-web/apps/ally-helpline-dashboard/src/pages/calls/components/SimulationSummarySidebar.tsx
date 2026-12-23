@@ -6,7 +6,6 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useCreateReviewMutation,
   useGetAvailableLanguagesQuery,
@@ -17,6 +16,7 @@ import { Comment } from "@assets";
 import { DebriefTab, SessionRatingTrigger, ToggleSwitch, ShareForReview } from "@components";
 import { Permissions, REVIEW_PRIVACY_OPTIONS_VALUES, ROUTES } from "@constants";
 import { FeedbackDialog, useSimulationSummaryPolling } from "@containers";
+import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { RootState } from "@store";
 import { SessionType, ShareForReviewsInput, TranscriptFocusRequest } from "@types";
 import { resolveFeedbackTabs } from "@utils";

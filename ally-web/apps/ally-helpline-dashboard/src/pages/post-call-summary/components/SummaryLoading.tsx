@@ -4,7 +4,7 @@ import { Check, Info, CircleX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { Loading, TextArea, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Loading } from "@ally-ui-mono/ui-shared";
 import { SummaryGenenerationVideo } from "@assets";
 import {
   NotesIcon,
@@ -16,6 +16,7 @@ import {
 import { Button, ButtonVariant, InfoBanner, ShinyText } from "@components";
 import { Permissions, SESSION_STORAGE_KEYS } from "@constants";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
+import { TextArea, Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { RootState } from "@store";
 import { ChatSummaryStatus } from "@types";
 

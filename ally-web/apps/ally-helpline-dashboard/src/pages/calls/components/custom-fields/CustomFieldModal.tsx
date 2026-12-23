@@ -10,7 +10,6 @@ import {
   ComposedModal,
   ModalHeader,
   ModalBody,
-  TextInput,
   Select,
   SelectItem,
   RadioButton,
@@ -26,6 +25,7 @@ import {
 } from "@api";
 import { Button } from "@components";
 import { getSummarySections } from "@pages/post-call-summary/constants";
+import { TextInput } from "@src/design-system-v2/adapters/Controls";
 import {
   CustomFieldDefinition,
   CustomFieldEditPermission,

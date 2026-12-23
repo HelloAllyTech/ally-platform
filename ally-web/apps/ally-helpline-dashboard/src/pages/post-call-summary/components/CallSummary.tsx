@@ -6,7 +6,7 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { logger, Loading, Tooltip } from "@ally-ui-mono/ui-shared";
+import { logger, Loading } from "@ally-ui-mono/ui-shared";
 import {
   useGetSummaryFieldsQuery,
   useUpdateCallSummaryMutation,
@@ -32,6 +32,7 @@ import {
 import type { PendingEdits } from "@hooks";
 import CustomFieldValuesPanel from "@pages/calls/components/custom-fields/CustomFieldValuesPanel";
 import { missingRequiredFields } from "@pages/calls/components/custom-fields/requiredFields";
+import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { RootState } from "@store";
 import { ChatSummaryStatus, SessionType, SummaryFieldKey } from "@types";
 import { CustomFieldEditPermission, CustomFieldValue } from "@types";

@@ -3,9 +3,9 @@ import { FC, useMemo } from "react";
 import { differenceInMinutes } from "date-fns";
 import { useTranslation } from "react-i18next";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { AddIcon, PencilIcon } from "@src/assets";
 import { AddReviewNoteProps } from "@src/components/add-review-note/types";
+import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 
 const AddReviewNote: FC<AddReviewNoteProps> = ({
   note,

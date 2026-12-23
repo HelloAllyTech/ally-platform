@@ -2,7 +2,7 @@ import { FC, ReactElement } from "react";
 
 import { Info } from "lucide-react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 
 type Align = "top" | "bottom" | "left" | "right";
 

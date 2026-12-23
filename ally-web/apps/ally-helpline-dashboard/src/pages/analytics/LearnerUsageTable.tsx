@@ -2,13 +2,14 @@ import { FunctionComponent, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { ActionableNotification, GenericTable, Loading, Tooltip } from "@ally-ui-mono/ui-shared";
+import { ActionableNotification, GenericTable, Loading } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import { useGetLearnerUsageTableQuery } from "@api";
 import { Download, NoResults } from "@assets";
 import { Button, Chip, ChipConfig, FallbackUI } from "@components";
 import { Permissions } from "@constants";
 import { useUser } from "@hooks";
+import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import {
   GetLearnerUsageTableRequest,
   LEARNER_USAGE_STATUSES,

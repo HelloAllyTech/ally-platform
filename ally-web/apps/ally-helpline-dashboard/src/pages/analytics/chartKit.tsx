@@ -2,8 +2,9 @@ import { ReactNode } from "react";
 
 import { ScaleTypes } from "@carbon/charts";
 
-import { InlineNotification, SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
+import { SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
 import { Button } from "@src/design-system-v2/adapters/Button";
+import { InlineNotification } from "@src/design-system-v2/adapters/Feedback";
 
 /**
  * Analytics chart kit for the Organization Metrics dashboard — adapted from

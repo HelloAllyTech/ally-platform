@@ -2,8 +2,9 @@ import { FunctionComponent, ReactNode, useId, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { InlineNotification, SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
+import { SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
 import { Button } from "@src/design-system-v2/adapters/Button";
+import { InlineNotification } from "@src/design-system-v2/adapters/Feedback";
 import type { StatisticsChartBasis } from "@types";
 
 import { BasisButton, BasisPanel } from "./BasisNote";

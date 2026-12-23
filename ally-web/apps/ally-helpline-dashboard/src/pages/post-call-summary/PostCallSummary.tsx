@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams, useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { FEATURE_FLAGS_MAP, Tabs, Tooltip } from "@ally-ui-mono/ui-shared";
+import { FEATURE_FLAGS_MAP, Tabs } from "@ally-ui-mono/ui-shared";
 import {
   useCreateScribeReviewMutation,
   useGetCallSummaryQuery,
@@ -15,6 +15,7 @@ import {
 import { BackCircle, Comment } from "@assets";
 import { REVIEW_PRIVACY_OPTIONS_VALUES, ROUTES } from "@constants";
 import { ShareForReview, ToggleSwitch, TranscriptListing } from "@src/components";
+import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { ShareForReviewsScribeInput, TranscriptMessage } from "@types";
 import { updateQueryParamListWithoutReload } from "@utils";
 

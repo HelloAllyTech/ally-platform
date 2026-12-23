@@ -2,8 +2,8 @@ import { FC, Fragment, useMemo } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { AskAiIcon } from "@assets";
+import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 
 import { DebriefSection, isLabelledSectionKey, parseDebriefSections } from "./debriefSections";
 

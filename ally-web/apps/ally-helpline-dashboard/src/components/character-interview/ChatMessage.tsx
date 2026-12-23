@@ -1,7 +1,8 @@
 import React from "react";
 
-import { InlineLoading, InlineNotification, Tag, Tile } from "@ally-ui-mono/ui-shared";
+import { InlineLoading, Tag, Tile } from "@ally-ui-mono/ui-shared";
 import { characterInterviewStrings as strings } from "@constants";
+import { InlineNotification } from "@src/design-system-v2/adapters/Feedback";
 import { CharacterInterviewChatMessage } from "@types";
 
 import { CharacterInterviewAnswerPayload, QuestionCard } from "./QuestionCard";

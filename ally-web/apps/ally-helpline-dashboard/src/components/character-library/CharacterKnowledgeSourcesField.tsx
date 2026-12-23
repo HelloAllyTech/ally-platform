@@ -1,8 +1,8 @@
 import React from "react";
 
-import { TextArea } from "@ally-ui-mono/ui-shared";
 import { Delete } from "@assets";
 import { characterLibraryStrings as strings } from "@constants";
+import { TextArea } from "@src/design-system-v2/adapters/Controls";
 import { CharacterKnowledgeSource } from "@types";
 
 interface CharacterKnowledgeSourcesFieldProps {
