@@ -69,6 +69,8 @@ LIST_TOOLS = (
     "set_list_rule",
     "set_list_abilities",
     "edit_list_rows",
+    # AF3-X step 5: a spreadsheet's rows, from an analysis's table, on one card.
+    "import_rows",
 )
 
 #: AF2 step 4: the knowledge's upkeep (ally-be's CARE_TOOLS).
@@ -710,6 +712,23 @@ CATALOGUE: Dict[str, ToolSpec] = {
                 "तुलना",
                 "चार्ट",
                 "ग्राफ",
+            ),
+        ),
+        ToolSpec(
+            "import_rows",
+            "change",
+            'import_rows {"list": "<list name>", "source": "<a table_ref from analyze>"}: adds a spreadsheet\'s rows to a list (slots, events, workshops; never people\'s entries). First run analyze on the upload_ dataset with code that gives out.table a table whose columns are the list\'s details, one row per entry; the card shows the count and the rows left out. The person approves it on a card.',  # noqa: E501
+            words=(
+                "spreadsheet",
+                "sheet",
+                "csv",
+                "excel",
+                "import",
+                "upload",
+                "file",
+                "शीट",
+                "फ़ाइल",
+                "फाइल",
             ),
         ),
         ToolSpec(

@@ -1274,7 +1274,7 @@ export class CopilotGatewayService {
       label: built.label,
       before: built.before,
       after: built.after,
-      reason: null,
+      reason: built.reason ?? null,
       live: false,
       kind: built.kind ?? ('change' as const),
       messageId: claims.messageId ?? '',

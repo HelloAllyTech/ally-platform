@@ -1,5 +1,9 @@
 import { versionOf } from 'src/bot-draft/home/home-fields';
-import type { OwnerListView } from 'src/chatbot/lists/list-owner.service';
+import {
+  type OwnerListView,
+  wallTime,
+  zoneOrDefault,
+} from 'src/chatbot/lists/list-owner.service';
 import type { CopilotRunClaims } from '../copilot-run-token.service';
 import type {
   CopilotCoreDeps,
@@ -379,4 +383,124 @@ const editListRows: ScreenTool = {
   read: (deps, claims, plan) => readRows(deps, claims, plan),
 };
 
-export const ROW_SCREEN_TOOLS: ScreenTool[] = [editListRows];
+const NAIVE = /^(\d{4}-\d{2}-\d{2})[T ](\d{1,2}):(\d{2})(?::\d{2})?$/;
+
+/**
+ * A spreadsheet's date and time with no offset ("2027-01-16 10:00") is a wall time in the list's
+ * own zone, as the Lists screen reads one: given its offset here, by code.
+ */
+export function zonedRow(
+  list: Pick<OwnerListView, 'fields' | 'time_zone'>,
+  data: Record<string, unknown>,
+): Record<string, unknown> {
+  const zone = zoneOrDefault(list.time_zone);
+  const out = { ...data };
+  for (const f of list.fields) {
+    const v = out[f.key];
+    const m = f.type === 'datetime' && typeof v === 'string' && NAIVE.exec(v);
+    if (m)
+      out[f.key] = wallTime(zone, m[1], Number(m[2]) * 60 + Number(m[3])).value;
+  }
+  return out;
+}
+
+/** At most this many rows in one import card. */
+export const IMPORT_MAX = 200;
+/** Problems named on the card; the rest are counted. */
+const PROBLEMS_SHOWN = 5;
+
+/**
+ * AF3-X step 5: import_rows. A table an analysis made from the builder's spreadsheet (its rows
+ * kept in Ally with their real values) becomes one card: what will be added, how many, and the
+ * rows left out with why, each checked by the list's own rules with nothing saved. Approve writes
+ * through edit_list_rows' own add; its Undo removes them. A list of people is never filled here:
+ * people's entries come through the list's own Import.
+ */
+const importRows: ScreenTool = {
+  name: 'import_rows',
+  async propose(deps, claims, args) {
+    const list = await findList(deps, claims, args.list);
+    if (isRefusal(list)) return list;
+    if (
+      list.fields.some(
+        (f) =>
+          f.type === 'relation' &&
+          (f.options as { to?: string } | null)?.to === 'contact',
+      )
+    )
+      return refuse(
+        `${list.name} holds people's entries: import them on the list's own screen (Import), where each person's details are checked.`,
+        'refused',
+      );
+    const ref = str(args.source, 140);
+    const table = ref ? await deps.analyze?.table?.(ref) : null;
+    if (!table)
+      return refuse(
+        'No table to import: run analyze on the spreadsheet first and give its table_ref as source.',
+        'gone',
+      );
+    if (!table.rows.length)
+      return refuse('The table has no rows.', 'unchanged');
+    const api = rowsOf(deps)!;
+    const { rows } = await api.rows(claims.chatbotId, claims.userId, list.key);
+    const datas: Record<string, unknown>[] = [];
+    const added: CopilotListRow[] = [];
+    const problems: string[] = [];
+    for (const [i, r] of table.rows.slice(0, IMPORT_MAX).entries()) {
+      const given = Object.fromEntries(
+        table.columns
+          .map((c, j) => [c, r[j]] as const)
+          .filter(([, v]) => v !== null && v !== undefined && v !== ''),
+      );
+      const found = dataFor(list, given);
+      if (isRefusal(found)) {
+        problems.push(`Row ${i + 1}: ${found.refused}`);
+        continue;
+      }
+      const data = zonedRow(list, found);
+      try {
+        added.push(
+          await api.add(claims.chatbotId, claims.userId, list.key, data, true),
+        );
+        datas.push(data);
+      } catch (error) {
+        problems.push(`Row ${i + 1}: ${refusalOf(error).refused}`);
+      }
+    }
+    const over = Math.max(0, table.rows.length - IMPORT_MAX);
+    if (over)
+      problems.push(`${over} more rows: at most ${IMPORT_MAX} at a time.`);
+    if (!datas.length)
+      return refuse(
+        `None of the rows can be added. ${problems.slice(0, PROBLEMS_SHOWN).join(' ')}`,
+      );
+    const before = shownOf(rows);
+    const left = table.rows.length - datas.length;
+    return {
+      part: { kind: 'list_rows', key: list.key, label: list.name },
+      label: `Add ${countText(datas.length)} to ${list.name} from the spreadsheet${
+        left ? ` (${left} left out)` : ''
+      }`,
+      before,
+      after: shownOf([...rows, ...added]),
+      plan: { op: 'add', rows: datas, list: list.key },
+      version: versionOf({ shown: before } as never),
+      // The write knows the new entries' ids: its Undo removes them.
+      inverse: null,
+      ...(problems.length
+        ? {
+            reason: [
+              ...problems.slice(0, PROBLEMS_SHOWN),
+              ...(problems.length > PROBLEMS_SHOWN
+                ? [`…and ${problems.length - PROBLEMS_SHOWN} more.`]
+                : []),
+            ].join('\n'),
+          }
+        : {}),
+    };
+  },
+  write: (deps, claims, plan) => editListRows.write(deps, claims, plan),
+  read: (deps, claims, plan) => readRows(deps, claims, plan),
+};
+
+export const ROW_SCREEN_TOOLS: ScreenTool[] = [editListRows, importRows];

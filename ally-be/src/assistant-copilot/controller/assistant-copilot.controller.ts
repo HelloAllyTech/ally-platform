@@ -11,12 +11,20 @@ import {
   Put,
   Query,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  CopilotUploads,
+  UPLOAD_MAX_BYTES,
+} from 'src/copilot-core/analyze/uploads';
 import { explainFor } from '../config/explain';
 import { builderFeatures } from '../config/capability-guide';
 import { MistakesService } from '../mistakes/mistakes.service';
 import {
   ApiBearerAuth,
+  ApiConsumes,
   ApiOperation,
   ApiSecurity,
   ApiTags,
@@ -119,6 +127,7 @@ export class AssistantCopilotController {
     private readonly readiness: ReadinessService,
     private readonly usage: UsageQueryService,
     @Optional() private readonly interviews?: AssistantCopilotInterviewService,
+    @Optional() private readonly uploads?: CopilotUploads,
   ) {}
 
   /** AF1: the live services the core's relay reads and writes through. */
@@ -229,6 +238,37 @@ export class AssistantCopilotController {
     @CurrentUser() user: TokenUser,
   ) {
     return this.thread.deleteMessage(id, messageId, user.id);
+  }
+
+  /**
+   * AF3-X step 5: a spreadsheet for the Copilot (CSV or TSV). It is read and kept for two hours
+   * for this person and bot; the Copilot sees its columns and masked rows only, and anything it
+   * adds to the bot comes as a card to approve.
+   */
+  @Post(':id/copilot/uploads')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Give the Copilot a spreadsheet (CSV or TSV)' })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: UPLOAD_MAX_BYTES + 1, files: 1 },
+    }),
+  )
+  async upload(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @CurrentUser() user: TokenUser,
+  ) {
+    if (!this.uploads) return { ok: false, refused: 'Uploads are off.' };
+    if (!file) return { ok: false, refused: 'Attach the sheet as "file".' };
+    const got = await this.uploads.add(
+      id,
+      user.id,
+      file.originalname,
+      file.buffer,
+    );
+    return 'refused' in got ? { ok: false, ...got } : { ok: true, ...got };
   }
 
   @Post(':id/copilot/confirmations/:confirmationId')

@@ -61,6 +61,7 @@ import { VerifyLoopService } from 'src/copilot-core/verify/verify-loop.service';
 import { AnalyzeService } from 'src/copilot-core/analyze/analyze.service';
 import { AnalyzeDatasetsService } from 'src/copilot-core/analyze/analyze-datasets.service';
 import { CopilotAnalyzer } from 'src/copilot-core/analyze/analyze-tool';
+import { CopilotUploads } from 'src/copilot-core/analyze/uploads';
 import { CopilotGatewayService } from 'src/copilot-core/gateway/copilot-gateway.service';
 import { CopilotLiveTestScreens } from 'src/copilot-core/gateway/screen-tools/live-test-screens.service';
 import { VerifyCapService } from 'src/copilot-core/verify/verify-cap';
@@ -166,6 +167,7 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     { provide: AnalyzeService, useFactory: () => new AnalyzeService() },
     AnalyzeDatasetsService,
     CopilotAnalyzer,
+    CopilotUploads,
   ],
   exports: [
     ChangeEventService,

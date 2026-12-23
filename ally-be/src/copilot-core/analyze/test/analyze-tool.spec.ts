@@ -2,6 +2,7 @@ import type { CopilotCoreDeps } from '../../gateway/copilot-deps';
 import { bindAnalysisLines, analysisOf } from '../../relay/analysis-lines';
 import { listColumnKind } from '../analyze-datasets.service';
 import { AnalysisChartStore } from '../analysis-charts';
+import { CopilotUploads } from '../uploads';
 import {
   ANSWER_CHARS,
   analyzeAnswer,
@@ -76,6 +77,7 @@ describe('AF3 analyze tool', () => {
             },
           },
           charts: new AnalysisChartStore(),
+          uploads: new CopilotUploads(),
         } as never),
       },
     }) as unknown as CopilotCoreDeps;

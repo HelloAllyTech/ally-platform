@@ -1054,4 +1054,15 @@ export interface CopilotAnalyzeDeps {
   }): Promise<AnalyzeRun>;
   /** Keeps a chart's SVG for the panel under its ref (the relay shows it). */
   keepChart?(ref: string, svg: string): Promise<void>;
+  /** Step 5: a table's rows, unmasked, for an import card (never sent to a model). */
+  keepTable?(ref: string, table: AnalysisTable): Promise<void>;
+  table?(ref: string): Promise<AnalysisTable | null>;
+  /** Step 5: the spreadsheets this person gave the Copilot for this bot. */
+  uploads?(chatbotId: string, userId: number): Promise<Dataset[]>;
+}
+
+/** An analysis's output table as an import reads it: real values, kept in Ally. */
+export interface AnalysisTable {
+  columns: string[];
+  rows: unknown[][];
 }

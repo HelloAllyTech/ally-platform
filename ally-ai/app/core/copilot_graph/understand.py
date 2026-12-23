@@ -854,6 +854,8 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 "value",
                 "rows",
                 "row",
+                # AF3-X step 5: import_rows's table.
+                "source",
             ) + LIST_ARG_KEYS
             # A detail, rule or switch change needs what it changes (a remove: which).
             given = [k for k in ("value",) + LIST_ARG_KEYS if args.get(k) is not None]

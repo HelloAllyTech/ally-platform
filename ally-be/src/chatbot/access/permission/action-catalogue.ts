@@ -134,6 +134,8 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   load_skill: 'bot.read',
   read_bot_files: 'bot.read',
   edit_list_rows: 'field.write',
+  // AF3-X step 5: a spreadsheet's rows into a list, on a card.
+  import_rows: 'field.write',
   // Approved 23 Dec: stricter only; loosening stays on the Safety screen.
   set_safety_pack: 'safety.tighten',
   set_safety_rule: 'safety.tighten',

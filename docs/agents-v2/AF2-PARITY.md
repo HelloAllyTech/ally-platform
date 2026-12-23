@@ -6,7 +6,7 @@
 Every write route a builder screen calls, and how the Copilot does the same job: a tool, by hand
 only (with the reason), or not a builder action. CI fails when a route has none of these.
 
-237 routes: 137 by a tool, 83 by hand, 17 not a builder action.
+238 routes: 137 by a tool, 84 by hand, 17 not a builder action.
 
 ## Tools
 
@@ -157,6 +157,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `PATCH /v1/chatbots/:id/copilot/notes/:noteId` | J49 | `write_note` |
 | `POST /v1/chatbots/:id/copilot/support-access` | J48 | by hand: letting Ally staff or the Copilot into a bot's conversations is the owner's own choice |
 | `DELETE /v1/chatbots/:id/copilot/support-access/:grantId` | J48 | by hand: letting Ally staff or the Copilot into a bot's conversations is the owner's own choice |
+| `POST /v1/chatbots/:id/copilot/uploads` |  | by hand: a file comes from the person's own device; the Copilot works with it once it is uploaded |
 | `POST /v1/chatbots/:id/crisis-check` | J25 | `run_safety_check` |
 | `POST /v1/chatbots/:id/crisis-check/messages` | J25 | by hand: the crisis test messages: safety tests are written and kept by a person |
 | `DELETE /v1/chatbots/:id/crisis-check/messages/:caseId` | J25 | by hand: the crisis test messages: safety tests are written and kept by a person |

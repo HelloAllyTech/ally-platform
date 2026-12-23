@@ -37,6 +37,8 @@ export interface ScreenDraft {
   noUndo?: string;
   /** A change that opens up what the bot may do with people's data asks the stronger confirm. */
   kind?: 'change' | 'confirm';
+  /** AF3-X step 5: what the card should say beside the change (an import's rows left out). */
+  reason?: string;
 }
 
 export type ScreenRefusal = {
