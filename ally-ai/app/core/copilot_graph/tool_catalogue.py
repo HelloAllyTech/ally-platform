@@ -68,6 +68,7 @@ LIST_TOOLS = (
     "set_list_field",
     "set_list_rule",
     "set_list_abilities",
+    "edit_list_rows",
 )
 
 #: AF2 step 4: Share → Chat page's tools (ally-be's PAGE_TOOLS).
@@ -316,6 +317,27 @@ CATALOGUE: Dict[str, ToolSpec] = {
             'set_list_abilities {"list": "<list name>", "look_up": "on"|"off", "add": "on"|"off", "change": "on"|"off"} (only what changes): what the bot may do with a list in chats: look up, add or change entries. The person approves it on a card.',  # noqa: E501
             words=LIST_WORDS
             + ("allow", "let", "look", "book", "abilities", "can", "may", "switch"),
+        ),
+        ToolSpec(
+            "edit_list_rows",
+            "change",
+            'edit_list_rows {"list": "<list name>", "op": "add"|"edit"|"remove"|"clear_examples"|"repeat", ...}: the list\'s entries (slots, events, rows) the owner made, never ones people made in chat. add: "rows" is up to 20 entries, each a JSON object text of detail and value. edit: "row" is the entry\'s title, "value" a JSON object text of the details that change. remove: "rows" are entry titles. clear_examples removes a template\'s examples. repeat: "value" is a JSON object text with field (a date and time detail), days (1 Monday to 7 Sunday), start and end (HH:MM), every_minutes, until (YYYY-MM-DD) and values; a break (no 1 pm) is two repeats. The person approves it on a card.',  # noqa: E501
+            words=LIST_WORDS
+            + (
+                "entry",
+                "entries",
+                "row",
+                "rows",
+                "slot",
+                "slots",
+                "event",
+                "workshop",
+                "timetable",
+                "example",
+                "sample",
+                "repeat",
+                "weekly",
+            ),
         ),
         ToolSpec(
             "set_chat_page",

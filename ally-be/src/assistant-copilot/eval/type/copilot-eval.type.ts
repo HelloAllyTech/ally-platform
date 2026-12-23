@@ -1,4 +1,5 @@
 import type { CopilotQuickReply } from 'src/copilot-core/gateway/copilot-deps';
+import type { CopilotEvalRow } from '../sandbox/copilot-eval-list-rows';
 import type { CopilotEvalRuleSeed } from '../sandbox/copilot-eval-rules';
 import type { CopilotEvalShelfSeed } from '../sandbox/copilot-eval-shelf';
 import type { CopilotPageView } from 'src/copilot-core/gateway/copilot-deps';
@@ -187,6 +188,8 @@ export interface CopilotEvalBot {
   checklist?: { shared?: boolean; learnedChecked?: boolean };
   /** AF2 step 4: quick replies, made up (Ally's locked ones included). */
   quickReplies?: CopilotQuickReply[];
+  /** AF2 step 4: list entries by list key, made up (`people` marks one a person made). */
+  listRows?: Record<string, CopilotEvalRow[]>;
   notes?: { text: string; reason?: string | null }[];
   history?: CopilotEvalHistoryRow[];
   /** The go-live checklist as `read_go_live_checklist` returns it. */

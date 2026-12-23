@@ -17,6 +17,8 @@ import { ChatbotMemberRole } from 'src/chatbot/enum/chatbot.enum';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
 import { ListDefinitionsService } from 'src/chatbot/lists/list-definitions.service';
 import { ListOwnerService } from 'src/chatbot/lists/list-owner.service';
+import { ListRecordsService } from 'src/chatbot/lists/list-records.service';
+import type { ListActor, ListRecordView } from 'src/chatbot/lists/list-types';
 import { RulesOwnerService } from 'src/chatbot/sentences/rules-owner.service';
 import { SentencesService } from 'src/chatbot/sentences/sentences.service';
 import { ruleText } from 'src/chatbot/sentences/words';
@@ -36,6 +38,8 @@ import type {
   CopilotShelfDeps,
   CopilotChecklistDeps,
   CopilotQuickRepliesDeps,
+  CopilotListRow,
+  CopilotListRowsDeps,
   CopilotQuickReply,
 } from '../copilot-deps';
 
@@ -59,7 +63,131 @@ export class CopilotLiveScreens {
     @Optional() private readonly homeLists?: HomeListsService,
     @Optional() private readonly toggles?: FeatureToggleService,
     @Optional() private readonly permissions?: PermissionsService,
+    @Optional() private readonly records?: ListRecordsService,
   ) {}
+
+  /**
+   * A list's entries with no person behind them: made by the owner, a teammate, an import or a
+   * template, with no contact. The Lists screen's gates: the bot switch and its permission.
+   */
+  listRows(): CopilotListRowsDeps | null {
+    const { access, owner, records } = this;
+    if (!access || !owner || !records || !this.toggles || !this.permissions)
+      return null;
+    const as = (userId: number): ListActor => ({ kind: 'user', userId });
+    const gate = async (chatbotId: string, userId: number, edit: boolean) => {
+      const { chatbot } = await access.assert(
+        chatbotId,
+        edit ? ChatbotMemberRole.EDITOR : ChatbotMemberRole.VIEWER,
+        userId,
+      );
+      await this.assertReplies(
+        userId,
+        edit ? PERMISSIONS.EDIT_WHATSAPP_BOT : PERMISSIONS.VIEW_WHATSAPP_BOT,
+      );
+      return chatbot;
+    };
+    const unpeopled = (r: ListRecordView) =>
+      !r.contact_id && !!r.created_by && r.created_by.kind !== 'agent';
+    const all = async (
+      chatbotId: string,
+      userId: number,
+      list: string,
+      includeDeleted = false,
+    ) => {
+      const out: ListRecordView[] = [];
+      let cursor: string | undefined;
+      // Up to 500 entries (repeat's own most at a time); a longer list is read on its screen.
+      for (let page = 0; page < 5; page++) {
+        const got = await records.query(chatbotId, list, as(userId), {
+          limit: 100,
+          cursor,
+          includeDeleted,
+        });
+        out.push(...got.records);
+        if (!got.next_cursor) break;
+        cursor = got.next_cursor;
+      }
+      return out;
+    };
+    const labels = async (chatbotId: string, list: string) => {
+      const lists = await this.definitions!.listLists(chatbotId);
+      const found = lists.find((l) => l.key === list);
+      return new Map((found?.fields ?? []).map((f) => [f.key, f.label]));
+    };
+    const rowOf = (
+      r: ListRecordView,
+      label: Map<string, string>,
+    ): CopilotListRow => ({
+      id: r.id,
+      version: r.version,
+      title: r.title,
+      data: r.data,
+      display: Object.fromEntries(
+        Object.entries(r.display).map(([k, v]) => [label.get(k) ?? k, v]),
+      ),
+      example: !!r.created_by?.example,
+    });
+    return {
+      rows: async (chatbotId, userId, list) => {
+        await gate(chatbotId, userId, false);
+        const label = await labels(chatbotId, list);
+        const rows = (await all(chatbotId, userId, list)).filter(
+          (r) => !r.deleted_at && unpeopled(r),
+        );
+        return { rows: rows.map((r) => rowOf(r, label)) };
+      },
+      removed: async (chatbotId, userId, list, ids) => {
+        await gate(chatbotId, userId, false);
+        const label = await labels(chatbotId, list);
+        return (await all(chatbotId, userId, list, true))
+          .filter((r) => r.deleted_at && unpeopled(r) && ids.includes(r.id))
+          .map((r) => rowOf(r, label));
+      },
+      add: async (chatbotId, userId, list, data, dryRun) => {
+        await gate(chatbotId, userId, true);
+        const { record } = await records.create(
+          chatbotId,
+          list,
+          as(userId),
+          data,
+          {
+            dryRun,
+          },
+        );
+        return rowOf(record, await labels(chatbotId, list));
+      },
+      edit: async (chatbotId, userId, list, id, data, version, dryRun) => {
+        await gate(chatbotId, userId, true);
+        const { record } = await records.update(
+          chatbotId,
+          list,
+          as(userId),
+          id,
+          data,
+          version,
+          { dryRun },
+        );
+        return rowOf(record, await labels(chatbotId, list));
+      },
+      remove: async (chatbotId, userId, list, id) => {
+        await gate(chatbotId, userId, true);
+        await records.delete(chatbotId, list, as(userId), id);
+      },
+      restore: async (chatbotId, userId, list, id) => {
+        await gate(chatbotId, userId, true);
+        await records.restore(chatbotId, list, as(userId), id);
+      },
+      repeat: async (chatbotId, userId, list, input, dryRun) => {
+        const chatbot = await gate(chatbotId, userId, true);
+        const done = await owner.repeat(chatbot, list, as(userId), {
+          ...input,
+          dry_run: dryRun,
+        } as never);
+        return { count: done.count, first: done.first };
+      },
+    };
+  }
 
   /** The Quick replies screen's own gates: its switch, and the permission it asks for. */
   private async assertReplies(userId: number, permission: string) {

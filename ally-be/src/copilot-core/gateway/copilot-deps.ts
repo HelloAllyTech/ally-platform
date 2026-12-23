@@ -203,6 +203,8 @@ export interface CopilotCoreDeps {
   checklist?: CopilotChecklistDeps | null;
   /** AF2 step 4: quick replies (the bot's own; Ally's stay on their screen). */
   quickReplies?: CopilotQuickRepliesDeps | null;
+  /** AF2 step 4: a list's entries the owner, an import or a template made (never people's). */
+  listRows?: CopilotListRowsDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {
@@ -516,4 +518,72 @@ export interface CopilotQuickRepliesDeps {
       version: string;
     },
   ): Promise<void>;
+}
+
+/** A list entry the owner, an import or a template made: details by label for the card. */
+export interface CopilotListRow {
+  id: string;
+  version: number;
+  title: string;
+  /** Values by detail key, as the list stores them. */
+  data: Record<string, unknown>;
+  /** The same values for display, by detail label. */
+  display: Record<string, string>;
+  /** A template's example the owner hasn't changed yet. */
+  example: boolean;
+}
+
+/**
+ * A list's entries as the person, through the list's own service and rules. Only entries with no
+ * person behind them: one made in chat, or tied to a contact, is never read or written here.
+ */
+export interface CopilotListRowsDeps {
+  rows(
+    chatbotId: string,
+    userId: number,
+    list: string,
+  ): Promise<{ rows: CopilotListRow[] }>;
+  /** Deleted entries among `ids` (to bring back). */
+  removed(
+    chatbotId: string,
+    userId: number,
+    list: string,
+    ids: string[],
+  ): Promise<CopilotListRow[]>;
+  add(
+    chatbotId: string,
+    userId: number,
+    list: string,
+    data: Record<string, unknown>,
+    dryRun: boolean,
+  ): Promise<CopilotListRow>;
+  edit(
+    chatbotId: string,
+    userId: number,
+    list: string,
+    id: string,
+    data: Record<string, unknown>,
+    version: number | undefined,
+    dryRun: boolean,
+  ): Promise<CopilotListRow>;
+  remove(
+    chatbotId: string,
+    userId: number,
+    list: string,
+    id: string,
+  ): Promise<void>;
+  restore(
+    chatbotId: string,
+    userId: number,
+    list: string,
+    id: string,
+  ): Promise<void>;
+  /** Repeat weekly (the list screen's own): how many it adds, the first few. */
+  repeat(
+    chatbotId: string,
+    userId: number,
+    list: string,
+    input: Record<string, unknown>,
+    dryRun: boolean,
+  ): Promise<{ count: number; first: string[] }>;
 }

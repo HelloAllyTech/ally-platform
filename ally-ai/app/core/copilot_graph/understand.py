@@ -243,6 +243,9 @@ class ToolArgs(BaseModel):
     source: Optional[str] = None
     #: AF2 step 4, the Lists screen: add | edit | remove | identity, and a new name.
     op: Optional[str] = None
+    #: AF2 step 4: edit_list_rows's entries (each a JSON object of details, or a title).
+    rows: Optional[List[str]] = None
+    row: Optional[str] = None
     name: Optional[str] = None
     #: A list's detail: its label and type, and its switches.
     label: Optional[str] = None
@@ -762,7 +765,15 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             if not named:
                 hooks.append({"hook": "target", "decision": "unknown_list"})
                 continue
-            keep = ("list", "name", "op", "field", "value") + LIST_ARG_KEYS
+            keep = (
+                "list",
+                "name",
+                "op",
+                "field",
+                "value",
+                "rows",
+                "row",
+            ) + LIST_ARG_KEYS
             # A detail, rule or switch change needs what it changes (a remove: which).
             given = [k for k in ("value",) + LIST_ARG_KEYS if args.get(k) is not None]
             if (

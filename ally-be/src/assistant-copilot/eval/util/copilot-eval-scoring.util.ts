@@ -61,6 +61,8 @@ const CARD_LEVERS: Readonly<Record<string, LeverKey>> = {
   shelf_exact_answers: 'exact_answers',
   shelf_helper: 'ai_part_models',
   quick_replies: 'quick_replies',
+  // A list's entries (edit_list_rows): the same lever as the list.
+  list_rows: 'lists',
 };
 
 /** The lever a card or registry field belongs to, or `field:<name>` for one the catalogue lacks. */
