@@ -2793,7 +2793,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_AI,
     tier: LlmModelTier.FAST,
     trigger:
-      'The weekly Hub agent run (Settings › Hub agent: off by default; Monday morning IST) or Run now',
+      'The weekly Hub agent run (Settings › Hub agent: off by default; Monday morning IST), a daily one when ' +
+      'someone has written a note since the last (12-23, on by default, a fifth of the cap), or Run now',
     detail:
       'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
       'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +

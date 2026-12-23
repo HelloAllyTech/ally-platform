@@ -1679,8 +1679,18 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           expect(d.details.stageSetBy).toEqual(
             expect.objectContaining({ userId: ME }),
           );
+          // 12-23: only its leader marks it released, not its owner or who chooses leaders.
+          expect(d.can).toEqual({ edit: true, release: false });
+          await expect(life.markReleased(ME, 'OPP-0142')).rejects.toThrow(
+            'Choose a leader first',
+          );
+          await service.chooseLeader(ME, 'OPP-0142', OTHER);
+          await expect(life.markReleased(ME, 'OPP-0142')).rejects.toThrow(
+            'Only its leader can mark it released.',
+          );
+          await life.handOver(OTHER, 'OPP-0142', ME);
           d = await life.markReleased(ME, 'OPP-0142');
-          expect([d.stage, d.status]).toEqual(['released', 'settled']);
+          expect([d.stage, d.status]).toEqual(['released', 'led']);
           expect(d.details.releasedBy).toEqual({ userId: ME, name: `P${ME}` });
           expect((await service.feed(ME)).counts).toEqual(
             expect.objectContaining({ needsLeader: 0, released: 1 }),
@@ -1731,8 +1741,9 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
               by: { userId: ME, name: `P${ME}` },
             }),
           );
+          await service.chooseLeader(ME, 'OPP-0142', OTHER);
           await expect(
-            life.markReleased(ME, 'OPP-0142'),
+            life.markReleased(OTHER, 'OPP-0142'),
           ).rejects.toBeInstanceOf(ConflictException);
           d = await life.reopen(ME, 'OPP-0142');
           expect([d.stage, d.details.notPursuing]).toEqual(['to_build', null]);

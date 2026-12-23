@@ -478,6 +478,26 @@ describe("Hub agent (chunk 13g)", () => {
     await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ enabled: true }));
   });
 
+  it("the daily check for new notes can be switched off, and is hidden for an older ally-be (12-23)", () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <HubAgentSettings settings={settings({ dailyNotes: true })} />
+      </MemoryRouter>,
+    );
+    const box = screen.getByRole("checkbox", { name: /new note/ }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(screen.getByText(/up to \$1\.50 a run/)).toBeTruthy();
+    fireEvent.click(box);
+    expect((screen.getByTestId("hub-agent-save") as HTMLButtonElement).disabled).toBe(false);
+    unmount();
+    render(
+      <MemoryRouter>
+        <HubAgentSettings settings={settings()} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("checkbox", { name: /new note/ })).toBeNull();
+  });
+
   it("runs read in plain words, and Run now starts one", async () => {
     generatorApi.runs.current = {
       runs: [

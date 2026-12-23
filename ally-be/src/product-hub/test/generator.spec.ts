@@ -63,8 +63,10 @@ class FakeStore {
   );
   insertRun = jest.fn(async (row: Record<string, any>) => {
     if (
-      row.trigger === 'schedule' &&
-      this.runs.some((r) => r.scheduledFor === row.scheduledFor)
+      ['schedule', 'new_notes'].includes(row.trigger) &&
+      this.runs.some(
+        (r) => r.trigger === row.trigger && r.scheduledFor === row.scheduledFor,
+      )
     )
       return null;
     const run = {
@@ -82,6 +84,11 @@ class FakeStore {
     this.runs.push(run);
     return run;
   });
+  newNotes = false;
+  hasNewNotes = jest.fn(async () => this.newNotes);
+  scheduledRunTaken = jest.fn(async (trigger: string, date: string) =>
+    this.runs.some((r) => r.trigger === trigger && r.scheduledFor === date),
+  );
   finishRun = jest.fn(async (id: string, patch: Record<string, any>) => {
     const r = this.runs.find((x) => x.id === id);
     if (!r || r.status !== 'running') return false;
@@ -748,6 +755,30 @@ describe('Hub agent generator (chunk 13g)', () => {
         (await w.service.tick(new Date('2026-12-21T05:00:00Z'))).started,
       ).toBeNull();
       expect(w.ai.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('12-23: on another day, runs once when there is a new note, on a smaller cap, and never without one', async () => {
+      const w = world();
+      const tuesday = new Date('2026-12-22T04:00:00Z');
+      expect((await w.service.tick(tuesday)).started).toBeNull();
+      expect(w.store.runs).toHaveLength(0);
+      w.store.newNotes = true;
+      // Behind a running run it waits: today isn't used up.
+      w.store.runs.push({ id: 'busy', status: 'running' } as any);
+      expect((await w.service.tick(tuesday)).started).toBeNull();
+      w.store.runs.pop();
+      expect((await w.service.tick(tuesday)).started).toBeTruthy();
+      expect(w.store.runs[0]).toMatchObject({
+        trigger: 'new_notes',
+        scheduledFor: '2026-12-22',
+        capUsd: 1.5,
+      });
+      expect(w.posted[0].freshLook).toBe(false);
+      w.store.runs[0].status = 'finished';
+      await w.service.tick(new Date('2026-12-22T08:00:00Z'));
+      expect(w.store.runs).toHaveLength(1);
+      await w.service.tick(new Date('2026-12-23T04:00:00Z'));
+      expect(w.store.runs).toHaveLength(2);
     });
   });
 
@@ -1586,6 +1617,21 @@ describe('Hub agent run report size (12-17)', () => {
       w.store.runs.pop();
       const t = await w.service.tick(new Date('2026-12-16T06:00:00Z'));
       expect(t.started).toBeTruthy();
+      expect(w.posted[w.posted.length - 1].mode).toBe('draft_candidates');
+    });
+
+    it('12-23: a 👍 is still drafted on Monday after the weekly run', async () => {
+      const w = await withCandidate();
+      w.store.runs.push({
+        id: 'weekly',
+        status: 'finished',
+        trigger: 'schedule',
+        scheduledFor: '2026-12-21',
+      } as any);
+      w.store.runs.push({ id: 'busy', status: 'running' } as any);
+      await w.service.react(OWNER, w.id, { reaction: 'up' });
+      w.store.runs.pop();
+      await w.service.tick(new Date('2026-12-21T06:00:00Z'));
       expect(w.posted[w.posted.length - 1].mode).toBe('draft_candidates');
     });
 

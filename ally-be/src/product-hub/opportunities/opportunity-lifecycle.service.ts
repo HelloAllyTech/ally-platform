@@ -158,9 +158,18 @@ export class OpportunityLifecycleService {
     return this.opportunities.detail(userId, code);
   }
 
-  /** A person's click only: nothing marks an Opportunity released on its own. */
+  /**
+   * A person's click only: nothing marks an Opportunity released on its own. 12-23 (owner): only
+   * its leader's, since they build it (hand it over when they are away).
+   */
   async markReleased(userId: number, code: string) {
-    const facts = await this.mayChange(userId, code);
+    const { facts, mayRelease } = await this.opportunities.actor(userId, code);
+    if (!mayRelease)
+      throw new ForbiddenException(
+        facts.leaderUserId
+          ? 'Only its leader can mark it released.'
+          : 'Choose a leader first: only its leader can mark it released.',
+      );
     this.assertOpen(facts);
     if (facts.releasedAt) {
       throw new ConflictException('It is already released.');

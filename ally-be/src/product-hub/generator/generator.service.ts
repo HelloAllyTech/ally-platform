@@ -72,6 +72,8 @@ import {
 import {
   checksNotMet,
   enabledSources,
+  dailyNotesDue,
+  dailyRunCapUsd,
   fitWaitingCards,
   gateCandidates,
   gateDrafts,
@@ -333,10 +335,17 @@ export class HubGeneratorService
       ),
     );
     const due = scheduledRunDue(now, s);
-    if (due) {
+    if (due && !(await this.store.scheduledRunTaken('schedule', due))) {
       const run = await this.start('schedule', due, null, s, now);
       return { started: run?.id ?? null };
     }
+    const daily = await this.newNotesRun(now, s).catch((e) => {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] new notes not checked: ${(e as Error)?.message}`,
+      );
+      return null;
+    });
+    if (daily) return { started: daily.id };
     // Piece 9: 👍 candidates a run hasn't taken yet (one waited behind a running run).
     const liked = await this.draftLiked(s, now).catch((e) => {
       this.logger.warn(
@@ -345,6 +354,22 @@ export class HubGeneratorService
       return null;
     });
     return { started: liked?.id ?? null };
+  }
+
+  /**
+   * 12-23 (owner): the daily check. A run only when a person has written a note since the last
+   * finished run, at most one a day; behind a running run it waits for the next tick.
+   */
+  private async newNotesRun(
+    now: Date,
+    s: HubAgentSettings,
+  ): Promise<GenerationRunRow | null> {
+    const date = dailyNotesDue(now, s);
+    if (!date || (await this.store.scheduledRunTaken('new_notes', date)))
+      return null;
+    const since = new Date(now.getTime() - L.NOTES_LOOKBACK_DAYS * day);
+    if (!(await this.store.hasNewNotes(since))) return null;
+    return this.start('new_notes', date, null, s, now);
   }
 
   /** A run that never called submit_drafts fails; its reservation is released (spend unknown = 0). */
@@ -438,6 +463,7 @@ export class HubGeneratorService
     const budget = runBudget(
       s,
       await this.store.spentSince(istMonthStart(now)),
+      trigger === 'new_notes' ? dailyRunCapUsd(s) : undefined,
     );
     if ('skip' in budget) return skip(budget.skip);
 
@@ -496,7 +522,7 @@ export class HubGeneratorService
       },
       inputRefs: packed.refs,
     });
-    if (!run) return null; // this week's scheduled run already exists
+    if (!run) return null; // this week's or today's scheduled run already exists
     // 12-22: the run's input included these notes, so their authors can no longer withdraw them.
     await this.notes.markReadByAgent(
       packed.notes

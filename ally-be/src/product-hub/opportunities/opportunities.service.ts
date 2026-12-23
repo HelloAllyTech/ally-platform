@@ -440,8 +440,14 @@ export class OpportunitiesService {
             archivedAt: facts.archivedAt ?? null,
             archivedBy: who(facts.archivedBy),
           },
-      /** What I may change on a Hub-born Opportunity: its owner, its leader and who chooses leaders. */
-      can: { edit: mayAct },
+      /**
+       * What I may change on a Hub-born Opportunity: its owner, its leader and who chooses leaders.
+       * Marking it released is its leader's alone (12-23).
+       */
+      can: {
+        edit: mayAct,
+        release: !old && !!facts.leaderUserId && userId === facts.leaderUserId,
+      },
       /** 12-15: its Builder session, once sent (null before, and for an imported one). */
       build: this.buildView(stage, build),
       becameAt: facts.becameAt,
@@ -949,7 +955,8 @@ export class OpportunitiesService {
     const chooses = mayChooseLeader(userId, decider, now);
     const mayAct =
       userId === facts.ownerUserId || userId === facts.leaderUserId || chooses;
-    return { facts, mayAct, chooses };
+    const mayRelease = !!facts.leaderUserId && userId === facts.leaderUserId;
+    return { facts, mayAct, mayRelease, chooses };
   }
 
   /** The people who may lead an Opportunity or be @mentioned: Hub-holding platform admins. */

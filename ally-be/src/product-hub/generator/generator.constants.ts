@@ -10,6 +10,8 @@ export const GENERATION_TRIGGERS = [
   'manual',
   /** Piece 9: drafts the candidates a product owner gave a 👍. */
   'candidate',
+  /** 12-23: the daily check found a note nobody's run has read (`Settings.dailyNotes`). */
+  'new_notes',
 ] as const;
 export type GenerationTrigger = (typeof GENERATION_TRIGGERS)[number];
 
@@ -257,6 +259,11 @@ export const HUB_AGENT_DEFAULTS = {
   strategyAskAgainWeeks: 4,
   /** Piece 10: a lane with nothing accepted for this many weeks is reported to Strategy. */
   laneSilentWeeks: 8,
+  /**
+   * 12-23 (owner): on the other days, from the same hour, a run starts when someone has written a
+   * note since the last finished run (at most one a day; no new note, no run and no spend).
+   */
+  dailyNotes: true,
   /** 0 = Sunday … 1 = Monday (IST). */
   weekday: 1,
   /** The IST hour the run starts from on that day. */
@@ -366,6 +373,11 @@ export const GENERATOR_LIMITS = {
   MIN_RUN_USD: 0.05,
   /** How far back the packer reads notes and rejection feedback. */
   NOTES_LOOKBACK_DAYS: 120,
+  /**
+   * A note posted while a run was packing may have missed it, so "new since the last run" starts
+   * this much before it. One it did read costs nothing: ally-ai ends a run with nothing new unspent.
+   */
+  NEW_NOTES_OVERLAP_MS: 5 * 60_000,
   FEEDBACK_LOOKBACK_DAYS: 365,
   NOTES_MAX: 2000,
   FEEDBACK_MAX: 500,
