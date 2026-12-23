@@ -227,6 +227,10 @@ export enum LlmTask {
   // Capped per run and per person per IST day in code.
   PRODUCT_HUB_INTERVIEW = 'product_hub_interview',
   PRODUCT_HUB_GRADE_PIECE = 'product_hub_grade_piece',
+  /** 12-22: the short interview's writer (what a manual Opportunity's person isn't asked). */
+  PRODUCT_HUB_INTERVIEW_WRITER = 'product_hub_interview_writer',
+  /** 12-23: puts the Hub Roadmap's open Opportunities in order. */
+  PRODUCT_HUB_ROADMAP_ORDER = 'product_hub_roadmap_order',
   // Chunk 09: the Strategy fit and PRD interviews' drafter and researcher (the critic stays
   // product_hub_grade_piece). Same caps.
   PRODUCT_HUB_STRATEGY_FIT = 'product_hub_strategy_fit',

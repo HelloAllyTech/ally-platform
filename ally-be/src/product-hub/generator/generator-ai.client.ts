@@ -43,6 +43,9 @@ export interface GenerationRunRequest {
     generatedDraftId: string | null;
     feedback: string;
     decidedAt: string;
+    /** What was turned down, and the PRD the product owner read then. */
+    title?: string | null;
+    prd?: string | null;
   }[];
   opportunities: PackedOpportunity[];
   people: { userId: number; name: string; expertise: string[] }[];

@@ -1156,7 +1156,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     id: 'product-updates',
     name: 'Product updates and the public changelog',
     whatItIs:
-      'The public changelog read from the ally-changelog file, and product updates built from ' +
+      'The public changelog read from the ally-private file, and product updates built from ' +
       'it: merges grouped by an LLM into one recognisable change, published once every part is ' +
       'live, with a daily digest email and admin corrections that the job never overwrites.',
     reuseWhen:

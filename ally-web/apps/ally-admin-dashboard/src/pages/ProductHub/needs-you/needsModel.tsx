@@ -50,7 +50,7 @@ const asksForLeader = (u: HubUpdate): boolean =>
  * rule the Roadmap list's red dot uses, so they are the decisions. An older ally-be sends no list:
  * its `choose_leader` updates are the decisions, as before.
  *
- * Updates follow the bell's rule (SinceAway's `asksYou` / `missedUpdates`): what asks something of
+ * Updates follow the toast's rule (SinceAway's `asksYou` / `missedUpdates`): what asks something of
  * me is never an update. `choose_leader`, `passed_to_you`, `sent_back` and `reminder` are left out
  * (the decisions and questions are shown as cards), and so is an `opportunity` update that ends
  * "Choose its leader." (board B folds it into its decision). Those come back as `folded`.

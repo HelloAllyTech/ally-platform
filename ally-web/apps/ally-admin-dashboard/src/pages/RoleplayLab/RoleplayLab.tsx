@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { useGetRoleplayLabRoleplaysQuery, type RoleplayLabRoleplay } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { BuildView } from "./BuildView";
@@ -13,6 +14,7 @@ import { CallScreen } from "./CallScreen";
 import { IngredientsView } from "./IngredientsView";
 import { JoinScreen } from "./JoinScreen";
 import { ErrorNote } from "./LabPanels";
+import { roleplayMatches } from "./labSearch";
 import { ReleasesView } from "./ReleasesView";
 import { ResultsScreen } from "./ResultsScreen";
 import { ReviewView } from "./ReviewView";
@@ -205,6 +207,9 @@ const Catalog: React.FC<{
   const t = en.roleplayLab;
   const { data, isLoading, isError, refetch } = useGetRoleplayLabRoleplaysQuery();
   const roleplays = data?.roleplays ?? [];
+  const [search, setSearch] = useState("");
+  const shown = roleplays.filter(roleplay => roleplayMatches(roleplay, search));
+  const searching = search.trim() !== "";
 
   if (isLoading) return <p className="text-sm text-typography-500">{t.loading}</p>;
   if (isError) {
@@ -220,10 +225,33 @@ const Catalog: React.FC<{
   return (
     <div className="flex flex-col gap-4">
       {lab.error && <ErrorNote>{t.errors[lab.error]}</ErrorNote>}
+      {roleplays.length > 0 && (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full max-w-md">
+            <TextInput
+              id="roleplay-lab-search"
+              labelText={t.search}
+              hideLabel
+              placeholder={t.searchPlaceholder}
+              value={search}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setSearch(event.target.value)
+              }
+            />
+          </div>
+          {searching && (
+            <p role="status" className="text-xs text-typography-500 pb-2">
+              {t.matchCount(shown.length, roleplays.length)}
+            </p>
+          )}
+        </div>
+      )}
       {roleplays.length === 0 ? (
         <p className="text-sm text-typography-500">{t.empty}</p>
+      ) : shown.length === 0 ? (
+        <p className="text-sm text-typography-500">{t.noMatch(search.trim())}</p>
       ) : (
-        roleplays.map(roleplay => (
+        shown.map(roleplay => (
           <RoleplayCard
             key={roleplay.id}
             roleplay={roleplay}

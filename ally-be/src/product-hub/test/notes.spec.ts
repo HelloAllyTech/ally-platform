@@ -13,7 +13,7 @@ import { FeatureToggleService } from 'src/authorization/service/feature-toggle.s
 import { UserRole } from 'src/common/constants/user.constants';
 import { ProductHubNotesController } from '../controller/product-hub-notes.controller';
 import { NotesService } from '../notes/notes.service';
-import { noteTitle } from '../notes/notes.rules';
+import { NOTE_LIMITS, noteTitle } from '../notes/notes.rules';
 import { FakeNotesStore } from './notes.fake';
 
 const AUTHOR = 1;
@@ -68,13 +68,38 @@ describe('notes (12-15)', () => {
     expect(t.store.rows).toHaveLength(0);
   });
 
-  it('opens read-only for its author only; another person gets not found', async () => {
+  it('opens read-only for anyone with the Hub, and says whose it is', async () => {
     const t = setup();
     const note = await t.notes.save(AUTHOR, { words: 'A thought' });
     await expect(t.notes.get(AUTHOR, note.id)).resolves.toMatchObject({
       body: 'A thought',
+      mine: true,
     });
+    await expect(t.notes.get(OTHER, note.id)).resolves.toMatchObject({
+      body: 'A thought',
+      authorName: 'Gopi',
+      mine: false,
+    });
+    await expect(t.notes.get(OUTSIDER, note.id)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('a withdrawn note opens for its author only, and the PM Agent’s for nobody', async () => {
+    const t = setup();
+    const note = await t.notes.save(AUTHOR, { words: 'Posted by mistake' });
+    await t.notes.withdraw(AUTHOR, note.id);
+    await expect(t.notes.get(AUTHOR, note.id)).resolves.toBeDefined();
     await expect(t.notes.get(OTHER, note.id)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    const agent = await t.store.insert({
+      source: 'pm_agent',
+      authorUserId: null,
+      body: 'A finding',
+      input: 'typed',
+    });
+    await expect(t.notes.get(AUTHOR, agent.id)).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
@@ -106,6 +131,62 @@ describe('notes (12-15)', () => {
       'First',
     ]);
     expect(noteTitle('word '.repeat(40)).endsWith('…')).toBe(true);
+  });
+
+  it('the feed holds everyone’s notes and finished interviews, newest first', async () => {
+    const t = setup();
+    await t.notes.save(AUTHOR, { words: 'First' });
+    const gone = await t.notes.save(AUTHOR, { words: 'Withdrawn' });
+    await t.notes.withdraw(AUTHOR, gone.id);
+    await t.store.insert({
+      source: 'pm_agent',
+      authorUserId: null,
+      body: 'A finding',
+      input: 'typed',
+    });
+    await t.notes.save(OTHER, { words: 'Second' });
+    t.store.interviews.push({
+      kind: 'interview',
+      id: '00000000-0000-4000-9000-000000000001',
+      authorUserId: OTHER,
+      authorName: null,
+      body: 'Interviewed',
+      input: 'typed',
+      at: new Date(Date.UTC(2026, 11, 16)),
+    });
+    const feed = await t.notes.feed(AUTHOR);
+    expect(feed.items.map((i) => [i.kind, i.body, i.mine])).toEqual([
+      ['interview', 'Interviewed', false],
+      ['note', 'Second', false],
+      ['note', 'First', true],
+    ]);
+    expect(feed.people).toEqual([
+      { userId: AUTHOR, name: 'Gopi', count: 1 },
+      { userId: OTHER, name: null, count: 2 },
+    ]);
+    expect(feed.next).toBeNull();
+    // One person's: the filter's names and counts stay everyone's.
+    const mine = await t.notes.feed(OTHER, { author: AUTHOR });
+    expect(mine.items.map((i) => i.body)).toEqual(['First']);
+    expect(mine.people).toHaveLength(2);
+    await expect(t.notes.feed(OUTSIDER)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('pages the feed without skipping or repeating notes posted in the same millisecond', async () => {
+    const t = setup();
+    t.store.at = new Date(Date.UTC(2026, 11, 15, 10));
+    const total = NOTE_LIMITS.FEED_PAGE + 5;
+    for (let i = 0; i < total; i += 1)
+      await t.notes.save(AUTHOR, { words: `Note ${i}` });
+    const first = await t.notes.feed(AUTHOR);
+    expect(first.items).toHaveLength(NOTE_LIMITS.FEED_PAGE);
+    const second = await t.notes.feed(AUTHOR, first.next ?? {});
+    expect(second.items).toHaveLength(5);
+    expect(second.next).toBeNull();
+    const ids = [...first.items, ...second.items].map((i) => i.id);
+    expect(new Set(ids).size).toBe(total);
   });
 
   it('gives the batch packer notes since a time, oldest first, withdrawn left out', async () => {
@@ -174,13 +255,15 @@ describe('notes (12-15)', () => {
     const routes = Object.getOwnPropertyNames(
       ProductHubNotesController.prototype,
     ).filter((m) => m !== 'constructor');
-    expect(routes.sort()).toEqual(['mine', 'note', 'withdraw']);
+    expect(routes.sort()).toEqual(['feed', 'mine', 'note', 'withdraw']);
     const store = fs.readFileSync(
       path.join(__dirname, '..', 'notes', 'notes.store.ts'),
       'utf8',
     );
     const updates = store.match(/UPDATE "product_hub_notes" SET [^\n]+/g) ?? [];
+    // The agent's read stamp (12-22) and the author's withdraw: nothing touches a note's words.
     expect(updates).toEqual([
+      'UPDATE "product_hub_notes" SET "readByAgentAt" = $2',
       'UPDATE "product_hub_notes" SET "withdrawnAt" = $3',
     ]);
   });
@@ -228,7 +311,7 @@ describe('notes with the toggle off', () => {
     }) as unknown as ExecutionContext;
 
   it('every notes route refuses without PRODUCT_HUB, admins included, and opens with it alone', async () => {
-    for (const route of ['mine', 'note', 'withdraw']) {
+    for (const route of ['feed', 'mine', 'note', 'withdraw']) {
       for (const role of [
         UserRole.SUPER_DUPER_ADMIN,
         UserRole.PLATFORM_ADMIN,
@@ -266,6 +349,21 @@ describe('notes with the toggle off', () => {
     // (`ON DELETE CASCADE` on the new FK is fine; a statement that changes data or tables is not.)
     expect(up).not.toMatch(
       /ALTER TABLE|DROP (TABLE|COLUMN|INDEX)|UPDATE "|DELETE FROM/,
+    );
+  });
+
+  it('cannot be withdrawn once the agent has read it, and the feed says so', async () => {
+    const t = setup();
+    const note = await t.notes.save(AUTHOR, {
+      words: 'Trainers cannot tell who is stuck',
+    });
+    const before = await t.notes.feed(AUTHOR);
+    expect(before.items.find((x) => x.id === note.id)?.canWithdraw).toBe(true);
+    await t.notes.markReadByAgent([note.id]);
+    const after = await t.notes.feed(AUTHOR);
+    expect(after.items.find((x) => x.id === note.id)?.canWithdraw).toBe(false);
+    await expect(t.notes.withdraw(AUTHOR, note.id)).rejects.toThrow(
+      /already read/,
     );
   });
 });

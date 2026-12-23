@@ -250,7 +250,7 @@ export const en = {
     BOT_PAGE_CODE_TOO_MANY: "Too many tries. Ask for a new code.",
     BOT_PAGE_EMAIL_UNAVAILABLE:
       "We couldn't send the email just now. Please try again in a minute.",
-    BOT_PAGE_THROTTLED: "You're sending messages quickly. Please wait {minutes} min and try again.",
+    BOT_PAGE_THROTTLED: "You're sending messages quickly. Please try again {wait}.",
     BOT_PAGE_BUSY_UNAVAILABLE: "We're busy right now. Please try again later.",
     BOT_PAGE_MESSAGE_TOO_LONG: "Please keep your message under {max} characters.",
     BOT_PAGE_INTAKE_REQUIRED: "Please answer the questions first.",

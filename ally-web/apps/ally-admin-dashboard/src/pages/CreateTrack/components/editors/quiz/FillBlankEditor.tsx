@@ -2,10 +2,9 @@ import { FC, useRef, useState } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { ToggleSwitch } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { FillBlankDef, TrackFormValues } from "@types";
 
 import { nextBlankTokenId, parseBlankTokens, QuestionPath } from "../../../trackFormUtils";

@@ -4,7 +4,8 @@ import { ThreeDot } from "@icons";
 import { createPortal } from "react-dom";
 import { NavLink, useNavigate } from "react-router-dom";
 
-import { OverflowMenu, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { OverflowMenu } from "@components/design-system-v2/adapters/Controls";
 import { FeatureToggleKey, ROUTES, en } from "@constants";
 import type { RoadmapRole } from "@types";
 import { hasFeature, hubHoldsAgents, hubTakesOverOldRoadmap } from "@utils";

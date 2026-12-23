@@ -341,6 +341,7 @@ describe('Product Hub with the toggle off', () => {
         'unarchive',
         'handOver',
         'removeLeader',
+        'setOrder',
         'comments',
         'comment',
         'people',
@@ -397,7 +398,7 @@ describe('Product Hub with the toggle off', () => {
     }
   });
 
-  it('adds four scheduled jobs and one email, all for PRODUCT_HUB holders only (chunks 07, 10a, 13g, piece 10), and nothing else', () => {
+  it('adds five scheduled jobs and one email, all for PRODUCT_HUB holders only (chunks 07, 10a, 13g, piece 10, 12-23), and nothing else', () => {
     const root = path.join(__dirname, '..');
     const files: string[] = [];
     const walk = (dir: string) => {
@@ -420,7 +421,9 @@ describe('Product Hub with the toggle off', () => {
     // it never notifies or emails anyone. Piece 10's daily learning pass: returns before reading
     // anything else unless the Hub agent and its candidate cards are on and a product owner holds
     // PRODUCT_HUB (learning.spec.ts); its one outward card goes only to a Strategy owner who holds
-    // PRODUCT_HUB; it never notifies or emails anyone.
+    // PRODUCT_HUB; it never notifies or emails anyone. 12-23's Roadmap order: returns before reading
+    // anything else unless the Hub agent is on and a product owner holds PRODUCT_HUB
+    // (roadmap-order.spec.ts); it never notifies or emails anyone.
     expect(
       files
         .filter((f) => forbidden.test(fs.readFileSync(f, 'utf8')))
@@ -432,6 +435,7 @@ describe('Product Hub with the toggle off', () => {
       path.join('needs-you', 'needs-you-reminders.service.ts'),
       path.join('needs-you', 'needs-you.mailer.ts'),
       path.join('old-roadmap', 'old-roadmap-import.service.ts'),
+      path.join('roadmap-order', 'roadmap-order.service.ts'),
     ]);
   });
 

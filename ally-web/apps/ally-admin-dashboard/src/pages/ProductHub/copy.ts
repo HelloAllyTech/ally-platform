@@ -21,6 +21,7 @@ export const hubCopy = {
     label: "Product Hub",
     /** The revamp's panel (canvas "Revamp · act first", boards 1–2). */
     home: "Home",
+    notes: "Notes",
     questions: "Questions",
     /** Revamp R7: Needs you's other rows. */
     edits: "Edits to review",
@@ -98,6 +99,8 @@ export const hubCopy = {
   page: {
     /** 12-15 (owner): the landing page's heading is the product's name, not "Home". */
     home: "Product Hub",
+    notes: "Notes",
+    note: "Note",
     roadmap: "Roadmap",
     roadmapAbout: "Where every idea and Opportunity is now.",
     questionsAbout: "Questions the Hub couldn't settle by research, oldest first.",
@@ -130,6 +133,7 @@ export const hubCopy = {
     title: "Settings",
     nav: "Settings",
     sections: {
+      notifications: "Notifications",
       people: "People & decisions",
       criteria: "Pieces & criteria",
       types: "Types",
@@ -777,6 +781,64 @@ export const homeCopy = {
    * oldest first; the rest are one link away.
    */
   /** The act-first Home (revamp R2, canvas board 1). */
+  /** 12-22: Home's "Full Opportunity": a detailed, interview-based Opportunity. */
+  fullOpportunity: {
+    button: "Full Opportunity",
+    heading: "Write a full Opportunity",
+    explain:
+      "Say the pain or gain in your own words. The Hub's AI asks only until it is clear who it affects, what the pain or gain is, and why it matters. It works out the rest from the product manual, the Context Library, the code and analytics. You check it, then send it to the product owner.",
+    label: "What is the pain or gain?",
+    placeholder: "For example: trainers cannot tell which learners are stuck",
+    start: "Start interview",
+    starting: "Starting…",
+    cancel: "Cancel",
+    close: "Close",
+    leave: {
+      title: "Leave this interview?",
+      body: "If you close it now, you will lose your progress. Nothing goes to the product owner until you send it.",
+      confirm: "Close and lose progress",
+      stay: "Keep going",
+    },
+    /** The interview as a form, one question at a time (12-22). */
+    flow: {
+      progress: (met: number, checks: number) => `${met} of ${checks} clear`,
+      choices: "Suggested answers",
+      orOwn: "Or say it in your own words",
+      yourAnswer: "Your answer",
+      placeholder: "Type your answer",
+      next: "OK",
+      sending: "Sending…",
+      enterHint: "Press Enter to continue",
+      failed: "We could not send that. Your answer is still here. Please try again.",
+      working: "The Hub is reading the manual, the Context Library, the code and analytics…",
+      workingNote: "Your next question appears here when it is ready.",
+      writing: "That is all we need from you. The Hub is writing the rest…",
+      writingNote: "You can check it and change anything before it goes to the product owner.",
+      done: (code: string) =>
+        code ? `Done. This is now ${code}.` : "Done. This is now an Opportunity.",
+    },
+    failed: "We could not start that. Your words are still here. Please try again.",
+  },
+  /** 12-22: the shared feed of notes under Home's box. */
+  noteFeed: {
+    empty: "No notes yet. Whatever you write above is posted here for everyone on the roadmap.",
+    someone: "Someone",
+    detailed: "Detailed note",
+    more: "Show more notes",
+    withdraw: "Withdraw",
+    read: "Read by the agent",
+    search: "Search notes",
+    searchPlaceholder: "Search notes or people",
+    filter: "Show",
+    sort: "Sort",
+    everyone: "Everyone",
+    mine: "Mine",
+    sorts: { newest: "Newest first", oldest: "Oldest first", author: "Person A to Z" },
+    noMatch: "No notes match. Clear the search or change the filter.",
+    count: (shown: number, all: number) =>
+      shown === all ? `${all} ${all === 1 ? "note" : "notes"}` : `${shown} of ${all}`,
+    withdrawFailed: "We could not withdraw that note. Please try again.",
+  },
   act: {
     today: (n: number) =>
       n === 0
@@ -1950,6 +2012,13 @@ export const parityCopy = {
     prState: (merged: boolean, state: string | null) =>
       merged ? "merged" : state === "closed" ? "closed" : "open",
     releaseReady: "Its pull requests have merged. Mark it released once it's live.",
+    /** 12-23: only its leader marks it released; everyone else reads who that is. */
+    releaseWaits: (leader: string | null, merged: boolean) =>
+      leader
+        ? merged
+          ? `Its pull requests have merged. Waiting for ${leader} to mark it released.`
+          : `Only its leader, ${leader}, can mark it released.`
+        : `${merged ? "Its pull requests have merged. " : ""}Choose a leader, who can then mark it released.`,
     chip: (prs: number, merged: boolean) =>
       merged ? "PRs merged" : prs ? `In Builder · ${prs} PR${prs === 1 ? "" : "s"}` : "In Builder",
   },
@@ -2012,18 +2081,15 @@ export const boardCopy = {
   goal: "Product goal",
   allGoals: "All goals",
   amber: "Amber = over 7 days in its column",
-  idea: "Idea",
   interview: "Interview",
-  notStarted: (n: number) => `Not started · ${n}`,
   /** 12-15: the board's columns as tabs on a phone. */
   columnsLabel: "Board columns",
   /** 12-18: a phone's column picker, and the button its filters fold under. */
   columnLabel: "Column",
   filters: "Filters",
   days: (n: number) => `${n}d`,
-  empty: "No ideas or Opportunities yet. An idea becomes one once its interview is done.",
+  empty: "No Opportunities yet. An idea becomes one once it's accepted.",
   column: {
-    in_interview: { name: "In interview", about: "Hub is researching or asking" },
     to_build: { name: "Opportunity", about: "PRD settled, waiting to be accepted" },
     accepted: { name: "Accepted for building", about: "Leader picked who builds it" },
     building: { name: "Building", about: "Being built now" },
@@ -2038,7 +2104,31 @@ export const boardCopy = {
   },
   more: (n: number) => `+ ${n} more`,
   fewer: "Show fewer",
-  cols: { title: "Title", code: "Code", stage: "Stage", days: "Days in stage ↓", leader: "Leader" },
+  cols: {
+    order: "Order",
+    title: "Title",
+    code: "Code",
+    stage: "Stage",
+    days: "Days in stage",
+    leader: "Leader",
+  },
+  /** 12-23: what comes first, over everything open or for the leader picked. */
+  order: {
+    label: "Order",
+    place: (n: number) => `Number ${n} in order`,
+    of: (n: number, all: number) => `${n} of ${all} open`,
+    byAgent: "Placed by the Hub agent",
+    byPerson: (who: string) =>
+      who === "You" ? "You put it here, so it stays" : `${who} put it here, so it stays`,
+    notYet: "Waiting for the Hub agent to place it.",
+    first: "Make it first",
+    up: "Move up",
+    down: "Move down",
+    release: "Let the agent place it",
+    moved: "Moved. It stays there.",
+    released: "The Hub agent places it at its next look.",
+    failed: "Couldn't move it. Try again.",
+  },
   listCount: (shown: number, all: number, closedShown: boolean) =>
     `${shown} of ${all}${closedShown ? "" : " · Closed hidden"}`,
   close: "Close",
@@ -2525,7 +2615,7 @@ export const decisionCardCopy = {
 
 /**
  * The Hub's shell, decluttered (boards E and F, 10 Dec): the collapsible panel and its rail, the
- * updates bell and toast, Home's waiting line, the idea page's checks chip, the Old Roadmap tools
+ * update toast, Home's waiting line, the idea page's checks chip, the Old Roadmap tools
  * group, and hints shown only the first times.
  */
 export const shellCopy = {
@@ -2546,14 +2636,14 @@ export const shellCopy = {
     label: "Resize the panel",
     tip: "Drag to resize · double-click to reset",
   },
+  /** 12-22: Settings › Notifications (the updates that used to sit under the tab bar's bell). */
   bell: {
     label: (n: number) => (n > 0 ? `Updates you missed: ${n}` : "Updates about your ideas"),
-    tip: "Updates you missed",
     title: (n: number) => (n > 0 ? `Updates · ${n} you missed` : "Updates"),
     markAll: "Mark all read",
     markOne: "Mark as read",
     none: "Nothing new on your ideas.",
-    older: "Older updates stay in Needs you.",
+    older: "Older updates stay in Decisions.",
     markFailed: "Couldn't mark those read. Try again.",
   },
   toast: {
@@ -2710,6 +2800,27 @@ export const ownerDecisionCopy = {
     failed: "That didn't go through. Try again.",
     someone: "The product owner",
   },
+  /** 12-22: what the person said and what the agent wrote, before it is sent and when it is decided. */
+  parts: {
+    heading: "What goes to the product owner",
+    ask: "Check what the Hub wrote, change anything that is wrong, then send it to the product owner.",
+    byAgent: "Written by the agent",
+    byYou: "Your words",
+    byPerson: (name: string) => `${name}'s words`,
+    open: "Open question",
+    conflict: "Goes against the strategy",
+    conflictNote: "You can still send it. The product owner decides.",
+    from: (sources: string[]) => `From ${sources.join(", ")}`,
+    change: "Change",
+    changeOf: (label: string) => `Change ${label}`,
+    answer: "Answer it",
+    answerOf: (label: string) => `Answer ${label}`,
+    save: "Save",
+    saving: "Saving…",
+    cancel: "Cancel",
+    failed: "We could not save that. Your words are still here. Please try again.",
+    send: "Send to the product owner",
+  },
   change: {
     placeholder: "Ask for a change in your own words",
     placeholderWaiting: "Keep refining while it waits",
@@ -2725,6 +2836,8 @@ export const ownerDecisionCopy = {
     round: (n: number) => `Sent again (round ${n})`,
     intro: (name: string) =>
       `${name}'s Opportunity is ready for your decision. The PRD is on the left. Ask for an edit here, or decide.`,
+    toWeigh: "Before you decide",
+    whoWrote: "Who wrote what",
     earlier: "Your earlier feedback",
     accept: "Accept…",
     reject: "Reject…",
@@ -2888,6 +3001,15 @@ export const hubAgentCopy = {
     sources: (n: number) => (n === 1 ? "1 source" : `${n} sources`),
     noSource: "No source yet",
     notAnswered: "Not answered yet",
+    /** 12-23: what the product owner reads before deciding. */
+    stories: "Who will be able to do what",
+    noStories: "The agent didn't write this part.",
+    existing: "What Ally already has",
+    noExisting: "The agent didn't find anything. That doesn't mean there is nothing.",
+    existingFrom: "Read in the code and docs",
+    notIncluded: "Not included",
+    noNotIncluded: "Nothing was ruled out.",
+    notMet: (why: string) => `The agent's own check: not met yet.${why ? ` ${why}` : ""}`,
     trying: "Trying something new",
     why: "Why the Hub agent wrote it",
     answers: "Answers",
@@ -2917,6 +3039,8 @@ export const hubAgentCopy = {
       hub_questions: "Asked in the Hub",
       quality_judges: "Quality judges",
       org_usage: "Usage by organisation",
+      analytics: "Analytics",
+      codebase: "Code and docs",
     } as Record<string, string>,
     openCode: (code: string) => `Open ${code}`,
     /** "2 notes, 1 web page": how many sources of each kind a draft cites. */
@@ -2937,6 +3061,8 @@ export const hubAgentCopy = {
         hub_questions: ["question asked in the Hub", "questions asked in the Hub"],
         quality_judges: ["quality figure", "quality figures"],
         org_usage: ["usage change", "usage changes"],
+        analytics: ["Analytics figure", "Analytics figures"],
+        codebase: ["fact from the code or docs", "facts from the code or docs"],
       }[kind] ?? ["source", "sources"];
       return `${n} ${n === 1 ? one : many}`;
     },
@@ -2972,7 +3098,7 @@ export const hubAgentCopy = {
   },
   decide: {
     intro:
-      "The Hub agent wrote this draft from what people and tools noticed. Accept it to make it an Opportunity with this draft as its PRD, or reject it.",
+      "The Hub agent wrote this draft from what people and tools noticed. Accept it and this PRD goes to the Roadmap as you see it; the technical plan is written after that. Reject it and the agent gets your reason together with this PRD.",
     accept: "Accept…",
     reject: "Reject…",
     acceptTitle: "Accept and assign",
@@ -3066,13 +3192,16 @@ export const hubAgentCopy = {
     tab: "Hub agent",
     title: "Hub agent",
     intro:
-      "Once a week it reads what people and tools have noticed and proposes Opportunities as draft PRDs, with questions for the people who know. The product owners decide.",
+      "Once a week, and on days with new notes, it reads what people and tools have noticed and proposes Opportunities as draft PRDs, with questions for the people who know. The product owners decide.",
     on: "On",
     off: "Off",
     offNote: "It's off. Nothing runs and nothing changes until you switch it on.",
     day: "Runs every",
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
     hour: "At (India time)",
+    dailyNotes: "On the other days, run when someone has written a new note",
+    dailyNotesNote: (usd: string) =>
+      `At the same time of day, at most once a day, and up to $${usd} a run. With no new notes, nothing runs.`,
     maxDrafts: "Drafts per run, at most",
     queueMax: "Drafts waiting, at most",
     monthlyUsd: "Monthly spend, at most (USD)",
@@ -3097,13 +3226,15 @@ export const hubAgentCopy = {
       hub_questions: "Questions people ask the Hub",
       quality_judges: "Quality judges (figures by language, never a session)",
       org_usage: "Usage by organisation (counts only)",
+      analytics: "Analytics figures (totals only, never a person or a session)",
+      codebase: "Code and docs (what Ally already has; never counts as evidence)",
     } as Record<string, string>,
     cardsTitle: "Candidate cards",
     cards: "Propose candidate cards first; draft only the ones a product owner likes",
     cardsNote:
-      "Each week the product owners get short cards in Decisions and react with 👍, 👎 or Later. Off: it writes drafts straight away, as before.",
-    perRun: "Cards per week",
-    split: "Each week's mix (percent)",
+      "After each run the product owners get short cards in Decisions and react with 👍, 👎 or Later. Off: it writes drafts straight away, as before.",
+    perRun: "Cards waiting, at most",
+    split: "Each run's mix (percent)",
     splitNote:
       "Strategy lanes serve a decided bet or measure; emerging has strong evidence outside them; wildcards are deliberately unusual. Feedback never changes this mix; only you do.",
     lane: "Strategy lanes",
@@ -3139,6 +3270,7 @@ export const hubAgentCopy = {
     result: "Result",
     spend: "Spent",
     weekly: "Weekly",
+    newNotes: "New notes",
     runBy: (name: string) => `Run now by ${name}`,
     skippedNote:
       "A run is skipped when the drafts waiting are at the limit or the month's spend is used up.",
@@ -3147,6 +3279,7 @@ export const hubAgentCopy = {
     back: "Settings › Hub agent",
     title: (kind: string, when: string) => `${kind} · ${when}`,
     weeklyRun: "Weekly run",
+    newNotesRun: "New notes run",
     manualRun: "Run now",
     notFound: "We couldn't find that run.",
     figures: {

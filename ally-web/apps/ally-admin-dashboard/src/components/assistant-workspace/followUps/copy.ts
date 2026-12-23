@@ -10,7 +10,7 @@ export const FOLLOW_UPS_COPY = {
   hint: "On WhatsApp, after a guided session. Nothing is sent from here.",
   off: "Follow-ups are off, so nobody gets a check-in after a session. Turn on “Check in after a session” to send one the next day.",
   languages: "Language of the preview",
-  languageNames: { en: "English", hi: "Hindi", "hi-latn": "Hinglish" },
+  languageNames: { en: "English", hi: "Hindi", "hi-latn": "Hinglish", mr: "Marathi" },
   checkIn: "Check-in {n}: {delay} after the session ends",
   hours: { one: "1 hour", other: "{n} hours" },
   fallback: "No {wanted} text yet, so people writing in {wanted} get the {used} one.",

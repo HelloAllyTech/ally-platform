@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import {
@@ -16,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { NotesFeedQueryDto } from '../dto/notes-feed.dto';
 import { NotesService } from '../notes/notes.service';
 
 type AuthedRequest = { user: { id: number } };
@@ -41,8 +43,20 @@ export class ProductHubNotesController {
     return this.notes.mine(req.user.id);
   }
 
+  // Before `notes/:id`, which would read "feed" as an id.
+  @Get('notes/feed')
+  @ApiOperation({
+    summary:
+      "12-22: the team's notes and finished interviews, newest first, a page at a time; `author` keeps one person's",
+  })
+  feed(@Query() query: NotesFeedQueryDto, @Req() req: AuthedRequest) {
+    return this.notes.feed(req.user.id, query);
+  }
+
   @Get('notes/:id')
-  @ApiOperation({ summary: '12-15: one of my notes, read-only' })
+  @ApiOperation({
+    summary: "12-15: one note, read-only (12-22: anyone's, with the Hub)",
+  })
   note(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
     return this.notes.get(req.user.id, id);
   }

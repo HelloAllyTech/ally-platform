@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { JournalItemPlayer } from "./JournalItemPlayer";
@@ -72,7 +72,12 @@ describe("JournalItemPlayer", () => {
     vi.clearAllMocks();
   });
 
-  it("automatically submits when all prompts are optional and it is not already completed", async () => {
+  it("does not submit on open when all prompts are optional: the learner writes, then submits", () => {
+    renderPlayer([prompt("q1"), prompt("q2")]);
+    expect(submitJournal).not.toHaveBeenCalled();
+  });
+
+  it("completes when the learner submits an all-optional journal", async () => {
     const completion = {
       completed: true,
       sectionCompleted: false,
@@ -82,7 +87,9 @@ describe("JournalItemPlayer", () => {
     saveJournalDraft.mockReturnValue({ unwrap: () => Promise.resolve() });
     const { onCompleted } = renderPlayer([prompt("q1"), prompt("q2")]);
 
-    await waitFor(() => expect(submitJournal).toHaveBeenCalled());
+    fireEvent.click(screen.getByText("tracks2.journal.submit"));
+
+    await waitFor(() => expect(submitJournal).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(onCompleted).toHaveBeenCalledWith(completion));
   });
 

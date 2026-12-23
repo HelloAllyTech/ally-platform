@@ -39,18 +39,6 @@ import type { DecisionGroup } from "./HomeDecisionGroups";
 
 const c = homeCopy.act;
 
-/** Questions and decisions waiting on me (never updates), as Home's list counts them. */
-export const waitingCount = (data: HubNeedsYou | undefined): number =>
-  data
-    ? data.items.length +
-      (data.betDecisions?.length ?? 0) +
-      splitNeeds(data).decisions.length +
-      (data.edits?.length ?? 0) +
-      (data.replies?.length ?? 0) +
-      (data.ready?.length ?? 0) +
-      (data.stuck?.length ?? 0)
-    : 0;
-
 /** A row's kind, as its tag says it (canvas board 1). */
 export type HomeNeedKind = "question" | "decision" | "bug" | "edit" | "reply" | "ready" | "stuck";
 

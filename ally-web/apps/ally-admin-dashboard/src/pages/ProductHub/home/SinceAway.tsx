@@ -18,8 +18,7 @@ import { useHubSignedIn } from "../useHubSignedIn";
 /**
  * What moved while you were away (board F §1–2, 10 Dec). Home's right column is gone: what waits
  * on you is one line above the composer (`WaitingLine`), and what moved without you comes to you
- * as a toast while you're in the Hub and as a bell with a dot for what you missed
- * (`HubUpdatesBell.tsx`). This file holds the rules both read.
+ * as a toast while you're in the Hub (`HubUpdateToast.tsx`). This file holds the rules it reads.
  */
 
 /**
@@ -45,7 +44,7 @@ export const updateTarget = (u: HubUpdate): string =>
 export const quotedTitle = (u: HubUpdate): string | null =>
   /"([^"]+)"|“([^”]+)”/.exec(u.text)?.slice(1).find(Boolean) ?? null;
 
-/** Unread updates that only tell you something moved, newest first, minus those ✓'d here. */
+/** Unread updates that only tell you something moved, newest first, minus those opened here. */
 export const missedUpdates = (
   updates: HubUpdate[] | undefined,
   readHere: ReadonlySet<string> = new Set(),
@@ -56,8 +55,8 @@ export const missedUpdates = (
 
 // ---------------------------------------------------------------------------------------------
 // One update marked read here. ally-be marks all of a person's updates read at once
-// (`POST needs-you/updates/read`) and has no route for one, so a single ✓ is kept in this browser,
-// per person, until "Mark all read" (or Needs you) marks them read on the server.
+// (`POST needs-you/updates/read`) and has no route for one, so one opened from its toast is kept in this browser,
+// per person, until Decisions marks them read on the server.
 // ---------------------------------------------------------------------------------------------
 
 const READ_PREF = "updates-read";
@@ -85,9 +84,8 @@ const subscribe = (l: () => void) => {
 };
 
 /**
- * The bell's list: updates you missed, read as the panel's Needs you reads them, with a slow
- * watch while the Hub is on screen so a new one can arrive as a toast. ✓ hides one here; Mark all
- * read marks every update read on the server.
+ * The updates the toast reads: those you missed, with a slow watch while the Hub is on screen so
+ * a new one can arrive. `markOne` hides one in this browser; `markAll` marks every one read.
  */
 export const useMissedUpdates = () => {
   const { userId } = useHubSignedIn();
@@ -101,6 +99,7 @@ export const useMissedUpdates = () => {
   const [readAll, { isLoading: marking }] = useReadHubUpdatesMutation();
   const missed = missedUpdates(query.data?.updates, readHere);
   const markOne = useCallback((id: string) => setReadHere(key, [...readHereFor(key), id]), [key]);
+  // 12-22: Settings › Notifications clears the lot: read on the server, then the local list.
   const markAll = useCallback(async () => {
     try {
       await readAll().unwrap();
@@ -110,7 +109,7 @@ export const useMissedUpdates = () => {
       return false;
     }
   }, [readAll, key]);
-  return { missed, updates: query.data?.updates, loaded: !!query.data, markOne, markAll, marking };
+  return { missed, updates: query.data?.updates, markOne, markAll, marking };
 };
 
 /**

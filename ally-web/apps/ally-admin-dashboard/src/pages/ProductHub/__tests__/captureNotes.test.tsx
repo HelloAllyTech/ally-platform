@@ -75,7 +75,7 @@ describe("a note saved on Home", () => {
       </MemoryRouter>,
     );
     const reply = screen.getByTestId("note-saved");
-    expect(reply.textContent).toBe("SavedOpen");
+    expect(reply.textContent).toBe("Saved. Everyone in the Hub can read it.Open");
     expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toBe(
       "/product-hub/notes/n1",
     );
@@ -114,6 +114,15 @@ describe("a note opened", () => {
     api.withdraw.mockReset();
   });
 
+  it("offers no Withdraw on someone else's note, and goes back to the feed", () => {
+    api.note.current = note({ mine: false, authorName: "Asha" });
+    renderAt();
+    expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
+    expect(screen.getByRole("link", { name: "‹ Notes" }).getAttribute("href")).toBe(
+      "/product-hub/notes",
+    );
+  });
+
   it("shows the words, who and when, read-only: no Edit, no box", () => {
     renderAt();
     expect(
@@ -134,7 +143,7 @@ describe("a note opened", () => {
     fireEvent.click(screen.getByRole("button", { name: "Withdraw" }));
     expect(api.withdraw).not.toHaveBeenCalled();
     expect(
-      screen.getByText("Withdraw this note? It's hidden from Recent. Its words aren't changed."),
+      screen.getByText("Withdraw this note? It's hidden from everyone. Its words aren't changed."),
     ).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Withdraw" })[0]);
     await waitFor(() => expect(api.withdraw).toHaveBeenCalledWith("n1"));

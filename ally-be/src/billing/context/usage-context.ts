@@ -107,6 +107,10 @@ export const ENDPOINT_USAGE_KIND: Record<string, UsageKind | 'run'> = {
   // Assistant book (P2): the owner's knowledge search embeds the query. Recorded as indexing,
   // the owner-side knowledge kind (D3 reuses kinds rather than adding one).
   'api/v1/knowledge-chunks/search': UsageKind.INDEXING,
+  // FX21 TA-19: the Copilot core (AF1), the Copilot's own kind.
+  'api/v1/copilot/runs': UsageKind.CHANGE_BY_CHAT,
+  'api/v1/copilot/resume': UsageKind.CHANGE_BY_CHAT,
+  'api/v1/copilot/relanguage': UsageKind.CHANGE_BY_CHAT,
 };
 
 const ENDPOINT_KEYS = Object.keys(ENDPOINT_USAGE_KIND).sort(

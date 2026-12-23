@@ -13,7 +13,7 @@ import {
   ChangeState,
 } from '../enum/assistant-copilot.enum';
 import { practiceScript } from '../../chatbot/sessions/test/session-fixtures';
-import { OPT_IN_SWITCHES } from '../../chatbot/safety/switches';
+import { SWITCHES } from '../../chatbot/safety/switches';
 import { PRACTICE_UNAVAILABLE } from '../../chatbot/sessions/session-script';
 
 /** The registry, as `config-registry.service.spec.ts` builds it. */
@@ -142,10 +142,12 @@ function setup(
     options.regroup as never,
     options.ownerTextCheck as never,
     {
+      // FX21: the check is on by default, so a test without it says off.
       get: (name: string) =>
-        name === 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED' &&
-        options.copilotTextCheckOn
-          ? 'true'
+        name === 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED'
+          ? options.copilotTextCheckOn
+            ? 'true'
+            : 'false'
           : undefined,
     } as never,
   );
@@ -182,8 +184,8 @@ describe('the owner-text check reads each practice character brief (Good Bots ph
     process.env = {
       ...savedEnv,
       ASSISTANT_SESSIONS_ENABLED: 'true',
-      [OPT_IN_SWITCHES.practiceStep]: 'true',
-      [OPT_IN_SWITCHES.outputScreen]: 'true',
+      [SWITCHES.practiceStep]: 'true',
+      [SWITCHES.outputScreen]: 'true',
     };
   });
   afterEach(() => {
@@ -263,7 +265,7 @@ describe('the owner-text check reads each practice character brief (Good Bots ph
   });
 
   it('with its switch off, the registry refuses a practice step before any check, and writes nothing', async () => {
-    delete process.env[OPT_IN_SWITCHES.practiceStep];
+    process.env[SWITCHES.practiceStep] = 'false';
     const check = answering({ ok: true, warnings: [] });
     const t = setup({ ownerTextCheck: check });
     const saving = t.service.write('bot', 'session', practiceScript(), person);

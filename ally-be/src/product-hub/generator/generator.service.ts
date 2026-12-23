@@ -9,7 +9,7 @@ import {
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import type { EntityManager } from 'typeorm';
 import { AgentGatewayTokenService } from 'src/agent-gateway/agent-gateway-token.service';
 import {
@@ -22,12 +22,15 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
+import { AnalyticsAgentService } from 'src/analytics-agent/service/analytics-agent.service';
+import { CodeToolsService } from 'src/builder/service/code-tools.service';
 import { StrategyToolsService } from 'src/strategy-agent/tools/strategy-tools.service';
 import { HUB_AGENT_GATEWAY } from '../front-door/front-door.constants';
 import {
   STRATEGY_LINK,
   type StrategyLinkPort,
 } from '../interview/strategy-link.service';
+import { HubResearchSources } from '../interview/research-sources.service';
 import { NotesService } from '../notes/notes.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
 import {
@@ -47,17 +50,24 @@ import {
   type GenerationRunRequest,
   type GeneratorAiPort,
 } from './generator-ai.client';
+import {
+  CODEBASE_PLACES,
+  lookUpCodebase,
+  type CodebasePlace,
+} from './codebase-lookup';
 import type { HubGeneratorGatewayPort } from './generator-gateway.port';
 import { GENERATOR_WEB, type GeneratorWebPort } from './generator-web';
 import {
   GENERATOR_LIMITS as L,
   GENERATOR_CASE_DRAFTS,
+  GENERATOR_FIGURES,
   GENERATOR_PRD_SECTIONS,
   GENERATOR_TICK,
   GENERATOR_TOOLS,
   GENERATOR_MODEL_ROLES,
   GENERATOR_TOOL_DEFS,
-  SOURCE_TOOL,
+  SOURCE_REF_PREFIX,
+  toolsOfSource,
   CANDIDATE_DECLINE_REASONS,
   CANDIDATE_REACTIONS,
   LANE_SECTIONS,
@@ -68,7 +78,10 @@ import {
   type HubAgentSource,
 } from './generator.constants';
 import {
+  checksNotMet,
   enabledSources,
+  dailyNotesDue,
+  dailyRunCapUsd,
   fitWaitingCards,
   gateCandidates,
   gateDrafts,
@@ -233,6 +246,10 @@ export class HubGeneratorService
   private readonly logger = LoggerService.getInstance(HubGeneratorService.name);
   /** Grounded searches made per run, in this process. */
   private readonly webSearches = new Map<string, number>();
+  /** GitHub searches made per run, in this process. */
+  private readonly codeSearches = new Map<string, number>();
+  /** Questions each run has asked the Analytics Agent. */
+  private readonly analyticsQuestions = new Map<string, number>();
 
   constructor(
     @Inject(GENERATOR_STORE) private readonly store: GeneratorStorePort,
@@ -255,6 +272,12 @@ export class HubGeneratorService
     @Inject(HUB_SIGNAL_CONNECTORS)
     private readonly connectors: SignalConnector[] = [],
     @Optional() private readonly prdDocument?: PrdDocumentService,
+    /** The Analytics figures (absent in older specs: the tool refuses). */
+    @Optional() private readonly research?: HubResearchSources,
+    /** What Ally already has (absent in older specs: the tool refuses). */
+    @Optional() private readonly code?: CodeToolsService,
+    /** Totals-only questions to the Analytics Agent (absent in older specs: the tool refuses). */
+    @Optional() private readonly analyticsAgent?: AnalyticsAgentService,
   ) {}
 
   onModuleInit(): void {
@@ -328,10 +351,17 @@ export class HubGeneratorService
       ),
     );
     const due = scheduledRunDue(now, s);
-    if (due) {
+    if (due && !(await this.store.scheduledRunTaken('schedule', due))) {
       const run = await this.start('schedule', due, null, s, now);
       return { started: run?.id ?? null };
     }
+    const daily = await this.newNotesRun(now, s).catch((e) => {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] new notes not checked: ${(e as Error)?.message}`,
+      );
+      return null;
+    });
+    if (daily) return { started: daily.id };
     // Piece 9: 👍 candidates a run hasn't taken yet (one waited behind a running run).
     const liked = await this.draftLiked(s, now).catch((e) => {
       this.logger.warn(
@@ -340,6 +370,22 @@ export class HubGeneratorService
       return null;
     });
     return { started: liked?.id ?? null };
+  }
+
+  /**
+   * 12-23 (owner): the daily check. A run only when a person has written a note since the last
+   * finished run, at most one a day; behind a running run it waits for the next tick.
+   */
+  private async newNotesRun(
+    now: Date,
+    s: HubAgentSettings,
+  ): Promise<GenerationRunRow | null> {
+    const date = dailyNotesDue(now, s);
+    if (!date || (await this.store.scheduledRunTaken('new_notes', date)))
+      return null;
+    const since = new Date(now.getTime() - L.NOTES_LOOKBACK_DAYS * day);
+    if (!(await this.store.hasNewNotes(since))) return null;
+    return this.start('new_notes', date, null, s, now);
   }
 
   /** A run that never called submit_drafts fails; its reservation is released (spend unknown = 0). */
@@ -353,6 +399,8 @@ export class HubGeneratorService
         report: { error: 'The Hub agent did not finish this run in time.' },
       });
       this.webSearches.delete(run.id);
+      this.codeSearches.delete(run.id);
+      this.analyticsQuestions.delete(run.id);
     }
   }
 
@@ -433,6 +481,7 @@ export class HubGeneratorService
     const budget = runBudget(
       s,
       await this.store.spentSince(istMonthStart(now)),
+      trigger === 'new_notes' ? dailyRunCapUsd(s) : undefined,
     );
     if ('skip' in budget) return skip(budget.skip);
 
@@ -456,7 +505,7 @@ export class HubGeneratorService
     if (types.length)
       packed.refs.typeIds = Object.fromEntries(types.map((t) => [t.key, t.id]));
     const sources = enabledSources(s);
-    const toolSources = sources.filter((k) => SOURCE_TOOL[k]);
+    const toolSources = sources.filter((k) => toolsOfSource(k).length);
     if (
       mode !== 'draft_candidates' &&
       !packed.notes.length &&
@@ -491,7 +540,13 @@ export class HubGeneratorService
       },
       inputRefs: packed.refs,
     });
-    if (!run) return null; // this week's scheduled run already exists
+    if (!run) return null; // this week's or today's scheduled run already exists
+    // 12-22: the run's input included these notes, so their authors can no longer withdraw them.
+    await this.notes.markReadByAgent(
+      packed.notes
+        .filter((n) => n.source === 'person' || n.source === 'pm_agent')
+        .map((n) => n.id),
+    );
     let chosen = liked;
     if (mode === 'draft_candidates') {
       const taken = new Set(
@@ -511,7 +566,7 @@ export class HubGeneratorService
       }
     }
     const tools = [
-      ...toolSources.map((k) => SOURCE_TOOL[k]!),
+      ...toolSources.flatMap(toolsOfSource),
       GENERATOR_TOOLS.RENEW_TOKEN,
       GENERATOR_TOOLS.SUBMIT,
     ];
@@ -533,7 +588,7 @@ export class HubGeneratorService
         },
         sources,
         tools: toolSources
-          .map((k) => SOURCE_TOOL[k]!)
+          .flatMap(toolsOfSource)
           .filter((name) => GENERATOR_TOOL_DEFS[name])
           .map((name) => ({ name, ...GENERATOR_TOOL_DEFS[name] })),
         notes: packed.notes,
@@ -731,18 +786,29 @@ export class HubGeneratorService
         });
       }
     const { signals, signalCounts } = await this.packSignals(s, now);
-    const feedback = (
-      await this.decisions.rejectionFeedbackSince(
-        new Date(now - L.FEEDBACK_LOOKBACK_DAYS * day),
-        L.FEEDBACK_MAX,
-      )
-    ).map((f) => ({
+    const rejections = await this.decisions.rejectionFeedbackSince(
+      new Date(now - L.FEEDBACK_LOOKBACK_DAYS * day),
+      L.FEEDBACK_MAX,
+    );
+    // Beside each reason, the PRD that was on the page: a run still learns from the reasons alone.
+    const rejectedPrds =
+      (await this.store
+        .rejectedPrds?.(rejections.map((f) => f.decisionId))
+        .catch((e) => {
+          this.logger.warn(
+            `[PRODUCT_HUB_GENERATOR] rejected PRDs left out: ${(e as Error)?.message}`,
+          );
+          return null;
+        })) ?? new Map<string, { title: string; prd: string | null }>();
+    const feedback: GenerationRunRequest['feedback'] = rejections.map((f) => ({
       decisionId: f.decisionId,
       origin: f.origin,
       ideaId: f.ideaId,
       generatedDraftId: f.generatedDraftId,
       feedback: f.feedback,
       decidedAt: new Date(f.decidedAt).toISOString(),
+      title: rejectedPrds.get(f.decisionId)?.title ?? null,
+      prd: rejectedPrds.get(f.decisionId)?.prd ?? null,
     }));
     const opportunities = await this.store.opportunities(L.OPPORTUNITIES_MAX);
     const experts = await this.store.people(L.PEOPLE_MAX);
@@ -783,6 +849,7 @@ export class HubGeneratorService
         generatedDraftId: d.id,
         feedback: declineFeedback(d),
         decidedAt: new Date(d.reactedAt).toISOString(),
+        title: d.title,
       });
     // Signals per source of each rejected draft, for the "new source" rule.
     const rejected = opportunities.filter((o) => o.stage === 'rejected');
@@ -917,6 +984,13 @@ export class HubGeneratorService
         this.store.pmFindings(text(i.query, 200), L.TOOL_ITEMS_MAX),
       ),
       read(GENERATOR_TOOLS.WEB_SEARCH, 'web', (i, c) => this.webSearch(i, c)),
+      read(GENERATOR_TOOLS.ANALYTICS, 'analytics', (i, c) =>
+        this.analytics(i, c),
+      ),
+      read(GENERATOR_TOOLS.ASK_ANALYTICS, 'analytics', (i, c) =>
+        this.askAnalytics(i, c),
+      ),
+      read(GENERATOR_TOOLS.CODEBASE, 'codebase', (i, c) => this.codebase(i, c)),
       {
         name: GENERATOR_TOOLS.RENEW_TOKEN,
         kind: 'read',
@@ -929,9 +1003,7 @@ export class HubGeneratorService
             throw new AgentGatewayRefusal('run_too_long');
           const s = hubAgentSettings(r.settings);
           const tools = [
-            ...enabledSources(s)
-              .map((k) => SOURCE_TOOL[k])
-              .filter((t): t is string => !!t),
+            ...enabledSources(s).flatMap(toolsOfSource),
             GENERATOR_TOOLS.RENEW_TOKEN,
             GENERATOR_TOOLS.SUBMIT,
           ];
@@ -1015,6 +1087,142 @@ export class HubGeneratorService
       seenAt: null,
     }));
     return [...findings, ...suggestions];
+  }
+
+  /**
+   * The Hub's own fixed Analytics reads (`HubResearchSources`), as the interview uses them: totals
+   * with test organisations left out, no model call and no query a model wrote.
+   */
+  private async analytics(
+    i: Record<string, unknown>,
+    c: AgentGatewayCallContext,
+  ): Promise<SourceItem[]> {
+    const figures = String(i.figures ?? '');
+    if (!Object.keys(GENERATOR_FIGURES).includes(figures))
+      throw new AgentGatewayRefusal('figures_required', {
+        allowed: Object.keys(GENERATOR_FIGURES),
+      });
+    if (!this.research) throw new AgentGatewayRefusal('analytics_unavailable');
+    const tool = GENERATOR_FIGURES[figures as keyof typeof GENERATOR_FIGURES];
+    let out: Record<string, unknown>;
+    try {
+      out = await this.research.run(tool, i, c.runId);
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] run=${c.runId} ${tool} failed: ${e instanceof Error ? e.message : String(e)}`,
+      );
+      throw new AgentGatewayRefusal('analytics_failed');
+    }
+    if (!out.ok) throw new AgentGatewayRefusal('analytics_failed');
+    const now = new Date().toISOString();
+    return ((out.items ?? []) as Record<string, unknown>[]).map((x) => ({
+      sourceRef: String(x.sourceRef),
+      title: text(x.title, 200),
+      text: text(x.text, 800),
+      seenAt: now,
+    }));
+  }
+
+  /**
+   * One question to the Analytics Agent, answered with totals only: it checks its query and rows in
+   * code (`askTotals`), so nothing about one person reaches the model. The answer is cited with its
+   * question, so a reader sees what was asked.
+   */
+  private async askAnalytics(
+    i: Record<string, unknown>,
+    c: AgentGatewayCallContext,
+  ): Promise<SourceItem[]> {
+    const question = text(
+      fenceScrub(text(i.question, L.ANALYTICS_QUESTION_MAX)),
+      L.ANALYTICS_QUESTION_MAX,
+    );
+    if (!question) throw new AgentGatewayRefusal('question_required');
+    if (!this.analyticsAgent)
+      throw new AgentGatewayRefusal('analytics_unavailable');
+    const used = this.analyticsQuestions.get(c.runId) ?? 0;
+    if (used >= L.ANALYTICS_QUESTIONS_PER_RUN)
+      throw new AgentGatewayRefusal('analytics_question_limit');
+    const run = await this.store.run(c.runId);
+    if (run && run.capUsd - run.toolSpendUsd < L.MIN_RUN_USD)
+      throw new AgentGatewayRefusal('budget_spent');
+    this.analyticsQuestions.set(c.runId, used + 1);
+    await this.store.addToolSpend(c.runId, L.ANALYTICS_QUESTION_USD);
+    let timer: NodeJS.Timeout | undefined;
+    const out = await Promise.race([
+      this.analyticsAgent.askTotals(question),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('no answer in time')),
+          L.ANALYTICS_QUESTION_TIMEOUT_MS,
+        );
+      }),
+    ])
+      .catch((e): { ok: false; reason: string } => {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] run=${c.runId} analytics question failed: ${(e as Error)?.message}`,
+        );
+        return { ok: false, reason: 'the Analytics Agent did not answer' };
+      })
+      .finally(() => clearTimeout(timer));
+    if (!out.ok)
+      throw new AgentGatewayRefusal('analytics_cannot_answer', {
+        reason: text(out.reason, 200),
+      });
+    // No rows can mean the question missed the data, so it is never read as "nobody does this".
+    if (!out.lines.length) throw new AgentGatewayRefusal('analytics_no_rows');
+    const now = new Date().toISOString();
+    return [
+      {
+        sourceRef: `${SOURCE_REF_PREFIX.analytics}:ask:${createHash('sha256')
+          .update(`${c.runId}:${question}`)
+          .digest('hex')
+          .slice(0, 16)}`,
+        title: question,
+        text: text(
+          `${question} Answer on ${now.slice(0, 10)}: ${out.lines.join('; ')}.`,
+          1200,
+        ),
+        seenAt: now,
+      },
+    ];
+  }
+
+  /**
+   * What Ally already has, through the interview's read-only code tools. The words go to GitHub's
+   * search, so they are fenced first. A search that failed is a refusal, never an empty answer:
+   * "could not look" must not read as "it isn't there".
+   */
+  private async codebase(
+    i: Record<string, unknown>,
+    c: AgentGatewayCallContext,
+  ): Promise<SourceItem[]> {
+    const place = String(i.where ?? '') as CodebasePlace;
+    if (!CODEBASE_PLACES.includes(place))
+      throw new AgentGatewayRefusal('where_required', {
+        allowed: [...CODEBASE_PLACES],
+      });
+    const query = text(fenceScrub(text(i.query, 200)), 200);
+    if (!query) throw new AgentGatewayRefusal('query_required');
+    if (!this.code) throw new AgentGatewayRefusal('codebase_unavailable');
+    if (place !== 'product') {
+      const used = this.codeSearches.get(c.runId) ?? 0;
+      if (used >= L.CODEBASE_SEARCHES_PER_RUN)
+        throw new AgentGatewayRefusal('codebase_search_limit');
+      this.codeSearches.set(c.runId, used + 1);
+    }
+    let out: Awaited<ReturnType<typeof lookUpCodebase>>;
+    try {
+      out = await lookUpCodebase(this.code, place, query);
+    } catch (e) {
+      out = { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+    if (!out.ok) {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] run=${c.runId} codebase ${place} failed: ${out.error}`,
+      );
+      throw new AgentGatewayRefusal('codebase_failed');
+    }
+    return out.items;
   }
 
   private async webSearch(
@@ -1160,6 +1368,8 @@ export class HubGeneratorService
       return out;
     });
     this.webSearches.delete(run.id);
+    this.codeSearches.delete(run.id);
+    this.analyticsQuestions.delete(run.id);
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted written=${written.length} dropped=${gate.dropped.length}`,
     );
@@ -1269,6 +1479,8 @@ export class HubGeneratorService
       return out;
     });
     this.webSearches.delete(run.id);
+    this.codeSearches.delete(run.id);
+    this.analyticsQuestions.delete(run.id);
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted candidates=${written.length} dropped=${gate.dropped.length}`,
     );
@@ -1721,8 +1933,10 @@ export class HubGeneratorService
       state: d.state,
       exploration: d.exploration,
       prd: d.prd,
+      miniPrd: d.miniPrd ?? null,
       claims: d.claims,
       reviewer: d.reviewer,
+      notMet: checksNotMet(d),
       signalMix: d.signalMix,
       code: d.code ?? null,
       opportunityId: d.opportunityId,

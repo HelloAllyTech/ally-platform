@@ -167,9 +167,8 @@ jobs:
       - name: Run tests
         run: ${{ env.TEST_RUN_COMMAND }}
 
-  # Build and deploy run in the private repository (HelloAllyTech/ally-private, named
-  # ally-changelog until its rename; workflow roleplay-lab-release.yml), so the dev image
-  # carries the Roleplay Lab (its master content) and no Lab content reaches this public
+  # Build and deploy run in the private repository (HelloAllyTech/ally-private, workflow
+  # roleplay-lab-release.yml), so the dev image carries the Roleplay Lab (its master content) and no Lab content reaches this public
   # repo's logs. It builds this commit with the public build-push action and deploys it with
   # the deploy-ecs action, as the jobs here used to. Production is not deployed from here:
   # it runs on metal01 since the 2026-11-07 cutover, through production-release-ally-ai-learn.
@@ -199,19 +198,12 @@ jobs:
             exit 1
           fi
           body=$(jq -n --arg sha "$SHA" '{event_type: "learn-dev-deploy", client_payload: {learn_sha: $sha}}')
-          # Renamed ally-changelog → ally-private: a POST to the old name gets a 307 curl does
-          # not follow, so try both.
-          sent=""
-          for repo in ally-private ally-changelog; do
-            code=$(curl -sS -o /dev/null -w "%{http_code}" -X POST \
-              -H "Accept: application/vnd.github+json" \
-              -H "Authorization: Bearer $DISPATCH_TOKEN" \
-              -H "X-GitHub-Api-Version: 2022-11-28" \
-              "https://api.github.com/repos/HelloAllyTech/$repo/dispatches" -d "$body")
-            if [ "$code" = "204" ]; then sent="$repo"; break; fi
-            echo "dispatch to HelloAllyTech/$repo answered $code"
-          done
-          [ -n "$sent" ] || { echo "::error::The dev deploy could not be dispatched to the private repository."; exit 1; }
+          code=$(curl -sS -o /dev/null -w "%{http_code}" -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $DISPATCH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/HelloAllyTech/ally-private/dispatches" -d "$body")
+          [ "$code" = "204" ] || { echo "::error::The dev deploy could not be dispatched to the private repository (HTTP $code)."; exit 1; }
           {
             echo "## :package: Dev build and deploy dispatched"
             echo "- **Commit**: $SHA"

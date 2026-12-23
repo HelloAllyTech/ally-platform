@@ -83,6 +83,10 @@ class FeedbackIn(_Camel):
     generated_draft_id: Optional[str] = None
     feedback: str
     decided_at: str
+    #: What was rejected and the PRD the product owner read (additive; an older ally-be
+    #: sends neither).
+    title: Optional[str] = None
+    prd: Optional[str] = None
 
 
 class OpportunityIn(_Camel):
@@ -277,11 +281,30 @@ class QuestionOut(_Camel):
     criterion_key: Optional[str] = None
 
 
+class ChecklistItemOut(_Camel):
+    """One criterion of the Opportunity case, as the reviewer judged its answer."""
+
+    key: str
+    met: bool
+    #: One sentence for the product owner, when it is not met.
+    why: str = ""
+
+
 class ReviewerOut(_Camel):
     supported: bool
     not_duplicate: bool
     fits_strategy: bool
     notes: str = ""
+    #: The agent's own check against Settings' checklist (empty = no criteria sent).
+    checklist: List[ChecklistItemOut] = Field(default_factory=list)
+
+
+class MiniPrdOut(_Camel):
+    """What the product owner reads beside the case answers, before accepting."""
+
+    user_stories: List[str] = Field(default_factory=list)
+    existing: List[str] = Field(default_factory=list)
+    not_included: List[str] = Field(default_factory=list)
 
 
 class DraftOut(_Camel):
@@ -291,6 +314,8 @@ class DraftOut(_Camel):
     #: Piece 12: the type key it picked from the request's types, when any were sent.
     type_key: Optional[str] = None
     prd: Dict[str, str]
+    #: Additive: an older ally-be ignores it.
+    mini_prd: Optional[MiniPrdOut] = None
     signals: List[SignalOut]
     claims: List[ClaimOut]
     questions: List[QuestionOut]

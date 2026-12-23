@@ -57,6 +57,46 @@ describe('caseEvidence (piece 12)', () => {
     expect(rows.some((r) => r.criterionKey === 'unknown_key')).toBe(false);
   });
 
+  it('what the code and docs say is shown, but never settles an answer', () => {
+    const fact = {
+      ref: 'f1',
+      source: 'codebase',
+      sourceRef: 'codebase:change/12',
+      quote: 'Weekly report',
+    };
+    const rows = caseEvidence(
+      {
+        ...draft,
+        claims: [{ section: 'for_whom', text: 'c', signalRefs: ['s1', 'f1'] }],
+      },
+      [...signals, fact],
+      keys,
+    ).filter((r) => r.criterionKey === 'for_whom');
+    expect(rows.every((r) => r.grade === 'partly_met')).toBe(true);
+    expect(rows.map((r) => r.sourceLabel)).toContain(
+      'Code and docs · Weekly report',
+    );
+  });
+
+  it("an answer the agent's own check found not met never counts as met, whatever it cites", () => {
+    const checked = (met: boolean) =>
+      caseEvidence(
+        { ...draft, reviewer: { checklist: [{ key: 'for_whom', met }] } },
+        signals,
+        keys,
+      ).filter((r) => r.criterionKey === 'for_whom');
+    expect(checked(true).every((r) => r.grade === 'met')).toBe(true);
+    expect(checked(false).length).toBeGreaterThan(0);
+    expect(checked(false).every((r) => r.grade === 'partly_met')).toBe(true);
+    // A person's own answer still settles it.
+    const person = caseEvidence(
+      { ...draft, reviewer: { checklist: [{ key: 'scope', met: false }] } },
+      signals,
+      keys,
+    ).find((r) => r.criterionKey === 'scope');
+    expect(person?.grade).toBe('met');
+  });
+
   it('each cited signal is a source row with a readable label and the answer’s grade', () => {
     const rows = caseEvidence(draft, signals, keys).filter(
       (r) => r.kind === 'source',

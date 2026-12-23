@@ -2,10 +2,10 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { FilterableMultiSelect, SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import { FilterableMultiSelect, SelectItem } from "@ally-ui-mono/ui-shared";
 import { Close, TooltipIcon, Trash } from "@assets";
 import { Button, NotionTable } from "@components";
-import { Select } from "@components/design-system-v2/adapters/Controls";
+import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   BEHAVIOURS_AND_STATES_INSTRUCTION_TABLE_COLUMNS,
   BEHAVIOURS_INSTRUCTION_CATEGORIES,

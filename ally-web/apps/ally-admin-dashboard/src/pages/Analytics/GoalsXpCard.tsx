@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useGetGoalsXpQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { GroupedBarChart } from "@components/charts";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 
 import { GROUPINGS, GROUPING_LABEL } from "./analyticsGrouping";
 import { defaultControlsFor, useChartControls } from "./chartControls";

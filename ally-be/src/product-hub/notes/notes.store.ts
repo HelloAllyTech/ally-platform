@@ -17,6 +17,8 @@ export interface NoteRow {
   input: NoteInput;
   createdAt: Date;
   withdrawnAt: Date | null;
+  /** When a generator run first read it; the author cannot withdraw it after. */
+  readByAgentAt: Date | null;
 }
 
 /**
@@ -27,6 +29,37 @@ export interface NoteRow {
 export interface NoteCursor {
   at: Date;
   id?: string;
+}
+
+/**
+ * One row of the team's feed: a person's note, or an Opportunity whose interview is finished (it
+ * went to a product owner). `id` is the note's id, or the idea's.
+ */
+export interface FeedRow {
+  kind: 'note' | 'interview';
+  id: string;
+  authorUserId: number;
+  authorName: string | null;
+  body: string;
+  input: NoteInput;
+  /** When the note was posted, or when the interview's Opportunity first went to an owner. */
+  at: Date;
+  /** Notes only: when the agent first read it; it can no longer be withdrawn after. */
+  readByAgentAt?: Date | null;
+}
+
+/** Everyone with something in the feed, for its name filter. */
+export interface FeedPerson {
+  userId: number;
+  name: string | null;
+  count: number;
+}
+
+export interface FeedQuery {
+  authorUserId?: number;
+  /** The last row of the previous page; the next page is strictly older. */
+  before?: { at: Date; id: string };
+  limit: number;
 }
 
 /**
@@ -43,20 +76,51 @@ export interface NotesStorePort {
   note(id: string): Promise<NoteRow | null>;
   /** The author's notes not withdrawn, newest first. */
   mine(userId: number, limit: number): Promise<NoteRow[]>;
-  /** Stamps `withdrawnAt` on the author's own note; false when not theirs or already withdrawn. */
+  /** Stamps `readByAgentAt` (first time only) on notes a generator run read. */
+  markRead(ids: string[], at: Date): Promise<void>;
+  /**
+   * Stamps `withdrawnAt` on the author's own note; false when not theirs, already withdrawn, or
+   * already read by the agent.
+   */
   withdraw(id: string, userId: number, at: Date): Promise<boolean>;
   /**
    * For the batch packer (nothing reads this yet): notes not withdrawn, from `after` on, oldest
    * first by (createdAt, id), at most `limit`.
    */
   batch(after: NoteCursor, limit: number): Promise<NoteRow[]>;
+  /** The team's feed, newest first by (at, id). */
+  feed(query: FeedQuery): Promise<FeedRow[]>;
+  /** Who is in the feed and how many rows each has, by name. */
+  feedPeople(): Promise<FeedPerson[]>;
 }
 
 const SELECT = `
   SELECT n."id", n."source", n."authorUserId", u."name" AS "authorName", n."body", n."input",
-         n."createdAt", n."withdrawnAt"
+         n."createdAt", n."withdrawnAt", n."readByAgentAt"
     FROM "product_hub_notes" n
     LEFT JOIN "users" u ON u."id" = n."authorUserId"`;
+
+/**
+ * What the team's feed holds: people's notes that aren't withdrawn (never the PM Agent's), and
+ * finished interviews the whole Hub may already open (`canReadIdea`'s states), dated by their first
+ * send to a product owner. Times are cut to the millisecond, the most a cursor can carry.
+ */
+const FEED = `
+  WITH "feed" AS (
+    SELECT 'note' AS "kind", n."id", n."authorUserId", n."body", n."input", n."createdAt" AS "at",
+           n."readByAgentAt"
+      FROM "product_hub_notes" n
+     WHERE n."source" = 'person' AND n."withdrawnAt" IS NULL
+    UNION ALL
+    SELECT 'interview', i."id", i."ownerUserId", i."words", i."source",
+           date_trunc('milliseconds', d."at"), NULL::timestamptz
+      FROM (SELECT "ideaId", min("submittedAt") AS "at"
+              FROM "product_hub_owner_decisions"
+             WHERE "ideaId" IS NOT NULL
+             GROUP BY "ideaId") d
+      JOIN "product_hub_ideas" i ON i."id" = d."ideaId"
+     WHERE i."archivedAt" IS NULL AND i."state" IN ('in_interview', 'opportunity')
+  )`;
 
 @Injectable()
 export class NotesStore implements NotesStorePort {
@@ -93,10 +157,20 @@ export class NotesStore implements NotesStorePort {
     );
   }
 
+  async markRead(ids: string[], at: Date): Promise<void> {
+    if (!ids.length) return;
+    await this.ds.query(
+      `UPDATE "product_hub_notes" SET "readByAgentAt" = $2
+        WHERE "id" = ANY($1::uuid[]) AND "readByAgentAt" IS NULL`,
+      [ids, at],
+    );
+  }
+
   async withdraw(id: string, userId: number, at: Date): Promise<boolean> {
     const out: unknown = await this.ds.query(
       `UPDATE "product_hub_notes" SET "withdrawnAt" = $3
         WHERE "id" = $1 AND "authorUserId" = $2 AND "withdrawnAt" IS NULL
+          AND "readByAgentAt" IS NULL
         RETURNING "id"`,
       [id, userId, at],
     );
@@ -116,6 +190,32 @@ export class NotesStore implements NotesStorePort {
       `${SELECT} WHERE n."withdrawnAt" IS NULL AND n."createdAt" >= $1
         ORDER BY n."createdAt" ASC, n."id" ASC LIMIT $2`,
       [after.at, limit],
+    );
+  }
+
+  feed({ authorUserId, before, limit }: FeedQuery): Promise<FeedRow[]> {
+    return this.ds.query(
+      `${FEED}
+       SELECT f."kind", f."id", f."authorUserId", u."name" AS "authorName", f."body", f."input",
+              f."at", f."readByAgentAt"
+         FROM "feed" f
+         LEFT JOIN "users" u ON u."id" = f."authorUserId"
+        WHERE ($1::int IS NULL OR f."authorUserId" = $1)
+          AND ($2::timestamptz IS NULL OR (f."at", f."id") < ($2::timestamptz, $3::uuid))
+        ORDER BY f."at" DESC, f."id" DESC
+        LIMIT $4`,
+      [authorUserId ?? null, before?.at ?? null, before?.id ?? null, limit],
+    );
+  }
+
+  feedPeople(): Promise<FeedPerson[]> {
+    return this.ds.query(
+      `${FEED}
+       SELECT f."authorUserId" AS "userId", u."name", count(*)::int AS "count"
+         FROM "feed" f
+         LEFT JOIN "users" u ON u."id" = f."authorUserId"
+        GROUP BY f."authorUserId", u."name"
+        ORDER BY lower(u."name") NULLS LAST, f."authorUserId"`,
     );
   }
 }

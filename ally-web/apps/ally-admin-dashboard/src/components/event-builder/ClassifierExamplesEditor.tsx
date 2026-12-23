@@ -1,7 +1,8 @@
 import { FC, useCallback } from "react";
 
-import { AutoExpandableTextarea, Tooltip } from "@ally-ui-mono/ui-shared";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { Add, TooltipIcon, Trash } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import type { BinaryClassificationExample } from "@types";
 
 /**

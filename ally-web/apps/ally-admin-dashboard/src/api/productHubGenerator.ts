@@ -23,13 +23,17 @@ export type HubAgentSource =
   | "draft_answers"
   | "hub_questions"
   | "quality_judges"
-  | "org_usage";
+  | "org_usage"
+  | "analytics"
+  | "codebase";
 
 export interface HubAgentSettings {
   enabled: boolean;
   /** 0 = Sunday … 6 = Saturday, India time. */
   weekday: number;
   hourIst: number;
+  /** 12-23: on the other days, run when someone has written a note. */
+  dailyNotes?: boolean;
   maxDrafts: number;
   queueMax: number;
   monthlyUsd: number;
@@ -97,7 +101,7 @@ export type HubAgentRunStatus = "running" | "finished" | "failed" | "skipped";
 
 export interface HubAgentRun {
   id: string;
-  trigger: "schedule" | "manual" | "candidate";
+  trigger: "schedule" | "manual" | "candidate" | "new_notes";
   requestedBy: { userId: number; name: string | null } | null;
   status: HubAgentRunStatus;
   stopReason: string | null;
@@ -177,6 +181,17 @@ export interface HubGeneratedDraft {
   exploration: boolean;
   prd: Record<string, string>;
   claims: { section: string; text: string; signalRefs: string[] }[];
+  /** Checks the agent's own review found not met, and what is missing. */
+  notMet?: { key: string; why: string }[];
+  /**
+   * 12-23: the parts the product owner reads before deciding: who will be able to do what, what
+   * Ally already has (each from the code or docs) and what is left out. Null on an older draft.
+   */
+  miniPrd?: {
+    userStories: string[];
+    existing: string[];
+    notIncluded: string[];
+  } | null;
   signalMix: Record<string, number> | null;
   code: string | null;
   opportunityId: string | null;

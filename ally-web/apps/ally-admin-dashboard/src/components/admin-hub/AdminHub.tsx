@@ -2,7 +2,8 @@ import React, { Suspense } from "react";
 
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { ContentSwitcher, Switch, Tabs } from "@ally-ui-mono/ui-shared";
+import { Switch, Tabs } from "@ally-ui-mono/ui-shared";
+import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import "./adminHub.css";
@@ -132,21 +133,25 @@ export const AdminHub: React.FC<AdminHubProps> = ({
 
         {section.views.length > 1 && (
           <div className="hub__views">
-            <ContentSwitcher
-              size="md"
-              aria-label={copy.viewsLabel}
-              selectedIndex={section.views.indexOf(view)}
-              onChange={(e: { name?: string | number }) => goToView(String(e.name))}
-            >
-              {section.views.map(v => (
-                <Switch
-                  key={v.id}
-                  name={v.id}
-                  text={v.label}
-                  data-testid={`${testIdPrefix}-view-${v.id}`}
-                />
-              ))}
-            </ContentSwitcher>
+            {/* FX21 TA-27: each view keeps its whole label. Squeezed into the row, nine labels were
+                cut at 1440 and single letters at 390; now the row scrolls sideways instead. */}
+            <div className="hub__views-row" data-testid={`${testIdPrefix}-views-row`}>
+              <ContentSwitcher
+                size="md"
+                aria-label={copy.viewsLabel}
+                selectedIndex={section.views.indexOf(view)}
+                onChange={(e: { name?: string | number }) => goToView(String(e.name))}
+              >
+                {section.views.map(v => (
+                  <Switch
+                    key={v.id}
+                    name={v.id}
+                    text={v.label}
+                    data-testid={`${testIdPrefix}-view-${v.id}`}
+                  />
+                ))}
+              </ContentSwitcher>
+            </div>
             {view.hint && <p className="hub__hint">{view.hint}</p>}
           </div>
         )}

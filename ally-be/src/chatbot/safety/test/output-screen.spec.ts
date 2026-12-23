@@ -17,18 +17,20 @@ import {
 } from '../output-screen';
 import { OutputScreenService } from '../output-screen.service';
 import {
-  OPT_IN_SWITCHES,
+  SWITCHES,
   outputScreenEnabled,
   practiceStepEnabled,
 } from '../switches';
 
-const ON = { [OPT_IN_SWITCHES.outputScreen]: 'true' };
+const ON = { [SWITCHES.outputScreen]: 'true' };
 const MH = { safetyPack: SafetyPackId.MENTAL_HEALTH };
 
 describe('the output screen: which replies it checks (Good Bots phase 5)', () => {
-  it('is off unless its switch is set, and then only on a Mental health bot', () => {
-    expect(outputScreenEnabled({})).toBe(false);
-    expect(screensReplies(MH, {})).toBe(false);
+  it('is on unless switched off (FX21), and then only on a Mental health bot', () => {
+    const OFF = { [SWITCHES.outputScreen]: 'false' };
+    expect(outputScreenEnabled({})).toBe(true);
+    expect(screensReplies(MH, {})).toBe(true);
+    expect(screensReplies(MH, OFF)).toBe(false);
     expect(screensReplies(MH, ON)).toBe(true);
     for (const pack of [
       SafetyPackId.MEDICAL,
@@ -41,11 +43,13 @@ describe('the output screen: which replies it checks (Good Bots phase 5)', () =>
   });
 
   it('the practice step runs only with both its own switch and the screen on', () => {
-    const practice = { [OPT_IN_SWITCHES.practiceStep]: 'true' };
-    expect(practiceStepEnabled({})).toBe(false);
-    expect(practiceStepEnabled(practice)).toBe(false);
-    expect(practiceStepEnabled(ON)).toBe(false);
-    expect(practiceStepEnabled({ ...practice, ...ON })).toBe(true);
+    // FX21: both on by default; either one off turns the practice step off.
+    const practiceOff = { [SWITCHES.practiceStep]: 'false' };
+    const screenOff = { [SWITCHES.outputScreen]: 'false' };
+    expect(practiceStepEnabled({})).toBe(true);
+    expect(practiceStepEnabled(practiceOff)).toBe(false);
+    expect(practiceStepEnabled(screenOff)).toBe(false);
+    expect(practiceStepEnabled({ ...practiceOff, ...ON })).toBe(false);
   });
 });
 

@@ -27,6 +27,8 @@ import type {
  * gate, questions held by Hub holders only, moving drafts to the owners, and the owner's decision.
  */
 
+const ANALYTICS_REF =
+  'analytics:usage /analytics?tab=highlights&sub=platform&range=90d 2026-09-23..2026-12-22';
 const OWNER = 1;
 const EXPERT = 2; // no Hub
 const AUTHOR = 3;
@@ -61,8 +63,10 @@ class FakeStore {
   );
   insertRun = jest.fn(async (row: Record<string, any>) => {
     if (
-      row.trigger === 'schedule' &&
-      this.runs.some((r) => r.scheduledFor === row.scheduledFor)
+      ['schedule', 'new_notes'].includes(row.trigger) &&
+      this.runs.some(
+        (r) => r.trigger === row.trigger && r.scheduledFor === row.scheduledFor,
+      )
     )
       return null;
     const run = {
@@ -80,6 +84,11 @@ class FakeStore {
     this.runs.push(run);
     return run;
   });
+  newNotes = false;
+  hasNewNotes = jest.fn(async () => this.newNotes);
+  scheduledRunTaken = jest.fn(async (trigger: string, date: string) =>
+    this.runs.some((r) => r.trigger === trigger && r.scheduledFor === date),
+  );
   finishRun = jest.fn(async (id: string, patch: Record<string, any>) => {
     const r = this.runs.find((x) => x.id === id);
     if (!r || r.status !== 'running') return false;
@@ -317,6 +326,7 @@ function world(
   const personNote = randomUUID();
   const pmNote = randomUUID();
   const notes = {
+    markReadByAgent: jest.fn(async () => undefined),
     batch: jest.fn(async () => ({
       notes: [
         {
@@ -407,6 +417,51 @@ function world(
       costUsd: 0.04,
     })),
   };
+  const research = {
+    run: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({
+        ok: true,
+        items: [
+          {
+            title: 'Analytics: Hindi roleplays, last 90 days',
+            text: '120 completed roleplays in Hindi.',
+            sourceRef: ANALYTICS_REF,
+          },
+        ],
+      }),
+    ),
+  };
+  const code = {
+    knowledge: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({
+        ok: true,
+        catalog: [
+          {
+            kind: 'capability',
+            repo: 'ally-be',
+            name: 'Weekly report',
+            detail: 'Supervisors get a weekly report by email.',
+          },
+        ],
+        repoMaps: [],
+      }),
+    ),
+    searchCode: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({ ok: true, results: [] }),
+    ),
+    searchMergedPulls: jest.fn(),
+    wikiSearch: jest.fn(),
+    wikiRead: jest.fn(),
+  };
+  const analyticsAgent = {
+    askTotals: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({
+        ok: true,
+        lines: ['language: Hindi, people: 40'],
+        sql: 'SELECT 1',
+      }),
+    ),
+  };
   const service = new HubGeneratorService(
     store as unknown as GeneratorStorePort,
     ai,
@@ -420,6 +475,10 @@ function world(
     web,
     opts.models,
     opts.connectors,
+    undefined,
+    research as never,
+    code as never,
+    analyticsAgent as never,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -440,6 +499,9 @@ function world(
     tool,
     ctxOf,
     strategyTools,
+    research,
+    code,
+    analyticsAgent,
   };
 }
 
@@ -537,6 +599,8 @@ describe('Hub agent generator (chunk 13g)', () => {
           'hub_questions',
           'quality_judges',
           'org_usage',
+          'analytics',
+          'codebase',
         ],
         strategy: { goals: [{ id: 'g1', statement: 'Grow India' }] },
         gatewayUrl: 'http://be/api/v1/internal/agent-gateway',
@@ -553,6 +617,9 @@ describe('Hub agent generator (chunk 13g)', () => {
           GENERATOR_TOOLS.UX_SIGNALS,
           GENERATOR_TOOLS.ISSUE_REPORTS,
           GENERATOR_TOOLS.WEB_SEARCH,
+          GENERATOR_TOOLS.ANALYTICS,
+          GENERATOR_TOOLS.ASK_ANALYTICS,
+          GENERATOR_TOOLS.CODEBASE,
           GENERATOR_TOOLS.RENEW_TOKEN,
           GENERATOR_TOOLS.SUBMIT,
         ].join(',')}`,
@@ -726,6 +793,30 @@ describe('Hub agent generator (chunk 13g)', () => {
         (await w.service.tick(new Date('2026-12-21T05:00:00Z'))).started,
       ).toBeNull();
       expect(w.ai.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('12-23: on another day, runs once when there is a new note, on a smaller cap, and never without one', async () => {
+      const w = world();
+      const tuesday = new Date('2026-12-22T04:00:00Z');
+      expect((await w.service.tick(tuesday)).started).toBeNull();
+      expect(w.store.runs).toHaveLength(0);
+      w.store.newNotes = true;
+      // Behind a running run it waits: today isn't used up.
+      w.store.runs.push({ id: 'busy', status: 'running' } as any);
+      expect((await w.service.tick(tuesday)).started).toBeNull();
+      w.store.runs.pop();
+      expect((await w.service.tick(tuesday)).started).toBeTruthy();
+      expect(w.store.runs[0]).toMatchObject({
+        trigger: 'new_notes',
+        scheduledFor: '2026-12-22',
+        capUsd: 1.5,
+      });
+      expect(w.posted[0].freshLook).toBe(false);
+      w.store.runs[0].status = 'finished';
+      await w.service.tick(new Date('2026-12-22T08:00:00Z'));
+      expect(w.store.runs).toHaveLength(1);
+      await w.service.tick(new Date('2026-12-23T04:00:00Z'));
+      expect(w.store.runs).toHaveLength(2);
     });
   });
 
@@ -924,6 +1015,154 @@ describe('Hub agent generator (chunk 13g)', () => {
         .tool(GENERATOR_TOOLS.WEB_SEARCH)
         .run({ query: 'counsellor onboarding' }, w.ctxOf(w.runId, 'x'));
       expect(w.store.addToolSpend).toHaveBeenCalledWith(w.runId, 0.04);
+    });
+
+    it('reads Analytics through the fixed totals only, and remembers the refs', async () => {
+      const w = await started();
+      const tool = w.tool(GENERATOR_TOOLS.ANALYTICS);
+      const ctx = w.ctxOf(w.runId, 'x');
+      const out = await tool.run(
+        { figures: 'language_quality', range: '30d', languages: ['Hindi'] },
+        ctx,
+      );
+      expect(w.research.run).toHaveBeenCalledWith(
+        'analytics_language_quality',
+        expect.objectContaining({ range: '30d', languages: ['Hindi'] }),
+        w.runId,
+      );
+      expect(out).toMatchObject({
+        ok: true,
+        source: 'analytics',
+        items: [{ sourceRef: ANALYTICS_REF }],
+      });
+      expect(w.store.runs[0].seenRefs).toContain(ANALYTICS_REF);
+      // No other research tool, and nothing from the prototype, can be named.
+      for (const figures of ['bug_reports', 'toString', undefined])
+        await expect(tool.run({ figures }, ctx)).rejects.toMatchObject({
+          reason: 'figures_required',
+        });
+      w.research.run.mockRejectedValueOnce(new Error('db down'));
+      await expect(tool.run({ figures: 'usage' }, ctx)).rejects.toMatchObject({
+        reason: 'analytics_failed',
+      });
+      (w.store.runs[0].settings as any).sources = {
+        ...HUB_AGENT_DEFAULTS.sources,
+        analytics: false,
+      };
+      await expect(tool.run({ figures: 'usage' }, ctx)).rejects.toMatchObject({
+        reason: 'source_off',
+      });
+    });
+
+    it('asks the Analytics Agent for totals: a cited answer, a limit, and no answer is a refusal', async () => {
+      const w = await started();
+      const tool = w.tool(GENERATOR_TOOLS.ASK_ANALYTICS);
+      const ctx = w.ctxOf(w.runId, 'x');
+      const ask = (question?: string) => tool.run({ question }, ctx);
+      const out = (await ask('How many learners practise in Hindi?')) as {
+        source: string;
+        items: { sourceRef: string; text: string }[];
+      };
+      expect(out.source).toBe('analytics');
+      expect(out.items[0].sourceRef).toMatch(/^analytics:ask:[0-9a-f]{16}$/);
+      expect(out.items[0].text).toMatch(
+        /^How many learners practise in Hindi\? Answer on .*: language: Hindi, people: 40\.$/,
+      );
+      expect(w.store.runs[0].seenRefs).toContain(out.items[0].sourceRef);
+      await expect(ask()).rejects.toMatchObject({
+        reason: 'question_required',
+      });
+      w.analyticsAgent.askTotals.mockResolvedValueOnce({
+        ok: false,
+        reason: 'it lists people',
+      });
+      await expect(ask('Who?')).rejects.toMatchObject({
+        reason: 'analytics_cannot_answer',
+      });
+      w.analyticsAgent.askTotals.mockRejectedValueOnce(new Error('down'));
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'analytics_cannot_answer',
+      });
+      w.analyticsAgent.askTotals.mockResolvedValueOnce({ ok: true, lines: [] });
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'analytics_no_rows',
+      });
+      for (let n = 4; n < GENERATOR_LIMITS.ANALYTICS_QUESTIONS_PER_RUN; n++)
+        await ask('How many?');
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'analytics_question_limit',
+      });
+      (w.store.runs[0].settings as any).sources = {
+        ...HUB_AGENT_DEFAULTS.sources,
+        analytics: false,
+      };
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'source_off',
+      });
+    });
+
+    it('looks up what Ally already has, and never reads a failed search as "not there"', async () => {
+      const w = await started();
+      const tool = w.tool(GENERATOR_TOOLS.CODEBASE);
+      const ctx = w.ctxOf(w.runId, 'x');
+      const ref = 'codebase:product/capability/ally-be/Weekly report';
+      expect(
+        await tool.run(
+          { where: 'product', query: 'weekly report a@b.com' },
+          ctx,
+        ),
+      ).toMatchObject({
+        ok: true,
+        source: 'codebase',
+        items: [
+          {
+            sourceRef: ref,
+            text: 'Supervisors get a weekly report by email.',
+          },
+        ],
+      });
+      expect(w.store.runs[0].seenRefs).toContain(ref);
+      expect(String(w.code.knowledge.mock.calls[0])).not.toContain('a@b.com');
+
+      const code = (q: string) => tool.run({ where: 'code', query: q }, ctx);
+      expect(await code('weekly report')).toMatchObject({
+        ok: true,
+        items: [],
+      });
+      w.code.searchCode.mockResolvedValueOnce({
+        ok: false,
+        error: 'rate_limited',
+      });
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_failed',
+      });
+      w.code.searchCode.mockRejectedValueOnce(new Error('down'));
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_failed',
+      });
+      for (const where of ['repo', 'toString', undefined])
+        await expect(
+          tool.run({ where, query: 'x' }, ctx),
+        ).rejects.toMatchObject({ reason: 'where_required' });
+      await expect(code('')).rejects.toMatchObject({
+        reason: 'query_required',
+      });
+      // GitHub's search budget is shared with the interviews.
+      for (let n = 3; n < GENERATOR_LIMITS.CODEBASE_SEARCHES_PER_RUN; n++)
+        await code('weekly');
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_search_limit',
+      });
+      expect(
+        await tool.run({ where: 'product', query: 'weekly' }, ctx),
+      ).toMatchObject({ ok: true });
+      (w.store.runs[0].settings as any).sources = {
+        ...HUB_AGENT_DEFAULTS.sources,
+        codebase: false,
+      };
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'source_off',
+      });
     });
 
     it('a read tool refuses a source switched off in the run', async () => {
@@ -1527,6 +1766,21 @@ describe('Hub agent run report size (12-17)', () => {
       w.store.runs.pop();
       const t = await w.service.tick(new Date('2026-12-16T06:00:00Z'));
       expect(t.started).toBeTruthy();
+      expect(w.posted[w.posted.length - 1].mode).toBe('draft_candidates');
+    });
+
+    it('12-23: a 👍 is still drafted on Monday after the weekly run', async () => {
+      const w = await withCandidate();
+      w.store.runs.push({
+        id: 'weekly',
+        status: 'finished',
+        trigger: 'schedule',
+        scheduledFor: '2026-12-21',
+      } as any);
+      w.store.runs.push({ id: 'busy', status: 'running' } as any);
+      await w.service.react(OWNER, w.id, { reaction: 'up' });
+      w.store.runs.pop();
+      await w.service.tick(new Date('2026-12-21T06:00:00Z'));
       expect(w.posted[w.posted.length - 1].mode).toBe('draft_candidates');
     });
 

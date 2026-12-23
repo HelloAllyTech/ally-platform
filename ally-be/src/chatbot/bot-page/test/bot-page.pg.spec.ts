@@ -100,6 +100,50 @@ describePg('Bot page on the shared store (Postgres)', () => {
     expect(row.status).toBe(ConversationStatus.CLOSED);
   });
 
+  // FX21 TA-7: New chat never closes a chat flagged for a person; only the team's hand-back does.
+  it('New chat leaves a flagged chat open for the team and starts a new one', async () => {
+    const contact = await conversations.resolveContact(
+      { chatbotId: bot },
+      WEB,
+      'visitor-crisis',
+    );
+    const flagged = await conversations.openConversation(bot, contact.id, WEB, {
+      idleWindowMinutes: 60,
+    });
+    await say(flagged.id, 'hello');
+    await dataSource.query(
+      `UPDATE chatbot_conversations
+          SET needs_person_since = now(), needs_person_reason = 'crisis', safety_at = now(),
+              risk_state = '{"level":"high"}'::jsonb
+        WHERE id = $1`,
+      [flagged.id],
+    );
+
+    expect(await conversations.leaveForNewChat(flagged.id)).toBe('set_aside');
+    const [kept] = await dataSource.query(
+      `SELECT status, needs_person_reason, needs_person_since, risk_state, safety_at
+         FROM chatbot_conversations WHERE id = $1`,
+      [flagged.id],
+    );
+    expect(kept).toMatchObject({
+      status: ConversationStatus.OPEN,
+      needs_person_reason: 'crisis',
+      risk_state: { level: 'high' },
+    });
+    expect(kept.needs_person_since).not.toBeNull();
+    expect(kept.safety_at).not.toBeNull();
+    expect(
+      await conversations.currentConversation(bot, contact.id, WEB, 60),
+    ).toBeNull();
+    const fresh = await conversations.openConversation(bot, contact.id, WEB, {
+      idleWindowMinutes: 60,
+    });
+    expect(fresh.id).not.toBe(flagged.id);
+
+    // An unflagged chat still closes.
+    expect(await conversations.leaveForNewChat(fresh.id)).toBe('closed');
+  });
+
   it('a WhatsApp thread, never closed, is reused exactly as before', async () => {
     const contact = await conversations.resolveContact(
       { chatbotId: bot },

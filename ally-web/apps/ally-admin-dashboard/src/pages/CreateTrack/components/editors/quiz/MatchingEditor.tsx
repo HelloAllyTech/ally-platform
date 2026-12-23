@@ -2,9 +2,9 @@ import { FC } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
-import { Select } from "@components/design-system-v2/adapters/Controls";
+import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { MatchingPair, QuizOption, TrackFormValues } from "@types";
 
 import { QuestionPath } from "../../../trackFormUtils";

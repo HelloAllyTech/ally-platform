@@ -19,13 +19,12 @@ import {
   useGetHubIdeaQuery,
   useGetHubIdeasQuery,
 } from "@api/productHubIdeas";
-import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
 import { homeBugCopy } from "../bugs/copy";
 import { homeCopy as c, historyCopy, interviewCopy, shellCopy } from "../copy";
 import { Button } from "../HubButton";
-import { hubWatch, isNotFound } from "../hubLive";
+import { isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
@@ -34,17 +33,17 @@ import { captureCopy } from "./captureCopy";
 import { ChecksChip } from "./ChecksChip";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
-import { useDecisionGroups } from "./HomeDecisionGroups";
-import { HomeNeeds, waitingCount } from "./HomeNeeds";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
 import { roundsOf } from "./InterviewHistory";
 import { KindChooser } from "./KindChooser";
+import { NewOpportunityButton } from "./NewOpportunityButton";
+import { NoteFeed } from "./NoteFeed";
 import { NoteReply } from "./NoteReply";
+import { ReportBugButton } from "./ReportBugButton";
 import { WaitingLine } from "./SinceAway";
 import { useHintOnce } from "./useHintOnce";
-import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
 
 interface Turn {
   words: string;
@@ -169,7 +168,7 @@ const LIVE = ["question", "working", "waiting", "passed"];
  *
  * Board F (10 Dec): Home has no right column; the conversation gets the width. What waits on you
  * is one line above the composer, only when something does; what moved without you comes as a
- * toast and under the bell (`HubUpdatesBell.tsx`). While an idea's interview is on screen its
+ * toast (`HubUpdateToast.tsx`). While an idea's interview is on screen its
  * checks are a chip by the greeting. The hint under the reply box shows the first two times, then
  * the box's placeholder carries it (`useHintOnce`).
  */
@@ -218,18 +217,7 @@ export const HubHome: React.FC = () => {
     }
   }
 
-  const needs = useGetHubNeedsYouQuery(undefined, hubWatch(false));
   const freshThread = !chatting && turns.length === 0;
-  // 12-14: the line counts the rows the list below shows, so "2 things" is two rows; the bugs
-  // share one row ("4 bugs wait on your decision"). It said 5 over two rows.
-  const bugsAllowed = useHubBugs().allowed;
-  const bugsWaiting = useBugsWaitingCount();
-  // 12-22: and one row per tag for what waits only in Decisions, counted as Decisions counts.
-  const groups = useDecisionGroups(needs.data);
-  const needN =
-    waitingCount(needs.data) +
-    (bugsAllowed && bugsWaiting > 0 ? 1 : 0) +
-    groups.reduce((n, g) => n + g.n, 0);
 
   useEffect(() => saveTurns(userId, turns), [userId, turns]);
 
@@ -399,6 +387,18 @@ export const HubHome: React.FC = () => {
     const card = replying ? reply.card : null;
     // With the agent on, anything can be said in the chat (a correction, a question back).
     if (replying && !card && !agentOn) return;
+    // 12-22 (owner): outside an interview the box only records a rough note, posted to the shared
+    // feed under it. No classifier, no interview; the weekly agent turns notes into Opportunities.
+    if (!replying) {
+      try {
+        await sendComposer({ words, source, kind: "note" }).unwrap();
+        setText("");
+        setSource("typed");
+      } catch (error) {
+        toast.error(hubErrorMessage(error, c.sendFailed));
+      }
+      return;
+    }
     setChatting(true);
     // The hint was on screen for this send: it counts as one of its first uses.
     if (hint?.show && !reply.reason) hint.used();
@@ -453,9 +453,7 @@ export const HubHome: React.FC = () => {
 
   // "New Opportunity": an explicit button (owner, 12-18), never guessed from the words.
   const newOpportunity = showKinds ? (
-    <div className="-mt-1.5 flex items-center justify-between gap-3 text-xs text-typography-700">
-      {/* A phone has room for the whole sentence on two lines (12-18); a wide screen, one. */}
-      <span className="min-w-0 md:truncate">{captureCopy.auto.hint}</span>
+    <div className="-mt-1.5 flex items-center justify-end gap-3 text-xs text-typography-700">
       <button
         type="button"
         disabled={isLoading || !text.trim()}
@@ -537,18 +535,12 @@ export const HubHome: React.FC = () => {
         className="h-full overflow-y-auto bg-background-secondary"
       >
         <div className="mx-auto flex w-full max-w-[820px] flex-col gap-4 px-4 pb-10 pt-8 md:pt-16">
-          {/* Serif, like the page's other titles (board K); a plain greeting while it reads. */}
-          <h2
-            data-testid="home-today"
-            className="m-0 text-center font-serif text-2xl font-normal text-typography-900 md:text-3xl"
-          >
-            {needs.data ? c.act.today(needN) : c.greeting(name)}
-          </h2>
-          <div className="flex flex-col gap-3">
-            {composer}
-            {newOpportunity}
+          <div className="-mb-2 flex items-center justify-end gap-3">
+            <NewOpportunityButton />
+            <ReportBugButton />
           </div>
-          {needs.data && <HomeNeeds key={freshHome ?? 0} data={needs.data} groups={groups} />}
+          <div className="flex flex-col gap-3">{composer}</div>
+          <NoteFeed />
         </div>
       </main>
     );

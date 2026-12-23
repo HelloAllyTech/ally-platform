@@ -1,5 +1,7 @@
 import { PRD_ALL_SECTIONS } from '../prd-document/prd-document.constants';
+import { parseMiniPrd, type MiniPrd } from './mini-prd.rules';
 import {
+  CONTEXT_SOURCES,
   GENERATOR_LIMITS as L,
   GENERATOR_PRD_SECTIONS,
   HUB_AGENT_BOUNDS,
@@ -7,6 +9,7 @@ import {
   HUB_AGENT_SOURCES,
   RECIPIENT_REASONS,
   SIGNAL_SOURCES,
+  SIZING_SOURCES,
   SOURCE_REF_PREFIX,
   SOURCE_WEIGHT_BOUNDS,
   THEME_BUCKET_MOVES,
@@ -105,6 +108,10 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
       r.candidateCards === undefined
         ? HUB_AGENT_DEFAULTS.candidateCards
         : r.candidateCards === true,
+    dailyNotes:
+      r.dailyNotes === undefined
+        ? HUB_AGENT_DEFAULTS.dailyNotes
+        : r.dailyNotes === true,
     candidatesPerRun: num('candidatesPerRun'),
     ...split,
     laneHypotheses:
@@ -168,7 +175,11 @@ export function patchHubAgentSettings(
     if (value === undefined) continue;
     if (key === 'enabled') {
       next.enabled = value === true;
-    } else if (key === 'candidateCards' || key === 'laneHypotheses') {
+    } else if (
+      key === 'candidateCards' ||
+      key === 'laneHypotheses' ||
+      key === 'dailyNotes'
+    ) {
       if (typeof value !== 'boolean') fail('That switch must be on or off.');
       next[key] = value as boolean;
     } else if (key === 'sourceWeights') {
@@ -234,6 +245,10 @@ export function patchHubAgentSettings(
 export const runCapUsd = (s: HubAgentSettings): number =>
   Math.round((s.monthlyUsd / 4) * 1e4) / 1e4;
 
+/** A daily new-notes run's cap: a fifth of a weekly run's, so a month of them leaves room for it. */
+export const dailyRunCapUsd = (s: HubAgentSettings): number =>
+  Math.round((runCapUsd(s) / 5) * 1e4) / 1e4;
+
 /** The sources a run may read, in order. */
 export const enabledSources = (s: HubAgentSettings): HubAgentSource[] =>
   HUB_AGENT_SOURCES.filter((k) => s.sources[k]);
@@ -278,13 +293,24 @@ export function scheduledRunDue(at: Date, s: HubAgentSettings): string | null {
   return p.weekday === s.weekday && p.hour >= s.hourIst ? p.date : null;
 }
 
+/**
+ * 12-23: the IST date of the daily check for new notes, on every day but the weekly run's, from the
+ * same hour. Null when it isn't due, is switched off, or people's notes are not a source.
+ */
+export function dailyNotesDue(at: Date, s: HubAgentSettings): string | null {
+  if (!s.dailyNotes || !s.sources.notes) return null;
+  const p = istParts(at);
+  return p.weekday !== s.weekday && p.hour >= s.hourIst ? p.date : null;
+}
+
 /** What this run may spend: the cap, or what is left this month, whichever is less. */
 export function runBudget(
   s: HubAgentSettings,
   spentThisMonth: number,
+  capUsd: number = runCapUsd(s),
 ): { budgetUsd: number } | { skip: 'budget_spent' } {
   const left = Math.max(0, s.monthlyUsd - Math.max(0, spentThisMonth));
-  const budgetUsd = Math.round(Math.min(runCapUsd(s), left) * 1e4) / 1e4;
+  const budgetUsd = Math.round(Math.min(capUsd, left) * 1e4) / 1e4;
   return budgetUsd < L.MIN_RUN_USD ? { skip: 'budget_spent' } : { budgetUsd };
 }
 
@@ -305,11 +331,20 @@ export interface GateQuestion {
   /** Piece 12: the Opportunity case criterion this question would settle. */
   criterionKey?: string;
 }
+export interface ChecklistItem {
+  key: string;
+  met: boolean;
+  /** One sentence on what is missing, when it is not met. */
+  why: string;
+}
+
 export interface GateDraft {
   themeKey: string;
   title: string;
   summary: string;
   prd: Record<string, string>;
+  /** User stories, what exists and what is left out (absent from an older ally-ai). */
+  miniPrd?: MiniPrd | null;
   signals: GateSignal[];
   claims: { section: string; text: string; signalRefs: string[] }[];
   questions: GateQuestion[];
@@ -318,6 +353,8 @@ export interface GateDraft {
     notDuplicate: boolean;
     fitsStrategy: boolean;
     notes: string;
+    /** The agent's own check of each answer against Settings' checklist, when it sent one. */
+    checklist?: ChecklistItem[];
   };
   exploration: boolean;
   /** Piece 12: the idea type the draft picked, when the run sent types. */
@@ -453,6 +490,50 @@ function parseSignals(raw: unknown): GateSignal[] | string {
   return signals;
 }
 
+/**
+ * The agent's own checklist results: only criteria this run sent, each once. An older ally-ai
+ * sends none, and the draft reads as before (undefined, never "all met").
+ */
+export function parseChecklist(
+  raw: unknown,
+  kase?: GateCase | null,
+): ChecklistItem[] | undefined {
+  if (!kase || !Array.isArray(raw)) return undefined;
+  const known = new Set(kase.criteria.map((c) => c.key));
+  const out = new Map<string, ChecklistItem>();
+  for (const x of raw as Record<string, unknown>[]) {
+    const key = typeof x?.key === 'string' ? x.key : '';
+    if (!known.has(key) || out.has(key)) continue;
+    out.set(key, {
+      key,
+      met: x.met === true,
+      why:
+        x.met !== true && typeof x.why === 'string'
+          ? x.why.trim().slice(0, L.CHECKLIST_WHY_MAX)
+          : '',
+    });
+  }
+  return out.size ? [...out.values()] : undefined;
+}
+
+/**
+ * What the product owner should look at: the criteria the agent's own check found not met, except
+ * one a person has since answered (their answer settles it).
+ */
+export function checksNotMet(d: {
+  reviewer: { checklist?: ChecklistItem[] };
+  questions: { criterionKey?: string; status?: string }[];
+}): { key: string; why: string }[] {
+  const answered = new Set(
+    d.questions
+      .filter((q) => q.status === 'answered' && q.criterionKey)
+      .map((q) => q.criterionKey),
+  );
+  return (d.reviewer?.checklist ?? [])
+    .filter((c) => !c.met && !answered.has(c.key))
+    .map(({ key, why }) => ({ key, why }));
+}
+
 /** One draft's shape, or why it isn't one. */
 export function parseDraft(
   raw: unknown,
@@ -559,11 +640,13 @@ export function parseDraft(
   }
 
   const rv = (d.reviewer ?? {}) as Record<string, unknown>;
+  const checklist = parseChecklist(rv.checklist, kase);
   return {
     themeKey,
     title,
     summary,
     prd,
+    miniPrd: parseMiniPrd(d.miniPrd),
     signals,
     claims,
     questions,
@@ -572,6 +655,7 @@ export function parseDraft(
       notDuplicate: rv.notDuplicate === true,
       fitsStrategy: rv.fitsStrategy === true,
       notes: typeof rv.notes === 'string' ? rv.notes.slice(0, 600) : '',
+      ...(checklist ? { checklist } : {}),
     },
     exploration: d.exploration === true,
     typeId:
@@ -654,7 +738,11 @@ function draftProblem(
     const p = signalProblem(s, ctx);
     if (p) return p;
   }
-  const distinct = new Set(d.signals.map((s) => s.sourceRef));
+  const distinct = new Set(
+    d.signals
+      .filter((s) => !CONTEXT_SOURCES.has(s.source))
+      .map((s) => (SIZING_SOURCES.has(s.source) ? s.source : s.sourceRef)),
+  );
   const personNotes = new Set(
     d.signals
       .filter((s) => s.noteId && ctx.notes.get(s.noteId)?.person)
@@ -673,7 +761,11 @@ function draftProblem(
   for (const o of ctx.open)
     if (titleOverlap(d.title, o.title) >= L.DUPLICATE_OVERLAP)
       return `a duplicate of "${o.title.slice(0, 80)}", which is open or accepted`;
-  const sources = new Set<string>(d.signals.map((s) => s.source));
+  const sources = new Set<string>(
+    d.signals
+      .map((s) => s.source)
+      .filter((s) => !SIZING_SOURCES.has(s) && !CONTEXT_SOURCES.has(s)),
+  );
   for (const r of ctx.rejected) {
     if (titleOverlap(d.title, r.title) < L.NEAR_DUPLICATE_OVERLAP) continue;
     if (![...sources].some((s) => !r.sources.has(s)))

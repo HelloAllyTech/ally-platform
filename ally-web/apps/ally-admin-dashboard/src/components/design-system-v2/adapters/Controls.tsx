@@ -6,11 +6,15 @@ import {
   Dialog,
   Field,
   Input,
+  Menu as DsMenu,
   Select as DsSelect,
   Skeleton,
   Switch as DsSwitch,
+  Tabs as DsTabs,
   Tag as DsTag,
   Textarea,
+  Tooltip as DsTooltip,
+  TooltipProvider,
   type TagTone,
 } from "@ally-ui-mono/design-system";
 import {
@@ -18,11 +22,15 @@ import {
   Checkbox as OldCheckbox,
   InlineLoading as OldInlineLoading,
   Modal as OldModal,
+  OverflowMenu as OldOverflowMenu,
+  OverflowMenuItem as OldOverflowMenuItem,
   Select as OldSelect,
   CarbonToggle as OldToggle,
+  ContentSwitcher as OldContentSwitcher,
   Tag as OldTag,
   TextArea as OldTextArea,
   TextInput as OldTextInput,
+  Tooltip as OldTooltip,
 } from "@ally-ui-mono/ui-shared";
 import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
@@ -498,5 +506,196 @@ export const Toggle: React.FC<React.ComponentProps<typeof OldToggle>> = props =>
         onCheckedChange={p.onToggle as ((checked: boolean) => void) | undefined}
       />
     </Wrap>
+  );
+};
+
+const SWITCHER_ALLOWED = [
+  "size",
+  "selectedIndex",
+  "onChange",
+  "children",
+  "className",
+  "aria-label",
+] as const;
+
+/**
+ * The old Carbon content switcher, drawn as the design-system segmented control when the toggle is
+ * on. Each child must be a `Switch` with a text `name` and `text` and no label of its own; the
+ * old `onChange` payload (`name`, `index`, `text`) is kept. The panels stay where the screen
+ * draws them, so the library control gets no panel content.
+ */
+export const ContentSwitcher: React.FC<React.ComponentProps<typeof OldContentSwitcher>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as {
+    selectedIndex?: number;
+    onChange?: (e: { name: string; index: number; text: string }) => void;
+    children?: React.ReactNode;
+    className?: string;
+    "aria-label"?: string;
+  };
+  const kids = React.Children.toArray(p.children);
+  const switches = kids.flatMap(c =>
+    React.isValidElement(c)
+      ? [
+          c.props as {
+            name?: unknown;
+            text?: unknown;
+            disabled?: boolean;
+            "aria-label"?: string;
+          },
+        ]
+      : [],
+  );
+  const ok =
+    kids.length > 0 &&
+    switches.length === kids.length &&
+    switches.every(
+      s =>
+        typeof s.name === "string" &&
+        s.name !== "" &&
+        typeof s.text === "string" &&
+        s["aria-label"] === undefined,
+    ) &&
+    new Set(switches.map(s => s.name)).size === switches.length &&
+    typeof p.selectedIndex === "number" &&
+    p.selectedIndex >= 0 &&
+    p.selectedIndex < switches.length;
+  if (!v2 || !ok || !supports(p as Record<string, unknown>, SWITCHER_ALLOWED))
+    return <OldContentSwitcher {...props} />;
+  return (
+    <Wrap className={p.className}>
+      <DsTabs
+        variant="segmented"
+        label={p["aria-label"] ?? "View"}
+        value={String(switches[p.selectedIndex as number].name)}
+        onValueChange={name => {
+          const index = switches.findIndex(s => s.name === name);
+          p.onChange?.({ name, index, text: String(switches[index]?.text ?? "") });
+        }}
+        items={switches.map(s => ({
+          value: String(s.name),
+          label: String(s.text),
+          disabled: s.disabled,
+          content: null,
+        }))}
+      />
+    </Wrap>
+  );
+};
+
+const MENU_ALLOWED = [
+  "size",
+  "flipped",
+  "align",
+  "renderIcon",
+  "iconDescription",
+  "children",
+] as const;
+const MENU_ITEM_ALLOWED = ["itemText", "onClick", "disabled", "isDelete"] as const;
+
+/** The menu's items, looking through fragments and lists; undefined if any child is not a plain item. */
+const menuItems = (children: React.ReactNode): React.ReactElement[] | undefined => {
+  const out: React.ReactElement[] = [];
+  let ok = true;
+  const walk = (n: React.ReactNode) => {
+    React.Children.forEach(n, c => {
+      if (!React.isValidElement(c)) return;
+      if (c.type === React.Fragment)
+        return walk((c.props as { children?: React.ReactNode }).children);
+      if (c.type === OldOverflowMenuItem) out.push(c);
+      else ok = false;
+    });
+  };
+  walk(children);
+  return ok && out.length > 0 ? out : undefined;
+};
+
+/**
+ * The old Carbon overflow menu, drawn as the design-system menu (a quiet icon button that opens a
+ * list) when the toggle is on. Needs an icon, a text label, and plain items (text, click, disabled,
+ * delete); a custom class or anything else keeps the old menu.
+ */
+export const OverflowMenu: React.FC<React.ComponentProps<typeof OldOverflowMenu>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as {
+    renderIcon?: React.ElementType;
+    iconDescription?: string;
+    children?: React.ReactNode;
+    "aria-label"?: string;
+  };
+  const items = v2 ? menuItems(p.children) : undefined;
+  const label = p["aria-label"] ?? p.iconDescription;
+  const Icon = p.renderIcon;
+  if (
+    !v2 ||
+    !items ||
+    !Icon ||
+    typeof label !== "string" ||
+    !supports(p as Record<string, unknown>, MENU_ALLOWED) ||
+    !items.every(i => {
+      const q = i.props as { itemText?: unknown; onClick?: (...a: unknown[]) => void };
+      return (
+        typeof q.itemText === "string" &&
+        (q.onClick === undefined || q.onClick.length === 0) &&
+        supports(q as Record<string, unknown>, MENU_ITEM_ALLOWED)
+      );
+    })
+  )
+    return <OldOverflowMenu {...props} />;
+  return (
+    <DsMenu
+      trigger={
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-label={label}
+          icon={<Icon size={16} aria-hidden />}
+        />
+      }
+      items={items.map((i, n) => {
+        const q = i.props as {
+          itemText: string;
+          onClick?: () => void;
+          disabled?: boolean;
+          isDelete?: boolean;
+        };
+        return {
+          id: String(i.key ?? n),
+          label: q.itemText,
+          onSelect: () => q.onClick?.(),
+          danger: q.isDelete,
+          disabled: q.disabled,
+        };
+      })}
+    />
+  );
+};
+
+const TOOLTIP_ALLOWED = ["label", "align", "autoAlign", "children"] as const;
+
+/**
+ * The old Carbon tooltip, drawn as the design-system tooltip when the toggle is on. It needs a text
+ * label and one plain element (button, span...) that is not disabled: a disabled control never
+ * fires hover, so those keep the old tooltip. The preferred side is the library's own.
+ */
+export const Tooltip: React.FC<React.ComponentProps<typeof OldTooltip>> = props => {
+  const v2 = useDesignSystemV2();
+  const p = props as unknown as { label?: unknown; children?: React.ReactNode };
+  const child = p.children;
+  if (
+    !v2 ||
+    typeof p.label !== "string" ||
+    p.label === "" ||
+    !React.isValidElement(child) ||
+    typeof child.type !== "string" ||
+    (child.props as { disabled?: boolean }).disabled ||
+    !supports(p as Record<string, unknown>, TOOLTIP_ALLOWED)
+  )
+    return <OldTooltip {...props} />;
+  return (
+    <TooltipProvider>
+      <DsTooltip label={p.label}>{child}</DsTooltip>
+    </TooltipProvider>
   );
 };

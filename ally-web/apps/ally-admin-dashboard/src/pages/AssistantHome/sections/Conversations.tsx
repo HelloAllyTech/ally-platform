@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 
+import { useGetResponderAgreementQuery } from "@api";
+
 import { StaffConversations } from "../../ChatbotSupport/StaffConversations";
 import { Inbox } from "../../Inbox";
 import { chatbotAccess } from "../access";
@@ -25,17 +27,21 @@ export const ConversationsSection: React.FC<SectionProps> = ({ bot }) => {
   const [asking, setAsking] = useState(false);
   // TF1 round 2 (Saathi B-11): what they were doing (Take over) carries on once they accept.
   const then = useRef<(() => void) | null>(null);
+  const { responderOnly } = chatbotAccess(bot);
+  const readOnly = useReadOnly();
+  // FX21 TA-10: "Reply yourself" shows the agreement before asking the server, not after its 403.
+  const { data: agreement } = useGetResponderAgreementQuery(undefined, { skip: readOnly });
+  const needed = Boolean(agreement?.enforced && !agreement.accepted);
   const gate = useMemo(
     () => ({
       require: (next?: () => void) => {
         then.current = next ?? null;
         setAsking(true);
       },
+      needed,
     }),
-    [],
+    [needed],
   );
-  const { responderOnly } = chatbotAccess(bot);
-  const readOnly = useReadOnly();
   if (readOnly) {
     return (
       <>

@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useDismissContextGapMutation,
   useGetContextChangesQuery,
@@ -27,6 +26,7 @@ import {
   useGetContextUseCasesQuery,
   useUndoContextChangeMutation,
 } from "@api";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   ContextCollection,

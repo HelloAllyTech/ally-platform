@@ -500,6 +500,24 @@ describe("A Hub-born Opportunity", () => {
     );
   });
 
+  it("only its leader marks it released; others read who it waits on (12-23)", () => {
+    api.opportunity.current = hubBorn({ can: { edit: true, release: false } });
+    const { unmount } = renderPage("OPP-0995");
+    expect(screen.queryByRole("button", { name: "Mark released" })).toBeNull();
+    expect(screen.getByTestId("stage-release-waits").textContent).toBe(
+      "Only its leader, James Okafor, can mark it released.",
+    );
+    unmount();
+    api.opportunity.current = hubBorn({
+      can: { edit: true, release: false },
+      leader: { ...hubBorn().leader, current: null },
+    });
+    renderPage("OPP-0995");
+    expect(screen.getByTestId("stage-release-waits").textContent).toBe(
+      "Choose a leader, who can then mark it released.",
+    );
+  });
+
   it("shows no edit controls to someone who may not edit it", () => {
     api.opportunity.current = hubBorn({ can: { edit: false } });
     renderPage("OPP-0995");

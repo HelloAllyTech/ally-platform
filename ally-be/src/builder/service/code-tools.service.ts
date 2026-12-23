@@ -79,8 +79,13 @@ export class CodeToolsService {
   }
 
   /** Read one developer wiki page by path. */
-  wikiRead(path: string): Promise<Record<string, any>> {
-    return this.github.readFile(BUILDER_WIKI_REPO, path);
+  wikiRead(
+    path: string,
+    range?: { startLine?: number; endLine?: number },
+  ): Promise<Record<string, any>> {
+    return range
+      ? this.github.readFile(BUILDER_WIKI_REPO, path, undefined, range)
+      : this.github.readFile(BUILDER_WIKI_REPO, path);
   }
 
   /** Whether a repo name is one the code tools may read (the monorepo apps and the wiki). */

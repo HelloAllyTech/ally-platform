@@ -2,7 +2,7 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 /** Copy text to the clipboard, with a toast either way. */

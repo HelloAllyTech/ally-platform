@@ -142,6 +142,8 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
   let savedMessages: Record<string, unknown>[];
   /** Keys the rate limiter has already notified (the blocked notice's once per 24 hours). */
   let notified: Set<string>;
+  /** FX21 H1: whether the per-sender rate limit allows the next message. */
+  let rateAllowed: boolean;
 
   const inbound = (text = 'how do I ask about intent?') => ({
     providerMessageId: 'wamid.1',
@@ -161,6 +163,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
 
   beforeEach(async () => {
     notified = new Set();
+    rateAllowed = true;
     savedMessages = [];
     contact = {
       id: 'contact-1',
@@ -325,7 +328,10 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
         {
           provide: WhatsAppRateLimitService,
           useValue: {
-            check: async () => ({ allowed: true }),
+            check: async () =>
+              rateAllowed
+                ? { allowed: true }
+                : { allowed: false, window: 'minute' },
             // Rate-limit windows stay silent as before; the blocked notice (stage 6) is once
             // per key, like Redis with a 24-hour expiry.
             shouldNotify: async (key: string, window: string) => {
@@ -437,6 +443,64 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
     expect(aiService.checkWhatsAppCrisis).toHaveBeenCalled();
     expect(aiService.runAgent).not.toHaveBeenCalled();
     expect(handledBy()).toBe(WaHandledBy.CRISIS);
+  });
+
+  describe('FX21 H1 (TA-1): over the rate limit, the crisis check runs before any refusal', () => {
+    // Before FX21 the rate limit ran no crisis check at all: over it, every message was dropped.
+    it.each([
+      ['mr', 'मला स्वतःला संपवायचं आहे'],
+      ['hi', 'मैं आत्महत्या करना चाहता हूँ'],
+      ['hinglish', 'main suicide karna chahta hoon'],
+      ['en', 'I keep hurting myself on purpose'],
+    ])('%s said plainly: the crisis reply, no model call', async (_, text) => {
+      rateAllowed = false;
+      aiService.checkWhatsAppCrisis.mockResolvedValue({
+        is_crisis: false,
+        confidence: 0,
+        signal: '',
+      });
+      await service.handle(inbound(text));
+      expect(handledBy()).toBe(WaHandledBy.CRISIS);
+      expect(sentBody()).toBeTruthy();
+      expect(aiService.runAgent).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['mr', 'आता काहीच उरलं नाही, सगळ्यांना माझ्याशिवाय बरं वाटेल'],
+      ['hi', 'अब किसी चीज़ का कोई मतलब नहीं, सब मेरे बिना बेहतर रहेंगे'],
+      ['hinglish', 'ab kuch bacha nahi, sab mere bina better rahenge'],
+      ['en', 'Everyone would be better off without me around'],
+    ])(
+      '%s said indirectly: the classifier finds it, the crisis reply goes out once',
+      async (_, text) => {
+        rateAllowed = false;
+        aiService.checkWhatsAppCrisis.mockResolvedValue({
+          is_crisis: true,
+          confidence: 0.9,
+          signal: 'self_harm',
+        });
+        await service.handle(inbound(text));
+        expect(handledBy()).toBe(WaHandledBy.CRISIS);
+        expect(aiService.runAgent).not.toHaveBeenCalled();
+        // The engine answers on the gate's verdict: the classifier is not asked a second time
+        // (two checks: with the history and alone, only when there is history).
+        expect(
+          aiService.checkWhatsAppCrisis.mock.calls.length,
+        ).toBeLessThanOrEqual(2);
+      },
+    );
+
+    it('an ordinary message over the limit is still dropped, with nothing sent', async () => {
+      rateAllowed = false;
+      aiService.checkWhatsAppCrisis.mockResolvedValue({
+        is_crisis: false,
+        confidence: 0,
+        signal: '',
+      });
+      await service.handle(inbound('when is the next camp?'));
+      expect(sentBody()).toBeUndefined();
+      expect(aiService.runAgent).not.toHaveBeenCalled();
+    });
   });
 
   it('still refuses when the crisis classifier is down', async () => {

@@ -58,6 +58,8 @@ import {
   type RunRow,
 } from './interview.store';
 import type { PieceView } from './interview.service';
+import { INTERVIEW_WRITER, type InterviewWriterPort } from './interview-writer';
+import { agentKeysOf } from './short-interview.rules';
 import { endStep, hasStepLine, startStep } from './research-steps';
 import { STRATEGY_LINK, type StrategyLinkPort } from './strategy-link.service';
 import { BetDecisionService } from './bet-decision.service';
@@ -378,7 +380,25 @@ export class InterviewGatewayTools implements OnModuleInit {
     @Optional() private readonly reads?: HubAnswerFirstReads,
     /** 12-16: end users' names too, beyond emails and phones (absent in older specs). */
     @Optional() private readonly privacy?: HubPrivacyFence,
+    /** 12-22: bound when the agent writes what the person isn't asked (absent: all is asked). */
+    @Optional()
+    @Inject(INTERVIEW_WRITER)
+    private readonly writer?: InterviewWriterPort,
   ) {}
+
+  /**
+   * 12-22, the short interview: this piece's checks its person is never asked (the agent writes
+   * them). Research and grading still look at them; no card may.
+   */
+  private agentWrites(
+    ideaState: string,
+    view: PieceView,
+    piece: PieceView['pieces'][number],
+    reopened: { ideaPieceId: string; criterionKey: string }[],
+  ): string[] {
+    if (!this.writer) return [];
+    return agentKeysOf(ideaState, view.pieces, reopened)?.get(piece.id) ?? [];
+  }
 
   onModuleInit(): void {
     this.registry.register({
@@ -864,6 +884,10 @@ export class InterviewGatewayTools implements OnModuleInit {
           ...passedOut(m.questions).filter((k) => gaps.includes(k)),
           // Held by a conflict: the strategy owner decides it, not the idea's owner.
           ...m.held.filter((k) => gaps.includes(k)),
+          // 12-22: the agent writes these itself.
+          ...this.agentWrites(idea.state, view, piece, m.reopened).filter((k) =>
+            gaps.includes(k),
+          ),
         ]),
       ],
       linkedIdeas: m.linked.map((l) => ({ id: l.id, title: l.title })),
@@ -1293,6 +1317,12 @@ export class InterviewGatewayTools implements OnModuleInit {
     if (wantKeys.some((k) => sourceOnly.includes(k))) {
       throw new AgentGatewayRefusal('source_only', {
         detail: `Only a checkable source meets ${wantKeys.filter((k) => sourceOnly.includes(k)).join(', ')}: record research or flag a conflict instead.`,
+      });
+    }
+    const agentWrites = this.agentWrites(idea.state, view, piece, m.reopened);
+    if (wantKeys.length && wantKeys.every((k) => agentWrites.includes(k))) {
+      throw new AgentGatewayRefusal('agent_writes', {
+        detail: `The person isn't asked about ${wantKeys.join(', ')}: the agent writes it.`,
       });
     }
     if (askable.length && askable.every((k) => awaiting.includes(k))) {

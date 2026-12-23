@@ -103,7 +103,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
     chatbotId ? { chatbotId } : undefined,
     { skip: readOnly },
   );
-  // FIX-14DEC 9: people waiting (the rows "Waiting for you" lists), not their chats.
+  // FX21 TA-7: chats waiting for a person, one row each in "Waiting for you": count and list agree.
   const waiting = counts?.people?.needsPerson ?? counts?.needsPerson;
   const view = (params.get("view") as InboxView) || defaultView(readOnly ? 0 : waiting);
   const {

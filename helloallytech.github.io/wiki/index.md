@@ -50,7 +50,7 @@ Superseded by Ally's **Context Library** — see [Working with the Context Libra
 - [calibrate-backend](repos/calibrate-backend.md) — Calibrate API service (FastAPI)
 - [calibrate-frontend](repos/calibrate-frontend.md) — Calibrate web UI (Next.js)
 - [ally-archiver](repos/ally-archiver.md) — Weekly S3 → Storage Box archiver (Go + htmx)
-- [ally-changelog](repos/ally-changelog.md) — Auto-written cross-repo changelog journal
+- [ally-private](repos/ally-private.md) — Ally's private repo (formerly ally-changelog): the auto-written cross-repo changelog journal and other private code
 
 ## Contributing
 - [Developer Setup](contributing/dev-setup.md) — Clone repos and run the full local stack

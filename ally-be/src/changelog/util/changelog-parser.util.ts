@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 
-/** One entry as it appears in `ally-changelog`'s CHANGELOG.md. */
+/** One entry as it appears in `ally-private`'s CHANGELOG.md. */
 export interface ParsedChangelogEntry {
   /** Stable across edits to the text — see `entryId`. */
   id: string;
@@ -17,7 +17,7 @@ export interface ParsedChangelogEntry {
  * - **For release notes:** The settings panel now saves your preferences.
  * ```
  *
- * The same shape `ally-changelog`'s own `backfill_entries.py` has parsed since
+ * The same shape `ally-private`'s own `backfill_entries.py` has parsed since
  * the feed existed, deliberately kept identical so the two cannot drift: the
  * "Technical" line below it is for engineers reading the file and is not part
  * of the public feed. The separator is an em dash (U+2014), written by

@@ -85,9 +85,17 @@ export function errorText(copy: BotPageCopy, error: unknown, page?: PublicBotPag
   // the crisis information, not a bare "isn't available".
   const off = error.details?.offMessage;
   if (typeof off === "string" && off.trim()) return off.trim();
+  const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60));
   const text = copy.errors[error.code] ?? copy.errors.INTERNAL;
+  // FX21 (TA-25): "Please wait 478 min" read as a broken page: over an hour is said in hours, in
+  // the page's language by the browser's own words for time (no extra text to ship).
+  const hours = minutes > 60;
+  const wait = new Intl.RelativeTimeFormat(copy.lang).format(
+    hours ? Math.round(minutes / 60) : minutes,
+    hours ? "hour" : "minute",
+  );
   return fill(text, {
-    minutes: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60)),
+    wait,
     max: Number(error.details?.max ?? page?.maxMessageChars ?? 1000),
   });
 }
@@ -403,7 +411,7 @@ export function BotPageApp({
                 {
                   id: `back-${Date.now()}`,
                   role: "notice",
-                  text: copy.chat.backToAssistant,
+                  text: event.text || copy.chat.backToAssistant,
                   citations: [],
                 },
               ]);

@@ -3,7 +3,8 @@ import React from "react";
 import { Keyboard, SlidersHorizontal } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { DismissibleTag, OverflowMenu, OverflowMenuItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import { DismissibleTag, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { OverflowMenu, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 /**

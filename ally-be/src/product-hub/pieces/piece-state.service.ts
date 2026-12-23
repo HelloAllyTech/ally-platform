@@ -18,6 +18,15 @@ import {
   type PieceEventActor,
 } from './pieces.constants';
 import {
+  AGENT_WRITTEN_LABEL,
+  agentWrittenRef,
+  agentWrittenState,
+  draftParts,
+  INTERVIEW_AGENT_CHECK,
+  type AgentPartState,
+  type DraftPart,
+} from './agent-written.rules';
+import {
   answererAllowed,
   holdsReopen,
   meetsLock,
@@ -90,6 +99,20 @@ export interface CheckEvidence {
   linkedIdeaId?: string | null;
 }
 
+/** One check the interview's agent wrote (12-22), with the sources it used, by their own words. */
+export interface AgentWrittenPart {
+  ideaPieceId: string;
+  criterionKey: string;
+  state: AgentPartState;
+  text: string;
+  sources: {
+    quote: string;
+    sourceRef: string | null;
+    sourceLabel: string;
+    linkedIdeaId?: string | null;
+  }[];
+}
+
 export type MachineOutcome = 'recorded' | 'proposed' | 'ignored';
 
 /** A piece, its criteria and their evidence, as loaded for one decision. */
@@ -115,6 +138,18 @@ const toRule = (c: CriterionRow): CriterionRule => ({
   answeredBy: c.answeredBy,
   expertiseTagId: c.expertiseTagId,
 });
+
+/** `draftParts` from the idea's own rows (also read by the product owner's decision page). */
+export async function readDraftParts(tx: PieceTx): Promise<DraftPart[]> {
+  const pieces = (await tx.pieces()).filter((p) =>
+    (INTERVIEW_AGENTS as readonly string[]).includes(p.pieceAgent),
+  );
+  if (!pieces.length) return [];
+  const criteria = await tx.criteria([
+    ...new Set(pieces.map((p) => p.criteriaSetId)),
+  ]);
+  return draftParts({ pieces, criteria, evidence: await tx.evidence() });
+}
 
 /**
  * Per-idea piece state (chunk 05, plan.md HP3–HP5). Pins each piece's criteria version when the
@@ -714,6 +749,166 @@ export class PieceStateService {
   }
 
   /**
+   * 12-22, the short interview: what the agent wrote for the checks its person isn't asked, in one
+   * transaction, then the lock rule on each piece. Only open pieces, and only checks still short:
+   * what a person or a source settled is never written over (a conflict is always recorded). The
+   * rows are code's, marked as the agent's: never a person's answer. Returns how many were kept.
+   */
+  async recordAgentWritten(
+    ideaId: string,
+    parts: AgentWrittenPart[],
+  ): Promise<number> {
+    return this.write(ideaId, async (tx) => {
+      const idea = await tx.idea();
+      if (idea?.state !== 'in_interview') return 0;
+      const pieces = (await tx.pieces()).filter((p) => p.state === 'open');
+      let kept = 0;
+      for (const piece of pieces) {
+        const mine = parts.filter((p) => p.ideaPieceId === piece.id);
+        if (!mine.length) continue;
+        const rules = (await tx.criteria([piece.criteriaSetId])).map(toRule);
+        const before = pieceOutcomes(
+          rules,
+          (await tx.evidence()).filter((e) => e.ideaPieceId === piece.id),
+        );
+        for (const part of mine) {
+          const now = before.find((o) => o.key === part.criterionKey);
+          const words = part.text.trim();
+          if (!now || !words) continue;
+          if (
+            part.state === 'conflict'
+              ? now.written === 'conflict'
+              : now.verdict === 'met' || !!now.written
+          )
+            continue;
+          const row = {
+            ideaPieceId: piece.id,
+            criterionKey: part.criterionKey,
+            criteriaSetId: piece.criteriaSetId,
+            linkedIdeaId: null,
+            recordedBy: 'code_check' as const,
+            recordedByUserId: null,
+            recordedByCheck: INTERVIEW_AGENT_CHECK,
+            counts: true,
+          };
+          await tx.insertEvidence({
+            ...row,
+            kind: 'answer',
+            grade: part.state === 'answer' ? 'met' : 'partly_met',
+            quote: words.slice(0, PIECE_LIMITS.QUOTE_MAX),
+            sourceRef: agentWrittenRef(part.state),
+            sourceLabel: AGENT_WRITTEN_LABEL,
+          });
+          for (const s of part.state === 'answer' ? part.sources : [])
+            await tx.insertEvidence({
+              ...row,
+              kind: 'source',
+              grade: 'met',
+              quote: s.quote.slice(0, PIECE_LIMITS.QUOTE_MAX),
+              sourceRef:
+                s.sourceRef?.slice(0, PIECE_LIMITS.SOURCE_REF_MAX) ?? null,
+              sourceLabel: s.sourceLabel.slice(
+                0,
+                PIECE_LIMITS.SOURCE_LABEL_MAX,
+              ),
+              linkedIdeaId: s.linkedIdeaId ?? null,
+            });
+          kept += 1;
+        }
+        await this.settle(tx, piece, {
+          actor: 'code_check',
+          check: 'lock_rule',
+        });
+      }
+      return kept;
+    });
+  }
+
+  /**
+   * The idea's owner puts a part the agent wrote in their own words: the agent's row is withdrawn
+   * and theirs stands as their answer. The piece keeps its state (a locked one counts as locked
+   * now, so the PRD is written again). A conflict isn't theirs to clear: the product owner decides.
+   */
+  async correctAgentWritten(
+    userId: number,
+    ideaId: string,
+    ideaPieceId: string,
+    criterionKey: string,
+    words: unknown,
+  ): Promise<DraftPart[]> {
+    const answer = text(words, PIECE_LIMITS.QUOTE_MAX);
+    if (!answer) throw new BadRequestException('Write what it should say.');
+    await this.write(ideaId, async (tx) => {
+      const idea = await tx.idea();
+      if (!idea || idea.ownerUserId !== userId)
+        throw new NotFoundException(NOT_FOUND);
+      const piece = (await tx.pieces()).find((p) => p.id === ideaPieceId);
+      if (!piece) throw new NotFoundException(PIECE_NOT_FOUND);
+      const standing = (await tx.evidence()).filter((e) => !e.withdrawnAt);
+      const rows = standing.filter(
+        (e) => e.ideaPieceId === piece.id && e.criterionKey === criterionKey,
+      );
+      const written = rows.filter((e) => agentWrittenState(e));
+      const theirs = rows.filter(
+        (e) => e.recordedBy === 'person' && e.recordedByUserId === userId,
+      );
+      if (
+        idea.state !== 'in_interview' ||
+        !rows.length ||
+        written.some((e) => agentWrittenState(e) === 'conflict')
+      )
+        throw new ConflictException(
+          "That part can't be changed now. Refresh to see the latest.",
+        );
+      // What research found for a check their word settles goes too, so the PRD can't say both.
+      const rule = (await tx.criteria([piece.criteriaSetId])).find(
+        (c) => c.key === criterionKey,
+      );
+      const found =
+        rule?.evidenceRule === 'answer'
+          ? rows.filter((e) => e.kind === 'source')
+          : [];
+      // The agent may have cited the same finding on another part: it goes there too.
+      const reused = standing.filter(
+        (e) =>
+          !rows.includes(e) &&
+          e.kind === 'source' &&
+          e.recordedByCheck === INTERVIEW_AGENT_CHECK &&
+          found.some((f) => f.recordedBy === 'judge' && f.quote === e.quote),
+      );
+      await tx.withdrawEvidence(
+        [...written, ...theirs, ...found, ...reused].map((e) => e.id),
+        userId,
+        'Put in their own words.',
+      );
+      await tx.insertEvidence({
+        ideaPieceId: piece.id,
+        criterionKey,
+        criteriaSetId: piece.criteriaSetId,
+        kind: 'answer',
+        grade: 'met',
+        quote: answer,
+        sourceRef: null,
+        sourceLabel: null,
+        linkedIdeaId: null,
+        recordedBy: 'person',
+        recordedByUserId: userId,
+        recordedByCheck: null,
+        counts: true,
+      });
+      if (piece.state === 'locked')
+        await tx.updatePiece(piece.id, { lockedAt: new Date() });
+      else await this.settle(tx, piece, { actor: 'person', userId });
+    });
+    return this.draftParts(ideaId);
+  }
+
+  /** The draft's parts, with who wrote each (empty until the agent has written its own). */
+  async draftParts(ideaId: string): Promise<DraftPart[]> {
+    return this.store.read(ideaId, readDraftParts);
+  }
+
+  /**
    * A code path withdraws evidence on an open piece in a person's name (the product owner
    * declining an "outside the strategy bets" answer). Only ids on that piece, still active, are
    * withdrawn; a locked piece is left alone (reopening it is a person's reopen, rule 6). Returns
@@ -1293,6 +1488,8 @@ export class PieceStateService {
           verdict: outcome?.verdict ?? 'missing',
           shortfall: outcome?.shortfall ?? null,
           settledBy: outcome?.settledBy ?? null,
+          /** 12-22: rests on what the interview's agent wrote (answer, open or conflict). */
+          written: outcome?.written ?? null,
           youAnswer: answererAllowed(c, {
             userId,
             ideaOwnerId: idea.ownerUserId,

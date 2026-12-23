@@ -4,6 +4,7 @@ import {
   type HubAgentSettings,
 } from '../generator/generator.constants';
 import {
+  checksNotMet,
   fitWaitingCards,
   gateDrafts,
   hubAgentSettings,
@@ -12,6 +13,8 @@ import {
   pmFilingNote,
   runBudget,
   runCapUsd,
+  dailyNotesDue,
+  dailyRunCapUsd,
   scheduledRunDue,
   sentenceCount,
   type GateContext,
@@ -120,6 +123,28 @@ describe('Hub agent rules (chunk 13g)', () => {
       );
       expect(scheduledRunDue(new Date('2026-12-21T19:00:00Z'), s)).toBeNull(); // 00:30 Tue IST
       expect(scheduledRunDue(new Date('2026-12-22T05:00:00Z'), s)).toBeNull();
+    });
+
+    it('checks for new notes from the same hour on the other days, unless switched off', () => {
+      expect(dailyNotesDue(new Date('2026-12-22T03:29:00Z'), s)).toBeNull();
+      expect(dailyNotesDue(new Date('2026-12-22T03:30:00Z'), s)).toBe(
+        '2026-12-22',
+      );
+      const monday = new Date('2026-12-21T05:00:00Z');
+      expect(dailyNotesDue(monday, s)).toBeNull();
+      const tuesday = new Date('2026-12-22T05:00:00Z');
+      expect(dailyNotesDue(tuesday, { ...s, dailyNotes: false })).toBeNull();
+      expect(
+        dailyNotesDue(tuesday, {
+          ...s,
+          sources: { ...s.sources, notes: false },
+        }),
+      ).toBeNull();
+      expect(dailyRunCapUsd(s)).toBe(1.5);
+      expect(runBudget(s, 0, dailyRunCapUsd(s))).toEqual({ budgetUsd: 1.5 });
+      expect(patchHubAgentSettings(s, { dailyNotes: false }).dailyNotes).toBe(
+        false,
+      );
     });
 
     it('starts the month at IST midnight on the 1st', () => {
@@ -234,6 +259,70 @@ describe('Hub agent rules (chunk 13g)', () => {
       expect(gateDrafts([d], ctx()).dropped[0].reason).toMatch(/evidence bar/);
     });
 
+    it('counts Analytics figures once, and never as the new source for a rejected theme', () => {
+      const figure = (n: number) => ({
+        ref: `a${n}`,
+        source: 'analytics',
+        sourceRef: `analytics:usage-${n}`,
+      });
+      const refs = ['analytics:usage-1', 'analytics:usage-2'];
+      const claims = [{ section: 'problem', text: 'x', signalRefs: ['a1'] }];
+      const seen = ctx({ seenRefs: new Set(refs) });
+      const twoFigures = draft({ signals: [figure(1), figure(2)], claims });
+      expect(gateDrafts([twoFigures], seen).dropped[0].reason).toMatch(
+        /evidence bar/,
+      );
+      const withNote = {
+        signals: [draft().signals[0], figure(1), figure(2)],
+        claims,
+      };
+      expect(gateDrafts([draft(withNote)], seen).accepted).toHaveLength(1);
+      expect(
+        gateDrafts(
+          [
+            draft({
+              ...withNote,
+              title: 'Weekly digest email for supervisors',
+            }),
+          ],
+          seen,
+        ).dropped[0].reason,
+      ).toMatch(/rejected/);
+    });
+
+    it('lets a draft cite the code and docs, and counts them for nothing', () => {
+      const fact = (n: number) => ({
+        ref: `codebase:change/${n}`,
+        source: 'codebase',
+        sourceRef: `codebase:change/${n}`,
+      });
+      const note = draft().signals[0];
+      const claims = [
+        { section: 'problem', text: 'x', signalRefs: [fact(1).ref] },
+      ];
+      const seen = ctx({
+        seenRefs: new Set([
+          ...draft().signals.map((s) => s.sourceRef),
+          fact(1).sourceRef,
+          fact(2).sourceRef,
+        ]),
+      });
+      // One note and two facts is still one signal.
+      expect(
+        gateDrafts([draft({ signals: [note, fact(1), fact(2)], claims })], seen)
+          .dropped[0].reason,
+      ).toMatch(/below the evidence bar \(1 signals/);
+      const enough = [...draft().signals, fact(1)];
+      expect(
+        gateDrafts([draft({ signals: enough, claims })], seen).accepted,
+      ).toHaveLength(1);
+      // Only what a tool returned in this run may be cited.
+      expect(
+        gateDrafts([draft({ signals: enough, claims })], ctx()).dropped[0]
+          .reason,
+      ).toMatch(/no tool returned/);
+    });
+
     it("needs a person's note when the owner keeps that bar: two non-person signals are not enough", () => {
       const d = draft({
         signals: [
@@ -257,6 +346,57 @@ describe('Hub agent rules (chunk 13g)', () => {
           ctx({ settings: { ...settings, evidenceMinPersonNotes: 1 } }),
         ).dropped[0].reason,
       ).toMatch(/evidence bar/);
+    });
+
+    it("keeps the agent's own checklist results for the criteria sent, and none from an older ally-ai", () => {
+      const kase = {
+        criteriaSetId: randomUUID(),
+        criteria: [
+          { key: 'for_whom', required: true },
+          { key: 'what_hurts', required: true },
+        ],
+      };
+      const reviewer = {
+        supported: true,
+        notDuplicate: true,
+        fitsStrategy: true,
+        notes: '',
+      };
+      const run = (r: Record<string, unknown>) =>
+        gateDrafts(
+          [
+            draft({
+              prd: { for_whom: 'Field counsellors', what_hurts: 'Lost work' },
+              reviewer: { ...reviewer, ...r },
+            }),
+          ],
+          ctx({ case: kase }),
+        ).accepted[0];
+      const d = run({
+        checklist: [
+          { key: 'for_whom', met: true, why: 'ignored when met' },
+          { key: 'what_hurts', met: 'yes', why: ' Says nothing of cost. ' },
+          { key: 'for_whom', met: false, why: 'a repeat' },
+          { key: 'made_up', met: false, why: 'x' },
+        ],
+      });
+      // A failed check never drops the draft; only a real `true` counts as met.
+      expect(d.reviewer.checklist).toEqual([
+        { key: 'for_whom', met: true, why: '' },
+        { key: 'what_hurts', met: false, why: 'Says nothing of cost.' },
+      ]);
+      expect(checksNotMet(d)).toEqual([
+        { key: 'what_hurts', why: 'Says nothing of cost.' },
+      ]);
+      // A person's answer to a question on it settles it.
+      expect(
+        checksNotMet({
+          reviewer: d.reviewer,
+          questions: [{ criterionKey: 'what_hurts', status: 'answered' }],
+        }),
+      ).toEqual([]);
+      expect(run({}).reviewer).not.toHaveProperty('checklist');
+      expect(checksNotMet(run({}))).toEqual([]);
     });
 
     it('12-18 (piece 12): with the Opportunity case sent, a draft answers its criteria and keeps its type', () => {

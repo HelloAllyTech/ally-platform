@@ -10,7 +10,6 @@ import {
   TabList,
   TabPanel,
   TabPanels,
-  Tooltip,
 } from "@ally-ui-mono/ui-shared";
 import {
   useGetMinimumAndroidVersionQuery,
@@ -24,7 +23,12 @@ import {
 } from "@api";
 import { ActionConfirmationPopup } from "@components";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { InlineLoading, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import {
+  InlineLoading,
+  TextArea,
+  TextInput,
+  Tooltip,
+} from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 

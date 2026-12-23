@@ -4,7 +4,6 @@ import { Download } from "@icons";
 
 import {
   ComposedModal,
-  ContentSwitcher,
   ModalBody,
   ModalHeader,
   Switch,
@@ -17,6 +16,7 @@ import {
   TableRow,
 } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 
 import { CHART_HEIGHT_EXPANDED } from "./chartKit";

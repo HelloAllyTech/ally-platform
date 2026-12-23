@@ -1,3 +1,4 @@
+import { SwitchStatesService } from './safety/switch-states.service';
 import { AwsModule } from '../aws/aws.module';
 import { ChatbotMedia } from './entity/chatbot-media.entity';
 import { MediaLibraryController } from './media/media-library.controller';
@@ -236,6 +237,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     CareTeamController,
   ],
   providers: [
+    // FX21 (TA-9): every switch and its state, for the Launch page.
+    SwitchStatesService,
     CrisisNumbersService,
     ChatbotExactAnswersService,
     CareTeamService,

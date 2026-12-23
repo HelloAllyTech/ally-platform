@@ -28,6 +28,8 @@ import { careTeamOf } from '../care-team/care-team-settings';
 interface GateChatbotRow {
   id: string;
   purpose: string | null;
+  /** FX21 TA-14: what it's for in the builder's own words. */
+  purposeNote?: string | null;
   /** MD1: a care-team assistant gets its own three items. */
   safetyPack?: string | null;
   settings: Record<string, unknown> | null;
@@ -129,13 +131,15 @@ export class GoLiveGateService {
     chatbotId: string,
     override: {
       purpose?: string | null;
+      /** FX21 TA-14: the purpose note publishing (or the working copy) will write. */
+      purposeNote?: string | null;
       languages?: string[] | null;
       /** MD1: the page access publishing is about to write. */
       pageAccess?: string | null;
     } = {},
   ): Promise<GoLiveCheck> {
     const [row] = (await this.dataSource.query(
-      `SELECT id, purpose, settings, persona, safety_pack AS "safetyPack" FROM chatbots WHERE id = $1`,
+      `SELECT id, purpose, purpose_note AS "purposeNote", settings, persona, safety_pack AS "safetyPack" FROM chatbots WHERE id = $1`,
       [chatbotId],
     )) as GateChatbotRow[];
     if (!row) throw new NotFoundException('That good bot was not found.');
@@ -145,6 +149,9 @@ export class GoLiveGateService {
         ...row,
         ...(override.purpose !== undefined
           ? { purpose: override.purpose }
+          : {}),
+        ...(override.purposeNote !== undefined
+          ? { purposeNote: override.purposeNote }
           : {}),
       },
       state,
@@ -160,7 +167,9 @@ export class GoLiveGateService {
     // the item says what to do: publish, not choose again.
     const check =
       override.purpose === undefined &&
+      override.purposeNote === undefined &&
       !row.purpose?.trim() &&
+      !row.purposeNote?.trim() &&
       evaluated.missing.some((m) => m.item === 'purpose') &&
       (await this.workingPurpose(chatbotId))
         ? withPurposeUnpublished(evaluated)
@@ -178,7 +187,7 @@ export class GoLiveGateService {
     )) as { draft_config: Record<string, unknown> | null }[];
     return draft?.draft_config
       ? (purposeOf(draft.draft_config as Parameters<typeof purposeOf>[0]) ??
-          null)
+          noteOf(draft.draft_config))
       : null;
   }
 
@@ -241,9 +250,12 @@ export class GoLiveGateService {
     const purpose = draft?.draft_config
       ? purposeOf(draft.draft_config as Parameters<typeof purposeOf>[0])
       : null;
+    // FX21 TA-14: the purpose in the builder's own words (the Copilot saves it) counts too.
+    const purposeNote = noteOf(draft?.draft_config);
     const languages = workingLanguages(draft?.draft_config);
     return this.check(chatbotId, {
       ...(purpose ? { purpose } : {}),
+      ...(purposeNote ? { purposeNote } : {}),
       ...(languages ? { languages } : {}),
     });
   }
@@ -253,6 +265,7 @@ export class GoLiveGateService {
     chatbotId: string,
     override: {
       purpose?: string | null;
+      purposeNote?: string | null;
       languages?: string[] | null;
       pageAccess?: string | null;
     } = {},
@@ -313,6 +326,14 @@ export function workingLanguages(
     (l): l is string => typeof l === 'string' && l.trim().length > 0,
   );
   return clean.length ? clean : null;
+}
+
+/** FX21 TA-14: the working copy's purpose note (what it's for, in the builder's words), or null. */
+export function noteOf(
+  config: Record<string, unknown> | null | undefined,
+): string | null {
+  const note = config?.purposeNote;
+  return typeof note === 'string' && note.trim() ? note.trim() : null;
 }
 
 /** FX20 TR-18: the purpose item, worded for a purpose chosen but not published. */

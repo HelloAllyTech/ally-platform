@@ -1,3 +1,4 @@
+import { CODEBASE_PLACES } from './codebase-lookup';
 import type { PrdDocSectionKey } from '../prd-document/prd-document.constants';
 
 /**
@@ -10,6 +11,8 @@ export const GENERATION_TRIGGERS = [
   'manual',
   /** Piece 9: drafts the candidates a product owner gave a 👍. */
   'candidate',
+  /** 12-23: the daily check found a note nobody's run has read (`Settings.dailyNotes`). */
+  'new_notes',
 ] as const;
 export type GenerationTrigger = (typeof GENERATION_TRIGGERS)[number];
 
@@ -74,6 +77,16 @@ export const HUB_AGENT_SOURCES = [
   'quality_judges',
   /** Usage by partner organisation: counts only. */
   'org_usage',
+  /**
+   * The admin Analytics figures (usage, language quality, AI spend), looked up while a theme is
+   * researched. Totals only: never a person, a session or its text.
+   */
+  'analytics',
+  /**
+   * What Ally already has: the product catalogue, the code, the developer wiki and pull requests
+   * merged lately. Looked up just before a draft is written; context, never evidence.
+   */
+  'codebase',
 ] as const;
 
 export type HubAgentSource = (typeof HUB_AGENT_SOURCES)[number];
@@ -100,9 +113,33 @@ export const GENERATOR_TOOLS = {
   ISSUE_REPORTS: 'hub_gen_issue_reports',
   PM_FINDINGS: 'hub_gen_pm_findings',
   WEB_SEARCH: 'hub_gen_web_search',
+  ANALYTICS: 'hub_gen_analytics',
+  ASK_ANALYTICS: 'hub_gen_ask_analytics',
+  CODEBASE: 'hub_gen_codebase',
   RENEW_TOKEN: 'hub_gen_renew_token',
   SUBMIT: 'submit_drafts',
 } as const;
+
+/** `figures` → the research tool behind it: the numbers the admin Analytics page shows. */
+export const GENERATOR_FIGURES = {
+  usage: 'analytics_usage',
+  language_quality: 'analytics_language_quality',
+  ai_spend: 'analytics_ai_spend',
+} as const;
+
+/**
+ * Sources that say how big a problem is, not that someone has it. However many of their figures
+ * a draft cites they count once toward the evidence bar, and they never reopen a rejected theme:
+ * a figure can be looked up for any theme.
+ */
+export const SIZING_SOURCES: ReadonlySet<string> = new Set(['analytics']);
+
+/**
+ * Sources that say what exists today, not that someone has a problem (12-23). A draft may cite
+ * them, but they count for nothing: not toward the evidence bar, not as the new source that
+ * reopens a rejected theme, not toward a check being met, and not in what the Hub learns.
+ */
+export const CONTEXT_SOURCES: ReadonlySet<string> = new Set(['codebase']);
 
 /**
  * What the researcher model reads about each read tool (12-16: ally-be sent none, so prod runs
@@ -139,10 +176,69 @@ export const GENERATOR_TOOL_DEFS: Record<
     description: 'Search the web (Gemini grounded on Google Search).',
     input_schema: QUERY_SCHEMA(true),
   },
+  [GENERATOR_TOOLS.ANALYTICS]: {
+    description:
+      "Look up Ally's own figures to see how many people a problem touches: usage (active learners, " +
+      'completed roleplays, roleplays by language), language_quality (roleplay language errors by language) ' +
+      'or ai_spend (cost by AI task). Totals only; every figure states its dates.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        figures: { type: 'string', enum: Object.keys(GENERATOR_FIGURES) },
+        range: {
+          type: 'string',
+          enum: ['30d', '90d', '12m'],
+          description: 'The period; 90d when left out',
+        },
+        languages: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'language_quality only: the languages to read',
+        },
+      },
+      required: ['figures'],
+    },
+  },
+  [GENERATOR_TOOLS.ASK_ANALYTICS]: {
+    description:
+      'Ask the Analytics Agent one question the fixed figures do not answer, to see how big a problem is: ' +
+      '"How many learners started a roleplay in Tamil in the last 90 days, and how many finished it?" ' +
+      'It answers with totals about groups, never about a person, and says no when it cannot. Ask only ' +
+      'what would change how big the problem looks.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        question: {
+          type: 'string',
+          description:
+            'One plain question about totals, naming the period and the group',
+        },
+      },
+      required: ['question'],
+    },
+  },
+  [GENERATOR_TOOLS.CODEBASE]: {
+    description:
+      'Look up what Ally already has. where: product (start here: capabilities, screens, AI tasks, tables), ' +
+      'wiki (how a feature works), changes (pull requests merged in the last four months) or code (files ' +
+      'that mention the words). Finding nothing is not proof that something does not exist.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        where: { type: 'string', enum: [...CODEBASE_PLACES] },
+        query: {
+          type: 'string',
+          description:
+            'Two to four plain words, e.g. "supervisor weekly report"',
+        },
+      },
+      required: ['where', 'query'],
+    },
+  },
 };
 
-/** The read tool each source switch gives the run (notes arrive packed, not through a tool). */
-export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
+/** The read tools each source switch gives the run (notes arrive packed, not through a tool). */
+const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   notes: null,
   pm_agent: GENERATOR_TOOLS.PM_FINDINGS,
   bug_hunter: GENERATOR_TOOLS.BUG_FINDINGS,
@@ -157,6 +253,16 @@ export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   hub_questions: null,
   quality_judges: null,
   org_usage: null,
+  analytics: GENERATOR_TOOLS.ANALYTICS,
+  codebase: GENERATOR_TOOLS.CODEBASE,
+};
+/** The analytics switch gives two: the fixed figures, and a question to the Analytics Agent. */
+export const toolsOfSource = (source: HubAgentSource): string[] => {
+  const first = SOURCE_TOOL[source];
+  if (!first) return [];
+  return source === 'analytics'
+    ? [first, GENERATOR_TOOLS.ASK_ANALYTICS]
+    : [first];
 };
 
 /** Each tool's sourceRef prefix (`<prefix>:<id>`), which the gate checks a signal against. */
@@ -177,6 +283,8 @@ export const SOURCE_REF_PREFIX = {
   hub_questions: 'hub_question',
   quality_judges: 'judge',
   org_usage: 'org_usage',
+  analytics: 'analytics',
+  codebase: 'codebase',
 } as const;
 
 /**
@@ -212,6 +320,11 @@ export const HUB_AGENT_DEFAULTS = {
   strategyAskAgainWeeks: 4,
   /** Piece 10: a lane with nothing accepted for this many weeks is reported to Strategy. */
   laneSilentWeeks: 8,
+  /**
+   * 12-23 (owner): on the other days, from the same hour, a run starts when someone has written a
+   * note since the last finished run (at most one a day; no new note, no run and no spend).
+   */
+  dailyNotes: true,
   /** 0 = Sunday … 1 = Monday (IST). */
   weekday: 1,
   /** The IST hour the run starts from on that day. */
@@ -239,6 +352,8 @@ export const HUB_AGENT_DEFAULTS = {
     hub_questions: true,
     quality_judges: true,
     org_usage: true,
+    analytics: true,
+    codebase: true,
   } as Record<HubAgentSource, boolean>,
   /**
    * Piece 10: how much one signal of each source counts when ranking (1 = as much as any other).
@@ -320,6 +435,11 @@ export const GENERATOR_LIMITS = {
   MIN_RUN_USD: 0.05,
   /** How far back the packer reads notes and rejection feedback. */
   NOTES_LOOKBACK_DAYS: 120,
+  /**
+   * A note posted while a run was packing may have missed it, so "new since the last run" starts
+   * this much before it. One it did read costs nothing: ally-ai ends a run with nothing new unspent.
+   */
+  NEW_NOTES_OVERLAP_MS: 5 * 60_000,
   FEEDBACK_LOOKBACK_DAYS: 365,
   NOTES_MAX: 2000,
   FEEDBACK_MAX: 500,
@@ -353,6 +473,8 @@ export const GENERATOR_LIMITS = {
   SIGNAL_REF_MAX: 700,
   CLAIMS_MAX: 60,
   CLAIM_MAX: 2000,
+  /** One checklist result's reason. */
+  CHECKLIST_WHY_MAX: 300,
   QUESTIONS_MAX: 6,
   QUESTION_MAX: 500,
   ANSWERS_MIN: 2,
@@ -368,6 +490,14 @@ export const GENERATOR_LIMITS = {
   TOOL_ITEMS_MAX: 25,
   /** Grounded web searches one run may make. */
   WEB_SEARCHES_PER_RUN: 6,
+  /** GitHub searches one run may make: they share the token's 10 a minute with the interviews. */
+  CODEBASE_SEARCHES_PER_RUN: 16,
+  /** Questions to the Analytics Agent a run may ask, and what each is counted as costing. */
+  ANALYTICS_QUESTIONS_PER_RUN: 8,
+  ANALYTICS_QUESTION_USD: 0.02,
+  ANALYTICS_QUESTION_MAX: 300,
+  /** Under ally-ai's 60 s for one tool call. */
+  ANALYTICS_QUESTION_TIMEOUT_MS: 45_000,
   /** PM Agent filings copied in as notes per tick. */
   PM_COPY_BATCH: 50,
   /** Runs the report list shows. */

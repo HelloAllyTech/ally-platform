@@ -1,7 +1,8 @@
 """``start_run`` for the daily dispatcher (chunk 08): one graph run per candidate.
 
-- Candidates marked ``human_only`` (a lens_logic safety finding) never start a
-  graph run: they become an escalation report for a human at once.
+- Candidates marked ``human_only`` (a lens_logic safety finding, or a refused
+  credential from the logs) never start a graph run: they become an escalation report
+  for a human at once. ``extra["human_reason"]`` says why when it is not safety.
 - Every other candidate becomes a ``Signal`` in issue mode at the right commit (the
   commit for sweep and CI candidates, ``origin/master`` otherwise); the run uses the
   output mode in limits.yaml (suggested_fix), and its report.md is the outcome body.
@@ -99,15 +100,20 @@ def _repro_source(suggested_fix_md: Path) -> str | None:
 
 
 def human_only_outcome(c: Candidate) -> RunOutcome:
+    reason = c.extra.get("human_reason")
+    why = (
+        # "risky area, human-only" also keeps auto_retry from queueing it for a fix
+        "No code change can repair this (risky area, human-only): someone with access "
+        "to the credential has to check it."
+        if reason
+        else "This finding touches crisis detection, guardrails or safety escalation. "
+        "The bug hunter does not investigate or fix it automatically."
+    )
     return RunOutcome(
         run_id="",
         status="escalated",
         cost_usd=0.0,
-        body_md=(
-            f"# Routed to a human: {c.title}\n\n{c.summary}\n\nThis finding touches "
-            "crisis detection, guardrails or safety escalation. The bug hunter does "
-            "not investigate or fix it automatically."
-        ),
+        body_md=f"# Routed to a human: {c.title}\n\n{c.summary}\n\n{why}",
         details={
             "finding": {
                 "title": c.title,
@@ -116,7 +122,7 @@ def human_only_outcome(c: Candidate) -> RunOutcome:
                 "files": [],
             },
             "severity": c.severity_hint,
-            "stop_reason": "routed to a human: safety-related",
+            "stop_reason": reason or "routed to a human: safety-related",
         },
     )
 

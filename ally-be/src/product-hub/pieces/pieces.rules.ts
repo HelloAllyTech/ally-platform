@@ -35,6 +35,7 @@ const hubRuleMet = (
           e.sourceClass ?? sourceClassOf({ sourceId: e.sourceId }),
         ),
     ));
+import { agentWrittenState, type AgentPartState } from './agent-written.rules';
 import type {
   CriterionVerdict,
   EvidenceGrade,
@@ -209,6 +210,11 @@ export interface CriterionOutcome {
   shortfall: string | null;
   /** `two_sources` only, when met: which way it was settled. */
   settledBy?: EvidenceSettlement | null;
+  /**
+   * 12-22, the short interview: the check rests on what the interview's agent wrote (an answer, a
+   * question it left open, or a conflict it marked), not on a person's answer.
+   */
+  written?: AgentPartState | null;
 }
 
 const SHORTFALL: Record<ProductHubEvidenceRule, string> = {
@@ -237,6 +243,35 @@ export function sourceIdOf(e: EvidenceFact): string {
  * - missing: none. "Missing" means not shown yet, never shown false [FP-0485].
  */
 export function criterionVerdict(
+  criterion: CriterionRule,
+  evidence: EvidenceFact[],
+): CriterionOutcome {
+  const states = evidence
+    .filter((e) => e.criterionKey === criterion.key && !e.withdrawnAt)
+    .map(agentWrittenState)
+    .filter((s): s is AgentPartState => !!s);
+  if (!states.length) return evidenceVerdict(criterion, evidence);
+  if (states.includes('conflict')) {
+    return {
+      key: criterion.key,
+      verdict: 'partly_met',
+      shortfall: 'Goes against the strategy. The product owner decides.',
+      written: 'conflict',
+    };
+  }
+  const own = evidenceVerdict(
+    criterion,
+    evidence.filter((e) => !agentWrittenState(e)),
+  );
+  // What a person or a source settled without the agent is theirs.
+  if (own.verdict === 'met') return own;
+  return {
+    ...evidenceVerdict(criterion, evidence),
+    written: states.includes('answer') ? 'answer' : 'open',
+  };
+}
+
+function evidenceVerdict(
   criterion: CriterionRule,
   evidence: EvidenceFact[],
 ): CriterionOutcome {
@@ -330,15 +365,23 @@ export function pieceOutcomes(
   return criteria.map((c) => criterionVerdict(c, evidence));
 }
 
-/** The lock rule: every required criterion is met. A criteria set always has one required. */
+/**
+ * The lock rule: every required criterion is met, or written by the interview's agent (12-22): a
+ * question it left open or a conflict it marked goes to the product owner instead of holding the
+ * piece. A criteria set always has one required.
+ */
 export function meetsLock(
   criteria: CriterionRule[],
   outcomes: CriterionOutcome[],
 ): boolean {
-  const byKey = new Map(outcomes.map((o) => [o.key, o.verdict]));
+  const byKey = new Map(outcomes.map((o) => [o.key, o]));
   const required = criteria.filter((c) => c.required);
   return (
-    required.length > 0 && required.every((c) => byKey.get(c.key) === 'met')
+    required.length > 0 &&
+    required.every((c) => {
+      const o = byKey.get(c.key);
+      return o?.verdict === 'met' || !!o?.written;
+    })
   );
 }
 

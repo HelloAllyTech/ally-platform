@@ -1,8 +1,8 @@
 import React, { useCallback } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { NumberInput, TimeInput } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { DETECTION_CONFIG_FIELDS, EVENT_DETECTION_TYPES } from "@constants";
 import { isInfinityValue, toggleInfinityValue, getInfinityDisplay } from "@utils";
 

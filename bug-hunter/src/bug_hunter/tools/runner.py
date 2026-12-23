@@ -124,7 +124,10 @@ _PYTEST_FAIL = re.compile(r"^(?:FAILED|ERROR)\s+(\S+::\S+)", re.MULTILINE)
 _FLUTTER_FAIL = re.compile(
     r"^\d+:\d+ \+\d+(?: ~\d+)? -\d+: (.+?) \[E\]\s*$", re.MULTILINE
 )
-_NOISE = re.compile(r"^(?:Test Suites:|Tests:|Snapshots:|Time:|Ran all test suites)")
+# "● Console" heads the console output Jest buffers per suite; it is not a test
+_NOISE = re.compile(
+    r"^(?:Test Suites:|Tests:|Snapshots:|Time:|Ran all test suites|Console$)"
+)
 
 # "Zero tests ran" per framework, matched against stdout + stderr of a test run.
 # Explicit messages count whatever the exit code. The summary-count patterns count
@@ -229,7 +232,12 @@ class Runner:
             exit_code=result.exit_code,
             duration_s=result.duration_s,
             failing_tests=(
-                [] if passed else parse_failing_tests(self.app_config, result.stdout)
+                []
+                if passed
+                # Jest reports on stderr; the other runners on stdout
+                else parse_failing_tests(
+                    self.app_config, f"{result.stdout}\n{result.stderr}"
+                )
             ),
             excerpt=make_excerpt(result),
             timed_out=result.timed_out,

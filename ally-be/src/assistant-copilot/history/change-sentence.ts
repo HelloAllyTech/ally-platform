@@ -54,7 +54,7 @@ import { isLever, type LeverKey, type LeverValue } from '../levers/lever.types';
  * without knowing a field name or reading JSON:
  *
  *   "How it sounds: Friendly → Warm. Live now."
- *   "Added 3 exact answers. Waiting to go live."
+ *   "Added 3 exact answers. Not published yet."
  *   "Turned off memory. People’s earlier chats are no longer used."
  *
  * A sentence is a headline (what changed, from what to what where it fits, from the field's
@@ -78,7 +78,10 @@ import { isLever, type LeverKey, type LeverValue } from '../levers/lever.types';
 const W = {
   live: 'Live now.',
   wentLive: 'Went live.',
-  waiting: 'Waiting to go live.',
+  // FX21 TA-4: a waiting row only exists on a live bot, where "Waiting to go live" read as if the
+  // bot weren't live. The header's own words instead ("1 change not published yet · Publish
+  // changes"). COPY: TEXTS-FX21 C-1, needs approval
+  waiting: 'Not published yet.',
   neverLive: 'Never went live.',
   undid: 'Undid: ',
   discarded: 'Discarded: ',
@@ -1707,8 +1710,9 @@ export interface Summary {
   complete: boolean;
 }
 
+// "Waiting to go live" stays recognised: rows stored before FX21 TA-4 carry it.
 const STATE_TAIL =
-  /(?:,\s*(?:waiting to go live|now live)|\s*\b(?:Live now|Went live|Waiting to go live|Never went live)\.)\s*$/i;
+  /(?:,\s*(?:waiting to go live|now live)|\s*\b(?:Live now|Went live|Waiting to go live|Not published yet|Never went live)\.)\s*$/i;
 
 /** The text without its state clause or closing full stop (the change cards show state apart). */
 export function withoutState(summary: string | null | undefined): string {

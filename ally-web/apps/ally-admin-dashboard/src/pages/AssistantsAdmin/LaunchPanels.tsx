@@ -3,6 +3,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 import { Tile } from "@ally-ui-mono/ui-shared";
+import { useGetSwitchStatesQuery } from "@api";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES } from "@constants";
@@ -38,187 +39,100 @@ const Outside: React.FC = () => (
 
 /* ---------- Kill switches ---------- */
 
-interface Switch {
-  name: string;
-  off: string;
-  how: "db" | "server";
-  note?: string;
-}
-
-const GROUPS: { title: string; blurb: string; items: Switch[] }[] = [
-  {
-    title: "Money",
-    blurb: "Credits and spend.",
-    items: [
-      {
-        name: "assistant_credits (enforcement, warningEmails)",
-        // CR4 A2/A3 (approved).
-        off: "Nothing limits spending: good bots answer everyone and spend is still recorded. The 50, 80, 95 and 100 percent warning emails stop. Don't switch this off in production.",
-        how: "db",
-        note: "On everywhere unless this row says off. A missing row means on. Takes effect within 30 seconds.",
-      },
-      {
-        name: "ASSISTANT_CREDITS_BLOCK_ON_FEED_OFF",
-        off: "A stopped usage feed no longer blocks new spend: work goes ahead with its cost unrecorded, and one warning an hour is logged.",
-        how: "server",
-        note: "Work paused by the credits gate resumes on its own after a grant. To resume it without one: POST /v1/staff/billing/credits/resume-paused.",
-      },
-    ],
-  },
-  {
-    title: "Safety and people",
-    blurb: "Alerts, crisis handling and who can see what.",
-    items: [
-      {
-        name: "ASSISTANT_ALERT_SENDING_ENABLED",
-        off: "Email, WhatsApp and Slack alerts stop. Rows wait in the outbox, nothing is lost.",
-        how: "server",
-      },
-      {
-        name: "ASSISTANT_CRISIS_JOB_ENABLED",
-        off: "The one-minute job stops: no holding message, no 'no one is available' message, no untaken-flag timer.",
-        how: "server",
-      },
-      {
-        name: "ASSISTANT_GO_LIVE_GATE_ENABLED",
-        off: "The go-live gate stops being enforced on publish, status change and page toggle. The checklist still reads.",
-        how: "server",
-      },
-      {
-        name: "ASSISTANT_PACK_RELEASES_ENABLED",
-        off: "Safety packs are served from the code constants again, not their current release.",
-        how: "server",
-      },
-      {
-        name: "RESPONDER_AGREEMENT_ENFORCED",
-        off: "The server no longer requires the responder agreement before take-over, reply or read.",
-        how: "server",
-        note: "Release the backend with this off, then turn it back on once the dashboard is live.",
-      },
-      {
-        name: "ASSISTANT_STAFF_VIEW_ENABLED",
-        off: "Staff's read-only view of any chatbot stops: staff reads answer 404. Owners' grants are kept.",
-        how: "server",
-      },
-      {
-        name: "ASSISTANT_KNOWLEDGE_PII_REVIEW_ENABLED",
-        off: "Uploads are no longer held for personal-data review.",
-        how: "server",
-      },
-      {
-        name: "STAFF_DENY_GUARD_ENABLED",
-        off: "The staff deny guard on platform routes stops.",
-        how: "server",
-      },
-    ],
-  },
-  {
-    title: "Data jobs",
-    blurb: "Refuse to run when off.",
-    items: [
-      {
-        name: "ASSISTANT_RETENTION_SWEEP_ENABLED",
-        off: "The retention sweep refuses to run. It is also blocked until the crisis backfill is done.",
-        how: "server",
-      },
-      {
-        name: "ASSISTANT_MEMORY_CUTOVER_ENABLED",
-        off: "Memory deletion refuses to run. A dry run still counts.",
-        how: "server",
-      },
-      {
-        name: "ASSISTANT_UNPUBLISH_BACKFILL_ENABLED",
-        off: "The unpublish backfill is skipped, even as a dry run.",
-        how: "server",
-      },
-      {
-        name: "ASSISTANT_CRISIS_BACKFILL_ENABLED",
-        off: "The hourly crisis-flag backfill stops. It only writes flag fields and never alerts.",
-        how: "server",
-        note: "Set ASSISTANT_CRISIS_BACKFILL_DRY_RUN=true to count without writing.",
-      },
-    ],
-  },
-  {
-    title: "Monitoring",
-    blurb: "The five-minute check that posts to staff Slack.",
-    items: [
-      {
-        name: "ASSISTANT_MONITOR_ENABLED",
-        off: "All monitoring checks stop.",
-        how: "server",
-        note: "Each check (ledger, outbox, untaken, cost records, unpriced, feed, retention) also has its own ASSISTANT_MONITOR_<CHECK>_ENABLED.",
-      },
-    ],
-  },
-];
-
-export const SwitchesPanel: React.FC = () => (
-  <div className="aa-launch" data-testid="aa-switches">
-    <Outside />
-    <div className="aa-launch__lede">
-      Every switch is on unless a row says otherwise.{" "}
-      <Tag type="blue" size="sm">
-        Database
-      </Tag>{" "}
-      switches flip in seconds with an UPDATE.{" "}
-      <Tag type="gray" size="sm">
-        Server
-      </Tag>{" "}
-      switches are environment settings: set them to <Code>false</Code>, <Code>0</Code> or{" "}
-      <Code>off</Code>. In production that needs a task restart, so prefer the database switch where
-      there is one.
-    </div>
-    {GROUPS.map(group => (
-      <section key={group.title} aria-label={group.title}>
-        <h3 className="aa-launch__h">{group.title}</h3>
-        <p className="aa-launch__sub">{group.blurb}</p>
-        <div className="aa-table-wrap">
-          <table className="aa-table">
-            <thead>
-              <tr>
-                <th>Switch</th>
-                <th>When it is off</th>
-                <th>Flip it with</th>
-              </tr>
-            </thead>
-            <tbody>
-              {group.items.map(item => (
-                <tr key={item.name}>
-                  <td>
-                    <Code>{item.name}</Code>
-                  </td>
-                  <td>
-                    {item.off}
-                    {item.note && <span className="aa-table__note">{item.note}</span>}
-                  </td>
-                  <td>
-                    <Tag type={item.how === "db" ? "blue" : "gray"} size="sm">
-                      {item.how === "db" ? "Database" : "Server"}
-                    </Tag>
-                  </td>
+/**
+ * FX21 (TA-9): the list comes from the server's one switch catalogue (`switch-catalogue.ts`), with
+ * each switch's default and its state in this environment, so this page can't drift from the code.
+ */
+export const SwitchesPanel: React.FC = () => {
+  const { data: groups, isLoading, isError } = useGetSwitchStatesQuery();
+  return (
+    <div className="aa-launch" data-testid="aa-switches">
+      <Outside />
+      <div className="aa-launch__lede">
+        Every switch is on unless a row says otherwise.{" "}
+        <Tag type="blue" size="sm">
+          Database
+        </Tag>{" "}
+        switches flip in seconds with an UPDATE.{" "}
+        <Tag type="gray" size="sm">
+          Server
+        </Tag>{" "}
+        switches are environment settings: set them to <Code>false</Code>, <Code>0</Code> or{" "}
+        <Code>off</Code>. In production that needs a task restart, so prefer the database switch
+        where there is one. <strong>Here</strong> is each switch&apos;s state in this environment.
+      </div>
+      {isLoading && <p className="aa-launch__sub">Loading the switches…</p>}
+      {isError && (
+        <InlineNotification
+          kind="error"
+          lowContrast
+          hideCloseButton
+          title="The switches couldn't be loaded."
+          subtitle="Reload the page. If it keeps failing, the backend may be down."
+        />
+      )}
+      {groups?.map(group => (
+        <section key={group.group} aria-label={group.title}>
+          <h3 className="aa-launch__h">{group.title}</h3>
+          <div className="aa-table-wrap">
+            <table className="aa-table">
+              <thead>
+                <tr>
+                  <th>Switch</th>
+                  <th>Here</th>
+                  <th>When it is off</th>
+                  <th>Flip it with</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    ))}
-    <section aria-label="Turn credit enforcement on or off">
-      <h3 className="aa-launch__h">Turn credit enforcement on or off</h3>
-      <p className="aa-launch__sub">
-        No endpoint exists for it. Take a snapshot first. <Code>global_settings.name</Code> may not
-        be unique, so use the UPDATE when the row exists. To switch off again, set both to false.
-      </p>
-      <Block>{`INSERT INTO global_settings (name, value, "createdBy", "updatedBy")
+              </thead>
+              <tbody>
+                {group.switches.map(item => (
+                  <tr key={item.name}>
+                    <td>
+                      <Code>{item.name}</Code>
+                    </td>
+                    <td>
+                      <Tag type={item.on ? "green" : "warm-gray"} size="sm">
+                        {item.on ? "On" : "Off"}
+                      </Tag>
+                    </td>
+                    <td>
+                      {item.off}
+                      {!item.defaultOn && item.whyOff && (
+                        <span className="aa-table__note">
+                          Off unless set to <Code>true</Code>: {item.whyOff}
+                        </span>
+                      )}
+                      {item.note && <span className="aa-table__note">{item.note}</span>}
+                    </td>
+                    <td>
+                      <Tag type={item.how === "db" ? "blue" : "gray"} size="sm">
+                        {item.how === "db" ? "Database" : "Server"}
+                      </Tag>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+      <section aria-label="Turn credit enforcement on or off">
+        <h3 className="aa-launch__h">Turn credit enforcement on or off</h3>
+        <p className="aa-launch__sub">
+          No endpoint exists for it. Take a snapshot first. <Code>global_settings.name</Code> may
+          not be unique, so use the UPDATE when the row exists. To switch off again, set both to
+          false.
+        </p>
+        <Block>{`INSERT INTO global_settings (name, value, "createdBy", "updatedBy")
 VALUES ('assistant_credits', '{"enforcement": true, "warningEmails": true}', 0, 0)
 ON CONFLICT DO NOTHING;
 UPDATE global_settings
    SET value = '{"enforcement": true, "warningEmails": true}', "updatedAt" = now()
  WHERE name = 'assistant_credits';`}</Block>
-    </section>
-  </div>
-);
+      </section>
+    </div>
+  );
+};
 
 /* ---------- Launch checklist ---------- */
 

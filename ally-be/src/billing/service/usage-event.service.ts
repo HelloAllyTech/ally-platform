@@ -282,9 +282,11 @@ export class UsageEventService {
             : Number(rows[0].chargedMicros),
       } as Partial<UsageEvent>);
       // MESH2: the call log takes the ledger's cost for the same attempt (one id on both).
+      // FX21 TA-29: to a thousandth of a micro, as the ledger keeps it, so an embedding's
+      // fraction of a micro is not rounded to $0.
       if (call.modelCallId && cost !== null) {
         await manager.query(
-          `UPDATE model_calls SET cost_micros = round($2::numeric), cost_source = 'ledger' WHERE id = $1`,
+          `UPDATE model_calls SET cost_micros = round($2::numeric, 3), cost_source = 'ledger' WHERE id = $1`,
           [call.modelCallId, cost],
         );
       }

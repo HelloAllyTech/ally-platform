@@ -1295,6 +1295,41 @@ export const PRODUCT_HUB_PRD_BUILD_PLAN = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/interview_writer.txt */
+export const PRODUCT_HUB_INTERVIEW_WRITER = definePrompt(
+  'product_hub_interview_writer',
+  {
+    title: 'required',
+    parts: 'required',
+    settled: 'required',
+    sources: 'required',
+  },
+  {
+    name: 'Product Hub: write what the person is not asked',
+    description:
+      "Once a manual Opportunity's person has said who it affects, the pain or gain and why it matters, writes every other part (outcome, strategy fit, success, scope, user story, acceptance criteria) from their words, the research and the strategy, or leaves it as an open question. Each part is marked as written by the agent. Code drops any answer with a number no source has or an id, and keeps a conflict only with a decided strategy statement.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+    defaultModel: { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  },
+);
+
+/** src/prompts/product_hub/roadmap_order.txt */
+export const PRODUCT_HUB_ROADMAP_ORDER = definePrompt(
+  'product_hub_roadmap_order',
+  { items: 'required', goals: 'required', today: 'required' },
+  {
+    name: 'Product Hub: keep the Roadmap in order',
+    description:
+      "Puts every open Opportunity in one sequence, the one to do next first, with a one-sentence reason each, from their stage, PRD summary, dependencies, size and planned month and the team's goals. Code keeps the answer only when it places every one exactly once; one a person placed stays where they put it. It never changes a stage, a leader or a date.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+    defaultModel: { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  },
+);
+
 /** src/prompts/product_hub/opportunity_chat.txt */
 export const PRODUCT_HUB_OPPORTUNITY_CHAT = definePrompt(
   'product_hub_opportunity_chat',

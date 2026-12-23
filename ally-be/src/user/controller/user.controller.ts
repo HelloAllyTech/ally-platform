@@ -1,3 +1,4 @@
+import { PlatformAdminOnly } from 'src/auth/decorators/platform-admin-only.decorator';
 import {
   Body,
   Controller,
@@ -160,12 +161,15 @@ export class UserController {
   }
 
   @AuthPermissions([PERMISSIONS.EDIT_USER_ROLE])
+  // FX21 H2 (TA-2): unrestricted Ally staff only; an organisation-pinned admin (a custom login) holds this permission too.
+  @PlatformAdminOnly()
   @Post('assign-role')
   assignRole(@Body() assignUserRoleDto: AssignUserRoleDto): Promise<boolean> {
     return this.groupService.assignRole(assignUserRoleDto);
   }
 
   @AuthPermissions([PERMISSIONS.EDIT_USER_ROLE])
+  @PlatformAdminOnly()
   @Delete('role')
   removeRole(@Body() removeUserRoleDto: RemoveUserRoleDto): Promise<boolean> {
     return this.groupService.removeRole(removeUserRoleDto);

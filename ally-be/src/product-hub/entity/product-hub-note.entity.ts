@@ -40,6 +40,13 @@ export class ProductHubNote {
   withdrawnAt?: Date | null;
 
   /**
+   * 12-22: when a generator run first read this note. Once set the author can no longer withdraw
+   * it. Null until its first run.
+   */
+  @Column({ type: 'timestamptz', nullable: true })
+  readByAgentAt?: Date | null;
+
+  /**
    * Chunk 13g: what a copied note came from (`pm_card:<id>` for a PM Agent filing), unique when
    * set, so a filing is copied in once. Null on a person's note.
    */

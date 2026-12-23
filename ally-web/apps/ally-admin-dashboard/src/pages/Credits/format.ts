@@ -38,6 +38,55 @@ export const money = (n: number | null | undefined): string => {
   return usd(n);
 };
 
+/**
+ * FX21 TA-28: the decimals for figures shown side by side (a budget's set aside, used, held and
+ * left). Two, as `usd()`; four when any non-zero figure is under a cent, so every figure on the
+ * card has the same number of decimals ("Used $0.0157 · Left $0.0043", never "$0.01 · $0.0043").
+ */
+export const groupDecimals = (values: ReadonlyArray<number | null | undefined>): 2 | 4 =>
+  values.some(
+    v => v !== null && v !== undefined && Number.isFinite(v) && v !== 0 && Math.abs(v) < 0.01,
+  )
+    ? 4
+    : 2;
+
+/** An amount at a fixed number of decimals: `$0.0200`. A non-zero amount too small for them reads "under $0.0001". */
+export const moneyAt = (n: number | null | undefined, decimals: 2 | 4): string => {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+  const unit = 10 ** -decimals;
+  if (n !== 0 && Math.abs(n) < unit / 2) return `under ${CURRENCY.symbol}${unit.toFixed(decimals)}`;
+  return `${CURRENCY.symbol}${n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+};
+
+/** Whole units (cents, or ten-thousandths of a dollar) at the given decimals. */
+const toUnits = (n: number, decimals: 2 | 4) => Math.round(n * 10 ** decimals + 1e-9);
+
+/**
+ * FX21 TA-28: a total split into parts and what is left, written so they add up as shown:
+ * every figure at the same decimals, and Left = Total − the parts, as rounded. Left stays at
+ * $0 when nothing is left (the server keeps it at zero when spending ran over).
+ */
+export const moneyBreakdown = (
+  total: number,
+  parts: ReadonlyArray<number>,
+  left: number,
+): { total: string; parts: string[]; left: string } => {
+  const decimals = groupDecimals([total, ...parts, left]);
+  const shownLeft =
+    left <= 0
+      ? 0
+      : Math.max(
+          0,
+          toUnits(total, decimals) - parts.reduce((sum, p) => sum + toUnits(p, decimals), 0),
+        ) /
+        10 ** decimals;
+  return {
+    total: moneyAt(total, decimals),
+    parts: parts.map(p => moneyAt(p, decimals)),
+    left: moneyAt(shownLeft, decimals),
+  };
+};
+
 /** A dollar input: null for empty, NaN for text that isn't an amount. */
 export const parseDollars = (raw: string): number | null => {
   let text = raw.trim();

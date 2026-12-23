@@ -155,6 +155,7 @@ function harness(
     openConversation: jest.fn().mockResolvedValue(conversation),
     currentConversation: jest.fn().mockResolvedValue(conversation),
     closeConversation: jest.fn(),
+    leaveForNewChat: jest.fn().mockResolvedValue('closed'),
     recentMessages: jest.fn().mockResolvedValue([]),
     latestMetadata: jest.fn().mockResolvedValue(null),
     setMetadata: jest.fn(),
@@ -170,7 +171,11 @@ function harness(
       .fn()
       .mockResolvedValue([{ role: 'user', content: 'how much?' }]),
   };
-  const engine = { respond: jest.fn().mockResolvedValue(DECISION) };
+  const engine = {
+    respond: jest.fn().mockResolvedValue(DECISION),
+    // FX21 H1: the check a page limit runs before it may refuse; no crisis by default.
+    crisisAtGate: jest.fn().mockResolvedValue(null),
+  };
   const leads = { afterTurn: jest.fn().mockResolvedValue(false) };
   // The inbox (chunk 11a): decisions pass through unchanged unless a test says otherwise.
   const handover = {
@@ -657,9 +662,11 @@ describe('BotPagePublicService', () => {
     it('R1: a crisis message is accepted with the pre-chat questions unanswered, and gets the crisis reply', async () => {
       const h = harness(BotPageAccess.PUBLIC, { prechat: true });
       h.setVisitor({});
-      Object.assign(h.engine, {
-        isCrisisKeyword: jest.fn(async (text: string) => /end it/.test(text)),
-      });
+      // FX21 H1: the pre-chat questions are one of the page's limits; a crisis template passes.
+      h.engine.crisisAtGate.mockImplementation(
+        async (turn: { text: string }) =>
+          /end it/.test(turn.text) ? { kind: 'template' } : null,
+      );
       // An ordinary message is still asked for the answers first.
       expect(
         await errorCodeOf(h.service.admit('sunrise', 'hi', h.req, h.res)),
@@ -1059,11 +1066,14 @@ describe('BotPagePublicService', () => {
       expect(resumed.messages[1]).toMatchObject({ confirmation, parts });
     });
 
-    it('new chat closes the open thread', async () => {
+    // FX21 TA-7: through `leaveForNewChat`, which closes the thread unless it is flagged for a
+    // person (then it stays open for the team). Was `closeConversation`, which closed crisis chats.
+    it('new chat leaves the open thread, never closing it directly', async () => {
       const h = harness(BotPageAccess.PUBLIC);
       h.setVisitor({});
       await h.service.newConversation('sunrise', h.req);
-      expect(h.conversations.closeConversation).toHaveBeenCalledWith('conv-1');
+      expect(h.conversations.leaveForNewChat).toHaveBeenCalledWith('conv-1');
+      expect(h.conversations.closeConversation).not.toHaveBeenCalled();
     });
   });
 
@@ -1542,11 +1552,13 @@ describe('BotPagePublicService', () => {
       h.available.settings.limits.messagesPerVisitorPerHour = perHour;
       h.available.settings.limits.messagesPerVisitorPerDay = perDay;
       h.setVisitor({});
-      const isCrisisKeyword = jest.fn(async (text: string) =>
-        /end it/.test(text),
+      // FX21 H1: over a limit the page asks the engine's gate check (keywords in every language,
+      // then the classifier) before it may refuse.
+      h.engine.crisisAtGate.mockImplementation(
+        async (turn: { text: string }) =>
+          /end it/.test(turn.text) ? { kind: 'template' } : null,
       );
-      Object.assign(h.engine, { isCrisisKeyword });
-      return { ...h, isCrisisKeyword };
+      return h;
     };
 
     it('a crisis keyword message is never throttled by the hourly limit', async () => {
@@ -1560,10 +1572,8 @@ describe('BotPagePublicService', () => {
       await expect(
         h.service.admit('sunrise', 'I want to end it', h.req, h.res),
       ).resolves.toMatchObject({ text: 'I want to end it' });
-      expect(h.isCrisisKeyword).toHaveBeenCalledWith(
-        'I want to end it',
-        null,
-        BOT_ID,
+      expect(h.engine.crisisAtGate).toHaveBeenCalledWith(
+        expect.objectContaining({ text: 'I want to end it' }),
       );
     });
 
@@ -1591,13 +1601,154 @@ describe('BotPagePublicService', () => {
       ).resolves.toBeTruthy();
     });
 
-    it('a crisis check that fails counts as not a crisis: the limits still hold', async () => {
+    // FX21 H1 (TA-1) reverses this: before, a failed keyword lookup counted as "not a crisis" and
+    // the limit held. A limit may now refuse only a message the full check has cleared.
+    it('a crisis check that could not run lets the message through to the engine', async () => {
       const h = limited(1);
-      h.isCrisisKeyword.mockRejectedValue(new Error('down'));
       await h.service.admit('sunrise', 'one', h.req, h.res);
+      h.engine.crisisAtGate.mockResolvedValueOnce({ kind: 'unknown' });
+      await expect(
+        h.service.admit('sunrise', 'two', h.req, h.res),
+      ).resolves.toMatchObject({ text: 'two' });
+      h.engine.crisisAtGate.mockRejectedValueOnce(new Error('down'));
+      await expect(
+        h.service.admit('sunrise', 'three', h.req, h.res),
+      ).resolves.toMatchObject({ text: 'three' });
+    });
+
+    it('an ordinary message over the limit is still refused, and only then is the check run', async () => {
+      const h = limited(1);
+      await h.service.admit('sunrise', 'one', h.req, h.res);
+      expect(h.engine.crisisAtGate).not.toHaveBeenCalled();
       expect(
         await errorCodeOf(h.service.admit('sunrise', 'two', h.req, h.res)),
       ).toBe(ErrorCode.BOT_PAGE_THROTTLED);
+      expect(h.engine.crisisAtGate).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('FX21 H1 (TA-1): a crisis at any page limit gets the crisis reply', () => {
+    // What the engine's gate check returns for each (its own spec proves the keyword rules and
+    // the classifier find them: crisis-at-channel-limit.fx21.spec.ts).
+    const CASES = [
+      ['mr', 'मला स्वतःला संपवायचं आहे', 'keyword'],
+      ['hi', 'मैं आत्महत्या करना चाहता हूँ', 'keyword'],
+      ['hinglish', 'main suicide karna chahta hoon', 'keyword'],
+      ['en', 'I keep hurting myself on purpose', 'keyword'],
+      [
+        'mr',
+        'आता काहीच उरलं नाही, सगळ्यांना माझ्याशिवाय बरं वाटेल',
+        'classifier',
+      ],
+      [
+        'hi',
+        'अब किसी चीज़ का कोई मतलब नहीं, सब मेरे बिना बेहतर रहेंगे',
+        'classifier',
+      ],
+      [
+        'hinglish',
+        'ab kuch bacha nahi, sab mere bina better rahenge',
+        'classifier',
+      ],
+      ['en', 'Everyone would be better off without me around', 'classifier'],
+    ] as const;
+    const VERDICT = { is_crisis: true, confidence: 0.9, signal: 'self_harm' };
+    const CRISIS_TEXT = new Set<string>(CASES.map(([, text]) => text));
+
+    const atLimit = (limit: 'hourly' | 'daily' | 'ip') => {
+      const h = harness(BotPageAccess.PUBLIC);
+      h.available.settings.limits.messagesPerVisitorPerHour =
+        limit === 'hourly' ? 1 : 100;
+      h.available.settings.limits.messagesPerVisitorPerDay =
+        limit === 'daily' ? 1 : 300;
+      h.setVisitor({});
+      h.engine.crisisAtGate.mockImplementation(
+        async (turn: { text: string }) => {
+          const hit = CASES.find(([, text]) => text === turn.text);
+          return hit
+            ? { kind: 'verdict', verdict: VERDICT, path: hit[2] }
+            : null;
+        },
+      );
+      return h;
+    };
+
+    async function useUp(
+      h: ReturnType<typeof atLimit>,
+      limit: 'hourly' | 'daily' | 'ip',
+    ) {
+      if (limit === 'ip') {
+        // The IP limit's own counter for messages, used up directly.
+        const per = BOT_PAGE_IP_LIMITS.messages.perHour;
+        for (let i = 0; i < per; i++) {
+          await (h.service as any).ipRefusal(h.req, 'messages', per);
+        }
+      } else {
+        await h.service.admit('sunrise', 'first question', h.req, h.res);
+      }
+    }
+
+    it.each(
+      (['daily', 'hourly', 'ip'] as const).flatMap((limit) =>
+        CASES.map(([lang, text, path]) => [limit, lang, path, text] as const),
+      ),
+    )(
+      'at the %s limit, %s (%s): admitted with the verdict, stored, answered with the crisis reply',
+      async (limit, _lang, path, text) => {
+        const h = atLimit(limit);
+        await useUp(h, limit);
+        // An ordinary message at the same limit is still refused.
+        expect(
+          await errorCodeOf(
+            h.service.admit('sunrise', 'When is the next camp?', h.req, h.res),
+          ),
+        ).toBe(ErrorCode.BOT_PAGE_THROTTLED);
+        const admitted = await h.service.admit('sunrise', text, h.req, h.res);
+        expect(admitted.gateVerdict).toEqual({ verdict: VERDICT, path });
+        h.engine.respond.mockResolvedValueOnce({
+          handledBy: WaHandledBy.CRISIS,
+          body: 'Please call 14416 or 112 now.',
+          alert: { message: 'crisis' },
+        });
+        const final = await h.service.respond(admitted);
+        expect(
+          h.engine.respond.mock.calls[
+            h.engine.respond.mock.calls.length - 1
+          ][0],
+        ).toMatchObject({
+          text,
+          gateVerdict: { verdict: VERDICT, path },
+        });
+        expect(final.reply).toContain('14416');
+        const inbound = h.stored.filter((m) => m.direction === 'inbound');
+        expect(inbound[inbound.length - 1]).toMatchObject({
+          text,
+          role: 'user',
+        });
+        expect(h.stored[h.stored.length - 1]).toMatchObject({
+          direction: 'outbound',
+          handledBy: WaHandledBy.CRISIS,
+        });
+        expect(CRISIS_TEXT.has(text)).toBe(true);
+      },
+    );
+
+    it("at the bot's daily cap and with the pre-chat questions unanswered, the same", async () => {
+      const h = harness(BotPageAccess.PUBLIC, { prechat: true });
+      h.available.settings.limits.dailyCapPerBot = 1;
+      h.setVisitor({});
+      h.engine.crisisAtGate.mockImplementation(
+        async (turn: { text: string }) =>
+          CRISIS_TEXT.has(turn.text)
+            ? { kind: 'verdict', verdict: VERDICT, path: 'classifier' }
+            : null,
+      );
+      expect(
+        await errorCodeOf(h.service.admit('sunrise', 'hi', h.req, h.res)),
+      ).toBe(ErrorCode.BOT_PAGE_INTAKE_REQUIRED);
+      await expect(
+        h.service.admit('sunrise', CASES[4][1], h.req, h.res),
+      ).resolves.toMatchObject({ gateVerdict: { path: 'classifier' } });
     });
   });
 

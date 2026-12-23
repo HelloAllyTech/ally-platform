@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   ProductUpdate,
   ProductUpdateAudience,
@@ -20,6 +20,7 @@ import {
   Select,
   TextArea,
   TextInput,
+  Tooltip,
 } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDate, formatDateTime } from "@utils";

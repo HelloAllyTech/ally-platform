@@ -20,7 +20,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { OPT_IN_SWITCHES, optInSwitchOn } from '../../chatbot/safety/switches';
+import { SWITCHES, switchOn } from '../../chatbot/safety/switches';
 import {
   JUDGED_OWNER_TEXT_FIELDS,
   SAFETY_APPLY_CHECK,
@@ -152,7 +152,7 @@ export class BotDraftPublishService {
     config: BotDraft,
   ): Promise<void> {
     if (!this.safety) return;
-    if (!optInSwitchOn(this.config, OPT_IN_SWITCHES.goLiveOwnerTextCheck)) {
+    if (!switchOn(this.config, SWITCHES.goLiveOwnerTextCheck)) {
       return;
     }
     const first =
@@ -228,6 +228,8 @@ export class BotDraftPublishService {
     };
     await assertMayGoLive(goLiveParts, chatbot.id, {
       purpose: purposeOf(config),
+      // FX21 TA-14: as written below; the builder's own words count as a purpose.
+      purposeNote: config.purposeNote?.trim() || null,
       // UX2: every language it will reply in must pass, as ticked in the working copy.
       languages: config.languages ?? null,
       // MD1 (G2): a care-team assistant's page access is part of its gate.

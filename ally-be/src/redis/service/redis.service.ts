@@ -1,11 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnApplicationShutdown } from '@nestjs/common';
 import Redis from 'ioredis';
 import { AppConfigService } from '../../config/config.service';
 
 @Injectable()
-export class RedisService {
+export class RedisService implements OnApplicationShutdown {
   private prefix: string;
   private redis: Redis;
+  /** Every client handed out by createClient, so shutdown can close the ones nobody else closes (e.g. rate limiting's). */
+  private readonly clients = new Set<Redis>();
 
   constructor(private readonly appConfigService: AppConfigService) {
     const { host, port, prefix } = this.appConfigService.redis;
@@ -41,9 +43,33 @@ export class RedisService {
 
   // Create a new client dynamically (for pub/sub)
   createClient(name: string): Redis {
-    return this.redis.duplicate({
+    const client = this.redis.duplicate({
       name,
     });
+    this.clients.add(client);
+    return client;
+  }
+
+  /**
+   * FX21 TA-21: close every connection on shutdown. Runs after all
+   * onModuleDestroy hooks, so nothing still needs Redis. `disconnect()` rather
+   * than `quit()`: it never waits on a Redis that is down, and a client its
+   * owner already quit is simply closed again.
+   */
+  onApplicationShutdown(): void {
+    for (const client of this.clients) {
+      try {
+        client.disconnect();
+      } catch {
+        // already closed
+      }
+    }
+    this.clients.clear();
+    try {
+      this.redis.disconnect();
+    } catch {
+      // already closed
+    }
   }
 
   // ttl in seconds

@@ -22,7 +22,7 @@ export const HUB_SEGMENTS = {
   pmAgent: "pm-agent",
   /** 12-15: a question asked on Home, as a chat of its own. */
   chats: "chats",
-  /** 12-15: a note saved from Home, read-only. */
+  /** 12-22: the team's notes; under it, one note, read-only (12-15). */
   notes: "notes",
 } as const;
 
@@ -50,6 +50,9 @@ export const hubPath = {
   /** 12-15: a question chat (a question asked on Home, until it becomes an idea). */
   chat: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.chats}/${encodeURIComponent(id)}`,
+  /** 12-22: the team's notes feed; `from` keeps one person's (a user id). */
+  notes: (from?: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.notes}${from ? `?from=${encodeURIComponent(from)}` : ""}`,
   /** 12-15: a note (read-only; its author may withdraw it). */
   note: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.notes}/${encodeURIComponent(id)}`,
@@ -95,6 +98,7 @@ export const hubPath = {
 /** Which header tab a Hub address is on. Settings is not a tab: the gear lights up instead. */
 export type HubTab =
   | "home"
+  | "notes"
   | "needsYou"
   | "interviews"
   | "bugs"
@@ -108,6 +112,7 @@ export type HubTab =
 export const hubTabFor = (pathname: string): HubTab => {
   const rest = pathname.slice(ROUTES.PRODUCT_HUB.length).replace(/^\/+/, "");
   const first = rest.split("/")[0];
+  if (first === HUB_SEGMENTS.notes) return "notes";
   if (first === HUB_SEGMENTS.needsYou) return "needsYou";
   if (first === HUB_SEGMENTS.interviews) return "interviews";
   if (first === HUB_SEGMENTS.bugs) return "bugs";

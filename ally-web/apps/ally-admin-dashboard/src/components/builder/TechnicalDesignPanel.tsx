@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useApproveBuilderDesignMutation,
   useGetBuilderRunsQuery,
@@ -11,7 +10,7 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { InlineLoading, Tag } from "@components/design-system-v2/adapters/Controls";
+import { InlineLoading, Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import {

@@ -20,6 +20,12 @@ Code checks first (rule 3), and a draft that fails any is dropped without a mode
 Then one model call answers the goal spec's three judgement questions (supported,
 not a duplicate, fits strategy). Any "no" drops the draft. Every drop keeps its
 reason for the run report (owner, 12-15: a draft that fails is dropped).
+
+With the Opportunity case's criteria (the checklist people edit in Settings), the same
+call says whether each answer passes its check. The answers that don't are rewritten
+once, from the same signals, and the draft is reviewed again. What still fails never
+drops the draft: it goes to the product owner marked not met, and ally-be doesn't
+count it as evidence.
 """
 
 from __future__ import annotations
@@ -38,11 +44,14 @@ from app.core.product_hub.generator.decisions import (
     SAME_CHANGE_SHOWN,
     same_change,
 )
+from app.core.product_hub.generator.drafter import read_claims, readable_ids
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.signals import (
+    CONTEXT_SOURCES,
     PERSON,
     PERSON_SOURCES,
+    SIZING_SOURCES,
     keys_named,
     meets_bar,
     packed_ref,
@@ -65,6 +74,78 @@ REVIEW_SCHEMA: Dict[str, Any] = {
     },
     "required": ["supported", "not_duplicate", "fits_strategy"],
 }
+
+
+#: Rewrites of the answers that fail the checklist, before the draft goes on.
+CHECKLIST_REWRITES = 1
+
+CHECKLIST_ASK = (
+    "\n\nAlso judge the draft's prd against caseCriteria, one entry per criterion key "
+    "in `checklist`: yes only when the answer passes its check as worded. An answer "
+    "that says something is unknown, or only restates the check, is a no. For a no, "
+    "the evidence is one plain sentence saying what is missing."
+)
+
+
+def review_schema(keys: List[str]) -> Dict[str, Any]:
+    """The review's answer, with one judgement per criterion when there are any."""
+    if not keys:
+        return REVIEW_SCHEMA
+    one = REVIEW_SCHEMA["properties"]["supported"]
+    return {
+        **REVIEW_SCHEMA,
+        "properties": {
+            **REVIEW_SCHEMA["properties"],
+            "checklist": {
+                "type": "object",
+                "properties": {k: one for k in keys},
+                "required": list(keys),
+            },
+        },
+        "required": [*REVIEW_SCHEMA["required"], "checklist"],
+    }
+
+
+def rewrite_schema(keys: List[str]) -> Dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {
+            "answers": {
+                "type": "object",
+                "properties": {k: {"type": "string"} for k in keys},
+                "required": list(keys),
+            },
+            "claims": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "section": {"type": "string", "enum": list(keys)},
+                        "text": {"type": "string"},
+                        "signalRefs": {"type": "array", "items": {"type": "string"}},
+                    },
+                    "required": ["section", "text", "signalRefs"],
+                },
+            },
+        },
+        "required": ["answers", "claims"],
+    }
+
+
+def checklist_of(value: Dict[str, Any], keys: List[str]) -> List[Dict[str, Any]]:
+    """Every criterion judged; one the reviewer left out is not met (never assumed)."""
+    raw = value.get("checklist")
+    raw = raw if isinstance(raw, dict) else {}
+    out = []
+    for k in keys:
+        v = raw.get(k)
+        v = v if isinstance(v, dict) else {}
+        met = v.get("answer") == "yes"
+        why = str(v.get("evidence") or "").strip()[:300]
+        out.append(
+            {"key": k, "met": met, "why": "" if met else why or "It was not checked."}
+        )
+    return out
 
 
 def after(when: Any, since: Optional[str]) -> bool:
@@ -155,7 +236,8 @@ def code_checks(
                 f"duplicate of {o.get('code') or 'an Opportunity'} ({o['title'][:60]})"
             )
         # A manual Opportunity started as a person's idea: its known source is a person.
-        if not ({s.get("source") for s in support} - PERSON_SOURCES):
+        known = PERSON_SOURCES | SIZING_SOURCES | CONTEXT_SOURCES
+        if not ({s.get("source") for s in support} - known):
             return (
                 f"like rejected {o.get('code') or 'an Opportunity'}, with no evidence "
                 "from a source "
@@ -211,6 +293,91 @@ async def duplicates_of(
 
 def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
     req = run.request
+    case = list(req.case_criteria)
+    case_keys = [c.key for c in case]
+    required = {c.key for c in case if c.required}
+
+    async def rewrite(
+        key: str, draft: Dict[str, Any], unmet: List[Dict[str, Any]]
+    ) -> Optional[Dict[str, Any]]:
+        """The draft with its failing answers written again from the same signals, or
+        None when the call gave nothing new."""
+        started = time.monotonic()
+        failing = {x["key"]: x["why"] for x in unmet}
+        role = run.roles["drafter"].model_copy(
+            update={
+                "answer_schema": rewrite_schema(list(failing)),
+                "schema_name": "submit_rewrite",
+            }
+        )
+        body = {
+            "title": draft["title"],
+            "summary": draft["summary"],
+            "answers": draft["prd"],
+            "failed": [
+                {
+                    "key": c.key,
+                    "label": c.label,
+                    "check": c.check,
+                    "missing": failing[c.key],
+                }
+                for c in case
+                if c.key in failing
+            ],
+            "signals": [
+                {
+                    "ref": s["ref"],
+                    "source": s.get("source"),
+                    "text": (s.get("text") or s.get("quote") or "")[:800],
+                }
+                for s in draft["signals"]
+            ],
+            "strategyGoals": [
+                {"id": g.id, "statement": g.statement} for g in req.strategy.goals
+            ],
+        }
+        out = await run.guard.structured(
+            "drafter",
+            role,
+            "These answers of your draft failed their checks. Write only those again, "
+            "from the signals only, in one to three plain sentences each. Where the "
+            "signals can't settle one, say plainly what is unknown: never invent it. "
+            "Add a claim, with its refs, for each fact you newly rely on.\n\n"
+            + json.dumps(body, ensure_ascii=False),
+        )
+        if out.status == "budget":
+            run.stopped_for_budget = True
+        run.step(
+            f"rewrite:{key}",
+            out.status,
+            started,
+            cost_usd=round(out.cost_usd, 4),
+            model=out.model,
+            error=out.error,
+        )
+        v = out.value or {}
+        goals = {g.id: g.statement for g in req.strategy.goals}
+        given = v.get("answers") if isinstance(v.get("answers"), dict) else {}
+        answers = {
+            k: readable_ids(str(given.get(k) or "").strip(), goals) for k in failing
+        }
+        answers = {k: t for k, t in answers.items() if t and t != draft["prd"].get(k)}
+        if out.status != "ok" or not answers:
+            return None
+        claims = [
+            c
+            for c in read_claims(
+                v.get("claims"), {s["ref"]: s for s in draft["signals"]}
+            )
+            if c["section"] in answers and c["signalRefs"]
+        ]
+        return {
+            **draft,
+            "prd": {**draft["prd"], **answers},
+            # A rewritten answer's old claims no longer describe it.
+            "claims": [c for c in draft["claims"] if c["section"] not in answers]
+            + claims,
+        }
 
     def plan(state: SubagentState):
         drafts = state.get("drafts") or {}
@@ -262,13 +429,70 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         if reason:
             run.step(f"review:{key}", "dropped", started, reason=reason)
             return {"verdicts": {key: {"passed": False, "reason": reason}}}
+        verdict = await judge(key, draft, remembered, rejected_sources)
+        rewritten = False
+        for _ in range(CHECKLIST_REWRITES):
+            unmet = [
+                x
+                for x in (verdict.get("reviewer") or {}).get("checklist") or []
+                if not x["met"] and x["key"] in required
+            ]
+            if not verdict["passed"] or not unmet or run.stopped_for_budget:
+                break
+            better = await rewrite(key, draft, unmet)
+            # The rewrite may not break a rule the first version kept.
+            if not better or code_checks(
+                run,
+                better,
+                theme,
+                rejected_sources,
+                proposed,
+                rejected_at=remembered.get("rejectedAt"),
+            ):
+                break
+            again = await judge(key, better, remembered, rejected_sources)
+            # Never lose a good draft to its rewrite: keep the version that passed.
+            if not again["passed"] or unmet_count(again) >= unmet_count(verdict):
+                break
+            draft, verdict, rewritten = better, again, True
+        out: Dict[str, Any] = {"verdicts": {key: verdict}}
+        if rewritten:
+            out["drafts"] = {key: draft}
+        return out
+
+    def unmet_count(verdict: Dict[str, Any]) -> int:
+        items = (verdict.get("reviewer") or {}).get("checklist") or []
+        return sum(1 for x in items if not x["met"] and x["key"] in required)
+
+    async def judge(
+        key: str,
+        draft: Dict[str, Any],
+        remembered: Dict[str, Any],
+        rejected_sources: Optional[Set[str]],
+    ) -> Dict[str, Any]:
+        """One model review of one version of a draft, as a verdict."""
+        started = time.monotonic()
         role = run.roles["reviewer"].model_copy(
-            update={"answer_schema": REVIEW_SCHEMA, "schema_name": "submit_review"}
+            update={
+                "answer_schema": review_schema(case_keys),
+                "schema_name": "submit_review",
+            }
         )
         body = {
             "draft": {
-                k: draft[k] for k in ("title", "summary", "prd", "claims", "questions")
+                k: draft[k]
+                for k in ("title", "summary", "prd", "miniPrd", "claims", "questions")
+                if k in draft
             },
+            **(
+                {
+                    "caseCriteria": [
+                        {"key": c.key, "label": c.label, "check": c.check} for c in case
+                    ]
+                }
+                if case
+                else {}
+            ),
             "strategyGoal": next(
                 (
                     g.statement
@@ -300,7 +524,9 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         out = await run.guard.structured(
             "reviewer",
             role,
-            "Review this draft against the goal spec.\n\n"
+            "Review this draft against the goal spec."
+            + (CHECKLIST_ASK if case else "")
+            + "\n\n"
             + json.dumps(body, ensure_ascii=False),
         )
         if out.status != "ok" or not out.value:
@@ -308,7 +534,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 run.stopped_for_budget = True
             reason = f"not reviewed ({out.status})"
             run.step(f"review:{key}", out.status, started, reason=reason)
-            return {"verdicts": {key: {"passed": False, "reason": reason}}}
+            return {"passed": False, "reason": reason}
         v = out.value
         yes = {
             k: str((v.get(k) or {}).get("answer")) == "yes"
@@ -322,6 +548,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             "notDuplicate": yes["not_duplicate"],
             "fitsStrategy": yes["fits_strategy"],
             "notes": notes[:600],
+            **({"checklist": checklist_of(v, case_keys)} if case else {}),
         }
         failed = [k for k, ok in yes.items() if not ok]
         verdict = {
@@ -346,7 +573,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             model=out.model,
             reason=verdict["reason"],
         )
-        return {"verdicts": {key: verdict}}
+        return verdict
 
     def report(state: SubagentState) -> Dict[str, Any]:
         verdicts = state.get("verdicts") or {}

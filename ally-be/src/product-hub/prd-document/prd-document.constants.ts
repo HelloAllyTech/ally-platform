@@ -194,6 +194,8 @@ export const PRD_SECTIONS_BY_AGENT: Readonly<
     'existing',
     'goal',
     'scope',
+    // 12-23: who can do what, whatever the type: the product owner reads it before deciding.
+    'userStory',
     'assumptions',
     'success',
     'evidence',

@@ -250,3 +250,27 @@ def test_test_names_are_escaped_for_the_frameworks_filter(
     # plain names are unchanged for every framework
     assert test_name_filter(dart, "renders") == "renders"
     assert test_name_filter(be, "finds a user") == "finds a user"
+
+
+def test_jest_failures_are_read_from_stderr(config: BugHunterConfig) -> None:
+    """Jest prints its report on stderr and only console output on stdout. Reading
+    stdout alone gave no failing test names, and verify excused the failures (PR #758:
+    7 broken ally-be tests reported as "0 new failures")."""
+    stderr = """FAIL src/community/repository/test/user-daily-score.repository.spec.ts
+  ● Console
+
+    console.log
+      info: something the code logged
+
+  ● UserDailyScoreRepository › getLeaderboardWithUserDetails › formats the rows
+
+    TypeError: Cannot read properties of undefined (reading 'map')
+
+Tests:       1 failed, 37 passed, 38 total
+"""
+    sb = FakeSandbox("ally-be", exit_code=1, stdout="info: a log line\n", stderr=stderr)
+    result = Runner(config, sb).run_tests_command("npx jest --findRelatedTests a.ts")
+    assert not result.passed
+    assert result.failing_tests == [
+        "UserDailyScoreRepository › getLeaderboardWithUserDetails › formats the rows"
+    ]

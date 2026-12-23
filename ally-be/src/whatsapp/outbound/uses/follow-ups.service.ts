@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/logger/logger.service';
-import type { ReplyLanguage } from 'src/chatbot/engine/reply-language';
 import {
+  type FollowUpLanguage,
   endsASessionForFollowUp,
   followUpKey,
   followUpsOf,
@@ -36,7 +36,7 @@ export class FollowUpsService {
     contactId: string;
     endedBy: string;
     decision: Parameters<typeof endsASessionForFollowUp>[0];
-    language: ReplyLanguage;
+    language: FollowUpLanguage;
     now?: Date;
   }): Promise<SendResult[]> {
     const followUps = followUpsOf(

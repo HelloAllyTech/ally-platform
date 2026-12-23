@@ -4,10 +4,10 @@ import { ArrowLeft, ArrowRight } from "@carbon/icons-react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-import { OverflowMenu, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import { useGetManualPageQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { OverflowMenu, Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { ManualPageDetail } from "@types";

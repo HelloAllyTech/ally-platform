@@ -6,9 +6,9 @@ Each call writes the draft PRD (every required section), a two-sentence summary,
 claims with the refs that support them, the strategy goal it serves (or none), and
 questions with proposed answers and people to ask. The people are chosen from
 candidates code computed (rule 3): the authors of the theme's notes, people listed for
-an expertise in Settings, and the leaders and workers of similar Opportunities. Code
-keeps only refs from the theme and recipients from those candidates; the reviewer
-checks the rest.
+an expertise in Settings, and the leaders and workers of similar Opportunities.
+Just before it, `lookup.py` reads what Ally already has. Code keeps only refs from the
+theme and recipients from those candidates; the reviewer checks the rest.
 """
 
 from __future__ import annotations
@@ -22,6 +22,12 @@ from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from app.core.product_hub.generator.lookup import look_up
+from app.core.product_hub.generator.mini_prd import (
+    MINI_PRD_SCHEMA,
+    read_mini_prd,
+    rejections_for,
+)
 from app.core.product_hub.generator.runtime import BudgetSpentError, HubRun
 from app.core.product_hub.generator.signals import cosine, keys_named
 from app.core.product_hub.generator.state import SubagentState
@@ -83,6 +89,7 @@ def draft_schema(
                 },
                 "required": list(sections),
             },
+            "miniPrd": MINI_PRD_SCHEMA,
             "claims": {
                 "type": "array",
                 "items": {
@@ -109,6 +116,7 @@ def draft_schema(
             "summary",
             "strategyGoalId",
             "prd",
+            "miniPrd",
             "claims",
             "questions",
         ],
@@ -141,6 +149,29 @@ def readable_ids(text: str, goals: Dict[str, str]) -> str:
     out = re.sub(r"\(\s*\)", "", out)
     out = re.sub(r"[ \t]{2,}", " ", out)
     return re.sub(r" ([.,;:)])", r"\1", out).strip()
+
+
+#: What people read on an answer with no claim. The model sometimes sends it as one.
+NO_SOURCE = "no source yet"
+
+
+def read_claims(raw: Any, signals: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The claims as the draft keeps them. A claim cites only this theme's signals that
+    are sent with the draft (evidence against it is not), and one left with none fails
+    review. The words "No source yet" are not a claim (12-22: good drafts were dropped
+    for them)."""
+    citable = {r for r, s in signals.items() if s.get("bears") != "contradicts"}
+    return [
+        {
+            "section": str(c.get("section") or ""),
+            "text": str(c["text"]).strip(),
+            "signalRefs": [r for r in (c.get("signalRefs") or []) if r in citable],
+        }
+        for c in (raw if isinstance(raw, list) else [])
+        if isinstance(c, dict)
+        and str(c.get("text") or "").strip()
+        and str(c["text"]).strip().strip(".").lower() != NO_SOURCE
+    ]
 
 
 def theme_signals(state: SubagentState, key: str) -> Dict[str, Dict[str, Any]]:
@@ -217,6 +248,18 @@ async def similar_opportunities(run: HubRun, theme: Dict[str, Any]):
     ]
 
 
+async def past_rejections(run: HubRun, theme: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """What the product owner turned down before, and why, for this theme's draft."""
+    past = [f for f in run.request.feedback if f.title]
+    if not past:
+        return []
+    vectors = await run.embed(
+        [f"{theme['title']}. {theme['problem']}"]
+        + [f"{f.title}. {(f.prd or '')[:600]}" for f in past]
+    )
+    return rejections_for(past, [cosine(vectors[0], v) for v in vectors[1:]])
+
+
 def build_drafter_graph(run: HubRun):
     req = run.request
     # Piece 12: with the Opportunity case's criteria, the draft answers them, as the
@@ -262,11 +305,13 @@ def build_drafter_graph(run: HubRun):
         signals = theme_signals(state, key)
         try:
             similar = await similar_opportunities(run, theme)
+            rejected = await past_rejections(run, theme)
         except BudgetSpentError:
             run.stopped_for_budget = True
             run.step(f"draft:{key}", "budget", started)
             return {}
         people = candidates(run, signals, similar)
+        signals.update(await look_up(run, key, theme, signals))
         role = run.roles["drafter"].model_copy(
             update={
                 "answer_schema": draft_schema(
@@ -304,6 +349,7 @@ def build_drafter_graph(run: HubRun):
                 {"id": g.id, "statement": g.statement} for g in req.strategy.goals
             ],
             "similarOpportunities": similar,
+            **({"rejectedBefore": rejected} if rejected else {}),
             "peopleYouMayAsk": people,
         }
         out = await run.guard.structured(
@@ -328,16 +374,7 @@ def build_drafter_graph(run: HubRun):
         allowed = {(p["userId"], p["why"]) for p in people}
         goal = str(v.get("strategyGoalId") or "none")
         goal_words = {g.id: g.statement for g in req.strategy.goals}
-        claims = [
-            {
-                "section": str(c.get("section") or ""),
-                "text": str(c.get("text") or "").strip(),
-                # Only this theme's refs; a claim left with none fails review.
-                "signalRefs": [r for r in (c.get("signalRefs") or []) if r in signals],
-            }
-            for c in v.get("claims") or []
-            if isinstance(c, dict) and str(c.get("text") or "").strip()
-        ]
+        claims = read_claims(v.get("claims"), signals)
         questions = [
             {
                 "text": str(q.get("text") or "").strip(),
@@ -373,6 +410,9 @@ def build_drafter_graph(run: HubRun):
                 )
                 for s in sections
             },
+            "miniPrd": read_mini_prd(
+                v.get("miniPrd"), signals, lambda t: readable_ids(t, goal_words)
+            ),
             "signals": list(signals.values()),
             "claims": claims,
             "questions": questions,

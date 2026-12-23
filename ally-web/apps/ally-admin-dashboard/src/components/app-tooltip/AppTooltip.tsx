@@ -1,8 +1,8 @@
 import { ReactElement } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useGetActiveTooltipsQuery } from "@api";
 import { TooltipIcon } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 
 /**
  * Resolve the display title for a data-driven tooltip `location`, or "" when no

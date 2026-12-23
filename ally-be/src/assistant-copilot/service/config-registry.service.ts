@@ -80,9 +80,9 @@ import {
   SafetyApplyChange,
 } from 'src/bot-draft/working-copy/safety-apply-check';
 import {
-  OPT_IN_SWITCHES,
-  optInSwitchOn,
   practiceStepEnabled,
+  SWITCHES,
+  switchOn,
 } from 'src/chatbot/safety/switches';
 import {
   ChatbotAccessMode,
@@ -834,7 +834,7 @@ export class ConfigRegistryService {
    * `check_unavailable`, and either way nothing is written and the card stays open. The person's
    * own form edits are not checked here (Apply and go-live check them). Undo and Restore put back
    * text that was already there, so they are not checked either. Behind
-   * `ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED`, off by default.
+   * `ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED`, on by default since FX21.
    */
   private async assertCopilotTextSafe(
     ctx: WorkingCopyContext,
@@ -844,7 +844,7 @@ export class ConfigRegistryService {
     if (options.origin !== ChangeOrigin.COPILOT || options.history) return;
     if (options.textChecked) return;
     if (!this.ownerTextCheck) return;
-    if (!optInSwitchOn(this.config, OPT_IN_SWITCHES.copilotOwnerTextCheck)) {
+    if (!switchOn(this.config, SWITCHES.copilotOwnerTextCheck)) {
       return;
     }
     const texts: SafetyApplyChange[] = changes

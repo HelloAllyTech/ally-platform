@@ -78,20 +78,22 @@ export interface HubOpportunityRow {
   goalId?: string | null;
   /** 12-15: its Builder session, once sent. */
   build?: HubBuild | null;
-}
-
-/** An idea in interview on the Roadmap board (revamp R4b), team-wide. */
-export interface HubBoardIdea {
-  id: string;
-  title: string;
-  owner: HubPerson;
-  since: string;
+  /**
+   * 12-23: its place among every open Opportunity (1 is next), the agent's reason, and who put it
+   * there when a person did. Null once it is Released or Closed; absent from an older ally-be.
+   */
+  order?: {
+    position: number;
+    reason: string | null;
+    setBy: HubPerson | null;
+    at: string | null;
+  } | null;
 }
 
 export interface HubRoadmap {
   items: HubOpportunityRow[];
-  /** Revamp R4b: the board's idea columns. Older ally-be: absent. */
-  ideas?: { inInterview: HubBoardIdea[]; notStarted: number };
+  /** Whether I may put one somewhere else in the order (product owners). */
+  canOrder?: boolean;
   counts: { all: number; needsLeader: number; revisiting: number } & Partial<
     Record<HubStage, number>
   >;
@@ -136,7 +138,8 @@ export interface HubOpportunity {
     source: "read_model" | "row";
   } | null;
   details?: HubOpportunityDetails;
-  can?: { edit: boolean };
+  /** `release`: only its leader (12-23; absent from an older ally-be). */
+  can?: { edit: boolean; release?: boolean };
   /** 12-15: its Builder session, once sent. */
   build?: HubBuild | null;
   becameAt: string;
@@ -545,6 +548,18 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    /** 12-23: puts it at a place (it stays there), or null hands it back to the Hub agent. */
+    orderHubOpportunity: builder.mutation<
+      { ok: boolean },
+      { code: string; position: number | null }
+    >({
+      query: ({ code, position }) => ({
+        url: P.OPPORTUNITY_ACTION(code, "order"),
+        method: HttpMethod.POST,
+        body: { position },
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
     // ── 12-15: Send to Builder ──
     getHubBuilderOptions: builder.query<
       {
@@ -607,6 +622,7 @@ export const {
   useGetHubGoalsQuery,
   usePatchHubOpportunityMutation,
   useHubOpportunityActionMutation,
+  useOrderHubOpportunityMutation,
   useGetHubPeopleQuery,
   useGetHubCommentsQuery,
   usePostHubCommentMutation,

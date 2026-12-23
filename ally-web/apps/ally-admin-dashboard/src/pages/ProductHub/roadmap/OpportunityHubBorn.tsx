@@ -74,6 +74,19 @@ const useAction = (o: HubOpportunity) => {
   return { act, busy: state.isLoading };
 };
 
+/** Only its leader marks it released (12-23); an older ally-be let whoever may edit. */
+const mayRelease = (o: HubOpportunity): boolean => o.can?.release ?? !!o.can?.edit;
+
+/** What is left before Released: mark it, or who that waits on. Null when there is nothing to say. */
+const releaseLine = (o: HubOpportunity): string | null => {
+  const stage = stageOf(o);
+  const ready = !!o.build?.releaseReady && stage !== "released";
+  if (ready && mayRelease(o)) return p.buildCard.releaseReady;
+  if (!ready && (stage !== "building" || mayRelease(o) || !o.can?.edit)) return null;
+  const leader = o.leader.current;
+  return p.buildCard.releaseWaits(leader ? (leader.name ?? "its leader") : null, ready);
+};
+
 /** Why it is at this stage, in one line. */
 const whyLine = (o: HubOpportunity): string => {
   const d = o.details;
@@ -84,6 +97,20 @@ const whyLine = (o: HubOpportunity): string => {
   if (d?.stageSetBy)
     return p.stage.setByHand(d.stageSetBy.name ?? null, shortDate(d.stageSetBy.at));
   return p.stage.worked;
+};
+
+const ReleaseLine: React.FC<{ o: HubOpportunity }> = ({ o }) => {
+  const line = releaseLine(o);
+  if (!line) return null;
+  const mine = mayRelease(o);
+  return (
+    <p
+      className={`m-0 text-sm ${mine ? "text-success-700" : "text-typography-700"}`}
+      data-testid={mine ? "stage-release-ready" : "stage-release-waits"}
+    >
+      {line}
+    </p>
+  );
 };
 
 /**
@@ -148,12 +175,8 @@ export const StageActions: React.FC<{ o: HubOpportunity; inline?: boolean }> = (
           {p.toBuilder.send}
         </button>
       )}
-      {!inline && o.build?.releaseReady && stage !== "released" && (
-        <p className="m-0 text-sm text-success-700" data-testid="stage-release-ready">
-          {p.buildCard.releaseReady}
-        </p>
-      )}
-      {canEdit && open && stage !== "released" && stage !== "to_build" && (
+      {!inline && <ReleaseLine o={o} />}
+      {mayRelease(o) && open && stage !== "released" && stage !== "to_build" && (
         <button
           type="button"
           disabled={busy}
@@ -242,16 +265,7 @@ export const HubBornStageCard: React.FC<{
           ))}
         </div>
       )}
-      {actions ? (
-        <StageActions o={o} />
-      ) : (
-        o.build?.releaseReady &&
-        stage !== "released" && (
-          <p className="m-0 text-sm text-success-700" data-testid="stage-release-ready">
-            {p.buildCard.releaseReady}
-          </p>
-        )
-      )}
+      {actions ? <StageActions o={o} /> : <ReleaseLine o={o} />}
     </section>
   );
 };

@@ -2,8 +2,9 @@ import React, { useState } from "react";
 
 import { Trash } from "@icons";
 
-import { ContentSwitcher, IconButton, Switch } from "@ally-ui-mono/ui-shared";
+import { IconButton, Switch } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyGuideLanguage } from "@types";

@@ -1,3 +1,4 @@
+import { isAllyStaffFrom } from '../util/ally-staff';
 import {
   ForbiddenException,
   HttpStatus,
@@ -83,6 +84,21 @@ export class PermissionsService {
       where: { userId, deletedAt: IsNull() },
     });
     return count > 0;
+  }
+
+  /**
+   * FX21 H2 (TA-2): whether this user is Ally staff, the one answer to "is this one of us?". Staff
+   * hold `system:access` AND are not confined to an `admin_tenants` allowlist. `system:access` alone
+   * is the coarse admin permission every platform admin carries, including a custom login (an
+   * admin pinned to their own organisation) and an organisation-restricted admin; reading it as
+   * "staff" let a custom login read other organisations' assistants through the staff view.
+   * `TenantScopeService.resolveScope` and `OwnTenantScopeGuard` already order the checks this way.
+   */
+  async isAllyStaff(userId: number): Promise<boolean> {
+    if (!userId) return false;
+    const granted = await this.getUserPermissions(userId);
+    if (!isAllyStaffFrom(granted, false)) return false;
+    return isAllyStaffFrom(granted, await this.isMultiTenantAdmin(userId));
   }
 
   async validatePermissions(

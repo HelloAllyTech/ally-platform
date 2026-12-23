@@ -135,8 +135,9 @@ describePg('Inbox (Postgres)', () => {
     });
   });
 
-  // FIX-14DEC 9: "Waiting for you" counts people, the rows it lists, not their chats.
-  it('counts people waiting, not their chats', async () => {
+  // FIX-14DEC 9 counted people; FX21 TA-7: "Waiting for you" counts the chats that wait and lists
+  // each of them, so the count and the list agree. All keeps one row per person.
+  it('counts and lists each chat waiting, one row per person under All', async () => {
     const first = await chat(
       'Talk to a person',
       '2026-11-09T09:00:00Z',
@@ -163,9 +164,39 @@ describePg('Inbox (Postgres)', () => {
       accessibleChatbotIds: async () => null,
     } as never);
     const counts = await inbox.counts();
-    expect(counts.people.needsPerson).toBe(1);
-    expect(await inbox.list({ view: 'needs_person' })).toHaveLength(1);
+    expect(counts.people.needsPerson).toBe(3);
+    expect(await inbox.list({ view: 'needs_person' })).toHaveLength(3);
     expect(await inbox.list()).toHaveLength(2);
+  });
+
+  // FX21 TA-7: an old crisis the person was answered in no longer hides their newest hand-over.
+  it("a person's row shows their newest chat waiting for a person, not an old crisis", async () => {
+    const crisis = await chat(
+      'I want to end it',
+      '2026-11-09T08:00:00Z',
+      `safety_at = '2026-11-09T08:00:00Z', safety_first_at = '2026-11-09T08:00:00Z',
+       needs_person_since = '2026-11-09T08:00:00Z', needs_person_reason = 'crisis'`,
+    );
+    const [{ contact_id }] = await dataSource.query(
+      `SELECT contact_id FROM chatbot_conversations WHERE id = $1`,
+      [crisis],
+    );
+    const [asked] = await dataSource.query(
+      `INSERT INTO chatbot_conversations (chatbot_id, contact_id, channel, started_at, last_message_at,
+                                          needs_person_since, needs_person_reason)
+       VALUES ($1, $2, 'web', '2026-11-09T10:00:00Z', '2026-11-09T10:00:00Z',
+               '2026-11-09T10:00:00Z', 'asked') RETURNING id`,
+      [bot, contact_id],
+    );
+    const inbox = new InboxService(dataSource, {
+      accessibleChatbotIds: async () => null,
+    } as never);
+    expect((await inbox.list({}, [bot])).map((c) => c.id)).toEqual([asked.id]);
+    // Both wait, so both are listed under "Waiting for you": the crisis first (unread safety).
+    expect(
+      (await inbox.list({ view: 'needs_person' }, [bot])).map((c) => c.id),
+    ).toEqual([crisis, asked.id]);
+    expect((await inbox.counts([bot])).people.needsPerson).toBe(2);
   });
 
   // FX20 J (T20-18): "Waiting for you" lists the newest hand-over first, whatever was written since.

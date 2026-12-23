@@ -39,7 +39,9 @@ from app.core.llm_usage.emitter import emit_llm_usage
 from app.core.product_hub.generator.decisions import BUG_HELD
 from app.core.product_hub.generator.runtime import FEATURE, USAGE_TASK, HubRun
 from app.core.product_hub.generator.signals import (
+    CONTEXT_SOURCES,
     PERSON,
+    SIZING_SOURCES,
     bar_counts,
     is_person_note,
     source_of,
@@ -79,6 +81,8 @@ SOURCE_NOUNS: Dict[str, Tuple[str, str]] = {
     "hub_questions": ("question asked in the Hub", "questions asked in the Hub"),
     "quality_judges": ("quality finding", "quality findings"),
     "org_usage": ("usage figure", "usage figures"),
+    "analytics": ("Analytics figure", "Analytics figures"),
+    "codebase": ("look at the code or docs", "looks at the code or docs"),
 }
 
 
@@ -289,7 +293,7 @@ def allowed_again(
     if status == "rejected":
         before = set(old.get("sources") or [])
         now = {s.get("source") for s in signals.values()}
-        if not (now - before):
+        if not (now - before - SIZING_SOURCES - CONTEXT_SOURCES):
             return "rejected before, and no evidence from a new source"
     return None
 

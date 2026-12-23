@@ -760,6 +760,8 @@ describe('BotDraftPublishService', () => {
       // UX2: and every language it will reply in, as ticked in the working copy.
       expect(goLive.assertCanGoLive).toHaveBeenCalledWith('bot-1', {
         purpose: expect.anything(),
+        // FX21 TA-14: and the purpose in the builder's own words it will write (none here).
+        purposeNote: null,
         languages: ['en', 'hi'],
       });
       expect(result).toMatchObject({ chatbotId: 'bot-1', access: 'invite' });

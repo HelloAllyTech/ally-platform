@@ -2,8 +2,8 @@ import { FC, useCallback, useMemo } from "react";
 
 import { UseFormReturn, useWatch } from "react-hook-form";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { Close, TooltipIcon } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en, FORM_FIELD_IDS, MEMORIES_SIZE_WARNING_CHARS } from "@constants";
 import type { ScenarioMemory } from "@types";
 

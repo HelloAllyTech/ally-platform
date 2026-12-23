@@ -214,6 +214,11 @@ export interface HubInterview {
   conflicts?: HubStrategyConflict[];
   /** Older ally-be: absent. */
   betDecisions?: HubBetDecision[];
+  /**
+   * 12-22: the person is asked only who, the pain or gain, and why (`clear` of `total`); the agent
+   * writes the rest. Null: every check is asked (older ally-be: absent).
+   */
+  short?: { clear: number; total: number } | null;
   waitingFor: "start" | "type" | null;
   working: boolean;
   /** Board I (older ally-be, or no run with steps: absent or null). */

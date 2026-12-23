@@ -11,7 +11,6 @@ import type { Crumb } from "@routes/routeMeta";
 import { hubCopy, workCopy } from "./copy";
 import { hubPath } from "./hubRoutes";
 import { hubToolLinks, useToolLinks } from "./HubTools";
-import { HubUpdatesBell } from "./HubUpdatesBell";
 import { usePhone } from "./usePhone";
 
 const c = hubCopy.header;
@@ -59,6 +58,8 @@ export const useHubPageHead = (): HubPageHead => {
     about,
   });
   switch (first) {
+    case "notes":
+      return second ? page(pg.note, [{ label: pg.notes, to: hubPath.notes() }]) : page(pg.notes);
     case "roadmap":
       return second
         ? page(decodeURIComponent(second), [{ label: pg.roadmap, to: hubPath.roadmap() }])
@@ -181,7 +182,7 @@ const Icon: React.FC<{ d: string }> = ({ d }) => (
 /**
  * The Hub's top on a phone (12-18, owner: "it still looks like the web version trimmed"). One app
  * bar instead of the trail and a tab row that scrolled sideways: a back arrow to the page above
- * (when there is one), the page's name, the missed-updates bell and Menu (a word, not a second
+ * (when there is one), the page's name and Menu (a word, not a second
  * ≡ under the admin's own), which opens the Hub's sections and Recent chats as a drawer, with how
  * many decisions wait on you. Nothing in it scrolls sideways.
  */
@@ -229,7 +230,6 @@ const PhoneBar: React.FC<{ head: HubPageHead; needsYouCount: number; onMenu?: ()
       >
         {head.title}
       </span>
-      <HubUpdatesBell place="panel" />
       {onMenu && (
         <button
           type="button"

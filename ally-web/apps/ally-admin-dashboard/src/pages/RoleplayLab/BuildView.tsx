@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useAbortRoleplayLabBuildMutation,
   useCreateRoleplayLabBuildMutation,
@@ -22,9 +21,11 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
+import { buildMatches } from "./labSearch";
 import { RoleplaySoFar } from "./RoleplaySoFar";
 
 /** How often an open build is re-read while its agent works or its check runs. */
@@ -925,6 +926,7 @@ export const BuildView: React.FC<{
   const [say] = useSayToRoleplayLabBuildMutation();
   const [writingBrief, setWritingBrief] = useState(false);
   const [briefLost, setBriefLost] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   const off = (error as { status?: number } | undefined)?.status === 404;
   if (isLoading) return <p className="text-sm text-typography-500">…</p>;
@@ -941,6 +943,8 @@ export const BuildView: React.FC<{
       </div>
     );
   }
+
+  const shownBuilds = data.builds.filter(build => buildMatches(build, search));
 
   const start = async (name: string = title.trim(), brief?: string) => {
     try {
@@ -1018,13 +1022,27 @@ export const BuildView: React.FC<{
               )}
             </div>
           )}
+          {data.builds.length > 0 && (
+            <TextInput
+              id="roleplay-lab-build-search"
+              labelText={t.search}
+              hideLabel
+              placeholder={t.searchPlaceholder}
+              value={search}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setSearch(event.target.value)
+              }
+            />
+          )}
           {data.builds.length === 0 ? (
             data.builderOn === false ? null : (
               <p className="text-sm text-typography-500">{t.empty}</p>
             )
+          ) : shownBuilds.length === 0 ? (
+            <p className="text-sm text-typography-500">{t.noMatch(search.trim())}</p>
           ) : (
             <ul className="flex flex-col gap-1">
-              {data.builds.map(build => (
+              {shownBuilds.map(build => (
                 <li key={build.id}>
                   <button
                     type="button"

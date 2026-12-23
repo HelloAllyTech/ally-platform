@@ -11,7 +11,10 @@ import { ToolRunStatus } from '../entity/tool-run.entity';
 import { relationTarget, selectValues } from '../lists/list-fields';
 import { ListDefinitionsService } from '../lists/list-definitions.service';
 import type { ListDefinitionView } from '../lists/list-definitions.service';
-import type { ReplyLanguage } from '../engine/reply-language';
+import {
+  messageLanguageOf,
+  type ReplyLanguage,
+} from '../engine/reply-language';
 import type { ChatbotSettingsOverride } from '../type/chatbot.type';
 import {
   BUTTONS,
@@ -106,6 +109,11 @@ export interface PartsInput {
   /** The page's starter questions, and what this chat has asked already. */
   starters?: string[];
   asked?: string[];
+  /**
+   * FX21 TA-17: the language this chat is in (`messageLanguageOf`), so the starters offered are
+   * the ones the builder wrote in it. Null: any.
+   */
+  chatLanguage?: string | null;
   /**
    * SS1 S5: a guided session's buttons, decided in code (`ChatbotDecision.sessionChoices`). Each is
    * a tap that sends its words. Built before anything else; `crisis` is the S8 follow-up, the one
@@ -454,6 +462,7 @@ export class ActionPartsService {
     for (const q of input.starters ?? []) {
       if (out.length >= MAX_SUGGESTIONS) break;
       if (!q.trim() || asked.has(norm(q))) continue;
+      if (!inChatLanguage(q, input.chatLanguage)) continue;
       const b = await this.button(input, q, { kind: 'ask', text: q });
       if (b) out.push(b);
     }
@@ -554,4 +563,21 @@ function movable(list: ListDefinitionView): boolean {
       f.type === ListFieldType.RELATION &&
       relationTarget(f) !== 'contact',
   );
+}
+
+/**
+ * FX21 TA-17 (approved by Shehbaz 23 Dec): a starter question is offered in a chat in its own
+ * language only, never machine-translated: the builder writes one per language. A question whose
+ * language can't be told ("Fees?" alone reads as English) and a chat with no language yet take any.
+ * Hindi and Hinglish answer each other.
+ */
+export function inChatLanguage(
+  question: string,
+  chatLanguage: string | null | undefined,
+): boolean {
+  if (!chatLanguage) return true;
+  const own = messageLanguageOf(question);
+  if (!own) return true;
+  const base = (tag: string) => tag.trim().toLowerCase().split('-')[0];
+  return base(own) === base(chatLanguage);
 }

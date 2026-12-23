@@ -11,31 +11,6 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import {
-  BarChart3,
-  Bullhorn,
-  Catalog,
-  Chat,
-  ChatBot,
-  Chemistry,
-  MachineLearningModel,
-  Roadmap,
-  Close,
-  Document,
-  Flag,
-  Info,
-  Languages,
-  List,
-  Mobile,
-  Plug,
-  Report,
-  Search,
-  Settings,
-  SkillLevel,
-  Template,
-  Terminal,
-  Tools,
-} from "@icons";
-import {
   BookOpenText,
   Compass,
   ContactRound,
@@ -86,13 +61,37 @@ import { ReduceMotionMenuItem } from "@components/reduce-motion/ReduceMotionMenu
 import type { NavigationItem } from "@components/types";
 import { SIDEBAR_ITEMS, ROUTES, en, profileSettings, USER_MODAL_FIELDS_IDS } from "@constants";
 import { useClickOutside, useUser } from "@hooks";
+import {
+  BarChart3,
+  Bullhorn,
+  Catalog,
+  Chat,
+  ChatBot,
+  Chemistry,
+  MachineLearningModel,
+  Roadmap,
+  Close,
+  Document,
+  Flag,
+  Info,
+  Languages,
+  List,
+  Mobile,
+  Plug,
+  Report,
+  Search,
+  Settings,
+  SkillLevel,
+  Template,
+  Terminal,
+  Tools,
+} from "@icons";
 import { isNavItemActive, sidebarItemsToShow } from "@utils/navigation";
 
 import { BuilderNavBadge } from "./BuilderNavBadge";
 // Direct path: a constant, without the page's own imports.
 import { isNavSearchSlashClaimed, isTextEntry } from "./navSearchShortcut";
 import { PmAgentNavBadge } from "./PmAgentNavBadge";
-import { ReportBugButton } from "./ReportBugButton";
 import { RoadmapNavBadge } from "./RoadmapNavBadge";
 import { SortableNavItem } from "./SortableNavItem";
 import { FeatureToggleKey } from "../../constants/featureToggles";
@@ -571,7 +570,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
   );
 
   /*
-    The app-wide quick actions — notifications, the light/dark switch and Report a bug — live in the primary
+    The app-wide quick actions — notifications and the light/dark switch — live in the primary
     nav rather than a bar of their own, so the shell has one navigation, not two. A row when the
     sidebar is expanded, a column under the nav icons when it is collapsed to a rail.
   */
@@ -584,7 +583,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
     >
       <NotificationBell placement="above" />
       <ColorModeToggle />
-      <ReportBugButton />
     </div>
   );
 

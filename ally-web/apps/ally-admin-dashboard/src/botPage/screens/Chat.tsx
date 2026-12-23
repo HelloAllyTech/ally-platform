@@ -210,9 +210,7 @@ export function Chat({
           {onSignOut && (
             <>
               {" · "}
-              <TextButton className="bp-link" onClick={onSignOut}>
-                {copy.chat.signOut}
-              </TextButton>
+              <TextButton onClick={onSignOut}>{copy.chat.signOut}</TextButton>
             </>
           )}
         </p>

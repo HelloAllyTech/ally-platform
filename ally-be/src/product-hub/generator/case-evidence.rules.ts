@@ -1,4 +1,5 @@
 import type { NewEvidence } from '../pieces/pieces.store';
+import { CONTEXT_SOURCES } from './generator.constants';
 
 /**
  * Piece 12 (12-18): a generated draft's answers to the Opportunity case, as evidence on the
@@ -7,7 +8,9 @@ import type { NewEvidence } from '../pieces/pieces.store';
  * Owner decision 12-18 ("sources settle, owner checks the rest"):
  * - the Hub agent's answer is met when the signals its claims cite for that criterion come from
  *   2 different people or sources; with 1, or "No source yet", it is partly met and stays open
- *   for the owner;
+ *   for the owner. What the code and docs say is shown but never counts as one of the 2;
+ * - an answer the agent's own checklist review marked not met is at most partly met, however many
+ *   sources it cites;
  * - each cited signal is a source row beside the answer, with the same grade;
  * - a person's answer to a draft question that names the criterion counts as their answer, as in
  *   the interview.
@@ -33,6 +36,8 @@ export const SIGNAL_SOURCE_LABEL: Record<string, string> = {
   hub_questions: 'Asked in the Hub',
   quality_judges: 'Quality judges',
   org_usage: 'Usage by organisation',
+  analytics: 'Analytics',
+  codebase: 'Code and docs',
   feedback: "Product owner's feedback",
   opportunity: 'Opportunity',
 };
@@ -46,6 +51,7 @@ export interface CaseDraft {
     status: string;
     answer: { text: string; userId: number } | null;
   }[];
+  reviewer?: { checklist?: { key: string; met: boolean }[] };
 }
 
 export interface CaseSignal {
@@ -85,6 +91,9 @@ export function caseEvidence(
 ): CaseEvidence[] {
   const byRef = new Map(signals.map((s) => [s.ref, s]));
   const out: CaseEvidence[] = [];
+  const failed = new Set(
+    (draft.reviewer?.checklist ?? []).filter((c) => !c.met).map((c) => c.key),
+  );
   for (const [key, answer] of Object.entries(draft.prd ?? {})) {
     if (!criterionKeys.has(key) || !answer?.trim()) continue;
     const cited = new Map<string, CaseSignal>();
@@ -94,8 +103,12 @@ export function caseEvidence(
           const s = byRef.get(r);
           if (s) cited.set(s.ref, s);
         }
-    const origins = new Set([...cited.values()].map(origin));
-    const grade = origins.size >= 2 ? 'met' : 'partly_met';
+    const origins = new Set(
+      [...cited.values()]
+        .filter((s) => !CONTEXT_SOURCES.has(s.source))
+        .map(origin),
+    );
+    const grade = origins.size >= 2 && !failed.has(key) ? 'met' : 'partly_met';
     out.push({
       criterionKey: key,
       kind: 'answer',

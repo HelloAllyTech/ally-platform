@@ -3,8 +3,9 @@ import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
+import { Switch } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { RootState } from "@store";

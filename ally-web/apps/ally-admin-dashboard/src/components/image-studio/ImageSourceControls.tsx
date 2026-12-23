@@ -1,6 +1,6 @@
 import { FC, useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { useSlotImageJobs } from "@hooks/useImageStudioJobs";
 

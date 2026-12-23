@@ -1,7 +1,7 @@
 import React, { useId, useMemo, useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { ContextAudience } from "@types";
 

@@ -9,7 +9,6 @@ import {
   TableRow,
   TableHeader,
   TableCell,
-  Tooltip,
 } from "@ally-ui-mono/ui-shared";
 import {
   useAssignPlatformAdminMutation,
@@ -22,6 +21,7 @@ import {
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup, Button, EmptyState, ListToolbar, StatusBadge } from "@components";
 import { Button as ButtonDirect } from "@components/button";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { PlatformAdmin } from "@types";

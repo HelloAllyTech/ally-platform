@@ -2,7 +2,6 @@ import React, { useEffect, useRef } from "react";
 
 import { hubCopy } from "./copy";
 import { HubSections } from "./HubTabs";
-import { HubUpdatesBell } from "./HubUpdatesBell";
 import { RecentChats } from "./RecentChats";
 
 const p = hubCopy.panel;
@@ -40,7 +39,6 @@ export const HubDrawer: React.FC<{ onClose: () => void; needsYouCount?: number }
       >
         <div className="flex h-14 shrink-0 items-center gap-2 border-0 border-b border-solid border-border-light pl-[18px] pr-2">
           <span className="flex-1 text-base font-semibold text-typography-900">{p.label}</span>
-          <HubUpdatesBell place="panel" onNavigate={onClose} />
           <button
             ref={closeRef}
             type="button"

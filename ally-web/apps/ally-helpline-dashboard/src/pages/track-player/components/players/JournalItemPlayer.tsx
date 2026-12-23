@@ -1,4 +1,4 @@
-import { FC, useCallback, useEffect, useRef, useState } from "react";
+import { FC, useCallback, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -57,8 +57,9 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
       setSaveFailed(false);
     } catch {
       setSaveFailed(true);
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   }, [itemId, prompts, saveJournalDraft]);
 
   const debouncedPersist = useDebounce(persist, AUTOSAVE_DELAY);
@@ -97,14 +98,6 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
     onCompleted,
     t,
   ]);
-
-  useEffect(() => {
-    const allOptional = prompts.every(p => !p.required);
-    if (allOptional && !alreadyCompleted) {
-      handleSubmit();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const renderAutosave = () => {
     if (submitted) {
@@ -171,6 +164,7 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
               <TextArea
                 id={`journal-response-${prompt.id}`}
                 labelText={prompt.prompt}
+                aria-label={prompt.prompt}
                 hideLabel
                 value={responses[index] ?? ""}
                 onChange={e => updateResponse(index, e.target.value)}

@@ -87,6 +87,7 @@ import {
 } from './interview/research-sources.service';
 import { ContextLibraryModule } from 'src/context-library/context-library.module';
 import { AnalyticsModule } from 'src/analytics/analytics.module';
+import { AnalyticsAgentModule } from 'src/analytics-agent/analytics-agent.module';
 import { INTERVIEW_STORE, InterviewStore } from './interview/interview.store';
 import { STRATEGY_LINK, StrategyLink } from './interview/strategy-link.service';
 import { BetDecisionService } from './interview/bet-decision.service';
@@ -156,6 +157,15 @@ import { HubGeneratorService } from './generator/generator.service';
 import { HubAgentLearningService } from './generator/learning.service';
 import { LEARNING_STORE, LearningStore } from './generator/learning.store';
 import { GENERATOR_STORE, GeneratorStore } from './generator/generator.store';
+import { RoadmapOrderService } from './roadmap-order/roadmap-order.service';
+import {
+  ROADMAP_ORDER_STORE,
+  RoadmapOrderStore,
+} from './roadmap-order/roadmap-order.store';
+import {
+  LlmRoadmapOrderWriter,
+  ROADMAP_ORDER_WRITER,
+} from './roadmap-order/roadmap-order.writer';
 import { ShippedConnector } from './generator/connectors/shipped.connector';
 import { DraftAnswersConnector } from './generator/connectors/draft-answers.connector';
 import { HubQuestionsConnector } from './generator/connectors/hub-questions.connector';
@@ -180,6 +190,10 @@ import {
   PRD_DOCUMENT_STORE,
   PrdDocumentStore,
 } from './prd-document/prd-document.store';
+import {
+  INTERVIEW_WRITER,
+  LlmInterviewWriter,
+} from './interview/interview-writer';
 import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
 
 /**
@@ -220,6 +234,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ContextLibraryModule,
     // Chunk 10o: the interview researcher reads the admin Analytics page's aggregates.
     AnalyticsModule,
+    // 12-23: the Hub agent asks the Analytics Agent totals-only questions.
+    AnalyticsAgentModule,
     // Chunk 10d: an imported Opportunity reads its old Roadmap item through the old read model.
     ProductRoadmapModule,
     // hub-qa 12-11: the Hub agent's Manual reads follow the Manual's Roadmap-role rule.
@@ -326,6 +342,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // write commits when a needed piece locked, and on an Opportunity's first open.
     { provide: PRD_DOCUMENT_STORE, useClass: PrdDocumentStore },
     { provide: PRD_WRITER, useClass: GeminiPrdWriter },
+    // 12-22: writes the parts of a manual Opportunity its person isn't asked.
+    { provide: INTERVIEW_WRITER, useClass: LlmInterviewWriter },
     PrdDocumentService,
     { provide: OWNER_DECISION_STORE, useClass: OwnerDecisionStore },
     { provide: DECISION_CARD_STORE, useClass: DecisionCardStore },
@@ -363,6 +381,10 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: HUB_GENERATOR_GATEWAY, useExisting: HubGeneratorService },
     { provide: LEARNING_STORE, useClass: LearningStore },
     HubAgentLearningService,
+    // 12-23: the agent keeps the Roadmap in order, around what a product owner placed.
+    { provide: ROADMAP_ORDER_STORE, useClass: RoadmapOrderStore },
+    { provide: ROADMAP_ORDER_WRITER, useClass: LlmRoadmapOrderWriter },
+    RoadmapOrderService,
     { provide: GENERATED_DRAFT_DECISIONS, useExisting: HubGeneratorService },
   ],
   exports: [

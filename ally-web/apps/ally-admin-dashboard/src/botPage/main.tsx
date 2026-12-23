@@ -6,6 +6,8 @@ import { botPageApi, setApiBase } from "./api";
 import { BotPageApp } from "./BotPageApp";
 import { embedContext } from "./embed";
 import { addressUrl, pageRoute } from "./route";
+import "@ally-ui-mono/design-system/tokens.css";
+import "@ally-ui-mono/design-system/components.css";
 import "./page.css";
 
 /**

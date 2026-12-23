@@ -390,6 +390,7 @@ describe("Hub agent (chunk 13g)", () => {
         ],
       },
       prd: { who_it_affects: "New counsellors", pain_or_gain: "Setup is slow" },
+      notMet: [{ key: "pain_or_gain", why: "It doesn't say what slow costs them." }],
       claims: [
         { section: "who_it_affects", text: "New counsellors stall", signalRefs: ["s1", "s2"] },
       ],
@@ -402,6 +403,11 @@ describe("Hub agent (chunk 13g)", () => {
       </MemoryRouter>,
     );
     const rows = screen.getAllByTestId("hub-case-criterion");
+    // The agent's own check shows on the answer it found wanting, and only there.
+    expect(screen.getAllByTestId("hub-case-not-met")).toHaveLength(1);
+    expect(within(rows[1]).getByTestId("hub-case-not-met").textContent).toBe(
+      "The agent's own check: not met yet. It doesn't say what slow costs them.",
+    );
     expect(rows.map(r => r.querySelector("h3")?.textContent)).toEqual([
       "Says who it affects",
       "Names the pain",
@@ -419,6 +425,50 @@ describe("Hub agent (chunk 13g)", () => {
     );
     // The sources sit beside their claims, so the separate list is not shown.
     expect(screen.queryAllByTestId("hub-draft-signal")).toHaveLength(0);
+  });
+
+  it("12-23: the product owner reads who can do what, what exists and what is left out before deciding", () => {
+    generatorApi.draft.current = draft({
+      state: "with_owner",
+      waitingDecisionId: "o1",
+      questions: [],
+      case: { typeName: "Feature", criteria: [{ key: "who", label: "Who", required: true }] },
+      prd: { who: "Counsellors" },
+      miniPrd: {
+        userStories: ["A counsellor can keep notes with no network."],
+        existing: [],
+        notIncluded: ["Supervisor reports."],
+      },
+    });
+    ownerApi.detail.current = { canDecide: true };
+    const page = (
+      <MemoryRouter initialEntries={["/d/d1"]}>
+        <Routes>
+          <Route path="/d/:id" element={<GeneratedDraftPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const { unmount } = render(page);
+    const stories = screen.getByTestId("hub-mini-prd-stories");
+    expect(stories.textContent).toContain("A counsellor can keep notes with no network.");
+    // Before the case answers, and on the same page as Accept and Reject.
+    expect(
+      stories.compareDocumentPosition(screen.getByTestId("hub-case-criterion")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByTestId("hub-generated-decide")).toBeTruthy();
+    // Nothing found is not the same as nothing there.
+    expect(screen.getByTestId("hub-mini-prd-existing").textContent).toMatch(
+      /That doesn't mean there is nothing/,
+    );
+    expect(screen.getByTestId("hub-mini-prd-not-included").textContent).toContain(
+      "Supervisor reports.",
+    );
+    unmount();
+    // A draft written before this has none of the three.
+    generatorApi.draft.current = draft({ questions: [] });
+    render(page);
+    expect(screen.queryByTestId("hub-mini-prd-stories")).toBeNull();
   });
 
   it("while it waits on the product owners, an owner accepts it for a person", async () => {
@@ -470,6 +520,26 @@ describe("Hub agent (chunk 13g)", () => {
     expect(screen.getByText("No runs yet.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("hub-agent-enabled"));
     await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ enabled: true }));
+  });
+
+  it("the daily check for new notes can be switched off, and is hidden for an older ally-be (12-23)", () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <HubAgentSettings settings={settings({ dailyNotes: true })} />
+      </MemoryRouter>,
+    );
+    const box = screen.getByRole("checkbox", { name: /new note/ }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(screen.getByText(/up to \$1\.50 a run/)).toBeTruthy();
+    fireEvent.click(box);
+    expect((screen.getByTestId("hub-agent-save") as HTMLButtonElement).disabled).toBe(false);
+    unmount();
+    render(
+      <MemoryRouter>
+        <HubAgentSettings settings={settings()} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("checkbox", { name: /new note/ })).toBeNull();
   });
 
   it("runs read in plain words, and Run now starts one", async () => {

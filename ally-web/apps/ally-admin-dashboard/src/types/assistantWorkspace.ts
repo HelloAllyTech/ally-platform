@@ -118,6 +118,11 @@ export interface AssistantWaitingChange {
    * another way, such as the older settings form). Apply leaves it alone until someone chooses.
    */
   changedSince?: { now: unknown };
+  /**
+   * FX21 TA-4: a setting held outside the working copy (who can chat, fixed messages …), so the
+   * working copy's pending list doesn't have it; the home's Publish changes publishes it by id.
+   */
+  held?: boolean;
 }
 
 export interface AssistantApplyWaitingResult {

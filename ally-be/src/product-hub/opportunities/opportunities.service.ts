@@ -156,15 +156,18 @@ export class OpportunitiesService {
     };
   }
 
+  /** People's names, for the Roadmap's order. */
+  names(userIds: number[]) {
+    return this.store.names(userIds);
+  }
+
   // ── The feed ─────────────────────────────────────────────────────────────────
 
   async feed(userId: number) {
     await this.assertHub(userId);
-    const [rows, leaderSettings, ideas] = await Promise.all([
+    const [rows, leaderSettings] = await Promise.all([
       this.store.feed(OPPORTUNITY_LIMITS.FEED_MAX),
       this.store.leaderSettings(),
-      this.store.boardIdeas?.(OPPORTUNITY_LIMITS.FEED_MAX) ??
-        Promise.resolve({ inInterview: [], notStarted: 0 }),
     ]);
     // Chunk 10d: an imported Opportunity reads its old Roadmap row (the one source of truth).
     const old = await this.oldLink.views(
@@ -250,16 +253,6 @@ export class OpportunitiesService {
     ) as Record<HubStage, number>;
     return {
       items,
-      /** Revamp R4b: the board's idea columns, team-wide (In interview, and how many Not started). */
-      ideas: {
-        inInterview: ideas.inInterview.map((i) => ({
-          id: i.id,
-          title: i.title,
-          owner: { userId: Number(i.ownerUserId), name: i.ownerName },
-          since: i.since,
-        })),
-        notStarted: ideas.notStarted,
-      },
       counts: {
         all: items.length,
         needsLeader: items.filter((i) => i.status === 'needs_leader').length,
@@ -452,8 +445,14 @@ export class OpportunitiesService {
             archivedAt: facts.archivedAt ?? null,
             archivedBy: who(facts.archivedBy),
           },
-      /** What I may change on a Hub-born Opportunity: its owner, its leader and who chooses leaders. */
-      can: { edit: mayAct },
+      /**
+       * What I may change on a Hub-born Opportunity: its owner, its leader and who chooses leaders.
+       * Marking it released is its leader's alone (12-23).
+       */
+      can: {
+        edit: mayAct,
+        release: !old && !!facts.leaderUserId && userId === facts.leaderUserId,
+      },
       /** 12-15: its Builder session, once sent (null before, and for an imported one). */
       build: this.buildView(stage, build),
       becameAt: facts.becameAt,
@@ -961,7 +960,8 @@ export class OpportunitiesService {
     const chooses = mayChooseLeader(userId, decider, now);
     const mayAct =
       userId === facts.ownerUserId || userId === facts.leaderUserId || chooses;
-    return { facts, mayAct, chooses };
+    const mayRelease = !!facts.leaderUserId && userId === facts.leaderUserId;
+    return { facts, mayAct, mayRelease, chooses };
   }
 
   /** The people who may lead an Opportunity or be @mentioned: Hub-holding platform admins. */

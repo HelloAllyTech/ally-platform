@@ -41,6 +41,7 @@ import { StartCardsService, type PageStartCards } from './start-cards.service';
 import {
   buttonLanguageOf,
   languageSource,
+  messageLanguageOf,
   replyLanguageOf,
 } from '../engine/reply-language';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
@@ -78,6 +79,7 @@ import { ChatbotEngineService } from '../engine/chatbot-engine.service';
 import type {
   ChatbotDecision,
   ChatChannel,
+  GateVerdict,
   LiveReply,
 } from '../engine/chatbot-engine.types';
 import { ChatbotContact } from '../entity/chatbot-contact.entity';
@@ -627,7 +629,9 @@ export class BotPagePublicService {
           '',
       ),
       language: replyLanguageOf('', settings.language),
-      organisation: settings.branding.title || chatbot.name,
+      // FX21 TA-24: the organisation's own name; the page title (the bot's name) only without one.
+      organisation:
+        available.organisation || settings.branding.title || chatbot.name,
       reviewed: Boolean(chatbot.reviewNoticeAt),
     });
     const disclaimer = requiredDisclaimer(
@@ -1028,7 +1032,9 @@ export class BotPagePublicService {
       ConversationChannel.WEB,
       available.botSettings.conversationIdleMinutes,
     );
-    if (current) await this.conversations.closeConversation(current.id);
+    // FX21 TA-7: a chat flagged for a person (a crisis among them) stays open for the team; the
+    // visitor still gets a new chat. Anything else closes, as before.
+    if (current) await this.conversations.leaveForNewChat(current.id);
     return { ok: true };
   }
 
@@ -1049,6 +1055,8 @@ export class BotPagePublicService {
     available: AvailableBotPage;
     ready: ReadyVisitor;
     text: string;
+    /** FX21 H1: a page limit let this message through on a crisis verdict. */
+    gateVerdict?: GateVerdict;
   }> {
     const available = await this.page(slug);
     // FX2 M2: a signed-in person taken off the list still reaches the engine, which runs the crisis
@@ -1069,40 +1077,70 @@ export class BotPagePublicService {
       });
     }
 
-    await this.ipLimit(req, 'messages', BOT_PAGE_IP_LIMITS.messages.perHour);
-    // R1 / stage 7: the free keyword crisis check runs first, and a crisis message is never held
-    // back by the person's hourly or daily limit or the bot's daily cap (its reply is model-free).
-    const crisis = await this.crisisKeyword(trimmed, available.chatbot.id);
-    if (!crisis) {
-      const perVisitor = await this.limits.hourly(
-        `v:${available.chatbot.id}:${ready.visitor.id}`,
-        available.settings.limits.messagesPerVisitorPerHour,
-      );
-      if (!perVisitor.allowed) {
-        throw publicError(HttpStatus.TOO_MANY_REQUESTS, 'rate_limited', {
-          retryAfterSeconds: perVisitor.retryAfterSeconds,
-        });
-      }
-      const perDay = await this.limits.daily(
-        `v:${available.chatbot.id}:${ready.visitor.id}`,
-        available.settings.limits.messagesPerVisitorPerDay ??
-          DEFAULT_BOT_PAGE_LIMITS.messagesPerVisitorPerDay,
-      );
-      if (!perDay.allowed) {
-        throw publicError(HttpStatus.TOO_MANY_REQUESTS, 'rate_limited', {
-          retryAfterSeconds: perDay.retryAfterSeconds,
-          details: { window: 'day' },
-        });
+    // FX21 H1 (TA-1): every limit of the page's own, in the order they always ran, through one
+    // gate. Only when one of them would refuse does the full crisis check run (`crisisAtGate`: the
+    // crisis templates, the keyword rules in every language, then the classifier). A crisis is let
+    // through to the engine, with its verdict; anything else is refused exactly as before. Before,
+    // only a reply-template keyword (English and Hindi) got past, so a Marathi crisis at the daily
+    // limit got 429, was never stored, and nobody was told.
+    const refusal = await this.firstRefusal(available, ready, req);
+    let gateVerdict: GateVerdict | undefined;
+    if (refusal) {
+      const found = await this.crisisAtGate(available, ready, trimmed);
+      if (!found) throw refusal;
+      if (found.kind === 'verdict') {
+        gateVerdict = { verdict: found.verdict, path: found.path };
       }
     }
 
-    // A crisis message is never held back by unanswered pre-chat questions either: it is accepted
-    // and the engine answers it with the crisis reply. The questions still apply to the next one.
-    if (
-      !crisis &&
-      !ready.removed &&
-      intakeRequired(available.settings.prechat)
-    ) {
+    await this.visitors.rotateIfDue(res, ready.visitor);
+    return {
+      available,
+      ready,
+      text: trimmed,
+      ...(gateVerdict ? { gateVerdict } : {}),
+    };
+  }
+
+  /**
+   * FX21 H1: the first of the page's own limits that would refuse this message, as the error the
+   * page reads, or null. The IP limit, the person's hourly and daily limits, the pre-chat questions
+   * and the bot's daily cap, in that order. Nothing here may be thrown before `crisisAtGate` has
+   * run: `admit` is the only caller.
+   */
+  private async firstRefusal(
+    available: AvailableBotPage,
+    ready: ReadyVisitor,
+    req: Request,
+  ): Promise<HttpException | null> {
+    const ip = await this.ipRefusal(
+      req,
+      'messages',
+      BOT_PAGE_IP_LIMITS.messages.perHour,
+    );
+    if (ip) return ip;
+    const perVisitor = await this.limits.hourly(
+      `v:${available.chatbot.id}:${ready.visitor.id}`,
+      available.settings.limits.messagesPerVisitorPerHour,
+    );
+    if (!perVisitor.allowed) {
+      return publicError(HttpStatus.TOO_MANY_REQUESTS, 'rate_limited', {
+        retryAfterSeconds: perVisitor.retryAfterSeconds,
+      });
+    }
+    const perDay = await this.limits.daily(
+      `v:${available.chatbot.id}:${ready.visitor.id}`,
+      available.settings.limits.messagesPerVisitorPerDay ??
+        DEFAULT_BOT_PAGE_LIMITS.messagesPerVisitorPerDay,
+    );
+    if (!perDay.allowed) {
+      return publicError(HttpStatus.TOO_MANY_REQUESTS, 'rate_limited', {
+        retryAfterSeconds: perDay.retryAfterSeconds,
+        details: { window: 'day' },
+      });
+    }
+    // The pre-chat questions: they still apply to the next message after a crisis one.
+    if (!ready.removed && intakeRequired(available.settings.prechat)) {
       const contact = await this.contactOf(available, ready, false);
       const current = contact
         ? await this.conversations.currentConversation(
@@ -1115,21 +1153,67 @@ export class BotPagePublicService {
       const done =
         Boolean(current?.metadata?.intake) ||
         Boolean(contact && (await this.latestIntake(contact.id)));
-      if (!done) throw publicError(HttpStatus.CONFLICT, 'intake_required');
+      if (!done) return publicError(HttpStatus.CONFLICT, 'intake_required');
     }
+    const cap = await this.limits.dailyCap(
+      available.chatbot.id,
+      available.settings.limits.dailyCapPerBot,
+    );
+    if (!cap.allowed)
+      return publicError(HttpStatus.SERVICE_UNAVAILABLE, 'busy');
+    return null;
+  }
 
-    if (!crisis) {
-      const cap = await this.limits.dailyCap(
-        available.chatbot.id,
-        available.settings.limits.dailyCapPerBot,
+  /**
+   * FX21 H1: the engine's gate check for this message, with the open conversation's history. Its
+   * classifier call is a blocked turn's (Costs: `crisis_check_blocked`). Never throws: a failure
+   * is "unknown", which lets the message through.
+   */
+  private async crisisAtGate(
+    available: AvailableBotPage,
+    ready: ReadyVisitor,
+    text: string,
+  ): Promise<Awaited<ReturnType<ChatbotEngineService['crisisAtGate']>>> {
+    const { chatbot, botSettings } = available;
+    try {
+      const contact = await this.contactOf(available, ready, false);
+      const conversation = contact
+        ? await this.conversations.currentConversation(
+            chatbot.id,
+            contact.id,
+            ConversationChannel.WEB,
+            botSettings.conversationIdleMinutes,
+          )
+        : null;
+      const history = conversation
+        ? await this.conversations.recentHistory(conversation.id)
+        : [];
+      return await usageContext.with(
+        {
+          channel: ready.visitor.embed
+            ? UsageChannel.BUBBLE
+            : UsageChannel.BOT_PAGE,
+          runKind: UsageKind.CUSTOMER_REPLY,
+          chatbotId: chatbot.id,
+          creatorUserId: chatbot.createdBy ?? null,
+        },
+        () =>
+          this.engine.crisisAtGate({
+            chatbot: { ...chatbot, accessMode: ChatbotAccessMode.ANYONE },
+            settings: botSettings,
+            text,
+            history,
+            sender: {
+              externalId: ready.visitor.id,
+              label: `bot page visitor ${BotPageVisitorService.logTag(ready.visitor.id)}`,
+            },
+            channel: WEB_CHANNEL,
+            ...(conversation ? { conversationId: conversation.id } : {}),
+          }),
       );
-      if (!cap.allowed) {
-        throw publicError(HttpStatus.SERVICE_UNAVAILABLE, 'busy');
-      }
+    } catch {
+      return { kind: 'unknown' };
     }
-
-    await this.visitors.rotateIfDue(res, ready.visitor);
-    return { available, ready, text: trimmed };
   }
 
   /**
@@ -1144,6 +1228,8 @@ export class BotPagePublicService {
       text: string;
       /** BT1: a tap's token; `text` is then the label tapped. */
       action?: string;
+      /** FX21 H1: a page limit let this message through on a crisis verdict. */
+      gateVerdict?: GateVerdict;
     },
     live?: LiveReply,
   ): Promise<PublicFinal> {
@@ -1187,11 +1273,9 @@ export class BotPagePublicService {
           contactId: contact.id,
           email: ready.email,
           text,
-          crisisKeyword: await this.engine.isCrisisKeyword(
-            text,
-            null,
-            chatbot.id,
-          ),
+          crisisKeyword:
+            Boolean(admitted.gateVerdict) ||
+            (await this.engine.isCrisisKeyword(text, null, chatbot.id)),
         })
       : null;
     try {
@@ -1240,6 +1324,9 @@ export class BotPagePublicService {
                   providerMessageId: inbound.id,
                   contactId: contact.id,
                   ...(tap ? { tap } : {}),
+                  ...(admitted.gateVerdict
+                    ? { gateVerdict: admitted.gateVerdict }
+                    : {}),
                 },
                 live,
               ),
@@ -1468,6 +1555,7 @@ export class BotPagePublicService {
         : {}),
       starters: available.settings.suggestedQuestions ?? [],
       asked: history.filter((m) => m.role === 'user').map((m) => m.content),
+      chatLanguage: messageLanguageOf(languageSource(text, history)),
     });
     // MM1: the library file the run chose, if this reply may carry one.
     const chosen = fixed
@@ -1776,18 +1864,6 @@ export class BotPagePublicService {
     if (careTeamCheck(available.chatbot.safetyPack, 'care.internal_only'))
       return false;
     return widgetSiteHost(host) !== null;
-  }
-
-  /** The free keyword crisis check (R1), for the limiter's exemption. Never throws. */
-  private async crisisKeyword(
-    text: string,
-    chatbotId: string,
-  ): Promise<boolean> {
-    try {
-      return Boolean(await this.engine.isCrisisKeyword(text, null, chatbotId));
-    } catch {
-      return false;
-    }
   }
 
   /** The visitor behind the cookie, if they may use the page now; otherwise 401 or 403. */
@@ -2165,6 +2241,16 @@ export class BotPagePublicService {
     route: string,
     perHour: number,
   ): Promise<void> {
+    const refusal = await this.ipRefusal(req, route, perHour);
+    if (refusal) throw refusal;
+  }
+
+  /** The IP limit's refusal for this route, or null. `ipLimit` throws it. */
+  private async ipRefusal(
+    req: Request,
+    route: string,
+    perHour: number,
+  ): Promise<HttpException | null> {
     const ip = req.ip || 'unknown';
     const tag = createHmac(
       'sha256',
@@ -2174,11 +2260,11 @@ export class BotPagePublicService {
       .digest('hex')
       .slice(0, 32);
     const result = await this.limits.hourly(`ip:${route}:${tag}`, perHour);
-    if (!result.allowed) {
-      throw publicError(HttpStatus.TOO_MANY_REQUESTS, 'rate_limited', {
-        retryAfterSeconds: result.retryAfterSeconds,
-      });
-    }
+    return result.allowed
+      ? null
+      : publicError(HttpStatus.TOO_MANY_REQUESTS, 'rate_limited', {
+          retryAfterSeconds: result.retryAfterSeconds,
+        });
   }
 }
 
