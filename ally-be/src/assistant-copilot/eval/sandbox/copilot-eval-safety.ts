@@ -23,6 +23,8 @@ export class CopilotEvalSafety implements CopilotSafetyDeps {
   private packId: string | null;
   private readonly view: SafetyRulesView;
   private readonly initial: string;
+  private readonly initialPack: string | null;
+  private readonly initialRules: string;
   private next = 1;
 
   constructor(
@@ -52,14 +54,22 @@ export class CopilotEvalSafety implements CopilotSafetyDeps {
       pending: 0,
     };
     this.initial = this.state();
+    this.initialPack = this.packId;
+    this.initialRules = JSON.stringify(this.view);
   }
 
   private state() {
     return versionOf({ pack: this.packId, view: this.view } as never);
   }
 
+  /** Which lever moved: the pack (`safety_pack`) and the rules (`safety_rules`) apart. */
   changed(): string[] {
-    return this.state() === this.initial ? [] : ['safety_rules'];
+    if (this.state() === this.initial) return [];
+    const moved: string[] = [];
+    if (this.packId !== this.initialPack) moved.push('safety_pack');
+    if (JSON.stringify(this.view) !== this.initialRules)
+      moved.push('safety_rules');
+    return moved.length ? moved : ['safety_rules'];
   }
 
   packs() {

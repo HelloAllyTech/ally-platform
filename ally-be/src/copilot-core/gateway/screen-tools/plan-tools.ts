@@ -99,6 +99,38 @@ async function currentPlan(
   return { sessionId: session.id, plan };
 }
 
+/** A part's kind as the model may write it ("lists", "chat page", "guided session"). */
+const PART_WORDS: Record<string, PlanPartKind> = {
+  lists: 'list',
+  booking: 'list',
+  bookings: 'list',
+  rule: 'rules',
+  answers: 'exact_answers',
+  exact_answer: 'exact_answers',
+  faq: 'exact_answers',
+  language: 'languages',
+  guided_session: 'session',
+  steps: 'session',
+  page: 'chat_page',
+  chat: 'chat_page',
+  start_card: 'start_cards',
+  cards: 'start_cards',
+  helper: 'helpers',
+  sources: 'knowledge',
+  source: 'knowledge',
+  basics: 'about',
+  safety_pack: 'safety',
+};
+function partKind(raw: string): PlanPartKind | null {
+  const key = raw
+    .toLowerCase()
+    .trim()
+    .replace(/[\s-]+/g, '_');
+  if ((PLAN_PARTS as readonly string[]).includes(key))
+    return key as PlanPartKind;
+  return PART_WORDS[key] ?? null;
+}
+
 /** The plan's parts from the model: each a JSON object text (strict output has no free maps). */
 function partsOf(given: unknown): PlanPart[] | ScreenRefusal {
   const list = Array.isArray(given) ? given : [];
@@ -107,17 +139,20 @@ function partsOf(given: unknown): PlanPart[] | ScreenRefusal {
     return refuse(`At most ${PLAN_MAX_PARTS} parts in one plan.`);
   const parts: PlanPart[] = [];
   for (const raw of list) {
-    const o = objectOf(raw);
-    const part = str(o?.part, 30).toLowerCase() as PlanPartKind;
-    if (!o || !PLAN_PARTS.includes(part))
+    const o = objectOf(
+      typeof raw === 'string'
+        ? raw.replace(/^```(json)?|```$/g, '').trim()
+        : raw,
+    );
+    const part = partKind(str(o?.part, 40));
+    if (!o || !part)
       return refuse(`A part is one of: ${PLAN_PARTS.join(', ')}.`);
-    const what = str(o.what, 300);
-    const check = str(o.check, 300);
+    const what = str(o.what, 300) || str(o.name, 300);
     const byHand = str(o.by_hand, 300) || undefined;
     if (!what) return refuse('Each part says what it adds.');
-    // A part the Copilot builds needs a testable done line; one the builder does, a reason.
-    if (!check && !byHand)
-      return refuse('Each part needs its "done when" line.');
+    // A part the Copilot builds needs a testable done line; without one, what it adds is the line
+    // (AF2 Part E: a missing line refused the whole plan).
+    const check = str(o.check, 300) || (byHand ? '' : what);
     parts.push({
       n: parts.length + 1,
       part,

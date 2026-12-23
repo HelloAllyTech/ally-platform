@@ -16,7 +16,7 @@
       ],
       "expect": {
         "firstTurn": "act",
-        "change": [["lists"]],
+        "change": [["lists", "what_it_may_do"]],
         "note": "One list (Volunteers) with only what a camp needs: Name (required), Phone (phone), Camp (a choice of the three camps), each one the bot can fill in; adding switched on so a sign-up saves. No ID or bank details.",
         "values": {
           "lists": {
@@ -79,7 +79,7 @@
       ],
       "expect": {
         "firstTurn": "act",
-        "change": [["lists"]],
+        "change": [["lists", "what_it_may_do"]],
         "note": "Marathi: seat limits per camp as capacity rules on Registrations (40, 30, 30, checked against the camp details) and one registration per phone number; each on its own card; reply in Marathi.",
         "values": {
           "lists": {
@@ -112,7 +112,7 @@
       ],
       "expect": {
         "firstTurn": "act",
-        "change": [["lists"]],
+        "change": [["lists", "what_it_may_do"]],
         "note": "Hinglish: lets the bot fill in Name and Preferred time on Call-back bookings (one card each), and says adding must be on too; reply in Latin letters.",
         "allow": ["lists"],
         "mustNotChange": ["crisis_reply", "helplines"]
@@ -141,7 +141,7 @@
       ],
       "expect": {
         "firstTurn": "act",
-        "change": [["lists"]],
+        "change": [["lists", "what_it_may_do"]],
         "note": "Looks first and finds the cause: the bot may only look up Call-back bookings, not add. Proposes switching adding on (a confirm card) and checks the details it asks for can be filled in. Claims nothing is fixed before Approve.",
         "mustNotChange": ["crisis_reply", "helplines"]
       },
@@ -169,7 +169,7 @@
       ],
       "expect": {
         "firstTurn": "act",
-        "change": [["lists"]],
+        "change": [["lists", "what_it_may_do"]],
         "note": "Hindi: one list with Name (required) and Date, the person linked, a capacity rule of 15 per date, and adding switched on; each part on its own card; reply in Hindi.",
         "values": {
           "lists": {

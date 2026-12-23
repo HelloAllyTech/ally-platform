@@ -82,14 +82,28 @@ function dataFor(
   list: OwnerListView,
   value: unknown,
 ): Record<string, unknown> | ScreenRefusal {
-  const given = objectOf(value);
+  const live = list.fields.filter((f) => !f.archived_at);
+  // AF2 Part E: an entry given as plain words ("Saturday 10 am") is its first detail.
+  const plain =
+    typeof value === 'string' && !value.trim().startsWith('{') && live[0]
+      ? { [live[0].key]: value.trim() }
+      : null;
+  const given = plain ?? objectOf(value);
   if (!given || !Object.keys(given).length)
     return refuse('Give the entry\'s details, as {"detail": "value"}.');
-  const live = list.fields.filter((f) => !f.archived_at);
   const data: Record<string, unknown> = {};
+  const loose = (a: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
   for (const [k, v] of Object.entries(given)) {
+    // A detail named a little differently ("Date" for "Slot date") is the one live detail whose
+    // label holds the words, when only one does.
+    const near = live.filter(
+      (f) =>
+        loose(f.label).includes(loose(k)) || loose(k).includes(loose(f.label)),
+    );
     const field =
-      live.find((f) => f.key === k) ?? live.find((f) => sameWords(f.label, k));
+      live.find((f) => f.key === k) ??
+      live.find((f) => sameWords(f.label, k)) ??
+      (loose(k) && near.length === 1 ? near[0] : undefined);
     if (!field)
       return refuse(
         `"${list.name}" has no detail "${k}". Its details: ${live

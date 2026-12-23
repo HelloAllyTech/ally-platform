@@ -156,6 +156,9 @@ export async function botFiles(
 }
 
 /** read_bot_files: the file list with sizes, or one file whole. */
+/** Characters of file text one read without a path carries (the gateway's cap is 12 000). */
+const BOT_FILES_BUDGET = 8_000;
+
 export async function readBotFiles(
   deps: CopilotCoreDeps,
   claims: CopilotRunClaims,
@@ -169,9 +172,19 @@ export async function readBotFiles(
       ? { ok: true, ...file }
       : { ok: false, error: 'no_such_file', files: files.map((f) => f.path) };
   }
+  // AF2 (browser run): names alone left the model listing file names. The whole bot, each file
+  // cut to its share of what one tool result may carry; `path` reads one file whole.
+  const share = Math.max(
+    400,
+    Math.floor(BOT_FILES_BUDGET / Math.max(files.length, 1)),
+  );
   return {
     ok: true,
-    files: files.map((f) => ({ path: f.path, size: f.text.length })),
+    files: files.map((f) => ({
+      path: f.path,
+      text: f.text.length > share ? `${f.text.slice(0, share)}\n…` : f.text,
+      ...(f.text.length > share ? { cut: true } : {}),
+    })),
     lists: (deps.lists
       ? await deps.lists.all(claims.chatbotId, claims.userId).catch(() => [])
       : []

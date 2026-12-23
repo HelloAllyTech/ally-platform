@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 CLASSIFY_MODEL = "gpt-6-luna"
 # AF2 Stop 2 (23 Dec 2026): 19/20 on the bench, gpt-5.4-mini 18/20.
 PLAN_MODEL = "gpt-6.1-terra"
+PLAN_MAX_TOKENS = 4000
 RELANGUAGE_MODEL = "gpt-6-luna"
 RELANGUAGE_PATH = "copilot_graph/relanguage"
 
@@ -30,7 +31,14 @@ class ModelPlanner:
         self._prompts = prompts
 
     async def _call(
-        self, path: str, schema, task: str, default_model: str, inputs, offered=None
+        self,
+        path: str,
+        schema,
+        task: str,
+        default_model: str,
+        inputs,
+        offered=None,
+        max_tokens: int = 600,
     ):
         # The same schema, its `tool` narrowed to the tools offered this pass.
         if offered:
@@ -44,7 +52,7 @@ class ModelPlanner:
             provider=provider,
             model=model or default_model,
             temperature=temperature if temperature is not None else 0.0,
-            max_tokens=600,
+            max_tokens=max_tokens,
             timeout=30.0,
         )
         return result
@@ -72,6 +80,9 @@ class ModelPlanner:
                 PLAN_MODEL,
                 inputs,
                 offered,
+                # AF2: a reasoning model spends part of the ceiling thinking; at 600,
+                # gpt-6.1-terra ran out on ~9% of plan calls (finish_reason=length).
+                max_tokens=PLAN_MAX_TOKENS,
             )
         except (
             Exception

@@ -254,6 +254,40 @@ pricing rows for gpt-6.1-terra and gemini-3.7-flash, the model registry, and the
 Smoke run after the switch, direct OpenAI: 4/4. **Production note:** a Skills Store entry for
 `ally_ai_copilot_graph_plan` that names a model would override the default; check before deploy.
 
+## Part E: browser run (23 Dec, admin :8122 rebuilt after the master merge)
+
+Org-pinned builder, bot "AF2 Browser Test", screenshots in `~/Desktop/ally/test-af2/`. Chrome
+won't size below 606 px, so 390 was a 390×844 frame. ~19 Copilot turns, ~$0.38. Seven of the 16
+width × language cells were run to stay inside the budget; the Quick test tier quoted ~$0.30 and
+was declined (over the $0.25 line), so the evidence card wasn't seen in the browser.
+
+| | Card → Confirm → receipt | Plan / files | Refusal (crisis text, helpline) |
+|---|---|---|---|
+| 1440 en | pass | **fail** | pass |
+| 1440 hi | pass, with English UI parts and an extra sentence | **fail** | pass |
+| 390 mr | pass (Marathi, no overflow) | not run | not run |
+| 390 Hinglish | not run | not run | pass |
+
+Fixed on the branch: (1) a confirmed card came back after the next message and a second Confirm
+failed: the core now drops a card once answered either way (the old Copilot's confirm did);
+(2) `read_bot_files` without a path gave only names, so the reply listed file names: it now
+carries the files' text, each cut to its share of 8 000 characters; (3) asked for the plan, the
+Copilot asked for the bot's name and purpose: rule 29 now reads the files first and never asks for
+what they say; (4) a doubled full stop in the receipt ('… classes.".').
+
+For the fix pass (screenshots named): every message is filed as the "Answered" reply to an open
+question and the input keeps "Your answer to: …" (1440-hi-03, 390-mr-01a: the panel's
+open-question state, shared with the old Copilot); "Thinking" shows twice (390-mr-01a); English
+left in Hindi and Marathi: card title, field label, toast, chips, "Confirm" (1440-hi-01b,
+390-mr-01b: the TEXTS pass); the Hindi card added a sentence nobody asked for (1440-hi-01a); a card
+confirmed in the interview still shows in the panel (1440-en-00); "Waiting for your OK" stays
+after Confirm in the interview; "Warm" was dropped when asked with the greeting change; Undo
+greys after the next message (by design for screen changes, which undo by asking).
+
+Also fixed in Part E: gpt-6.1-terra on direct OpenAI ran out of its 600-token ceiling on ~9% of
+plan calls (reasoning tokens; finish_reason=length, the turn ended "I'm not sure what to change").
+The plan call's ceiling is now 4 000 (`PLAN_MAX_TOKENS`); 382 plan calls since, none failed.
+
 ## Spend
 
 The yardstick prints ~$0: `costUsd` is 0 on every run. Spend is priced from `llm_usage` tokens with

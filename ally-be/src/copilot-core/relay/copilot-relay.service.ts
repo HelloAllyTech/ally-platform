@@ -324,14 +324,20 @@ export class CopilotRelayService {
             (language !== 'en' ? SOURCE[kind]?.[language] : undefined) ??
             source;
         }
-        if (line.text_id === 'TL-12') values.screen = screenOf(values).name;
+        // TL-12 says "the" itself: a screen name that starts with it ("the list") would double it.
+        if (line.text_id === 'TL-12')
+          values.screen = screenOf(values).name.replace(/^the\s+/i, '');
         if (line.text_id === 'TL-13') values.date = dayOf(values.date);
         if (line.text_id === 'R-10') {
           values.name =
             WHO[String(values.name)]?.[language] ?? WHO.author[language];
         }
         try {
-          return copilotText(line.text_id, language, values);
+          // A value that ends a sentence itself ('… classes."') takes no second stop.
+          return copilotText(line.text_id, language, values).replace(
+            /([.!?।])(["”’)]?)[.।]$/u,
+            '$1$2',
+          );
         } catch {
           this.logger.warn(`[COPILOT_CORE] unknown text ${line.text_id}`);
           return '';
@@ -648,8 +654,9 @@ export class CopilotRelayService {
         ...(options.sandbox ? { sandbox: options.sandbox } : {}),
       }),
     });
-    if (!accept)
-      await deps.sessions.dropConfirmation(session.id, confirmationId);
+    // AF2 (browser run): answered either way, the card is gone, as the old Copilot's confirm
+    // drops it. Kept after an accept, the panel showed it again and a second Confirm failed.
+    await deps.sessions.dropConfirmation(session.id, confirmationId);
     const language = (
       ['en', 'hi', 'hinglish', 'mr'].includes(String(result.language))
         ? result.language
