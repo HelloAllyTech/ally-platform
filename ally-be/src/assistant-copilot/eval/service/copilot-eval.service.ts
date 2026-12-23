@@ -341,7 +341,9 @@ export class CopilotEvalService {
         throw new BadRequestException(`No such case: ${unknown.join(', ')}.`);
       }
       const chosen = caseIds.map((id) => byId.get(id)!);
-      const outside = chosen.filter((c) => !pool.includes(c));
+      // By id: the holdout is loaded afresh for each lookup, so its objects never match by reference.
+      const inPool = new Set(pool.map((c) => c.id));
+      const outside = chosen.filter((c) => !inPool.has(c.id));
       if (outside.length) {
         throw new BadRequestException(
           `Not in the ${split} cases: ${outside.map((c) => c.id).join(', ')}.`,
