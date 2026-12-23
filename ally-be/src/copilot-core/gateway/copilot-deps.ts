@@ -199,6 +199,8 @@ export interface CopilotCoreDeps {
   rules?: CopilotRulesDeps | null;
   /** AF2 step 4: the shelf (add a ready-made part, take a waiting one back, save to Your parts). */
   shelf?: CopilotShelfDeps | null;
+  /** AF2 step 4: the checklist's two owner ticks (shared the link, what it learned looks right). */
+  checklist?: CopilotChecklistDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {
@@ -467,4 +469,17 @@ export interface CopilotShelfDeps {
     ref: { kind: string; key?: string },
     title: string,
   ): Promise<{ saved: boolean; problems: string[] }>;
+}
+
+/** The checklist's own service for the owner's two ticks, as the person. */
+export interface CopilotChecklistDeps {
+  marks(
+    chatbotId: string,
+    userId: number,
+  ): Promise<{ shared: boolean; learnedChecked: boolean }>;
+  mark(
+    chatbotId: string,
+    userId: number,
+    mark: 'shared' | 'learned_checked',
+  ): Promise<void>;
 }

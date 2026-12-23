@@ -32,7 +32,6 @@ export const PLANNED_TOOLS: readonly string[] = [
   'run_test',
   'run_checkup',
   'edit_checkup',
-  'mark_checklist',
   'set_quick_replies',
   'set_media',
 ];

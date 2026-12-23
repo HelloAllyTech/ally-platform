@@ -175,7 +175,7 @@ SHELF_ARG_KEYS = (
 
 def _screen_of(tool: str) -> str:
     """The card's screen, for its target (the relay names it)."""
-    return "note" if tool == "write_note" else "shelf"
+    return {"write_note": "note", "mark_checklist": "checklist"}.get(tool, "shelf")
 
 
 def _same_list_change(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
@@ -817,7 +817,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 }
             )
             continue
-        if tool in SHELF_TOOLS or tool == "write_note":
+        if tool in SHELF_TOOLS or tool in ("write_note", "mark_checklist"):
             # AF2 step 4: the gateway finds the part and checks its clashes.
             args = action.args.as_dict()
             keep = SHELF_ARG_KEYS

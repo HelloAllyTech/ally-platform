@@ -182,6 +182,8 @@ export interface CopilotEvalBot {
   rulesPrivacy?: 'anonymous' | 'per_person';
   /** AF2 step 4: the bot's shelf, made up. */
   shelf?: CopilotEvalShelfSeed;
+  /** AF2 step 4: the checklist's two owner ticks, made up. */
+  checklist?: { shared?: boolean; learnedChecked?: boolean };
   notes?: { text: string; reason?: string | null }[];
   history?: CopilotEvalHistoryRow[];
   /** The go-live checklist as `read_go_live_checklist` returns it. */

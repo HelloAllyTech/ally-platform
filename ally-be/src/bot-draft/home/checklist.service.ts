@@ -217,6 +217,20 @@ export class ChecklistService {
    * UX3: the owner did the thing an item asks for: copied or shared the link, or said what it
    * learned looks right. Kept from the first time; doing it again changes nothing.
    */
+  /** AF2: the owner's two ticks alone (the Copilot's card reads them back). */
+  async marks(
+    chatbotId: string,
+  ): Promise<{ shared: boolean; learnedChecked: boolean }> {
+    const [bot] = (await this.dataSource.query(
+      `SELECT shared_at, learned_checked_at FROM chatbots WHERE id = $1`,
+      [chatbotId],
+    )) as { shared_at: Date | null; learned_checked_at: Date | null }[];
+    return {
+      shared: Boolean(bot?.shared_at),
+      learnedChecked: Boolean(bot?.learned_checked_at),
+    };
+  }
+
   async mark(chatbotId: string, mark: ChecklistMark): Promise<Checklist> {
     const column = mark === 'shared' ? 'shared_at' : 'learned_checked_at';
     await this.dataSource.query(

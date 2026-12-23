@@ -389,6 +389,20 @@ CATALOGUE: Dict[str, ToolSpec] = {
             words=RULE_WORDS + ("check", "clash", "conflict", "instruction"),
         ),
         ToolSpec(
+            "mark_checklist",
+            "change",
+            'mark_checklist {"value": "shared"|"learned"}: tick a checklist item only the owner can: they shared the chat page\'s link, or what the bot learned looks right to them. Only when they said so. The person approves it on a card.',  # noqa: E501
+            words=(
+                "checklist",
+                "shared",
+                "shared the link",
+                "looks right",
+                "learned",
+                "tick",
+                "चेकलिस्ट",
+            ),
+        ),
+        ToolSpec(
             "write_note",
             "change",
             'write_note {"text": "<the decision and why, in the person\'s words>"}: keep a decision in this bot\'s notes, which you read at every start. Never a phone number, email or ID. The person approves it on a card.',  # noqa: E501

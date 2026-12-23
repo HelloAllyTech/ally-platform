@@ -3,6 +3,7 @@ import { CopilotEvalLists } from './copilot-eval-lists';
 import { CopilotEvalPage } from './copilot-eval-page';
 import { CopilotEvalRules } from './copilot-eval-rules';
 import { CopilotEvalShelf } from './copilot-eval-shelf';
+import { CopilotEvalChecklist } from './copilot-eval-checklist';
 import {
   BadRequestException,
   ConflictException,
@@ -195,6 +196,8 @@ export class CopilotEvalStores {
   readonly rules: CopilotEvalRules;
   /** AF2 step 4: the run's shelf, made up. */
   readonly shelf: CopilotEvalShelf;
+  /** AF2 step 4: the run's two checklist ticks. */
+  readonly checklist: CopilotEvalChecklist;
 
   constructor(readonly bot: CopilotEvalBot) {
     // The run's own copy: a case's bot is shared by every run of it, and passages change here.
@@ -203,6 +206,9 @@ export class CopilotEvalStores {
     this.lists = new CopilotEvalLists(bot.lists, (id) => this.assertBot(id));
     this.page = new CopilotEvalPage(bot.page, (id) => this.assertBot(id));
     this.shelf = new CopilotEvalShelf(bot.shelf, (id) => this.assertBot(id));
+    this.checklist = new CopilotEvalChecklist(bot.checklist, (id) =>
+      this.assertBot(id),
+    );
     this.rules = new CopilotEvalRules(
       bot.rules,
       bot.rulesPrivacy ?? 'per_person',

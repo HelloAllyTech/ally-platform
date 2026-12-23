@@ -14,6 +14,7 @@ import { ruleText } from 'src/chatbot/sentences/words';
 import { Chatbot } from 'src/chatbot/entity/chatbot.entity';
 import { ChatbotCapability } from 'src/chatbot/enum/chatbot.enum';
 import { ShelfAddService } from 'src/shelf/shelf-add.service';
+import { ChecklistService } from 'src/bot-draft/home/checklist.service';
 import { ShelfService, type SaveRef } from 'src/shelf/shelf.service';
 import { SHELF_PART_KINDS } from 'src/shelf/part-format';
 import { helpersEnabled, shelfEnabled } from 'src/shelf/shelf-switch';
@@ -23,6 +24,7 @@ import type {
   CopilotPageDeps,
   CopilotRulesDeps,
   CopilotShelfDeps,
+  CopilotChecklistDeps,
 } from '../copilot-deps';
 
 /**
@@ -41,7 +43,24 @@ export class CopilotLiveScreens {
     @Optional() private readonly rulesOwner?: RulesOwnerService,
     @Optional() private readonly shelfService?: ShelfService,
     @Optional() private readonly shelfAdder?: ShelfAddService,
+    @Optional() private readonly checklistService?: ChecklistService,
   ) {}
+
+  /** The checklist's two owner ticks: a member reads them, an editor ticks one. */
+  checklist(): CopilotChecklistDeps | null {
+    const { access, checklistService: checklist } = this;
+    if (!access || !checklist) return null;
+    return {
+      marks: async (chatbotId, userId) => {
+        await access.assert(chatbotId, ChatbotMemberRole.VIEWER, userId);
+        return checklist.marks(chatbotId);
+      },
+      mark: async (chatbotId, userId, mark) => {
+        await access.assert(chatbotId, ChatbotMemberRole.EDITOR, userId);
+        await checklist.mark(chatbotId, mark);
+      },
+    };
+  }
 
   /** The shelf: off (null) while `MESH_SHELF_ENABLED` is, as its routes are 404. */
   shelf(): CopilotShelfDeps | null {
