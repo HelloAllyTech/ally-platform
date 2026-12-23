@@ -95,6 +95,7 @@
     "class-validator": "^0.15.1",
     "csv-parse": "^6.2.0",
     "dayjs": "^1.11.20",
+    "deepagents": "^1.18.0",
     "fast-geoip": "^1.1.88",
     "fast-xml-parser": "^5.10.1",
     "firebase-admin": "^14.3.0",

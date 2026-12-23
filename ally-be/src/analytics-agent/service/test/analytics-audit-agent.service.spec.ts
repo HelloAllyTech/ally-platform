@@ -645,7 +645,7 @@ describe('AnalyticsAuditAgentService', () => {
   });
 
   describe('tools', () => {
-    it('connects only to BigQuery and GitHub, never the Datalyze server', async () => {
+    it('connects only to BigQuery and GitHub', async () => {
       const { service } = build([row('m1', 'Q?', 'A.')]);
 
       await (

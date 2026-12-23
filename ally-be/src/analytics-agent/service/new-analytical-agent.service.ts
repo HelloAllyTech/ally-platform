@@ -26,8 +26,11 @@ import {
   isTool,
   parseToolResult,
 } from './analytical-agent-trace';
-import { createDatalyzeTaskTokenMiddleware } from '../util/datalyze-task-token.util';
 import { analyticsGoogleAuthOptions } from '../util/analytics-google-credentials.util';
+import {
+  createDatalyzeSkillMiddleware,
+  DATALYZE_SKILL_NAME,
+} from '../util/datalyze-skill.util';
 import { createPersonalDataGuardMiddleware } from '../util/personal-data-guard.util';
 
 const logger = new Logger('AnalyticalAgent');
@@ -146,13 +149,6 @@ function buildMcpClient(): MultiServerMCPClient {
         url: 'https://api.githubcopilot.com/mcp/readonly',
         headers: { 'X-MCP-Toolsets': 'repos,git' },
         authProvider: githubAuthProvider,
-      },
-      datalyze: {
-        transport: 'http',
-        url: 'https://www.joindatalyze.com/api/datalyze/mcp',
-        headers: {
-          Authorization: `Bearer ${process.env.DATALYZE_MCP_KEY}`,
-        },
       },
     },
   });
@@ -464,7 +460,9 @@ export const AVAILABLE_TABLES = {
     'posthog_property_catalog.csv',
 };
 
-const RECURSION_LIMIT = 100;
+// Counts graph steps, not model calls. A round is three steps: the skills middleware's
+// before-model hook, the model, its tools. So this allows about 50 rounds.
+const RECURSION_LIMIT = 150;
 
 export type AnalyticalAgentHistoryTurn = {
   question: string;
@@ -563,9 +561,11 @@ function logRunSummary(
   const steps = trace.steps;
   const byServer = new Map<string, number>();
   for (const step of steps) {
-    const server = step.toolName.includes('_')
-      ? step.toolName.split('_')[0]
-      : 'other';
+    const server = ['read_file', 'grep'].includes(step.toolName)
+      ? 'skill'
+      : step.toolName.includes('_')
+        ? step.toolName.split('_')[0]
+        : 'other';
     byServer.set(server, (byServer.get(server) ?? 0) + 1);
   }
   const inTools = steps.reduce((n, step) => n + (step.durationMs ?? 0), 0);
@@ -635,10 +635,10 @@ export async function invokeAnalyticalAgent(
     systemPrompt,
     responseFormat: toolStrategy(outputSchema),
     tools,
-    // Fills in Datalyze's task token itself; a hand-copied token kept failing its signature check.
-    // Plus the personal-data guard: no name or contact details leave through a query, whoever asks.
+    // The Datalyze analytics method, as a skill. Plus the personal-data guard: no name or
+    // contact details leave through a query, whoever asks.
     middleware: [
-      createDatalyzeTaskTokenMiddleware(),
+      ...createDatalyzeSkillMiddleware(),
       createPersonalDataGuardMiddleware(),
     ],
   });
@@ -650,6 +650,7 @@ export async function invokeAnalyticalAgent(
     answer = await agent.invoke(
       {
         messages: inputMessages,
+        pinnedSkills: [DATALYZE_SKILL_NAME],
       },
       {
         recursionLimit: RECURSION_LIMIT,
