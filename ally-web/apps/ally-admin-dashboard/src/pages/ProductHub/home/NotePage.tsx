@@ -11,14 +11,26 @@ import { Button } from "../HubButton";
 import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { captureCopy } from "./captureCopy";
+import { planSummary, planTitle } from "./noteFeedView";
 
 const c = captureCopy.note;
+
+/**
+ * Where a saved plan's file is: the plans branch of the private repository (ally-be
+ * `PLAN_SOURCE`). The link opens only for someone who can read that repository.
+ */
+const planUrl = (path: string) =>
+  `https://github.com/HelloAllyTech/ally-private/blob/plans/${path
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/")}`;
 
 /**
  * A note, opened from the feed (12-22: anyone's) or Recent chats (12-15; canvas › Home & capture › "A note opened from Recent"):
  * read-only, with who posted it and when. There is no Edit: a revised thought is a new note. Its
  * author may withdraw one posted by mistake; the confirmation says what that does with the words
- * [FP-1743]: hidden from everyone, never changed.
+ * [FP-1743]: hidden from everyone, never changed. A plan saved from Claude Code (12-23) opens here
+ * too, tagged Plan: its title, then the summary the Hub agent reads, with a link to the whole plan.
  */
 export const NotePage: React.FC = () => {
   const { id = "" } = useParams();
@@ -27,6 +39,10 @@ export const NotePage: React.FC = () => {
   const { data: note, isLoading, isError } = useGetHubNoteQuery(id, { skip: !id });
   const [withdraw, { isLoading: withdrawing }] = useWithdrawHubNoteMutation();
   const [confirming, setConfirming] = useState(false);
+  const plan = note?.input === "plan";
+  // The title is already the heading, so a plan's words start after it.
+  const words =
+    note && plan && planTitle(note.body) === note.title ? planSummary(note.body) : note?.body;
 
   const onWithdraw = async () => {
     try {
@@ -57,7 +73,7 @@ export const NotePage: React.FC = () => {
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="bg-background-tertiary px-2 py-0.5 text-xs text-typography-900">
-                {c.tag}
+                {plan ? c.planTag : c.tag}
               </span>
               <span className="text-sm text-typography-700">
                 {c.by(note.authorName, shortDateTime(note.createdAt) ?? "", note.input)}
@@ -80,8 +96,26 @@ export const NotePage: React.FC = () => {
               {note.title}
             </h1>
             <p className="m-0 whitespace-pre-wrap break-words text-md leading-relaxed text-typography-900">
-              {note.body}
+              {words}
             </p>
+            {plan && (
+              <p data-testid="hub-note-plan" className="m-0 text-sm text-typography-700">
+                {c.planAbout}
+                {note.planPath && (
+                  <>
+                    {" "}
+                    <a
+                      href={planUrl(note.planPath)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary-500"
+                    >
+                      {c.planOpen}
+                    </a>
+                  </>
+                )}
+              </p>
+            )}
             {confirming && !note.withdrawnAt && (
               <div
                 role="alertdialog"
@@ -107,7 +141,7 @@ export const NotePage: React.FC = () => {
               </div>
             )}
             <div className="border-0 border-t border-solid border-border-light pt-3 text-sm text-typography-700">
-              {note.withdrawnAt ? c.withdrawn : c.immutable}
+              {note.withdrawnAt ? c.withdrawn : plan ? c.planImmutable : c.immutable}
             </div>
           </article>
         )}

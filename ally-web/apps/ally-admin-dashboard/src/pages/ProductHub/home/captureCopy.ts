@@ -39,9 +39,18 @@ export const captureCopy = {
   note: {
     tag: "Note",
     back: "Notes",
-    by: (name: string | null, at: string, source: "typed" | "spoken") =>
-      `${name ?? "Someone"} · ${at} · ${source === "spoken" ? "spoken" : "typed"}`,
+    /** A plan saved from Claude Code (12-23), copied in from the private repository. */
+    planTag: "Plan",
+    by: (name: string | null, at: string, source: "typed" | "spoken" | "plan") =>
+      `${name ?? "Someone"} · ${at} · ${
+        source === "plan" ? "saved from Claude Code" : source === "spoken" ? "spoken" : "typed"
+      }`,
     immutable: "Notes can't be changed. To add to this thought, post a new note.",
+    planAbout:
+      "This is the plan's summary, which is what the Hub agent reads. The whole plan stays in the private repository.",
+    planOpen: "Open the whole plan",
+    planImmutable:
+      "Copied in once when the plan was saved. Changing the file later doesn't change this; save a new plan to add to it.",
     withdraw: "Withdraw",
     withdrawing: "Withdrawing…",
     cancel: "Cancel",

@@ -9,14 +9,16 @@ import { RoadmapDropdown } from "@pages/Roadmap/components/RoadmapDropdown";
 
 import { homeCopy } from "../copy";
 import { Button } from "../HubButton";
-import { hubPath } from "../hubRoutes";
 import { TextInput } from "../HubControls";
+import { hubPath } from "../hubRoutes";
 import {
   FILTER_ALL,
   FILTER_MINE,
   type NoteSort,
   authorsOf,
+  isPlan,
   personFilter,
+  planTitle,
   viewNotes,
 } from "./noteFeedView";
 
@@ -40,7 +42,8 @@ const SORTS: { value: NoteSort; label: string }[] = [
  * The shared feed under Home's box: every note anyone with the Hub has posted. Search (words or
  * person), a filter (everyone, mine, or one person) and a sort (newest, oldest, person A to Z)
  * work on what was loaded. Notes are rough raw material for Opportunities; they are never edited,
- * and their author may withdraw one only until the agent has read it.
+ * and their author may withdraw one only until the agent has read it. A plan saved from Claude Code
+ * (12-23) is a note too: its row shows the plan's title, marked as a plan, and opens its summary.
  */
 export const NoteFeed = () => {
   const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
@@ -138,6 +141,10 @@ export const NoteFeed = () => {
                   <Link to={hubPath.idea(note.id)} className="text-primary-500 hover:underline">
                     {note.body}
                   </Link>
+                ) : isPlan(note) ? (
+                  <Link to={hubPath.note(note.id)} className="text-primary-500 hover:underline">
+                    {planTitle(note.body)}
+                  </Link>
                 ) : (
                   note.body
                 )}
@@ -146,6 +153,7 @@ export const NoteFeed = () => {
                 <span>
                   {note.authorName ?? c.someone} · {when(note.at)}
                   {note.kind === "interview" && ` · ${c.detailed}`}
+                  {isPlan(note) && ` · ${c.plan}`}
                 </span>
                 {note.canWithdraw ? (
                   <Button

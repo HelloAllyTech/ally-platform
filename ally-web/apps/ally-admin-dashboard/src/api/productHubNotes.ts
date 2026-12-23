@@ -8,14 +8,18 @@ import { baseAPI } from "./baseApi";
  * Hub in the feed (12-22) or opened read-only here. A note is never edited; its author may withdraw one, which
  * hides it and keeps its words. ally-be `src/product-hub/notes`; needs the `product_hub` toggle.
  */
+export type HubNoteInput = "typed" | "spoken" | "plan";
+
 export interface HubNote {
   id: string;
   title: string;
   body: string;
   /** Who wrote it: a person, or (later) the product PM Agent. */
   source: "person" | "pm_agent";
-  /** How the words came in. */
-  input: "typed" | "spoken";
+  /** How the words came in. `plan`: a plan saved from Claude Code, copied in from the plans branch. */
+  input: HubNoteInput;
+  /** A saved plan's file on the plans branch of the private repository; null for any other note. */
+  planPath?: string | null;
   authorName: string | null;
   createdAt: string;
   withdrawnAt: string | null;
@@ -33,7 +37,7 @@ export interface HubFeedItem {
   authorUserId: number;
   authorName: string | null;
   body: string;
-  input: "typed" | "spoken";
+  input: HubNoteInput;
   at: string;
   mine: boolean;
   /** A note of the reader's that the agent has not read yet. */
