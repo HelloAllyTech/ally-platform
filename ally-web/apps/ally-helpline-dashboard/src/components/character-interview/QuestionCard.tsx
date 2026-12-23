@@ -1,14 +1,9 @@
 import React, { useMemo, useState } from "react";
 
-import {
-  Checkbox,
-  FilterableMultiSelect,
-  TextArea,
-  TextInput,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+import { Checkbox, FilterableMultiSelect, Tile } from "@ally-ui-mono/ui-shared";
 import { characterInterviewStrings as strings } from "@constants";
 import { Button } from "@src/design-system-v2/adapters/Button";
+import { TextArea, TextInput } from "@src/design-system-v2/adapters/Controls";
 import {
   CharacterInterviewQuestionEvent,
   CharacterInterviewQuestionOption,

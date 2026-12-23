@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, useRef, FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 
-import { GenericTable, Loading, Tooltip } from "@ally-ui-mono/ui-shared";
+import { GenericTable, Loading } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import {
   useGetAdminCallLogsQuery,
@@ -33,6 +33,7 @@ import { Button, Chip, FallbackUI, PermissionGuard, TagGroup } from "@components
 import { CallProvider, Permissions } from "@constants";
 import { useCustomFieldsEnabled } from "@hooks";
 import { updateFilters } from "@reducer";
+import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { RootState } from "@store";
 import {
   AdminSimulationLog,

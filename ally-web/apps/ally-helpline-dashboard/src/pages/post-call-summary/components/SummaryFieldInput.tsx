@@ -1,9 +1,10 @@
 import { FC, ReactNode } from "react";
 
-import { DropdownField, Select, SelectItem, TextArea } from "@ally-ui-mono/ui-shared";
+import { DropdownField, Select, SelectItem } from "@ally-ui-mono/ui-shared";
 import { TextField } from "@components";
 import { carbonField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
+import { TextArea } from "@src/design-system-v2/adapters/Controls";
 import { SummaryFieldKey } from "@types";
 
 import { FieldType, SummaryField } from "../types";

@@ -1,8 +1,8 @@
 import React, { useEffect } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useGetActiveTooltipsQuery } from "@api";
 import { TooltipLocation } from "@constants";
+import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 
 interface AppTooltipProps {
   location: TooltipLocation;

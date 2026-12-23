@@ -1,7 +1,7 @@
 import { FC, useId, WheelEventHandler } from "react";
 
-import { TextArea, TextInput } from "@ally-ui-mono/ui-shared";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
+import { TextArea, TextInput } from "@src/design-system-v2/adapters/Controls";
 
 import { TextFieldProps } from "./types";
 
