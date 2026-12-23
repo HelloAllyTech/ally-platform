@@ -1,0 +1,7 @@
+Which language is this chatbot reply written in? Answer with one of: en (English), hi (Hindi in Devanagari), hinglish (Hindi written in Latin letters), mr (Marathi), other.
+Names, numbers, links and a few borrowed English words don't change the answer; judge by the sentences. The person wrote in {{expected}}.
+
+REPLY:
+{{reply}}
+
+Answer in JSON: {"language": "en"|"hi"|"hinglish"|"mr"|"other"}

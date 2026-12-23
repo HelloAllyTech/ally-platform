@@ -113,6 +113,7 @@ export class CopilotEvalController {
       split: dto.split,
       caseIds: dto.caseIds,
       repetitions: dto.repetitions,
+      overrides: dto.skills?.length ? { skills: dto.skills } : null,
       judge: dto.judge,
       userId: user.id,
     });

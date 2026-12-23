@@ -167,6 +167,23 @@ export class CopilotEvalRunnerService {
       usage: stores.usage,
       memory: stores.memory,
       knowledge: stores.knowledge,
+      book: stores.book,
+      lists: stores.lists,
+      page: stores.page,
+      rules: stores.rules,
+      shelf: stores.shelf,
+      checklist: stores.checklist,
+      tests: stores.checkup,
+      checkup: stores.checkup,
+      quickReplies: stores.quickReplies,
+      sources: stores.sources,
+      safety: stores.safety,
+      regroup: stores.regroup,
+      setupAnswers: stores.setupAnswers,
+      gaps: stores.gaps,
+      bots: stores.bots,
+      media: stores.media,
+      listRows: stores.listRows,
     };
   }
 
@@ -235,10 +252,10 @@ export class CopilotEvalRunnerService {
       const core = this.coreOn();
       const coreKey = `${context.evalRunId}:${c.id}`;
       if (core) {
-        this.coreSandboxes!.enter(
-          coreKey,
-          CopilotEvalRunnerService.coreDeps(sandbox),
-        );
+        this.coreSandboxes!.enter(coreKey, {
+          ...CopilotEvalRunnerService.coreDeps(sandbox),
+          skillTries: context.overrides?.skills ?? null,
+        });
       }
       const transcript: CopilotEvalTurnRecord[] = [];
       let infrastructure: string | null = null;

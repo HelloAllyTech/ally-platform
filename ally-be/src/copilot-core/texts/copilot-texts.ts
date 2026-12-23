@@ -6,6 +6,8 @@
  * Merge condition (Stop 2): the Hindi, Marathi and Hinglish need a native check by the reviewer of
  * FX20 A's safety texts before AF1 merges. Edit TEXTS-AF1.md first, then regenerate this file.
  */
+import { COPILOT_TEXTS_AF2 } from './copilot-texts-af2';
+
 export type CopilotTextLanguage = 'en' | 'hi' | 'hinglish' | 'mr';
 
 export const COPILOT_TEXTS: Readonly<
@@ -517,6 +519,8 @@ export const COPILOT_TEXTS: Readonly<
     hinglish: '{n} mein se {ok} checks sahi. {failed} par aapki zaroorat hai:',
     mr: '{n} पैकी {ok} तपासण्या बरोबर. {failed} साठी तुमची गरज आहे:',
   },
+  // AF2 (TEXTS-AF2.md): their own ids (WP, TT, BP, FX, EV, TL, SR, LR), none of AF1's.
+  ...COPILOT_TEXTS_AF2,
 };
 
 /**

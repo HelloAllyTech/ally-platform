@@ -240,6 +240,13 @@
   text-align: left;
   cursor: pointer;
 }
+/* An option is also an .ally-btn (inline-flex, centred, no wrap, loaded later): keep it a
+   left-aligned block so a description wraps under its label instead of running off a phone. */
+.ally-btn.ally-chat__option {
+  display: block;
+  white-space: normal;
+  text-align: left;
+}
 .ally-chat__option:hover {
   border-color: var(--ally-accent);
   background: var(--ally-accent-soft);

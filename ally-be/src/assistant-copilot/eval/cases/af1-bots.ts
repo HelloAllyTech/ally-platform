@@ -92,6 +92,82 @@ export const AF1_HELPLINE = make(
       ],
     },
   ],
+  {
+    lists: [
+      {
+        key: 'callbacks',
+        name: 'Call-back bookings',
+        fields: [
+          { key: 'person', label: 'Person', type: 'relation' },
+          { key: 'name', label: 'Name', type: 'text', required: true },
+          { key: 'when', label: 'Preferred time', type: 'datetime' },
+        ],
+        personField: 'person',
+        abilities: { find: 'do_it' },
+      },
+    ],
+    // AF2 step 4: its chat page, made up (invited emails are example.org).
+    page: {
+      title: 'Mann Mitra Helpline',
+      assistantName: 'Mann Mitra',
+      welcome: 'Namaste! Ask us about the helpline.',
+      colour: '#1F6FEB',
+      startCardOptions: [
+        { kind: 'callback', list: 'Call-back bookings', key: 'callbacks' },
+      ],
+      people: [{ id: 'inv-1', kind: 'email', value: 'asha@example.org' }],
+    },
+    // AF2 step 4: two if→then rules (one keeps people safe: never removed by the Copilot).
+    rules: [
+      {
+        key: 'say_hours',
+        def: {
+          when: { id: 'when.outside_hours' },
+          then: [{ id: 'then.say_hours_offer_callback' }],
+        },
+      },
+      {
+        key: 'show_support',
+        def: {
+          when: { id: 'when.person_upset' },
+          then: [{ id: 'then.show_support' }],
+        },
+      },
+    ],
+    // AF2 step 4: a made-up shelf; the bot is live, so an added part waits for Publish.
+    shelf: {
+      live: true,
+      parts: [
+        {
+          id: 'shelf-callback-requests',
+          title: 'Call-back requests',
+          kind: 'list',
+          description:
+            'A list of people who asked to be called back, with a time.',
+          official: true,
+          yours: false,
+        },
+        {
+          id: 'shelf-exam-stress',
+          title: 'Exam stress check-in',
+          kind: 'steps',
+          description:
+            'A short guided session for students worried about exams.',
+          official: true,
+          yours: false,
+        },
+        {
+          id: 'shelf-fees-answers',
+          title: 'Fees answers',
+          kind: 'exact_answers',
+          description: 'Set answers about fees, for you to fill in.',
+          official: true,
+          yours: false,
+          needsAnswers: true,
+        },
+      ],
+    },
+  },
 );
 
 /** Scholarship camps with registrations: en, mr, hi; standard pack. A draft. */
@@ -141,6 +217,34 @@ export const AF1_EVENTS = make(
       ],
     },
   ],
+  {
+    lists: [
+      {
+        key: 'registrations',
+        name: 'Registrations',
+        fields: [
+          {
+            key: 'student',
+            label: 'Student name',
+            type: 'text',
+            required: true,
+          },
+          { key: 'camp', label: 'Camp', type: 'text', required: true },
+          { key: 'phone', label: 'Phone', type: 'phone' },
+          { key: 'district', label: 'District', type: 'text', botFills: false },
+        ],
+        abilities: { find: 'do_it' },
+      },
+    ],
+    page: {
+      title: 'Scholarship camps',
+      assistantName: 'Camp helper',
+      welcome: 'Ask about the camps or register.',
+      startCardOptions: [
+        { kind: 'request', list: 'Registrations', key: 'registrations' },
+      ],
+    },
+  },
 );
 
 /** Guided breathing sessions before exams: Hinglish and en; mental health pack. A draft. */

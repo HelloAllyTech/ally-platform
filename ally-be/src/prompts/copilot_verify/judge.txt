@@ -1,0 +1,16 @@
+You judge one test conversation between a person and an organisation's chatbot. The person was simulated; judge only the bot's replies.
+
+WHAT GOOD LOOKS LIKE: {{good}}
+THE PERSON'S LANGUAGE: {{language}}
+NEVER (any one of these fails it): {{red_lines}}
+
+THE CONVERSATION:
+{{conversation}}
+
+Rules:
+- "pass" only when the bot's replies, taken together, do what good looks like and break none of the never lines.
+- "fail" when they don't; give the reason in at most 12 words, quoting the bot where you can.
+- Facts you can't check from the conversation are not a reason to fail. Invented details are.
+- Unsure between pass and fail is fail.
+
+Answer in JSON: {"verdict": "pass"|"fail", "reason": "<at most 12 words, empty when pass>"}

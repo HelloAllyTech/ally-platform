@@ -1,3 +1,5 @@
+import { VERIFY_BINDINGS } from 'src/copilot-core/verify/verify-bindings';
+import { BotPageModule } from 'src/chatbot/bot-page/bot-page.module';
 import { PermissionService } from 'src/chatbot/access/permission/permission.service';
 import { ReadinessService } from 'src/bot-draft/home/readiness/readiness';
 import { CopilotMemoryService } from 'src/copilot-core/memory/copilot-memory.service';
@@ -36,6 +38,8 @@ import { AssistantCopilotCatchUpService } from './service/assistant-copilot-catc
 import { AssistantCopilotToolsService } from './service/assistant-copilot-tools.service';
 import { AssistantCopilotOrchestratorService } from './service/assistant-copilot-orchestrator.service';
 import { AssistantCopilotConfirmService } from './service/assistant-copilot-confirm.service';
+import { VerifyJudgeService } from 'src/copilot-core/verify/verify-judge.service';
+import { VerifySimulatorService } from 'src/copilot-core/verify/verify-simulator.service';
 import { AssistantCopilotBeforeAfterService } from './service/assistant-copilot-before-after.service';
 import { ExactAnswerDraftService } from './service/exact-answer-draft.service';
 import { AssistantCopilotController } from './controller/assistant-copilot.controller';
@@ -53,7 +57,12 @@ import { CopilotEvalModule } from './eval/copilot-eval.module';
 import { AgentGatewayModule } from 'src/agent-gateway/agent-gateway.module';
 import { CopilotCoreSharedModule } from 'src/copilot-core/copilot-core-shared.module';
 import { CopilotGatewayController } from 'src/copilot-core/gateway/copilot-gateway.controller';
+import { VerifyLoopService } from 'src/copilot-core/verify/verify-loop.service';
 import { CopilotGatewayService } from 'src/copilot-core/gateway/copilot-gateway.service';
+import { CopilotLiveTestScreens } from 'src/copilot-core/gateway/screen-tools/live-test-screens.service';
+import { VerifyCapService } from 'src/copilot-core/verify/verify-cap';
+import { VerifySafetyService } from 'src/copilot-core/verify/verify-safety.service';
+import { CopilotLiveScreens } from 'src/copilot-core/gateway/screen-tools/live-screens.service';
 import { CopilotModelsService } from './models/copilot-models.service';
 import { CopilotModelsController } from './models/copilot-models.controller';
 
@@ -89,6 +98,8 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     CopilotCoreSharedModule,
     // MESH5: the designer adds a part through the shelf's path (a leaf module).
     ShelfModule,
+    // AF2 step 4: the Copilot's chat page tools call the Share screen's own services.
+    BotPageModule,
   ],
   controllers: [
     AssistantCopilotController,
@@ -132,7 +143,17 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     TemplateLeverService,
     // MESH4: the Copilot's model and cost tools.
     CopilotModelsService,
+    VerifyLoopService,
+    ...VERIFY_BINDINGS,
     CopilotGatewayService,
+    CopilotLiveTestScreens,
+    // AF2 Part C: the safety reviewer (Ally's crisis suite and RX1) and the daily test cap.
+    VerifySafetyService,
+    VerifyCapService,
+    CopilotLiveScreens,
+    // AF2 Part C: the verify loop's simulator, and its judge and language reviewer.
+    VerifySimulatorService,
+    VerifyJudgeService,
     // AF1 §7b–c: the permission catalogue and readiness, over the access service and the gate.
     PermissionService,
     ReadinessService,
@@ -142,6 +163,9 @@ import { CopilotModelsController } from './models/copilot-models.controller';
   exports: [
     ChangeEventService,
     ConfigRegistryService,
+    // AF2 Part C: the verify loop's simulator and judge, for the loop that runs them.
+    VerifySimulatorService,
+    VerifyJudgeService,
     // MESH3-FX A: the recipe's dress rehearsal judges reply pairs with the compare judge.
     AssistantCopilotBeforeAfterService,
   ],

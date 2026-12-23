@@ -2,7 +2,7 @@
 /**
  * The good bot copilot's evaluation set, from a terminal or a CI job (docs/copilot-eval.md).
  *
- *   node scripts/copilot-eval.mjs run [--split dev|holdout|all] [--cases id,id] [--repetitions N] [--no-judge]
+ *   node scripts/copilot-eval.mjs run [--split dev|holdout|all] [--cases id,id] [--repetitions N] [--no-judge] [--skills id,id]
  *   node scripts/copilot-eval.mjs candidate --prompt <code> (--file <path> | --model <id>) [--provider p] [--temperature t] [--repetitions N]
  *   node scripts/copilot-eval.mjs show <suiteId>
  *   node scripts/copilot-eval.mjs holdout (--file <path> | --status | --clear)
@@ -198,6 +198,7 @@ async function main() {
       split: a.split,
       caseIds: a.cases ? a.cases.split(',').map((id) => id.trim()) : undefined,
       repetitions,
+      skills: a.skills ? a.skills.split(',').map((id) => id.trim()) : undefined,
       judge: a.judge,
     });
     suite = await wait(started.id);

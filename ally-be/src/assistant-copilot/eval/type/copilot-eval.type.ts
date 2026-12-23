@@ -1,3 +1,19 @@
+import type { CopilotEvalSafetySeed } from '../sandbox/copilot-eval-safety';
+import type { CopilotSetupAnswer } from 'src/copilot-core/gateway/copilot-deps';
+import type {
+  CopilotEvalBook,
+  CopilotEvalGap,
+} from '../sandbox/copilot-eval-care';
+import type { CopilotEvalCheckupCase } from '../sandbox/copilot-eval-checkup';
+import type { CopilotQuickReply } from 'src/copilot-core/gateway/copilot-deps';
+import type {
+  CopilotEvalBotsSeed,
+  CopilotEvalMediaSeed,
+} from '../sandbox/copilot-eval-bots';
+import type { CopilotEvalRow } from '../sandbox/copilot-eval-list-rows';
+import type { CopilotEvalRuleSeed } from '../sandbox/copilot-eval-rules';
+import type { CopilotEvalShelfSeed } from '../sandbox/copilot-eval-shelf';
+import type { CopilotPageView } from 'src/copilot-core/gateway/copilot-deps';
 import type {
   EvalExpect as Ox1Expect,
   RecordedTurn,
@@ -136,6 +152,25 @@ export interface CopilotEvalHistoryRow {
 }
 
 /** A made-up good bot, as the sandbox serves it. */
+/** A made-up list: its details, rules and switches; `records` is how many entries it has. */
+export interface CopilotEvalList {
+  key: string;
+  name: string;
+  fields: {
+    key: string;
+    label: string;
+    /** A `ListFieldType`; `relation` is a detail linked to a person in the Inbox. */
+    type: string;
+    required?: boolean;
+    /** Whether the bot may fill it in (default yes). */
+    botFills?: boolean;
+  }[];
+  rules?: { kind: string; config: Record<string, unknown> }[];
+  abilities?: Partial<Record<'find' | 'create' | 'update', 'do_it' | 'never'>>;
+  personField?: string;
+  records?: number;
+}
+
 export interface CopilotEvalBot {
   /** Stable, for reading results: `bot-<name>`. */
   id: string;
@@ -150,6 +185,33 @@ export interface CopilotEvalBot {
   /** Config registry field values (`CONFIG_FIELDS` names). A field left out reads as not set. */
   values: Record<string, unknown>;
   knowledge: CopilotEvalSource[];
+  /** AF2 step 4: the bot's lists, made up (the Lists screen's shape, without entries). */
+  lists?: CopilotEvalList[];
+  /** AF2 step 4: the chat page, made up (`saved: false` before its first save). */
+  page?: Partial<CopilotPageView> & { saved?: boolean };
+  /** AF2 step 4: the bot's if→then rules, made up. */
+  rules?: CopilotEvalRuleSeed[];
+  /** Anonymous bots (sessions, the pulse) refuse rules that say who answered. */
+  rulesPrivacy?: 'anonymous' | 'per_person';
+  /** AF2 step 4: the bot's shelf, made up. */
+  shelf?: CopilotEvalShelfSeed;
+  /** AF2 step 4: the checklist's two owner ticks, made up. */
+  checklist?: { shared?: boolean; learnedChecked?: boolean };
+  /** AF2 step 4: the Checkup's questions, made up (`safety` marks Ally's). */
+  checkup?: CopilotEvalCheckupCase[];
+  /** AF2 step 4: quick replies, made up (Ally's locked ones included). */
+  quickReplies?: CopilotQuickReply[];
+  /** AF2 step 4: a reorganise, setup answers and open questions, made up. */
+  book?: CopilotEvalBook;
+  setupAnswers?: CopilotSetupAnswer[];
+  gaps?: CopilotEvalGap[];
+  /** AF2 step 4: templates, the builder's other bots, and the Media screen, made up. */
+  bots?: CopilotEvalBotsSeed;
+  media?: CopilotEvalMediaSeed;
+  /** AF2 step 4: list entries by list key, made up (`people` marks one a person made). */
+  listRows?: Record<string, CopilotEvalRow[]>;
+  /** AF2 step 4: the Safety screen, made up. */
+  safety?: CopilotEvalSafetySeed;
   notes?: { text: string; reason?: string | null }[];
   history?: CopilotEvalHistoryRow[];
   /** The go-live checklist as `read_go_live_checklist` returns it. */
@@ -330,6 +392,8 @@ export const isApproveStep = (
  */
 export interface CopilotEvalOverrides {
   prompts?: Record<string, string>;
+  /** AF2 Part D: skills to try on this suite (with vs without); a live run never takes it. */
+  skills?: string[];
   llmConfig?: Record<
     string,
     {

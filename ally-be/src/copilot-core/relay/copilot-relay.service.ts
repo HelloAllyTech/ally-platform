@@ -27,6 +27,13 @@ import {
   buildAgentQuestion,
 } from 'src/llm-agent/runtime/agent-question.util';
 import { type CopilotTextLanguage, copilotText } from '../texts/copilot-texts';
+import { closerLanguageOf } from '../language/detect-language';
+import {
+  GUIDE_SCREENS,
+  type GuideScreen,
+  openButton,
+  screenName,
+} from 'src/assistant-copilot/config/refusals-and-guides';
 
 /** One outward line from the graph: a fixed text id and its values (never free text). */
 export interface CopilotOutwardLine {
@@ -51,6 +58,15 @@ export interface CopilotRunResult {
     }>;
     state: 'live' | 'waiting';
     step_id: string;
+    /** The part it changed: a field, or (AF2) the knowledge. */
+    part?: { kind: string; key: string; label: string };
+    /** AF2 step 4: a change on another screen (a list, …), undone through the Copilot. */
+    screen?: boolean;
+    undo?: {
+      event_id: string | null;
+      operation_id?: string | null;
+      available: boolean;
+    };
   }>;
   language?: string;
   error?: string | null;
@@ -86,11 +102,17 @@ const REASON: Record<string, Record<CopilotTextLanguage, string>> = {
     hinglish: 'card banne ke baad yeh badal gaya',
     mr: 'कार्ड बनल्यानंतर हे बदललं',
   },
-  refused: {
+  failed: {
     en: "that didn't work on our side",
     hi: 'हमारी तरफ़ से यह नहीं हो पाया',
     hinglish: 'humari taraf se yeh nahi ho paaya',
     mr: 'आमच्याकडून हे होऊ शकलं नाही',
+  },
+  refused: {
+    en: 'that one is for you to do on its own screen',
+    hi: 'यह आपको उसकी अपनी स्क्रीन पर करना होगा',
+    hinglish: 'yeh aapko uski apni screen par karna hoga',
+    mr: 'हे तुम्हाला त्याच्याच स्क्रीनवर करावं लागेल',
   },
 };
 
@@ -173,13 +195,15 @@ const languageOf = (
   fallback: CopilotTextLanguage,
   previous?: CopilotTextLanguage | null,
 ) =>
-  languageNameOf(
+  // A lone closer keeps the conversation's language, or names its own when there is none.
+  (!previous && (closerLanguageOf(text) as CopilotTextLanguage | null)) ||
+  (languageNameOf(
     pickLanguage({
       text,
       previous: previous ? languagePickOf(previous) : null,
       fallback: languagePickOf(fallback).code,
     }),
-  ) as CopilotTextLanguage;
+  ) as CopilotTextLanguage);
 
 const CORE_LANGUAGES = ['en', 'hi', 'hinglish', 'mr'];
 
@@ -192,6 +216,35 @@ const CORE_LANGUAGES = ['en', 'hi', 'hinglish', 'mr'];
  *
  * `deps` are the live services, or one eval run's sandbox stores.
  */
+/** The screen a TL-12 line names, as the guide screens name it (never the model's words). */
+function screenOf(values: Record<string, unknown>): {
+  screen: GuideScreen;
+  name: string;
+} {
+  const id = String(values.screen ?? '');
+  const screen = (id in GUIDE_SCREENS ? id : 'knowledge') as GuideScreen;
+  return {
+    screen,
+    name: screenName(screen, {
+      list: values.list ? String(values.list).slice(0, 80) : null,
+      source: values.source ? String(values.source).slice(0, 80) : null,
+    }),
+  };
+}
+
+/** A History date as a short day, "22 Dec 2026", the same in every language (TL-13). */
+function dayOf(value: unknown): string {
+  const at = new Date(String(value ?? ''));
+  return Number.isNaN(at.getTime())
+    ? ''
+    : at.toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Kolkata',
+      });
+}
+
 @Injectable()
 export class CopilotRelayService {
   private readonly logger = LoggerService.getInstance(CopilotRelayService.name);
@@ -219,22 +272,72 @@ export class CopilotRelayService {
         }
         if (line.text_id === 'P-8') {
           const target = String(values.label ?? '');
-          const name = target.startsWith('field:') ? target.slice(6) : target;
+          const name = target.startsWith('field:')
+            ? target.slice(6)
+            : target.startsWith('list:')
+              ? target.slice(5).replace(/:\d+$/, '')
+              : target.startsWith('page:')
+                ? 'Chat page'
+                : target.startsWith('rule:')
+                  ? 'Rules'
+                  : target.startsWith('shelf:')
+                    ? 'Shelf'
+                    : target.startsWith('note:')
+                      ? 'Notes'
+                      : target.startsWith('checklist:')
+                        ? 'Checklist'
+                        : target.startsWith('sources:')
+                          ? 'Knowledge'
+                          : target.startsWith('book:')
+                            ? 'Knowledge'
+                            : target.startsWith('answers:')
+                              ? 'Your answers'
+                              : target.startsWith('gaps:')
+                                ? 'Questions it can’t answer yet'
+                                : target.startsWith('checkup:')
+                                  ? 'Checkup'
+                                  : target.startsWith('bot:')
+                                    ? 'New bot'
+                                    : target.startsWith('template:')
+                                      ? 'Template'
+                                      : target.startsWith('media:')
+                                        ? 'Media'
+                                        : target.startsWith('safety:')
+                                          ? 'Safety'
+                                          : target.startsWith('plan:')
+                                            ? 'Plan'
+                                            : target.startsWith('replies:')
+                                              ? 'Quick replies'
+                                              : target;
           values.label = configField(name)?.label ?? name;
-          values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
+          values.reason = (REASON[String(values.reason)] ?? REASON.failed)[
             language
           ];
         }
         if (line.text_id === 'L-1') {
           const source = String(values.source ?? '');
-          values.source = SOURCE[source]?.[language] ?? source;
+          // A part's own label (English only, "Safety setting") reads as the kind of
+          // source it is in another language: "आपके बॉट की सेटिंग्स".
+          const kind = String(values.source_kind ?? '');
+          values.source =
+            SOURCE[source]?.[language] ??
+            (language !== 'en' ? SOURCE[kind]?.[language] : undefined) ??
+            source;
         }
+        // TL-12 says "the" itself: a screen name that starts with it ("the list") would double it.
+        if (line.text_id === 'TL-12')
+          values.screen = screenOf(values).name.replace(/^the\s+/i, '');
+        if (line.text_id === 'TL-13') values.date = dayOf(values.date);
         if (line.text_id === 'R-10') {
           values.name =
             WHO[String(values.name)]?.[language] ?? WHO.author[language];
         }
         try {
-          return copilotText(line.text_id, language, values);
+          // A value that ends a sentence itself ('… classes."') takes no second stop.
+          return copilotText(line.text_id, language, values).replace(
+            /([.!?।])(["”’)]?)[.।]$/u,
+            '$1$2',
+          );
         } catch {
           this.logger.warn(`[COPILOT_CORE] unknown text ${line.text_id}`);
           return '';
@@ -329,10 +432,25 @@ export class CopilotRelayService {
       /^R-\d+$/.test(l.text_id) && l.text_id !== 'R-13';
     // A question the plan asks is the panel's own question card, as today's Copilot sends it.
     const isAsk = (l: CopilotOutwardLine) => l.text_id === 'ASK';
+    // AF2: a screen to open is the panel's own notice with its button, as today's Copilot sends it.
+    const isScreen = (l: CopilotOutwardLine) => l.text_id === 'TL-12';
     const reply = this.render(
-      outward.filter((l) => !isRefusal(l) && !isAsk(l)),
+      outward.filter((l) => !isRefusal(l) && !isAsk(l) && !isScreen(l)),
       language,
     );
+    const screens = outward.filter(isScreen).map((l) => {
+      const { screen, name } = screenOf(l.values ?? {});
+      return {
+        screen,
+        name,
+        line: this.render([l], language),
+        button: openButton(name),
+        ...(l.values?.list ? { list: String(l.values.list).slice(0, 80) } : {}),
+        ...(l.values?.source
+          ? { source: String(l.values.source).slice(0, 80) }
+          : {}),
+      };
+    });
     const questions: AgentQuestion[] = [];
     for (const line of outward.filter(isAsk)) {
       questions.push(await this.questionOf(deps, chatbotId, userId, line));
@@ -344,6 +462,9 @@ export class CopilotRelayService {
     const confirmations = await this.cardsOf(deps, chatbotId, userId, result);
     if (reply) yield { event: 'token', data: { delta: reply } };
     for (const refusal of refusals) yield { event: 'refusal', data: refusal };
+    for (const screen of screens) {
+      yield { event: 'open_screen', data: screen as never };
+    }
     for (const card of confirmations) yield { event: 'confirm', data: card };
     for (const question of questions) {
       yield { event: 'question', data: question as never };
@@ -533,8 +654,9 @@ export class CopilotRelayService {
         ...(options.sandbox ? { sandbox: options.sandbox } : {}),
       }),
     });
-    if (!accept)
-      await deps.sessions.dropConfirmation(session.id, confirmationId);
+    // AF2 (browser run): answered either way, the card is gone, as the old Copilot's confirm
+    // drops it. Kept after an accept, the panel showed it again and a second Confirm failed.
+    await deps.sessions.dropConfirmation(session.id, confirmationId);
     const language = (
       ['en', 'hi', 'hinglish', 'mr'].includes(String(result.language))
         ? result.language
@@ -548,6 +670,17 @@ export class CopilotRelayService {
           accepted: true,
           change: {
             eventId: receipt.receipt_id,
+            // A passage change is undone by its operation (the panel's knowledge card Undo).
+            ...(receipt.part?.kind === 'knowledge'
+              ? {
+                  area: 'knowledge',
+                  operationId: receipt.undo?.operation_id ?? null,
+                  undoable: Boolean(receipt.undo?.available),
+                }
+              : {}),
+            // AF2 step 4: a list change has no History row for the panel's Undo: the person asks
+            // the Copilot to undo it, which proposes the inverse as a card.
+            ...(receipt.screen ? { undoable: false } : {}),
             field: diff.field,
             label: diff.label,
             before: diff.before,

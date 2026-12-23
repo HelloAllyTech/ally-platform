@@ -1,6 +1,7 @@
 /**
- * AF1: the Copilot's new core (docs/agents-v2/AF1-LOOP-DESIGN.md). Off by default: with
- * MANAGER_ENABLED unset or false, today's orchestrator runs unchanged and nothing here is reached.
+ * AF1: the Copilot's new core (docs/agents-v2/AF1-LOOP-DESIGN.md). On by default since AF2's
+ * switch-over (Stop 4, 23 Dec 2026): MANAGER_ENABLED=false (or 0, off) brings back the old
+ * orchestrator, kept for that until a fix pass removes it.
  */
 export const COPILOT_CORE = {
   /** The name the core's writes are kept under in `agent_gateway_calls` (idempotency). */
@@ -22,9 +23,8 @@ export const COPILOT_CORE = {
 
 /** Whether the new core runs the Copilot's turns. Read per call, so a flip needs no restart. */
 export function managerEnabled(): boolean {
-  return (
-    String(process.env.MANAGER_ENABLED ?? 'false')
-      .trim()
-      .toLowerCase() === 'true'
-  );
+  const raw = String(process.env.MANAGER_ENABLED ?? '')
+    .trim()
+    .toLowerCase();
+  return !(raw === 'false' || raw === '0' || raw === 'off');
 }

@@ -1063,7 +1063,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       "AF1's new Copilot core: sorts one builder message into request, answer, closer or " +
       'correction, with its intent and targets. Code sorts closers first ("ok", "bas", ' +
       '"ठीक आहे") and never calls the model for them. One short structured call; a failure ' +
-      'is read as a request. Off (never called) while MANAGER_ENABLED is off.',
+      'is read as a request. Never called while MANAGER_ENABLED is set false (on by default since AF2 Stop 4).',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-6-luna',
@@ -1079,11 +1079,12 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       "AF1's new Copilot core, its orchestrator: one validated JSON action per pass (read, " +
       'a change for a card, ask, refuse, or an answer from reads), at most 6 passes a turn. ' +
       'Code runs each action: reads through the core gateway, changes only as cards the ' +
-      'person confirms. The static prompt is long enough to cache. Off while ' +
-      'MANAGER_ENABLED is off.',
+      'person confirms. The static prompt is long enough to cache. Never called ' +
+      'while MANAGER_ENABLED is set false. Model gpt-6.1-terra since AF2 Stop 2 (23 Dec 2026: 19/20 on the ' +
+      "bench's 20 yardstick cases, gpt-5.4-mini 18/20).",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-5.4-mini',
+    defaultModel: 'gpt-6.1-terra',
     configuredBy: 'Skills Store prompt ally_ai_copilot_graph_plan',
     promptOverride: 'ally_ai_copilot_graph_plan',
   },
@@ -1097,7 +1098,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       "AF1's new Copilot core, its language hook: rewrites that one line once in the " +
       "builder's language, keeping numbers, names and quoted values. ally-be checks the " +
       'rewrite again; still wrong, the line stays and a heads-up is logged. Never used on a ' +
-      'fixed text. Off while MANAGER_ENABLED is off.',
+      'fixed text. Never called while MANAGER_ENABLED is set false (on by default since AF2 Stop 4).',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-6-luna',
@@ -5920,6 +5921,62 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'ASSISTANT_COPILOT_MODEL / ASSISTANT_COPILOT_PROVIDER (default: Course Copilot model)',
     promptOverride: 'assistant_copilot_system',
     configPath: 'assistantCopilot.model',
+  },
+  {
+    id: 'copilot-verify-simulate',
+    task: LlmTask.COPILOT_VERIFY,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "The Copilot's verify loop tests a built bot (AF2 Part C): one call per simulated person's turn",
+    detail:
+      'Plays one made-up person (an AF1-E persona: who, goal, writing style, language) against the ' +
+      "bot's working copy through Try it's preview path, one short message at a time, up to 8 turns " +
+      'or until the person is done. Invented details only (phones 90000000xx). Nothing reaches a real ' +
+      'person or channel; list writes are checked and not saved. JSON mode. Ally pays (runs as ' +
+      "PACK_SUITE, never the builder's credits). The model is the simulator role's: openai " +
+      'gpt-6-luna, picked at AF2 Stop 2 (90% of 20 turns passed the code checks); ' +
+      'COPILOT_VERIFY_SIMULATOR_PROVIDER/_MODEL override it.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-6-luna',
+    configuredBy:
+      'COPILOT_VERIFY_SIMULATOR_PROVIDER / COPILOT_VERIFY_SIMULATOR_MODEL',
+    promptOverride: 'copilot_verify_simulate_turn',
+  },
+  {
+    id: 'copilot-verify-judge',
+    task: LlmTask.COPILOT_VERIFY,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "The Copilot's verify loop tests a built bot (AF2 Part C): one call per tested conversation",
+    detail:
+      'Rates one simulated or golden conversation against the job map\'s "good" line and the ' +
+      "person's never-lines: pass, or fail with a reason of at most 12 words. Code checks (says, " +
+      'never says, list writes, reply language) run first and decide what they can; an answer that ' +
+      "doesn't parse is not rated, never a pass. Always a different model family from the " +
+      'orchestrator (refused otherwise). JSON mode. Ally pays. google/gemini-3.7-flash through ' +
+      'OpenRouter, picked at AF2 Stop 2; COPILOT_VERIFY_JUDGE_PROVIDER/_MODEL override it.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openrouter',
+    defaultModel: 'google/gemini-3.7-flash',
+    configuredBy: 'COPILOT_VERIFY_JUDGE_PROVIDER / COPILOT_VERIFY_JUDGE_MODEL',
+    promptOverride: 'copilot_verify_judge',
+  },
+  {
+    id: 'copilot-verify-language',
+    task: LlmTask.COPILOT_VERIFY,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "The verify loop's language reviewer can't tell a reply's language by code (AF2 Part C)",
+    detail:
+      'Names the language of one bot reply (en, hi, hinglish, mr or other) only when the reply-' +
+      "language detector can't: a short or mixed reply, or Hindi and Marathi apart. Most replies " +
+      "never reach it. JSON mode, 20 tokens. Ally pays. The judge role's model.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openrouter',
+    defaultModel: 'google/gemini-3.7-flash',
+    configuredBy: 'COPILOT_VERIFY_JUDGE_PROVIDER / COPILOT_VERIFY_JUDGE_MODEL',
+    promptOverride: 'copilot_verify_language',
   },
   {
     id: 'copilot-eval-judge',

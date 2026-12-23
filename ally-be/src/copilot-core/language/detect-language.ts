@@ -139,3 +139,35 @@ export function detectLanguage(text: string): DetectedLanguage {
     ? 'hinglish'
     : 'en';
 }
+
+/**
+ * A message that is only a closer ("bas", "ठीक आहे") is too short for the detectors, yet its
+ * language is plain (AF2-B: a lone "bas" was answered in English). Its language, or null.
+ */
+const CLOSER_LANGUAGE: Record<string, DetectedLanguage> = {
+  bas: 'hinglish',
+  'bas itna hi': 'hinglish',
+  'bas itna': 'hinglish',
+  'theek hai': 'hinglish',
+  'thik hai': 'hinglish',
+  shukriya: 'hinglish',
+  dhanyavaad: 'hinglish',
+  'ठीक है': 'hi',
+  बस: 'hi',
+  धन्यवाद: 'hi',
+  शुक्रिया: 'hi',
+  'ठीक आहे': 'mr',
+  बस्स: 'mr',
+  'नाही एवढंच': 'mr',
+  एवढंच: 'mr',
+};
+
+export function closerLanguageOf(text: string): DetectedLanguage | null {
+  const plain = String(text ?? '')
+    .toLowerCase()
+    .replace(/[.!।?,]+/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(' ');
+  return CLOSER_LANGUAGE[plain] ?? null;
+}

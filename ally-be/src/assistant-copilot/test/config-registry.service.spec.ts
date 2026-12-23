@@ -2545,6 +2545,20 @@ describe('ConfigRegistryService: each part’s model (MESH3)', () => {
     expect(t.workingCopy.editField).not.toHaveBeenCalled();
   });
 
+  it('refuses helpers while the helpers switch is off, as the screen does (AF2)', async () => {
+    const t = setup();
+    const before = process.env.MESH_HELPERS_ENABLED;
+    process.env.MESH_HELPERS_ENABLED = 'false';
+    try {
+      await expect(
+        t.service.write('bot', 'recipe', { helpers: ['summary'] }, creator),
+      ).rejects.toMatchObject({ response: { errorCode: 'helpers_off' } });
+    } finally {
+      if (before === undefined) delete process.env.MESH_HELPERS_ENABLED;
+      else process.env.MESH_HELPERS_ENABLED = before;
+    }
+  });
+
   it('never writes a safety model, in the approved words', async () => {
     const t = setup();
     await expect(

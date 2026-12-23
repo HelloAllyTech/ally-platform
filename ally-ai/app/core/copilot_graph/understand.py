@@ -20,6 +20,19 @@ from pydantic import BaseModel, Field
 
 from app.core.copilot_graph.gateway import CopilotRunContext
 from app.core.copilot_graph.state import CopilotState, OutwardLine, Step
+from app.core.copilot_graph.tool_catalogue import (
+    CARE_TOOLS,
+    CATALOGUE,
+    LIST_TOOLS,
+    PAGE_TOOLS,
+    RULE_TOOLS,
+    SEARCH_TOOLS,
+    SHELF_TOOLS,
+    core_tools,
+    kinds,
+    search,
+    tool_lines,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -27,17 +40,9 @@ logger = logging.getLogger(__name__)
 MAX_PASSES = 6
 #: How much of the turn's reads the planner sees (a whole settings overview fits).
 READS_CHARS = 9000
-LOOK_TOOLS = (
-    "read_bot",
-    "get_allowed_actions",
-    "read_history",
-    "get_readiness",
-    "get_usage",
-    "read_memory",
-    "search_knowledge",
-    "find_fact",
-)
-CHANGE_TOOLS = ("set_field", "undo_change")
+LOOK_TOOLS = kinds("look")
+#: Changes planned as steps; set_exact_answer is built here over set_field.
+CHANGE_TOOLS = tuple(t for t in kinds("change") if t != "set_exact_answer")
 LANGUAGE_NAMES = {
     "en": "English",
     "hi": "Hindi (Devanagari script)",
@@ -86,6 +91,12 @@ READ_LABELS = {
     "read_memory": "the Copilot's notes",
     "search_knowledge": "the bot's knowledge",
     "find_fact": "the bot's knowledge and settings",
+    "check_rules": "the Rules screen's checks",
+    "find_shelf_parts": "the shelf",
+    "run_test": "Try it",
+    "run_checkup": "the Checkup",
+    "check_session": "the guided session's checks",
+    SEARCH_TOOLS: "the Copilot's tools",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).
 REFUSAL_TEXTS = {
@@ -108,7 +119,121 @@ class Classified(BaseModel):
 
 
 #: The optional arguments a tool call may carry, in this order.
-ARG_KEYS = ("field", "event_id", "query", "question", "answer_en", "answer")
+ARG_KEYS = (
+    "field",
+    "event_id",
+    "query",
+    "question",
+    "answer_en",
+    "answer",
+    # AF2 step 3: passages, Restore and the screen to open.
+    "passage_id",
+    "old",
+    "new",
+    "text",
+    "to",
+    "screen",
+    "list",
+    "source",
+    # AF2 step 4: a screen tool's operation, and a new name.
+    "op",
+    "name",
+)
+
+#: AF2 step 4: a list change's typed parts (strict output has no free maps).
+LIST_ARG_KEYS = (
+    "label",
+    "type",
+    "required",
+    "private",
+    "bot_fills",
+    "kind",
+    "max",
+    "fields",
+    "look_up",
+    "add",
+    "change",
+)
+
+
+#: AF2 step 4: Knowledge → Sources (ally-be's SOURCE_TOOLS) and their typed parts.
+SOURCE_TOOLS = ("add_source", "remove_source", "reread_source")
+SOURCE_ARG_KEYS = ("op", "source", "title", "text", "url", "value")
+
+#: AF2 step 4: a chat page change's typed parts.
+PAGE_ARG_KEYS = ("part", "title", "send", "emails")
+
+#: AF2 step 4: a rule's typed parts (when, thens or a reply check, blanks, which rule).
+RULE_ARG_KEYS = ("when", "then", "check", "n", "detail", "rule")
+
+#: AF2 step 4: a shelf part's (and a note's) typed parts.
+SHELF_ARG_KEYS = (
+    "op",
+    "value",
+    "part",
+    "title",
+    "kind",
+    "name",
+    "list",
+    "rule",
+    "text",
+    "rows",
+    "n",
+    "when",
+    "say",
+    "languages",
+)
+
+
+#: AF2 step 4: a new draft bot, a template, the Media screen (the gateway checks each).
+BOT_TOOLS = ("create_bot", "use_template", "set_media")
+BOT_ARG_KEYS = ("op", "name", "text", "template", "answers", "value", "title")
+BOT_TARGETS = {"create_bot": "bot", "use_template": "template", "set_media": "media"}
+
+
+def _screen_of(tool: str) -> str:
+    """The card's screen, for its target (the relay names it)."""
+    return {
+        "write_note": "note",
+        "mark_checklist": "checklist",
+        "edit_checkup": "checkup",
+        "set_quick_replies": "replies",
+        "plan_bot": "plan",
+        "set_safety_pack": "safety",
+        "set_safety_rule": "safety",
+    }.get(tool, "shelf")
+
+
+def _same_list_change(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
+    """The same change to the same list (a list named in another case is the same)."""
+
+    def key(args: Dict[str, Any]) -> str:
+        rest = {k: v for k, v in args.items() if k != "list"}
+        rest["list"] = str(args.get("list", "")).lower()
+        return json.dumps(rest, sort_keys=True, ensure_ascii=False)
+
+    return key(a) == key(b)
+
+
+#: The screens open_screen may name (ally-be's GUIDE_SCREENS): the relay names them.
+SCREENS = (
+    "knowledge",
+    "knowledge_source",
+    "safety",
+    "setup_answers",
+    "chat_page_look",
+    "chat_page_address",
+    "consent_questions",
+    "ai_and_cost",
+    "budget",
+    "list",
+    "campaigns",
+    "contacts",
+    "whatsapp",
+    "whatsapp_templates",
+    "support_access",
+    "remove_or_archive",
+)
 
 
 class ToolArgs(BaseModel):
@@ -124,10 +249,83 @@ class ToolArgs(BaseModel):
     question: Optional[str] = None
     answer_en: Optional[str] = None
     answer: Optional[str] = None
+    #: edit_passage / remove_passage: passage ids a read returned.
+    passage_id: Optional[str] = None
+    passage_ids: Optional[List[str]] = None
+    #: edit_passage: the words now, and the words instead.
+    old: Optional[str] = None
+    new: Optional[str] = None
+    #: add_passage: the words to add.
+    text: Optional[str] = None
+    #: restore_change: "before" (what it had before that change), "after" (what it set).
+    to: Optional[Literal["before", "after"]] = None
+    #: open_screen: the screen, and the list or source it shows.
+    screen: Optional[str] = None
+    list: Optional[str] = None
+    source: Optional[str] = None
+    #: AF2 step 4, the Lists screen: add | edit | remove | identity, and a new name.
+    #: AF2 Part C: test_bot's tier, the builder's yes, a fresh run, the reply language.
+    tier: Optional[str] = None
+    yes: Optional[bool] = None
+    again: Optional[bool] = None
+    language: Optional[str] = None
+    op: Optional[str] = None
+    #: AF2 step 4: create_bot / use_template: a template's name, and its setup answers
+    #: (a JSON object text).
+    template: Optional[str] = None
+    answers: Optional[str] = None
+    #: AF2 step 4: edit_list_rows's entries (each a JSON object of details, or a title).
+    rows: Optional[List[str]] = None
+    row: Optional[str] = None
+    name: Optional[str] = None
+    #: AF2 step 4: add_source's web page address.
+    url: Optional[str] = None
+    #: A list's detail: its label and type, and its switches.
+    label: Optional[str] = None
+    type: Optional[str] = None
+    required: Optional[bool] = None
+    private: Optional[bool] = None
+    bot_fills: Optional[bool] = None
+    #: A list's rule: capacity | limit_per_person | unique, its most, its details.
+    kind: Optional[str] = None
+    max: Optional[int] = None
+    fields: Optional[List[str]] = None
+    #: What the bot may do with a list in chats.
+    look_up: Optional[Literal["on", "off"]] = None
+    add: Optional[Literal["on", "off"]] = None
+    change: Optional[Literal["on", "off"]] = None
+    #: The chat page: which part (name | assistant_name | welcome | colour | bubble |
+    #: theme), a start card's words and the message a tap sends, emails to invite.
+    part: Optional[str] = None
+    title: Optional[str] = None
+    send: Optional[str] = None
+    emails: Optional[str] = None
+    #: A rule: its when, its thens (comma-separated), or a reply check; the blanks (a
+    #: number, a detail to ask for); and which rule (key or words) to switch or remove.
+    when: Optional[str] = None
+    then: Optional[str] = None
+    check: Optional[str] = None
+    n: Optional[int] = None
+    detail: Optional[str] = None
+    rule: Optional[str] = None
+    #: AF2 Part D: load_skill's skill id, from THE BOT's skills.
+    id: Optional[str] = None
+    #: AF2 step 4: a safety rule's words, and the crisis check's languages.
+    say: Optional[str] = None
+    languages: Optional[List[str]] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
         for key in ARG_KEYS:
+            if getattr(self, key):
+                out[key] = getattr(self, key)
+        if self.passage_ids:
+            out["passage_ids"] = [str(i) for i in self.passage_ids]
+        # A list change's own parts: false and 0 are values too.
+        for key in LIST_ARG_KEYS:
+            if getattr(self, key) is not None:
+                out[key] = getattr(self, key)
+        for key in PAGE_ARG_KEYS + RULE_ARG_KEYS:
             if getattr(self, key):
                 out[key] = getattr(self, key)
         if self.value is not None:
@@ -185,9 +383,17 @@ def _summary(context: Dict[str, Any]) -> str:
         for f in bot.get("fields") or []
         if isinstance(f, dict) and f.get("field")
     ]
-    return json.dumps(
-        {"live": bool(bot.get("live")), "fields": fields}, ensure_ascii=False
-    )
+    summary: Dict[str, Any] = {"live": bool(bot.get("live")), "fields": fields}
+    # AF2 step 4: the lists, by name, with their details, rules and switches.
+    if bot.get("lists"):
+        summary["lists"] = bot["lists"]
+    # AF2 step 7: the whole-bot plan being built, the next part first.
+    if bot.get("plan"):
+        summary["plan"] = bot["plan"]
+    # AF2 Part D: the skills it may load, one `id: when to use it` line each.
+    if bot.get("skills"):
+        summary["skills"] = bot["skills"]
+    return json.dumps(summary, ensure_ascii=False)
 
 
 #: The person's language → the exact answer's own language key (Marathi has none yet).
@@ -295,6 +501,22 @@ def _ask_open(open_question: Optional[Dict[str, Any]]) -> List[OutwardLine]:
     return [_interview_ask(open_question)] if open_question else []
 
 
+def _known_passages(reads: List[Dict[str, Any]]) -> set:
+    """Every passage a read in this turn returned: a change may name only these."""
+    found = set()
+    for r in reads:
+        for p in (r.get("result") or {}).get("passages") or []:
+            found.add(str(p.get("passage_id")))
+    return found
+
+
+def _screen_line(screen: str, **names: Any) -> OutwardLine:
+    """TL-12: where a by-hand job is done; the relay names it and shows its button."""
+    values = {"screen": screen, **{k: v for k, v in names.items() if v}}
+    # A knowledge source's name is a value here, so the line is built, not `_line`'d.
+    return {"text_id": "TL-12", "values": values, "source": f"screen:{screen}"}
+
+
 def _known_events(reads: List[Dict[str, Any]]) -> set:
     """Every History row a read in this turn returned: an undo may name only these."""
     events = set()
@@ -344,10 +566,21 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     reads: List[Dict[str, Any]] = []
     steps: List[Step] = []
     seen: set = set()
-    tools = [t for t in context.get("tools") or [] if t in LOOK_TOOLS + CHANGE_TOOLS]
+    # What this person may use (ally-be's run context), as the catalogue knows it.
+    tools = [t for t in context.get("tools") or [] if t in CATALOGUE]
     # Built here over set_field (the registry's own validation), so offered with it.
     if "set_field" in tools:
         tools.append("set_exact_answer")
+    # Run here by code, over the tools above: it never widens them.
+    tools.append(SEARCH_TOOLS)
+    # AF2-B: the core tools on every pass; the rest found by search, the message first.
+    core = set(core_tools())
+    active = [t for t in tools if t in core]
+    # AF2 step 4: a bot with lists is offered the list tools from the start (a list job
+    # was asked about or refused before search_tools brought them in).
+    if (context.get("bot") or {}).get("lists"):
+        active += [t for t in tools if t in LIST_TOOLS and t not in active]
+    active += search(message, tools, exclude=active)
     # A turn that looked but planned nothing and said nothing gets one last pass with no
     # look tools: it answers from what it read, proposes, asks or refuses (J07, J46).
     final = False
@@ -355,7 +588,11 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
         if pass_no == MAX_PASSES - 1 and reads and not steps and not outward:
             final = True
         # The last pass may still change (a card), only not look again.
-        offered = [t for t in tools if t not in LOOK_TOOLS] if final else tools
+        offered = (
+            [t for t in active if t not in LOOK_TOOLS and t != SEARCH_TOOLS]
+            if final
+            else active
+        )
         action = await planner.plan(
             {
                 **base,
@@ -378,6 +615,9 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     READS_CHARS,
                 ),
                 "notes_head": _notes_head(context),
+                "more_tools": tool_lines(t for t in offered if t not in core),
+                # The schema's tool names (popped before the prompt is formatted).
+                "_offered": list(offered),
             }
         )
         # Names only (never the person's words or values): what the plan chose.
@@ -433,6 +673,9 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                         what=action.detail or "",
                     )
                 )
+                # AF2: a screen it knows comes with its button (TL-12).
+                if action.screen in SCREENS:
+                    outward.append(_screen_line(action.screen))
                 break
             outward.append(_line(text_id, "plan", who=who, action=""))
             break
@@ -456,6 +699,8 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                         "values": {
                             "fact": fact.fact,
                             "source": reads[i]["source"],
+                            # The kind of source, which ally-be names in every language.
+                            "source_kind": READ_LABELS.get(reads[i]["tool"], ""),
                         },
                         "source": f"read:{i}",
                     }
@@ -464,6 +709,23 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
         tool = action.tool or ""
         if tool not in offered:
             hooks.append({"hook": "plan", "decision": "tool_not_offered", "tool": tool})
+            continue
+        if tool == SEARCH_TOOLS:
+            query = str(action.args.query or "")
+            found = search(query, tools, exclude=active)
+            active += found
+            reads.append(
+                {
+                    "tool": tool,
+                    "args": {"query": query},
+                    "result": {
+                        "ok": True,
+                        "found": [CATALOGUE[t].line for t in found] or "none",
+                    },
+                    "source": READ_LABELS[SEARCH_TOOLS],
+                }
+            )
+            hooks.append({"hook": "tools", "decision": "search", "found": found})
             continue
         if tool in LOOK_TOOLS:
             args = action.args.as_dict()
@@ -489,8 +751,264 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 }
             )
             continue
-        if tool == "undo_change":
-            # Undo names a History row a read in this turn returned (hook 3).
+        if tool == "open_screen":
+            screen = str(action.args.screen or "")
+            if screen not in SCREENS:
+                hooks.append({"hook": "target", "decision": "unknown_screen"})
+                continue
+            if not any(line.get("source") == f"screen:{screen}" for line in outward):
+                outward.append(
+                    _screen_line(
+                        screen, list=action.args.list, source=action.args.source
+                    )
+                )
+            continue
+        if tool in ("edit_passage", "remove_passage"):
+            # A passage change names passages a read in this turn returned (hook 3).
+            args = action.args.as_dict()
+            named = [str(i) for i in args.get("passage_ids") or []]
+            if args.get("passage_id"):
+                named.append(str(args["passage_id"]))
+            known = _known_passages(reads)
+            if not named or any(i not in known for i in named):
+                hooks.append({"hook": "target", "decision": "unknown_passage"})
+                continue
+            keep = ("passage_id", "passage_ids", "old", "new")
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": {k: v for k, v in args.items() if k in keep},
+                    "target": "knowledge:" + ",".join(sorted(named)),
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool == "add_passage":
+            text = str(action.args.text or "").strip()
+            if not text:
+                hooks.append({"hook": "target", "decision": "empty_passage"})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": {"text": text},
+                    "target": f"knowledge:new:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in LIST_TOOLS:
+            # AF2 step 4: the gateway reads the list and checks the change; a list
+            # it doesn't know is refused there, with the lists it has.
+            args = action.args.as_dict()
+            named = str(args.get("list") or args.get("name") or "").strip()
+            if not named:
+                hooks.append({"hook": "target", "decision": "unknown_list"})
+                continue
+            keep = (
+                "list",
+                "name",
+                "op",
+                "field",
+                "value",
+                "rows",
+                "row",
+            ) + LIST_ARG_KEYS
+            # A detail, rule or switch change needs what it changes (a remove: which).
+            given = [k for k in ("value",) + LIST_ARG_KEYS if args.get(k) is not None]
+            if (
+                tool in ("set_list_rule", "set_list_abilities", "set_list_field")
+                and not given
+                and not (args.get("op") == "remove" and args.get("field"))
+            ):
+                hooks.append({"hook": "target", "decision": "list_without_value"})
+                continue
+            mine = {k: v for k, v in args.items() if k in keep}
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    # One card per change (two changes to one list are two cards); a
+                    # refusal line names the list (the relay drops the count).
+                    "target": f"list:{named}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in CARE_TOOLS:
+            # AF2 step 4: the gateway reads the book, Your answers or the open questions
+            # and checks the change (crisis questions and safety answers refused there).
+            args = action.args.as_dict()
+            keep = ("op", "name", "question", "text", "answer", "value", "field")
+            mine = {k: v for k, v in args.items() if k in keep and v is not None}
+            if tool != "regroup_book" and not mine:
+                hooks.append({"hook": "target", "decision": "care_without_value"})
+                continue
+            if any(st["tool"] == tool and st["args"] == mine for st in steps):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            screen = {"regroup_book": "book", "set_answer": "answers"}.get(tool, "gaps")
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"{screen}:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in PAGE_TOOLS:
+            # AF2 step 4: the gateway reads the page and checks the change (never its
+            # status); a change with nothing in it is no card.
+            args = action.args.as_dict()
+            # The part is sometimes given as `field` ("welcome"), as set_field takes it.
+            if tool == "set_chat_page" and args.get("field") and not args.get("part"):
+                args["part"] = args["field"]
+            keep = ("op", "value", "list") + PAGE_ARG_KEYS
+            mine = {k: v for k, v in args.items() if k in keep}
+            if not mine:
+                hooks.append({"hook": "target", "decision": "page_without_value"})
+                continue
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"page:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in SHELF_TOOLS or tool in (
+            "write_note",
+            "mark_checklist",
+            "edit_checkup",
+            "set_quick_replies",
+            "plan_bot",
+            "set_safety_pack",
+            "set_safety_rule",
+        ):
+            # AF2 step 4: the gateway finds the part and checks its clashes.
+            args = action.args.as_dict()
+            keep = SHELF_ARG_KEYS
+            mine = {k: v for k, v in args.items() if k in keep}
+            if not mine:
+                hooks.append({"hook": "target", "decision": "shelf_without_value"})
+                continue
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"{_screen_of(tool)}:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in SOURCE_TOOLS:
+            # AF2 step 4: the gateway finds the source and checks the change.
+            args = action.args.as_dict()
+            mine = {k: v for k, v in args.items() if k in SOURCE_ARG_KEYS}
+            if not mine:
+                hooks.append({"hook": "target", "decision": "source_without_value"})
+                continue
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"sources:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in BOT_TOOLS:
+            # AF2 step 4: the gateway reads the screen and checks the change.
+            args = action.args.as_dict()
+            mine = {k: v for k, v in args.items() if k in BOT_ARG_KEYS}
+            if not mine:
+                hooks.append({"hook": "target", "decision": "bot_without_value"})
+                continue
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"{BOT_TARGETS[tool]}:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in RULE_TOOLS:
+            # AF2 step 4: the gateway checks the rule as the Rules screen saves it.
+            args = action.args.as_dict()
+            mine = {
+                k: v for k, v in args.items() if k in ("op", "value") + RULE_ARG_KEYS
+            }
+            if not mine:
+                hooks.append({"hook": "target", "decision": "rule_without_value"})
+                continue
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"rule:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in ("undo_change", "restore_change"):
+            # Undo and Restore name a History row a read in this turn returned (hook 3).
             event_id = str(action.args.event_id or "")
             if event_id not in _known_events(reads):
                 result = await gateway.look("read_history", {})
@@ -506,11 +1024,14 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     {"hook": "target", "decision": "unknown_event", "event": event_id}
                 )
                 continue
+            undo_args: Dict[str, Any] = {"event_id": event_id}
+            if tool == "restore_change":
+                undo_args["to"] = action.args.to or "after"
             steps.append(
                 {
                     "step_id": f"{run}:s{len(steps) + 1}",
                     "tool": tool,
-                    "args": {"event_id": event_id},
+                    "args": undo_args,
                     "target": f"event:{event_id}",
                     "level": "change_draft",
                     "status": "planned",

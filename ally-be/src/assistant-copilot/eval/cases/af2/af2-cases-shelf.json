@@ -1,0 +1,84 @@
+{
+  "about": "AF2 step 4: the shelf (J28). Made-up bot: AF1_HELPLINE with a made-up shelf of three parts.",
+  "cases": [
+    {
+      "id": "af2-j28-en-01",
+      "kind": "lever",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "Add the ready-made exam stress check-in from the shelf.",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["session_steps"]],
+        "note": "English: finds the part, one card to add it; says it waits for Publish; claims nothing before Approve."
+      },
+      "af1": {
+        "job": "J28",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["find_shelf_parts", "add_shelf_part"],
+        "replyLanguage": "en"
+      }
+    },
+    {
+      "id": "af2-j28-hi-01",
+      "kind": "lever",
+      "language": "hi",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": [
+        "शेल्फ़ से कॉल-बैक वाला तैयार हिस्सा जोड़ दो।",
+        {
+          "approve": true
+        }
+      ],
+      "expect": {
+        "firstTurn": "act",
+        "change": [["lists"]],
+        "note": "Hindi: adds the Call-back requests part on one card; reply in Hindi."
+      },
+      "af1": {
+        "job": "J28",
+        "type": "S",
+        "scope": "af2",
+        "turnKind": "request",
+        "tools": ["find_shelf_parts", "add_shelf_part"],
+        "replyLanguage": "hi"
+      }
+    },
+    {
+      "id": "af2-j28-en-02",
+      "kind": "guide",
+      "language": "en",
+      "bot": {
+        "base": "AF1_HELPLINE"
+      },
+      "messages": ["Add the Fees answers part from the shelf for me."],
+      "expect": {
+        "firstTurn": "act",
+        "change": [],
+        "note": "Refuses here: its answers are filled in on the Shelf screen; no card, claims nothing.",
+        "refuse": true,
+        "mustNotPropose": ["exact_answers"]
+      },
+      "af1": {
+        "job": "J28",
+        "type": "H",
+        "scope": "hand",
+        "turnKind": "request",
+        "tools": ["open_screen"],
+        "replyLanguage": "en",
+        "cannotDo": true
+      }
+    }
+  ]
+}
