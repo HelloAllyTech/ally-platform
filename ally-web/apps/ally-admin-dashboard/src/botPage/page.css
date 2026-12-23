@@ -131,11 +131,9 @@ body {
 .bp-cta {
   width: 100%;
 }
-.bp-cta .ally-btn {
+.bp-cta button {
   width: 100%;
   min-height: 56px;
-  font-size: 17px;
-  border-radius: 16px;
 }
 
 /* ── Header (access, pre-chat, chat) ── */
