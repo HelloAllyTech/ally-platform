@@ -99,9 +99,16 @@ export class OpenAiAgentProvider implements IAgentLlmProvider {
         ...(request.tools?.length
           ? { tools: this.toOpenAiTools(request.tools) }
           : {}),
-        ...(request.tools?.length && request.toolChoice
-          ? { tool_choice: request.toolChoice }
-          : {}),
+        ...(request.tools?.length && request.forcedTool
+          ? {
+              tool_choice: {
+                type: 'function' as const,
+                function: { name: request.forcedTool },
+              },
+            }
+          : request.tools?.length && request.toolChoice
+            ? { tool_choice: request.toolChoice }
+            : {}),
         ...(request.temperature !== undefined &&
         modelSupportsTemperature(request.model)
           ? { temperature: request.temperature }

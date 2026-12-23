@@ -275,6 +275,71 @@ describe('RoadmapCopilotService', () => {
       expect(requests).toHaveLength(ROADMAP_COPILOT.MAX_TOOL_ITERATIONS);
     });
 
+    it('forces submit_turn on the last pass, and only there', async () => {
+      const { service, requests } = build([
+        ...Array.from(
+          { length: ROADMAP_COPILOT.MAX_TOOL_ITERATIONS - 1 },
+          (_, i) => research('search_roadmap', { query: `q${i}` }, `use-${i}`),
+        ),
+        submit(allMet()),
+      ]);
+
+      await collect(service.streamTurn({ messages: [] }, 1));
+
+      expect(requests.map((r) => r.forcedTool)).toEqual([
+        ...Array(ROADMAP_COPILOT.MAX_TOOL_ITERATIONS - 1).fill(undefined),
+        'submit_turn',
+      ]);
+    });
+
+    it('does not run research asked for on a submit-only pass, and asks for the turn again', async () => {
+      const { service, requests, tools } = build([
+        ...Array.from({ length: ROADMAP_COPILOT.MAX_TOOL_ITERATIONS }, (_, i) =>
+          research('search_roadmap', { query: `q${i}` }, `use-${i}`),
+        ),
+        submit(allMet()),
+      ]);
+
+      const frames = await collect(service.streamTurn({ messages: [] }, 1));
+
+      expect(turnOf(frames)).toBeTruthy();
+      expect(tools.execute).toHaveBeenCalledTimes(
+        ROADMAP_COPILOT.MAX_TOOL_ITERATIONS - 1,
+      );
+      const last = requests[requests.length - 1].messages;
+      expect(last[last.length - 1].content).toMatch(/Call submit_turn now/);
+    });
+
+    it('treats a submit with no reply as no answer, and asks again', async () => {
+      const { service, requests, tools } = build([
+        submit({}),
+        submit(allMet()),
+      ]);
+
+      const frames = await collect(service.streamTurn({ messages: [] }, 1));
+
+      expect(turnOf(frames).reply).toContain('You can file this now');
+      expect(requests).toHaveLength(2);
+      expect(tools.execute).not.toHaveBeenCalled();
+    });
+
+    it('gives the fallback model the turn when the primary never submits', async () => {
+      const { service, requests } = build([
+        prose('…'),
+        prose('still prose'),
+        submit(allMet()),
+      ]);
+
+      const frames = await collect(service.streamTurn({ messages: [] }, 1));
+
+      expect(turnOf(frames)).toBeTruthy();
+      expect(requests.map((r) => r.model)).toEqual([
+        'claude-sonnet-5-5',
+        'claude-sonnet-5-5',
+        'gpt-5',
+      ]);
+    });
+
     it('does not run a tool call cut off at max_tokens', async () => {
       const truncated: AgentTurnResult = {
         ...research('search_roadmap', { query: 'half a' }),
