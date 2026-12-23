@@ -19,7 +19,8 @@ CLASSIFY_PATH = "copilot_graph/classify"
 PLAN_PATH = "copilot_graph/plan"
 logger = logging.getLogger(__name__)
 CLASSIFY_MODEL = "gpt-6-luna"
-PLAN_MODEL = "gpt-5.4-mini"
+# AF2 Stop 2 (23 Dec 2026): 19/20 on the bench, gpt-5.4-mini 18/20.
+PLAN_MODEL = "gpt-6.1-terra"
 RELANGUAGE_MODEL = "gpt-6-luna"
 RELANGUAGE_PATH = "copilot_graph/relanguage"
 

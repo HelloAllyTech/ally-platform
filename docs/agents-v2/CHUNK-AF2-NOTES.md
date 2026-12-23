@@ -237,6 +237,23 @@ then fell back to gpt-5.4-mini silently, so the bench pays with the env key and 
 (2) **Anthropic models can't run the planner**: its strict answer schema is refused as "compiled
 grammar too large"; slimming the schema would be its own change.
 
+**Results and the pick (approved by the user, 23 Dec):**
+
+| Role | Picked | Score | Cost per case | Speed | Others |
+|---|---|---|---|---|---|
+| Orchestrator | gpt-6.1-terra | 19/20 | ~$0.019 (est.) | 6.0 s | gpt-5.4-mini 18/20, 3.0 s; gemini-3.7-flash 16/20 (with fallbacks); Claude can't run the schema |
+| Judge | google/gemini-3.7-flash (OpenRouter) | 81% of 32, 93% of the 28 checkable | <$0.0002 | 2.9 s | gpt-6-luna 84% (same family as the orchestrator: not allowed); haiku 75%; deepseek 75% |
+| Simulator | gpt-6-luna | 18/20 | <$0.0002 | 1.2 s | gemini-3.5-flash-lite 16/20; haiku 13/20; deepseek 11/20 |
+
+Orchestrator costs are estimates (calls per case × list price): OpenRouter's usage counter lagged
+the runs. Four judge labels (jl-04, jl-21, jl-23, jl-25) need the bot's own facts, which a single
+exchange doesn't carry: the judge should be given them (open item). The AF2 database's stale
+OpenRouter key on the Models & routing screen (from 15 Dec) was removed from the sandbox; the env
+key is used. Set in: planner.py `PLAN_MODEL`, `VERIFY_MODEL_DEFAULTS`, `VERIFY_PRICED_MODELS`,
+pricing rows for gpt-6.1-terra and gemini-3.7-flash, the model registry, and the task-registry rows.
+Smoke run after the switch, direct OpenAI: 4/4. **Production note:** a Skills Store entry for
+`ally_ai_copilot_graph_plan` that names a model would override the default; check before deploy.
+
 ## Spend
 
 The yardstick prints ~$0: `costUsd` is 0 on every run. Spend is priced from `llm_usage` tokens with

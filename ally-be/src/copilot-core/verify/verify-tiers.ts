@@ -28,8 +28,8 @@ export const VERIFY_PRICED_MODELS = {
   bot: 'gpt-5.4-mini',
   /** A simulated person's turn. */
   simulator: 'gpt-6-luna',
-  /** The judge, a different family from the bot. Unpriced until Stop 2: see JUDGE_FALLBACK. */
-  judge: 'gemini-3.8-flash',
+  /** The judge, a different family from the bot (Stop 2's pick). */
+  judge: 'gemini-3.7-flash',
 } as const;
 
 /** Tokens per call, from the 21 Dec traces (AF1-LOOP-DESIGN §10b). */

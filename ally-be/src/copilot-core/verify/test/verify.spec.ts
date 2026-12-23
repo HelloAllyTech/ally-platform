@@ -47,7 +47,7 @@ describe('verify models', () => {
   it('needs both env parts', () => {
     expect(
       verifyModel('judge', { COPILOT_VERIFY_JUDGE_MODEL: 'x' }).provider,
-    ).toBe('gemini');
+    ).toBe('openrouter');
   });
   it('refuses a same-family judge', () => {
     expect(() =>
@@ -56,7 +56,7 @@ describe('verify models', () => {
         COPILOT_VERIFY_JUDGE_MODEL: 'gpt-4.1-mini',
       }),
     ).toThrow(/family/);
-    expect(verifyJudgeModel({}).provider).toBe('gemini');
+    expect(verifyJudgeModel({}).model).toBe('google/gemini-3.7-flash');
   });
 });
 

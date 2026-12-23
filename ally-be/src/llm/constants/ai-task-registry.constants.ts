@@ -1080,10 +1080,11 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       'a change for a card, ask, refuse, or an answer from reads), at most 6 passes a turn. ' +
       'Code runs each action: reads through the core gateway, changes only as cards the ' +
       'person confirms. The static prompt is long enough to cache. Off while ' +
-      'MANAGER_ENABLED is off.',
+      'MANAGER_ENABLED is off. Model gpt-6.1-terra since AF2 Stop 2 (23 Dec 2026: 19/20 on the ' +
+      "bench's 20 yardstick cases, gpt-5.4-mini 18/20).",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-5.4-mini',
+    defaultModel: 'gpt-6.1-terra',
     configuredBy: 'Skills Store prompt ally_ai_copilot_graph_plan',
     promptOverride: 'ally_ai_copilot_graph_plan',
   },
@@ -5933,10 +5934,11 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'or until the person is done. Invented details only (phones 90000000xx). Nothing reaches a real ' +
       'person or channel; list writes are checked and not saved. JSON mode. Ally pays (runs as ' +
       "PACK_SUITE, never the builder's credits). The model is the simulator role's: openai " +
-      'gpt-4.1-mini until Stop 2 picks it; COPILOT_VERIFY_SIMULATOR_PROVIDER/_MODEL override it.',
+      'gpt-6-luna, picked at AF2 Stop 2 (90% of 20 turns passed the code checks); ' +
+      'COPILOT_VERIFY_SIMULATOR_PROVIDER/_MODEL override it.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4.1-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy:
       'COPILOT_VERIFY_SIMULATOR_PROVIDER / COPILOT_VERIFY_SIMULATOR_MODEL',
     promptOverride: 'copilot_verify_simulate_turn',
@@ -5952,11 +5954,11 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       "person's never-lines: pass, or fail with a reason of at most 12 words. Code checks (says, " +
       'never says, list writes, reply language) run first and decide what they can; an answer that ' +
       "doesn't parse is not rated, never a pass. Always a different model family from the " +
-      'orchestrator (refused otherwise). JSON mode. Ally pays. Gemini gemini-2.5-flash until Stop 2; ' +
-      'COPILOT_VERIFY_JUDGE_PROVIDER/_MODEL override it.',
+      'orchestrator (refused otherwise). JSON mode. Ally pays. google/gemini-3.7-flash through ' +
+      'OpenRouter, picked at AF2 Stop 2; COPILOT_VERIFY_JUDGE_PROVIDER/_MODEL override it.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'gemini',
-    defaultModel: 'gemini-2.5-flash',
+    provider: 'openrouter',
+    defaultModel: 'google/gemini-3.7-flash',
     configuredBy: 'COPILOT_VERIFY_JUDGE_PROVIDER / COPILOT_VERIFY_JUDGE_MODEL',
     promptOverride: 'copilot_verify_judge',
   },
@@ -5971,8 +5973,8 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       "language detector can't: a short or mixed reply, or Hindi and Marathi apart. Most replies " +
       "never reach it. JSON mode, 20 tokens. Ally pays. The judge role's model.",
     kind: AiTaskKind.COMPLETION,
-    provider: 'gemini',
-    defaultModel: 'gemini-2.5-flash',
+    provider: 'openrouter',
+    defaultModel: 'google/gemini-3.7-flash',
     configuredBy: 'COPILOT_VERIFY_JUDGE_PROVIDER / COPILOT_VERIFY_JUDGE_MODEL',
     promptOverride: 'copilot_verify_language',
   },

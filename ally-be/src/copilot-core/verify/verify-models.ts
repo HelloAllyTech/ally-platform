@@ -14,12 +14,16 @@ export interface VerifyModel {
   model: string;
 }
 
-/** Until Stop 2. Orchestrator: today's Copilot plan model; judge: another family; simulator: cheap. */
+/**
+ * Picked at Stop 2 (23 Dec 2026, OpenRouter bench): orchestrator gpt-6.1-terra (19/20 yardstick
+ * cases), judge Gemini 3.7 Flash through OpenRouter (another family; 93% on the checkable labels),
+ * simulator gpt-6-luna (18/20 turns passed the code checks).
+ */
 export const VERIFY_MODEL_DEFAULTS: Readonly<Record<VerifyRole, VerifyModel>> =
   {
-    orchestrator: { provider: 'openai', model: 'gpt-5.4-mini' },
-    judge: { provider: 'gemini', model: 'gemini-2.5-flash' },
-    simulator: { provider: 'openai', model: 'gpt-4.1-mini' },
+    orchestrator: { provider: 'openai', model: 'gpt-6.1-terra' },
+    judge: { provider: 'openrouter', model: 'google/gemini-3.7-flash' },
+    simulator: { provider: 'openai', model: 'gpt-6-luna' },
   };
 
 const ENV: Readonly<Record<VerifyRole, string>> = {
