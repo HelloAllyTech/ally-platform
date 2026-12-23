@@ -50,6 +50,9 @@ class NoteIn(_Camel):
     author_name: Optional[str] = None
     body: str
     created_at: str
+    #: 12-23: a plan saved from a Claude Code session, copied in by ally-be as its
+    #: author's note. Already thought through, so it meets the evidence bar alone.
+    plan: bool = False
 
 
 class SignalIn(_Camel):
