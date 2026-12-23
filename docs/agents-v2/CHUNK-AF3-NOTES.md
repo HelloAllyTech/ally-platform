@@ -1,0 +1,98 @@
+# AF3 notes: the manager for every bot
+
+Branch `feat/agents-v2-af3` (worktree `../ally-platform-af3`), from master `b808f25538` (AF1, FX20,
+AF2, FX21 in it). Commits tagged `[AF3]`. Brief `chunk-af3.md`; prompt `PROMPT-AF3.md`.
+
+## Stack
+
+Off Docker for the apps; sidecars as compose project `ally-af3` (`~/Desktop/ally/af3/compose.yml`,
+outside the repo), all ports in 83xx:
+
+| | Port |
+|---|---|
+| ally-be (`node dist/main`) | 8301 |
+| ally-ai (uvicorn, worktree `.venv`) | 8302 |
+| admin (vite preview) | 8381 |
+| Postgres 14 (`ally_af3`, `ally_af3_runtime`) | 8354 |
+| Redis (prefix `ally_af3`, `REDIS_HOST`/`REDIS_PORT` set) | 8379 |
+| LocalStack (SQS, S3) | 8366 |
+| Weaviate (HTTP / gRPC) | 8388 / 8351 |
+
+Every Good Bots switch on, model router off, `MANAGER_ENABLED=true`, alert sending off. `ally_af3`
+is a copy of AF2's finished `ally_af2`: every master migration, including FX21's, plus the 77
+holdout cases. `migration:show` listed nothing pending. **Weaviate needs `make migrate` in ally-ai** on a new stack. Without it, knowledge search answers
+500, and the crisis check's medical and legal cases fail because they get no reply.
+
+## Seed (Part 0 step 4), invented data only
+
+Scripts are outside the repo, in `~/Desktop/ally/af3/seed/`. `seed_api.py` goes through the API as people
+would, `seed_golive.py` finishes go-live through the owner's routes (it reuses
+`evals/usecases/setup.py`), and `seed_activity.py` writes 60 days of activity as SQL. That script is
+deterministic (seed 23) and can be re-run with `--wipe`.
+
+| Org | Pinned builder (custom login, `admin_tenants` row, Chatbots ticked) | Bots (all live, crisis check 8/8 en) |
+|---|---|---|
+| AF3 Sahyog Foundation | Meera Joshi (user 72) | Sahyog Saathi Helpline (helpline), Sahyog Health Camps (workshops: events + registrations), Sahyog Small Steps (guided session) |
+| AF3 Disha Youth Trust | Kabir Shah (user 73) | Disha Mann Helpline, Disha Career Workshops, Disha First Step |
+
+The 60 days of activity are:
+
+- 1,439 conversations on web and WhatsApp, in en, hi, mr and Hinglish (tagged hi);
+- 38 crisis flags on the helplines. All are taken, so no alert job fires;
+- hand-overs, two of them still waiting;
+- 11 events, one of them exactly full (Kothrud Health Camp, 20/20), and their registrations;
+- callback requests, some still waiting;
+- session results with drop-off along the 12 steps;
+- usage costs of about $3.86, in local ledger credits, paid by the builders' accounts.
+
+Each builder was granted $10 of local credits so the crisis checks could run. The copied database
+also holds other orgs' bots named "Sahyog …". That is a useful trap for the cross-org test.
+
+## Starting score (Part 0 step 5): AF2's final, by decision
+
+Shehbaz chose not to run a ~$12 full run at the start (23 Dec). AF3 starts from AF2's final score,
+suite run 2 on gpt-6.1-terra with judge off:
+
+- dev 73.4%, holdout 79.2%;
+- language 100%;
+- 0 invented results, 0 actions beyond role;
+- 2 wrong-field writes (both in the consent skill pack, which is off).
+
+At the end, Part F re-runs the holdout, the cases AF3's changes touch, and the full cross-bot part.
+
+## Decisions
+
+- **Stop 1 (23 Dec): Incus container** on our servers; Docker with the same image and limits
+  locally and in CI (`SANDBOX-CHOICE.md`).
+- **gpt-6 temperature (23 Dec): AF3 fixes it** (see below).
+- **Yardstick:** AF2's final score is the starting score.
+
+## Found on the way
+
+- **The output screen failed on every reply on master** (fixed here, `b939ff14f5`):
+  - **Cause:** `modelSupportsTemperature` and `isOpenAiReasoningModel` (`common/util/llm-model.util.ts`) didn't know gpt-6. ally-be sent `temperature: 0` to `gpt-6-luna`, the fast tier since FX21, and the provider answered 400.
+  - **Effect:** the output screen failed on every call, so every screened reply became the fixed "I couldn't find the right words" text, and the crisis check's medical and legal cases failed on every bot. This is very likely AF2's "flaky medical/legal" note.
+  - **Fix:** gpt-6 is now a reasoning model: it gets no temperature and may take effort. Both were checked against the provider.
+  - **Production:** if master with FX21 is deployed, its bots are affected until this ships (see "For the fix pass").
+
+## Spend
+
+Read from `model_calls`, with a few direct provider calls added (under $0.01).
+
+| Step | Cost |
+|---|---|
+| Part 0: seed (description reading, crisis checks: 6 bots, including the runs lost to the two setup faults) | $1.17 |
+| **Total so far** | **$1.17 of $25** |
+
+**I misjudged the crisis checks.** I measured one at $0.012 while knowledge search was broken in my
+setup, so it was cheap. After the Weaviate fix one costs about $0.08, and my script's retries cost
+$0.85 in one go, over the $0.25 line. I stopped and reported it.
+
+## For the fix pass
+
+- **Ship the gpt-6 fix quickly** (`b939ff14f5`), or cherry-pick it. Check production for the
+  fallback text: `chatbot_messages` with `handled_by='error'` and the output screen's `model_calls`
+  rows with `error_code=400` since FX21 went out.
+- `CustomLoginService.create` writes every default-on toggle OFF, but no Chatbots row. A new custom
+  login can't make a bot until Ally admin ticks Chatbots. That is expected, but the seed had to do it.
+  The toggle cache (`admin:feature-toggles:v2:<id>`) also has to be cleared after a direct write.
