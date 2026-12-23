@@ -259,6 +259,38 @@ describe('Hub agent rules (chunk 13g)', () => {
       expect(gateDrafts([d], ctx()).dropped[0].reason).toMatch(/evidence bar/);
     });
 
+    it('lets a draft that cites a saved plan through by itself (12-23); a note stays below the bar', () => {
+      const planNote = randomUUID();
+      const one = (noteId: string) =>
+        draft({
+          signals: [
+            { ...draft().signals[0], sourceRef: `note:${noteId}`, noteId },
+          ],
+          claims: [{ section: 'problem', text: 'x', signalRefs: ['s1'] }],
+        });
+      const withPlan = ctx();
+      withPlan.notes.set(planNote, {
+        person: true,
+        authorUserId: 7,
+        plan: true,
+      });
+      const out = gateDrafts([one(planNote)], withPlan);
+      expect(out.dropped).toEqual([]);
+      expect(out.accepted).toHaveLength(1);
+      // The same context, an ordinary note alone: still one note → no Opportunity.
+      expect(gateDrafts([one(personNote)], withPlan).dropped[0].reason).toMatch(
+        /evidence bar/,
+      );
+      // Every other check still applies to a plan's draft: here, the reviewer.
+      const unsupported = {
+        ...one(planNote),
+        reviewer: { ...draft().reviewer, supported: false },
+      };
+      expect(gateDrafts([unsupported], withPlan).dropped[0].reason).toMatch(
+        /could not support/,
+      );
+    });
+
     it('counts Analytics figures once, and never as the new source for a rejected theme', () => {
       const figure = (n: number) => ({
         ref: `a${n}`,

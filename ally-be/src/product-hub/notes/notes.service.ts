@@ -9,6 +9,7 @@ import {
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { cleanWords } from '../capture/capture.rules';
+import { planPathOf } from '../plans/plans.rules';
 import { NOTE_LIMITS, noteInput, noteTitle } from './notes.rules';
 import {
   NOTES_STORE,
@@ -35,6 +36,11 @@ export interface NoteView {
   mine: boolean;
   /** 12-22: they may withdraw it: it is theirs and the agent has not read it yet. */
   canWithdraw: boolean;
+  /**
+   * 12-23: for a saved plan (`input = 'plan'`), its file on the private repository's plans branch,
+   * where the whole plan is. Null on any other note.
+   */
+  planPath: string | null;
 }
 
 /** A row of the team's feed, as the admin shows it. */
@@ -56,11 +62,16 @@ export interface BatchNote {
   authorName: string | null;
   body: string;
   createdAt: Date;
+  /** 12-23: set on a saved plan, which meets the generator's evidence bar by itself. */
+  plan?: true;
 }
 
 const view = (row: NoteRow, userId: number): NoteView => ({
   id: row.id,
-  title: noteTitle(row.body),
+  // A saved plan's words start with its title on a line of its own.
+  title: noteTitle(
+    row.input === 'plan' ? row.body.split('\n', 1)[0] : row.body,
+  ),
   body: row.body,
   source: row.source,
   input: row.input,
@@ -70,6 +81,7 @@ const view = (row: NoteRow, userId: number): NoteView => ({
   mine: row.authorUserId === userId,
   canWithdraw:
     row.authorUserId === userId && !row.readByAgentAt && !row.withdrawnAt,
+  planPath: row.input === 'plan' ? planPathOf(row.sourceRef) : null,
 });
 
 /**
@@ -216,6 +228,9 @@ export class NotesService {
         authorName: r.authorName,
         body: r.body,
         createdAt: r.createdAt,
+        ...(r.source === 'person' && r.input === 'plan'
+          ? { plan: true as const }
+          : {}),
       })),
       next:
         rows.length === size && last

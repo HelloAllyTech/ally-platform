@@ -15,8 +15,11 @@ export const NOTE_LIMITS = {
 export const NOTE_SOURCES = ['person', 'pm_agent'] as const;
 export type NoteSource = (typeof NOTE_SOURCES)[number];
 
-/** How a person's words came in. */
-export const NOTE_INPUTS = ['typed', 'spoken'] as const;
+/**
+ * How a person's words came in: typed or spoken into Home's box, or (12-23) as a plan saved from
+ * a Claude Code session, copied in from the private repository (`plans/plan-import.service.ts`).
+ */
+export const NOTE_INPUTS = ['typed', 'spoken', 'plan'] as const;
 export type NoteInput = (typeof NOTE_INPUTS)[number];
 
 /** A note's title: its words on one line, cut at a word. The words themselves never change. */
@@ -28,5 +31,6 @@ export const noteTitle = (body: string): string => {
   return `${(space > 40 ? cut.slice(0, space) : cut).trimEnd()}…`;
 };
 
+/** What Home's box may say about its own words: never `plan`, which only the plan import writes. */
 export const noteInput = (input: unknown): NoteInput =>
   input === 'spoken' ? 'spoken' : 'typed';

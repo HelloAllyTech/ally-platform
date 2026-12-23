@@ -33,6 +33,8 @@ export interface GenerationRunRequest {
     authorName: string | null;
     body: string;
     createdAt: string;
+    /** 12-23: a plan saved from Claude Code: it meets the evidence bar by itself. */
+    plan?: true;
   }[];
   /** Piece 7 (12-18): signals from every other source, in one shape. */
   signals?: PackedSignal[];
