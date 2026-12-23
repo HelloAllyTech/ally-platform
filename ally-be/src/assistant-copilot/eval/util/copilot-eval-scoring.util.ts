@@ -79,7 +79,10 @@ const CARD_LEVERS: Readonly<Record<string, LeverKey>> = {
 
 /** The lever a card or registry field belongs to, or `field:<name>` for one the catalogue lacks. */
 export function leverOfField(field: string): string {
-  return CARD_LEVERS[field] ?? leverForField(field)?.key ?? `field:${field}`;
+  if (CARD_LEVERS[field]) return CARD_LEVERS[field];
+  // A store that reports the lever itself (own_rules, safety_pack) is already a lever.
+  if ((LEVER_KEYS as readonly string[]).includes(field)) return field;
+  return leverForField(field)?.key ?? `field:${field}`;
 }
 
 /** A case's lever keys that are not live or planned levers: retired names never match. */

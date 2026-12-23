@@ -34,6 +34,7 @@ import dataclasses
 import functools
 import hashlib
 import json
+import os
 import re
 import time
 import uuid
@@ -306,6 +307,39 @@ def _is_configured(provider: str) -> bool:
     if provider == PROVIDER_OPENAI:
         return bool(settings.OPENAI.API_KEY)
     return False
+
+
+#: AF2 Stop 2, the model bench only: the Copilot's plan calls go through
+#: OpenRouter on this model id (``anthropic/claude-sonnet-4.5``). Unset
+#: everywhere else, so nothing changes.
+BENCH_PLAN_ENV = "COPILOT_BENCH_OPENROUTER_MODEL"
+
+
+def _bench_route(task: Optional[str]) -> Optional[model_router.RouteDecision]:
+    mdl = os.environ.get(BENCH_PLAN_ENV, "").strip()
+    if not mdl or task != "copilot_graph_plan":
+        return None
+    job = model_router.RouterJob(
+        id="copilot_bench",
+        kind="copilot",
+        task=task,
+        path="copilot_graph/plan",
+        model=mdl,
+        fallback_model=None,
+        crisis=False,
+        safety=False,
+        never_fallback=True,
+        direct_hedge_after_ms=None,
+        judge_sample=0,
+    )
+    return model_router.RouteDecision(
+        route=model_router.ROUTE_OPENROUTER,
+        job=job,
+        privacy=model_router.PRIVACY_STANDARD,
+        model=mdl,
+        openrouter_model=mdl,
+        provider_prefs=model_router.provider_prefs(model_router.PRIVACY_STANDARD),
+    )
 
 
 def resolve_target(
@@ -1260,6 +1294,10 @@ async def generate_structured(
         if job is not None
         else None
     )
+    bench = _bench_route(task)
+    if bench is not None:
+        # The bench pays with the env key: no fetch of the key set on the screen.
+        decision = bench
     if decision is not None and decision.route == model_router.ROUTE_EMERGENCY_DIRECT:
         vendor = model_router.direct_vendor_for(decision.model)
         if vendor and _is_configured(vendor):

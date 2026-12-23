@@ -161,6 +161,37 @@ function findRule(
     ruleText(r.def).toLowerCase().includes(words),
   );
   if (near.length === 1) return near[0];
+  // Named loosely ("the rule about messages outside our hours"): the one rule sharing most of
+  // the words, when it is clearly ahead of the rest.
+  const stem = (w: string) => w.replace(/(ing|es|s)$/, '');
+  const keyWords = (t: string) =>
+    new Set(
+      t
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((w) => w.length > 3)
+        .map(stem),
+    );
+  const asked = [...keyWords(named)];
+  if (asked.length) {
+    const scored = rules
+      .map((r) => {
+        const has = keyWords(ruleText(r.def));
+        return {
+          r,
+          share: asked.filter((w) => has.has(w)).length / asked.length,
+        };
+      })
+      .sort((a, b) => b.share - a.share);
+    const [best, next] = scored;
+    if (
+      best &&
+      best.share >= 0.5 &&
+      (!next || best.share - next.share >= 0.25)
+    ) {
+      return best.r;
+    }
+  }
   const names = rules.map((r) => `"${ruleText(r.def)}"`).join(', ');
   return names ? `Which rule? It has ${names}.` : 'It has no rules yet.';
 }

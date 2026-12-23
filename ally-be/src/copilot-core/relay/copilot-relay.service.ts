@@ -102,11 +102,17 @@ const REASON: Record<string, Record<CopilotTextLanguage, string>> = {
     hinglish: 'card banne ke baad yeh badal gaya',
     mr: 'कार्ड बनल्यानंतर हे बदललं',
   },
-  refused: {
+  failed: {
     en: "that didn't work on our side",
     hi: 'हमारी तरफ़ से यह नहीं हो पाया',
     hinglish: 'humari taraf se yeh nahi ho paaya',
     mr: 'आमच्याकडून हे होऊ शकलं नाही',
+  },
+  refused: {
+    en: 'that one is for you to do on its own screen',
+    hi: 'यह आपको उसकी अपनी स्क्रीन पर करना होगा',
+    hinglish: 'yeh aapko uski apni screen par karna hoga',
+    mr: 'हे तुम्हाला त्याच्याच स्क्रीनवर करावं लागेल',
   },
 };
 
@@ -304,7 +310,7 @@ export class CopilotRelayService {
                                               ? 'Quick replies'
                                               : target;
           values.label = configField(name)?.label ?? name;
-          values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
+          values.reason = (REASON[String(values.reason)] ?? REASON.failed)[
             language
           ];
         }

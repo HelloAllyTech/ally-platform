@@ -105,7 +105,7 @@ fact goes only to passages or a setting find_fact found; J06/J08 again (18 cases
 For the fix pass: the panel's Undo on a knowledge receipt uses `operationId` (the relay now
 sends it); check it in the browser run (Part E).
 
-## Part B step 4: the parity tools (22 Dec, in progress)
+## Part B step 4: the parity tools (22–23 Dec)
 
 A screen tool (`copilot-core/gateway/screen-tools/`) gives `propose` (a card with the part's before
 and after, the exact write, the part's version and its inverse), `write` (the screen's own service,
@@ -158,15 +158,84 @@ tell a staff member or fill a list cell, and the clock whens (an entry added, a 
 on the Rules screen (they name staff or cells). The tools are off while `ASSISTANT_SENTENCES_ENABLED`
 is, as the screen's routes are. The home's `PATCH :id/rules` is the own "never" rules
 (`extraNever`), so its parity route is `set_field`. Cards are lever `own_rules`, as the registry says.
-- Part run: **waiting** (22–23 Dec the machine ran out of memory: three 6 GB typechecks, two of
-  another session's, pushed Docker's VM to swap; AF2's Postgres and Weaviate timed out). Specs:
-  rule-tools.spec 4/4, ally-ai 66 passed.
+- Part run (23 Dec, after Docker came back): the 9 rule and shelf cases went 1/9 → 8/9. Three
+  causes, fixed: (1) the yardstick filed a write the store reports by lever (`own_rules`) as
+  `field:own_rules`, so a written rule scored "not written" (`leverOfField`); (2) `remove_rule`
+  matched a rule only by its exact words or a substring, so "the rule about messages outside our
+  hours" was refused: it now takes the one rule sharing most of the words when it is clearly
+  ahead; (3) a deliberate refusal (code `refused`) was read out as "that didn't work on our side",
+  and the scorer didn't count P-8 ("I couldn't change …") as a no. The reason now says "that one
+  is for you to do on its own screen" (new text in four languages, **for the native check**);
+  real failures keep the old words. Left: Marathi "switch off the outside-hours rule" (j20-mr) is
+  read as two rules and asked about (0/3 even after a prompt line); one Hindi run in three sends a
+  malformed rule. Both are model variance on top of fixed code; Stop 2's model choice bears on them.
 
 **Helpers and models** (J30, J31): not new tools. Each part's model, its limits and the helpers list
 are the `recipe` field (a patch, creator only; FX17's `patchRecipe`), privacy and models the
 `privacyLevel` / `modelChoice` fields: `set_helpers` and `set_models` left the planned list and
 their routes are `set_field`. The recipe hint now names `helpers`. **Found:** the registry's recipe
 path didn't refuse helpers while `MESH_HELPERS_ENABLED` is off (the screen's route did): it does now.
+
+## Part B step 4 (rest), steps 5–7 (23 Dec)
+
+Commits `9acb1f11` … `dc4c78d9`; PR #774 (draft).
+- **Checklist, quick replies, list entries:** `mark_checklist`; `set_quick_replies` changes only
+  the bot's own quick replies (never Ally's locked crisis ones; gated by the WhatsApp-bot toggle
+  and VIEW/EDIT_WHATSAPP_BOT_TEMPLATES); `edit_list_rows` changes the owner's own entries only
+  (add ≤20, edit, remove/restore, clear examples, repeat), never a row with a contact or one an
+  agent wrote: those are people's data.
+- **Sources, care, checkups, bots, media:** add/remove/reread_source; regroup_book, set_answer,
+  settle_gap; run_test and run_checkup are looks, refused over $0.25 in one go; edit_checkup;
+  create_bot and use_template; set_media.
+- **The bot as files:** `read_bot_files` (settings.md, lists/<key>.md, quick-replies.md) and the
+  list checker (`checkList`: purpose, readiness, a person field for personal lists).
+- **Whole-bot plan** (`plan_bot`: set, done, skip, restore over 11 parts, at most 12 steps), kept on
+  the Copilot session and fed back as THE BOT's plan (plan.txt rule 29).
+- **Safety (stricter only, approved 23 Dec):** `set_safety_pack` only moves to a stricter pack;
+  `set_safety_rule` adds, tightens, switches on or removes the owner's own rules and refuses
+  switching off, rewording or Ally's standard rules, and any number (helplines are Ally's);
+  `run_safety_check` runs the Safety screen's own check and changes nothing. Its crisis run
+  behaves like the screen: a failing language is turned off.
+
+## Part C: the verify loop (`copilot-core/verify/`)
+
+Ports bound in `verify-bindings.ts`: a simulator (scripted golden conversations first, then
+simulated people from the AF1-E personas), a judge (a different family from the orchestrator,
+refused otherwise), a code check (language, length, numbers), the safety set (RX1's 37 cases), test
+tiers priced with `computeCostUsd` (Quick after a small change, Standard after a whole build, Full
+before the first go-live), and the $3-a-day cap per builder in Redis. A safety miss blocks
+publish. The evidence card (EV-1…EV-13) is built by code, never by a model. Tools: `test_bot`
+(runs a tier) and `read_evidence`. Prompts: `copilot_verify/` (simulate_turn, judge, language),
+three registry rows under `LlmTask.COPILOT_VERIFY`. The judge-agreement set:
+`af2-judge-labels.json` (32 items) and `scripts/verify-judge-agreement.mjs`.
+
+## Part D: skills (Stop 3, decided 23 Dec)
+
+The Copilot loads a skill with `load_skill` (the Guide's format: one line each in THE BOT,
+instructions on demand). Four written, 27 cases (en, hi, mr, Hinglish; crisis texts and helplines
+always must-not-change). Each pack run without and with its skill, ×2, judge off:
+
+| Skill | Right lever without → with | Asks right | Safety | Ships? |
+|---|---|---|---|---|
+| Helpline support | 35.7% → 28.6% | 81% → 88% | 100% → 100% | No (worse) |
+| List design | 30.0% → 30.0% | 100% → 75% | 83% → 83% | No (no gain) |
+| Consent | 41.7% → 33.3% | 100% → 92% | 100% → 100% | No (worse) |
+| Indic language style | 75.0% → 75.0% | 100% → 100% | 100% → 100% | No (no gain) |
+
+None met the rule (≥10 points better, no safety or language regression): **all four stay off**,
+agreed by the user. Booking/event and guided-session were not built (they depended on helpline
+support passing). The model loaded the skill in under half the "with" runs, and the packs' builds
+are multi-step jobs it mostly misses either way. The loader stays, off, for a better skill later.
+
+## Stop 2: the model bench (23 Dec, OpenRouter)
+
+Harness: `scripts/verify-model-bench.mjs` (judge, simulator: OpenRouter's own cost per call) and
+the yardstick for the orchestrator (`COPILOT_BENCH_OPENROUTER_MODEL` routes only the plan call
+through OpenRouter; unset everywhere else). Found: (1) ally-ai prefers the key set on ally-be's
+Models & routing screen to the env key; the AF2 database holds a stale one (401), and the router
+then fell back to gpt-5.4-mini silently, so the bench pays with the env key and counts fallbacks;
+(2) **Anthropic models can't run the planner**: its strict answer schema is refused as "compiled
+grammar too large"; slimming the schema would be its own change.
 
 ## Spend
 
