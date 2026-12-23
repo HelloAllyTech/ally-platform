@@ -51,7 +51,9 @@
 | 3 | **AF2**: builder tools and verify loop side by side, then skills, then test and switch over | to write | Step 2 done | The Copilot builds and tests whole bots; old Copilot off |
 | 3 ‖ | **Fix pass 2**, beside AF2: what AF1 and FX20 left open, and what the re-test finds | to write | Step 2 done | Merged with AF2 |
 | 4 | **Mesh launch**: Shehbaz deploys, runs `launch:check`, switches routing on job by job from `LAUNCH-MESH.md` (knowledge first, crisis always direct) | FX20's `LAUNCH-MESH.md` | FX20 merged; can sit between steps | Routing on in production |
-| 5 | **AF3** (sandbox any time; then across all bots, reports, live-bot updates) beside **fix pass 3** | to write | AF2 merged | One Copilot for every bot |
+| 5 | **AF3**: sandbox first (Stop: Incus or microVM), then across all bots, reports, live-bot updates; one after another, budget $25 | `chunk-af3.md`, `PROMPT-AF3.md` | AF2 and FX21 merged (23 Dec) | One Copilot for every bot |
+| 5 ‖ | **Full test of master (AF2 + FX21)**, beside AF3 from day one, own worktree `../ally-platform-testaf2`; new bot MT Manthan Student Wellbeing; whole bot from one sentence, evidence card cross-checked, TA-1…TA-33 re-checked, mesh rehearsal; findings TB-n tagged AF3 or FX22; never touches production | `chunk-test-af2.md`, `PROMPT-TEST-AF2-FULL.md` | 23 Dec | `MANUAL-TEST-AF2-FULL-RESULTS.md` |
+| 5 ‖ | **FX22, fix pass 3**, beside AF3: from the test's report plus AF2/FX21 leftovers; removes the old Copilot's code | to write from the test's report | The full test is done | One PR, merged with AF3 |
 | 6 | Final full test and fixes | to write | AF3 merged | — |
 | 8 | Then | `PLAN-21DEC.md` §Then | — | RC1-lite before pilots, SP2, Q5/T3, template phases (RL1, PR1, FL1), voice, connections |
 
