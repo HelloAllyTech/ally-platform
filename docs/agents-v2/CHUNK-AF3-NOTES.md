@@ -170,6 +170,69 @@ At the end, Part F re-runs the holdout, the cases AF3's changes touch, and the f
   - **Stop:** a "Stop telling me about new registrations" card turned the watch off. Forced due
     with a new entry, it ran 0 times.
 
+### Part E: live-bot updates (AF3-L)
+
+- **Code:** `ally-be/src/copilot-core/releases/`:
+  - `release.service.ts`: releases (numbering, baseline #1, roll back, the pin for running conversations);
+  - `behaviour-diff.service.ts` and `behaviour-compare.ts`: the behaviour check and how two replies are compared;
+  - `diff-cap.ts`: the $2 per builder per day cap;
+  - `release-gate.ts`: Publish's gate and the engine's pin;
+  - `release-tools.ts`: check_changes, my_releases, and the publish_changes and roll_back cards;
+  - ally-ai `copilot_graph/releases.py`, and plan rule 38.
+- **One publish path.** `WorkingCopyService.apply` gained a release gate (`before`: needs a finished
+  check for exactly these waiting changes, under 24 h old and with no safety failure; `after`:
+  records the next release). The screen's Apply, the Copilot's card and `applyWaiting` all pass it.
+  A bot that isn't live yet goes live as before; its first release is made at the first check.
+- **What a release holds:** the bot's 14 behaviour columns, its documents and its exact answers.
+  Safety settings (helplines, crisis texts, consent, handover, the safety pack) are never taken
+  from a release. A roll back or a pinned conversation always uses today's.
+- **How replies are compared:** by code, no model (TEXTS-AF3 §9). Three things count:
+  - how the turn was handled (answered, declined, crisis, a person);
+  - the list writes;
+  - the facts the waiting changes add or remove (times, phones, links, emails, amounts, numbers).
+
+  Wording never counts. The first live run flagged 3 of 4 saved chats and 5 of 8 topics. That was
+  the model's own variety: it offers a date in one run and not the next, and sometimes declines.
+  Two rules removed it:
+  - **Facts:** only the facts in the changes themselves are compared (₹200 here).
+  - **Second plays:** a suspected difference plays both sides again. It counts only if every
+    working-copy play differs from every live play. Once the two plays of one side part ways, the
+    turns after are not compared.
+
+  Only suspected differences pay for the second plays.
+- **Running conversations stay on their release:** the engine's `respond` asks `ReleaseService.pin`.
+  A conversation is stamped with the newest release on its first turn. If it started on an older
+  one, the turn runs on that release's columns, exact answers and documents (less any archived
+  since), with today's safety. Preview, Try it and the check itself are never pinned.
+- **The check's cost:** `model_calls` for the bot since the check began, less the Copilot's own
+  calls. The plays carry the builder's account id even though Ally pays (see "For the fix pass"),
+  so the payer column can't pick them out.
+
+#### Live checks on Sahyog Health Camps (24 Dec, ally_af3)
+
+- **Planted change:** a Copilot card staged the exact answer "Is there a fee?" → "Yes, the camp
+  fee is ₹200, paid at the venue." on the live bot.
+- **No publish without a check:** the screen's Apply was refused 409 while the check ran.
+- **The check:** about 2.8 min, $0.72. Saved chats 0 of 4 differ; safety 18 of 18 as before; recent
+  topics 1 of 8 differ. The one example was "Is there a fee?": now "free", after "₹200".
+- **Publish:** through the Copilot's card, confirmed: release #2.
+- **Pinning:**
+  - a bot-page conversation stamped #1 still answered "No fee — … free" after the publish;
+  - a new visitor got "₹200".
+
+  The first try failed: the publish also writes a "Your answers" knowledge document, and documents
+  weren't pinned. Fixed.
+- **my_releases:** #2 live (Meera: sources, exact answers), #1 (Ally: as it was when releases began).
+- **Roll back:** to #1 through the Copilot's card, confirmed:
+  - #3 is saved with rollsBackTo 1, and its content hash equals #1's;
+  - the document is detached and the exact answers are empty again;
+  - a new visitor got "free";
+  - "What would change?" afterwards answered "Nothing is waiting to go live" (the empty diff).
+- **Immutable:** UPDATE on `chatbot_releases` (hash, config) is refused by the trigger.
+- **Planted safety regression:** unit-level, with the real diff service and AF2's planted safety
+  runner (`releases/test/planted.spec.ts`). A planted crisis miss gives "regressed"; the gate refuses
+  with `safety_regressed`; the publish card refuses with "can't be published". Part F repeats it live.
+
 ### Stop 3 and the migrations (24 Dec, Shehbaz)
 
 - **Both migrations approved and applied to ally_af3** after a rolled-back dry run (up, a second run
@@ -199,7 +262,8 @@ Read from `model_calls`, with a few direct provider calls added (under $0.01).
 | Part A steps 4–5: four live Copilot turns (analysis, chart, import card) | $0.24 |
 | Part C: cross-bot yardstick (dev 48 + 28 re-runs, holdout 16) and live checks | $3.97 |
 | Part D: live checks (about 8 Copilot turns) | $0.09 |
-| **Total so far (model_calls since AF3 began)** | **$5.47 of $25** |
+| Part E: three behaviour checks ($0.58, $0.75, $0.72), bot-page visits and Copilot turns | $2.50 |
+| **Total so far (model_calls since AF3 began)** | **$7.97 of $25** |
 
 **I misjudged the crisis checks.** I measured one at $0.012 while knowledge search was broken in my
 setup, so it was cheap. After the Weaviate fix one costs about $0.08, and my script's retries cost
@@ -241,6 +305,24 @@ $0.85 in one go, over the $0.25 line. I stopped and reported it.
   minutes"); the counts are already in `lastSeen`.
 - **"Untaken" safety moments have no shared per-bot read.** The safety watch uses its own SQL on
   `safety_first_at` and `safety_taken_at`, so it could drift from the crisis alert's own rule.
+
+- **A behaviour check costs about $0.72**, so the $2 per builder per day cap allows about 2 checks.
+  Most of the cost is the bot's agent steps (about $0.55). Shrink the topics (8), or raise the cap?
+- **Ally-paid plays are logged with the builder's account id** (`model_calls.account_id` set
+  although the simulator runs with `allyPaidKind`). AF2's suite runs probably show the same. Check
+  that credits aren't also charged for them.
+- **`ToolArgs.as_dict` drops `language`, `tier` and `yes`** (AF2 bug, seen with test_bot). AF3's
+  release tools put `language` on the args after `as_dict`.
+- **A conversation running when a bot is rolled back finishes on the release being rolled back**
+  (the decision: running conversations finish on their release). If a roll back is an emergency,
+  running conversations might better move at once.
+- **The roll back receipt reads "Done: Go back to #1 (…)? …"**, with RL-4's question kept in a
+  statement. A separate past-tense line would read better.
+- **The Copilot repeats my_releases in prose** above the list, with the name in quotes ("“Meera”").
+- **BD-10's options (Publish · Look at the changes · Not now) are text**, not buttons.
+- **The screen's Apply message mentions posting "here"**, which reads oddly outside the chat.
+- **A release's cache is per process.** That's safe because releases never change.
+- **DELETE on `chatbot_releases` isn't blocked**, so a bot's delete can cascade. No code deletes one.
 
 ## Open questions
 
