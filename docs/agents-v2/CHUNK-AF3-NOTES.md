@@ -126,6 +126,50 @@ At the end, Part F re-runs the holdout, the cases AF3's changes touch, and the f
   - The rest were real, and fixed: rule 35, and number keys in table cells.
   Only failures were re-run, then the holdout once. Results: `~/Desktop/ally/test-af3/xb-*.json`.
 
+### Part D: reports and watches (AF3-R)
+
+- **Where:** `ally-be/src/copilot-core/reports/`. Look tools `needs_you` and `my_reports`; screen
+  tools `schedule_report`, `watch_for` and `stop_report`, which make change cards like any other
+  screen part. All five need only `bot.read`, because they change nothing a visitor sees.
+- **Scheduler:** the debrief pattern. A minute `@Cron` tick reads due rows, then
+  `pg_try_advisory_lock(4921, id)`, a re-read under the lock, and
+  `INSERT … ON CONFLICT (scheduleId, dueAt) DO NOTHING`. `nextRunAt` moves on before the run.
+  The unique key is a second guard if two backends ever both pass the lock.
+- **A run acts as its builder.** It runs in `ExecutionManager.runWithContext` with their user and
+  tenant, and takes their scope again each time. A builder who has lost access to every bot gets
+  their schedule stopped (`no_access`) instead of a report.
+- **Figures come from SQL only** (`report-figures.ts`, the `my_bots` definitions over the report's
+  dates). A model never adds numbers to a report.
+- **"Needs you":** items come from the Inbox, Lists, Readiness, Checkup and Gaps reads. They are
+  ranked, then sorted by longest wait. At most 8 are shown, each with an Open link. A read that
+  fails leaves its item out. The Inbox has no safety view, so safety items open `view=all`.
+  Go-live steps show only for draft bots, not for paused ones.
+- **Watches:** code decides whether a watch fires (`watch-check.ts`). It fires when the condition
+  turns true. A list watch fires when the list has more entries than at the last check; its first
+  check only counts them. `once` stops the watch after it fires.
+- **The morning brief is off** until a builder asks for it (rule 37). Nothing is scheduled by default.
+- **Found and fixed live:**
+  - The screen read-back compared cards with `JSON.stringify`, so key order mattered. A card read
+    back from jsonb has its keys reordered, so a watch card said "it isn't changed" after it had
+    been saved. `sameShown` now compares without key order. This affects every screen tool, and it
+    only changes the result when keys differ in order.
+  - Reports opened "Your the weekly report"; this now uses `whatBare`.
+  - A zero-count waiting watch read "more than 0 people are waiting"; it now reads "anyone waits
+    for a person for over 20 minutes".
+- **Live checks (24 Dec, ally_af3, two backends on :8301 and :8311, same DB and Redis):**
+  - **Schedules:** a weekly report made through a card was forced due 4 times. Each time it
+    produced 1 run and 1 posted message, with no duplicates, and the next run moved to Monday
+    09:00 India time.
+  - **Numbers:** all 21 report figures (3 bots × 7) match independent SQL over the same 7 days.
+    The "Needs you" items match too: 10 safety moments not looked at, 1 waiting 10.1 h, Kothrud
+    Health Camp 20 of 20.
+  - **Watches:** "anyone waiting over 20 minutes" and "a new registration" were checked 3 times.
+    Before seeding, both stayed quiet with no message. After seeding (one person waiting 25 min,
+    one new registration), both fired, with one message each. On the next check, with nothing new,
+    both stayed quiet. The seeded rows were removed afterwards.
+  - **Stop:** a "Stop telling me about new registrations" card turned the watch off. Forced due
+    with a new entry, it ran 0 times.
+
 ### Stop 3 and the migrations (24 Dec, Shehbaz)
 
 - **Both migrations approved and applied to ally_af3** after a rolled-back dry run (up, a second run
@@ -154,7 +198,8 @@ Read from `model_calls`, with a few direct provider calls added (under $0.01).
 | Part 0: seed (description reading, crisis checks: 6 bots, including the runs lost to the two setup faults) | $1.17 |
 | Part A steps 4–5: four live Copilot turns (analysis, chart, import card) | $0.24 |
 | Part C: cross-bot yardstick (dev 48 + 28 re-runs, holdout 16) and live checks | $3.97 |
-| **Total so far (model_calls since AF3 began)** | **$5.38 of $25** |
+| Part D: live checks (about 8 Copilot turns) | $0.09 |
+| **Total so far (model_calls since AF3 began)** | **$5.47 of $25** |
 
 **I misjudged the crisis checks.** I measured one at $0.012 while knowledge search was broken in my
 setup, so it was cheap. After the Weaviate fix one costs about $0.08, and my script's retries cost
@@ -184,6 +229,18 @@ $0.85 in one go, over the $0.25 line. I stopped and reported it.
   `.txt` default is used.
 - **A sandbox backend tries Slack and GitHub** with whatever is in its `.env` (refused: invalid
   auth). Harmless here, but a sandbox `.env` should leave them empty.
+
+- **NY-9 (credits running low) and the `credits_below` watch aren't built.** There is no read of
+  "days of credit left" per organisation yet; WT-6 refuses a credits watch for now.
+- **The filler words for reports and watches** (`report-schedule.ts`: what, when, every, wait,
+  condition) are English from TEXTS-AF3; the hi, mr and Hinglish forms are mine (COPY: needs
+  approval). Some Hindi and Marathi genders are off: for example "आपकी" for सार, and "तुमचा"
+  for यादी.
+- **A fired watch reads like its rule** ("Health Camps: anyone waits for a person for over 20
+  minutes (02:18)"). It would be clearer to say what happened ("1 person has waited over 20
+  minutes"); the counts are already in `lastSeen`.
+- **"Untaken" safety moments have no shared per-bot read.** The safety watch uses its own SQL on
+  `safety_first_at` and `safety_taken_at`, so it could drift from the crisis alert's own rule.
 
 ## Open questions
 
