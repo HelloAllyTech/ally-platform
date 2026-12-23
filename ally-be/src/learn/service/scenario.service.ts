@@ -4557,6 +4557,20 @@ export class ScenarioService {
 
     const moments = assessmentMomentCount(plan);
     let best = await design();
+    // The rubric is the competencies' own behaviours (the form has them already): only the
+    // events are taken, and no behaviour is created or added to a competency.
+    if (dto.scoreFromCompetencies) {
+      const value: AgentBuilderAssessment = {
+        behaviours: [],
+        events: best.events,
+        linkedToCompetency: false,
+      };
+      return {
+        field,
+        value,
+        check: { complete: true, problems: [], repaired: false },
+      };
+    }
     let problems = checkAssessmentDesign(best, moments);
     let repaired = false;
     if (problems.length) {

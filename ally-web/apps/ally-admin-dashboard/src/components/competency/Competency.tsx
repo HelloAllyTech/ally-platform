@@ -14,7 +14,7 @@ import {
 } from "@api";
 import { ArrowSolid, Edit, Trash, TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { BEHAVIOUR_STATES, en, FORM_FIELD_IDS } from "@constants";
+import { en, FORM_FIELD_IDS } from "@constants";
 import { useClickOutside, useUser } from "@hooks";
 import {
   Competency as CompetencyType,
@@ -22,6 +22,7 @@ import {
   enumBehaviourInstructionCategory,
   HelperTagItem,
 } from "@types";
+import { competencyBehaviourRows } from "@utils/competencyBehaviourRows";
 
 import { ActionConfirmationPopup } from "../action-confirmation-popup";
 import { FormLabel } from "../form-label";
@@ -403,50 +404,9 @@ export const Competency: React.FC<CompetencyProps> = ({
 
   // --- applying a selection ----------------------------------------------
 
-  const buildBehaviourRow = (
-    category: enumBehaviourInstructionCategory,
-    behaviours: HelperTagItem[],
-    competencyId: string,
-  ) => ({
-    // A stable per-row id is required: the behaviour table identifies the row
-    // to mutate by id (rowId), and its edit handler ignores changes whose
-    // rowId is null — so without this, the × (remove) and + (add) controls on
-    // auto-populated rows would be no-ops.
-    id: `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-    category,
-    behaviors: behaviours,
-    competencyId,
-    instructions: [],
-    stateInstructions: BEHAVIOUR_STATES.map(state => ({
-      stateId: state.stateId,
-      instruction: "",
-    })),
-  });
-
   // Rows a competency contributes: one "should do" and one "should not do",
   // each tagged with the competency so a later edit is attributable to it.
-  const rowsForCompetency = (competencyId: string, mapping: CompetencyBehavioursResponse) => {
-    const rows = [];
-    if (mapping.helpful.length) {
-      rows.push(
-        buildBehaviourRow(
-          enumBehaviourInstructionCategory.HELPER_SHOULD_DO,
-          mapping.helpful,
-          competencyId,
-        ),
-      );
-    }
-    if (mapping.unhelpful.length) {
-      rows.push(
-        buildBehaviourRow(
-          enumBehaviourInstructionCategory.HELPER_SHOULD_NOT_DO,
-          mapping.unhelpful,
-          competencyId,
-        ),
-      );
-    }
-    return rows;
-  };
+  const rowsForCompetency = competencyBehaviourRows;
 
   const writeSelection = useCallback(
     (next: CompetencyType[], rows: BehaviourRow[]) => {

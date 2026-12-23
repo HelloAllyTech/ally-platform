@@ -141,6 +141,11 @@ export interface GenerateAgentBuilderFieldRequest {
   approvedPlan?: AgentBuilderApprovedPlan;
   /** `assessment` only: the roleplay's competency, whose behaviour library it reads. */
   competencyId?: string;
+  /**
+   * `assessment` only: the rubric is the competencies' own behaviours, already on the form, so the
+   * answer carries only library events and no behaviour is created.
+   */
+  scoreFromCompetencies?: boolean;
   /** Roleplay Pilot phase 3: what the build reviewers found in this field; it is written again. */
   reviewNotes?: string[];
   /**
