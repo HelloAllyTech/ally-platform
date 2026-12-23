@@ -50,6 +50,21 @@ describe("partnerSso utils", () => {
     expect(readLoginOrgCode()).toBeNull();
   });
 
+  it("falls back to this browser's partner sign-in, so every way back to login reaches the partner", () => {
+    rememberPartnerOrg("imha");
+    expect(readLoginOrgCode()).toBe("imha");
+    sessionStorage.setItem(SESSION_STORAGE_KEYS.LOGIN_ORG_CODE, "stored");
+    expect(readLoginOrgCode()).toBe("stored");
+  });
+
+  it("marks a logout the person chose, only for a partner sign-in", () => {
+    expect(loginPathAfterLogout(undefined, { loggedOut: true })).toBe("/login");
+    rememberPartnerOrg("imha");
+    expect(loginPathAfterLogout(undefined, { loggedOut: true })).toBe(
+      "/login?org=imha&loggedOut=1",
+    );
+  });
+
   it("only keeps in-app paths", () => {
     expect(safeInAppPath("/course/abc")).toBe("/course/abc");
     expect(safeInAppPath("//evil.com")).toBeNull();
@@ -64,6 +79,12 @@ describe("partnerSso utils", () => {
     expect(url.origin + url.pathname).toBe("https://portal.example.org/sso");
     expect(url.searchParams.get("x")).toBe("1");
     expect(url.searchParams.get("return_to")).toBe("/course/42");
+  });
+
+  it("leaves return_to off when there is no destination (after a logout)", () => {
+    const url = new URL(buildPartnerLoginUrl("https://portal.example.org/sso?x=1", null));
+    expect(url.searchParams.has("return_to")).toBe(false);
+    expect(url.searchParams.get("x")).toBe("1");
   });
 
   it("falls back to / when the destination is not an in-app path", () => {

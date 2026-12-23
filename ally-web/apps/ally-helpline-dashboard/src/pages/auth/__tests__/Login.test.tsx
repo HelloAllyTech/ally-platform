@@ -180,6 +180,8 @@ vi.mock("@hooks", () => ({
 vi.mock("@utils", () => ({
   openLinkInNewTab: vi.fn(),
   readLoginOrgCode: vi.fn(() => null),
+  rememberPartnerOrg: vi.fn(),
+  LOGGED_OUT_PARAM: "loggedOut",
   buildPartnerLoginUrl: vi.fn((url: string) => url),
   validateEmail: vi.fn(),
 }));
@@ -691,6 +693,50 @@ describe("Login: partner sign-on", () => {
     );
     expect(replace).toHaveBeenCalledWith("https://portal.example.org/sso?return_to=%2F");
     expect(screen.queryByTestId("textfield-input")).toBeNull();
+  });
+
+  it("after a logout the person chose, sends them to the partner's login without return_to", () => {
+    vi.mocked(readLoginOrgCode).mockReturnValue("imha");
+    vi.mocked(useGetPartnerSsoLoginStartQuery).mockReturnValue({
+      data: { loginStartUrl: "https://portal.example.org/sso" },
+      isLoading: false,
+    } as never);
+    vi.mocked(buildPartnerLoginUrl).mockClear();
+
+    render(
+      <Provider store={createMockStore()}>
+        <MemoryRouter initialEntries={["/login?org=imha&loggedOut=1"]}>
+          <Login />
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    expect(vi.mocked(buildPartnerLoginUrl)).toHaveBeenCalledWith(
+      "https://portal.example.org/sso",
+      null,
+    );
+  });
+
+  it("keeps return_to for a visitor who did not log out", () => {
+    vi.mocked(readLoginOrgCode).mockReturnValue("imha");
+    vi.mocked(useGetPartnerSsoLoginStartQuery).mockReturnValue({
+      data: { loginStartUrl: "https://portal.example.org/sso" },
+      isLoading: false,
+    } as never);
+    vi.mocked(buildPartnerLoginUrl).mockClear();
+
+    render(
+      <Provider store={createMockStore()}>
+        <MemoryRouter initialEntries={["/login?org=imha&returnTo=%2Fcourse%2F12"]}>
+          <Login />
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    expect(vi.mocked(buildPartnerLoginUrl)).toHaveBeenCalledWith(
+      "https://portal.example.org/sso",
+      "/course/12",
+    );
   });
 
   it("keeps Ally's own login when the org has no partner sign-on", () => {

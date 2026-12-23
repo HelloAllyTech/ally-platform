@@ -21,7 +21,7 @@ import {
 } from "@constants";
 import { useUser } from "@hooks";
 import { SignInResponse } from "@types";
-import { openLinkInNewTab, resolveSignIn, validateEmail } from "@utils";
+import { openLinkInNewTab, rememberPartnerOrg, resolveSignIn, validateEmail } from "@utils";
 
 import { LoginPopupProps } from "./types";
 import { Button } from "../button";
@@ -132,6 +132,8 @@ const LoginDialog: FC<LoginPopupProps> = ({ isOpen, onClose, onSuccess, requireT
   const signIn = async (accessToken: string, refreshToken: string) => {
     localStorage.setItem(LOCAL_STORAGE_KEYS.ACCESS_TOKEN, accessToken);
     localStorage.setItem(LOCAL_STORAGE_KEYS.REFRESH_TOKEN, refreshToken);
+    // Signed in through Ally's own login: logouts here now go to Ally's login.
+    rememberPartnerOrg(null);
     await checkAuth();
     // function to be called when OTP is verified successfully
     onSuccess();

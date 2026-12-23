@@ -91,8 +91,14 @@ access token issued before it.
 ### Logging out
 
 - **Logging out inside Ally** sends the person to the partner login page (when one is set), not
-  Ally's own sign-in. The exchange answer carries `orgCode`; the helpline keeps it in
-  `localStorage` (`partnerSsoOrg`) and logs out to `/login?org=<org code>`.
+  Ally's own sign-in, and **without `return_to`**: the partner's page would otherwise sign them
+  straight back in. The exchange answer carries `orgCode`; the helpline keeps it in
+  `localStorage` (`partnerSsoOrg`) and logs out to `/login?org=<org code>&loggedOut=1`.
+- That browser stays a partner browser after logout: every way back to `/login` (another tab, a
+  bookmark, the signed-out redirect) goes to the partner login page. Signing in through Ally's own
+  login forgets it; `/login?direct=1` always shows Ally's own sign-in.
+- A session that expires (not a chosen logout) keeps `return_to`, so the person carries on where
+  they were.
 - **Logging out of the partner's portal** leaves the person on the portal. The partner calls
   `end-sessions`; an Ally tab still open goes to the partner login page on its next request
   (the expired-session redirect keeps `org` too).

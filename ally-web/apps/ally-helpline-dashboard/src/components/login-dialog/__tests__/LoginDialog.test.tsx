@@ -78,6 +78,7 @@ vi.mock("@utils", () => ({
   validateEmail: (email: string) => /.+@.+\..+/.test(email),
   // One organisation: the sign-in answer is already the tokens.
   resolveSignIn: async (data: unknown) => data,
+  rememberPartnerOrg: vi.fn(),
 }));
 
 // Mock constants to stable URLs — direct mock to avoid loading the real barrel

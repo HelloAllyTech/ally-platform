@@ -31,8 +31,10 @@ import { useUser } from "@hooks";
 import { RootState } from "@store";
 import {
   buildPartnerLoginUrl,
+  LOGGED_OUT_PARAM,
   openLinkInNewTab,
   readLoginOrgCode,
+  rememberPartnerOrg,
   resolveSignIn,
   validateEmail,
 } from "@utils";
@@ -106,9 +108,12 @@ export const Login: FunctionComponent = () => {
       skip: !partnerOrgCode || isAuthenticated,
     },
   );
+  // After a logout the person chose, no `return_to`: the partner's page would
+  // otherwise sign them straight back in to Ally.
+  const loggedOut = searchParams.get(LOGGED_OUT_PARAM) === "1";
   const partnerLoginUrl =
     !isAuthenticated && partnerSso?.loginStartUrl
-      ? buildPartnerLoginUrl(partnerSso.loginStartUrl, returnTo ?? "/")
+      ? buildPartnerLoginUrl(partnerSso.loginStartUrl, loggedOut ? null : (returnTo ?? "/"))
       : null;
   useEffect(() => {
     if (partnerLoginUrl) window.location.replace(partnerLoginUrl);
@@ -205,6 +210,8 @@ export const Login: FunctionComponent = () => {
   const updateLocalStorageAndNavigate = () => {
     localStorage.setItem(LOCAL_STORAGE_KEYS.ACCESS_TOKEN, accessTokenRef.current);
     localStorage.setItem(LOCAL_STORAGE_KEYS.REFRESH_TOKEN, refreshTokenRef.current);
+    // Signed in through Ally's own login: logouts here now go to Ally's login.
+    rememberPartnerOrg(null);
     navigate(returnTo ?? "/");
   };
 

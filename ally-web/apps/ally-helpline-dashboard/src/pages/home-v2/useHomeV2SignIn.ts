@@ -12,7 +12,7 @@ import {
   useVerifyOTPMutation,
 } from "@api";
 import { LOCAL_STORAGE_KEYS, ROUTES, User } from "@constants";
-import { resolveSignIn } from "@utils";
+import { rememberPartnerOrg, resolveSignIn } from "@utils";
 
 /** The same raw key `/login` reads to prefill the email, so both pages share it. */
 export const REMEMBERED_EMAIL_KEY = "rememberedEmail";
@@ -153,6 +153,8 @@ export const useHomeV2SignIn = () => {
     }
     localStorage.setItem(LOCAL_STORAGE_KEYS.ACCESS_TOKEN, tokens.access);
     localStorage.setItem(LOCAL_STORAGE_KEYS.REFRESH_TOKEN, tokens.refresh);
+    // Signed in through Ally's own login: logouts here now go to Ally's login.
+    rememberPartnerOrg(null);
     // Remembered only once the address has proved itself, so a typo is never offered back.
     if (signedInEmailRef.current) {
       localStorage.setItem(REMEMBERED_EMAIL_KEY, signedInEmailRef.current);
