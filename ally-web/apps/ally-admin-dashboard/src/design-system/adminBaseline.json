@@ -1778,20 +1778,13 @@
     "raw-<input>": 1,
     "raw-<select>": 3
   },
-  "pages/ProductHub/settings/HubAgentSettings.tsx": {
-    "raw-<input>": 6,
-    "raw-<select>": 2
-  },
-  "pages/ProductHub/settings/ModelsSettings.tsx": {
-    "raw-<select>": 1
-  },
   "pages/ProductHub/settings/OldRoadmap.tsx": {
     "custom-shadow": 1,
     "raw-<button>": 8,
     "raw-<select>": 1
   },
   "pages/ProductHub/settings/PeopleSettings.tsx": {
-    "raw-<button>": 3,
+    "raw-<button>": 1,
     "raw-<select>": 1
   },
   "pages/ProductHub/settings/SaveNotice.tsx": {

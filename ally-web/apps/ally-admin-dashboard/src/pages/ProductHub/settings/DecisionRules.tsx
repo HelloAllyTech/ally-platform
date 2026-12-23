@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { SelectItem } from "@ally-ui-mono/ui-shared";
-import { hubErrorMessage, isHubConflict } from "@api/productHub";
+import { hubErrorMessage, isHubConflict, useUpdateHubGeneralMutation } from "@api/productHub";
 import {
   type DecisionRules as Rules,
   useGetDecisionRulesQuery,
@@ -13,6 +13,7 @@ import {
 import { decisionRulesCopy as c, shortDate } from "../copy";
 import { Button } from "../HubButton";
 import { Checkbox, InlineLoading, Select, TextArea, TextInput } from "../HubControls";
+import { useHeldValue } from "../hubLive";
 import {
   bodyOf,
   type Draft,
@@ -24,7 +25,9 @@ import {
   requiredIn,
   reviewDraft,
 } from "./decisionRules.rules";
+import { runHubSaveOk } from "./feedback";
 import { SaveNotice, type SaveNoticeState } from "./SaveNotice";
+import { SettingsCard } from "./SettingsParts";
 
 type Panel = { kind: "history" } | { kind: "check"; list: ListName; id: string | null };
 
@@ -33,7 +36,11 @@ type Panel = { kind: "history" } | { kind: "check"; list: ListName; id: string |
  * has to be true before something reaches the product owner, by where the work came from. Edits
  * stay on the page until one save makes them a new version.
  */
-export const DecisionRules: React.FC<{ readOnly: boolean }> = ({ readOnly }) => {
+export const DecisionRules: React.FC<{
+  readOnly: boolean;
+  /** Whether Home may file a bug by itself (a Hub setting, not part of the versions here). */
+  homeReportsBugs: boolean;
+}> = ({ readOnly, homeReportsBugs }) => {
   const { data, isError, refetch } = useGetDecisionRulesQuery();
   if (isError && !data)
     return (
@@ -45,7 +52,12 @@ export const DecisionRules: React.FC<{ readOnly: boolean }> = ({ readOnly }) => 
       </div>
     );
   if (!data) return <InlineLoading description={c.loading} />;
-  return <Page rules={data} readOnly={readOnly} reload={() => void refetch()} />;
+  return (
+    <div className="flex flex-col gap-6">
+      <Page rules={data} readOnly={readOnly} reload={() => void refetch()} />
+      <Bugs on={homeReportsBugs} readOnly={readOnly} />
+    </div>
+  );
 };
 
 const Page: React.FC<{ rules: Rules; readOnly: boolean; reload: () => void }> = ({
@@ -307,6 +319,36 @@ const Page: React.FC<{ rules: Rules; readOnly: boolean; reload: () => void }> = 
         />
       )}
     </div>
+  );
+};
+
+/**
+ * Bugs: only the switch for now (moved from People & decisions). It saves at once and has no
+ * version, because it isn't a check. The rules for where a bug goes wait for the owner.
+ */
+const Bugs: React.FC<{ on: boolean; readOnly: boolean }> = ({ on, readOnly }) => {
+  const [update, saving] = useUpdateHubGeneralMutation();
+  const held = useHeldValue(on);
+  return (
+    <SettingsCard title={c.bugs.title} about={c.bugs.about} testId="hub-decision-bugs">
+      <div className="flex flex-col gap-1">
+        <Checkbox
+          id="hub-composer-reports-bugs"
+          labelText={c.bugs.fromHome}
+          checked={held.value}
+          disabled={readOnly || saving.isLoading}
+          onChange={(_e: unknown, { checked }: { checked: boolean }) =>
+            void held.hold(checked, () =>
+              runHubSaveOk(() => update({ composerReportsBugs: checked })),
+            )
+          }
+        />
+        <p className="m-0 max-w-[720px] text-sm text-typography-700">
+          {held.value ? c.bugs.fromHomeOn : c.bugs.fromHomeOff}
+        </p>
+        {!readOnly && <p className="m-0 text-xs text-typography-700">{c.bugs.savesAtOnce}</p>}
+      </div>
+    </SettingsCard>
   );
 };
 

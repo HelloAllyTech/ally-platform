@@ -133,8 +133,6 @@ export const hubCopy = {
     title: "Settings",
     nav: "Settings",
     sections: {
-      notifications: "Notifications",
-      people: "People & decisions",
       criteria: "Pieces & criteria",
       types: "Types",
       agents: "Agents",
@@ -164,56 +162,37 @@ export const hubCopy = {
       [`Version ${version}`, who ? `edited by ${who}` : null, when].filter(Boolean).join(" · "),
   },
   people: {
-    decisionsTitle: "Decisions",
-    decisionsIntro: "Who decides what, once an idea becomes an Opportunity.",
-    ownerPicksLeaders: "Product owner picks leaders",
-    ownerPicksLeadersOff: 'Off: "Picks an Opportunity\'s leader" below decides.',
-    ownerPicksLeadersOn: (owner: string) =>
-      `On: ${owner} picks for every new Opportunity, whatever "Picks an Opportunity's leader" below says, and idea owners see a suggestion they can send.`,
-    readsMessages: "The Hub reads each message",
-    readsMessagesOff:
-      "Off: a message answers the question waiting, or starts a new idea when nothing waits.",
-    readsMessagesOn:
-      "On: the Hub works out what each message is (an answer, a new idea, a change to an earlier answer, a question back) and acts on it. Anything unexpected gets one line saying what it did, with Undo.",
-    reportsBugs: "Home reports bugs",
-    reportsBugsOff: "Off: every message is read as an idea, a question or a request, as before.",
-    reportsBugsOn:
-      "On: a message about something broken is filed as a bug report straight to Bug Hunter, with the screen, browser and time. No idea is made and nobody is interviewed.",
-    researchWeb: "Research may search the web",
-    researchWebOff: "Off: interviews look things up only in Ally's own sources.",
-    researchWebOn:
-      "On: an interview's research may also search the web for outside facts, such as what a vendor offers or a standard says. At most 3 Google searches an interview pass, about $0.035 each, charged only when a search runs.",
-    theProductOwner: "the product owner",
-    on: "On",
-    off: "Off",
-    productOwner: "Product owner",
-    productOwnerHint: "Owns ideas the agents create, and can hand each one to someone else.",
-    buildWatchers: "Told when it goes to build",
-    buildWatchersHint:
-      "When an accepted Opportunity is sent to Builder, its leader, its idea's owner and these people get an update.",
-    buildWatchersAdd: "Add someone",
+    pageTitle: "People",
+    pageIntro: "Who decides, who gets told, and who knows about what.",
+    ownersAbout:
+      "Any of them can accept or reject an opportunity. The first decision settles it. At least one must stay, and only people with the Product Hub on are listed.",
+    agentIdeasOwner: "Owns ideas the agent creates",
+    agentIdeasOwnerNote:
+      'They can hand each one to someone else. This is also who "Product owner" means under Who decides.',
+    whoDecides: "Who decides",
+    backupIsSame: (decision: string) =>
+      `${decision}: the backup must be someone other than who decides.`,
+    whoIsTold: "Who gets told",
+    whoIsToldAbout:
+      "When something goes to build, its leader and the idea's owner are always told. Add anyone else here.",
+    alsoTell: "Also tell someone",
+    nobodyElseTold: "Nobody else is told.",
+    remindAfter: "Remind someone about a waiting question after",
+    remindNote: "Then once more. After that it goes back to whoever passed it on.",
+    whoKnows: "Who knows what",
+    whoKnowsAbout: "The agent uses this to suggest who to ask, and who could lead.",
     buildWatchersRemove: (name: string) => `Remove ${name}`,
-    buildWatchersNone: "Nobody else yet.",
     nobody: "Nobody yet",
     choosePerson: "Choose a person",
-    reminder: "Remind about a passed question after",
-    reminderHint: "Then once more, and after that it goes back to whoever passed it.",
     workingDays: (n: number) => (n === 1 ? "1 working day" : `${n} working days`),
     decisionColumns: { decision: "Decision", decidedBy: "Decided by", backup: "Backup" },
     noBackup: "No backup",
     aPerson: "A person…",
-    decidedNow: (who: string) => `Right now: ${who}`,
-    // Audit #9: the switch above wins over this row while it is on.
-    leaderSwitchOn: (who: string) =>
-      `Right now: ${who}, because "Product owner picks leaders" is on.`,
     noOneDecides: "No one decides this yet: pick a product owner or a backup.",
     ownerNeeded: (n: number) =>
       n === 1
         ? "1 decision below waits on the product owner, and there isn't one."
         : `${n} decisions below wait on the product owner, and there isn't one.`,
-    expertiseTitle: "People & expertise",
-    expertiseIntro:
-      "Agents suggest who to pass a question to, and who could lead, from these tags.",
     addTag: "Add a tag",
     addPerson: "Add a person",
     all: "All",
@@ -1275,7 +1254,7 @@ export const interviewCopy = {
   nowOpportunity: "Your idea is now an Opportunity:",
   youChooseLeader: "Next: you choose its leader.",
   theyChooseLeader: (name: string) => `Next: ${name} chooses its leader.`,
-  someoneChoosesLeader: "Next: the person Settings › Decisions names chooses its leader.",
+  someoneChoosesLeader: "Next: the person Settings › People names chooses its leader.",
   ledBy: (name: string) => `Led by ${name}.`,
   rowNowOpens:
     "Its PRD, leader and stage are on the Opportunity. This chat stays here to keep talking.",
@@ -1770,7 +1749,7 @@ export const roadmapCopy = {
     why: {
       idea_owner:
         "You're choosing because it's your idea. Settings can hand this decision to the product owner.",
-      product_owner: "You're choosing because you're the product owner (Settings › Decisions).",
+      product_owner: "You're choosing because you're the product owner (Settings › People).",
       person: "You're choosing because Settings names you for this decision.",
     } as Record<string, string>,
     asBackup: "You're the backup: the person who chooses hasn't, so you can.",
@@ -2636,7 +2615,7 @@ export const shellCopy = {
     label: "Resize the panel",
     tip: "Drag to resize · double-click to reset",
   },
-  /** 12-22: Settings › Notifications (the updates that used to sit under the tab bar's bell). */
+  /** The unread updates at the bottom of Home (12-23). */
   bell: {
     label: (n: number) => (n > 0 ? `Updates you missed: ${n}` : "Updates about your ideas"),
     title: (n: number) => (n > 0 ? `Updates · ${n} you missed` : "Updates"),
@@ -2925,15 +2904,8 @@ export const ownerDecisionCopy = {
   },
   settings: {
     title: "Product owners",
-    intro:
-      "Manual Opportunities go to every product owner's Decisions. Any of them can accept or reject; the first decision settles it and the card leaves the others' lists.",
-    defaultTag: "Default",
     remove: "Remove",
     add: "Add a product owner",
-    addButton: "Add",
-    note: "At least one product owner must stay listed. People shown have the Product Hub on; the list never shows anyone without it.",
-    saved: "Product owners saved.",
-    failed: "Couldn't save the product owners.",
   },
 };
 
@@ -2942,12 +2914,8 @@ export const ownerDecisionCopy = {
  * proposes Opportunities as draft PRDs with questions; the product owners decide. Plain words only:
  * no run ids, no source refs, no gate.
  */
-/** 12-17: Settings › Models. */
+/** Settings › Agent, "Which models it uses" (12-17). */
 export const hubModelsCopy = {
-  tab: "Models",
-  title: "Models",
-  intro:
-    "Which AI model the Hub uses for each job. A job left on its default keeps the model it uses today.",
   promptWins:
     "A model set on one of the Hub's prompts in the Skills Store still wins, for that one step.",
   addModels: "Add or turn off models in Providers › Language Models.",
@@ -2973,10 +2941,14 @@ export const hubModelsCopy = {
     "Writing and Backup both go through OpenRouter, so if OpenRouter is down both fail. Pick a direct model for Backup.",
   noChoices:
     "No models to pick yet. Models need a price and must run in both the AI service and the backend.",
+};
+
+/** The bar a Settings page shows while it has edits (12-23). */
+export const settingsBarCopy = {
+  unsaved: "You have unsaved changes.",
   save: "Save",
   saving: "Saving…",
-  saved: "Models saved. New Hub calls use them from now on.",
-  failed: "Couldn't save the models. Try again.",
+  discard: "Discard changes",
 };
 
 /** Settings › How things get decided (12-23). */
@@ -3015,6 +2987,17 @@ export const decisionRulesCopy = {
     about:
       "People leave notes. The Hub agent reads them with what our tools noticed, and proposes opportunities.",
     then: "the product owner reads the short PRD and accepts or rejects it. A rejection goes back to the agent with the reason.",
+  },
+  bugs: {
+    title: "Bugs",
+    about:
+      "Someone reports a bug, or the Bug Hunter finds one. The Bug Hunter checks it is real and works out a fix, and a person approves it.",
+    fromHome: "Send something broken typed on Home to the Bug Hunter",
+    fromHomeOn:
+      "On: it is filed as a bug straight away, with the screen, browser and time. No idea is made and nobody is interviewed.",
+    fromHomeOff:
+      "Off: something broken typed on Home is not sent to the Bug Hunter. Home asks what it is, and the person can choose to report it as a bug.",
+    savesAtOnce: "This switch saves straight away and isn't part of a version.",
   },
   whenTitle: "When it may propose something",
   containTitle: "What a proposal must contain",
@@ -3256,7 +3239,7 @@ export const hubAgentCopy = {
       not_yet: "Not yet",
     } as Record<string, string>,
     done: {
-      applied: "Applied. It's in Settings › Hub agent.",
+      applied: "Applied. You can see it in Settings.",
       dismissed: "Dismissed.",
       made_bet: "It counts as a lane now, and the Strategy owner has a card to decide the bet.",
       made_bet_unfiled:
@@ -3280,29 +3263,30 @@ export const hubAgentCopy = {
     earlierFeedback: (feedback: string) => `Your feedback last time: “${feedback}”`,
   },
   settings: {
-    tab: "Hub agent",
-    title: "Hub agent",
-    intro:
-      "Once a week, and on days with new notes, it reads what people and tools have noticed and proposes Opportunities as draft PRDs, with questions for the people who know. The product owners decide.",
-    on: "On",
-    off: "Off",
+    pageTitle: "Agent",
+    pageIntro:
+      'When the agent runs, what it reads, what it may spend and which models it uses. What a proposal must contain is on "How things get decided".',
+    savedAll: "Saved.",
+    failedAll: "Something didn't save. What's left is still on the page: try again.",
+    emptyNumber: "Fill in every number before saving.",
+    whenTitle: "When it runs",
+    isOn: "The agent is on",
     offNote: "It's off. Nothing runs and nothing changes until you switch it on.",
     day: "Runs every",
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
     hour: "At (India time)",
-    dailyNotes: "On the other days, run when someone has written a new note",
+    dailyNotesToo: "On other days, also run when someone has written a new note",
     dailyNotesNote: (usd: string) =>
       `At the same time of day, at most once a day, and up to $${usd} a run. With no new notes, nothing runs.`,
-    maxDrafts: "Drafts per run, at most",
-    queueMax: "Drafts waiting, at most",
-    monthlyUsd: "Monthly spend, at most (USD)",
+    monthlyMost: "Spend a month, at most (USD)",
     runCap: (usd: string) => `One run may spend up to $${usd}.`,
-    evidence: "Sources a draft needs",
-    personNotes: "…of them notes by people",
-    exploration: "Try something new: 1 draft in",
     explorationNone: "0 means never.",
-    questionDays: "Questions wait for (days)",
     readsTitle: "What it reads",
+    groups: { people: "People", tools: "Our tools", plans: "Plans and product" },
+    interviewsWeb: "Interviews may search the web too",
+    interviewsWebNote:
+      "For outside facts, such as what a vendor offers. At most 3 Google searches each time an interview looks something up, about $0.035 each. Off: interviews use only Ally's own sources.",
+    modelsTitle: "Which models it uses",
     sources: {
       notes: "Notes people write",
       pm_agent: "PM Agent findings",
@@ -3320,41 +3304,51 @@ export const hubAgentCopy = {
       analytics: "Analytics figures (totals only, never a person or a session)",
       codebase: "Code and docs (what Ally already has; never counts as evidence)",
     } as Record<string, string>,
-    cardsTitle: "Candidate cards",
-    cards: "Propose candidate cards first; draft only the ones a product owner likes",
-    cardsNote:
-      "After each run the product owners get short cards in Decisions and react with 👍, 👎 or Later. Off: it writes drafts straight away, as before.",
-    perRun: "Cards waiting, at most",
-    split: "Each run's mix (percent)",
-    splitNote:
-      "Strategy lanes serve a decided bet or measure; emerging has strong evidence outside them; wildcards are deliberately unusual. Feedback never changes this mix; only you do.",
-    lane: "Strategy lanes",
-    emerging: "Emerging",
-    wildcard: "Wildcard",
-    splitSum: (n: number) => `These add up to ${n}; they must add up to 100.`,
-    hypotheses: "Count hypothesis bets as lanes too",
-    weightsTitle: "How much each source counts when ranking (0 to 3; 1 is normal)",
-    promoteTitle: "Strategy questions",
-    promoteAccepts: "Accepted Opportunities before asking “Could this be a strategy?”",
-    promoteSources: "…from at least this many kinds of source",
-    askAgain: "Weeks before “Not yet” asks again",
-    laneSilent: "Weeks before a quiet lane is reported to Strategy",
+    advanced: "Advanced",
+    advancedAbout: "Most people never need these.",
+    show: "Show",
+    hide: "Hide",
+    howMuchTitle: "How much it proposes",
+    proposalsARun: "Proposals a run, at most",
+    shortCards: "Short cards waiting, at most",
+    tryNew: "Try something new: 1 in",
+    questionsWait: "Questions wait (days)",
+    cardsOffNote:
+      'The rest of these apply only while "Show a short card first" is on, under Notes in "How things get decided".',
+    mixTitle: "What each run is made of (percent)",
+    fits: "Fits the strategy",
+    supported: "New but well supported",
+    unusual: "Unusual on purpose",
+    mixSum: (n: number) => `Each run's mix adds up to ${n}. It must add up to 100.`,
+    undecidedBets: "Count strategy bets we have not decided yet",
+    newStrategyTitle: "When it suggests a new strategy",
+    acceptedFirst: "Accepted opportunities first",
+    kindsOfSource: "Kinds of source, at least",
+    weeksAgain: "Weeks before asking again",
+    weeksQuiet: "Weeks before a quiet bet is reported",
+    weightsHead: "How much each source counts",
+    weightsNote: "From 0 to 3. 1 is normal, and 0 means it doesn't count.",
+    messagesTitle: "Messages",
+    readsEach:
+      "Work out what each message is (an answer, a new idea, a question) before acting on it",
+    readsEachNote:
+      "Off: a message answers the question waiting, or starts a new idea when nothing waits.",
     movesTitle: "Theme moves you confirmed",
-    moveTo: { lane: "Counts as a lane", emerging: "Counts as emerging", out: "Left out" } as Record<
-      string,
-      string
-    >,
+    movedTo: {
+      lane: "Counts as our strategy",
+      emerging: "Counts as new",
+      out: "Left out",
+    } as Record<string, string>,
     undoMove: "Undo",
-    save: "Save",
-    saving: "Saving…",
-    saved: "Hub agent settings saved.",
-    failed: "Couldn't save the Hub agent settings.",
-    runs: "Runs",
+    recentRuns: "Recent runs",
     spent: (spent: string, cap: string, open: number, max: number) =>
       `$${spent} of $${cap} spent this month · ${open} of ${max} drafts waiting`,
     runNow: "Run now",
     starting: "Starting…",
-    started: "Started. The report appears here when it finishes.",
+    startedBelow: "Started. The result appears under Recent runs.",
+    resultBelow: "The result appears under Recent runs.",
+    saveFirst: "Save your changes first.",
+    runFailed: "We couldn't start a run. Try again.",
     noRuns: "No runs yet.",
     when: "When",
     by: "Started by",
@@ -3367,7 +3361,7 @@ export const hubAgentCopy = {
       "A run is skipped when the drafts waiting are at the limit or the month's spend is used up.",
   },
   run: {
-    back: "Settings › Hub agent",
+    back: "Settings › Agent",
     title: (kind: string, when: string) => `${kind} · ${when}`,
     weeklyRun: "Weekly run",
     newNotesRun: "New notes run",

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from "react";
 
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 
 import { useGetHubSettingsQuery } from "@api/productHub";
 
@@ -9,8 +9,6 @@ import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
 import { DecisionRules } from "./DecisionRules";
 import { HubAgentRunPage, HubAgentSettings } from "./HubAgentSettings";
-import { ModelsSettings } from "./ModelsSettings";
-import { NotificationsSettings } from "./NotificationsSettings";
 import { OldRoadmap } from "./OldRoadmap";
 import { PeopleSettings } from "./PeopleSettings";
 import { SettingsTabs } from "./SettingsTabs";
@@ -22,6 +20,11 @@ const s = hubCopy.settings;
 // Settings › Manual (chunk 10j) carries the old Manual's settings sections: loaded only when opened.
 const ManualSettings = lazy(() =>
   import("./ManualSettings").then(module => ({ default: module.ManualSettings })),
+);
+
+/** A link to a run's report from before 12-23. */
+const OldRunLink: React.FC = () => (
+  <Navigate to={hubPath.hubAgentRun(useParams().id ?? "")} replace />
 );
 
 /** One line, above every section, for someone who can read Settings but not change them. */
@@ -81,8 +84,17 @@ export const HubSettings: React.FC = () => {
         <Routes>
           <Route index element={<Navigate to={hubPath.settings("people")} replace />} />
           <Route path="people" element={<PeopleSettings settings={data} readOnly={readOnly} />} />
-          <Route path="notifications" element={<NotificationsSettings />} />
-          <Route path="decisions" element={<DecisionRules readOnly={readOnly} />} />
+          {/* 12-23: the unread updates are at the bottom of Home. */}
+          <Route path="notifications" element={<Navigate to={hubPath.home()} replace />} />
+          <Route
+            path="decisions"
+            element={
+              <DecisionRules
+                readOnly={readOnly}
+                homeReportsBugs={!!data.general.composerReportsBugs}
+              />
+            }
+          />
           {/* 12-23: the two tabs this page replaced; old links land on it. */}
           <Route
             path="criteria"
@@ -90,9 +102,9 @@ export const HubSettings: React.FC = () => {
           />
           <Route path="types" element={<Navigate to={hubPath.settings("decisions")} replace />} />
           <Route path="old-roadmap" element={<OldRoadmap canEdit={!readOnly} />} />
-          {/* Chunk 13g: the Hub agent, for people who edit Settings only. */}
+          {/* 12-23: the Hub agent and the models in one tab, for people who edit Settings only. */}
           <Route
-            path="hub-agent"
+            path="agent"
             element={
               readOnly ? (
                 <Navigate to={hubPath.settings("people")} replace />
@@ -101,23 +113,15 @@ export const HubSettings: React.FC = () => {
               )
             }
           />
-          {/* 12-17: Settings › Models, for people who edit Settings only. */}
           <Route
-            path="models"
-            element={
-              readOnly ? (
-                <Navigate to={hubPath.settings("people")} replace />
-              ) : (
-                <ModelsSettings settings={data} />
-              )
-            }
-          />
-          <Route
-            path="hub-agent/runs/:id"
+            path="agent/runs/:id"
             element={
               readOnly ? <Navigate to={hubPath.settings("people")} replace /> : <HubAgentRunPage />
             }
           />
+          <Route path="hub-agent" element={<Navigate to={hubPath.settings("agent")} replace />} />
+          <Route path="hub-agent/runs/:id" element={<OldRunLink />} />
+          <Route path="models" element={<Navigate to={hubPath.settings("agent")} replace />} />
           <Route path="*" element={<Navigate to={hubPath.settings("people")} replace />} />
         </Routes>
       </>

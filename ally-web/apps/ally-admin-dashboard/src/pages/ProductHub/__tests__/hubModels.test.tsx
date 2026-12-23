@@ -4,13 +4,19 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { hubAgentValues } from "./fixture";
+
 const save = vi.hoisted(() => vi.fn());
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (_e: unknown, fallback: string) => fallback,
   useUpdateHubModelsMutation: () => [save, { isLoading: false }],
+  useUpdateHubGeneralMutation: () => [vi.fn(), { isLoading: false }],
 }));
+vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 
-const { ModelsSettings } = await import("../settings/ModelsSettings");
+const { HubAgentSettings } = await import("../settings/HubAgentSettings");
+
+const field = (id: string) => document.getElementById(id) as HTMLSelectElement;
 
 const DEFAULTS = {
   drafter: "gemini-3-flash-preview",
@@ -20,6 +26,8 @@ const DEFAULTS = {
 const settings = (over: Record<string, unknown> = {}) =>
   ({
     canEdit: true,
+    general: {},
+    hubAgent: hubAgentValues,
     models: {
       ...DEFAULTS,
       picked: [],
@@ -35,45 +43,45 @@ const settings = (over: Record<string, unknown> = {}) =>
 const renderIt = (s = settings()) =>
   render(
     <MemoryRouter>
-      <ModelsSettings settings={s} />
+      <HubAgentSettings settings={s} />
     </MemoryRouter>,
   );
 
-describe("Settings › Models (12-17)", () => {
+describe("Settings › Agent: models (12-17)", () => {
   beforeEach(() => save.mockReset());
 
   it("shows each role on its default, and saves only what changed", async () => {
     save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     renderIt();
-    const drafter = screen.getByTestId("hub-models-drafter") as HTMLSelectElement;
+    const drafter = field("hub-models-drafter");
     expect(drafter.value).toBe("");
     expect(screen.getAllByText("Default: Gemini 2.5 Flash").length).toBe(2);
     expect(screen.getByText("Default: gemini-3-flash-preview")).toBeTruthy();
-    expect((screen.getByTestId("hub-models-save") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 
     fireEvent.change(drafter, { target: { value: "gpt-4.1-mini" } });
-    fireEvent.click(screen.getByTestId("hub-models-save"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ drafter: "gpt-4.1-mini" }));
-    expect(await screen.findByText(/Models saved/)).toBeTruthy();
+    expect(await screen.findByText("Saved.")).toBeTruthy();
   });
 
   it("puts a picked role back on its default with null", async () => {
     save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     renderIt(settings({ drafter: "gpt-4.1-mini", picked: ["drafter"] }));
-    const drafter = screen.getByTestId("hub-models-drafter") as HTMLSelectElement;
+    const drafter = field("hub-models-drafter");
     expect(drafter.value).toBe("gpt-4.1-mini");
     fireEvent.change(drafter, { target: { value: "" } });
-    fireEvent.click(screen.getByTestId("hub-models-save"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ drafter: null }));
   });
 
   it("won't save grading on the same model as writing", () => {
     renderIt();
-    fireEvent.change(screen.getByTestId("hub-models-drafter"), {
+    fireEvent.change(field("hub-models-drafter"), {
       target: { value: "gemini-2.5-flash" },
     });
     expect(screen.getByTestId("hub-models-same")).toBeTruthy();
-    expect((screen.getByTestId("hub-models-save") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("says why nothing can be picked when the list is empty", () => {
@@ -98,7 +106,7 @@ describe("Settings › Models (12-17)", () => {
 
     it("treats one model through OpenRouter and direct as the same grader", () => {
       renderIt(withOpenRouter());
-      fireEvent.change(screen.getByTestId("hub-models-drafter"), {
+      fireEvent.change(field("hub-models-drafter"), {
         target: { value: "google/gemini-2.5-flash" },
       });
       expect(screen.getByTestId("hub-models-same")).toBeTruthy();
@@ -107,15 +115,17 @@ describe("Settings › Models (12-17)", () => {
     it("warns when writing and Backup both go through OpenRouter", () => {
       renderIt(withOpenRouter());
       expect(screen.queryByTestId("hub-models-backup-route")).toBeNull();
-      fireEvent.change(screen.getByTestId("hub-models-drafter"), {
+      fireEvent.change(field("hub-models-drafter"), {
         target: { value: "openai/gpt-4.1-mini" },
       });
-      fireEvent.change(screen.getByTestId("hub-models-backup"), {
+      fireEvent.change(field("hub-models-backup"), {
         target: { value: "google/gemini-2.5-flash" },
       });
       expect(screen.getByTestId("hub-models-backup-route")).toBeTruthy();
       // A warning, not a block.
-      expect((screen.getByTestId("hub-models-save") as HTMLButtonElement).disabled).toBe(false);
+      expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(
+        false,
+      );
     });
   });
 });

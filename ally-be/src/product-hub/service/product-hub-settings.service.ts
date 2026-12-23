@@ -619,6 +619,21 @@ export class ProductHubSettingsService {
         holder: this.rowHolder(row, 'holder'),
         backup: this.rowHolder(row, 'backup'),
       };
+      // 12-23: the row alone says who picks a leader. The old switch that overruled it has no
+      // control any more, so setting the row turns it off.
+      if (decision === 'assign_leader') {
+        const settings = await this.settingsRow(m);
+        if (settings.ownerAssignsLeaders) {
+          const was = this.generalSnapshot(settings);
+          settings.ownerAssignsLeaders = false;
+          settings.updatedBy = actor;
+          await m.getRepository(ProductHubSettings).save(settings);
+          await audit('general', 'update', null, null, {
+            before: was,
+            after: this.generalSnapshot(settings),
+          });
+        }
+      }
       if (
         sameHolder(before.holder, holder) &&
         sameHolder(before.backup, backup)

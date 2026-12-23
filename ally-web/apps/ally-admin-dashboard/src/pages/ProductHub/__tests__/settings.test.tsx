@@ -1,10 +1,11 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { decisionRulesFixture, hubSettingsFixture } from "./fixture";
+import { decisionRulesFixture, hubAgentValues, hubSettingsFixture } from "./fixture";
+import { generatorApi } from "./generatorMock";
 
 // The screens' data comes from one query; each write is a mutation whose result the test decides.
 const api = vi.hoisted(() => {
@@ -35,6 +36,7 @@ vi.mock("@api/productHub", () => ({
   }),
   useGetHubPeopleOptionsQuery: () => ({ data: api.people }),
   useUpdateHubGeneralMutation: api.other.hook,
+  useUpdateHubModelsMutation: api.other.hook,
   useSetHubDecisionMutation: api.other.hook,
   useCreateHubTagMutation: api.other.hook,
   useUpdateHubTagMutation: api.other.hook,
@@ -50,6 +52,7 @@ vi.mock("@api/productHubDecisionRules", () => ({
   useLazyGetDecisionRulesVersionQuery: () => [vi.fn(), { isFetching: false }],
   useSaveDecisionRulesMutation: () => [vi.fn(), { isLoading: false }],
 }));
+vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // 12-15: the tools are Settings tabs; which ones show is each tool's own gate, set per test here.
 const tools = vi.hoisted(() => ({
@@ -87,18 +90,14 @@ describe("Hub Settings: tabs as the canvas draws them", () => {
   it("offers only the sections that exist: no Agents or Budget yet", () => {
     open("people");
     const nav = screen.getByRole("navigation");
-    expect(nav.textContent).toBe(
-      "People & decisionsNotificationsHow things get decidedHub agentModelsOld Roadmap import",
-    );
-    expect(within(nav).getAllByRole("link")).toHaveLength(6);
+    expect(nav.textContent).toBe("PeopleHow things get decidedAgentOld Roadmap import");
+    expect(within(nav).getAllByRole("link")).toHaveLength(4);
   });
 
-  it("chunk 13g, 12-17: the Hub agent and Models tabs are only for people who edit Settings", () => {
+  it("the Agent tab is only for people who edit Settings", () => {
     open("people", false);
     const nav = screen.getByRole("navigation");
-    expect(nav.textContent).toBe(
-      "People & decisionsNotificationsHow things get decidedOld Roadmap import",
-    );
+    expect(nav.textContent).toBe("PeopleHow things get decidedOld Roadmap import");
   });
 
   it("12-15: carries the tools the person can open as tabs, after the Hub's own sections", () => {
@@ -122,11 +121,9 @@ describe("Hub Settings: tabs as the canvas draws them", () => {
         .getAllByRole("link")
         .map(a => a.textContent),
     ).toEqual([
-      "People & decisions",
-      "Notifications",
+      "People",
       "How things get decided",
-      "Hub agent",
-      "Models",
+      "Agent",
       "Strategy",
       "Interviews",
       "Updates",
@@ -194,9 +191,124 @@ describe("Hub Settings: decisions nobody can make (audit #9)", () => {
     expect(screen.queryByTestId("hub-owner-needed")).toBeNull();
   });
 
-  it("says which control decides the leader: the switch wins while it is on", () => {
-    withNoOwner();
-    expect(screen.getByText(/below decides/)).toBeTruthy();
+  it("shows who really picks a leader while the old switch is still on, and offers no switch", () => {
+    const base = hubSettingsFixture();
+    api.settings.current = {
+      ...base,
+      general: { ...base.general, ownerAssignsLeaders: true },
+      decisions: base.decisions.map(d =>
+        d.key === "assign_leader"
+          ? { ...d, effectiveHolder: { kind: "role", role: "product_owner", person: null } }
+          : d,
+      ),
+    };
+    render(
+      <MemoryRouter initialEntries={["/product-hub/settings/people"]}>
+        <Routes>
+          <Route path="/product-hub/settings/*" element={<HubSettings />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(select("hub-decision-assign_leader").value).toBe("role:product_owner");
+    expect(screen.queryByText(/Product owner picks leaders/)).toBeNull();
+  });
+});
+
+const select = (id: string) => document.getElementById(id) as HTMLSelectElement;
+const bar = () => within(screen.getByTestId("hub-settings-bar"));
+const change = (id: string, value: string) => fireEvent.change(select(id), { target: { value } });
+
+describe("Hub Settings › People: one Save (12-23)", () => {
+  beforeEach(() => {
+    api.people = [
+      { userId: 1, name: "Asha Rao" },
+      { userId: 7, name: "Ravi K" },
+    ];
+    api.other.fn.mockReturnValue(resolved({}));
+  });
+
+  it("holds the edits until Save, then sends only what changed", async () => {
+    open("people");
+    expect(screen.queryByTestId("hub-settings-bar")).toBeNull();
+    change("hub-reminder-days", "3");
+    change("hub-build-watchers-add", "7");
+    change("hub-decision-assign_leader", "person:7");
+    expect(api.other.fn).not.toHaveBeenCalled();
+    fireEvent.click(bar().getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.other.fn).toHaveBeenCalledTimes(2));
+    expect(api.other.fn).toHaveBeenNthCalledWith(1, {
+      buildWatcherUserIds: [7],
+      reminderWorkingDays: 3,
+    });
+    expect(api.other.fn).toHaveBeenNthCalledWith(2, {
+      key: "assign_leader",
+      holder: { kind: "person", userId: 7 },
+      backup: null,
+    });
+  });
+
+  it("discards, and won't save a backup who already decides", () => {
+    open("people");
+    change("hub-decision-assign_leader", "person:7");
+    change("hub-decision-backup-assign_leader", "person:7");
+    expect(bar().getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(bar().getByRole("alert").textContent).toMatch(/someone other than who decides/);
+    fireEvent.click(bar().getByRole("button", { name: "Discard changes" }));
+    expect(screen.queryByTestId("hub-settings-bar")).toBeNull();
+    expect(select("hub-decision-assign_leader").value).toBe("role:idea_owner");
+  });
+
+  it("keeps what didn't save on the page, and says why", async () => {
+    open("people");
+    api.other.fn.mockReturnValue(rejected({ data: { message: "No." } }));
+    change("hub-reminder-days", "3");
+    fireEvent.click(bar().getByRole("button", { name: "Save" }));
+    expect(await screen.findByTestId("hub-people-notice")).toBeTruthy();
+    expect(select("hub-reminder-days").value).toBe("3");
+    expect(screen.getByTestId("hub-settings-bar")).toBeTruthy();
+  });
+});
+
+describe("Hub Settings: old links (12-23)", () => {
+  it.each([
+    ["criteria", "hub-decision-rules"],
+    ["types", "hub-decision-rules"],
+    ["hub-agent", "hub-agent-settings"],
+    ["models", "hub-agent-settings"],
+    ["anything-else", "hub-settings-people"],
+  ])("%s opens the tab that replaced it", (section, testId) => {
+    generatorApi.runs.current = undefined;
+    api.settings.current = hubSettingsFixture({ hubAgent: hubAgentValues } as never);
+    render(
+      <MemoryRouter initialEntries={[`/product-hub/settings/${section}`]}>
+        <Routes>
+          <Route path="/product-hub/settings/*" element={<HubSettings />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId(testId)).toBeTruthy();
+  });
+
+  it("notifications opens Home, and an old run link opens the run", () => {
+    const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
+    const at = (path: string) => {
+      api.settings.current = hubSettingsFixture({ canEdit: true });
+      const view = render(
+        <MemoryRouter initialEntries={[path]}>
+          <Where />
+          <Routes>
+            <Route path="/product-hub/settings/*" element={<HubSettings />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      const where = screen.getByTestId("where").textContent;
+      view.unmount();
+      return where;
+    };
+    expect(at("/product-hub/settings/notifications")).toBe("/product-hub");
+    expect(at("/product-hub/settings/hub-agent/runs/r1")).toBe(
+      "/product-hub/settings/agent/runs/r1",
+    );
   });
 });
 
@@ -248,9 +360,8 @@ describe("Hub Settings: read-only mode", () => {
 
   it("disables the Decisions controls rather than hiding what is set", () => {
     open("people", false);
-    // Chunk 10f adds "The Hub reads each message" beside "Product owner picks leaders".
-    for (const sw of screen.getAllByRole("switch")) expect(sw).toBeDisabled();
-    expect(screen.getByRole("combobox", { hidden: true, name: "Product owner" })).toBeDisabled();
+    expect(select("hub-product-owner")).toBeDisabled();
+    expect(select("hub-decision-assign_leader")).toBeDisabled();
   });
 
   it("shows no read-only line to an editor", () => {
@@ -259,42 +370,25 @@ describe("Hub Settings: read-only mode", () => {
   });
 });
 
-describe("Hub Settings: Home reports bugs (chunk 10l)", () => {
-  it("is off by default, says what off means, and saves only that field when switched on", async () => {
-    open("people");
-    const toggle = document.getElementById("hub-composer-reports-bugs") as HTMLButtonElement;
-    expect(toggle.getAttribute("aria-checked")).toBe("false");
-    expect(
-      screen.getByText(/Off: every message is read as an idea, a question or a request/),
-    ).toBeTruthy();
+describe("Hub Settings: Home reports bugs, in Bugs (chunk 10l, moved 12-23)", () => {
+  const box = () => document.getElementById("hub-composer-reports-bugs") as HTMLInputElement;
+
+  it("is off by default, says a bug typed on Home isn't sent, and saves only that field", async () => {
+    open("decisions");
+    expect(box().checked).toBe(false);
+    expect(screen.getByText(/is not sent to the Bug Hunter/)).toBeTruthy();
     api.other.fn.mockReturnValue(resolved({}));
-    fireEvent.click(toggle);
+    fireEvent.click(box());
     await waitFor(() => expect(api.other.fn).toHaveBeenCalledWith({ composerReportsBugs: true }));
   });
 
   it("is read-only to people who can't edit Settings", () => {
-    open("people", false);
-    const toggle = document.getElementById("hub-composer-reports-bugs") as HTMLButtonElement;
-    expect(toggle.disabled).toBe(true);
+    open("decisions", false);
+    expect(box().disabled).toBe(true);
   });
-});
 
-describe("Hub Settings: Research may search the web (chunk 10o)", () => {
-  it("is on unless turned off, says what on costs, and saves only that field when switched off", async () => {
+  it("isn't on People any more", () => {
     open("people");
-    const toggle = document.getElementById("hub-research-web-search") as HTMLButtonElement;
-    expect(toggle.getAttribute("aria-checked")).toBe("true");
-    expect(
-      screen.getByText(/At most 3 Google searches an interview pass, about \$0\.035 each/),
-    ).toBeTruthy();
-    api.other.fn.mockReturnValue(resolved({}));
-    fireEvent.click(toggle);
-    await waitFor(() => expect(api.other.fn).toHaveBeenCalledWith({ researchWebSearch: false }));
-  });
-
-  it("is read-only to people who can't edit Settings", () => {
-    open("people", false);
-    const toggle = document.getElementById("hub-research-web-search") as HTMLButtonElement;
-    expect(toggle.disabled).toBe(true);
+    expect(box()).toBeNull();
   });
 });

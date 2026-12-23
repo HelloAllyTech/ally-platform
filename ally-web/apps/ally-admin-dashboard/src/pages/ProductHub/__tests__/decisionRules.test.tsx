@@ -22,6 +22,11 @@ vi.mock("@api/productHubDecisionRules", () => ({
   useSaveDecisionRulesMutation: () => [api.save, { isLoading: false }],
 }));
 
+vi.mock("@api/productHub", async importOriginal => ({
+  ...(await importOriginal<typeof import("@api/productHub")>()),
+  useUpdateHubGeneralMutation: () => [vi.fn(), { isLoading: false }],
+}));
+
 const { DecisionRules } = await import("../settings/DecisionRules");
 
 const manual = () => within(screen.getByTestId("hub-decision-manual"));
@@ -36,14 +41,14 @@ beforeEach(() => {
 
 describe("Settings › How things get decided (12-23)", () => {
   it("opens on what is saved, with nothing to save", () => {
-    render(<DecisionRules readOnly={false} />);
+    render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
     expect(manual().getByText("3 of 3 checks required")).toBeInTheDocument();
     expect(notes().getByText("1 of 1 checks required")).toBeInTheDocument();
     expect(screen.queryByTestId("hub-decision-changes")).toBeNull();
   });
 
   it("says what a save would change, then sends the whole page as one version", async () => {
-    render(<DecisionRules readOnly={false} />);
+    render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
     pick(manual().getByLabelText("Needed: Has a user story"), "optional");
     pick(manual().getByLabelText("Who answers: Says what changes"), "person");
     pick(notes().getByLabelText("Sources that must agree"), "4");
@@ -72,7 +77,7 @@ describe("Settings › How things get decided (12-23)", () => {
   });
 
   it("won't save a list with nothing required, or more people's notes than sources", () => {
-    render(<DecisionRules readOnly={false} />);
+    render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
     fireEvent.click(manual().getByRole("button", { name: "Make all optional" }));
     const save = () => changes().getByRole("button", { name: /Save everything/ });
     expect(changes().getByText(/Manual opportunities has no required check/)).toBeInTheDocument();
@@ -84,14 +89,14 @@ describe("Settings › How things get decided (12-23)", () => {
   });
 
   it("warns, without stopping the save, when the person is asked nothing", () => {
-    render(<DecisionRules readOnly={false} />);
+    render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
     pick(manual().getByLabelText("Who answers: Clear why"), "agent");
     expect(changes().getByText(/The person is asked nothing/)).toBeInTheDocument();
     expect(changes().getByRole("button", { name: /Save everything/ })).toBeEnabled();
   });
 
   it("adds a check for the agent, optional until someone says otherwise", () => {
-    render(<DecisionRules readOnly={false} />);
+    render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
     fireEvent.click(manual().getByRole("button", { name: "Add a check" }));
     const panel = within(screen.getByRole("dialog"));
     expect(panel.getByRole("button", { name: "Done" })).toBeDisabled();
@@ -104,7 +109,7 @@ describe("Settings › How things get decided (12-23)", () => {
   });
 
   it("copies the manual checks to the notes, and removes one", () => {
-    render(<DecisionRules readOnly={false} />);
+    render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
     fireEvent.click(notes().getByRole("button", { name: "Copy the manual checks" }));
     expect(notes().getByText("3 of 3 checks required")).toBeInTheDocument();
     fireEvent.click(notes().getByRole("button", { name: "Has a user story" }));
@@ -117,7 +122,7 @@ describe("Settings › How things get decided (12-23)", () => {
     api.load.mockResolvedValue({
       data: { ...decisionRulesFixture, version: 1, manual: [decisionRulesFixture.manual[0]] },
     });
-    render(<DecisionRules readOnly={false} />);
+    render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     expect(screen.getByText("What the Hub used before this page")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
@@ -127,7 +132,7 @@ describe("Settings › How things get decided (12-23)", () => {
 
   it("offers the newer version when someone saved meanwhile", async () => {
     api.save.mockReturnValue({ unwrap: () => Promise.reject({ status: 409, data: {} }) });
-    render(<DecisionRules readOnly={false} />);
+    render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
     pick(manual().getByLabelText("Needed: Has a user story"), "optional");
     fireEvent.click(changes().getByRole("button", { name: /Save everything/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Load the latest" }));

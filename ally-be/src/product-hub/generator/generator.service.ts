@@ -425,7 +425,7 @@ export class HubGeneratorService
     const s = await this.live();
     if (!s)
       throw new ConflictException(
-        'The Hub agent is off. Switch it on in Settings › Hub agent first.',
+        'The Hub agent is off. Switch it on in Settings › Agent first.',
       );
     if (await this.store.runningRun())
       throw new ConflictException('A run is going. Wait for it to finish.');

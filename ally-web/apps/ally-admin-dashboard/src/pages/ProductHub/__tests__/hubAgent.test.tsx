@@ -21,7 +21,10 @@ vi.mock("../useHubSignedIn", () => ({
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (_e: unknown, fallback: string) => fallback,
   useGetHubPeopleOptionsQuery: () => ({ data: [{ userId: 7, name: "Shubham" }] }),
+  useUpdateHubGeneralMutation: () => [saveGeneral, { isLoading: false }],
+  useUpdateHubModelsMutation: () => [vi.fn(), { isLoading: false }],
 }));
+const saveGeneral = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
@@ -31,6 +34,9 @@ const { NeedsHead } = await import("../needs-you/NeedsHead");
 const { HubAgentSettings, HubAgentRunPage } = await import("../settings/HubAgentSettings");
 
 const empty = { items: [], secondsPerCard: 30, updates: [], unread: 0 };
+
+const box = (id: string) => document.getElementById(id) as HTMLInputElement;
+const saveButton = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
 
 const draft = (over: Record<string, unknown> = {}) => ({
   id: "d1",
@@ -87,6 +93,7 @@ const draft = (over: Record<string, unknown> = {}) => ({
 const settings = (over: Record<string, unknown> = {}) =>
   ({
     canEdit: true,
+    general: { composerAgent: true, researchWebSearch: true },
     hubAgent: {
       enabled: false,
       weekday: 1,
@@ -501,7 +508,7 @@ describe("Hub agent (chunk 13g)", () => {
     );
   });
 
-  it("Settings › Hub agent is off by default and says so; switching it on saves at once", async () => {
+  it("Settings › Agent is off by default and says so; switching it on saves with the page", async () => {
     generatorApi.runs.current = {
       runs: [],
       monthSpentUsd: 0,
@@ -518,7 +525,11 @@ describe("Hub agent (chunk 13g)", () => {
     );
     expect(screen.getByTestId("hub-agent-off")).toBeTruthy();
     expect(screen.getByText("No runs yet.")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("hub-agent-enabled"));
+    fireEvent.click(box("hub-agent-enabled"));
+    expect(generatorApi.save).not.toHaveBeenCalled();
+    // A run uses what is saved, so edits come first.
+    expect((screen.getByTestId("hub-agent-run-now") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(saveButton());
     await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ enabled: true }));
   });
 
@@ -528,18 +539,65 @@ describe("Hub agent (chunk 13g)", () => {
         <HubAgentSettings settings={settings({ dailyNotes: true })} />
       </MemoryRouter>,
     );
-    const box = screen.getByRole("checkbox", { name: /new note/ }) as HTMLInputElement;
-    expect(box.checked).toBe(true);
+    expect(box("hub-agent-dailyNotes").checked).toBe(true);
     expect(screen.getByText(/up to \$1\.50 a run/)).toBeTruthy();
-    fireEvent.click(box);
-    expect((screen.getByTestId("hub-agent-save") as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(box("hub-agent-dailyNotes"));
+    expect(saveButton().disabled).toBe(false);
     unmount();
     render(
       <MemoryRouter>
         <HubAgentSettings settings={settings()} />
       </MemoryRouter>,
     );
-    expect(screen.queryByRole("checkbox", { name: /new note/ })).toBeNull();
+    expect(box("hub-agent-dailyNotes")).toBeNull();
+  });
+
+  it("holds the two switches that were on People, and sends only what changed (12-23)", async () => {
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    saveGeneral.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    render(
+      <MemoryRouter>
+        <HubAgentSettings settings={settings()} />
+      </MemoryRouter>,
+    );
+    expect(box("hub-research-web-search").checked).toBe(true);
+    expect(box("hub-composer-agent")).toBeNull(); // Advanced is closed until opened.
+    fireEvent.click(screen.getByTestId("hub-agent-advanced-toggle"));
+    expect(box("hub-composer-agent").checked).toBe(true);
+    fireEvent.click(box("hub-research-web-search"));
+    fireEvent.change(box("hub-agent-questionDays"), { target: { value: "9" } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(saveGeneral).toHaveBeenCalledWith({ researchWebSearch: false }));
+    expect(generatorApi.save).toHaveBeenCalledWith({ questionDays: 9 });
+  });
+
+  it("a mix that isn't 100 opens Advanced and stops the save; source weights and moves stay (12-23)", async () => {
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    render(
+      <MemoryRouter>
+        <HubAgentSettings
+          settings={settings({
+            candidateCards: true,
+            candidatesPerRun: 15,
+            bucketLane: 60,
+            bucketEmerging: 30,
+            bucketWildcard: 10,
+            sourceWeights: { notes: 2 },
+            themeBuckets: { "first-run": "lane", billing: "out" },
+          })}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByTestId("hub-agent-advanced-toggle"));
+    expect(box("hub-agent-weight-notes").value).toBe("2");
+    fireEvent.change(box("hub-agent-bucketLane"), { target: { value: "50" } });
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.change(box("hub-agent-bucketLane"), { target: { value: "60" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Undo" })[0]);
+    fireEvent.click(saveButton());
+    await waitFor(() =>
+      expect(generatorApi.save).toHaveBeenCalledWith({ themeBuckets: { billing: "out" } }),
+    );
   });
 
   it("runs read in plain words, and Run now starts one", async () => {

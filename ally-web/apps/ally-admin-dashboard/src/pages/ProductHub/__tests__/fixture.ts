@@ -122,3 +122,26 @@ export const decisionRulesFixture: DecisionRules = {
     candidateCards: true,
   },
 };
+
+/** Settings › Agent as saved. */
+export const hubAgentValues = {
+  enabled: false,
+  weekday: 1,
+  hourIst: 9,
+  maxDrafts: 5,
+  queueMax: 5,
+  monthlyUsd: 30,
+  evidenceMinSignals: 2,
+  evidenceMinPersonNotes: 1,
+  explorationOneIn: 5,
+  questionDays: 7,
+  sources: {
+    notes: true,
+    pm_agent: true,
+    bug_hunter: true,
+    ux_signals: true,
+    issue_reports: true,
+    web: true,
+  },
+  runCapUsd: 7.5,
+};

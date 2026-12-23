@@ -99,7 +99,7 @@ export const useMissedUpdates = () => {
   const [readAll, { isLoading: marking }] = useReadHubUpdatesMutation();
   const missed = missedUpdates(query.data?.updates, readHere);
   const markOne = useCallback((id: string) => setReadHere(key, [...readHereFor(key), id]), [key]);
-  // 12-22: Settings › Notifications clears the lot: read on the server, then the local list.
+  // The list at the bottom of Home clears the lot: read on the server, then the local list.
   const markAll = useCallback(async () => {
     try {
       await readAll().unwrap();
