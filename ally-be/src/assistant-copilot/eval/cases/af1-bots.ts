@@ -134,6 +134,39 @@ export const AF1_HELPLINE = make(
         },
       },
     ],
+    // AF2 step 4: a made-up shelf; the bot is live, so an added part waits for Publish.
+    shelf: {
+      live: true,
+      parts: [
+        {
+          id: 'shelf-callback-requests',
+          title: 'Call-back requests',
+          kind: 'list',
+          description:
+            'A list of people who asked to be called back, with a time.',
+          official: true,
+          yours: false,
+        },
+        {
+          id: 'shelf-exam-stress',
+          title: 'Exam stress check-in',
+          kind: 'steps',
+          description:
+            'A short guided session for students worried about exams.',
+          official: true,
+          yours: false,
+        },
+        {
+          id: 'shelf-fees-answers',
+          title: 'Fees answers',
+          kind: 'exact_answers',
+          description: 'Set answers about fees, for you to fill in.',
+          official: true,
+          yours: false,
+          needsAnswers: true,
+        },
+      ],
+    },
   },
 );
 
