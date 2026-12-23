@@ -127,6 +127,16 @@ export const spawnCollect: Spawner = (cmd, args, input, opts) =>
     child.stdin.end(input);
   });
 
+/**
+ * Docker's flags as Incus applies its limits: no read-only root and no tmpfs (an Incus container's
+ * root disk is writable but root-owned). The hostile suite runs with these too
+ * (`ANALYZE_E2E_INCUS_LIKE=1`), to show the image alone keeps uid 65534 to /work and /tmp.
+ */
+export const INCUS_LIKE_FLAGS: readonly string[] = DOCKER_FLAGS.filter(
+  (f, i, all) =>
+    f !== '--read-only' && f !== '--tmpfs' && all[i - 1] !== '--tmpfs',
+);
+
 /** A small gate so one backend runs at most `max` sandboxes at once. */
 export class RunGate {
   private running = 0;
@@ -150,6 +160,7 @@ export class DockerAnalyzeRuntime implements AnalyzeRuntime {
     readonly image: string = ANALYZE_IMAGE,
     private readonly spawner: Spawner = spawnCollect,
     private readonly docker: string = 'docker',
+    private readonly flags: readonly string[] = DOCKER_FLAGS,
   ) {}
 
   async run(
@@ -160,7 +171,7 @@ export class DockerAnalyzeRuntime implements AnalyzeRuntime {
     const ran = await this.gate.with(() =>
       this.spawner(
         this.docker,
-        ['run', ...DOCKER_FLAGS, '--name', name, this.image],
+        ['run', ...this.flags, '--name', name, this.image],
         JSON.stringify(payload),
         {
           wallMs: RUNTIME_WALL_MS,

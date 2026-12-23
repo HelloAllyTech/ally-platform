@@ -12,6 +12,7 @@ import type {
   SandboxPayload,
   SandboxResult,
 } from './analyze.types';
+import { IncusAnalyzeRuntime, incusConfigFromEnv } from './incus-runtime';
 import { Masker, sha256 } from './masking';
 
 /** The longest code the Copilot may send in one run. */
@@ -33,7 +34,11 @@ export function runtimeFromEnv(env = process.env): AnalyzeRuntime | null {
     env.ANALYZE_RUNTIME ?? (env.NODE_ENV === 'production' ? 'off' : 'docker');
   if (pick === 'docker')
     return new DockerAnalyzeRuntime(env.ANALYZE_IMAGE || ANALYZE_IMAGE);
-  // `incus` is added once Stop 1 is answered (SANDBOX-CHOICE.md); until then it is off.
+  if (pick === 'incus') {
+    // Stop 1 (23 Dec 2026): an Incus container on our servers (SANDBOX.md).
+    const cfg = incusConfigFromEnv(env);
+    return cfg ? new IncusAnalyzeRuntime(cfg) : null;
+  }
   return null;
 }
 

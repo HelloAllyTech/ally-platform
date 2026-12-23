@@ -1,5 +1,9 @@
 import { execSync } from 'child_process';
-import { DockerAnalyzeRuntime } from '../analyze-runtime';
+import {
+  DOCKER_FLAGS,
+  DockerAnalyzeRuntime,
+  INCUS_LIKE_FLAGS,
+} from '../analyze-runtime';
 import type { SandboxResult } from '../analyze.types';
 
 /**
@@ -10,7 +14,13 @@ import type { SandboxResult } from '../analyze.types';
 const E2E = process.env.ANALYZE_E2E === '1';
 const describeE2E = E2E ? describe : describe.skip;
 
-const rt = new DockerAnalyzeRuntime(process.env.ANALYZE_IMAGE || undefined);
+const INCUS_LIKE = process.env.ANALYZE_E2E_INCUS_LIKE === '1';
+const rt = new DockerAnalyzeRuntime(
+  process.env.ANALYZE_IMAGE || undefined,
+  undefined,
+  undefined,
+  INCUS_LIKE ? INCUS_LIKE_FLAGS : DOCKER_FLAGS,
+);
 let n = 0;
 const run = (code: string): Promise<SandboxResult> =>
   rt.run({ code, files: {} }, { runId: `hostile-${process.pid}-${n++}` });
