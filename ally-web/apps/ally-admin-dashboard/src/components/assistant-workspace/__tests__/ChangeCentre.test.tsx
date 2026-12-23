@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { ChangeCentre } from "../ChangeCentre";
@@ -108,6 +109,39 @@ vi.mock("@api", () => ({
       },
     ],
     isLoading: false,
+  }),
+  // AF3-M: the action log across the bots this person works on.
+  useGetAssistantCopilotActionLogQuery: () => ({
+    data: {
+      entries: [
+        {
+          kind: "analysis",
+          bot: "Sahyog Saathi Helpline",
+          at: "2026-12-24T09:00:00.000Z",
+          by: "You",
+          read_bots: ["Sahyog Saathi Helpline", "Sahyog Camps"],
+          datasets: [{ name: "conversations", rows: 266 }],
+          gave: { numbers: ["n_total"], tables: ["by_bot"], charts: [] },
+          ok: true,
+          run: "r1",
+          code_sha256: "abc123def456",
+          open: "/assistants/b1?section=history",
+        },
+        {
+          kind: "change",
+          bot: "Sahyog Camps",
+          at: "2026-12-23T09:00:00.000Z",
+          by: "Meera",
+          summary: "Greeting updated",
+          state: "live",
+          undone: false,
+          can_undo: true,
+          open: "javascript:alert(1)",
+        },
+      ],
+    },
+    isLoading: false,
+    isError: false,
   }),
   useUndoAssistantChangeMutation: () => [undo, { isLoading: false }],
   useRestoreAssistantChangeMutation: () => [restore, { isLoading: false }],
@@ -313,6 +347,25 @@ describe("ChangeCentre (story C7)", () => {
     } finally {
       extraRows.length = 0;
     }
+  });
+
+  it("lists the Copilot's changes and analyses across your bots, with Open only to an assistant (AF3)", () => {
+    render(
+      <MemoryRouter>
+        <ChangeCentre chatbotId="bot" canEdit live={false} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Copilot · all your bots" }));
+    const rows = screen.getAllByTestId("action-log-row");
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain(
+      "Worked out numbers from Sahyog Saathi Helpline, Sahyog Camps",
+    );
+    expect(rows[0].textContent).toContain("conversations: 266 rows");
+    expect(rows[0].textContent).toContain("1 number, 1 table");
+    expect(screen.getByRole("link", { name: "Open: Sahyog Saathi Helpline" })).toBeTruthy();
+    expect(rows[1].textContent).toContain("Undo is on this change in that bot's History.");
+    expect(screen.queryByRole("link", { name: "Open: Sahyog Camps" })).toBeNull();
   });
 
   it("offers no buttons to someone who can't edit", () => {

@@ -1,6 +1,7 @@
 import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import {
   AssistantChangeHistoryRow,
+  AssistantCopilotActionLogEntry,
   AssistantCopilotBeforeAfter,
   AssistantCopilotCatchUp,
   AssistantCopilotChange,
@@ -216,6 +217,19 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
       ],
     }),
 
+    getAssistantCopilotActionLog: builder.query<
+      { entries: AssistantCopilotActionLogEntry[] },
+      string
+    >({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.ACTION_LOG(chatbotId),
+        method: HttpMethod.GET,
+      }),
+      providesTags: (_r, _e, chatbotId) => [
+        { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
+      ],
+    }),
+
     undoAssistantChange: builder.mutation<
       AssistantCopilotChange,
       { chatbotId: string; eventId: string }
@@ -270,6 +284,7 @@ export const {
   useLazyGetAssistantCopilotCatchUpQuery,
   useGetAssistantCopilotSinceLastVisitQuery,
   useGetAssistantChangeHistoryQuery,
+  useGetAssistantCopilotActionLogQuery,
   useUndoAssistantChangeMutation,
   useUndoAssistantKnowledgeOperationMutation,
 } = assistantCopilotAPI;

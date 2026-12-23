@@ -373,6 +373,33 @@ export interface AssistantCopilotCatchUp {
 }
 
 /** A row of the unified History (C7). */
+/** AF3-M: one entry of the Copilot's action log, across the bots this person works on. */
+export type AssistantCopilotActionLogEntry =
+  | {
+      kind: "change";
+      bot: string;
+      at: string;
+      by: string;
+      summary: string;
+      state: string;
+      undone: boolean;
+      can_undo: boolean;
+      open: string;
+    }
+  | {
+      kind: "analysis";
+      bot: string;
+      at: string;
+      by: string;
+      read_bots: string[];
+      datasets: { name: string; rows: number }[];
+      gave: { numbers: string[]; tables: string[]; charts: string[] };
+      ok: boolean;
+      run: string;
+      code_sha256: string;
+      open: string;
+    };
+
 export interface AssistantChangeHistoryRow {
   id: string;
   at: string;
