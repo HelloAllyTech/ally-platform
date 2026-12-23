@@ -1137,3 +1137,19 @@ body {
   min-height: 65px;
   margin-top: 24px;
 }
+
+/* Touch screens: the crisis links and "Skip" get a finger-sized hit area (44px) without moving any
+   text. Vertical padding on an inline link grows its tap area, not the line. */
+@media (pointer: coarse) {
+  .bp-crisis a,
+  .bp-tel {
+    padding: 14px 8px;
+    margin-inline: -8px;
+  }
+  .bp-crisis-more > summary {
+    padding-block: 12px;
+  }
+  .bp-feedback__actions button {
+    min-height: 44px;
+  }
+}
