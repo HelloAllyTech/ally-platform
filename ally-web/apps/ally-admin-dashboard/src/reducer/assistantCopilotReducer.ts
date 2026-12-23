@@ -121,6 +121,7 @@ export const mapCopilotRowsToFeed = (
       headsUps: row.headsUps ?? [],
       aiCards: row.aiCards ?? [],
       analyses: row.analyses ?? [],
+      scheduled: Boolean(row.scheduled),
       quotes: row.quotes ?? [],
       receipt: row.receipt,
       ...(questions[0]

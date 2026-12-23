@@ -26,6 +26,7 @@ from app.core.copilot_graph.analysis import (
     unknown_slots,
 )
 from app.core.copilot_graph.gateway import CopilotRunContext
+from app.core.copilot_graph.reports import my_reports_lines, needs_you_lines
 from app.core.copilot_graph.state import CopilotState, OutwardLine, Step
 from app.core.copilot_graph.tool_catalogue import (
     CARE_TOOLS,
@@ -105,6 +106,8 @@ READ_LABELS = {
     "check_session": "the guided session's checks",
     "analyze": "your bot's records",
     "my_bots": "your bots' numbers",
+    "needs_you": "your bots' numbers",
+    "my_reports": "your reports",
     "action_log": "History",
     SEARCH_TOOLS: "the Copilot's tools",
 }
@@ -174,6 +177,23 @@ SOURCE_ARG_KEYS = ("op", "source", "title", "text", "url", "value")
 
 #: AF3-X: analyze's code and the datasets it reads.
 ANALYZE_ARG_KEYS = ("code", "datasets", "bots")
+
+#: AF3-R: the change tools for reports and watches (cards in the person's own thread).
+REPORT_TOOLS = ("schedule_report", "watch_for", "stop_report")
+
+#: AF3-R: a report's or a watch's parts; 0 (Sunday) and false are values too.
+REPORT_ARG_KEYS = (
+    "what",
+    "frequency",
+    "time",
+    "weekday",
+    "month_day",
+    "bot",
+    "event",
+    "minutes",
+    "every",
+    "once",
+)
 
 #: AF2 step 4: a chat page change's typed parts.
 PAGE_ARG_KEYS = ("part", "title", "send", "emails")
@@ -333,6 +353,17 @@ class ToolArgs(BaseModel):
     datasets: Optional[List[str]] = None
     #: AF3-M: the bots a question covers: ["all"], or their names (analyze, my_bots).
     bots: Optional[List[str]] = None
+    #: AF3-R: schedule_report's what and when, watch_for's bot, event, wait and checks.
+    what: Optional[str] = None
+    frequency: Optional[str] = None
+    time: Optional[str] = None
+    weekday: Optional[int] = None
+    month_day: Optional[int] = None
+    bot: Optional[str] = None
+    event: Optional[str] = None
+    minutes: Optional[int] = None
+    every: Optional[str] = None
+    once: Optional[bool] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
@@ -347,6 +378,9 @@ class ToolArgs(BaseModel):
                 out[key] = getattr(self, key)
         for key in PAGE_ARG_KEYS + RULE_ARG_KEYS + ANALYZE_ARG_KEYS:
             if getattr(self, key):
+                out[key] = getattr(self, key)
+        for key in REPORT_ARG_KEYS:
+            if getattr(self, key) is not None:
                 out[key] = getattr(self, key)
         if self.value is not None:
             value: Any = self.value
@@ -754,6 +788,15 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 outward.extend(analysis_lines(got, i))
                 if got.get("not_found"):
                     outward.append(_line("XB-5", f"read:{i}"))
+            # AF3-R: "Needs you" and the reports list are lines by code, once each.
+            for i, r in enumerate(reads):
+                got = r.get("result") or {}
+                if got.get("ok") is not True:
+                    continue
+                if r["tool"] == "needs_you":
+                    outward.extend(needs_you_lines(got, i))
+                elif r["tool"] == "my_reports":
+                    outward.extend(my_reports_lines(got, i))
             # AF3-M: an answer across bots leads with how many (XB-1), or says there is
             # one (XB-6); its table has an Open per bot; a bot not theirs is XB-5.
             for i in sorted(across, key=lambda k: -first_fact[k]):
@@ -974,6 +1017,28 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     "tool": tool,
                     "args": mine,
                     "target": f"page:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in REPORT_TOOLS:
+            # AF3-R: the gateway checks the when and finds the bot, event or list.
+            args = action.args.as_dict()
+            mine = {
+                k: v
+                for k, v in args.items()
+                if k in REPORT_ARG_KEYS + ("kind", "n", "list")
+            }
+            if any(st["tool"] == tool and st["args"] == mine for st in steps):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"reports:{tool}:{len(steps) + 1}",
                     "level": "change_draft",
                     "status": "planned",
                 }

@@ -1,6 +1,8 @@
 import { CopilotAcross } from '../across/copilot-across.service';
 import { myBotsTool } from '../across/my-bots-tool';
 import { actionLogTool } from '../across/action-log';
+import { CopilotReports } from '../reports/copilot-reports.service';
+import { myReportsTool, needsYouTool } from '../reports/report-tools';
 import { runSafetyCheck } from './screen-tools/safety-tools';
 import { VerifyLoopService } from '../verify/verify-loop.service';
 import { readBotFiles } from './screen-tools/bot-files';
@@ -121,6 +123,9 @@ export const COPILOT_LOOK_TOOLS = [
   'my_bots',
   // AF3-M: what the Copilot changed and worked out across those bots, an Open to each History.
   'action_log',
+  // AF3-R: what waits on the person across their bots, and their reports and watches.
+  'needs_you',
+  'my_reports',
   'get_allowed_actions',
   'read_history',
   'get_readiness',
@@ -330,6 +335,7 @@ export class CopilotGatewayService {
     @Optional() private readonly verify?: VerifyLoopService,
     @Optional() private readonly analyzer?: CopilotAnalyzer,
     @Optional() private readonly across?: CopilotAcross,
+    @Optional() private readonly reports?: CopilotReports,
   ) {}
 
   /**
@@ -389,6 +395,7 @@ export class CopilotGatewayService {
       listRows: this.screens?.listRows() ?? null,
       analyze: this.analyzer ? liveAnalyzeDeps(this.analyzer) : null,
       across: this.across ?? null,
+      reports: this.reports ?? null,
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,
@@ -775,6 +782,10 @@ export class CopilotGatewayService {
           return copilotFence(await myBotsTool(deps, claims, args));
         case 'action_log':
           return copilotFence(await actionLogTool(deps, claims, args));
+        case 'needs_you':
+          return copilotFence(await needsYouTool(deps, claims));
+        case 'my_reports':
+          return copilotFence(await myReportsTool(deps, claims));
         case 'read_history':
           return copilotFence(await this.readHistory(deps, claims, args));
         case 'read_memory':

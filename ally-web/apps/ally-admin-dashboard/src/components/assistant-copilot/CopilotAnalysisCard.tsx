@@ -8,11 +8,12 @@ import type { AssistantCopilotAnalysis } from "@types";
 const S = en.assistantCopilot.analysis;
 
 /** A path the server wrote with `openLink`: this dashboard's bot screen, nothing else. */
-const OPEN_PATH = /^\/assistants\/[0-9a-fA-F-]{36}\?section=[a-z]+(?:&part=[a-z]+)?$/;
+const OPEN_PATH = /^\/assistants\/[0-9a-fA-F-]{36}\?section=[a-z]+(?:&(?:part|view)=[a-z_]+)?$/;
 
 /** `waiting_for_person` → "Waiting for person"; the bots table's own title. */
 export function labelOf(key: string): string {
   if (key === "your_bots") return S.yourBots;
+  if (key === "needs_you") return S.needsYou;
   const words = key.replace(/_/g, " ").trim();
   return words ? words[0].toUpperCase() + words.slice(1) : key;
 }

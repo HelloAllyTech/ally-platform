@@ -8,6 +8,7 @@ import { PAGE_SCREEN_TOOLS } from './page-tools';
 import { RULE_SCREEN_TOOLS } from './rule-tools';
 import { SHELF_SCREEN_TOOLS } from './shelf-tools';
 import { NOTE_SCREEN_TOOLS } from './note-tools';
+import { REPORT_SCREEN_TOOLS } from '../../reports/report-tools';
 import { CHECKLIST_SCREEN_TOOLS } from './checklist-tools';
 import { CHECKUP_SCREEN_TOOLS } from './checkup-tools';
 import { QUICK_REPLY_SCREEN_TOOLS } from './quick-reply-tools';
@@ -44,6 +45,8 @@ export const SCREEN_TOOLS: Readonly<Record<string, ScreenTool>> =
       ...PLAN_SCREEN_TOOLS,
       ...ROW_SCREEN_TOOLS,
       ...SAFETY_SCREEN_TOOLS,
+      // AF3-R: reports and watches in the person's own thread.
+      ...REPORT_SCREEN_TOOLS,
     ].map((t) => [t.name, t]),
   );
 

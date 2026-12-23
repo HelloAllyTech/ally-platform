@@ -44,6 +44,8 @@ export interface CopilotMessageView {
   aiCards: Record<string, any>[];
   /** AF3: an answer's charts and tables, each with an Open link per bot it shows. */
   analyses: Record<string, any>[];
+  /** AF3-R: posted by a report or a watch, not in answer to a message (SC-6's pill). */
+  scheduled: boolean;
   /**
    * Check mode: the excerpts the copilot read, by label. `text` is null once the chat it came from
    * was deleted: the words live only in copilot_quotes, which goes with the chat.
@@ -274,6 +276,7 @@ export function messageView(row: AssistantCopilotMessage): CopilotMessageView {
     headsUps: list('headsUps'),
     aiCards: list('aiCards'),
     analyses: list('analyses'),
+    scheduled: Boolean(meta.scheduled),
     quotes: list('quotes')
       .filter((q) => typeof q?.id === 'string')
       .map((q) => ({ id: String(q.id), ref: String(q.ref ?? ''), text: null })),

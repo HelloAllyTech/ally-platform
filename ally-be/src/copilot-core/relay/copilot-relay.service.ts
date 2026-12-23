@@ -1,3 +1,9 @@
+import {
+  conditionText,
+  waitText,
+  whatText,
+  whenText,
+} from '../reports/report-schedule';
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { AnalysisChartStore } from '../analyze/analysis-charts';
 import axios from 'axios';
@@ -120,6 +126,67 @@ const REASON: Record<string, Record<CopilotTextLanguage, string>> = {
 
 /** The person's words for who may do a refused action, per language (R-1's {who}). */
 /** The name of a read a fact came from (ally-ai's READ_LABELS), in the person's language. */
+/** AF3-R: the NY items of a turn as one table, each row's Open the item's own screen. */
+export function needsYouTable(
+  lines: CopilotOutwardLine[],
+  language: CopilotTextLanguage,
+): Record<string, unknown> | null {
+  const items = lines.filter(
+    (l) =>
+      /^NY-[2-8]$/.test(l.text_id) &&
+      typeof l.values?.open === 'string' &&
+      /^\/assistants\/[A-Za-z0-9-]+\?[A-Za-z0-9=&_-]*$/.test(
+        String(l.values.open),
+      ),
+  );
+  if (!items.length) return null;
+  return {
+    kind: 'table',
+    name: 'needs_you',
+    title: 'needs_you',
+    columns: ['bot', 'needs_you'],
+    rows: items.map((l) => [
+      String(l.values?.bot ?? ''),
+      copilotText(l.text_id, language, {
+        ...l.values,
+        ...reportWordsOf(l.text_id, l.values ?? {}, language),
+      }),
+    ]),
+    total_rows: items.length,
+    opens: items.map((l) => ({
+      bot: String(l.values?.bot ?? ''),
+      open: String(l.values!.open),
+    })),
+  };
+}
+
+/** AF3-R: NY-3's `{wait}`, SC-7's and WT-4's `{list}`, from the read's own data. */
+export function reportWordsOf(
+  id: string,
+  values: Record<string, any>,
+  language: CopilotTextLanguage,
+): Record<string, string> {
+  if (id === 'NY-3' && values.minutes != null)
+    return { wait: waitText(Number(values.minutes), language) };
+  if (id === 'SC-7' && Array.isArray(values.reports))
+    return {
+      list: values.reports
+        .map(
+          (r: any) =>
+            `${whatText(r.what, language)} (${whenText(r.when, language)})`,
+        )
+        .join(', '),
+    };
+  if (id === 'WT-4' && Array.isArray(values.watches))
+    return {
+      list: values.watches
+        .filter((w: any) => w?.watch)
+        .map((w: any) => conditionText(w.watch, language))
+        .join(', '),
+    };
+  return {};
+}
+
 /** AF3-M: "last N days", for XB-1 (TEXTS-AF3.md §2 `{range}`). */
 export function rangeOf(days: number, language: CopilotTextLanguage): string {
   if (days === 7)
@@ -364,6 +431,8 @@ export class CopilotRelayService {
         // AF3-M: XB-1's range comes from code (the days counted), in the person's language.
         if (line.text_id === 'XB-1')
           values.range = rangeOf(Number(values.days) || 30, language);
+        // AF3-R: words from code in the person's language: a wait, a list of reports or watches.
+        Object.assign(values, reportWordsOf(line.text_id, values, language));
         if (line.text_id === 'R-10') {
           values.name =
             WHO[String(values.name)]?.[language] ?? WHO.author[language];
@@ -473,6 +542,9 @@ export class CopilotRelayService {
         .filter(isAnalysis)
         .map((l) => analysisOf(l, this.charts, chatbotId)),
     );
+    // AF3-R: each "Needs you" item's Open, as a table the panel shows with a link per item.
+    const needsYou = needsYouTable(outward, language);
+    if (needsYou) analyses.push(needsYou as never);
     // R-13 ("which part do you mean?") is a question, not a no.
     const isRefusal = (l: CopilotOutwardLine) =>
       /^R-\d+$/.test(l.text_id) && l.text_id !== 'R-13';
@@ -483,7 +555,13 @@ export class CopilotRelayService {
     const reply =
       this.render(
         outward.filter(
-          (l) => !isRefusal(l) && !isAsk(l) && !isScreen(l) && !isAnalysis(l),
+          (l) =>
+            !isRefusal(l) &&
+            !isAsk(l) &&
+            !isScreen(l) &&
+            !isAnalysis(l) &&
+            // AF3-R: a "Needs you" item shows once, in its table with its Open.
+            !(needsYou && /^NY-[2-8]$/.test(l.text_id)),
         ),
         language,
       ) || (bound.dropped ? copilotText('AN-3', language, {}) : '');

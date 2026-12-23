@@ -236,6 +236,8 @@ export interface CopilotCoreDeps {
   analyze?: CopilotAnalyzeDeps | null;
   /** AF3-M: the bots one question may cover (one organisation), and their numbers. */
   across?: import('../across/my-bots-tool').CopilotAcrossDeps | null;
+  /** AF3-R: reports, watches and "Needs you"; absent in a sandbox run. */
+  reports?: import('../reports/report-tools').CopilotReportsDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {

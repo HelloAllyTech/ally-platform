@@ -297,6 +297,8 @@ export interface AssistantCopilotFeedItem extends AgentChatMessage {
   aiCards?: AiCostCard[];
   /** AF3: an answer's charts and tables. */
   analyses?: AssistantCopilotAnalysis[];
+  /** AF3-R: posted by a report or a watch (SC-6's pill). */
+  scheduled?: boolean;
   /** Check mode: excerpts the copilot read, by label; `text` null once its chat was deleted. */
   quotes?: AssistantCopilotQuote[];
   receipt?: unknown;
@@ -340,6 +342,8 @@ export interface AssistantCopilotServerMessage {
   headsUps?: AssistantCopilotHeadsUp[];
   aiCards?: AiCostCard[];
   analyses?: AssistantCopilotAnalysis[];
+  /** AF3-R: posted by a report or a watch (SC-6's pill). */
+  scheduled?: boolean;
   quotes?: AssistantCopilotQuote[];
   changes: AssistantCopilotChange[];
   receipt: unknown;

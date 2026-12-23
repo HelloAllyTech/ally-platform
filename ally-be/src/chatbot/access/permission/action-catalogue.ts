@@ -114,6 +114,12 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   remove_shelf_part: 'field.write',
   save_part: 'field.write',
   write_note: 'field.write',
+  // AF3-R: the person's own reports and watches, posted only into their thread: reading is enough.
+  needs_you: 'bot.read',
+  my_reports: 'bot.read',
+  schedule_report: 'bot.read',
+  watch_for: 'bot.read',
+  stop_report: 'bot.read',
   edit_checkup: 'field.write',
   mark_checklist: 'field.write',
   set_quick_replies: 'field.write',

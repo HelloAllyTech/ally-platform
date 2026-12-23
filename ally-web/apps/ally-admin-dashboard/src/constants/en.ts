@@ -6500,6 +6500,10 @@ export const en = {
       open: "Open",
       firstRows: "The first {shown} of {total} rows",
       chartAlt: "Chart: {title}",
+      // SC-6 (TEXTS-AF3, approved)
+      scheduled: "Scheduled",
+      // NY-1 without its count (TEXTS-AF3, approved)
+      needsYou: "Needs you",
     },
     title: "Copilot",
     region: "Copilot conversation",

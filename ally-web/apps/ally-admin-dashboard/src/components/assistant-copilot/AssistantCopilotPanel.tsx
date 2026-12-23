@@ -897,6 +897,11 @@ const AssistantCopilotThreadView: React.FC<
           {S.openStep}: {step.message}
         </Button>
       ))}
+      {message.scheduled && (
+        <span className="ally-badge" data-testid="copilot-scheduled">
+          {S.analysis.scheduled}
+        </span>
+      )}
       {(message.analyses ?? []).map((analysis, index) => (
         <CopilotAnalysisCard key={`${analysis.name}-${index}`} analysis={analysis} />
       ))}

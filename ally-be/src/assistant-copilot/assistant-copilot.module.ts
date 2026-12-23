@@ -1,4 +1,7 @@
 import { CopilotAcross } from 'src/copilot-core/across/copilot-across.service';
+import { CopilotReports } from 'src/copilot-core/reports/copilot-reports.service';
+import { CopilotScheduleService } from 'src/copilot-core/reports/copilot-schedule.service';
+import { NeedsYouService } from 'src/copilot-core/reports/needs-you';
 import { CrossBotScopeService } from 'src/copilot-core/across/cross-bot-scope';
 import { VERIFY_BINDINGS } from 'src/copilot-core/verify/verify-bindings';
 import { BotPageModule } from 'src/chatbot/bot-page/bot-page.module';
@@ -173,6 +176,10 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     // AF3-M: one organisation's bots, through AF1's check, and their numbers.
     CrossBotScopeService,
     CopilotAcross,
+    // AF3-R: reports, watches and "Needs you".
+    NeedsYouService,
+    CopilotScheduleService,
+    CopilotReports,
   ],
   exports: [
     ChangeEventService,
