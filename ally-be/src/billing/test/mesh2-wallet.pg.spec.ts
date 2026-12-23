@@ -447,7 +447,8 @@ describePg('MESH2: caps, own key and usage (Postgres)', () => {
     );
     expect(matched).toHaveLength(2);
     for (const row of matched) {
-      expect(row.logged).toBe(Math.round(row.charged_cost));
+      // FX21 TA-29: the call log keeps the ledger's fraction of a micro, no longer rounded.
+      expect(row.logged).toBeCloseTo(row.charged_cost, 3);
     }
     expect(report.byGroup.map((g) => g.group).sort()).toEqual([
       'answering',

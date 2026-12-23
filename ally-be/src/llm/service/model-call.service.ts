@@ -131,7 +131,7 @@ export class ModelCallService {
       const id = uuidOrNull(call.id);
       if (id) {
         await this.dataSource.query(
-          `UPDATE model_calls m SET cost_micros = round(e."costMicros"), cost_source = 'ledger'
+          `UPDATE model_calls m SET cost_micros = e."costMicros", cost_source = 'ledger'
              FROM usage_events e
             WHERE m.id = $1 AND e."modelCallId" = $1 AND e."costMicros" IS NOT NULL`,
           [id],
@@ -160,8 +160,7 @@ export class ModelCallService {
           outputTokens: call.outputTokens,
           cachedTokens: call.cachedTokens,
         });
-    const costMicros =
-      price.usd === null ? null : String(Math.round(price.usd * 1_000_000));
+    const costMicros = price.usd === null ? null : costMicrosText(price.usd);
     const costSource = price.source;
     const id = uuidOrNull(call.id);
     return {
@@ -266,6 +265,17 @@ export class ModelCallService {
 }
 
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, Number(n) || 0));
+
+/**
+ * FX21 TA-29: a call's cost in micros as stored (`numeric(20,3)`): to a thousandth of a micro, so
+ * a short embedding (8 tokens × $0.02 per million = 0.16 micros) is kept, not rounded to 0.
+ * The price itself is worked out as before; only the stored figure keeps more decimals. Exported
+ * for its test.
+ */
+export function costMicrosText(usd: number): string {
+  const micros = Math.round(usd * 1_000_000_000) / 1000;
+  return String(Object.is(micros, -0) ? 0 : micros);
+}
 
 /**
  * FX20 B4: the estimate stands only for a failed call that reported no tokens and no price of its

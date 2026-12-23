@@ -3,6 +3,8 @@ import axios from 'axios';
 import { randomUUID } from 'crypto';
 import { configField } from 'src/assistant-copilot/config/config-fields';
 import { AssistantCopilotRole } from 'src/assistant-copilot/enum/assistant-copilot.enum';
+import { usageContext, usageHeaders } from 'src/billing/context/usage-context';
+import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import { AppConfigService } from 'src/config/config.service';
 import type { AgentTurnFrame } from 'src/llm-agent/runtime/agent-turn.types';
 import { LoggerService } from 'src/logger/logger.service';
@@ -249,7 +251,7 @@ export class CopilotRelayService {
     userId: number,
     options: { sandbox?: string; steps?: unknown[] } = {},
   ): AsyncGenerator<AgentTurnFrame> {
-    await deps.access.assertMember(chatbotId, userId);
+    const { chatbot } = await deps.access.assertMember(chatbotId, userId);
     const session = await deps.sessions.ensure(chatbotId, userId);
     const text = String(message ?? '').slice(0, 4000);
     // The conversation's last language (§7a): a short or neighbouring answer keeps it.
@@ -276,9 +278,15 @@ export class CopilotRelayService {
       createdBy: userId,
     });
     const runId = randomUUID();
+    // FX21 TA-19: the core's model calls are the builder's, like the Copilot's own passes.
+    const usage: CoreUsage = {
+      chatbotId,
+      creatorUserId: chatbot?.createdBy ?? null,
+      runId,
+    };
     let result: CopilotRunResult;
     try {
-      result = await this.post(COPILOT_CORE.AI_RUNS_PATH, {
+      result = await this.post(COPILOT_CORE.AI_RUNS_PATH, usage, {
         thread_id: session.id,
         run_id: runId,
         message: text,
@@ -311,7 +319,11 @@ export class CopilotRelayService {
 
     // A refusal is the panel's own fixed-line notice (as today's Copilot sends it), not reply text.
     // The language hook (§4d): a line the model wrote is in the person's language, or rewritten.
-    const outward = await this.inLanguage(result.outward ?? [], language);
+    const outward = await this.inLanguage(
+      result.outward ?? [],
+      language,
+      usage,
+    );
     // R-13 ("which part do you mean?") is a question, not a no.
     const isRefusal = (l: CopilotOutwardLine) =>
       /^R-\d+$/.test(l.text_id) && l.text_id !== 'R-13';
@@ -413,6 +425,7 @@ export class CopilotRelayService {
   private async inLanguage(
     lines: CopilotOutwardLine[],
     language: CopilotTextLanguage,
+    usage: CoreUsage,
   ): Promise<CopilotOutwardLine[]> {
     const out: CopilotOutwardLine[] = [];
     for (const line of lines) {
@@ -424,20 +437,28 @@ export class CopilotRelayService {
             ? 'fact'
             : null;
       if (key && typeof values[key] === 'string') {
-        values[key] = await this.relanguage(String(values[key]), language);
+        values[key] = await this.relanguage(
+          String(values[key]),
+          language,
+          usage,
+        );
       }
       // R-11's screen and what it needs are the model's words too.
       if (line.text_id === 'R-11') {
         for (const k of ['screen', 'what']) {
           if (typeof values[k] === 'string' && values[k]) {
-            values[k] = await this.relanguage(String(values[k]), language);
+            values[k] = await this.relanguage(
+              String(values[k]),
+              language,
+              usage,
+            );
           }
         }
       }
       if (line.text_id === 'ASK' && Array.isArray(values.options)) {
         const options: string[] = [];
         for (const o of values.options) {
-          options.push(await this.relanguage(String(o ?? ''), language));
+          options.push(await this.relanguage(String(o ?? ''), language, usage));
         }
         values.options = options;
       }
@@ -449,10 +470,11 @@ export class CopilotRelayService {
   private async relanguage(
     text: string,
     language: CopilotTextLanguage,
+    usage: CoreUsage,
   ): Promise<string> {
     if (!wrongLanguage(text, language)) return text;
     try {
-      const fixed = await this.post(COPILOT_CORE.AI_RELANGUAGE_PATH, {
+      const fixed = await this.post(COPILOT_CORE.AI_RELANGUAGE_PATH, usage, {
         text,
         language,
       });
@@ -479,7 +501,7 @@ export class CopilotRelayService {
     userId: number,
     options: { sandbox?: string } = {},
   ) {
-    await deps.access.assertMember(chatbotId, userId);
+    const { chatbot } = await deps.access.assertMember(chatbotId, userId);
     const session = await deps.sessions.ensure(chatbotId, userId);
     const card = (session.metadata?.confirmations ?? {})[confirmationId] as
       | CopilotCoreCard
@@ -490,7 +512,12 @@ export class CopilotRelayService {
       );
     }
     const runId = randomUUID();
-    const result = await this.post(COPILOT_CORE.AI_RESUME_PATH, {
+    const usage: CoreUsage = {
+      chatbotId,
+      creatorUserId: chatbot?.createdBy ?? null,
+      runId,
+    };
+    const result = await this.post(COPILOT_CORE.AI_RESUME_PATH, usage, {
       thread_id: session.id,
       run_id: runId,
       confirmation_id: confirmationId,
@@ -553,12 +580,47 @@ export class CopilotRelayService {
       .filter((c): c is CopilotCoreCard => Boolean(c));
   }
 
-  private async post(path: string, body: unknown): Promise<CopilotRunResult> {
+  private async post(
+    path: string,
+    usage: CoreUsage,
+    body: unknown,
+  ): Promise<CopilotRunResult> {
     const { apiUrl, outboundApiKey } = this.config.ai;
     const res = await axios.post<CopilotRunResult>(`${apiUrl}${path}`, body, {
-      headers: { 'x-api-key': outboundApiKey },
+      headers: {
+        'x-api-key': outboundApiKey,
+        ...coreUsageHeaders(path, usage),
+      },
       timeout: COPILOT_CORE.AI_TIMEOUT_MS,
     });
     return res.data;
   }
+}
+
+/** FX21 TA-19: who a core run's model calls are for. */
+export interface CoreUsage {
+  chatbotId: string;
+  creatorUserId: number | null;
+  runId: string;
+}
+
+/**
+ * The `X-Ally-Usage` header for one call to the core: the Copilot's own kind (`change_by_chat`), on
+ * the owner channel, charged to the bot's creator, one run per turn. Without it ally-ai's calls for
+ * the core reached neither the credits ledger nor a bot's cost.
+ */
+export function coreUsageHeaders(
+  path: string,
+  usage: CoreUsage,
+): Record<string, string> {
+  return usageContext.with(
+    {
+      chatbotId: usage.chatbotId,
+      creatorUserId: usage.creatorUserId,
+      runId: usage.runId,
+      channel: UsageChannel.OWNER,
+      runKind: UsageKind.CHANGE_BY_CHAT,
+    },
+    () => usageHeaders(path.replace(/^\//, '')),
+  );
 }

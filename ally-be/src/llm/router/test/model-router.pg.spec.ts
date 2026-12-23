@@ -157,7 +157,7 @@ describePg('MESH1 privacy level, model choice and call log (Postgres)', () => {
       route: 'openrouter',
       privacy_level: 'strict',
       provider_served: 'Azure',
-      cost_micros: '100',
+      cost_micros: '100.000', // FX21 TA-29: numeric(20,3)
       ok: true,
       bot_language: 'mr',
     });
