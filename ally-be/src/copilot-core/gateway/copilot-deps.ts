@@ -214,6 +214,8 @@ export interface CopilotCoreDeps {
   /** AF2 step 4: a list's entries the owner, an import or a template made (never people's). */
   /** AF2 step 4: what the bot reads (Knowledge → Sources), as the person. */
   sources?: CopilotSourcesDeps | null;
+  /** AF2 step 4: the Safety screen, only ever stricter (approved 23 Dec). */
+  safety?: CopilotSafetyDeps | null;
   /** AF2 step 4: reorganise the knowledge (regroup_book). */
   regroup?: CopilotBookDeps | null;
   /** AF2 step 4: the template's setup answers (set_answer). */
@@ -975,4 +977,54 @@ export interface CopilotMediaDeps {
   ): Promise<void>;
   detachImage(chatbotId: string, userId: number, id: string): Promise<void>;
   restoreImage(chatbotId: string, userId: number, id: string): Promise<void>;
+}
+
+/** The Safety screen as the person: its pack, its rules, the try and the crisis check. */
+export interface CopilotSafetyDeps {
+  packs(): { id: string; name: string; strength: number }[];
+  pack(
+    chatbotId: string,
+    userId: number,
+  ): Promise<{
+    id: string | null;
+    name: string | null;
+    strength: number | null;
+  }>;
+  setPack(chatbotId: string, userId: number, pack: string): Promise<void>;
+  rules(
+    chatbotId: string,
+    userId: number,
+  ): Promise<import('src/bot-draft/home/safety-rules.service').SafetyRulesView>;
+  changeRule(
+    chatbotId: string,
+    userId: number,
+    change: Record<string, unknown>,
+    version: string,
+  ): Promise<void>;
+  tryRule(
+    chatbotId: string,
+    userId: number,
+    rule: { kind: 'never' | 'always' | 'handover'; when: string; say?: string },
+    message: string,
+  ): Promise<{
+    reply: string;
+    applies: boolean;
+    followed: boolean;
+    why: string | null;
+    failed: boolean;
+  }>;
+  crisisCheck(
+    chatbotId: string,
+    userId: number,
+    languages?: string[],
+  ): Promise<
+    {
+      language: string;
+      status: 'pass' | 'fail' | 'error';
+      passed: number;
+      total: number;
+      failedCases: string[];
+      turnedOffAt?: string | null;
+    }[]
+  >;
 }

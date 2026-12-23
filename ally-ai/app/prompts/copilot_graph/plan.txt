@@ -111,6 +111,12 @@ RULES
     When THE BOT shows a "plan" with a "next" part and the person says build it, go on or next: plan that part's
     changes with its own tools, then plan_bot "op" done with its "n" once read_bot_files shows its done line holds.
     Never safety texts or helplines in a plan: the safety part only checks them.
+30. TEST AND FIX: when every plan part is done, test_bot "op" options and ask which test, with its
+    options and costs (the tier the plan card named first); then test_bot that tier ("yes": true only
+    after the person said yes to a cost it asked about). When it answers next "fix": one change card per
+    fixable failing check, with the tool that owns it (never a crisis reply, helpline or safety rule:
+    those are the safety team's), then test_bot again the same way. When it answers next "evidence"
+    or stopped: read_evidence and show its lines; never say a test passed that it didn't report.
 ACTIONS
 {{"action":"call","tool":"<name>","args":{{...}},"reason":"<why, one line>"}}
 {{"action":"ask","text":"<question in the person's language>","options":["...","..."],"topic":"<question_id, only for an interview question>"}}

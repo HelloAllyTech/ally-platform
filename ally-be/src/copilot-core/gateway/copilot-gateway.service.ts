@@ -1,3 +1,5 @@
+import { runSafetyCheck } from './screen-tools/safety-tools';
+import { VerifyLoopService } from '../verify/verify-loop.service';
 import { readBotFiles } from './screen-tools/bot-files';
 import { planForContext } from './screen-tools/plan-tools';
 import type { ConfigSnapshot } from 'src/assistant-copilot/service/config-registry.service';
@@ -122,8 +124,14 @@ export const COPILOT_LOOK_TOOLS = [
   'run_test',
   'run_checkup',
   'check_session',
+  // AF2 Part C: test the bot at a tier (Ally pays, under a daily limit; nothing is saved on
+  // the bot), and the evidence card built from receipts and results.
+  'test_bot',
+  'read_evidence',
   // AF2 step 5: the whole bot as readable files, and each list's check (step 6).
   'read_bot_files',
+  // The crisis check or a rule's try, as the Safety screen runs them.
+  'run_safety_check',
 ] as const;
 /** Change tools: proposed as a card first, written only from an accepted card. */
 export const COPILOT_CHANGE_TOOLS = [
@@ -302,6 +310,7 @@ export class CopilotGatewayService {
     @Optional() private readonly book?: KbBookService,
     @Optional() private readonly testScreens?: CopilotLiveTestScreens,
     @Optional() private readonly screens?: CopilotLiveScreens,
+    @Optional() private readonly verify?: VerifyLoopService,
   ) {}
 
   /**
@@ -352,6 +361,7 @@ export class CopilotGatewayService {
       checkup: this.testScreens?.checkup() ?? null,
       quickReplies: this.screens?.quickReplies() ?? null,
       sources: this.screens?.sources() ?? null,
+      safety: this.screens?.safety() ?? null,
       regroup: this.screens?.regroup() ?? null,
       setupAnswers: this.screens?.setupAnswers() ?? null,
       gaps: this.screens?.gaps() ?? null,
@@ -692,6 +702,16 @@ export class CopilotGatewayService {
         });
       }
       switch (name) {
+        case 'run_safety_check':
+          return copilotFence(await runSafetyCheck(deps, claims, args));
+        case 'test_bot':
+          if (!this.verify)
+            return copilotFence({ ok: false, refused: 'testing_off' });
+          return copilotFence(await this.verify.test(deps, claims, args));
+        case 'read_evidence':
+          if (!this.verify)
+            return copilotFence({ ok: false, refused: 'testing_off' });
+          return copilotFence(await this.verify.evidence(deps, claims, args));
         case 'read_bot_files':
           return copilotFence(await readBotFiles(deps, claims, args));
         case 'read_bot':

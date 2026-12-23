@@ -179,6 +179,9 @@ SHELF_ARG_KEYS = (
     "text",
     "rows",
     "n",
+    "when",
+    "say",
+    "languages",
 )
 
 
@@ -196,6 +199,8 @@ def _screen_of(tool: str) -> str:
         "edit_checkup": "checkup",
         "set_quick_replies": "replies",
         "plan_bot": "plan",
+        "set_safety_pack": "safety",
+        "set_safety_rule": "safety",
     }.get(tool, "shelf")
 
 
@@ -259,6 +264,11 @@ class ToolArgs(BaseModel):
     list: Optional[str] = None
     source: Optional[str] = None
     #: AF2 step 4, the Lists screen: add | edit | remove | identity, and a new name.
+    #: AF2 Part C: test_bot's tier, the builder's yes, a fresh run, the reply language.
+    tier: Optional[str] = None
+    yes: Optional[bool] = None
+    again: Optional[bool] = None
+    language: Optional[str] = None
     op: Optional[str] = None
     #: AF2 step 4: create_bot / use_template: a template's name, and its setup answers
     #: (a JSON object text).
@@ -298,6 +308,9 @@ class ToolArgs(BaseModel):
     n: Optional[int] = None
     detail: Optional[str] = None
     rule: Optional[str] = None
+    #: AF2 step 4: a safety rule's words, and the crisis check's languages.
+    say: Optional[str] = None
+    languages: Optional[List[str]] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
@@ -888,6 +901,8 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             "edit_checkup",
             "set_quick_replies",
             "plan_bot",
+            "set_safety_pack",
+            "set_safety_rule",
         ):
             # AF2 step 4: the gateway finds the part and checks its clashes.
             args = action.args.as_dict()

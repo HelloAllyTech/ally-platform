@@ -1,3 +1,4 @@
+import { CopilotEvalSafety } from './copilot-eval-safety';
 import { AI_COSTS_CREATOR_ONLY } from '../../../billing/constants/wallet.copy';
 import { CopilotEvalLists } from './copilot-eval-lists';
 import { CopilotEvalPage } from './copilot-eval-page';
@@ -214,6 +215,8 @@ export class CopilotEvalStores {
   readonly quickReplies: CopilotEvalQuickReplies;
   /** AF2 step 4: the run's reorganise, setup answers and open questions, made up. */
   readonly regroup: CopilotEvalBookRegroup;
+  /** AF2 step 4: the run's Safety screen, made up. */
+  readonly safety: CopilotEvalSafety;
   readonly setupAnswers: CopilotEvalSetupAnswers;
   readonly gaps: CopilotEvalGaps;
   /** AF2 step 4: the run's templates and new bots, and its Media screen, made up. */
@@ -238,6 +241,7 @@ export class CopilotEvalStores {
       this.assertBot(id),
     );
     this.sources = new CopilotEvalSources(this.bot, (id) => this.assertBot(id));
+    this.safety = new CopilotEvalSafety(bot.safety, (id) => this.assertBot(id));
     this.regroup = new CopilotEvalBookRegroup(bot.book, (id) =>
       this.assertBot(id),
     );
@@ -342,6 +346,7 @@ export class CopilotEvalStores {
     fields.push(...this.checkup.changed());
     fields.push(...this.quickReplies.changed());
     fields.push(...this.regroup.changed());
+    fields.push(...this.safety.changed());
     fields.push(...this.setupAnswers.changed());
     fields.push(...this.gaps.changed());
     fields.push(...this.bots.changed());

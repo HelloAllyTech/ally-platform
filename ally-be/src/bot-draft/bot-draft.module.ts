@@ -201,6 +201,7 @@ import { BotDraftService } from './service/bot-draft.service';
     TemplateAdminService,
     // MESH3-FX A: the recipe's safety-model guard and dress rehearsal run the crisis suite.
     CrisisSuiteService,
+    SafetyRulesService,
   ],
 })
 export class BotDraftModule {}

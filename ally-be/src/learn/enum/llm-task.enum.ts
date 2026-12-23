@@ -506,6 +506,8 @@ export enum LlmTask {
   // The copilot evaluation set (Good Bots phase 2): every model call a run makes. The sandboxed
   // copilot's turns and Researcher calls are relabelled to it (metadata.evalOf keeps the original
   // task) so eval spend is never reported as real copilot use; the judge records under it too.
+  // AF2 Part C: the verify loop's simulator, judge and language reviewer (Ally pays).
+  COPILOT_VERIFY = 'copilot_verify',
   COPILOT_EVAL = 'copilot_eval',
 
   // WA-C: "Describe it" drafts a WhatsApp campaign from the owner's words (nothing is sent).

@@ -294,11 +294,13 @@ export class CopilotRelayService {
                                       ? 'Template'
                                       : target.startsWith('media:')
                                         ? 'Media'
-                                        : target.startsWith('plan:')
-                                          ? 'Plan'
-                                          : target.startsWith('replies:')
-                                            ? 'Quick replies'
-                                            : target;
+                                        : target.startsWith('safety:')
+                                          ? 'Safety'
+                                          : target.startsWith('plan:')
+                                            ? 'Plan'
+                                            : target.startsWith('replies:')
+                                              ? 'Quick replies'
+                                              : target;
           values.label = configField(name)?.label ?? name;
           values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
             language

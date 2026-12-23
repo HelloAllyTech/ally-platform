@@ -26,6 +26,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `open_screen` | built | turn |
 | `plan_bot` | built | turn |
 | `read_bot_files` | built | turn |
+| `read_evidence` | built | turn |
 | `regroup_book` | built | 5 |
 | `remove_passage` | built | 1 |
 | `remove_rule` | built | 1 |
@@ -34,7 +35,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `reread_source` | built | 2 |
 | `restore_change` | built | 5 |
 | `run_checkup` | built | 3 |
-| `run_safety_check` | planned | 2 |
+| `run_safety_check` | built | 2 |
 | `run_test` | built | 7 |
 | `save_part` | built | 1 |
 | `search_tools` | built | turn |
@@ -49,9 +50,10 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `set_media` | built | 7 |
 | `set_quick_replies` | built | 1 |
 | `set_rule` | built | 2 |
-| `set_safety_pack` | planned | 1 |
-| `set_safety_rule` | planned | 1 |
+| `set_safety_pack` | built | 1 |
+| `set_safety_rule` | built | 1 |
 | `settle_gap` | built | 8 |
+| `test_bot` | built | turn |
 | `undo_change` | built | 8 |
 | `use_template` | built | 5 |
 | `write_note` | built | 3 |

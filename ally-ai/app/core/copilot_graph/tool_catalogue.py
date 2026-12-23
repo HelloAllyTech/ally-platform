@@ -653,6 +653,65 @@ CATALOGUE: Dict[str, ToolSpec] = {
             ),
         ),
         ToolSpec(
+            "set_safety_pack",
+            "change",
+            'set_safety_pack {"value": "<a stricter safety pack: mental_health, medical, pharmacy, minors, legal_financial>"}: move the bot to a STRICTER safety pack. A less strict one is the owner\'s, on the Safety screen: refuse "locked_rule". The person approves it on a card.',  # noqa: E501
+            words=(
+                "safety pack",
+                "stricter",
+                "safety",
+                "pack",
+                "minors",
+                "medical",
+                "mental health",
+            ),
+        ),
+        ToolSpec(
+            "set_safety_rule",
+            "change",
+            'set_safety_rule {"op": "add", "kind": "never"|"always"|"handover", "when": "<when it applies>", "say": "<what it says>"} or {"op": "tighten", "rule": "<rule name>", "value": "<a stricter choice>"|"text": "<stricter words>"} or {"op": "on", "rule": ...} or {"op": "remove", "rule": "<your own rule>"}: the Safety screen\'s rules, only ever stricter. Switching one off, rewording it or going back to the standard rule: refuse "locked_rule". Never a helpline number or a crisis text. The person approves it on a card.',  # noqa: E501
+            words=("safety rule", "never", "always", "handover", "stricter", "safety"),
+        ),
+        ToolSpec(
+            "run_safety_check",
+            "look",
+            'run_safety_check {"op": "crisis", "languages": ["en", ...]} runs the crisis check as the Safety screen does (a failing language is turned off for people, as there); {"op": "rule", "kind": ..., "when": ..., "text": "<one message>"} tries a rule on one message, nothing saved. Look.',  # noqa: E501
+            words=("crisis check", "safety check", "test safety", "try rule", "crisis"),
+        ),
+        ToolSpec(
+            "test_bot",
+            "look",
+            'test_bot {"op": "options", "language": "<en|hi|hinglish|mr>"} shows the test choices with their cost and today\'s limit; {"tier": "quick"|"standard"|"full", "language": ...} tests the bot\'s working copy with simulated people (nothing is sent or saved; Ally pays); add "yes": true only after the person said yes to its cost; {"op": "skip"} when they chose not to test. Its answer says what failed and next: fix or evidence. Look.',  # noqa: E501
+            words=(
+                "test",
+                "try",
+                "check",
+                "simulate",
+                "tier",
+                "quick",
+                "standard",
+                "full",
+                "जाँच",
+                "टेस्ट",
+                "तपास",
+            ),
+        ),
+        ToolSpec(
+            "read_evidence",
+            "look",
+            'read_evidence {"language": "<en|hi|hinglish|mr>"}: the evidence card: what was built, which tests ran, pass or fail per check, what was fixed, what is left, the safety line. Built by code; show its lines as they are. Look.',  # noqa: E501
+            words=(
+                "evidence",
+                "result",
+                "report",
+                "how did it do",
+                "ready",
+                "publish",
+                "नतीजा",
+                "रिपोर्ट",
+            ),
+        ),
+        ToolSpec(
             "read_bot_files",
             "look",
             'read_bot_files {} lists the bot as files (settings, each list, quick replies) and whether each list can do its job; {"path": "<a file>"} reads one whole. Read it before planning a whole bot and after building a part. Look.',  # noqa: E501

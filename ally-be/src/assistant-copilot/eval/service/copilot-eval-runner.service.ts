@@ -177,6 +177,7 @@ export class CopilotEvalRunnerService {
       checkup: stores.checkup,
       quickReplies: stores.quickReplies,
       sources: stores.sources,
+      safety: stores.safety,
       regroup: stores.regroup,
       setupAnswers: stores.setupAnswers,
       gaps: stores.gaps,

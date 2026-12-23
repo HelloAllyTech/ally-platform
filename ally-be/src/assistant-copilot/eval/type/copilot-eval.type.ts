@@ -1,3 +1,4 @@
+import type { CopilotEvalSafetySeed } from '../sandbox/copilot-eval-safety';
 import type { CopilotSetupAnswer } from 'src/copilot-core/gateway/copilot-deps';
 import type {
   CopilotEvalBook,
@@ -209,6 +210,8 @@ export interface CopilotEvalBot {
   media?: CopilotEvalMediaSeed;
   /** AF2 step 4: list entries by list key, made up (`people` marks one a person made). */
   listRows?: Record<string, CopilotEvalRow[]>;
+  /** AF2 step 4: the Safety screen, made up. */
+  safety?: CopilotEvalSafetySeed;
   notes?: { text: string; reason?: string | null }[];
   history?: CopilotEvalHistoryRow[];
   /** The go-live checklist as `read_go_live_checklist` returns it. */

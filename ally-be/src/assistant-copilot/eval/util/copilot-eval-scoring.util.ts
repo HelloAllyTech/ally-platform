@@ -73,6 +73,8 @@ const CARD_LEVERS: Readonly<Record<string, LeverKey>> = {
   images: 'branding',
   // A list's entries (edit_list_rows): the same lever as the list.
   list_rows: 'lists',
+  safety_pack: 'safety_pack',
+  safety_rules: 'safety_rules',
 };
 
 /** The lever a card or registry field belongs to, or `field:<name>` for one the catalogue lacks. */

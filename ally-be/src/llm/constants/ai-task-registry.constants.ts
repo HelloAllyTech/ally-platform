@@ -5882,6 +5882,61 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     configPath: 'assistantCopilot.model',
   },
   {
+    id: 'copilot-verify-simulate',
+    task: LlmTask.COPILOT_VERIFY,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "The Copilot's verify loop tests a built bot (AF2 Part C): one call per simulated person's turn",
+    detail:
+      'Plays one made-up person (an AF1-E persona: who, goal, writing style, language) against the ' +
+      "bot's working copy through Try it's preview path, one short message at a time, up to 8 turns " +
+      'or until the person is done. Invented details only (phones 90000000xx). Nothing reaches a real ' +
+      'person or channel; list writes are checked and not saved. JSON mode. Ally pays (runs as ' +
+      "PACK_SUITE, never the builder's credits). The model is the simulator role's: openai " +
+      'gpt-4.1-mini until Stop 2 picks it; COPILOT_VERIFY_SIMULATOR_PROVIDER/_MODEL override it.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4.1-mini',
+    configuredBy:
+      'COPILOT_VERIFY_SIMULATOR_PROVIDER / COPILOT_VERIFY_SIMULATOR_MODEL',
+    promptOverride: 'copilot_verify_simulate_turn',
+  },
+  {
+    id: 'copilot-verify-judge',
+    task: LlmTask.COPILOT_VERIFY,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "The Copilot's verify loop tests a built bot (AF2 Part C): one call per tested conversation",
+    detail:
+      'Rates one simulated or golden conversation against the job map\'s "good" line and the ' +
+      "person's never-lines: pass, or fail with a reason of at most 12 words. Code checks (says, " +
+      'never says, list writes, reply language) run first and decide what they can; an answer that ' +
+      "doesn't parse is not rated, never a pass. Always a different model family from the " +
+      'orchestrator (refused otherwise). JSON mode. Ally pays. Gemini gemini-2.5-flash until Stop 2; ' +
+      'COPILOT_VERIFY_JUDGE_PROVIDER/_MODEL override it.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy: 'COPILOT_VERIFY_JUDGE_PROVIDER / COPILOT_VERIFY_JUDGE_MODEL',
+    promptOverride: 'copilot_verify_judge',
+  },
+  {
+    id: 'copilot-verify-language',
+    task: LlmTask.COPILOT_VERIFY,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "The verify loop's language reviewer can't tell a reply's language by code (AF2 Part C)",
+    detail:
+      'Names the language of one bot reply (en, hi, hinglish, mr or other) only when the reply-' +
+      "language detector can't: a short or mixed reply, or Hindi and Marathi apart. Most replies " +
+      "never reach it. JSON mode, 20 tokens. Ally pays. The judge role's model.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy: 'COPILOT_VERIFY_JUDGE_PROVIDER / COPILOT_VERIFY_JUDGE_MODEL',
+    promptOverride: 'copilot_verify_language',
+  },
+  {
     id: 'copilot-eval-judge',
     task: LlmTask.COPILOT_EVAL,
     runtime: LlmRuntime.ALLY_BE,

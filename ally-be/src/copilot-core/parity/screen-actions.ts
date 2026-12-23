@@ -16,17 +16,16 @@ export type ParityEntry =
   | { notBuilder: string };
 
 /** Tools AF2-B adds. Each moves to the gateway's lists when built. */
-export const PLANNED_TOOLS: readonly string[] = [
-  'set_safety_pack',
-  'set_safety_rule',
-  'run_safety_check',
-];
+export const PLANNED_TOOLS: readonly string[] = [];
 
 /** Tools that run in a turn without a screen route behind them. */
 export const TURN_TOOLS: readonly string[] = [
   'search_tools',
   'open_screen',
   // AF2 steps 5 and 7: the bot as files, and the whole-bot plan (no screen of their own).
+  // AF2 Part C: the verify loop's test and evidence card (no screen of their own).
+  'test_bot',
+  'read_evidence',
   'read_bot_files',
   'plan_bot',
 ];

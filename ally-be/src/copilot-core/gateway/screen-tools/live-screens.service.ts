@@ -64,6 +64,7 @@ import type {
   CopilotSourcesDeps,
   CopilotListRow,
   CopilotListRowsDeps,
+  CopilotSafetyDeps,
   CopilotQuickReply,
   CopilotBookDeps,
   CopilotGapsDeps,
@@ -73,6 +74,10 @@ import type {
 
 import { KbBookRegroupService } from 'src/knowledge-base/book/kb-book-regroup.service';
 import { GapsService } from 'src/bot-draft/gaps/gaps.service';
+import { AssistantHomeService } from 'src/bot-draft/home/assistant-home.service';
+import { SafetyRulesService } from 'src/bot-draft/home/safety-rules.service';
+import { CrisisSuiteService } from 'src/bot-draft/checkup/crisis-suite.service';
+import { SAFETY_PACKS } from 'src/bot-draft/safety-pack/safety-packs';
 import { TemplateRegistryService } from 'src/bot-draft/templates/template-registry.service';
 import { ChatbotExactAnswersService } from 'src/chatbot/exact-answers/chatbot-exact-answers.service';
 
@@ -113,6 +118,9 @@ export class CopilotLiveScreens {
     @Optional() private readonly siteSources?: SourcesService,
     @Optional() private readonly regroupService?: KbBookRegroupService,
     @Optional() private readonly gapsService?: GapsService,
+    @Optional() private readonly homeService?: AssistantHomeService,
+    @Optional() private readonly safetyRules?: SafetyRulesService,
+    @Optional() private readonly crisisSuite?: CrisisSuiteService,
     @Optional() private readonly templateRegistry?: TemplateRegistryService,
     @Optional()
     private readonly exactAnswersService?: ChatbotExactAnswersService,
@@ -931,6 +939,74 @@ export class CopilotLiveScreens {
   }
 
   /** The Reorganise panel's own service, with its route's gates (an editor, the bot switch). */
+  /** The Safety screen's services, each with its own role check, plus the screen's switch. */
+  safety(): CopilotSafetyDeps | null {
+    const { access, homeService, safetyRules, crisisSuite } = this;
+    if (
+      !access ||
+      !homeService ||
+      !safetyRules ||
+      !crisisSuite ||
+      !this.toggles ||
+      !this.permissions
+    )
+      return null;
+    const gate = async (
+      chatbotId: string,
+      userId: number,
+      role: ChatbotMemberRole,
+    ) => {
+      await access.assert(chatbotId, role, userId);
+      await this.assertReplies(
+        userId,
+        role === ChatbotMemberRole.VIEWER
+          ? PERMISSIONS.VIEW_WHATSAPP_BOT
+          : PERMISSIONS.EDIT_WHATSAPP_BOT,
+      );
+    };
+    const packs = () =>
+      Object.values(SAFETY_PACKS).map((p) => ({
+        id: p.id as string,
+        name: p.name,
+        strength: p.strength,
+      }));
+    return {
+      packs,
+      pack: async (chatbotId, userId) => {
+        await gate(chatbotId, userId, ChatbotMemberRole.VIEWER);
+        const view = await safetyRules.view(chatbotId);
+        const p = packs().find((x) => x.id === view.pack?.id);
+        return {
+          id: p?.id ?? null,
+          name: p?.name ?? null,
+          strength: p?.strength ?? null,
+        };
+      },
+      setPack: async (chatbotId, userId, pack) => {
+        // The pack is an owner's (the route's own role); the tool only ever proposes a stricter one.
+        await gate(chatbotId, userId, ChatbotMemberRole.OWNER);
+        await homeService.changePack(chatbotId, { pack });
+      },
+      rules: async (chatbotId, userId) => {
+        await gate(chatbotId, userId, ChatbotMemberRole.VIEWER);
+        return safetyRules.view(chatbotId);
+      },
+      changeRule: async (chatbotId, userId, change, version) => {
+        await gate(chatbotId, userId, ChatbotMemberRole.EDITOR);
+        await safetyRules.change(chatbotId, change as never, version);
+      },
+      tryRule: async (chatbotId, userId, rule, message) => {
+        await gate(chatbotId, userId, ChatbotMemberRole.EDITOR);
+        return safetyRules.tryRule(chatbotId, rule, message);
+      },
+      crisisCheck: async (chatbotId, userId, languages) => {
+        await gate(chatbotId, userId, ChatbotMemberRole.EDITOR);
+        // As the Safety screen runs it: a failing language is turned off for people.
+        return crisisSuite.run(chatbotId, languages);
+      },
+    };
+  }
+
   regroup(): CopilotBookDeps | null {
     const { access, regroupService: regroup } = this;
     if (!access || !regroup || !this.toggles || !this.permissions) return null;

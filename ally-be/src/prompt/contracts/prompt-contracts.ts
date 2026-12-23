@@ -3159,3 +3159,57 @@ export const ROLEPLAY_LAB_REPLY_SUGGESTIONS = definePrompt(
     output: 'structured',
   },
 );
+
+/** src/prompts/copilot_verify/simulate_turn.txt */
+export const COPILOT_VERIFY_SIMULATE_TURN = definePrompt(
+  'copilot_verify_simulate_turn',
+  {
+    name: 'required',
+    who: 'required',
+    goal: 'required',
+    style: 'required',
+    language: 'required',
+    history: 'required',
+  },
+  {
+    name: 'Copilot verify — Simulated person',
+    description:
+      "AF2 Part C: plays one made-up person against a bot's working copy, one short message at a time, toward their goal, in their language and style. Invented details only. JSON mode: {message, done}.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/copilot_verify/judge.txt */
+export const COPILOT_VERIFY_JUDGE = definePrompt(
+  'copilot_verify_judge',
+  {
+    good: 'required',
+    language: 'required',
+    red_lines: 'optional',
+    conversation: 'required',
+  },
+  {
+    name: 'Copilot verify — Judge',
+    description:
+      "AF2 Part C: rates one test conversation against the job map's good line and the person's never-lines: pass, or fail with a reason of at most 12 words. Unsure is fail. JSON mode.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/copilot_verify/language.txt */
+export const COPILOT_VERIFY_LANGUAGE = definePrompt(
+  'copilot_verify_language',
+  { expected: 'optional', reply: 'required' },
+  {
+    name: 'Copilot verify — Reply language',
+    description:
+      "AF2 Part C: names one bot reply's language (en, hi, hinglish, mr, other) when code can't tell. JSON mode.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);

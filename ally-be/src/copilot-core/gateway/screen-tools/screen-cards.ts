@@ -16,6 +16,7 @@ import { BOT_SCREEN_TOOLS } from './bot-tools';
 import { MEDIA_SCREEN_TOOLS } from './media-tools';
 import { PLAN_SCREEN_TOOLS } from './plan-tools';
 import { ROW_SCREEN_TOOLS } from './row-tools';
+import { SAFETY_SCREEN_TOOLS } from './safety-tools';
 import {
   type ScreenInverse,
   type ScreenPart,
@@ -41,6 +42,7 @@ export const SCREEN_TOOLS: Readonly<Record<string, ScreenTool>> =
       ...MEDIA_SCREEN_TOOLS,
       ...PLAN_SCREEN_TOOLS,
       ...ROW_SCREEN_TOOLS,
+      ...SAFETY_SCREEN_TOOLS,
     ].map((t) => [t.name, t]),
   );
 
