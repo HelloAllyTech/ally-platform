@@ -3,6 +3,8 @@ import { myBotsTool } from '../across/my-bots-tool';
 import { actionLogTool } from '../across/action-log';
 import { CopilotReports } from '../reports/copilot-reports.service';
 import { myReportsTool, needsYouTool } from '../reports/report-tools';
+import { checkChangesTool, myReleasesTool } from '../releases/release-tools';
+import { CopilotReleases } from '../releases/copilot-releases.service';
 import { runSafetyCheck } from './screen-tools/safety-tools';
 import { VerifyLoopService } from '../verify/verify-loop.service';
 import { readBotFiles } from './screen-tools/bot-files';
@@ -126,6 +128,9 @@ export const COPILOT_LOOK_TOOLS = [
   // AF3-R: what waits on the person across their bots, and their reports and watches.
   'needs_you',
   'my_reports',
+  // AF3-L: start the behaviour diff (its card is posted when done) and list the releases.
+  'check_changes',
+  'my_releases',
   'get_allowed_actions',
   'read_history',
   'get_readiness',
@@ -336,6 +341,7 @@ export class CopilotGatewayService {
     @Optional() private readonly analyzer?: CopilotAnalyzer,
     @Optional() private readonly across?: CopilotAcross,
     @Optional() private readonly reports?: CopilotReports,
+    @Optional() private readonly releases?: CopilotReleases,
   ) {}
 
   /**
@@ -396,6 +402,7 @@ export class CopilotGatewayService {
       analyze: this.analyzer ? liveAnalyzeDeps(this.analyzer) : null,
       across: this.across ?? null,
       reports: this.reports ?? null,
+      releases: this.releases ?? null,
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,
@@ -786,6 +793,10 @@ export class CopilotGatewayService {
           return copilotFence(await needsYouTool(deps, claims));
         case 'my_reports':
           return copilotFence(await myReportsTool(deps, claims));
+        case 'check_changes':
+          return copilotFence(await checkChangesTool(deps, claims, args));
+        case 'my_releases':
+          return copilotFence(await myReleasesTool(deps, claims, args));
         case 'read_history':
           return copilotFence(await this.readHistory(deps, claims, args));
         case 'read_memory':

@@ -226,6 +226,23 @@ export class WorkingCopyService {
     this.pendingPartsWriter = writer;
   }
 
+  /**
+   * AF3-L: releases. Registered by the Copilot's releases code; without it Apply is as before.
+   * `before` refuses a Publish on a live bot whose waiting changes have no behaviour diff, or
+   * whose diff failed a safety check (no override); `after` records the new release.
+   */
+  private releaseGate?: {
+    before(ctx: WorkingCopyContext): Promise<void>;
+    after(ctx: WorkingCopyContext, applied: string[]): Promise<void>;
+  };
+
+  registerReleaseGate(gate: {
+    before(ctx: WorkingCopyContext): Promise<void>;
+    after(ctx: WorkingCopyContext, applied: string[]): Promise<void>;
+  }): void {
+    this.releaseGate = gate;
+  }
+
   // ── loading ────────────────────────────────────────────────────────────
 
   static isLive(draft: BotDraftEntity, chatbot: Pick<Chatbot, 'status'>) {
@@ -1196,6 +1213,9 @@ export class WorkingCopyService {
       };
     }
 
+    // AF3-L: a live bot publishes only what its behaviour diff checked.
+    await this.releaseGate?.before(ctx);
+
     // 1. Parse everything first.
     for (const change of changes) {
       if (change.field === 'exactAnswers') {
@@ -1366,6 +1386,7 @@ export class WorkingCopyService {
       after,
       mergeWithLive(workingValues(draft.draftConfig), after, base),
     );
+    if (applied.length) await this.releaseGate?.after(ctx, applied);
     if (applied.length) {
       this.emitter?.emit(ASSISTANT_CHANGES_APPLIED, {
         chatbotId: ctx.chatbot.id,

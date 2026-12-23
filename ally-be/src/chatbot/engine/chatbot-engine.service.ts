@@ -592,6 +592,23 @@ export class ChatbotEngineService {
   /** MD1: how long a care-team turn waits for the crisis verdict before its run starts (D1). */
   careTeamWaitMs = CARE_TEAM_LEVEL_WAIT_MS;
 
+  /**
+   * AF3-L: a running conversation finishes on the release it started on. Registered by the
+   * Copilot's releases code: the bot and settings an older release gives this turn (today's safety
+   * kept), or null to answer as the bot is now. It never throws. Without it, every turn is as now.
+   */
+  private releasePin?: (
+    turn: ChatTurn,
+  ) => Promise<Pick<ChatTurn, 'chatbot' | 'settings'> | null>;
+
+  registerReleasePin(
+    pin: (
+      turn: ChatTurn,
+    ) => Promise<Pick<ChatTurn, 'chatbot' | 'settings'> | null>,
+  ): void {
+    this.releasePin = pin;
+  }
+
   constructor(
     @InjectRepository(ChatbotDocument)
     private readonly documentRepository: Repository<ChatbotDocument>,
@@ -681,6 +698,9 @@ export class ChatbotEngineService {
    * steps and text while it happens; the decision returned is the same either way.
    */
   async respond(turn: ChatTurn, live?: LiveReply): Promise<ChatbotDecision> {
+    // AF3-L: a conversation pinned to an older release answers as that release did.
+    const pinned = this.releasePin ? await this.releasePin(turn) : null;
+    if (pinned) turn = { ...turn, ...pinned };
     // CR1: every model call this message causes (crisis check, the run, memory, summary) is
     // attributed to this assistant, conversation and run. Recording happens elsewhere, after.
     return usageContext.run(usageContextFor(turn), async () => {

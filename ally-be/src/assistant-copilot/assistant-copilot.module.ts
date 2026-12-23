@@ -1,6 +1,11 @@
 import { CopilotAcross } from 'src/copilot-core/across/copilot-across.service';
 import { CopilotReports } from 'src/copilot-core/reports/copilot-reports.service';
 import { CopilotScheduleService } from 'src/copilot-core/reports/copilot-schedule.service';
+import { BehaviourDiffService } from 'src/copilot-core/releases/behaviour-diff.service';
+import { CopilotReleases } from 'src/copilot-core/releases/copilot-releases.service';
+import { DiffCapService } from 'src/copilot-core/releases/diff-cap';
+import { ReleaseGate } from 'src/copilot-core/releases/release-gate';
+import { ReleaseService } from 'src/copilot-core/releases/release.service';
 import { NeedsYouService } from 'src/copilot-core/reports/needs-you';
 import { CrossBotScopeService } from 'src/copilot-core/across/cross-bot-scope';
 import { VERIFY_BINDINGS } from 'src/copilot-core/verify/verify-bindings';
@@ -179,6 +184,12 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     // AF3-R: reports, watches and "Needs you".
     NeedsYouService,
     CopilotScheduleService,
+    // AF3-L: releases, the behaviour diff and the Publish gate.
+    ReleaseService,
+    DiffCapService,
+    BehaviourDiffService,
+    CopilotReleases,
+    ReleaseGate,
     CopilotReports,
   ],
   exports: [

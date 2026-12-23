@@ -120,6 +120,11 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   schedule_report: 'bot.read',
   watch_for: 'bot.read',
   stop_report: 'bot.read',
+  // AF3-L: the diff, publishing waiting changes and roll back act as Apply does (an editor).
+  check_changes: 'field.write',
+  my_releases: 'bot.read',
+  publish_changes: 'field.write',
+  roll_back: 'field.write',
   edit_checkup: 'field.write',
   mark_checklist: 'field.write',
   set_quick_replies: 'field.write',

@@ -7,6 +7,7 @@
  * FX20 A's safety texts before AF1 merges. Edit TEXTS-AF1.md first, then regenerate this file.
  */
 import { COPILOT_TEXTS_AF2 } from './copilot-texts-af2';
+import { COPILOT_TEXTS_AF3L } from './copilot-texts-af3l';
 
 export type CopilotTextLanguage = 'en' | 'hi' | 'hinglish' | 'mr';
 
@@ -752,6 +753,8 @@ export const COPILOT_TEXTS: Readonly<
   },
   // AF2 (TEXTS-AF2.md): their own ids (WP, TT, BP, FX, EV, TL, SR, LR), none of AF1's.
   ...COPILOT_TEXTS_AF2,
+  // AF3-L (TEXTS-AF3 §6–7): the behaviour diff and releases.
+  ...COPILOT_TEXTS_AF3L,
 };
 
 /**

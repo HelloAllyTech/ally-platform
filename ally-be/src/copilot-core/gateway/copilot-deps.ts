@@ -238,6 +238,10 @@ export interface CopilotCoreDeps {
   across?: import('../across/my-bots-tool').CopilotAcrossDeps | null;
   /** AF3-R: reports, watches and "Needs you"; absent in a sandbox run. */
   reports?: import('../reports/report-tools').CopilotReportsDeps | null;
+  /** AF3-L: the behaviour diff, publishing a live bot's waiting changes, releases and roll back. */
+  releases?:
+    | import('../releases/copilot-releases.service').CopilotReleasesDeps
+    | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {
