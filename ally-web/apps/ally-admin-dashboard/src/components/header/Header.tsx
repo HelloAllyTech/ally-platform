@@ -2,9 +2,9 @@ import { FC, ReactNode } from "react";
 
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { ArrowDown } from "@assets";
 import { Button } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 

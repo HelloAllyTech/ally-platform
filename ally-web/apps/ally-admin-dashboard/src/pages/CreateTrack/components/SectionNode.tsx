@@ -18,8 +18,8 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { ArrowDown, DragIndicator, Plus, Trash, WarningAlt } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { CompletionCriteria, TrackItemContent, TrackItemType, TrackSectionFormValue } from "@types";
 
 import { ComponentTypePicker } from "./ComponentTypePicker";

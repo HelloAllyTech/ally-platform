@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   AddBillingModelInput,
   BillingModel,
@@ -10,6 +9,7 @@ import {
   useGetBillingModelHistoryQuery,
 } from "@api";
 import { Button } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 
 import { BILLING, fill } from "../copy";

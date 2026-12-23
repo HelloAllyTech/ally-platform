@@ -126,7 +126,8 @@ export interface HubOpportunity {
     source: "read_model" | "row";
   } | null;
   details?: HubOpportunityDetails;
-  can?: { edit: boolean };
+  /** `release`: only its leader (12-23; absent from an older ally-be). */
+  can?: { edit: boolean; release?: boolean };
   /** 12-15: its Builder session, once sent. */
   build?: HubBuild | null;
   becameAt: string;

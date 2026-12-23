@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from "react";
 
-import { AutoExpandableTextarea, Tooltip } from "@ally-ui-mono/ui-shared";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { DoubleArrowRight, TooltipIcon, Trash } from "@assets";
 import {
   ActionConfirmationPopup,
@@ -14,6 +14,7 @@ import {
   TextareaWithTriggerDropdown,
   SimpleTagSelector,
 } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en, EVENT_DETECTION_TYPES } from "@constants";
 import { useDebounce } from "@hooks";
 import { UpdateEventDataParam, isCombinationTriggerCondition, COMBINATION_OPERATOR } from "@types";

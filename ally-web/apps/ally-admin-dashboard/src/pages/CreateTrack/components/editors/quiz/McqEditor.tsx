@@ -2,8 +2,8 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { MAX_MCQ_OPTIONS, MIN_MCQ_OPTIONS } from "@constants";
 import { TrackFormValues } from "@types";
 

@@ -63,8 +63,10 @@ class FakeStore {
   );
   insertRun = jest.fn(async (row: Record<string, any>) => {
     if (
-      row.trigger === 'schedule' &&
-      this.runs.some((r) => r.scheduledFor === row.scheduledFor)
+      ['schedule', 'new_notes'].includes(row.trigger) &&
+      this.runs.some(
+        (r) => r.trigger === row.trigger && r.scheduledFor === row.scheduledFor,
+      )
     )
       return null;
     const run = {
@@ -82,6 +84,11 @@ class FakeStore {
     this.runs.push(run);
     return run;
   });
+  newNotes = false;
+  hasNewNotes = jest.fn(async () => this.newNotes);
+  scheduledRunTaken = jest.fn(async (trigger: string, date: string) =>
+    this.runs.some((r) => r.trigger === trigger && r.scheduledFor === date),
+  );
   finishRun = jest.fn(async (id: string, patch: Record<string, any>) => {
     const r = this.runs.find((x) => x.id === id);
     if (!r || r.status !== 'running') return false;
@@ -424,6 +431,28 @@ function world(
       }),
     ),
   };
+  const code = {
+    knowledge: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({
+        ok: true,
+        catalog: [
+          {
+            kind: 'capability',
+            repo: 'ally-be',
+            name: 'Weekly report',
+            detail: 'Supervisors get a weekly report by email.',
+          },
+        ],
+        repoMaps: [],
+      }),
+    ),
+    searchCode: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({ ok: true, results: [] }),
+    ),
+    searchMergedPulls: jest.fn(),
+    wikiSearch: jest.fn(),
+    wikiRead: jest.fn(),
+  };
   const service = new HubGeneratorService(
     store as unknown as GeneratorStorePort,
     ai,
@@ -439,6 +468,7 @@ function world(
     opts.connectors,
     undefined,
     research as never,
+    code as never,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -460,6 +490,7 @@ function world(
     ctxOf,
     strategyTools,
     research,
+    code,
   };
 }
 
@@ -558,6 +589,7 @@ describe('Hub agent generator (chunk 13g)', () => {
           'quality_judges',
           'org_usage',
           'analytics',
+          'codebase',
         ],
         strategy: { goals: [{ id: 'g1', statement: 'Grow India' }] },
         gatewayUrl: 'http://be/api/v1/internal/agent-gateway',
@@ -575,6 +607,7 @@ describe('Hub agent generator (chunk 13g)', () => {
           GENERATOR_TOOLS.ISSUE_REPORTS,
           GENERATOR_TOOLS.WEB_SEARCH,
           GENERATOR_TOOLS.ANALYTICS,
+          GENERATOR_TOOLS.CODEBASE,
           GENERATOR_TOOLS.RENEW_TOKEN,
           GENERATOR_TOOLS.SUBMIT,
         ].join(',')}`,
@@ -748,6 +781,30 @@ describe('Hub agent generator (chunk 13g)', () => {
         (await w.service.tick(new Date('2026-12-21T05:00:00Z'))).started,
       ).toBeNull();
       expect(w.ai.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('12-23: on another day, runs once when there is a new note, on a smaller cap, and never without one', async () => {
+      const w = world();
+      const tuesday = new Date('2026-12-22T04:00:00Z');
+      expect((await w.service.tick(tuesday)).started).toBeNull();
+      expect(w.store.runs).toHaveLength(0);
+      w.store.newNotes = true;
+      // Behind a running run it waits: today isn't used up.
+      w.store.runs.push({ id: 'busy', status: 'running' } as any);
+      expect((await w.service.tick(tuesday)).started).toBeNull();
+      w.store.runs.pop();
+      expect((await w.service.tick(tuesday)).started).toBeTruthy();
+      expect(w.store.runs[0]).toMatchObject({
+        trigger: 'new_notes',
+        scheduledFor: '2026-12-22',
+        capUsd: 1.5,
+      });
+      expect(w.posted[0].freshLook).toBe(false);
+      w.store.runs[0].status = 'finished';
+      await w.service.tick(new Date('2026-12-22T08:00:00Z'));
+      expect(w.store.runs).toHaveLength(1);
+      await w.service.tick(new Date('2026-12-23T04:00:00Z'));
+      expect(w.store.runs).toHaveLength(2);
     });
   });
 
@@ -981,6 +1038,70 @@ describe('Hub agent generator (chunk 13g)', () => {
         analytics: false,
       };
       await expect(tool.run({ figures: 'usage' }, ctx)).rejects.toMatchObject({
+        reason: 'source_off',
+      });
+    });
+
+    it('looks up what Ally already has, and never reads a failed search as "not there"', async () => {
+      const w = await started();
+      const tool = w.tool(GENERATOR_TOOLS.CODEBASE);
+      const ctx = w.ctxOf(w.runId, 'x');
+      const ref = 'codebase:product/capability/ally-be/Weekly report';
+      expect(
+        await tool.run(
+          { where: 'product', query: 'weekly report a@b.com' },
+          ctx,
+        ),
+      ).toMatchObject({
+        ok: true,
+        source: 'codebase',
+        items: [
+          {
+            sourceRef: ref,
+            text: 'Supervisors get a weekly report by email.',
+          },
+        ],
+      });
+      expect(w.store.runs[0].seenRefs).toContain(ref);
+      expect(String(w.code.knowledge.mock.calls[0])).not.toContain('a@b.com');
+
+      const code = (q: string) => tool.run({ where: 'code', query: q }, ctx);
+      expect(await code('weekly report')).toMatchObject({
+        ok: true,
+        items: [],
+      });
+      w.code.searchCode.mockResolvedValueOnce({
+        ok: false,
+        error: 'rate_limited',
+      });
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_failed',
+      });
+      w.code.searchCode.mockRejectedValueOnce(new Error('down'));
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_failed',
+      });
+      for (const where of ['repo', 'toString', undefined])
+        await expect(
+          tool.run({ where, query: 'x' }, ctx),
+        ).rejects.toMatchObject({ reason: 'where_required' });
+      await expect(code('')).rejects.toMatchObject({
+        reason: 'query_required',
+      });
+      // GitHub's search budget is shared with the interviews.
+      for (let n = 3; n < GENERATOR_LIMITS.CODEBASE_SEARCHES_PER_RUN; n++)
+        await code('weekly');
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_search_limit',
+      });
+      expect(
+        await tool.run({ where: 'product', query: 'weekly' }, ctx),
+      ).toMatchObject({ ok: true });
+      (w.store.runs[0].settings as any).sources = {
+        ...HUB_AGENT_DEFAULTS.sources,
+        codebase: false,
+      };
+      await expect(code('weekly')).rejects.toMatchObject({
         reason: 'source_off',
       });
     });
@@ -1586,6 +1707,21 @@ describe('Hub agent run report size (12-17)', () => {
       w.store.runs.pop();
       const t = await w.service.tick(new Date('2026-12-16T06:00:00Z'));
       expect(t.started).toBeTruthy();
+      expect(w.posted[w.posted.length - 1].mode).toBe('draft_candidates');
+    });
+
+    it('12-23: a 👍 is still drafted on Monday after the weekly run', async () => {
+      const w = await withCandidate();
+      w.store.runs.push({
+        id: 'weekly',
+        status: 'finished',
+        trigger: 'schedule',
+        scheduledFor: '2026-12-21',
+      } as any);
+      w.store.runs.push({ id: 'busy', status: 'running' } as any);
+      await w.service.react(OWNER, w.id, { reaction: 'up' });
+      w.store.runs.pop();
+      await w.service.tick(new Date('2026-12-21T06:00:00Z'));
       expect(w.posted[w.posted.length - 1].mode).toBe('draft_candidates');
     });
 

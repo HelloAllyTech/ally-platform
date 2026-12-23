@@ -82,8 +82,10 @@ const build = () => {
   const tenants = repo();
   const users = repo();
   const signoffs = repo();
+  const covers = { sync: jest.fn().mockResolvedValue(null) };
   const service = new RoleplayLabReleaseService(
     availability as never,
+    covers as never,
     dataSource as never,
     releases as never,
     audiences as never,
@@ -100,6 +102,7 @@ const build = () => {
     tx,
     manager,
     availability,
+    covers,
     releases,
     audiences,
     scenarioTenants,
@@ -149,7 +152,7 @@ describe('RoleplayLabReleaseService', () => {
     });
 
     it('creates the scenario shell, offers it to the chosen organizations and records it', async () => {
-      const { service, availability, tx, releases } = build();
+      const { service, availability, covers, tx, releases } = build();
       availability.digests.mockResolvedValue(
         new Map([['exam_stress', digest(true)]]),
       );
@@ -178,6 +181,12 @@ describe('RoleplayLabReleaseService', () => {
       ]);
       // Arriving sets no audience: nobody sees it until groups are picked.
       expect(tx[RoleplayLabReleaseAudience.name].insert).not.toHaveBeenCalled();
+      // Its cover is the Lab's portrait.
+      expect(covers.sync).toHaveBeenCalledWith(
+        42,
+        'exam_stress',
+        digest(true).version,
+      );
       expect(tx[RoleplayLabReleaseEvent.name].insert).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'released',

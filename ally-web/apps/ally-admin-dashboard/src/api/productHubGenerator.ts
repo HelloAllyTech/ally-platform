@@ -24,13 +24,16 @@ export type HubAgentSource =
   | "hub_questions"
   | "quality_judges"
   | "org_usage"
-  | "analytics";
+  | "analytics"
+  | "codebase";
 
 export interface HubAgentSettings {
   enabled: boolean;
   /** 0 = Sunday … 6 = Saturday, India time. */
   weekday: number;
   hourIst: number;
+  /** 12-23: on the other days, run when someone has written a note. */
+  dailyNotes?: boolean;
   maxDrafts: number;
   queueMax: number;
   monthlyUsd: number;
@@ -98,7 +101,7 @@ export type HubAgentRunStatus = "running" | "finished" | "failed" | "skipped";
 
 export interface HubAgentRun {
   id: string;
-  trigger: "schedule" | "manual" | "candidate";
+  trigger: "schedule" | "manual" | "candidate" | "new_notes";
   requestedBy: { userId: number; name: string | null } | null;
   status: HubAgentRunStatus;
   stopReason: string | null;

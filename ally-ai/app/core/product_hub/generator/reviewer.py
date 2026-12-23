@@ -48,6 +48,7 @@ from app.core.product_hub.generator.drafter import read_claims, readable_ids
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.signals import (
+    CONTEXT_SOURCES,
     PERSON,
     PERSON_SOURCES,
     SIZING_SOURCES,
@@ -235,7 +236,8 @@ def code_checks(
                 f"duplicate of {o.get('code') or 'an Opportunity'} ({o['title'][:60]})"
             )
         # A manual Opportunity started as a person's idea: its known source is a person.
-        if not ({s.get("source") for s in support} - PERSON_SOURCES - SIZING_SOURCES):
+        known = PERSON_SOURCES | SIZING_SOURCES | CONTEXT_SOURCES
+        if not ({s.get("source") for s in support} - known):
             return (
                 f"like rejected {o.get('code') or 'an Opportunity'}, with no evidence "
                 "from a source "

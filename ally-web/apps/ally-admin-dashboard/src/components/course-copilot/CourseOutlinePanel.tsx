@@ -2,8 +2,9 @@ import React from "react";
 
 import { Locked, TooltipIcon } from "@icons";
 
-import { RichTextRenderer, Tooltip } from "@ally-ui-mono/ui-shared";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type {
   CourseChangeLogEntry,

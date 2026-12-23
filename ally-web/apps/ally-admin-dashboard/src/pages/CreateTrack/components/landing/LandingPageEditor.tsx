@@ -3,10 +3,10 @@ import { FC, useMemo, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useDraftTrackLandingPageMutation } from "@api";
 import { Launch, WandStars } from "@assets";
 import { Button } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { buildPublicLink } from "@components/organization-access-details/text-helpline/helpers";
 import { ButtonVariant } from "@components/types";
 import { en, getCourseSharePath } from "@constants";

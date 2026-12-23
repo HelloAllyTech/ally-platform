@@ -3,10 +3,10 @@ import { ReactNode, createContext, useContext, useEffect, useMemo, useRef, useSt
 import { ScaleTypes } from "@carbon/charts";
 import { Maximize } from "@icons";
 
-import { SkeletonPlaceholder, Tile, Tooltip } from "@ally-ui-mono/ui-shared";
+import { SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
+import { Dropdown, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { AnalyticsGrain } from "@types";
 

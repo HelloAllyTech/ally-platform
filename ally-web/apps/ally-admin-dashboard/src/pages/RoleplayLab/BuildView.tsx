@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useAbortRoleplayLabBuildMutation,
   useCreateRoleplayLabBuildMutation,
@@ -22,7 +21,7 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
+import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 

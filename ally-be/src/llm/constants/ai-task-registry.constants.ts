@@ -2793,12 +2793,13 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_AI,
     tier: LlmModelTier.FAST,
     trigger:
-      'The weekly Hub agent run (Settings › Hub agent: off by default; Monday morning IST) or Run now',
+      'The weekly Hub agent run (Settings › Hub agent: off by default; Monday morning IST), a daily one when ' +
+      'someone has written a note since the last (12-23, on by default, a fifth of the cap), or Run now',
     detail:
       'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
       'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +
       "researches each theme on the Hub agent's answer graph (one run per theme) through read tools on the agent gateway (Bug Hunter findings, UX signals, Report " +
-      'an issue titles, PM Agent findings, the Analytics totals, the web), drafts a PRD with a two-sentence summary and questions, and ' +
+      'an issue titles, PM Agent findings, the Analytics totals, the web), looks up what Ally already has (product catalogue, code, wiki, merged pull requests: role researcher, one short run per draft), drafts a PRD with a two-sentence summary and questions, and ' +
       'a reviewer checks each draft, and each answer against the checklist in Settings (the Opportunity case criteria); ' +
       'answers that fail are rewritten once by the drafter and reviewed again. ' +
       'Ends in one submit_drafts call; ally-be gates and writes every draft. ' +

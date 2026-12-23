@@ -303,6 +303,7 @@ describe('signing off', () => {
       none,
       none,
       none,
+      none,
       users as never,
       signoffs as never,
     );

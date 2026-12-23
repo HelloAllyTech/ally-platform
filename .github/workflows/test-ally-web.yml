@@ -116,7 +116,7 @@ jobs:
         run: npx tsc --noEmit -p libs/ui-shared/tsconfig.lib.json
 
   bot-page-budget:
-    # Agents v2 chunk 20d: the public bot page stays within 70 KB of JS and 25 KB of CSS gzipped
+    # Agents v2 chunk 20d: the public bot page stays within 100 KB of JS and 25 KB of CSS gzipped (raised from 70 KB for the design-system components)
     # (fonts excluded), measured from the built b.html.
     name: Bot page size budget
     runs-on: ubuntu-22.04
@@ -182,3 +182,12 @@ jobs:
           SHARD: ${{ matrix.shard }}
           NX_NO_CLOUD: "true"
           HOME: /root
+      # The images a failed screenshot comparison produced (expected, actual, diff), so a changed
+      # baseline can be taken from CI's own rendering instead of a local Docker run.
+      - name: Keep the failed screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results-${{ matrix.shard }}
+          path: ally-web/test-results
+          retention-days: 7

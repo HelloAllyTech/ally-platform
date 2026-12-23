@@ -17,9 +17,9 @@ import {
 } from "@dnd-kit/sortable";
 import { Plus, TooltipIcon } from "@icons";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type {
   CourseBlueprint,

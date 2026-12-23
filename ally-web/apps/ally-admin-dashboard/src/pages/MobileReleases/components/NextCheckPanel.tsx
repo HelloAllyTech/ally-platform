@@ -2,9 +2,8 @@ import { FC } from "react";
 
 import { Timer } from "@icons";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
-import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
+import { InlineLoading, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { formatDateTime } from "@utils";
 
 interface NextCheckPanelProps {

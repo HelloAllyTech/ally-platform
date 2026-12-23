@@ -1,5 +1,6 @@
 import { PRD_ALL_SECTIONS } from '../prd-document/prd-document.constants';
 import {
+  CONTEXT_SOURCES,
   GENERATOR_LIMITS as L,
   GENERATOR_PRD_SECTIONS,
   HUB_AGENT_BOUNDS,
@@ -106,6 +107,10 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
       r.candidateCards === undefined
         ? HUB_AGENT_DEFAULTS.candidateCards
         : r.candidateCards === true,
+    dailyNotes:
+      r.dailyNotes === undefined
+        ? HUB_AGENT_DEFAULTS.dailyNotes
+        : r.dailyNotes === true,
     candidatesPerRun: num('candidatesPerRun'),
     ...split,
     laneHypotheses:
@@ -169,7 +174,11 @@ export function patchHubAgentSettings(
     if (value === undefined) continue;
     if (key === 'enabled') {
       next.enabled = value === true;
-    } else if (key === 'candidateCards' || key === 'laneHypotheses') {
+    } else if (
+      key === 'candidateCards' ||
+      key === 'laneHypotheses' ||
+      key === 'dailyNotes'
+    ) {
       if (typeof value !== 'boolean') fail('That switch must be on or off.');
       next[key] = value as boolean;
     } else if (key === 'sourceWeights') {
@@ -235,6 +244,10 @@ export function patchHubAgentSettings(
 export const runCapUsd = (s: HubAgentSettings): number =>
   Math.round((s.monthlyUsd / 4) * 1e4) / 1e4;
 
+/** A daily new-notes run's cap: a fifth of a weekly run's, so a month of them leaves room for it. */
+export const dailyRunCapUsd = (s: HubAgentSettings): number =>
+  Math.round((runCapUsd(s) / 5) * 1e4) / 1e4;
+
 /** The sources a run may read, in order. */
 export const enabledSources = (s: HubAgentSettings): HubAgentSource[] =>
   HUB_AGENT_SOURCES.filter((k) => s.sources[k]);
@@ -279,13 +292,24 @@ export function scheduledRunDue(at: Date, s: HubAgentSettings): string | null {
   return p.weekday === s.weekday && p.hour >= s.hourIst ? p.date : null;
 }
 
+/**
+ * 12-23: the IST date of the daily check for new notes, on every day but the weekly run's, from the
+ * same hour. Null when it isn't due, is switched off, or people's notes are not a source.
+ */
+export function dailyNotesDue(at: Date, s: HubAgentSettings): string | null {
+  if (!s.dailyNotes || !s.sources.notes) return null;
+  const p = istParts(at);
+  return p.weekday !== s.weekday && p.hour >= s.hourIst ? p.date : null;
+}
+
 /** What this run may spend: the cap, or what is left this month, whichever is less. */
 export function runBudget(
   s: HubAgentSettings,
   spentThisMonth: number,
+  capUsd: number = runCapUsd(s),
 ): { budgetUsd: number } | { skip: 'budget_spent' } {
   const left = Math.max(0, s.monthlyUsd - Math.max(0, spentThisMonth));
-  const budgetUsd = Math.round(Math.min(runCapUsd(s), left) * 1e4) / 1e4;
+  const budgetUsd = Math.round(Math.min(capUsd, left) * 1e4) / 1e4;
   return budgetUsd < L.MIN_RUN_USD ? { skip: 'budget_spent' } : { budgetUsd };
 }
 
@@ -711,9 +735,9 @@ function draftProblem(
     if (p) return p;
   }
   const distinct = new Set(
-    d.signals.map((s) =>
-      SIZING_SOURCES.has(s.source) ? s.source : s.sourceRef,
-    ),
+    d.signals
+      .filter((s) => !CONTEXT_SOURCES.has(s.source))
+      .map((s) => (SIZING_SOURCES.has(s.source) ? s.source : s.sourceRef)),
   );
   const personNotes = new Set(
     d.signals
@@ -734,7 +758,9 @@ function draftProblem(
     if (titleOverlap(d.title, o.title) >= L.DUPLICATE_OVERLAP)
       return `a duplicate of "${o.title.slice(0, 80)}", which is open or accepted`;
   const sources = new Set<string>(
-    d.signals.map((s) => s.source).filter((s) => !SIZING_SOURCES.has(s)),
+    d.signals
+      .map((s) => s.source)
+      .filter((s) => !SIZING_SOURCES.has(s) && !CONTEXT_SOURCES.has(s)),
   );
   for (const r of ctx.rejected) {
     if (titleOverlap(d.title, r.title) < L.NEAR_DUPLICATE_OVERLAP) continue;

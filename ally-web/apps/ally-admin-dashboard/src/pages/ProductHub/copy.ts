@@ -2012,6 +2012,13 @@ export const parityCopy = {
     prState: (merged: boolean, state: string | null) =>
       merged ? "merged" : state === "closed" ? "closed" : "open",
     releaseReady: "Its pull requests have merged. Mark it released once it's live.",
+    /** 12-23: only its leader marks it released; everyone else reads who that is. */
+    releaseWaits: (leader: string | null, merged: boolean) =>
+      leader
+        ? merged
+          ? `Its pull requests have merged. Waiting for ${leader} to mark it released.`
+          : `Only its leader, ${leader}, can mark it released.`
+        : `${merged ? "Its pull requests have merged. " : ""}Choose a leader, who can then mark it released.`,
     chip: (prs: number, merged: boolean) =>
       merged ? "PRs merged" : prs ? `In Builder · ${prs} PR${prs === 1 ? "" : "s"}` : "In Builder",
   },
@@ -3001,6 +3008,7 @@ export const hubAgentCopy = {
       quality_judges: "Quality judges",
       org_usage: "Usage by organisation",
       analytics: "Analytics",
+      codebase: "Code and docs",
     } as Record<string, string>,
     openCode: (code: string) => `Open ${code}`,
     /** "2 notes, 1 web page": how many sources of each kind a draft cites. */
@@ -3022,6 +3030,7 @@ export const hubAgentCopy = {
         quality_judges: ["quality figure", "quality figures"],
         org_usage: ["usage change", "usage changes"],
         analytics: ["Analytics figure", "Analytics figures"],
+        codebase: ["fact from the code or docs", "facts from the code or docs"],
       }[kind] ?? ["source", "sources"];
       return `${n} ${n === 1 ? one : many}`;
     },
@@ -3151,13 +3160,16 @@ export const hubAgentCopy = {
     tab: "Hub agent",
     title: "Hub agent",
     intro:
-      "Once a week it reads what people and tools have noticed and proposes Opportunities as draft PRDs, with questions for the people who know. The product owners decide.",
+      "Once a week, and on days with new notes, it reads what people and tools have noticed and proposes Opportunities as draft PRDs, with questions for the people who know. The product owners decide.",
     on: "On",
     off: "Off",
     offNote: "It's off. Nothing runs and nothing changes until you switch it on.",
     day: "Runs every",
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
     hour: "At (India time)",
+    dailyNotes: "On the other days, run when someone has written a new note",
+    dailyNotesNote: (usd: string) =>
+      `At the same time of day, at most once a day, and up to $${usd} a run. With no new notes, nothing runs.`,
     maxDrafts: "Drafts per run, at most",
     queueMax: "Drafts waiting, at most",
     monthlyUsd: "Monthly spend, at most (USD)",
@@ -3183,13 +3195,14 @@ export const hubAgentCopy = {
       quality_judges: "Quality judges (figures by language, never a session)",
       org_usage: "Usage by organisation (counts only)",
       analytics: "Analytics figures (totals only, never a person or a session)",
+      codebase: "Code and docs (what Ally already has; never counts as evidence)",
     } as Record<string, string>,
     cardsTitle: "Candidate cards",
     cards: "Propose candidate cards first; draft only the ones a product owner likes",
     cardsNote:
-      "Each week the product owners get short cards in Decisions and react with 👍, 👎 or Later. Off: it writes drafts straight away, as before.",
-    perRun: "Cards per week",
-    split: "Each week's mix (percent)",
+      "After each run the product owners get short cards in Decisions and react with 👍, 👎 or Later. Off: it writes drafts straight away, as before.",
+    perRun: "Cards waiting, at most",
+    split: "Each run's mix (percent)",
     splitNote:
       "Strategy lanes serve a decided bet or measure; emerging has strong evidence outside them; wildcards are deliberately unusual. Feedback never changes this mix; only you do.",
     lane: "Strategy lanes",
@@ -3225,6 +3238,7 @@ export const hubAgentCopy = {
     result: "Result",
     spend: "Spent",
     weekly: "Weekly",
+    newNotes: "New notes",
     runBy: (name: string) => `Run now by ${name}`,
     skippedNote:
       "A run is skipped when the drafts waiting are at the limit or the month's spend is used up.",
@@ -3233,6 +3247,7 @@ export const hubAgentCopy = {
     back: "Settings › Hub agent",
     title: (kind: string, when: string) => `${kind} · ${when}`,
     weeklyRun: "Weekly run",
+    newNotesRun: "New notes run",
     manualRun: "Run now",
     notFound: "We couldn't find that run.",
     figures: {

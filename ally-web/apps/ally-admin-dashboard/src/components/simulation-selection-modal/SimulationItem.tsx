@@ -5,8 +5,9 @@ import { CSS } from "@dnd-kit/utilities";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 
-import { CustomImage, Tooltip } from "@ally-ui-mono/ui-shared";
+import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { CloseRed, DragIndicator, TooltipIcon, Plus } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { SimulationCardItemProps } from "@types";
 import { normalizeScore } from "@utils";

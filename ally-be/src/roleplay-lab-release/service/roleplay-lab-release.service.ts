@@ -36,6 +36,7 @@ import {
 import { ReleaseGate } from './release-gate';
 import { labDebriefOn, withLabDebrief } from './lab-debrief-input';
 import { signoffView } from './release-scorecard';
+import { RoleplayLabCoverService } from './roleplay-lab-cover.service';
 import {
   RoleplayLabAvailabilityService,
   playStateOf,
@@ -132,6 +133,7 @@ export class RoleplayLabReleaseService {
 
   constructor(
     private readonly availability: RoleplayLabAvailabilityService,
+    private readonly covers: RoleplayLabCoverService,
     private readonly dataSource: DataSource,
     @InjectRepository(RoleplayLabRelease)
     private readonly releases: Repository<RoleplayLabRelease>,
@@ -499,6 +501,8 @@ export class RoleplayLabReleaseService {
       });
       return scenarioId;
     });
+    // Its cover in Studio, courses and the learner catalog is the Lab's portrait.
+    await this.covers.sync(scenarioId, digest.id, digest.version);
     this.logger.info(
       `Roleplay Lab: ${digest.code ?? digest.id} released as scenario ${scenarioId} by user ${actorId}`,
     );

@@ -4,7 +4,6 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useCreateSimulationPathMutation,
   useDeleteCoverImageMutation,
@@ -22,6 +21,7 @@ import {
   CreateSimulationSubSection,
   AutosaveIndicator,
 } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import {
   en,

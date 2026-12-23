@@ -18,7 +18,7 @@ import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { SaveNotice, type SaveNoticeState } from "./SaveNotice";
-import { InlineLoading } from "../HubControls";
+import { Checkbox, InlineLoading } from "../HubControls";
 
 const c = hubAgentCopy.settings;
 const r = hubAgentCopy.run;
@@ -40,6 +40,7 @@ const SOURCES: HubAgentSource[] = [
   "quality_judges",
   "org_usage",
   "analytics",
+  "codebase",
 ];
 const NUMBERS: { key: keyof Values; label: string; step?: number; hint?: string }[] = [
   { key: "maxDrafts", label: c.maxDrafts },
@@ -180,6 +181,21 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
             </select>
           </label>
         </div>
+        {values.dailyNotes !== undefined && (
+          <div className="flex flex-col gap-1">
+            <Checkbox
+              id="hub-agent-dailyNotes"
+              labelText={c.dailyNotes}
+              checked={values.dailyNotes}
+              onChange={(_e: unknown, { checked }: { checked: boolean }) =>
+                set("dailyNotes", checked)
+              }
+            />
+            <p className="m-0 max-w-[640px] text-xs text-typography-700">
+              {c.dailyNotesNote(usd(values.monthlyUsd / 20))}
+            </p>
+          </div>
+        )}
         <div className="flex flex-wrap gap-4">
           {NUMBERS.map(n => (
             <label key={n.key} className="flex w-44 flex-col gap-1 text-xs text-typography-700">
@@ -432,7 +448,11 @@ const Runs: React.FC = () => {
                     </Link>
                   </td>
                   <td className="border-0 border-b border-solid border-border-light p-2 text-typography-700">
-                    {run.trigger === "schedule" ? c.weekly : c.runBy(run.requestedBy?.name ?? "")}
+                    {run.trigger === "schedule"
+                      ? c.weekly
+                      : run.trigger === "new_notes"
+                        ? c.newNotes
+                        : c.runBy(run.requestedBy?.name ?? "")}
                   </td>
                   <td className="border-0 border-b border-solid border-border-light p-2">
                     {runResult(run, run.written ?? 0)}
@@ -476,7 +496,14 @@ export const HubAgentRunPage: React.FC = () => {
           {r.back}
         </Link>
         <h2 className="m-0 font-serif text-xl font-normal">
-          {r.title(run.trigger === "schedule" ? r.weeklyRun : r.manualRun, when(run.startedAt))}
+          {r.title(
+            run.trigger === "schedule"
+              ? r.weeklyRun
+              : run.trigger === "new_notes"
+                ? r.newNotesRun
+                : r.manualRun,
+            when(run.startedAt),
+          )}
         </h2>
         <span className="text-sm text-typography-700">{runResult(run, written.length)}</span>
       </div>

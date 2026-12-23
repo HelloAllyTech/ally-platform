@@ -2,7 +2,6 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useGetCohortsQuery,
   useCreateCohortMutation,
@@ -13,6 +12,7 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button, DeletePopup, Input, ListToolbar } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { Cohort, UNASSIGNED_COHORT_ID } from "@types";
 import { getErrorMessage } from "@utils";

@@ -18,6 +18,7 @@ from bug_hunter.graph.deps import GraphDeps
 from bug_hunter.graph.nodes.reproduce import RightReasonJudgement
 from bug_hunter.graph.nodes.triage import TriageDecision
 from bug_hunter.graph.state import Signal
+from bug_hunter.graph.verify import hashes_match
 from bug_hunter.tools.fs import Workspace
 from tests.fakes import ScriptedChatModel, ScriptedRunner, ai, run_result, structured
 
@@ -194,6 +195,15 @@ def test_reproduced_bug_writes_only_a_test_file(config, repo, tmp_path) -> None:
         },
         runner=runner,
     )
+    formatted = (
+        "import { x } from './x';\n\nit('x returns 3', () => expect(x()).toBe(3));\n"
+    )
+
+    def prettier(command: str) -> None:  # stands in for the app's formatter
+        if "src/x.spec.ts" in command:
+            (repo / "ally-be/src/x.spec.ts").write_text(formatted)
+
+    runner.format_hook = prettier
     state = run_graph(build_graph(deps), deps, SIGNAL)
     # reproduced, then the scripted fix gave up: the diagnosis half is complete
     assert state.status == "escalated" and state.stop_reason.startswith(
@@ -202,6 +212,11 @@ def test_reproduced_bug_writes_only_a_test_file(config, repo, tmp_path) -> None:
     assert state.finding and state.finding.title == "x returns 0"
     assert state.repro and state.repro.fails_for_the_right_reason
     assert state.repro.failure_kind == "genuine" and state.repro.file_hashes
+    # the repro test was formatted before its hashes were taken (PR #758): verify
+    # protects the formatted bytes, which are what the PR's lint check sees
+    assert runner.format_calls == ["npx prettier --write src/x.spec.ts"]
+    assert (repo / "ally-be/src/x.spec.ts").read_text() == formatted
+    assert hashes_match(repo / "ally-be", state.repro.file_hashes)
     assert runner.calls[-1] == ("src/x.spec.ts", "x returns 3")  # verified in code
     # the invariant: the only change in the worktree is the new test file
     assert _git(repo, "status", "--porcelain") == "?? ally-be/src/x.spec.ts"

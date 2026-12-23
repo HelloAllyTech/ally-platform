@@ -7,13 +7,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tooltip,
 } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideReleasesQuery, useGetAllyGuideRollbackTargetQuery } from "@api";
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideRelease } from "@types";

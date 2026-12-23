@@ -10,6 +10,7 @@ import { SqlPieceTx } from '../pieces/pieces.store';
 import { meetsLock, pieceOutcomes, planPins } from '../pieces/pieces.rules';
 import { caseEvidence, HUB_AGENT_CHECK } from './case-evidence.rules';
 import {
+  GENERATOR_LIMITS as L,
   HUB_AGENT_AUTHOR,
   HUB_AGENT_EDIT_USER_ID,
 } from './generator.constants';
@@ -211,6 +212,13 @@ export interface GeneratorStorePort {
   /** Drafts still waiting on people or the product owners. */
   openDraftCount(): Promise<number>;
   runningRun(): Promise<GenerationRunRow | null>;
+  /** Whether that IST date's weekly or daily run already has a row (run, skipped or failed). */
+  scheduledRunTaken(
+    trigger: 'schedule' | 'new_notes',
+    date: string,
+  ): Promise<boolean>;
+  /** 12-23: a person's note, not withdrawn, that no finished run has read. */
+  hasNewNotes(since: Date): Promise<boolean>;
   insertRun(row: {
     trigger: GenerationTrigger;
     scheduledFor: string | null;
@@ -437,6 +445,36 @@ export class GeneratorStore implements GeneratorStorePort {
     return Number(row?.n ?? 0);
   }
 
+  async scheduledRunTaken(
+    trigger: 'schedule' | 'new_notes',
+    date: string,
+  ): Promise<boolean> {
+    const rows = await this.db.query(
+      `SELECT 1 FROM "product_hub_generation_runs"
+        WHERE "trigger" = $1 AND "scheduledFor" = $2::date LIMIT 1`,
+      [trigger, date],
+    );
+    return rows.length > 0;
+  }
+
+  /**
+   * Measured from the last finished run that looked at every note. A 👍 run drafts one card, so it
+   * doesn't count, and neither does a failed one: its notes are looked at again the next day.
+   */
+  async hasNewNotes(since: Date): Promise<boolean> {
+    const rows = await this.db.query(
+      `SELECT 1 FROM "product_hub_notes" n
+        WHERE n."source" = 'person' AND n."withdrawnAt" IS NULL
+          AND n."createdAt" > GREATEST($1::timestamptz, (
+            SELECT max(r."startedAt") - make_interval(secs => $2)
+              FROM "product_hub_generation_runs" r
+             WHERE r."status" = 'finished' AND r."trigger" <> 'candidate'))
+        LIMIT 1`,
+      [since, L.NEW_NOTES_OVERLAP_MS / 1000],
+    );
+    return rows.length > 0;
+  }
+
   async runningRun(): Promise<GenerationRunRow | null> {
     const rows = await this.db.query(
       `${RUN_SELECT} WHERE r."status" = 'running' ORDER BY r."startedAt" DESC LIMIT 1`,
@@ -451,7 +489,7 @@ export class GeneratorStore implements GeneratorStorePort {
           "inputCounts", "inputRefs", "settings", "finishedAt")
        VALUES ($1, $2::date, $3, $4::varchar, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb,
                CASE WHEN $4::varchar = 'running' THEN NULL ELSE now() END)
-       ON CONFLICT ("scheduledFor") WHERE "trigger" = 'schedule' DO NOTHING
+       ON CONFLICT DO NOTHING
        RETURNING "id"`,
       [
         row.trigger,

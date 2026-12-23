@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Search as CarbonSearch, Tooltip } from "@ally-ui-mono/ui-shared";
+import { Search as CarbonSearch } from "@ally-ui-mono/ui-shared";
 import { Add, Close, Plus } from "@assets";
 import { Button } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ListToolbarProps, FilterChipProps } from "@components/types";
 import { en } from "@constants";
 import { formatCapitalizedEnum } from "@utils";

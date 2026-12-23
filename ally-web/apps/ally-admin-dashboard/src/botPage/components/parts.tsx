@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
+import { Button, type ButtonProps } from "@ally-ui-mono/design-system";
+
 // By path: the bot page imports only self-contained modules (see eslint.config.mjs).
 import { Input } from "../../components/v2/core/Input";
 import { Orb } from "../../components/v2/core/Orb";
@@ -267,20 +269,14 @@ export function Feedback({
   );
 }
 
-export function PrimaryButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { className = "", ...rest } = props;
-  return (
-    <button
-      type="button"
-      {...rest}
-      className={`ally-btn ally-btn--primary ally-press ${className}`}
-    />
-  );
+export function PrimaryButton(
+  props: Omit<ButtonProps, "variant" | "size" | "className" | "style">,
+) {
+  return <Button variant="primary" {...props} />;
 }
 
-export function TextButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { className = "", ...rest } = props;
-  return <button type="button" {...rest} className={`ally-btn ally-btn--ghost ${className}`} />;
+export function TextButton(props: Omit<ButtonProps, "variant" | "size" | "className" | "style">) {
+  return <Button variant="ghost" {...props} />;
 }
 
 /** An error the visitor can read, announced as it appears. */

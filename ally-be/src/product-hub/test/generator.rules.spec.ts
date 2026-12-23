@@ -13,6 +13,8 @@ import {
   pmFilingNote,
   runBudget,
   runCapUsd,
+  dailyNotesDue,
+  dailyRunCapUsd,
   scheduledRunDue,
   sentenceCount,
   type GateContext,
@@ -121,6 +123,28 @@ describe('Hub agent rules (chunk 13g)', () => {
       );
       expect(scheduledRunDue(new Date('2026-12-21T19:00:00Z'), s)).toBeNull(); // 00:30 Tue IST
       expect(scheduledRunDue(new Date('2026-12-22T05:00:00Z'), s)).toBeNull();
+    });
+
+    it('checks for new notes from the same hour on the other days, unless switched off', () => {
+      expect(dailyNotesDue(new Date('2026-12-22T03:29:00Z'), s)).toBeNull();
+      expect(dailyNotesDue(new Date('2026-12-22T03:30:00Z'), s)).toBe(
+        '2026-12-22',
+      );
+      const monday = new Date('2026-12-21T05:00:00Z');
+      expect(dailyNotesDue(monday, s)).toBeNull();
+      const tuesday = new Date('2026-12-22T05:00:00Z');
+      expect(dailyNotesDue(tuesday, { ...s, dailyNotes: false })).toBeNull();
+      expect(
+        dailyNotesDue(tuesday, {
+          ...s,
+          sources: { ...s.sources, notes: false },
+        }),
+      ).toBeNull();
+      expect(dailyRunCapUsd(s)).toBe(1.5);
+      expect(runBudget(s, 0, dailyRunCapUsd(s))).toEqual({ budgetUsd: 1.5 });
+      expect(patchHubAgentSettings(s, { dailyNotes: false }).dailyNotes).toBe(
+        false,
+      );
     });
 
     it('starts the month at IST midnight on the 1st', () => {
@@ -264,6 +288,39 @@ describe('Hub agent rules (chunk 13g)', () => {
           seen,
         ).dropped[0].reason,
       ).toMatch(/rejected/);
+    });
+
+    it('lets a draft cite the code and docs, and counts them for nothing', () => {
+      const fact = (n: number) => ({
+        ref: `codebase:change/${n}`,
+        source: 'codebase',
+        sourceRef: `codebase:change/${n}`,
+      });
+      const note = draft().signals[0];
+      const claims = [
+        { section: 'problem', text: 'x', signalRefs: [fact(1).ref] },
+      ];
+      const seen = ctx({
+        seenRefs: new Set([
+          ...draft().signals.map((s) => s.sourceRef),
+          fact(1).sourceRef,
+          fact(2).sourceRef,
+        ]),
+      });
+      // One note and two facts is still one signal.
+      expect(
+        gateDrafts([draft({ signals: [note, fact(1), fact(2)], claims })], seen)
+          .dropped[0].reason,
+      ).toMatch(/below the evidence bar \(1 signals/);
+      const enough = [...draft().signals, fact(1)];
+      expect(
+        gateDrafts([draft({ signals: enough, claims })], seen).accepted,
+      ).toHaveLength(1);
+      // Only what a tool returned in this run may be cited.
+      expect(
+        gateDrafts([draft({ signals: enough, claims })], ctx()).dropped[0]
+          .reason,
+      ).toMatch(/no tool returned/);
     });
 
     it("needs a person's note when the owner keeps that bar: two non-person signals are not enough", () => {

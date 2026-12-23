@@ -31,9 +31,12 @@ def web_projects(files: list[str]) -> list[str]:
     return seen
 
 
-def format_changed_files(deps: GraphDeps, app_rel_files: list[str]) -> RunResult | None:
-    """Run the app's formatter on exactly the files the fix changed. None when the app
-    has no formatter configured (ally-mobile: never dart format) or nothing changed."""
+def format_changed_files(
+    deps: GraphDeps, app_rel_files: list[str], node: str = "verify"
+) -> RunResult | None:
+    """Run the app's formatter on exactly the given files (the fix's, or the repro
+    test reproduce wrote). None when the app has no formatter configured (ally-mobile:
+    never dart format) or there is nothing to format."""
     app_config = deps.config.app(deps.app)
     if not app_config.format_files or app_config.lang == "dart" or not app_rel_files:
         return None
@@ -44,7 +47,7 @@ def format_changed_files(deps: GraphDeps, app_rel_files: list[str]) -> RunResult
     )
     result = deps.runner.run_format(command)
     deps.scratchpad.append_note(
-        f"verify: formatted {len(app_rel_files)} file(s) "
+        f"{node}: formatted {len(app_rel_files)} file(s) "
         f"({'ok' if result.passed else 'formatter failed, continuing'})"
     )
     return result
@@ -77,7 +80,11 @@ def make_verify_node(deps: GraphDeps):
         repro_rel = state.repro.test_path
         repro_file = deps.app_root / repro_rel
 
-        def baseline(command: str, run_on: Callable[[Any], RunResult]) -> Baseline:
+        def baseline(
+            command: str,
+            run_on: Callable[[Any], RunResult],
+            with_repro: bool = True,
+        ) -> Baseline:
             def on_untouched_code() -> RunResult:
                 # a separate clean checkout of the base commit: the fix's worktree and
                 # the shared stash stack are never touched
@@ -86,10 +93,12 @@ def make_verify_node(deps: GraphDeps):
                 with deps.git.clean_checkout(
                     deps.worktree.parent, "baseline", commit
                 ) as clean:
-                    # the same command must see the same files: the repro test (new,
-                    # untracked) is copied in; on the untouched code it fails, which
-                    # the comparison ignores
-                    if repro_file.is_file():
+                    # tests: the same command must see the same files, so the repro
+                    # test (new, untracked) is copied in; on the untouched code it
+                    # fails, which the comparison ignores. Lint and typecheck: not
+                    # copied, so the repro file's own lint errors count against the
+                    # run instead of being excused as "already failing" (PR #758)
+                    if with_repro and repro_file.is_file():
                         target = clean / app_rel / repro_rel
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_bytes(repro_file.read_bytes())
@@ -180,11 +189,11 @@ def make_verify_node(deps: GraphDeps):
         lint = runner.run_lint()
         lint_base = None
         if not lint.skipped and not lint.passed:
-            lint_base = baseline(lint.command, lambda r: r.run_lint())
+            lint_base = baseline(lint.command, lambda r: r.run_lint(), False)
         types = runner.run_typecheck()
         types_base = None
         if not types.skipped and not types.passed:
-            types_base = baseline(types.command, lambda r: r.run_typecheck())
+            types_base = baseline(types.command, lambda r: r.run_typecheck(), False)
         commands += [c for c in (lint.command, types.command) if c]
 
         lint_ok = check_passes(lint, lint_base)

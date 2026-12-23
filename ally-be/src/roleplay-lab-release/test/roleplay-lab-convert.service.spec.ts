@@ -96,6 +96,7 @@ const build = (
   const failTransaction = () => {
     transactionError = new Error('violates check constraint');
   };
+  const covers = { sync: jest.fn(async () => null) };
   const service = new RoleplayLabConvertService(
     {
       transaction: async (fn: any) => {
@@ -116,9 +117,11 @@ const build = (
     { handover: jest.fn(async () => handover) } as any,
     scenarioService as any,
     { forget: jest.fn(async () => undefined) } as any,
+    covers as any,
   );
   return {
     service,
+    covers,
     scenarioService,
     scenarioUpdates,
     txUpdates,
@@ -128,6 +131,40 @@ const build = (
 };
 
 describe('RoleplayLabConvertService', () => {
+  it("gives a roleplay with no cover the Lab's portrait", async () => {
+    const { service, covers } = build();
+    await service.convert(7, 12);
+    expect(covers.sync).toHaveBeenCalledWith(
+      12,
+      'arjun-laid-off',
+      expect.anything(),
+    );
+  });
+
+  it('keeps a cover the roleplay already has', async () => {
+    const { service, covers } = build({
+      scenario: {
+        id: 12,
+        title: 'Arjun, laid off',
+        description: 'A laid-off engineer calls a helpline.',
+        engine: ScenarioEngine.ROLEPLAY_LAB,
+        coverImageUrl: 'https://example.com/arjun.webp',
+        metadata: {
+          labRoleplay: { id: 'arjun-laid-off', code: 'LAB-002' },
+          feedbackTabs: { debrief: true },
+        },
+      },
+    });
+    await service.convert(7, 12);
+    expect(covers.sync).not.toHaveBeenCalled();
+  });
+
+  it('gives no cover when the conversion is undone', async () => {
+    const { service, covers } = build({ releaseChanged: true });
+    await expect(service.convert(7, 12)).rejects.toThrow('changed in the Lab');
+    expect(covers.sync).not.toHaveBeenCalled();
+  });
+
   it('refuses a second conversion running at the same time, without touching the roleplay', async () => {
     const { service, scenarioService } = build({ claimLost: true });
     await expect(service.convert(7, 12)).rejects.toThrow(

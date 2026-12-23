@@ -3,9 +3,9 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES, en } from "@constants";
 
 import { useGetRoadmapDraftSimilarQuery } from "../../../api/roadmapV2Flow";

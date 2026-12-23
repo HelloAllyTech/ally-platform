@@ -57,6 +57,27 @@ describe('caseEvidence (piece 12)', () => {
     expect(rows.some((r) => r.criterionKey === 'unknown_key')).toBe(false);
   });
 
+  it('what the code and docs say is shown, but never settles an answer', () => {
+    const fact = {
+      ref: 'f1',
+      source: 'codebase',
+      sourceRef: 'codebase:change/12',
+      quote: 'Weekly report',
+    };
+    const rows = caseEvidence(
+      {
+        ...draft,
+        claims: [{ section: 'for_whom', text: 'c', signalRefs: ['s1', 'f1'] }],
+      },
+      [...signals, fact],
+      keys,
+    ).filter((r) => r.criterionKey === 'for_whom');
+    expect(rows.every((r) => r.grade === 'partly_met')).toBe(true);
+    expect(rows.map((r) => r.sourceLabel)).toContain(
+      'Code and docs · Weekly report',
+    );
+  });
+
   it("an answer the agent's own check found not met never counts as met, whatever it cites", () => {
     const checked = (met: boolean) =>
       caseEvidence(

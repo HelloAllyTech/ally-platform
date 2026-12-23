@@ -270,6 +270,57 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
     expect(typeof (await store.settingsRaw())).toBe('object');
   });
 
+  it('12-23: one new-notes run a day; a note is new until a finished run that read every note', async () => {
+    const day = '2099-01-06';
+    const base = {
+      trigger: 'new_notes' as const,
+      scheduledFor: day,
+      requestedBy: null,
+      capUsd: 1.5,
+      maxDrafts: 3,
+      inputCounts: {},
+      inputRefs: {} as never,
+      settings: {},
+    };
+    expect(await store.scheduledRunTaken('new_notes', day)).toBe(false);
+    const run = await store.insertRun({ ...base, status: 'running' });
+    runs.push(run!.id);
+    expect(await store.insertRun({ ...base, status: 'running' })).toBeNull();
+    expect(await store.scheduledRunTaken('new_notes', day)).toBe(true);
+    expect(await store.scheduledRunTaken('schedule', day)).toBe(false);
+
+    // Far ahead, so no real note or run is in the way.
+    const since = new Date('2098-12-01T00:00:00Z');
+    expect(await store.hasNewNotes(since)).toBe(false);
+    const [note] = await ds.query(
+      `INSERT INTO "product_hub_notes" ("source", "authorUserId", "body", "createdAt")
+       VALUES ('person', $1, '[TEST] new note', '2099-01-06T03:00:00Z') RETURNING "id"`,
+      [user],
+    );
+    const at = (status: string, trigger: string) =>
+      ds.query(
+        `UPDATE "product_hub_generation_runs"
+            SET "startedAt" = '2099-01-06T04:00:00Z', "status" = $2, "trigger" = $3 WHERE "id" = $1`,
+        [run!.id, status, trigger],
+      );
+    try {
+      await at('failed', 'new_notes');
+      expect(await store.hasNewNotes(since)).toBe(true);
+      await at('finished', 'candidate');
+      expect(await store.hasNewNotes(since)).toBe(true);
+      await at('finished', 'new_notes');
+      expect(await store.hasNewNotes(since)).toBe(false);
+    } finally {
+      await ds.query(`DELETE FROM "product_hub_notes" WHERE "id" = $1`, [
+        note.id,
+      ]);
+      await ds.query(
+        `UPDATE "product_hub_generation_runs" SET "startedAt" = now() WHERE "id" = $1`,
+        [run!.id],
+      );
+    }
+  });
+
   it('writes one scheduled run per week, reserves its cap, and finishes it once', async () => {
     const since = new Date(Date.now() - 1000);
     const base = {

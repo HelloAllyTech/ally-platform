@@ -6,9 +6,9 @@ Each call writes the draft PRD (every required section), a two-sentence summary,
 claims with the refs that support them, the strategy goal it serves (or none), and
 questions with proposed answers and people to ask. The people are chosen from
 candidates code computed (rule 3): the authors of the theme's notes, people listed for
-an expertise in Settings, and the leaders and workers of similar Opportunities. Code
-keeps only refs from the theme and recipients from those candidates; the reviewer
-checks the rest.
+an expertise in Settings, and the leaders and workers of similar Opportunities.
+Just before it, `lookup.py` reads what Ally already has. Code keeps only refs from the
+theme and recipients from those candidates; the reviewer checks the rest.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from app.core.product_hub.generator.lookup import look_up
 from app.core.product_hub.generator.runtime import BudgetSpentError, HubRun
 from app.core.product_hub.generator.signals import cosine, keys_named
 from app.core.product_hub.generator.state import SubagentState
@@ -290,6 +291,7 @@ def build_drafter_graph(run: HubRun):
             run.step(f"draft:{key}", "budget", started)
             return {}
         people = candidates(run, signals, similar)
+        signals.update(await look_up(run, key, theme, signals))
         role = run.roles["drafter"].model_copy(
             update={
                 "answer_schema": draft_schema(

@@ -229,7 +229,11 @@ async def test_without_the_decision_model_themes_are_proposed_unclassified(
 
 
 @pytest.mark.asyncio
-async def test_draft_candidates_drafts_only_what_it_is_sent(usage, decide):
+async def test_draft_candidates_drafts_only_what_it_is_sent(usage, decide, monkeypatch):
+    from tests.core.product_hub import test_generator as g
+
+    # A liked card's own run does no research, so the lookup has to happen in it.
+    g.with_codebase(monkeypatch)
     store = InMemoryStore()
     _, gw, _ = await run_week(store, candidates_week())
     offline = next(c for c in submitted(gw).candidates if c.theme_key == "offline")
@@ -257,7 +261,8 @@ async def test_draft_candidates_drafts_only_what_it_is_sent(usage, decide):
     assert d.candidate_draft_id == "cand-1"
     assert d.bucket == "lane" and d.lane_id == "bet-field"
     cited = {r for c in d.claims for r in c.signal_refs}
-    assert cited <= {s.ref for s in offline.signals}
+    assert not [s for s in offline.signals if s.source == "codebase"]
+    assert cited == {s.ref for s in offline.signals} | {g.EXISTS["ref"]}
 
 
 @pytest.mark.asyncio

@@ -222,6 +222,8 @@ class RuleModel(BaseChatModel):
             )
         if "submit_findings" in b:
             return self._research(messages)
+        if "submit_facts" in b:
+            return self._look_up(messages)
         if "submit_cards" in b:
             p = _payload(messages)
             return _ai(
@@ -352,6 +354,20 @@ class RuleModel(BaseChatModel):
                     }
                 )
         return _ai(calls=[{"name": "submit_findings", "args": {"findings": findings}}])
+
+    def _look_up(self, messages) -> AIMessage:
+        results = [m for m in messages if isinstance(m, ToolMessage)]
+        if not results:
+            topic = (topics_of(str(messages[-1].content)) or ["none"])[0]
+            args = {"where": "product", "query": " ".join(TOPICS.get(topic, ["x"]))}
+            return _ai(calls=[{"name": "hub_gen_codebase", "args": args}])
+        items = json.loads(results[0].content).get("items") or []
+        facts = [{"ref": i["sourceRef"], "quote": i["text"]} for i in items]
+        # What code must refuse: a ref no tool returned, and words no tool said.
+        facts.append({"ref": "codebase:made-up", "quote": "x"})
+        if items:
+            facts.insert(0, {"ref": items[-1]["sourceRef"], "quote": "Invented words"})
+        return _ai(calls=[{"name": "submit_facts", "args": {"facts": facts}}])
 
     def _main(self, messages) -> AIMessage:
         done = [m for m in messages if isinstance(m, ToolMessage)]

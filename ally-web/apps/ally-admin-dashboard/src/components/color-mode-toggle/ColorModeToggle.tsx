@@ -2,7 +2,7 @@ import React from "react";
 
 import { Moon, Sun } from "@icons";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useColorMode } from "@hooks/useColorMode";
 
