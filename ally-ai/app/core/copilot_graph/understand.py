@@ -26,6 +26,7 @@ from app.core.copilot_graph.analysis import (
     unknown_slots,
 )
 from app.core.copilot_graph.gateway import CopilotRunContext
+from app.core.copilot_graph.releases import RELEASE_LOOK_TOOLS, release_lines
 from app.core.copilot_graph.reports import my_reports_lines, needs_you_lines
 from app.core.copilot_graph.state import CopilotState, OutwardLine, Step
 from app.core.copilot_graph.tool_catalogue import (
@@ -108,6 +109,8 @@ READ_LABELS = {
     "my_bots": "your bots' numbers",
     "needs_you": "your bots' numbers",
     "my_reports": "your reports",
+    "check_changes": "the behaviour check",
+    "my_releases": "your bot's releases",
     "action_log": "History",
     SEARCH_TOOLS: "the Copilot's tools",
 }
@@ -194,6 +197,9 @@ REPORT_ARG_KEYS = (
     "every",
     "once",
 )
+
+#: AF3-L: publish a live bot's waiting changes (after its diff) and roll back.
+RELEASE_TOOLS = ("publish_changes", "roll_back")
 
 #: AF2 step 4: a chat page change's typed parts.
 PAGE_ARG_KEYS = ("part", "title", "send", "emails")
@@ -364,6 +370,8 @@ class ToolArgs(BaseModel):
     minutes: Optional[int] = None
     every: Optional[str] = None
     once: Optional[bool] = None
+    #: AF3-L: roll_back's release number.
+    release: Optional[int] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
@@ -382,6 +390,8 @@ class ToolArgs(BaseModel):
         for key in REPORT_ARG_KEYS:
             if getattr(self, key) is not None:
                 out[key] = getattr(self, key)
+        if self.release is not None:
+            out["release"] = self.release
         if self.value is not None:
             value: Any = self.value
             if isinstance(value, str) and value[:1] in "[{":
@@ -797,6 +807,8 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     outward.extend(needs_you_lines(got, i))
                 elif r["tool"] == "my_reports":
                     outward.extend(my_reports_lines(got, i))
+                elif r["tool"] in RELEASE_LOOK_TOOLS:
+                    outward.extend(release_lines(got, i))
             # AF3-M: an answer across bots leads with how many (XB-1), or says there is
             # one (XB-6); its table has an Open per bot; a bot not theirs is XB-5.
             for i in sorted(across, key=lambda k: -first_fact[k]):
@@ -837,6 +849,9 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             continue
         if tool in LOOK_TOOLS:
             args = action.args.as_dict()
+            if tool in RELEASE_LOOK_TOOLS:
+                # AF3-L: the diff's card is posted later, in the person's language.
+                args["language"] = language
             result = await gateway.look(tool, args)
             if tool == "analyze":
                 # Names only: whether it ran, and what it gave (never a value).
@@ -1017,6 +1032,25 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     "tool": tool,
                     "args": mine,
                     "target": f"page:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in RELEASE_TOOLS:
+            # AF3-L: the gateway checks the diff (publish) or finds the release.
+            args = action.args.as_dict()
+            mine = {k: v for k, v in args.items() if k == "release"}
+            mine["language"] = language
+            if any(st["tool"] == tool and st["args"] == mine for st in steps):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"releases:{tool}:{len(steps) + 1}",
                     "level": "change_draft",
                     "status": "planned",
                 }

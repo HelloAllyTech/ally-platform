@@ -865,6 +865,68 @@ CATALOGUE: Dict[str, ToolSpec] = {
             ),
         ),
         ToolSpec(
+            "check_changes",
+            "look",
+            "check_changes {} checks how a live bot would answer differently with its waiting changes (saved test chats, Ally's safety checks, recent topics with names hidden; Ally pays). It takes minutes: it starts now and posts its result in this chat. Use it before publish_changes. Look.",  # noqa: E501
+            words=(
+                "what would change",
+                "what changes",
+                "check my changes",
+                "before publishing",
+                "compare",
+                "difference",
+                "क्या बदलेगा",
+                "kya badlega",
+                "काय बदलेल",
+            ),
+        ),
+        ToolSpec(
+            "publish_changes",
+            "change",
+            "publish_changes {} publishes a live bot's waiting changes as a new release, only after check_changes found no safety check worse (no override). The person approves it on a card.",  # noqa: E501
+            words=(
+                "publish",
+                "go live with",
+                "make it live",
+                "apply the changes",
+                "पब्लिश",
+                "लाइव करो",
+                "live karo",
+                "लाइव्ह कर",
+            ),
+        ),
+        ToolSpec(
+            "my_releases",
+            "look",
+            "my_releases {} lists the bot's releases, newest first, the live one marked, each with when, who and what changed. Look.",  # noqa: E501
+            words=(
+                "releases",
+                "versions",
+                "what changed in my bot",
+                "history of versions",
+                "रिलीज़",
+                "वर्जन",
+                "release",
+            ),
+        ),
+        ToolSpec(
+            "roll_back",
+            "change",
+            'roll_back {"release": <number>} puts the bot back to an earlier release in one step (my_releases lists them; without a number, the one before the live one). Safety stays as it is now. The person approves it on a card.',  # noqa: E501
+            words=(
+                "roll back",
+                "rollback",
+                "go back to",
+                "undo the release",
+                "previous version",
+                "yesterday's version",
+                "वापस",
+                "pichla version",
+                "पहले वाला",
+                "मागच्या",
+            ),
+        ),
+        ToolSpec(
             "import_rows",
             "change",
             'import_rows {"list": "<list name>", "source": "<a table_ref from analyze>"}: adds a spreadsheet\'s rows to a list (slots, events, workshops; never people\'s entries). First run analyze on the upload_ dataset with code that gives out.table a table whose columns are the list\'s details, one row per entry; the card shows the count and the rows left out. The person approves it on a card.',  # noqa: E501
