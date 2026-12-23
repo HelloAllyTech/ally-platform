@@ -533,6 +533,9 @@ export class AssistantCopilotController {
       after: r.after,
       summary: r.summary,
       who: r.userId ? (names.get(r.userId) ?? null) : null,
+      // FX21 TA-4: a setting held outside the working copy (who can chat, fixed messages …). The
+      // working copy's own pending list never has it, so the home's "Publish changes" adds these.
+      held: r.detail?.held === 'outside_working_copy',
     }));
   }
 

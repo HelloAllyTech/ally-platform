@@ -106,7 +106,8 @@ describe('History rows', () => {
         new Map(),
       ).summary,
     ).toBe(
-      'How it answers: Only its documents → Its documents, then general knowledge. Waiting to go live.',
+      // FX21 TA-4: a waiting row is on a live bot, so it says "Not published yet", not "go live".
+      'How it answers: Only its documents → Its documents, then general knowledge. Not published yet.',
     );
   });
 

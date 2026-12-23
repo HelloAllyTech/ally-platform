@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 
 import {
+  useApplyAssistantWaitingChangesMutation,
   useApplyWorkingCopyMutation,
+  useGetAssistantWaitingChangesQuery,
   useGetChatbotWorkingCopyQuery,
   useGetPendingChangesQuery,
 } from "@api";
@@ -30,7 +32,14 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
   const { data: wc } = useGetChatbotWorkingCopyQuery(botId);
   const draftId = wc?.live ? wc.draftId : null;
   const { data: pending } = useGetPendingChangesQuery(draftId ?? "", { skip: !draftId });
-  const [apply, { isLoading: publishing }] = useApplyWorkingCopyMutation();
+  // FX21 TA-4: settings held outside the working copy (who can chat, fixed messages …) wait in the
+  // change history, not in the working copy's pending list, so Publish changes never offered them
+  // and they stayed waiting for ever. They are counted, named and published here too.
+  const { data: waiting } = useGetAssistantWaitingChangesQuery(botId, { skip: !draftId });
+  const held = (waiting ?? []).filter(row => row.held);
+  const [apply, { isLoading: applyingCopy }] = useApplyWorkingCopyMutation();
+  const [applyHeld, { isLoading: applyingHeld }] = useApplyAssistantWaitingChangesMutation();
+  const publishing = applyingCopy || applyingHeld;
   const [said, setSaid] = useState<"done" | "failed" | null>(null);
   // RX1 F3: why it wasn't published, each change's own reason or the server's words.
   const [reasons, setReasons] = useState<string[]>([]);
@@ -38,23 +47,38 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
   const [confirming, setConfirming] = useState(false);
   if (!draftId || !pending) return null;
   // MM1: the media library is one pending field, but each file's change counts as one.
-  const n = pending.changes.reduce(
-    (sum, change) =>
-      sum +
-      (change.field === "media" && Array.isArray(change.working)
-        ? Math.max(1, change.working.length)
-        : 1),
-    0,
-  );
+  const n =
+    pending.changes.reduce(
+      (sum, change) =>
+        sum +
+        (change.field === "media" && Array.isArray(change.working)
+          ? Math.max(1, change.working.length)
+          : 1),
+      0,
+    ) + held.length;
+  const names = [
+    ...new Set([
+      ...pending.changes.map(c => fieldLabel(c.field)),
+      ...held.map(row => row.label ?? fieldLabel(row.field ?? "")),
+    ]),
+  ];
 
   const publish = async () => {
     setConfirming(false);
     setSaid(null);
     setReasons([]);
     try {
-      const out = await apply({ id: draftId }).unwrap();
-      setSaid(out.notApplied.length ? "failed" : "done");
-      setReasons(out.notApplied.map(n => WORKSPACE_COPY.waiting.notApplied(n.field, n.errorCode)));
+      const notApplied: { field: string; errorCode: string }[] = [];
+      if (pending.changes.length) {
+        notApplied.push(...(await apply({ id: draftId }).unwrap()).notApplied);
+      }
+      // FX21 TA-4: then the held settings, through the change history's own Apply.
+      if (held.length) {
+        const out = await applyHeld({ chatbotId: botId, ids: held.map(row => row.id) }).unwrap();
+        notApplied.push(...out.notApplied);
+      }
+      setSaid(notApplied.length ? "failed" : "done");
+      setReasons(notApplied.map(n => WORKSPACE_COPY.waiting.notApplied(n.field, n.errorCode)));
     } catch (error) {
       setSaid("failed");
       const message = (error as { data?: { message?: unknown } })?.data?.message;
@@ -104,9 +128,7 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
       {canEdit && confirming && (
         <span className="ally-home__publish-confirm" data-testid="publish-confirm">
           <span>{n === 1 ? H.confirmOne : fill(H.confirmMany, { n })}</span>
-          <span className="ally-home__publish-what">
-            {[...new Set(pending.changes.map(c => fieldLabel(c.field)))].join(", ")}
-          </span>
+          <span className="ally-home__publish-what">{names.join(", ")}</span>
           <Button
             variant="bare"
             type="button"

@@ -629,7 +629,9 @@ export class BotPagePublicService {
           '',
       ),
       language: replyLanguageOf('', settings.language),
-      organisation: settings.branding.title || chatbot.name,
+      // FX21 TA-24: the organisation's own name; the page title (the bot's name) only without one.
+      organisation:
+        available.organisation || settings.branding.title || chatbot.name,
       reviewed: Boolean(chatbot.reviewNoticeAt),
     });
     const disclaimer = requiredDisclaimer(

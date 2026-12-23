@@ -228,6 +228,8 @@ export class BotDraftPublishService {
     };
     await assertMayGoLive(goLiveParts, chatbot.id, {
       purpose: purposeOf(config),
+      // FX21 TA-14: as written below; the builder's own words count as a purpose.
+      purposeNote: config.purposeNote?.trim() || null,
       // UX2: every language it will reply in must pass, as ticked in the working copy.
       languages: config.languages ?? null,
       // MD1 (G2): a care-team assistant's page access is part of its gate.

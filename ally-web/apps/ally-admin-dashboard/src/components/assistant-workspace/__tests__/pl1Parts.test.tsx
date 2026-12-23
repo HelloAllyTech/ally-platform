@@ -63,9 +63,10 @@ describe("PL1 part list", () => {
   });
 
   it("marks a row ✓ when its items are done, ! while one is left, nothing with none", () => {
+    // FX21 TA-23: common questions moved to Preview (a test), so a source still to add is the "!".
     const rows = partRows(
       MAP,
-      checklist({ answers: "done", sources: "noted", learned: "done", common_questions: "todo" }),
+      checklist({ answers: "done", sources: "todo", learned: "done", common_questions: "done" }),
     );
     const knowledge = rows.find(r => r.id === "knowledge")!;
     expect(knowledge.mark).toBe("needs");

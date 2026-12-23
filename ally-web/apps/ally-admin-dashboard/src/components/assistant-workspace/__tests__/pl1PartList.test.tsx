@@ -97,7 +97,8 @@ describe("PL1 PartList", () => {
   });
 
   it("puts the name and Turn it on on Settings, and Try it on Preview", () => {
-    renderList({ name: "done", turn_on: "todo", try_it: "done" });
+    // FX21 TA-23: the common questions are a test on Preview too, so they're run here.
+    renderList({ name: "done", turn_on: "todo", try_it: "done", common_questions: "done" });
     expect(screen.getByTestId("part-row-settings").getAttribute("data-mark")).toBe("needs");
     expect(screen.getByTestId("part-row-preview").getAttribute("data-mark")).toBe("done");
   });

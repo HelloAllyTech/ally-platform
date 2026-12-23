@@ -251,6 +251,8 @@ export function languageRows(
 export function evaluateGoLive(input: {
   chatbot: {
     purpose?: string | null;
+    /** FX21 TA-14: what it's for in the builder's own words (the Copilot's interview saves it). */
+    purposeNote?: string | null;
     settings?: Record<string, unknown> | null;
     persona?: {
       defaultLanguage?: string | null;
@@ -296,7 +298,10 @@ export function evaluateGoLive(input: {
     human_contact:
       Boolean(humanContactOf(chatbot.settings)) ||
       Boolean(crisisHelplines(chatbot.settings as never)),
-    purpose: Boolean(chatbot.purpose?.trim()),
+    // FX21 TA-14: the builder's own words count as choosing what it's for; a bot without a purpose
+    // id runs exactly as before (chatbot.entity.ts), with the words added to its instructions.
+    purpose:
+      Boolean(chatbot.purpose?.trim()) || Boolean(chatbot.purposeNote?.trim()),
     safety_terms:
       state.termsVersion === SAFETY_TERMS_VERSION &&
       Boolean(state.termsAcceptedAt),
