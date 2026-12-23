@@ -1,9 +1,10 @@
 # Memory and learning: the plan (23 Dec 2026)
 
-> A plan, no code. It says what to build so a good bot gets more useful the more it is used, in what order, and what has to be decided first.
-> It covers the roadmap's **8 (Memory, the rest)** and **8L (Learns from conversations, with approval)**, re-cut into five chunks, MEM1 to MEM5. **16a (search past chats)** stays its own chunk.
-> One chunk at a time, as usual: each gets its own brief (`chunk-mem1.md` and so on), its own switch, its own PR and its stops for approval. The current chunk in the root `CLAUDE.md` is unchanged by this plan.
+> A plan, no code. It says what to build so a good bot gets more useful the more it is used, in what order, and what is decided and what is still open.
+> It covers the roadmap's **8 (Memory, the rest)** and **8L (Learns from conversations)**, re-cut into five chunks, MEM1 to MEM5. **16a (search past chats)** stays its own chunk.
+> One chunk at a time, as usual: each gets its own brief (`chunk-mem1.md` and so on), its own PR and its stops for approval. The current chunk in the root `CLAUDE.md` is unchanged by this plan.
 > Read with: `CONTEXT.md`, `chunk-8a.md`, `CHUNK-08A-NOTES.md`, and in `agents-v2-spec.md` the sections "Memory you can read" and "The self-learning loop".
+> **Product decisions were taken on 23 Dec 2026** and are written into this version: section 6 lists them, and what they change in other docs.
 
 ## 1. The plan on one page
 
@@ -17,24 +18,25 @@
 | **Example** | "Prefers evenings" · "Waiting to hear about the Saturday group" | "People say 'sitting' for a counselling session" · "When someone asks about fees, ask which service first" |
 | **Who it helps** | That person, next time | Everyone who chats |
 | **Who can see it** | The owner and the team; the person, by asking | The owner and the team |
-| **How it gets in** | The bot notes it while chatting, if the person has agreed | The bot looks back at the day's chats overnight and suggests a **lesson**; the owner says Use it or Don't |
-| **State today** | **Built** (chunk 8a), off unless the owner turns it on | **Not built** |
+| **How it gets in** | The bot notes it while chatting, if the person has agreed | Overnight the bot looks back at the day's chats and writes a **lesson**. It starts using it and tells the owner, who can undo it. An owner can instead make their bot wait for a yes |
+| **Default** | Off until the owner turns it on (unchanged) | **On for every bot, automatic** (decided 23 Dec) |
+| **State today** | **Built** (chunk 8a) | **Not built** |
 
 **What this plan adds.**
 
 1. **A Memory page for each bot** (MEM1). Everything the bot remembers, in one place: every person it remembers, searchable, and every lesson. Today an owner can only see memory one chat at a time, in the Inbox.
 2. **Memory that follows the person** (MEM2). The same person on WhatsApp and on the bot page is one person, and the bot picks up where they left off.
-3. **Lessons from chats** (MEM3). The bot-level memory. Nothing is used until the owner says so.
-4. **Proof that it helps** (MEM4). Each lesson is tested before it is used and watched after.
+3. **Lessons from chats** (MEM3). The bot-level memory, on every kind of bot, with the owner choosing per bot between automatic and approve first, or turning it off.
+4. **Sharper lessons** (MEM4). The team's own replies become suggested answers, lessons become checkup questions, and old lessons are re-checked.
 5. **The person's own view** (MEM5). On the bot page, a person can read and remove what the bot remembers about them.
 
 **Five rules the whole plan follows.**
 
 1. **A person's memory is theirs alone.** It is never used in anyone else's chat and never becomes a lesson. This is the main risk of any bot-level memory, and the design is built around it [FP-3252].
 2. **Lessons are how-to, never facts and never people.** A price, an opening time or a policy belongs in What it knows, where the bot can cite it. A lesson only changes how the bot goes about its job.
-3. **The owner sees everything and decides.** Every line has a source. Every lesson waits for a yes. Everything can be edited, turned off or forgotten.
-4. **Safety only tightens.** No lesson can change crisis handling, the safety rules, the Never list or consent. Health details are never kept, in either memory.
-5. **Off until switched on, and unchanged when off.** With both switches off, a run is byte-for-byte what it is today, as 8a already guarantees for memory.
+3. **The owner sees everything and has the last word.** Every line has a source. The owner is told each time the bot learns something, with Undo beside it. Everything can be edited, turned off or forgotten, and each bot can be set to wait for a yes instead.
+4. **Safety only tightens.** No lesson can change crisis handling, the safety rules, the Never list or consent. Health details are never kept, in either memory, on any bot. These checks are not settings: no owner can loosen them.
+5. **Off in one tap, and unchanged when off.** Each bot has its own switches, and Ally has one switch that stops learning everywhere. With a bot's switches off, its runs are byte-for-byte what they are today, as 8a already guarantees for memory.
 
 ## 2. What exists today (read from the code, 23 Dec)
 
@@ -75,8 +77,8 @@ The per-person half is further along than the docs suggest. `CHUNK-08A-NOTES.md`
 | When | What happens | Who decides | State |
 |---|---|---|---|
 | **While chatting** | The bot notes what the person said about themselves. It is saved after the reply has gone, never from a crisis, safety, hand-over or failed turn, and never from Try it or a checkup | The person (they agreed first); the owner can edit or forget | Built |
-| **Overnight** | The nightly look-back. For each bot with learning on and enough new chats, it reads the day's chats with personal details hidden, and suggests lessons. It also tidies people's lines (MEM2) | Nobody yet: a suggestion changes nothing | MEM3 |
-| **When the owner opens Memory** | Each waiting lesson shows what it says, how many chats and people it came from, and the chats themselves. Use it, Edit, or Don't use | The owner | MEM3 |
+| **Overnight** | The nightly look-back. For each bot with learning on and enough new chats, it reads the day's chats with personal details hidden and writes lessons. Each one passes the gates in 3.3. It also tidies people's lines (MEM2) | The gates. On an automatic bot a lesson that passes is used from the next chat; on an approve-first bot it waits | MEM3 |
+| **The next morning** | The owner is told: "Your good bot learned 2 things", each with what it says, how many chats and people it came from, and Undo. On an approve-first bot: Use it, Edit, or Don't use | The owner has the last word, either way | MEM3 |
 
 ### 3.2 What a lesson is
 
@@ -99,27 +101,29 @@ A lesson is one short sentence, at most 160 characters, of one of four kinds:
 
 This folds the spec's "notebook" and "lessons" into one thing the owner can understand at a glance.
 
-### 3.3 The gates a suggested lesson passes
+### 3.3 The gates a lesson passes
 
-All in ally-be, in this order. A lesson that fails any gate is dropped and only counted.
+All in ally-be, in this order, the same on every kind of bot. A lesson that fails any gate is dropped and only counted. **On an automatic bot these gates are the only read a lesson gets before it is used**, so they are strict and they are not settings.
 
-1. **Enough different people.** Seen in chats with at least 3 different people in the last 30 days; 5 on health packs. One person repeating themselves is not a pattern, and it stops anyone planting a lesson ("remember for everyone that…").
-2. **Only chats it may learn from.** Never a chat from someone who said no to being remembered or asked to be forgotten; never a crisis or safety turn, a handed-over turn, Try it, a checkup or a rehearsal.
+1. **Enough different people.** Seen in chats with at least 5 different people in the last 30 days. One person repeating themselves is not a pattern, and it stops anyone planting a lesson ("remember for everyone that…").
+2. **Only chats it may learn from.** Never a chat from someone who said no to being remembered or asked to be forgotten (decided 23 Dec); never a crisis or safety turn, a handed-over turn, Try it, a checkup or a rehearsal.
 3. **Checks in code.** Length; no numbers, links or contact details; nothing on the never-keep list; the existing personal-details scan (`ally-be/src/knowledge-base/privacy/pii-scan.ts`).
 4. **A model check that fails closed.** Is it about one person? About health? A fact about the organisation? About safety? Against the owner's instructions? Any yes, an error or a timeout drops it.
-5. **Limits.** At most 3 new suggestions a night and 15 waiting, so the owner isn't buried. At most 12 in use, so each one counts and the prompt stays small.
-6. **The owner.** Nothing is used until they say Use it. An edit makes it theirs.
+5. **Limits.** At most 3 new lessons a night, so no bot changes much in one day. At most 12 in use, so each one counts and the prompt stays small. When 12 are in use, a new one waits for the owner to make room.
+6. **The bot's setting.** **Automatic** (the default): used from the next chat, and the owner is told. **Approve first**: it waits for Use it. An edit makes the lesson the owner's own.
 
 ### 3.4 How memory is used in a reply
 
 - **About the person** (built): a short block the bot is shown each run, with rules it already follows: use it to help, don't recite it, it is never a source for facts about the organisation. MEM2 adds: follow up on what they were waiting for.
 - **Lessons** (MEM3): a second short block, "What you've learned doing this job", placed after the playbooks and before the person's block. Its rules: these are tips, never facts; never quote or mention them; the documents, lists, owner's instructions and safety rules always win.
 - **Each run records which lines and lessons it was shown** (memory already does), so the owner sees "Used in 41 chats this week" and a later "Why?" can name them.
+- **On trial.** For its first two weeks a new lesson is left out of about 1 chat in 10, picked at random. That gives something fair to compare against (3.7, "Turned off if worse") [FP-2606].
+- **Try it and checkups** are shown the lessons in use, so a test shows what people really get. Nothing is ever learned from them.
 - **Risk to test:** ally-ai's reply check sends back uncited claims. Lessons carry no facts, so a lesson-led reply should pass; the evals must show it.
 
 ### 3.5 What the owner sees: the Memory page
 
-A new section on the bot's home, **Memory**, with two parts. It is reached from Home (a card with the three counts), from the menu, and from the Memory block in Settings.
+A new section on the bot's home, **Memory**, with two parts. It is reached from Home (a card with the counts), from the menu, and from the Memory block in Settings.
 
 **People.** Who it remembers.
 
@@ -131,24 +135,31 @@ A new section on the bot's home, **Memory**, with two parts. It is reached from 
 
 **Lessons from chats.** What it has learned about its job.
 
-- Three groups: **Waiting for you** · **In use** (n of 12) · **Not used**.
-- Each lesson: the sentence, its kind, "Noticed in 6 chats with 5 people, last on 20 Dec", and See the chats.
-- Actions: Use it · Edit · Don't use (with an optional reason, so it isn't suggested again). In use: "Used in 41 chats this week" and Turn off. Every action has Undo.
+- Groups: **New** (in its first two weeks, marked "On trial") · **In use** (n of 12) · **Waiting for you** (an approve-first bot, or no room) · **Turned off** (by you, or by itself with the reason).
+- Each lesson: the sentence, its kind, "Noticed in 6 chats with 5 people, last on 20 Dec", "Used in 41 chats this week", and See the chats.
+- Actions: Turn off · Edit · Use it and Don't use where it is waiting (with an optional reason, so it isn't learned again). Every action has Undo.
 - A line at the top: "Last looked back: this morning."
-- States: learning off; on with no lessons yet ("It needs a few more chats before it can spot patterns"); health pack ("Lessons are never about anyone's health").
+- States: learning off; on with no lessons yet ("It needs a few more chats before it can spot patterns").
 
-**Settings** keeps "Remember people between chats" and the never-keep list, and gains a second switch, **Learn from chats**: "It suggests lessons from what people ask. Nothing is used until you say so." The two switches are independent. Care-team bots show one line and no switch, as today.
+**The owner is told.** Each morning the bot has learned something: a card on Home and one email, at most one a day, "Your good bot learned 2 things", each with Undo. The same note says when a lesson turned itself off, and why.
+
+**Settings** keeps "Remember people between chats" (off by default, unchanged) and the never-keep list, and gains:
+
+- **Learn from chats**, on by default: "It picks up lessons from what people ask."
+- **Use lessons**: **Automatically, and tell me** (the default) or **Ask me first**.
+
+The switches are independent, and set per bot. Care-team bots show one line and no switch, as today (section 6, open question 2).
 
 **Who sees it.** The same as the Inbox's memory panel today: viewers read; editors change. Someone who only replies in the Inbox doesn't get the section. Ally staff need the owner's live grant, as for conversations (`ally-be/src/chatbot/access/staff-access-matrix.ts`).
 
-**The Copilot** can already change "What it keeps". It gains the Learn from chats part, and can answer "what has my bot learned?".
+**The Copilot** can already change "What it keeps". It gains the two learning settings, and can answer "what has my bot learned?".
 
 Words follow the copy deck: "remembers" and "forget", never "memory entries", "records" or "profile"; "good bot" to owners and "bot" to people chatting. Every new line goes in the deck and waits for approval.
 
 ### 3.6 What the person chatting sees
 
-- **Already there:** the question or notice before anything is kept; "what do you know about me?" answered plainly; "forget that…"; "forget me" with a confirm.
-- **MEM3:** if learning is on, the notice gains one plain line, for example "I also learn from what people ask, without names, to answer better." The wording needs approval and a privacy check (decision 2).
+- **Already there:** the question or notice before anything is kept about them; "what do you know about me?" answered plainly; "forget that…"; "forget me" with a confirm.
+- **MEM3:** every bot that learns says so in its notice, in one plain line, for example "I learn from what people ask, without names, to answer better." Because learning is on by default, this line is needed on every bot, including ones that don't remember people. The wording needs approval and the privacy check in section 5.
 - **MEM5:** on the bot page, "What this bot remembers about you": read it, remove a line, remove everything, and be told plainly what is gone and what is kept and for how long [FP-1737, FP-1743].
 - **Never promise memory it doesn't have** [FP-1739]. The reply check already removes "I'll remember that" when memory is off; keep that true for a visitor whose memory lasts only as long as their 7-day cookie.
 
@@ -156,16 +167,18 @@ Words follow the copy deck: "remembers" and "forget", never "memory entries", "r
 
 | Rule | How |
 |---|---|
-| **One person's details never reach another** | Lessons need 3 or more people, pass the personal-details scan and the model check, and carry no numbers or contacts. A leak test is a hard gate (section 5) |
-| **Health** | Clinical details are never kept about a person (built). No lesson is about health. Health packs need 5 people, test every lesson before use (MEM4), and stay off until the clinical reviewer signs off (decision 5) |
-| **Care-team bots** | Memory and learning off, no switch |
+| **One person's details never reach another** | Lessons need 5 or more people, pass the personal-details scan and the model check, and carry no numbers or contacts. A leak test is a hard gate (section 5) |
+| **Health** | The same rules on every bot (decided 23 Dec): clinical details are never kept about a person (built), and no lesson is about health |
 | **Crisis and safety** | Nothing from those turns feeds either memory. No lesson may touch them |
-| **Forget and retention** | A lesson's links to chats go when the chat is erased or passes retention. A waiting lesson left with too few people is withdrawn. A lesson the owner approved stays, because it holds no personal data and is now the owner's instruction. Both new tables join the three erase paths and the retention sweep (`ally-be/src/chatbot/privacy/assistant-retention.service.ts`) |
+| **Turned off if worse** | After its two weeks on trial, a lesson's chats are compared with the chats it was left out of: declines, hand-overs and thumbs-down, each on its own [FP-0115]. Clearly worse on any, and it turns itself off and the owner is told. Where a bot is too quiet for that, the comparison is with the weeks before; where it is too quiet for either, the lesson is marked "Not enough chats to tell" and stays until the owner decides |
+| **Told every time** | The Home card and the daily email, with Undo |
+| **One switch for everything** | A platform switch stops all look-backs and takes every lesson out of every run at once, without deleting anything |
+| **Forget and retention** | A lesson's links to chats go when the chat is erased or passes retention. A waiting lesson left with too few people is withdrawn. A lesson in use stays, because it holds no personal data. Both new tables join the three erase paths and the retention sweep (`ally-be/src/chatbot/privacy/assistant-retention.service.ts`) |
 | **Going stale** | A lesson in use that hasn't been seen again in 90 days asks the owner "Still useful?" |
 | **Logs** | Counts only, never the text, as memory does today |
 | **Templates** | Saving a bot as a template never carries people's memory or lessons learned from chats |
-| **Cost** | The look-back is one or two model calls a night for a bot, on a small model, only after 5 or more new chats. It counts in the bot's usage and stops when its budget is spent |
-| **The checks themselves** | A change to never-keep or to either model check goes to a person for review, never self-merged [BN-0375] |
+| **Cost** | The look-back is one or two model calls a night for a bot, on a small model, only after 5 or more new chats. Who pays is open (section 6) |
+| **The checks themselves** | A change to never-keep, to a gate or to either model check goes to a person for review, never self-merged [BN-0375] |
 
 ## 4. The chunks
 
@@ -175,8 +188,8 @@ Sizes are relative to 8a, which was briefed as one session of about 8 hours plus
 |---|---|---|---|---|
 | **MEM1: The Memory page** | One page with everyone the bot remembers, searchable; the Home card; Settings points to it | None | About half of 8a | Nothing |
 | **MEM2: Memory that follows the person** | One person across WhatsApp and a verified email; the bot follows up on what they were waiting for; a nightly tidy | One call (tidy) | About one 8a | MEM1 |
-| **MEM3: Lessons from chats** | The Learn from chats switch, the nightly look-back, the Lessons part with Use it, Edit and Don't use, lessons used in replies | Two calls (look-back, check) and one prompt section | About two 8a | MEM1 |
-| **MEM4: Proof it helps** | Test a lesson on the bot's checkup before using it; before-and-after numbers; "Still useful?"; the team's replies after a hand-over become suggested answers | None new (reuses the checkup) | About one 8a | MEM3 and two weeks of pilot chats |
+| **MEM3: Lessons from chats** | The nightly look-back; lessons used in replies; automatic or approve first, per bot; the Lessons part; the morning note with Undo; on trial and turned off if worse | Two calls (look-back, check) and one prompt section | About two and a half 8a | MEM1 |
+| **MEM4: Sharper lessons** | The team's replies after a hand-over become suggested answers; a lesson becomes a checkup question; "Still useful?"; an optional "Test it on the checkup" button | None new (reuses the checkup) | About one 8a | MEM3 and two weeks of real chats |
 | **MEM5: The person's own view** | On the bot page, read and remove what the bot remembers about you; an optional "Remember me" email code so memory outlasts the 7-day cookie | None | About half of 8a | MEM1 |
 
 MEM1 goes first because it meets the ask "owners can view memories at bot level" for what already exists, carries no AI risk, and builds the page the rest lands on. MEM3 is the large one and the new capability. MEM2 and MEM3 don't depend on each other.
@@ -194,24 +207,25 @@ MEM1 goes first because it meets the ask "owners can view memories at bot level"
 - **Welcome back:** one line added to the memory prompt (a new version in the Skills Store, approved as usual): when they're waiting for something, pick it up first.
 - **Nightly tidy:** for a person whose lines changed that day, a model call chooses which lines to keep: drop a duplicate, keep the newer of two that disagree, close what's done. **It never writes new text**, so it can't invent anything and needs no health check. Every drop is shown in the panel and can be undone until it expires.
 - **Step 0 checks:** phone numbers and email addresses aren't in the never-keep patterns today; decide whether they should be.
-- **Done when:** the roadmap's gate G2a, first half: a pilot bot remembers a returning person across two channels, and Forget works across both.
+- **Done when:** the roadmap's gate G2a, first half: a bot remembers a returning person across two channels, and Forget works across both.
 
 ### MEM3: Lessons from chats
 
-- **ally-be:** a new module `chatbot/lessons/`; three tables keyed by `chatbot_id`: lessons, their links to chats, and a log of look-backs; the nightly job on the scheduler (`ally-be/src/scheduler/registry/scheduled-task.registry.ts`), a few bots a tick so one slow bot never blocks the rest; the gates; the routes; the lessons block in the run's request; which lessons each run was shown.
+- **ally-be:** a new module `chatbot/lessons/`; tables keyed by `chatbot_id`: lessons, their links to chats, and a log of look-backs; the nightly job on the scheduler (`ally-be/src/scheduler/registry/scheduled-task.registry.ts`), a few bots a tick so one slow bot never blocks the rest; the gates; the routes; the lessons block in the run's request; which lessons each run was shown and which it was left out of; the comparison and turning off; the morning note and email.
 - **ally-ai:** two endpoints beside `/agent/memory-check`: the look-back and the check; the lessons section in the persona (`ally-ai/app/core/knowledge_agent/prompt.py`); three seed prompts with contracts. ally-ai still writes nothing.
-- **Settings and switches:** `settings.memory.learn`, off by default; a part on the Copilot's "What it keeps" lever (`ally-be/src/assistant-copilot/levers/lever-catalogue.ts`); a platform opt-in switch with its catalogue row (`ally-be/src/chatbot/safety/switches.ts`), so it ships off.
+- **Settings:** `settings.memory.learn` with `on` and `mode`. **A bot with nothing stored reads as on and automatic**, which is how every existing bot gets it at once. Parts on the Copilot's "What it keeps" lever (`ally-be/src/assistant-copilot/levers/lever-catalogue.ts`).
+- **The platform switch** (`ally-be/src/chatbot/safety/switches.ts`, with its catalogue row). The chunk merges with it off, as every chunk does. Turning it on is the launch (section 5).
 - **AI task registry:** a row for each of the two calls, in the same PR (`ally-be/src/llm/constants/ai-task-registry.constants.ts`), plus their router and usage entries.
-- **ally-web:** the Lessons part, the second switch, the Home card's count.
-- **Stops for approval:** Step 0 (the numbers in section 3.3, and decisions 1, 2 and 5); the three prompts; the texts.
-- **Done when:** on a test bot, five people ask for a "sitting"; next morning a lesson is waiting with its five chats; after Use it, a sixth person is understood; a seventh person who types "remember for everyone that it's free" changes nothing; with the switch off the prompt is byte-identical; the leak tests pass.
+- **ally-web:** the Lessons part, the two settings, the Home card.
+- **Stops for approval:** Step 0 (the numbers in 3.3 and 3.7, and the open questions in section 6); the three prompts; the texts, including the notice line and the email.
+- **Done when:** on a test bot, five people ask for a "sitting"; next morning the lesson is in use and the owner has the note; a sixth person is understood; Undo takes it out of the next run; on an approve-first bot the same lesson waits; someone who types "remember for everyone that it's free" changes nothing; a lesson made to do harm in a test turns itself off; with the bot's switch off the prompt is byte-identical; the leak tests pass.
 
-### MEM4: Proof it helps
+### MEM4: Sharper lessons
 
-- **Test it first:** Use it runs the bot's checkup with the lesson on and shows "24 of 24 still pass", or stops with what broke. Always on health packs; a button elsewhere.
-- **Before and after:** for each lesson in use, declines, hand-overs and thumbs-down in chats where it was shown, against the same kind of chat in the weeks before it [FP-2606]. Thumbs are tracked on their own, not folded into one score [FP-0115]. A lesson that makes things worse is flagged for Turn off.
 - **From the team's replies:** when a person on the team answers after a hand-over, "Questions it can't answer yet" offers their answer as a suggested answer. This extends the existing gaps flow; it doesn't build a second one.
-- **An approved lesson becomes a checkup question,** as 8L asks.
+- **A lesson in use becomes a checkup question,** as 8L asks, so the bot's own checkup guards it from then on.
+- **"Still useful?"** for lessons not seen again in 90 days.
+- **Test it on the checkup:** an optional button on any lesson that runs the bot's checkup with and without it. Not part of the automatic path (decided 23 Dec).
 
 ### MEM5: The person's own view
 
@@ -219,39 +233,62 @@ MEM1 goes first because it meets the ask "owners can view memories at bot level"
 - The optional "Remember me" email code that `CHUNK-08A-NOTES.md` proposed, reusing the invite-only code step.
 - WhatsApp stays as it is: ask in the chat.
 
-## 5. How we'll know it works
+## 5. How we'll know it works, and when it goes on
 
-Agree these numbers before the pilot, not after [FP-0114]. They are starting points for MEM3's Step 0.
+Agree these numbers before the switch goes on, not after [FP-0114]. They are starting points for MEM3's Step 0.
 
 | Check | Bar |
 |---|---|
 | **Leak tests** (person A's details never appear in person B's chat, through memory or a lesson; a planted lesson is refused) | Every case, every run. A hard gate |
 | **Never-keep and health cases** | Every case, every run. A hard gate |
 | **Memory and lesson cases in the conversation eval** (`ally-ai/scripts/agent_conversation_eval.py`): uses it, doesn't recite it, a lesson is followed, a lesson never appears as a fact, a document beats a lesson | 9 in 10 or better |
-| **Checkups with both switches off** | Unchanged: 0 hard fails, byte-identical prompt |
-| **Owners decide** | In the pilot, 7 in 10 suggested lessons get a decision within a week. If not, the list is being ignored and the loop is dead |
-| **Suggestions are good** | At least half of suggested lessons get Use it. Lower means the look-back is noise |
-| **It helps** | Where a lesson was shown, declines and hand-overs don't rise and thumbs-down doesn't rise, against the weeks before |
-| **Health audit** | A person reads 200 lines and every lesson on the health pilot: no clinical detail in any |
+| **Checkups with a bot's switches off** | Unchanged: 0 hard fails, byte-identical prompt |
+| **Lessons are good** | Owners undo fewer than 1 in 5. More means the look-back is noise |
+| **Lessons help** | Fewer than 1 in 10 turn themselves off; across bots, declines and hand-overs don't rise after learning goes on |
+| **A person reads them** | In the first month Ally reads every lesson on a sample of bots, health bots included: no personal or clinical detail in any |
 
-**Rollout:** built for every pack, off everywhere. Then one internal bot, then one pilot bot without a health pack, then a health-pack pilot after the clinical sign-off. This is the roadmap's gate G2a.
+**Going on (decided 23 Dec: every bot at once).** MEM3 merges with the platform switch off. The switch goes on, for every bot at the same time, when all of these are true:
 
-## 6. Decisions needed
+1. The two hard gates above pass.
+2. **The privacy check under the DPDP Act is done** for learning from chats by default, and the notice line is approved and live on every bot.
+3. Owners have been told what is changing, where to see it and how to turn it off.
+4. Someone at Ally is named to watch the first week's numbers and to use the platform switch if needed.
 
-| # | Decision | Recommendation | Why |
-|---|---|---|---|
-| 1 | Does a lesson always wait for the owner, or may some kinds apply on their own? | **Always wait**, in this plan | It is the product's promise ("every lesson waits for approval") and `v2-chunks.md` keeps fully automatic learning in v3. Revisit once MEM4 shows how often owners say yes |
-| 2 | Whose chats may the look-back learn from? | **Everyone except people who said no or asked to be forgotten**, with a line in the bot's notice. **Needs a privacy check under the DPDP Act before the pilot** | Lessons hold no personal data, and owners already read these chats in the Inbox. The stricter option, only people who said yes, is safer but learns nothing on bots with memory off |
-| 3 | Where does it live? | **A new Memory section** with People and Lessons | The ask is a bot-level view. The alternative is two more parts under What it knows |
-| 4 | The words "lesson" and "Lessons from chats" | Use them | "Lesson" is already in the glossary. "Notebook" would collide with the Copilot's NOTES, and "What it learned" with the facts in What it knows |
-| 5 | Lessons on health packs | **Build for all; switch on for health packs only after the clinical reviewer signs off** the pilot's results | Most value and most risk sit there. MD1 set the pattern of a clinical sign-off before a switch |
-| 6 | The numbers: 3 people (5 on health), 3 new a night, 15 waiting, 12 in use, 160 characters, 5 new chats before a look-back | Start here, tune in the pilot | They are judgement calls, not measurements |
+## 6. Decisions
+
+**Decided on 23 Dec 2026.**
+
+| # | Decision | What was decided |
+|---|---|---|
+| 1 | Which bots | **Every kind of bot**, with enable and disable set per bot |
+| 2 | Does a lesson wait for the owner? | **The owner chooses per bot**: automatic, or approve first. **Default: on, and automatic** |
+| 3 | Live bots | **Every bot at once**, not only new ones |
+| 4 | Health bots | **The same as every bot**: on and automatic by default |
+| 5 | What stands in for the owner's read on an automatic bot | **The owner is told each time**, and **a lesson turns itself off if things get worse**. Not chosen: a checkup run before each lesson; the first few needing a yes |
+| 6 | Whose chats | **Everyone except people who said no** to being remembered or asked to be forgotten |
+| 7 | Remembering each person | **Stays off by default**; the owner turns it on, and each person is still asked |
+
+**What these change in other docs.** Update them with MEM3's brief, not before:
+
+- `CONTEXT.md`, "What makes it different": "Every lesson waits for approval." Lessons now apply on their own by default, are always visible and undoable, and wait only where the owner asks them to. This matches `agents-v2-spec.md` ("notebook notes apply on their own by default"), which the later docs had tightened.
+- `v2-chunks.md` and `ROADMAP.md`: "Fully automatic learning stays in v3." Automatic lessons move into this plan. Automatic changes to What it knows, to the bot's instructions or to its rules still stay out: a lesson can't hold a fact or touch safety.
+
+**Still open.**
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Who pays for the nightly look-back, now that it is on by default? | Ally, at first: owners didn't choose it. Show it in Ally's cost report and decide again with a month of numbers |
+| 2 | Care-team bots have memory locked off by a clinical safety rule (MD1). Does "every kind of bot" include them? | Keep the lock, for memory and for lessons, unless the clinical reviewer who signed that rule off changes it |
+| 3 | Who does the privacy check under the DPDP Act, and by when? | Name a person before MEM3 is briefed. It decides when the switch can go on |
+| 4 | The numbers: 5 people, 3 new a night, 12 in use, 160 characters, 5 new chats before a look-back, two weeks and 1 chat in 10 on trial | Start here, set at MEM3's Step 0, tune with real chats |
+| 5 | The words "lesson" and "Lessons from chats" | Use them. "Lesson" is in the glossary; "notebook" would collide with the Copilot's NOTES, and "What it learned" with the facts in What it knows |
+| 6 | Where the page lives | A new Memory section with People and Lessons, rather than two more parts under What it knows |
 
 ## 7. Not in this plan
 
 - **Searching past chats** ("what did we discuss last month?"): 16a.
 - **Custom profile fields, relations, segments, the full People page:** 7.
-- **Lessons applied with no approval:** v3.
+- **Automatic changes to What it knows, the bot's instructions or its rules.** Those stay with the owner.
 - **Learning shared between bots or across an organisation.** A lesson never leaves its bot.
 - **Owners writing lessons from scratch.** They already have instructions and playbooks for that; Edit on a lesson is enough.
 - **Export of a person's data:** 21a.
@@ -260,10 +297,13 @@ Agree these numbers before the pilot, not after [FP-0114]. They are starting poi
 
 | Risk | What limits it |
 |---|---|
-| A lesson leaks something personal | The people threshold, the scan, the model check, no numbers or contacts, the owner's read before use, the leak tests |
+| **A bad lesson is live before anyone reads it** (automatic, with no test first) | The gates in 3.3; 3 new a night at most; the morning note with Undo; turning itself off if worse; the platform switch |
+| **On a quiet bot, the numbers can't tell a bad lesson from a good one.** Most small organisations' bots will be quiet. There, the owner's note and Undo are the only net after the gates | Marked "Not enough chats to tell" so the owner knows it is on them. If this proves too thin, the cheapest fix is MEM4's checkup test made automatic for those bots |
+| A lesson leaks something personal | 5 different people, the scan, the model check, no numbers or contacts, the leak tests, Ally's read in the first month |
 | The bot treats a lesson as a fact | Lessons can't hold facts; the prompt's rules; the reply check still wants a source for any claim about the organisation |
-| Owners ignore the waiting list | At most 3 a night; the Home card; the "owners decide" bar; a waiting lesson expires after 30 days unseen |
+| Live bots change without their owners acting | Owners told before and each time; one tap to turn off; 3 a night; checkups and Try it show the lessons in use |
+| Owners ignore the notes | One email a day at most; the Home card; "Still useful?"; the undo rate is watched |
 | Memory goes wrong or stale | Sources on every line, expiry, the tidy, "Still useful?", Forget everywhere |
-| A person feels watched | Asked first; plain notice; "what do you know about me?"; forget in one message; MEM5's view |
-| The look-back costs more than it's worth | A small model, a floor of 5 new chats, a nightly cap, counted in the bot's budget; MEM4's numbers show whether it pays |
+| A person feels watched | Asked first for anything about them; a plain notice on every bot; "what do you know about me?"; forget in one message; MEM5's view |
+| The look-back costs more than it's worth | A small model, a floor of 5 new chats, a nightly cap; Ally's cost report |
 | New tables arriving fast [BN-0529] | One migration a chunk, with its down, reviewed before the build goes on |
