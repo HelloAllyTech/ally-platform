@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 
 import {
-  Button,
   Checkbox,
   FilterableMultiSelect,
   TextArea,
@@ -9,6 +8,7 @@ import {
   Tile,
 } from "@ally-ui-mono/ui-shared";
 import { characterInterviewStrings as strings } from "@constants";
+import { Button } from "@src/design-system-v2/adapters/Button";
 import {
   CharacterInterviewQuestionEvent,
   CharacterInterviewQuestionOption,

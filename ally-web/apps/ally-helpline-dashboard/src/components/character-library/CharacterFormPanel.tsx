@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button, TextArea, TextInput } from "@ally-ui-mono/ui-shared";
+import { TextArea, TextInput } from "@ally-ui-mono/ui-shared";
 import { useCreateCharacterMutation, useGetAvailableLanguagesQuery } from "@api";
 import { ArrowLeft, CloseIcon } from "@assets";
 import {
@@ -12,6 +12,7 @@ import {
   GENDER_OPTIONS,
   SEXUAL_ORIENTATION_OPTIONS,
 } from "@constants";
+import { Button } from "@src/design-system-v2/adapters/Button";
 import { CharacterData } from "@types";
 
 import { ButtonVariant } from "../button";

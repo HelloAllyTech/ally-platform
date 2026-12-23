@@ -53,6 +53,7 @@
       "@reducer/*": ["src/reducer/*"],
       "@theme": ["src/theme"],
       "@theme/*": ["src/theme/*"],
+      "@ally-ui-mono/design-system": ["../../libs/design-system/src"],
       "@ally-ui-mono/ui-shared/*": ["../../libs/ui-shared/src/*"],
       "@analytics": ["../../libs/ui-shared/src/lib/analytics"],
       "@analytics/*": ["../../libs/ui-shared/src/lib/analytics/*"]

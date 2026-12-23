@@ -6,6 +6,10 @@ import type { Config } from "tailwindcss";
 const projectRoot = __dirname;
 
 export default {
+  // The one design system's tokens as `ds-*` classes, for the components the helpline draws from
+  // the library once the new look is switched on.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  presets: [require("../../libs/design-system/src/generated/tailwind-preset.cjs")],
   darkMode: ["class"],
   content: [
     join(projectRoot, "./src/**/*.{js,jsx,ts,tsx}"),
@@ -14,6 +18,7 @@ export default {
     join(projectRoot, "./src/pages/**/*.{js,jsx,ts,tsx}"),
     join(projectRoot, "./src/layouts/**/*.{js,jsx,ts,tsx}"),
     join(projectRoot, "../../libs/ui-shared/src/**/*.{js,jsx,ts,tsx}"),
+    join(projectRoot, "../../libs/design-system/src/**/*.{ts,tsx}"),
   ],
   prefix: "",
   theme: {

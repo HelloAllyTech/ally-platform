@@ -4,7 +4,6 @@ import { RoomAudioRenderer, RoomContext } from "@livekit/components-react";
 import { Room } from "livekit-client";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import {
   CallScreen,
   ErrorNote,
@@ -19,6 +18,7 @@ import {
 } from "@api";
 import { LIVEKIT_CONFIG, ROUTES } from "@constants";
 import { useUser } from "@hooks";
+import { Button } from "@src/design-system-v2/adapters/Button";
 
 import { briefToRoleplay, LAB_ROLEPLAY_TEXT, labResultsRoute, startRefusal } from "./labRoleplay";
 
