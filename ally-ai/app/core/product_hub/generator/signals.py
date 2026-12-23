@@ -37,6 +37,7 @@ TOOL_SOURCES = {
     "hub_gen_pm_findings": "pm_agent",
     "hub_gen_web_search": "web",
     "hub_gen_analytics": "analytics",
+    "hub_gen_codebase": "codebase",
     "opportunities_search": "opportunities",
 }
 #: Tools whose results are context, never evidence of a user's problem: an
@@ -47,6 +48,11 @@ CONTEXT_TOOLS = {"opportunities_search"}
 #: cites they count once toward the bar, and they never reopen a rejected theme
 #: (ally-be's gate holds the same rule).
 SIZING_SOURCES = {"analytics"}
+#: What Ally already has (`lookup.py`): a draft may cite it, but it counts for nothing
+#: toward the bar and never reopens a rejected theme (ally-be's gate: the same).
+CONTEXT_SOURCES = {"codebase"}
+#: Read by `lookup.py` just before a draft, never by the theme researcher.
+LOOKUP_TOOL = "hub_gen_codebase"
 #: Never offered to a model, whatever the token allows.
 NEVER_MODEL_TOOLS = {"submit_drafts", "renew_token", "hub_gen_renew_token"}
 #: The token-renewal tool G3 offers (tokens last 15 minutes).
@@ -147,6 +153,7 @@ def bar_counts(signals: Sequence[Dict[str, Any]]) -> Dict[str, int]:
     by the same author are one signal; every other source counts each distinct ref."""
     persons: Set[str] = set()
     others: Set[str] = set()
+    signals = [s for s in signals if s.get("source") not in CONTEXT_SOURCES]
     for s in signals:
         if is_person_note(s):
             persons.add(s.get("authorUserId") or s["ref"])

@@ -3008,6 +3008,7 @@ export const hubAgentCopy = {
       quality_judges: "Quality judges",
       org_usage: "Usage by organisation",
       analytics: "Analytics",
+      codebase: "Code and docs",
     } as Record<string, string>,
     openCode: (code: string) => `Open ${code}`,
     /** "2 notes, 1 web page": how many sources of each kind a draft cites. */
@@ -3029,6 +3030,7 @@ export const hubAgentCopy = {
         quality_judges: ["quality figure", "quality figures"],
         org_usage: ["usage change", "usage changes"],
         analytics: ["Analytics figure", "Analytics figures"],
+        codebase: ["fact from the code or docs", "facts from the code or docs"],
       }[kind] ?? ["source", "sources"];
       return `${n} ${n === 1 ? one : many}`;
     },
@@ -3193,6 +3195,7 @@ export const hubAgentCopy = {
       quality_judges: "Quality judges (figures by language, never a session)",
       org_usage: "Usage by organisation (counts only)",
       analytics: "Analytics figures (totals only, never a person or a session)",
+      codebase: "Code and docs (what Ally already has; never counts as evidence)",
     } as Record<string, string>,
     cardsTitle: "Candidate cards",
     cards: "Propose candidate cards first; draft only the ones a product owner likes",

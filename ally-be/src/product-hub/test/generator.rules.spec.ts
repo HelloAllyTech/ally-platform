@@ -290,6 +290,39 @@ describe('Hub agent rules (chunk 13g)', () => {
       ).toMatch(/rejected/);
     });
 
+    it('lets a draft cite the code and docs, and counts them for nothing', () => {
+      const fact = (n: number) => ({
+        ref: `codebase:change/${n}`,
+        source: 'codebase',
+        sourceRef: `codebase:change/${n}`,
+      });
+      const note = draft().signals[0];
+      const claims = [
+        { section: 'problem', text: 'x', signalRefs: [fact(1).ref] },
+      ];
+      const seen = ctx({
+        seenRefs: new Set([
+          ...draft().signals.map((s) => s.sourceRef),
+          fact(1).sourceRef,
+          fact(2).sourceRef,
+        ]),
+      });
+      // One note and two facts is still one signal.
+      expect(
+        gateDrafts([draft({ signals: [note, fact(1), fact(2)], claims })], seen)
+          .dropped[0].reason,
+      ).toMatch(/below the evidence bar \(1 signals/);
+      const enough = [...draft().signals, fact(1)];
+      expect(
+        gateDrafts([draft({ signals: enough, claims })], seen).accepted,
+      ).toHaveLength(1);
+      // Only what a tool returned in this run may be cited.
+      expect(
+        gateDrafts([draft({ signals: enough, claims })], ctx()).dropped[0]
+          .reason,
+      ).toMatch(/no tool returned/);
+    });
+
     it("needs a person's note when the owner keeps that bar: two non-person signals are not enough", () => {
       const d = draft({
         signals: [

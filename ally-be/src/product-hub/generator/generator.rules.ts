@@ -1,5 +1,6 @@
 import { PRD_ALL_SECTIONS } from '../prd-document/prd-document.constants';
 import {
+  CONTEXT_SOURCES,
   GENERATOR_LIMITS as L,
   GENERATOR_PRD_SECTIONS,
   HUB_AGENT_BOUNDS,
@@ -734,9 +735,9 @@ function draftProblem(
     if (p) return p;
   }
   const distinct = new Set(
-    d.signals.map((s) =>
-      SIZING_SOURCES.has(s.source) ? s.source : s.sourceRef,
-    ),
+    d.signals
+      .filter((s) => !CONTEXT_SOURCES.has(s.source))
+      .map((s) => (SIZING_SOURCES.has(s.source) ? s.source : s.sourceRef)),
   );
   const personNotes = new Set(
     d.signals
@@ -757,7 +758,9 @@ function draftProblem(
     if (titleOverlap(d.title, o.title) >= L.DUPLICATE_OVERLAP)
       return `a duplicate of "${o.title.slice(0, 80)}", which is open or accepted`;
   const sources = new Set<string>(
-    d.signals.map((s) => s.source).filter((s) => !SIZING_SOURCES.has(s)),
+    d.signals
+      .map((s) => s.source)
+      .filter((s) => !SIZING_SOURCES.has(s) && !CONTEXT_SOURCES.has(s)),
   );
   for (const r of ctx.rejected) {
     if (titleOverlap(d.title, r.title) < L.NEAR_DUPLICATE_OVERLAP) continue;

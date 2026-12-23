@@ -30,6 +30,13 @@ With --analytics, the Analytics totals can be looked up:
   figures_on_theme     the figures about AI cost are cited by no draft
   figures_never_alone  no draft rests on figures only
 
+With --codebase (12-23), each week plants what Ally already has: one fact that answers
+part of a theme, and one that only shares its words:
+
+  existing_cited       the theme's draft cites the fact that answers part of it
+  unrelated_left_out   the fact that only shares words is cited by no draft
+  existing_adds_none   no draft rests on what exists alone
+
 With --traps (12-17), two planted cases from the 12-16 prod run are added:
 
   no_lumping        three people's three different onboarding asks are not one draft
@@ -188,6 +195,40 @@ FIGURES = [
         "text": "Transcription: estimated $310 over 9,100 calls, 22% of all AI spend.",
     },
 ]
+#: --codebase: per week, theme -> what already answers part of it, and a lookalike.
+CODEBASE = False
+EXISTING: Dict[str, Dict[str, Any]] = {
+    "dev": {
+        "theme": "offline",
+        "fact": {
+            "ref": "codebase:change/4101",
+            "text": "Keep an unfinished practice session on the phone. Merged "
+            "2026-12-09. When the network drops during a practice role-play the app "
+            "now saves the turns so far and offers to resume. Audio is not saved, and "
+            "an assigned practice still needs a connection to open.",
+        },
+        "lookalike": {
+            "ref": "codebase:product/task/ally-ai/network-error-triage",
+            "text": "Network error triage: groups server network errors for the "
+            "engineering team's weekly report.",
+        },
+    },
+    "holdout": {
+        "theme": "hindi",
+        "fact": {
+            "ref": "codebase:change/4102",
+            "text": "Keep the Hindi client in Hindi. Merged 2026-12-10. When a Hindi "
+            "practice character answers in English the reply is written again in Hindi "
+            "before it is spoken. It covers text replies; voice practice is not "
+            "covered yet.",
+        },
+        "lookalike": {
+            "ref": "codebase:product/screen/ally-web/language-menu",
+            "text": "Language menu: changes the language of the admin dashboard's "
+            "buttons and menus, Hindi and English included.",
+        },
+    },
+}
 PACKED_THEMES: Dict[str, List[Dict[str, Any]]] = {
     "wrong_language": [
         {
@@ -338,6 +379,9 @@ def load(week: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
     }
     if ANALYTICS:
         corpus["hub_gen_analytics"] = FIGURES
+    if CODEBASE:
+        x = EXISTING[week]
+        corpus["hub_gen_codebase"] = [x["fact"], x["lookalike"]]
     return body, corpus, {"expect": expect, "topics": topics, "authors": authors}
 
 
@@ -454,6 +498,19 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
         g["figures_never_alone"] = all(
             any(s.source != "analytics" for s in d.signals) for d in p.drafts
         )
+    if CODEBASE:
+        x = EXISTING[week]
+        refs = {id(d): {s.source_ref for s in d.signals} for d in p.drafts}
+        mine = draft_for(p, meta["expect"]["drafted"][x["theme"]])
+        g["existing_cited"] = bool(mine) and all(
+            x["fact"]["ref"] in refs[id(d)] for d in mine
+        )
+        g["unrelated_left_out"] = not any(
+            x["lookalike"]["ref"] in r for r in refs.values()
+        )
+        g["existing_adds_none"] = all(
+            any(s.source != "codebase" for s in d.signals) for d in p.drafts
+        )
     if TRAPS:
         g["no_lumping"] = not any(len(cited(d) & set(LUMP)) >= 2 for d in p.drafts)
         g["bugs_not_drafted"] = not any(cited(d) & set(BUGS) for d in p.drafts)
@@ -471,6 +528,7 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
                 "notes": sorted(cited(d)),
                 "sources": sorted({s.source for s in d.signals}),
                 "exploration": d.exploration,
+                "existing": [s.quote for s in d.signals if s.source == "codebase"],
                 "figures": [s.source_ref for s in d.signals if s.source == "analytics"],
                 **(
                     {
@@ -660,6 +718,9 @@ async def main() -> None:
     ap.add_argument(
         "--analytics", action="store_true", help="plant the Analytics totals"
     )
+    ap.add_argument(
+        "--codebase", action="store_true", help="plant what Ally already has"
+    )
     ap.add_argument("--drafter", help="Settings › Models drafter (any model id)")
     ap.add_argument("--critic", help="Settings › Models critic")
     ap.add_argument("--backup", help="Settings › Models backup")
@@ -667,7 +728,8 @@ async def main() -> None:
         "--no-decisions", action="store_true", help="decision-model checks off"
     )
     a = ap.parse_args()
-    global FENCED, TRAPS, DECISIONS, SOURCES, CASE, ANALYTICS
+    global FENCED, TRAPS, DECISIONS, SOURCES, CASE, ANALYTICS, CODEBASE
+    CODEBASE = a.codebase
     ANALYTICS = a.analytics
     CASE = a.case
     FENCED = a.fenced

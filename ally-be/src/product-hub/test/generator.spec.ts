@@ -431,6 +431,28 @@ function world(
       }),
     ),
   };
+  const code = {
+    knowledge: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({
+        ok: true,
+        catalog: [
+          {
+            kind: 'capability',
+            repo: 'ally-be',
+            name: 'Weekly report',
+            detail: 'Supervisors get a weekly report by email.',
+          },
+        ],
+        repoMaps: [],
+      }),
+    ),
+    searchCode: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({ ok: true, results: [] }),
+    ),
+    searchMergedPulls: jest.fn(),
+    wikiSearch: jest.fn(),
+    wikiRead: jest.fn(),
+  };
   const service = new HubGeneratorService(
     store as unknown as GeneratorStorePort,
     ai,
@@ -446,6 +468,7 @@ function world(
     opts.connectors,
     undefined,
     research as never,
+    code as never,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -467,6 +490,7 @@ function world(
     ctxOf,
     strategyTools,
     research,
+    code,
   };
 }
 
@@ -565,6 +589,7 @@ describe('Hub agent generator (chunk 13g)', () => {
           'quality_judges',
           'org_usage',
           'analytics',
+          'codebase',
         ],
         strategy: { goals: [{ id: 'g1', statement: 'Grow India' }] },
         gatewayUrl: 'http://be/api/v1/internal/agent-gateway',
@@ -582,6 +607,7 @@ describe('Hub agent generator (chunk 13g)', () => {
           GENERATOR_TOOLS.ISSUE_REPORTS,
           GENERATOR_TOOLS.WEB_SEARCH,
           GENERATOR_TOOLS.ANALYTICS,
+          GENERATOR_TOOLS.CODEBASE,
           GENERATOR_TOOLS.RENEW_TOKEN,
           GENERATOR_TOOLS.SUBMIT,
         ].join(',')}`,
@@ -1012,6 +1038,70 @@ describe('Hub agent generator (chunk 13g)', () => {
         analytics: false,
       };
       await expect(tool.run({ figures: 'usage' }, ctx)).rejects.toMatchObject({
+        reason: 'source_off',
+      });
+    });
+
+    it('looks up what Ally already has, and never reads a failed search as "not there"', async () => {
+      const w = await started();
+      const tool = w.tool(GENERATOR_TOOLS.CODEBASE);
+      const ctx = w.ctxOf(w.runId, 'x');
+      const ref = 'codebase:product/capability/ally-be/Weekly report';
+      expect(
+        await tool.run(
+          { where: 'product', query: 'weekly report a@b.com' },
+          ctx,
+        ),
+      ).toMatchObject({
+        ok: true,
+        source: 'codebase',
+        items: [
+          {
+            sourceRef: ref,
+            text: 'Supervisors get a weekly report by email.',
+          },
+        ],
+      });
+      expect(w.store.runs[0].seenRefs).toContain(ref);
+      expect(String(w.code.knowledge.mock.calls[0])).not.toContain('a@b.com');
+
+      const code = (q: string) => tool.run({ where: 'code', query: q }, ctx);
+      expect(await code('weekly report')).toMatchObject({
+        ok: true,
+        items: [],
+      });
+      w.code.searchCode.mockResolvedValueOnce({
+        ok: false,
+        error: 'rate_limited',
+      });
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_failed',
+      });
+      w.code.searchCode.mockRejectedValueOnce(new Error('down'));
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_failed',
+      });
+      for (const where of ['repo', 'toString', undefined])
+        await expect(
+          tool.run({ where, query: 'x' }, ctx),
+        ).rejects.toMatchObject({ reason: 'where_required' });
+      await expect(code('')).rejects.toMatchObject({
+        reason: 'query_required',
+      });
+      // GitHub's search budget is shared with the interviews.
+      for (let n = 3; n < GENERATOR_LIMITS.CODEBASE_SEARCHES_PER_RUN; n++)
+        await code('weekly');
+      await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'codebase_search_limit',
+      });
+      expect(
+        await tool.run({ where: 'product', query: 'weekly' }, ctx),
+      ).toMatchObject({ ok: true });
+      (w.store.runs[0].settings as any).sources = {
+        ...HUB_AGENT_DEFAULTS.sources,
+        codebase: false,
+      };
+      await expect(code('weekly')).rejects.toMatchObject({
         reason: 'source_off',
       });
     });

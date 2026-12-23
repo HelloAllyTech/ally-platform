@@ -24,7 +24,8 @@ export type HubAgentSource =
   | "hub_questions"
   | "quality_judges"
   | "org_usage"
-  | "analytics";
+  | "analytics"
+  | "codebase";
 
 export interface HubAgentSettings {
   enabled: boolean;

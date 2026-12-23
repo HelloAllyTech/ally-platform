@@ -991,3 +991,75 @@ def test_answers_name_a_goal_by_its_words_never_an_id():
     # An id it doesn't know is removed, not shown.
     other = "0b0e3c1a-0000-4000-8000-000000000001"
     assert readable_ids(f"Tied to {other}, see above.", goals) == "Tied to, see above."
+
+
+EXISTS = {
+    "ref": "codebase:product/capability/ally-mobile/Offline drafts",
+    "text": "Scribe keeps a draft on the phone when the network drops.",
+}
+
+
+def with_codebase(monkeypatch, items=(EXISTS,)):
+    extra = {**corpus(), "hub_gen_codebase": list(items)}
+    monkeypatch.setattr(sys.modules[__name__], "corpus", lambda: extra)
+
+
+@pytest.mark.asyncio
+async def test_a_draft_cites_what_ally_already_has_and_it_never_lifts_a_theme(
+    usage, monkeypatch
+):
+    with_codebase(monkeypatch)
+    _, before, _ = await run_week(InMemoryStore(), week(tools=[]))
+    result, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    offline = next(d for d in p.drafts if d.theme_key == "offline")
+    facts = [s for s in offline.signals if s.source == "codebase"]
+    # Only the tool's own ref and words: the invented quote and ref are gone.
+    assert [(s.source_ref, s.quote) for s in facts] == [(EXISTS["ref"], EXISTS["text"])]
+    assert any(EXISTS["ref"] in c.signal_refs for c in offline.claims)
+    assert gw.failures == []
+    # The theme researcher never sees the tool; each lookup is one step of the run.
+    asked = [c["body"] for c in gw.calls if c["tool"] == "hub_gen_codebase"]
+    assert asked and all(b.get("where") for b in asked)
+    assert any(
+        s["name"] == "lookup:offline" and s["kept"] == 1 for s in result["steps"]
+    )
+    # What exists adds nothing to a theme's count.
+    count = {t["themeKey"]: t["signals"] for t in p.report.themes}
+    assert count["darkmode"] == 1
+    assert {d.theme_key for d in p.drafts} == {
+        d.theme_key for d in submitted(before).drafts
+    }
+
+
+@pytest.mark.asyncio
+async def test_a_lookup_that_fails_or_costs_too_much_never_stops_the_draft(
+    usage, monkeypatch
+):
+    from app.core.product_hub.generator import lookup
+
+    class Down:
+        async def ainvoke(self, *a, **k):
+            raise RuntimeError("down")
+
+    monkeypatch.setattr(lookup, "answer_graph", lambda: Down())
+    result, gw, _ = await run_week(InMemoryStore(), week())
+    assert {d.theme_key for d in submitted(gw).drafts} == {"offline", "supervise"}
+    step = next(s for s in result["steps"] if s["name"] == "lookup:offline")
+    assert step["status"] == "failed" and step["error"] == "RuntimeError"
+    monkeypatch.setattr(lookup, "MIN_USD", 1e9)
+    result, gw, _ = await run_week(InMemoryStore(), week())
+    assert {d.theme_key for d in submitted(gw).drafts} == {"offline", "supervise"}
+    assert not [s for s in result["steps"] if s["name"].startswith("lookup:")]
+
+
+def test_code_and_docs_count_for_nothing_and_never_reopen_a_rejected_theme():
+    from app.core.product_hub.generator.candidates import allowed_again
+    from app.core.product_hub.generator.signals import bar_counts
+
+    fact = {"source": "codebase", "ref": "codebase:change/1"}
+    note = {"source": "notes", "ref": "note:1", "noteId": "1", "authorUserId": "u"}
+    assert bar_counts([fact, {**fact, "ref": "codebase:change/2"}])["signals"] == 0
+    assert bar_counts([note, fact]) == bar_counts([note])
+    rejected = {"status": "rejected", "sources": ["notes"]}
+    assert allowed_again(rejected, {"note:1": note, "codebase:change/1": fact})

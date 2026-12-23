@@ -62,9 +62,11 @@ const SELECT = `
          "decidedAt", "createdAt"
     FROM "product_hub_agent_proposals"`;
 
+/** What a draft's evidence came from. The code and docs are context (CONTEXT_SOURCES): left out. */
 const SOURCES = `
   (SELECT COALESCE(array_agg(DISTINCT s."source"), '{}')
-     FROM "product_hub_draft_signals" s WHERE s."draftId" = g."id")`;
+     FROM "product_hub_draft_signals" s
+    WHERE s."draftId" = g."id" AND s."source" <> 'codebase')`;
 
 @Injectable()
 export class LearningStore implements LearningStorePort {
@@ -76,7 +78,8 @@ export class LearningStore implements LearningStorePort {
               (g."state" = 'accepted'
                 OR (g."reaction" = 'up' AND g."state" NOT IN ('rejected', 'dropped'))) AS "liked",
               (SELECT count(DISTINCT s."sourceRef")::int
-                 FROM "product_hub_draft_signals" s WHERE s."draftId" = g."id") AS "signalCount",
+                 FROM "product_hub_draft_signals" s
+                WHERE s."draftId" = g."id" AND s."source" <> 'codebase') AS "signalCount",
               ${SOURCES} AS "sources"
          FROM "product_hub_generated_drafts" g
         WHERE (g."reaction" IN ('up', 'down') OR g."state" IN ('accepted', 'rejected'))

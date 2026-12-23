@@ -1,3 +1,4 @@
+import { CODEBASE_PLACES } from './codebase-lookup';
 import type { PrdDocSectionKey } from '../prd-document/prd-document.constants';
 
 /**
@@ -81,6 +82,11 @@ export const HUB_AGENT_SOURCES = [
    * researched. Totals only: never a person, a session or its text.
    */
   'analytics',
+  /**
+   * What Ally already has: the product catalogue, the code, the developer wiki and pull requests
+   * merged lately. Looked up just before a draft is written; context, never evidence.
+   */
+  'codebase',
 ] as const;
 
 export type HubAgentSource = (typeof HUB_AGENT_SOURCES)[number];
@@ -108,6 +114,7 @@ export const GENERATOR_TOOLS = {
   PM_FINDINGS: 'hub_gen_pm_findings',
   WEB_SEARCH: 'hub_gen_web_search',
   ANALYTICS: 'hub_gen_analytics',
+  CODEBASE: 'hub_gen_codebase',
   RENEW_TOKEN: 'hub_gen_renew_token',
   SUBMIT: 'submit_drafts',
 } as const;
@@ -125,6 +132,13 @@ export const GENERATOR_FIGURES = {
  * a figure can be looked up for any theme.
  */
 export const SIZING_SOURCES: ReadonlySet<string> = new Set(['analytics']);
+
+/**
+ * Sources that say what exists today, not that someone has a problem (12-23). A draft may cite
+ * them, but they count for nothing: not toward the evidence bar, not as the new source that
+ * reopens a rejected theme, not toward a check being met, and not in what the Hub learns.
+ */
+export const CONTEXT_SOURCES: ReadonlySet<string> = new Set(['codebase']);
 
 /**
  * What the researcher model reads about each read tool (12-16: ally-be sent none, so prod runs
@@ -184,6 +198,24 @@ export const GENERATOR_TOOL_DEFS: Record<
       required: ['figures'],
     },
   },
+  [GENERATOR_TOOLS.CODEBASE]: {
+    description:
+      'Look up what Ally already has. where: product (start here: capabilities, screens, AI tasks, tables), ' +
+      'wiki (how a feature works), changes (pull requests merged in the last four months) or code (files ' +
+      'that mention the words). Finding nothing is not proof that something does not exist.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        where: { type: 'string', enum: [...CODEBASE_PLACES] },
+        query: {
+          type: 'string',
+          description:
+            'Two to four plain words, e.g. "supervisor weekly report"',
+        },
+      },
+      required: ['where', 'query'],
+    },
+  },
 };
 
 /** The read tool each source switch gives the run (notes arrive packed, not through a tool). */
@@ -203,6 +235,7 @@ export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   quality_judges: null,
   org_usage: null,
   analytics: GENERATOR_TOOLS.ANALYTICS,
+  codebase: GENERATOR_TOOLS.CODEBASE,
 };
 
 /** Each tool's sourceRef prefix (`<prefix>:<id>`), which the gate checks a signal against. */
@@ -224,6 +257,7 @@ export const SOURCE_REF_PREFIX = {
   quality_judges: 'judge',
   org_usage: 'org_usage',
   analytics: 'analytics',
+  codebase: 'codebase',
 } as const;
 
 /**
@@ -292,6 +326,7 @@ export const HUB_AGENT_DEFAULTS = {
     quality_judges: true,
     org_usage: true,
     analytics: true,
+    codebase: true,
   } as Record<HubAgentSource, boolean>,
   /**
    * Piece 10: how much one signal of each source counts when ranking (1 = as much as any other).
@@ -428,6 +463,8 @@ export const GENERATOR_LIMITS = {
   TOOL_ITEMS_MAX: 25,
   /** Grounded web searches one run may make. */
   WEB_SEARCHES_PER_RUN: 6,
+  /** GitHub searches one run may make: they share the token's 10 a minute with the interviews. */
+  CODEBASE_SEARCHES_PER_RUN: 16,
   /** PM Agent filings copied in as notes per tick. */
   PM_COPY_BATCH: 50,
   /** Runs the report list shows. */

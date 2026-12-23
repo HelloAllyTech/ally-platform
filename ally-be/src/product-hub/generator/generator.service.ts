@@ -22,6 +22,7 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
+import { CodeToolsService } from 'src/builder/service/code-tools.service';
 import { StrategyToolsService } from 'src/strategy-agent/tools/strategy-tools.service';
 import { HUB_AGENT_GATEWAY } from '../front-door/front-door.constants';
 import {
@@ -48,6 +49,11 @@ import {
   type GenerationRunRequest,
   type GeneratorAiPort,
 } from './generator-ai.client';
+import {
+  CODEBASE_PLACES,
+  lookUpCodebase,
+  type CodebasePlace,
+} from './codebase-lookup';
 import type { HubGeneratorGatewayPort } from './generator-gateway.port';
 import { GENERATOR_WEB, type GeneratorWebPort } from './generator-web';
 import {
@@ -238,6 +244,8 @@ export class HubGeneratorService
   private readonly logger = LoggerService.getInstance(HubGeneratorService.name);
   /** Grounded searches made per run, in this process. */
   private readonly webSearches = new Map<string, number>();
+  /** GitHub searches made per run, in this process. */
+  private readonly codeSearches = new Map<string, number>();
 
   constructor(
     @Inject(GENERATOR_STORE) private readonly store: GeneratorStorePort,
@@ -262,6 +270,8 @@ export class HubGeneratorService
     @Optional() private readonly prdDocument?: PrdDocumentService,
     /** The Analytics figures (absent in older specs: the tool refuses). */
     @Optional() private readonly research?: HubResearchSources,
+    /** What Ally already has (absent in older specs: the tool refuses). */
+    @Optional() private readonly code?: CodeToolsService,
   ) {}
 
   onModuleInit(): void {
@@ -383,6 +393,7 @@ export class HubGeneratorService
         report: { error: 'The Hub agent did not finish this run in time.' },
       });
       this.webSearches.delete(run.id);
+      this.codeSearches.delete(run.id);
     }
   }
 
@@ -957,6 +968,7 @@ export class HubGeneratorService
       read(GENERATOR_TOOLS.ANALYTICS, 'analytics', (i, c) =>
         this.analytics(i, c),
       ),
+      read(GENERATOR_TOOLS.CODEBASE, 'codebase', (i, c) => this.codebase(i, c)),
       {
         name: GENERATOR_TOOLS.RENEW_TOKEN,
         kind: 'read',
@@ -1089,6 +1101,44 @@ export class HubGeneratorService
       text: text(x.text, 800),
       seenAt: now,
     }));
+  }
+
+  /**
+   * What Ally already has, through the interview's read-only code tools. The words go to GitHub's
+   * search, so they are fenced first. A search that failed is a refusal, never an empty answer:
+   * "could not look" must not read as "it isn't there".
+   */
+  private async codebase(
+    i: Record<string, unknown>,
+    c: AgentGatewayCallContext,
+  ): Promise<SourceItem[]> {
+    const place = String(i.where ?? '') as CodebasePlace;
+    if (!CODEBASE_PLACES.includes(place))
+      throw new AgentGatewayRefusal('where_required', {
+        allowed: [...CODEBASE_PLACES],
+      });
+    const query = text(fenceScrub(text(i.query, 200)), 200);
+    if (!query) throw new AgentGatewayRefusal('query_required');
+    if (!this.code) throw new AgentGatewayRefusal('codebase_unavailable');
+    if (place !== 'product') {
+      const used = this.codeSearches.get(c.runId) ?? 0;
+      if (used >= L.CODEBASE_SEARCHES_PER_RUN)
+        throw new AgentGatewayRefusal('codebase_search_limit');
+      this.codeSearches.set(c.runId, used + 1);
+    }
+    let out: Awaited<ReturnType<typeof lookUpCodebase>>;
+    try {
+      out = await lookUpCodebase(this.code, place, query);
+    } catch (e) {
+      out = { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+    if (!out.ok) {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] run=${c.runId} codebase ${place} failed: ${out.error}`,
+      );
+      throw new AgentGatewayRefusal('codebase_failed');
+    }
+    return out.items;
   }
 
   private async webSearch(
@@ -1234,6 +1284,7 @@ export class HubGeneratorService
       return out;
     });
     this.webSearches.delete(run.id);
+    this.codeSearches.delete(run.id);
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted written=${written.length} dropped=${gate.dropped.length}`,
     );
@@ -1343,6 +1394,7 @@ export class HubGeneratorService
       return out;
     });
     this.webSearches.delete(run.id);
+    this.codeSearches.delete(run.id);
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted candidates=${written.length} dropped=${gate.dropped.length}`,
     );

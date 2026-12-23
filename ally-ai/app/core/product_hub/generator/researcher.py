@@ -26,6 +26,7 @@ from app.core.product_hub.generator.decisions import BUG_HELD
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.signals import (
     CONTEXT_TOOLS,
+    LOOKUP_TOOL,
     NEVER_MODEL_TOOLS,
     TOOL_SOURCES,
     bar_counts,
@@ -72,8 +73,10 @@ SUBMIT = SubmitSpec(
 
 def read_tools(run: HubRun) -> List[ToolSpec]:
     """The token's read tools, never `submit_drafts` (rule 2: allowlisted in code by
-    ally-be's token; this keeps the write off every model's tool list)."""
-    return tool_specs([t for t in run.request.tools if t.name not in NEVER_MODEL_TOOLS])
+    ally-be's token; this keeps the write off every model's tool list). What Ally
+    already has is `lookup.py`'s to read: it is no evidence for a theme."""
+    hidden = {*NEVER_MODEL_TOOLS, LOOKUP_TOOL}
+    return tool_specs([t for t in run.request.tools if t.name not in hidden])
 
 
 def research_job(run: HubRun) -> AnswerJob:
