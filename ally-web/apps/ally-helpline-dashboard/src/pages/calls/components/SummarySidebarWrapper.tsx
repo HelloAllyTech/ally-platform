@@ -2,9 +2,9 @@ import { FC, useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
 import { Drawer } from "@components";
 import { ShortSessionUI } from "@containers";
+import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 
 import { SummarySidebarWrapperProps } from "./types";
 

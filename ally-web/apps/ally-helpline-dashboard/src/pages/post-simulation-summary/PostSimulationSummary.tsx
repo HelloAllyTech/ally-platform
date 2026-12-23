@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
 import {
   useCreateReviewMutation,
   useGetAvailableLanguagesQuery,
@@ -37,6 +36,7 @@ import {
   useSimulationSummaryPolling,
 } from "@containers";
 import { useAnalytics, useContinueTrack, useNextChallenge } from "@hooks";
+import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import {
   ActiveTrackContext,
   SessionType,

@@ -2,10 +2,10 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
 import { useGetAvailableLanguagesQuery, useGetSimulationSummaryQuery } from "@api";
 import { DebriefTab } from "@components";
 import { useSimulationSummaryPolling } from "@containers";
+import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { resolveFeedbackTabs } from "@utils";
 
 import { SimulationTranscriptTab } from "../../../calls/components";
