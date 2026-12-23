@@ -389,6 +389,20 @@ CATALOGUE: Dict[str, ToolSpec] = {
             words=RULE_WORDS + ("check", "clash", "conflict", "instruction"),
         ),
         ToolSpec(
+            "check_session",
+            "look",
+            'check_session {"value": "<the session script as JSON: title, language, steps>"}: every problem with a guided session before it is saved with set_field "session". Nothing is saved. Look.',  # noqa: E501
+            words=(
+                "session",
+                "guided session",
+                "steps",
+                "check",
+                "script",
+                "सत्र",
+                "सेशन",
+            ),
+        ),
+        ToolSpec(
             "find_shelf_parts",
             "look",
             'find_shelf_parts {"query": "<what the person wants, a few words>"} or {}: the ready-made parts this bot can add from the shelf (lists, guided sessions, rules, set answers), what it has, what waits for Publish. Look.',  # noqa: E501

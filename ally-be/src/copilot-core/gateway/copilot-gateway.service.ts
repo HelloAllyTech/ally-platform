@@ -75,6 +75,7 @@ import {
 import { CopilotLiveScreens } from './screen-tools/live-screens.service';
 import { listIndexOf } from './screen-tools/list-tools';
 import { checkRules, ruleIndexOf } from './screen-tools/rule-tools';
+import { checkSession } from './screen-tools/session-tools';
 import { findShelfParts } from './screen-tools/shelf-tools';
 
 /** A refusal about who is asking, in the permission check's codes (the graph picks R-1 or R-10). */
@@ -112,6 +113,8 @@ export const COPILOT_LOOK_TOOLS = [
   'check_rules',
   // The shelf's parts for this bot, what it has and what waits for Publish.
   'find_shelf_parts',
+  // A guided session's script, checked as saving it would; nothing saved.
+  'check_session',
 ] as const;
 /** Change tools: proposed as a card first, written only from an accepted card. */
 export const COPILOT_CHANGE_TOOLS = [
@@ -686,6 +689,8 @@ export class CopilotGatewayService {
           return copilotFence(await checkRules(deps, claims, args));
         case 'find_shelf_parts':
           return copilotFence(await findShelfParts(deps, claims, args));
+        case 'check_session':
+          return copilotFence(checkSession(args));
         case 'set_field':
         case 'undo_change':
         case 'restore_change':

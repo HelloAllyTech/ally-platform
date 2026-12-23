@@ -92,6 +92,7 @@ READ_LABELS = {
     "find_fact": "the bot's knowledge and settings",
     "check_rules": "the Rules screen's checks",
     "find_shelf_parts": "the shelf",
+    "check_session": "the guided session's checks",
     SEARCH_TOOLS: "the Copilot's tools",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).

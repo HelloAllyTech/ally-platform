@@ -26,7 +26,6 @@ export const PLANNED_TOOLS: readonly string[] = [
   'set_answer',
   'settle_gap',
   'edit_list_rows',
-  'check_session',
   'set_safety_pack',
   'set_safety_rule',
   'run_safety_check',

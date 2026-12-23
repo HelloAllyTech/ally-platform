@@ -16,7 +16,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `add_shelf_part` | built | 1 |
 | `add_source` | planned | 9 |
 | `check_rules` | built | 2 |
-| `check_session` | planned | 1 |
+| `check_session` | built | 1 |
 | `create_bot` | planned | 3 |
 | `create_list` | built | 2 |
 | `edit_checkup` | planned | 9 |
