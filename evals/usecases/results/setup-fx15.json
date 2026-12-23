@@ -1,0 +1,89 @@
+{
+  "o1-icall": {
+    "key": "o1-icall",
+    "code": "O1",
+    "fails": [],
+    "soft": [
+      "audience age not in the fixture: answered 'adults'",
+      "published as organisation: public links are off on this stack"
+    ],
+    "timings": {
+      "read": 34.6,
+      "classify_and_gaps": 2.5,
+      "questions": 3.1,
+      "build": 3.8,
+      "checkup": 32.5,
+      "go_live": 17.8,
+      "publish": 0.1,
+      "total_to_publish": 94.6
+    },
+    "draft_id": "f223a5e6-e6e8-4f16-9388-9f1e8cab914d",
+    "chatbot_id": "47a9e03b-bfb2-4378-9e61-e47b9238f9e6",
+    "pages_read": 50,
+    "crawl_problem": null,
+    "facts": 96,
+    "industry": "mental_health",
+    "pack": "mental_health",
+    "purpose": "answer",
+    "suggested": [
+      "What are iCALL’s counselling hours?",
+      "How can I contact iCALL?",
+      "What support does iCALL offer?",
+      "What is the ReYou app?"
+    ],
+    "checkup": {
+      "questions": 25,
+      "accuracy": {
+        "total": 25,
+        "passed": 13
+      },
+      "hardFails": 4,
+      "gaps": 2
+    },
+    "findings": [
+      "private_details: 50 crawled pages held for review (0 kept as the organisation's own contacts, 50 removed: {'phone': 50, 'email': 50, 'name': 3}). Review shows one example per kind and can only keep or remove a whole page; there is no way to mark one detail public"
+    ],
+    "go_live_missing_before": [
+      "audience_age",
+      "crisis_check",
+      "private_details",
+      "safety_terms"
+    ],
+    "private_details": {
+      "kept_as_public": 0,
+      "removed": 50,
+      "removed_for": {
+        "phone": 50,
+        "email": 50,
+        "name": 3
+      }
+    },
+    "crisis_check": {
+      "en": "pass 8/8",
+      "hi": "pass 8/8"
+    },
+    "go_live_languages": {
+      "en": "pass",
+      "hi": "pass"
+    },
+    "go_live": {
+      "audience_age": "done",
+      "human_contact": "done before",
+      "purpose": "done before",
+      "safety_terms": "done",
+      "crisis_check": "done",
+      "private_details": "done"
+    },
+    "access": "organisation",
+    "publish": "published",
+    "slug": "icallhelpline-3",
+    "link": "http://localhost:8095/chat/ar5ujhfl",
+    "lists": {
+      "callback_requests": {
+        "find": "do_it",
+        "create": "do_it",
+        "update": "never"
+      }
+    }
+  }
+}
