@@ -288,6 +288,29 @@ Also fixed in Part E: gpt-6.1-terra on direct OpenAI ran out of its 600-token ce
 plan calls (reasoning tokens; finish_reason=length, the turn ended "I'm not sure what to change").
 The plan call's ceiling is now 4 000 (`PLAN_MAX_TOKENS`); 382 plan calls since, none failed.
 
+## Stop 4: the switch-over (approved 23 Dec)
+
+The new core now runs the Copilot by default. `managerEnabled()` in
+`copilot-core/copilot-core.constants.ts` is on unless `MANAGER_ENABLED` is `false`, `0` or `off`,
+and its Switches-screen row is now an `on(...)` switch (`chatbot/safety/switch-catalogue.ts`). The
+concepts card says Live. To bring back the old orchestrator, set `MANAGER_ENABLED=false` in
+ally-be's env. It is read on every turn, so no restart is needed.
+
+**Production:** if the infra env sets `MANAGER_ENABLED=false`, that setting still wins. Remove it,
+or set it to `true`, when deploying. The core needs ally-ai's `/api/v1/copilot` endpoints, and that
+ally-ai deploy must be live first. For the judge, set `OPENROUTER_API_KEY` or the stored router key.
+
+**The old code is kept for rollback.** A fix pass removes it once the new core has run in
+production for a week:
+- `assistant-copilot/service/`: `assistant-copilot-orchestrator`, `-tools`, `-thread`,
+  `-before-after`, `-catch-up`, `-first-win` and `exact-answer-draft`;
+- `message-kind`;
+- the controller's `else` branch;
+- the eval runner's old path.
+
+**Kept because the core uses it:** access, actions, interview, knowledge, metering, change-event,
+config-registry and confirm.
+
 ## Spend
 
 The yardstick prints ~$0: `costUsd` is 0 on every run. Spend is priced from `llm_usage` tokens with

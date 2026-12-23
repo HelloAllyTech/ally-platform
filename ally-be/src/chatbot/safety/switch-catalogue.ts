@@ -269,12 +269,8 @@ export const SWITCH_CATALOGUE: readonly SwitchRow[] = [
     'Steps (procedures) are not offered.',
     'TE1 phase 2: waits for its review.',
   ),
-  optIn(
-    'MANAGER_ENABLED',
-    'builder',
-    'The Copilot runs on its old orchestrator.',
-    'AF2 switches the Copilot over after its test.',
-  ),
+  // AF2 Stop 4 (23 Dec 2026): the new Copilot core is the default; off brings back the old one.
+  on('MANAGER_ENABLED', 'builder', 'The Copilot runs on its old orchestrator.'),
   optIn(
     OPT_IN_SWITCHES.pl1PartsLayout,
     'builder',

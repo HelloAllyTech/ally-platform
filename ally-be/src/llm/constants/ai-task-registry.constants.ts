@@ -1063,7 +1063,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       "AF1's new Copilot core: sorts one builder message into request, answer, closer or " +
       'correction, with its intent and targets. Code sorts closers first ("ok", "bas", ' +
       '"ठीक आहे") and never calls the model for them. One short structured call; a failure ' +
-      'is read as a request. Off (never called) while MANAGER_ENABLED is off.',
+      'is read as a request. Never called while MANAGER_ENABLED is set false (on by default since AF2 Stop 4).',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-6-luna',
@@ -1079,8 +1079,8 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       "AF1's new Copilot core, its orchestrator: one validated JSON action per pass (read, " +
       'a change for a card, ask, refuse, or an answer from reads), at most 6 passes a turn. ' +
       'Code runs each action: reads through the core gateway, changes only as cards the ' +
-      'person confirms. The static prompt is long enough to cache. Off while ' +
-      'MANAGER_ENABLED is off. Model gpt-6.1-terra since AF2 Stop 2 (23 Dec 2026: 19/20 on the ' +
+      'person confirms. The static prompt is long enough to cache. Never called ' +
+      'while MANAGER_ENABLED is set false. Model gpt-6.1-terra since AF2 Stop 2 (23 Dec 2026: 19/20 on the ' +
       "bench's 20 yardstick cases, gpt-5.4-mini 18/20).",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
@@ -1098,7 +1098,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       "AF1's new Copilot core, its language hook: rewrites that one line once in the " +
       "builder's language, keeping numbers, names and quoted values. ally-be checks the " +
       'rewrite again; still wrong, the line stays and a heads-up is logged. Never used on a ' +
-      'fixed text. Off while MANAGER_ENABLED is off.',
+      'fixed text. Never called while MANAGER_ENABLED is set false (on by default since AF2 Stop 4).',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-6-luna',

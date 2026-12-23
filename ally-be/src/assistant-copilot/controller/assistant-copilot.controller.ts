@@ -111,7 +111,7 @@ export class AssistantCopilotController {
     private readonly changes: ChangeEventService,
     private readonly redis: RedisService,
     private readonly mistakes: MistakesService,
-    // AF1: the new core, used only while MANAGER_ENABLED is on.
+    // AF1: the new core, used while MANAGER_ENABLED is on (the default since AF2 Stop 4).
     private readonly relay: CopilotRelayService,
     private readonly sessionRows: AssistantCopilotSessionRepository,
     private readonly messageRows: AssistantCopilotMessageRepository,
@@ -185,7 +185,7 @@ export class AssistantCopilotController {
     const lockKey = `${ASSISTANT_COPILOT_TURN_LOCK_PREFIX}:${id}`;
     await streamAgentTurnOverSse({
       res,
-      // AF1: MANAGER_ENABLED runs the turn on the new core; off, today's orchestrator, unchanged.
+      // AF1: MANAGER_ENABLED (on by default since AF2 Stop 4) runs the turn on the new core; set false, the old orchestrator.
       frames: () =>
         managerEnabled()
           ? this.relay.streamTurn(
