@@ -6,6 +6,14 @@ import {
   ExtractedPage,
   ExtractedSection,
 } from './extracted-document.type';
+import {
+  ContentItem,
+  hasSpans,
+  markedContentOf,
+  PdfObjects,
+  textItemsOf,
+  withActualText,
+} from './pdf-actual-text';
 import { LIGATURE, layoutPage, PdfHeading, plainPdfText } from './pdf-layout';
 
 const logger = LoggerService.getInstance('PdfExtractor');
@@ -105,6 +113,8 @@ export async function extractPdf(
   const headings: PdfHeading[] = [];
   const cuts: { title: string; start: number }[] = [];
   let offset = 0;
+  // FX21 E (TA-15): read only when a page has spans; one per document.
+  let objects: PdfObjects | null = null;
 
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     let pageText = '';
@@ -112,11 +122,21 @@ export async function extractPdf(
     let pageCuts: { title: string; start: number }[] = [];
     try {
       const page = await pdf.getPage(pageNumber);
-      const content = await page.getTextContent();
+      const content = await page.getTextContent({ includeMarkedContent: true });
+      const raw = (content.items ?? []) as ContentItem[];
+      // FX21 E (TA-15): each span's /ActualText in place of glyphs pdfjs couldn't name, so
+      // "ज्येष्ठ नागरिक" stays whole; pdfjs's own text when the spans can't be matched.
+      let items: TextItem[] | null = null;
+      if (hasSpans(raw) && page.ref) {
+        objects ??= new PdfObjects(buffer);
+        const stream = objects.pageContent(page.ref);
+        items = stream ? withActualText(raw, markedContentOf(stream)) : null;
+      }
+      items ??= textItemsOf(raw);
       // RX1 B1: paragraphs, headings and table rows from the layout; the plain join when the
       // items carry no positions.
-      const laidOut = layoutPage(content.items as TextItem[]);
-      pageText = laidOut?.text ?? joinTextItems(content.items as TextItem[]);
+      const laidOut = layoutPage(items);
+      pageText = laidOut?.text ?? joinTextItems(items);
       pageHeadings = laidOut?.headings ?? [];
       pageCuts = laidOut?.cuts ?? [];
       // Release the page's operator list and font data before moving on, so peak memory is one
@@ -200,6 +220,8 @@ export interface TextItem {
   /** The run's font size and width, in points. */
   height?: number;
   width?: number;
+  /** pdfjs's font id for the run. FX21 E reads it to tell a table's header row from its rows. */
+  fontName?: string;
 }
 
 /**
