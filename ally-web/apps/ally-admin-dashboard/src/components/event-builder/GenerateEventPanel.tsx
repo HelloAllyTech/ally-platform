@@ -1,8 +1,9 @@
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
-import { AutoExpandableTextarea, Tooltip } from "@ally-ui-mono/ui-shared";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import type { EventBuilderField } from "@api";
 import { CheckCircle, DoubleArrowRight, FailIcon, Refresh, TooltipIcon } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 // Imported by path rather than through the `@components` / `@constants`
 // barrels, the same way AgentBuilderCopilotWizard does it. `@constants` reads
 // `cellTypes` from `@components` at module load, so a component that reaches

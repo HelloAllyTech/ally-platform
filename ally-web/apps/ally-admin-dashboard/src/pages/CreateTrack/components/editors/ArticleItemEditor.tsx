@@ -3,9 +3,9 @@ import { FC, useMemo, useState } from "react";
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Tooltip, htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
+import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon, Trash } from "@assets";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   courseSlotPrefix,
   LazyGenerateImageModal,

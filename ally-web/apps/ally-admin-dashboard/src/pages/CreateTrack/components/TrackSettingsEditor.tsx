@@ -3,9 +3,10 @@ import { FC, useRef } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { CustomImage, Tooltip } from "@ally-ui-mono/ui-shared";
+import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon, Trash } from "@assets";
 import { Button, ToggleSwitch } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   toContextText,
   ImageSourceField,

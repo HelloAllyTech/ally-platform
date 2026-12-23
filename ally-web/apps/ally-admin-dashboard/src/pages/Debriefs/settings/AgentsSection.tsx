@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 
-import { NumberInput, SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import { NumberInput, SelectItem } from "@ally-ui-mono/ui-shared";
 import { useCreateDebriefAgentsChangesMutation, useGetDebriefAgentsConfigQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
+import { Toggle as CarbonToggle, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { Select, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {

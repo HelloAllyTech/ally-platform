@@ -3,8 +3,8 @@ import { FC } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { DragIndicator, WarningAlt } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TRACK_ITEM_TYPE_LABELS } from "@constants";
 import { TrackItemFormValue } from "@types";
 

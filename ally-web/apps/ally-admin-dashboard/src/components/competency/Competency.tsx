@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useCreateCompetencyMutation,
   useDeleteCompetencyMutation,
@@ -14,6 +13,7 @@ import {
   useUpdateCompetencyMutation,
 } from "@api";
 import { ArrowSolid, Edit, Trash, TooltipIcon } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { BEHAVIOUR_STATES, en, FORM_FIELD_IDS } from "@constants";
 import { useClickOutside, useUser } from "@hooks";
 import {

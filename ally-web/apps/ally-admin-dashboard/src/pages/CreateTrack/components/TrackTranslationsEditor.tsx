@@ -2,7 +2,7 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Tooltip, RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import {
   useGetTrackTranslationQuery,
   useGetTrackTranslationsQuery,
@@ -16,6 +16,7 @@ import {
 } from "@api";
 import { TooltipIcon, WarningAlt } from "@assets";
 import { Button } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { useTrackTranslationsSocket } from "@hooks";
 import {

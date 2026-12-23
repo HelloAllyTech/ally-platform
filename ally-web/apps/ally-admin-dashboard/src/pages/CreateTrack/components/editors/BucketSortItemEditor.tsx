@@ -2,8 +2,8 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { Plus, Trash, TooltipIcon } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   MAX_BUCKET_SORT_BUCKETS,
   MAX_BUCKET_SORT_DESCRIPTION,

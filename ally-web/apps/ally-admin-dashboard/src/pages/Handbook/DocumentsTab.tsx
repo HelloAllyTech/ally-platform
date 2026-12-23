@@ -13,7 +13,6 @@ import {
   TableRow,
   TableSelectAll,
   TableSelectRow,
-  Tooltip,
 } from "@ally-ui-mono/ui-shared";
 import {
   useGetHandbookVersionsQuery,
@@ -24,7 +23,7 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { OverflowMenu, Tag } from "@components/design-system-v2/adapters/Controls";
+import { OverflowMenu, Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 

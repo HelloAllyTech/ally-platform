@@ -2,10 +2,10 @@ import { FC } from "react";
 
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useGetAssessmentPairCompatQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { ToggleSwitch } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { DEFAULT_VIDEO_WATCH_PCT, MAX_VIDEO_WATCH_PCT, MIN_VIDEO_WATCH_PCT } from "@constants";
 import {
   AssessmentPhase,

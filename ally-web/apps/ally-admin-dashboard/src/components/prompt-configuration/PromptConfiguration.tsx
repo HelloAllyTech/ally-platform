@@ -1,9 +1,8 @@
 import { FC, useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useGetScenarioLanguagesQuery } from "@api";
 import { CustomDropdownField, Button, EvaluatorPromptPicker } from "@components";
-import { TextArea } from "@components/design-system-v2/adapters/Controls";
+import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { REPORT_GENERATION_MESSAGES, TURNS_OPTIONS } from "@constants";
 import { ScenarioLanguage } from "@types";

@@ -3,7 +3,6 @@ import React, { useState, useCallback, useMemo, useRef } from "react";
 import { useDispatch } from "react-redux";
 import { toast } from "sonner";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useCreateBadgeMutation,
   useUpdateBadgeMutation,
@@ -15,7 +14,7 @@ import {
 } from "@api";
 import { DoubleArrowRight, TooltipIcon, Trash, ArrowDownFilled } from "@assets";
 import { ActionConfirmationPopup, Button, ToggleSwitch } from "@components";
-import { TextInput } from "@components/design-system-v2/adapters/Controls";
+import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { IconUploader } from "@components/icon-uploader";
 import { ImageSourceField } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";

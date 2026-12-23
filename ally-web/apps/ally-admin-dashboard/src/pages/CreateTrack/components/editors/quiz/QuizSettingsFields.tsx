@@ -2,10 +2,10 @@ import { FC } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { SelectItem, Tooltip } from "@ally-ui-mono/ui-shared";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { ToggleSwitch } from "@components";
-import { Select } from "@components/design-system-v2/adapters/Controls";
+import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { QUIZ_SHOW_EXPLANATIONS_OPTIONS } from "@constants";
 import { useContentAuthoring } from "@hooks";
 import { QuizShowExplanations, TrackFormValues } from "@types";

@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { FilterableMultiSelect, Tooltip } from "@ally-ui-mono/ui-shared";
+import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
 import { useListRoadmapRolesQuery, useSetRoadmapRoleForMutation } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal } from "@components/design-system-v2/adapters/Controls";
+import { Modal, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { RoadmapRoleEntry } from "@types";

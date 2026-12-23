@@ -2,8 +2,8 @@ import { FC } from "react";
 
 import { Launch } from "@icons";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BUG_FINDING_LOW_CONFIDENCE_THRESHOLD, BugFindingDetail } from "@types";
 import { formatDateTime } from "@utils";

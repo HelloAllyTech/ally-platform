@@ -2,7 +2,6 @@ import { FC, useEffect, useMemo, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   useAcceptImageMutation,
   useEstimateImagesMutation,
@@ -12,6 +11,7 @@ import {
 } from "@api";
 import { Close, TooltipIcon } from "@assets";
 import { Button } from "@components/button";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { StyleGallery } from "@components/image-studio/StyleGallery";
 import {
   pickDefaultStyleId,

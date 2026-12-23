@@ -3,13 +3,7 @@ import { Fragment, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import {
-  Accordion,
-  AccordionItem,
-  SkeletonPlaceholder,
-  Tile,
-  Tooltip,
-} from "@ally-ui-mono/ui-shared";
+import { Accordion, AccordionItem, SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
 import {
   useApproveAnalyticsAutomationAgentMutation,
   useGetAnalyticsAutomationRunQuery,
@@ -20,7 +14,7 @@ import {
 import { TooltipIcon } from "@assets";
 import { sharedMarkdownComponents } from "@components";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
+import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import {

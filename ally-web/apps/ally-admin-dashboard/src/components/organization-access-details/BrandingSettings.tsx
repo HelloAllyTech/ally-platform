@@ -4,7 +4,7 @@ import axios from "axios";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { CustomImage, Tooltip } from "@ally-ui-mono/ui-shared";
+import { CustomImage } from "@ally-ui-mono/ui-shared";
 import {
   useDeleteLogoMutation,
   useGetTenantByIdQuery,
@@ -15,6 +15,7 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button, ToggleSwitch } from "@components";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { RootState } from "@store";
 import { Tenant, UpdateTenantBrandingBody } from "@types";
