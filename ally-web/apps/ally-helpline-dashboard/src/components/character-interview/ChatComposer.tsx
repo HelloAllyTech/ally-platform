@@ -2,8 +2,9 @@ import React, { useState } from "react";
 
 import { Send, StopFilled } from "@carbon/icons-react";
 
-import { Button, TextArea } from "@ally-ui-mono/ui-shared";
+import { TextArea } from "@ally-ui-mono/ui-shared";
 import { characterInterviewStrings as strings } from "@constants";
+import { Button } from "@src/design-system-v2/adapters/Button";
 
 interface ChatComposerProps {
   onSend: (message: string) => void;

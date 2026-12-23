@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 
 import { useNavigate, useParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import {
   ErrorNote,
   FocusSkillReport,
@@ -11,6 +10,7 @@ import {
 } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
 import { useGetLabRoleplayResultQuery } from "@api";
 import { ROUTES } from "@constants";
+import { Button } from "@src/design-system-v2/adapters/Button";
 
 import {
   conversationWithNotes,

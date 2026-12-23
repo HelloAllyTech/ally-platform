@@ -120,6 +120,19 @@ export default defineConfig(({ mode }) => {
         "@reducer/*": path.resolve(projectRoot, "./src/reducer/*"),
         "@theme": path.resolve(projectRoot, "./src/theme"),
         "@theme/*": path.resolve(projectRoot, "./src/theme/*"),
+        "@ally-ui-mono/design-system/tokens.css": path.resolve(
+          projectRoot,
+          "../../libs/design-system/src/generated/tokens.css",
+        ),
+        "@ally-ui-mono/design-system/components.css": path.resolve(
+          projectRoot,
+          "../../libs/design-system/src/generated/components.css",
+        ),
+        "@ally-ui-mono/design-system/fonts.css": path.resolve(
+          projectRoot,
+          "../../libs/design-system/src/fonts.css",
+        ),
+        "@ally-ui-mono/design-system": path.resolve(projectRoot, "../../libs/design-system/src"),
         "@ally-ui-mono/ui-shared": path.resolve(projectRoot, "../../libs/ui-shared/src"),
         "@analytics": path.resolve(projectRoot, "../../libs/ui-shared/src/lib/analytics"),
         "@analytics/*": path.resolve(projectRoot, "../../libs/ui-shared/src/lib/analytics/*"),

@@ -2,13 +2,14 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { Button, GenericTable } from "@ally-ui-mono/ui-shared";
+import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { useGetCharactersQuery } from "@api";
 import { CloseIcon, NoResults, SearchIcon, WandStars } from "@assets";
 import { FallbackUI, Input } from "@components";
 import { CharacterFormPanel } from "@components/character-library";
 import { characterLibraryStrings as strings, ROUTES } from "@constants";
 import { useCanViewCharacterLibrary, useDebounce } from "@hooks";
+import { Button } from "@src/design-system-v2/adapters/Button";
 import { CharacterData } from "@types";
 
 // Import AccessDenied from its leaf module (not the @pages barrel) so this
