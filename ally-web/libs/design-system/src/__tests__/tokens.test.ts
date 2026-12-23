@@ -89,3 +89,11 @@ describe("design system tokens", () => {
     }
   });
 });
+
+describe("components.css", () => {
+  it("is the stylesheet the components' classes generate (run `npm run css:build` in libs/design-system)", async () => {
+    // @ts-expect-error: plain ES module, no types
+    const { buildComponentsCss } = await import("../../tokens/build-css.mjs");
+    expect(readFileSync(join(GEN, "components.css"), "utf8")).toBe(await buildComponentsCss());
+  });
+});
