@@ -15,11 +15,14 @@ vi.mock("@api", async importOriginal => ({
   }),
 }));
 
-describe("ReportBugButton (sidebar quick actions)", () => {
-  it("opens the bug report form full-screen in place, with the title and buttons in the box's column", () => {
+describe("ReportBugButton", () => {
+  it.each([
+    ["Hub Home button", false],
+    ["sidebar icon", true],
+  ])("%s opens the bug report form full-screen in place", (_name, icon) => {
     render(
       <MemoryRouter initialEntries={["/roadmap?view=todo"]}>
-        <ReportBugButton />
+        <ReportBugButton icon={icon} />
       </MemoryRouter>,
     );
     expect(screen.queryByLabelText(/what were you trying to do/i)).not.toBeInTheDocument();

@@ -147,6 +147,10 @@ vi.mock("@components/notification-bell/NotificationBell", () => ({
 vi.mock("@components/color-mode-toggle/ColorModeToggle", () => ({
   ColorModeToggle: () => <button data-testid="color-mode-toggle" />,
 }));
+// Report a bug has its own suite (reportBugButton.test.tsx).
+vi.mock("../../../pages/ProductHub/home/ReportBugButton", () => ({
+  ReportBugButton: () => <button data-testid="report-bug-button" />,
+}));
 
 vi.mock("@constants", () => ({
   ReportGenerationStatus: {
@@ -313,12 +317,30 @@ describe("Sidebar", () => {
     expect(sidebar).toContainElement(actions);
     expect(actions).toContainElement(screen.getByTestId("notification-bell"));
     expect(actions).toContainElement(screen.getByTestId("color-mode-toggle"));
-    expect(screen.queryByTestId("report-bug-button")).toBeNull();
     expect(actions).toHaveClass("flex-row");
 
     fireEvent.click(screen.getByTitle("Collapse sidebar"));
     expect(screen.getByTestId("sidebar-quick-actions")).toHaveClass("flex-col");
     expect(screen.getByTestId("color-mode-toggle")).toBeInTheDocument();
+  });
+
+  it("keeps Report a bug in the quick actions for people without the Product Hub", () => {
+    renderWithProvider(<Sidebar />);
+    expect(screen.getByTestId("sidebar-quick-actions")).toContainElement(
+      screen.getByTestId("report-bug-button"),
+    );
+    fireEvent.click(screen.getByTitle("Collapse sidebar"));
+    expect(screen.getByTestId("report-bug-button")).toBeInTheDocument();
+  });
+
+  it("leaves Report a bug to Hub Home for Product Hub holders", () => {
+    mockUser = { ...mockUser, features: ["product_hub"] };
+    try {
+      renderWithProvider(<Sidebar />);
+      expect(screen.queryByTestId("report-bug-button")).toBeNull();
+    } finally {
+      mockUser = { ...mockUser, features: [] };
+    }
   });
 
   it("opens user menu and logs out when expanded", () => {

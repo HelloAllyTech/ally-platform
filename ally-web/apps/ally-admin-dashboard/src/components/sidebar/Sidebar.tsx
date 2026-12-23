@@ -11,6 +11,31 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import {
+  BarChart3,
+  Bullhorn,
+  Catalog,
+  Chat,
+  ChatBot,
+  Chemistry,
+  MachineLearningModel,
+  Roadmap,
+  Close,
+  Document,
+  Flag,
+  Info,
+  Languages,
+  List,
+  Mobile,
+  Plug,
+  Report,
+  Search,
+  Settings,
+  SkillLevel,
+  Template,
+  Terminal,
+  Tools,
+} from "@icons";
+import {
   BookOpenText,
   Compass,
   ContactRound,
@@ -61,31 +86,6 @@ import { ReduceMotionMenuItem } from "@components/reduce-motion/ReduceMotionMenu
 import type { NavigationItem } from "@components/types";
 import { SIDEBAR_ITEMS, ROUTES, en, profileSettings, USER_MODAL_FIELDS_IDS } from "@constants";
 import { useClickOutside, useUser } from "@hooks";
-import {
-  BarChart3,
-  Bullhorn,
-  Catalog,
-  Chat,
-  ChatBot,
-  Chemistry,
-  MachineLearningModel,
-  Roadmap,
-  Close,
-  Document,
-  Flag,
-  Info,
-  Languages,
-  List,
-  Mobile,
-  Plug,
-  Report,
-  Search,
-  Settings,
-  SkillLevel,
-  Template,
-  Terminal,
-  Tools,
-} from "@icons";
 import { isNavItemActive, sidebarItemsToShow } from "@utils/navigation";
 
 import { BuilderNavBadge } from "./BuilderNavBadge";
@@ -96,6 +96,7 @@ import { RoadmapNavBadge } from "./RoadmapNavBadge";
 import { SortableNavItem } from "./SortableNavItem";
 import { FeatureToggleKey } from "../../constants/featureToggles";
 import { ALLY_MCP_PERMISSIONS } from "../../pages/ConnectClaudeCode/connectSnippets";
+import { ReportBugButton } from "../../pages/ProductHub/home/ReportBugButton";
 
 const EXPANDED_WIDTH = 1200;
 // Below Tailwind's `md` the sidebar is an off-canvas drawer opened from the
@@ -573,6 +574,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
     The app-wide quick actions — notifications and the light/dark switch — live in the primary
     nav rather than a bar of their own, so the shell has one navigation, not two. A row when the
     sidebar is expanded, a column under the nav icons when it is collapsed to a rail.
+    Report a bug is here only for people without the Product Hub: its holders have it on Hub Home.
   */
   const quickActions = (
     <div
@@ -583,6 +585,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
     >
       <NotificationBell placement="above" />
       <ColorModeToggle />
+      {features && !features.includes(FeatureToggleKey.PRODUCT_HUB) && <ReportBugButton icon />}
     </div>
   );
 
