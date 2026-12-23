@@ -86,6 +86,22 @@ describe("the Full Opportunity interview as a form", () => {
     );
   });
 
+  it("offers what research found since, without touching what was typed", async () => {
+    const found = { text: "Setup takes 12 minutes.", sourceLabel: "Usage" };
+    api.reply.current = {
+      data: { stillLooking: true },
+      status: { kind: "question", card },
+      card: { ...card, found },
+    };
+    render(<InterviewFlow idea={idea} />);
+    expect(screen.getByTestId("still-looking")).toBeTruthy();
+    const box = screen.getByLabelText("Or say it in your own words") as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: "New trainers." } });
+    expect(box.value).toBe("New trainers.");
+    fireEvent.click(screen.getByText("Add to my answer"));
+    expect(box.value).toBe("New trainers. Setup takes 12 minutes.");
+  });
+
   it("says the Hub is working when no question waits", () => {
     api.reply.current = { data: {}, status: { kind: "working" }, card: null };
     render(<InterviewFlow idea={idea} />);

@@ -87,8 +87,19 @@ export class MemoryInterviewStore implements InterviewStorePort {
     id: string,
     patch: Parameters<InterviewStorePort['finishRun']>[1],
   ) {
+    const r = this.runRows.find(
+      (x) =>
+        x.id === id && (x.status === 'running' || x.status === 'researching'),
+    );
+    if (r)
+      Object.assign(r, patch, {
+        status: r.status === 'researching' ? 'finished' : patch.status,
+        finishedAt: new Date(),
+      });
+  }
+  async keepLooking(id: string) {
     const r = this.runRows.find((x) => x.id === id && x.status === 'running');
-    if (r) Object.assign(r, patch, { finishedAt: new Date() });
+    if (r) r.status = 'researching';
   }
   async reapStale() {
     return 0;

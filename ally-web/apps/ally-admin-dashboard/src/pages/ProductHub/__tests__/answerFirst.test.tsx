@@ -211,6 +211,38 @@ describe("answer-first cards (chunk 10q)", () => {
   });
 });
 
+describe("research behind the question (12-23)", () => {
+  const plain = card({
+    options: card().options.map(o => ({ ...o, recommended: false })),
+  });
+  const found = { text: "Two of five trainers ask for it.", sourceLabel: "User interviews" };
+
+  it("says it is still looking, and says nothing once it is done", () => {
+    const { rerender } = render(<RoundOneByOne ideaId="i-1" batch={[plain]} looking />);
+    expect(screen.getByTestId("still-looking")).toBeTruthy();
+    // Nothing is picked, so the hint doesn't claim it is.
+    expect(screen.queryByText(/already picked/)).toBeNull();
+    rerender(<RoundOneByOne ideaId="i-1" batch={[plain]} />);
+    expect(screen.queryByTestId("still-looking")).toBeNull();
+  });
+
+  it("a finding that arrives while they type is offered, and never touches their words", () => {
+    const { rerender } = render(<RoundOneByOne ideaId="i-1" batch={[plain]} looking />);
+    const box = screen.getByRole("textbox") as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "Trainers in Pune." } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Platform admins/ }));
+    rerender(<RoundOneByOne ideaId="i-1" batch={[{ ...plain, found }]} />);
+    expect(box.value).toBe("Trainers in Pune.");
+    expect(
+      screen.getByRole("checkbox", { name: /Platform admins/ }).getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(within(screen.getByTestId("found-since")).getByText("User interviews")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add to my answer" }));
+    expect(box.value).toBe("Trainers in Pune. Two of five trainers ask for it.");
+    expect(screen.queryByRole("button", { name: "Add to my answer" })).toBeNull();
+  });
+});
+
 describe("what was looked up (board F §3)", () => {
   it('is one line, "Looked at N sources · See", that opens the sources and steps', () => {
     const data = {

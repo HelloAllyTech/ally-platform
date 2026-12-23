@@ -100,6 +100,8 @@ const ownBubble =
 
 /** While a pass runs, check back every few seconds; the card appears when it's ready. */
 export const POLL_MS = 4000;
+/** While nobody can do anything but wait, sooner: the first question takes about ten seconds. */
+const WAITING_MS = 1500;
 
 /**
  * After the last needed piece locks, how many times the page re-reads the idea (every POLL_MS)
@@ -134,14 +136,16 @@ export const useInterview = (ideaId: string, skip = false) => {
     // Prod E2E 12-11: a tab that loaded in the background never polled again (RTK's "focused"
     // stayed false), so the research spinner hung until a reload. The fast poll runs only while a
     // pass runs or settles, so it keeps going unfocused; the slow watch still pauses.
-    skipPollingIfUnfocused: poll !== POLL_MS,
+    skipPollingIfUnfocused: poll > POLL_MS,
     skip,
   });
+  // Research behind a question still brings suggestions in (12-23).
+  const looking = !!result.data?.stillLooking;
   const working = !!result.data?.working;
   const settling = useSettling(working);
   const watching = !!result.data && waitsOnOthers(result.data);
   // The next read's pace, set while rendering (not in an effect) from what this read says.
-  const pace = working || settling ? POLL_MS : watching ? HUB_WATCH_MS : 0;
+  const pace = working ? WAITING_MS : settling || looking ? POLL_MS : watching ? HUB_WATCH_MS : 0;
   if (pace !== poll) setPoll(pace);
   return { ...result, settling };
 };
@@ -957,10 +961,10 @@ const Round: React.FC<{ data: HubInterview; oneByOne: boolean }> = ({ data, oneB
   );
   if (single || batch.length < 2)
     return oneByOne ? (
-      <RoundOneByOne ideaId={data.ideaId} batch={batch} />
+      <RoundOneByOne ideaId={data.ideaId} batch={batch} looking={data.stillLooking} />
     ) : (
       <div className="flex flex-col border border-solid border-border-light">
-        <RoundOneByOne ideaId={data.ideaId} batch={batch} />
+        <RoundOneByOne ideaId={data.ideaId} batch={batch} looking={data.stillLooking} />
         {batch.length > 1 && (
           <Button kind="ghost" size="sm" className="self-start" onClick={() => setSingle(false)}>
             {af.allAtOnce}
@@ -973,6 +977,7 @@ const Round: React.FC<{ data: HubInterview; oneByOne: boolean }> = ({ data, oneB
       ideaId={data.ideaId}
       batch={batch}
       rail={data.checks}
+      looking={data.stillLooking}
       onOneByOne={() => setSingle(true)}
     />
   );

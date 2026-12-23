@@ -54,6 +54,10 @@ export interface PrdWriterPort {
 
 export const PRD_WRITER = Symbol('PRD_WRITER');
 
+/** Sent with every write (code checks each: prd-evidence.rules). */
+const WRITE_HONESTLY =
+  'Evidence comes only from facts with a source outside the people asking: a usage figure, an interview, a bug report, a Roadmap item, a linked idea or a web page. What a person said is their claim, not evidence: never write that research or data shows it. Never name a file, a folder of code or a pull request: say in plain words what the product does.';
+
 /** A Gemini model, by its id. */
 export const isGeminiModel = (model: string | null | undefined): boolean =>
   /^gemini-/i.test(String(model ?? '').trim());
@@ -135,8 +139,8 @@ export class GeminiPrdWriter implements PrdWriterPort {
       model,
       system,
       prompt: call.feedback
-        ? `Write the sections again. Last time these could not be kept:\n${call.feedback}\nFix them: use only numbers that are in the facts, no ids, whole sentences.`
-        : 'Write the sections now.',
+        ? `Write the sections again. Last time these could not be kept:\n${call.feedback}\nFix them: use only numbers that are in the facts, no ids, whole sentences. ${WRITE_HONESTLY}`
+        : `Write the sections now. ${WRITE_HONESTLY}`,
       maxTokens: PRD_WRITER_LIMITS.MAX_OUTPUT_TOKENS,
       jsonMode: true,
       timeoutMs: PRD_WRITER_LIMITS.TIMEOUT_MS,

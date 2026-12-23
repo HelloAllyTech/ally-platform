@@ -2,6 +2,7 @@
  * The Idea agent's role answer shapes (chunk 06). ally-be owns them and sends them with each run,
  * as the Strategy Agent's engine does, so the shared parts in ally-ai stay generic.
  */
+import { WEB_FACT_ABOUT } from './web-need.rules';
 
 /**
  * Chunk 10q: the Hub's card formats. Every card proposes answers (pick one / pick several), or
@@ -175,8 +176,33 @@ export const RESEARCH_SCHEMA = {
         },
       },
       notFound: { type: 'array', items: { type: 'string' } },
+      // 12-23: the only reason the web is searched; `web-need.rules` decides on each.
+      outsideFacts: {
+        type: 'array',
+        description:
+          "At most two facts from OUTSIDE Ally that this idea rests on and no lookup here gave. Decide it from the idea itself: does building it right depend on what a law, rule or standard asks for, how another named product works, what something costs elsewhere, or what an outside tool, vendor or service allows? Then list what you don't know of it, even if you think you know the answer: it needs a page to cite. When the idea is only about Ally's own screens, content or data, send an empty list. Never list whether people need it, how Ally works today, or general good practice.",
+        items: {
+          type: 'object',
+          properties: {
+            fact: {
+              type: 'string',
+              description:
+                'The fact, in 3 to 12 words that finish "Searched the web for …". No names of people.',
+            },
+            about: {
+              type: 'string',
+              enum: [...WEB_FACT_ABOUT],
+            },
+            criterionKey: {
+              type: 'string',
+              description: 'The check it bears on.',
+            },
+          },
+          required: ['fact', 'about', 'criterionKey'],
+        },
+      },
     },
-    required: ['findings'],
+    required: ['findings', 'outsideFacts'],
   },
 } as const;
 
@@ -230,7 +256,13 @@ export const GRADE_SCHEMA = {
           type: 'object',
           properties: {
             criterion: { type: 'string' },
-            verdict: { type: 'string', enum: ['met', 'partly_met', 'missing'] },
+            verdict: {
+              type: 'string',
+              enum: ['met', 'partly_met', 'missing'],
+              // 12-23: "so they stop opening Ally" was read as the change we want.
+              description:
+                'What hurts people today, or what they lose or stop doing because of it, is the pain. It never meets a criterion about what changes for them or gets better: that needs words about what they could do, keep or gain once this is solved. When the words only describe the hurt, that criterion is missing.',
+            },
             evidence: {
               type: 'array',
               items: {

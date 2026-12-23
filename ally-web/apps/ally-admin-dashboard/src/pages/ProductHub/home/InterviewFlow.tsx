@@ -13,6 +13,7 @@ import {
 import { homeCopy } from "../copy";
 import { Button } from "../HubButton";
 import { InlineLoading, TextArea } from "../HubControls";
+import { FoundSince, StillLooking } from "./AnswerFirst";
 import { useInterviewReply } from "./IdeaInterview";
 import { OwnerDecisionNext } from "./OwnerDecision";
 
@@ -23,8 +24,9 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const QuestionStep: React.FC<{
   card: NonNullable<HubInterview["current"]>;
   busy: boolean;
+  looking: boolean;
   onAnswer: (words: string) => Promise<void>;
-}> = ({ card, busy, onAnswer }) => {
+}> = ({ card, busy, looking, onAnswer }) => {
   const [picked, setPicked] = useState<string[]>([]);
   const [own, setOwn] = useState("");
   // The pick goes with its explanation: a bare label ("Onboarding friction") says too little to the
@@ -107,6 +109,9 @@ const QuestionStep: React.FC<{
         </Button>
         <span className="text-xs text-typography-700">{c.enterHint}</span>
       </div>
+      {looking && <StillLooking />}
+      {/* Under the button: arriving must never move what the person is about to press. */}
+      {card.found && <FoundSince found={card.found} own={own} onOwn={setOwn} />}
     </div>
   );
 };
@@ -143,6 +148,7 @@ export const InterviewFlow: React.FC<{ idea: HubIdea; onDone?: () => void }> = (
         key={card.id}
         card={card}
         busy={answering.isLoading}
+        looking={!!data?.stillLooking}
         onAnswer={async words => {
           try {
             await answer({ ideaId: idea.id, questionId: card.id, answer: words }).unwrap();
