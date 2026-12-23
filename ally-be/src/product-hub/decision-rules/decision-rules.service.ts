@@ -22,6 +22,12 @@ import {
   sameChecks,
   type StoredCheck,
 } from './decision-rules.rules';
+import {
+  cleanDefinitions,
+  DEFAULT_DEFINITIONS,
+  definitionsKey,
+  type HubDefinitions,
+} from './definitions.rules';
 
 /** The Hub agent's settings that say when it may propose something. They live in `hubAgent`. */
 export const DECISION_LIMITS = [
@@ -42,6 +48,8 @@ export interface DecisionRulesInput {
   manual: CheckInput[];
   notes: CheckInput[];
   limits: DecisionLimits;
+  /** Left out by a page from before 12-23's definitions: they stay as they are. */
+  definitions?: HubDefinitions;
 }
 
 interface RulesRow {
@@ -52,6 +60,8 @@ interface RulesRow {
   manualOrder: string[];
   notesSetId: string;
   limits: DecisionLimits;
+  /** Null on versions from before definitions. */
+  definitions: HubDefinitions | null;
   createdBy: number | null;
   createdByName: string | null;
   createdAt: Date;
@@ -83,7 +93,12 @@ export class DecisionRulesService {
       this.access.canEdit(userId),
     ]);
     // The live limits: an accepted Hub agent suggestion can move one between saves.
-    return { ...view, limits: await this.liveLimits(m), canEdit };
+    return {
+      ...view,
+      definitions: view.definitions ?? DEFAULT_DEFINITIONS,
+      limits: await this.liveLimits(m),
+      canEdit,
+    };
   }
 
   async version(version: number) {
@@ -117,7 +132,10 @@ export class DecisionRulesService {
         [row.notesSetId],
       );
       const homes = await this.homes(m);
-      const { manual, notes } = this.rule(() => ({
+      const { manual, notes, definitions } = this.rule(() => ({
+        definitions: input.definitions
+          ? cleanDefinitions(input.definitions)
+          : row.definitions,
         manual: cleanChecks(input.manual, homes, 'Manual opportunities'),
         notes: cleanChecks(input.notes, homes, 'Notes'),
       }));
@@ -168,7 +186,14 @@ export class DecisionRulesService {
           r.manualOrder,
           r.notesSetId,
         ]);
-      if (key(next) === key(was) && !limits.changed)
+      const reworded =
+        definitionsKey(definitions) !==
+        definitionsKey(row.definitions ?? DEFAULT_DEFINITIONS);
+      if (
+        key(next) === key(was) &&
+        !limits.changed &&
+        !(definitions && reworded)
+      )
         return { version: row.version, created: false };
 
       await m.query(
@@ -178,8 +203,9 @@ export class DecisionRulesService {
       const version = row.version + 1;
       await m.query(
         `INSERT INTO "product_hub_decision_rules"
-           ("version", "isCurrent", "manualSets", "manualOrder", "notesSetId", "limits", "createdBy")
-         VALUES ($1, true, $2::jsonb, $3::jsonb, $4, $5::jsonb, $6)`,
+           ("version", "isCurrent", "manualSets", "manualOrder", "notesSetId", "limits", "createdBy",
+            "definitions")
+         VALUES ($1, true, $2::jsonb, $3::jsonb, $4, $5::jsonb, $6, $7::jsonb)`,
         [
           version,
           JSON.stringify(manualSets),
@@ -187,6 +213,7 @@ export class DecisionRulesService {
           notesSetId,
           JSON.stringify(limits.after),
           actor,
+          definitions && JSON.stringify(definitions),
         ],
       );
       await m.query(
@@ -200,6 +227,7 @@ export class DecisionRulesService {
             manual: manualOrder,
             notes: notes.map((c) => c.key),
             limits: limits.after,
+            definitionsChanged: !!definitions && reworded,
           }),
           actor,
         ],
@@ -257,6 +285,7 @@ export class DecisionRulesService {
         })),
       notes: checks.filter((c) => c.criteriaSetId === r.notesSetId).map(one),
       limits: r.limits,
+      definitions: r.definitions ?? null,
     };
   }
 

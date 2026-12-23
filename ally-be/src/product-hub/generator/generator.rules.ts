@@ -355,6 +355,8 @@ export interface GateDraft {
     notes: string;
     /** The agent's own check of each answer against Settings' checklist, when it sent one. */
     checklist?: ChecklistItem[];
+    /** 12-23: how a proposal the product owner asked for doesn't fit the definitions. */
+    remark?: string;
   };
   exploration: boolean;
   /** Piece 12: the idea type the draft picked, when the run sent types. */
@@ -656,6 +658,9 @@ export function parseDraft(
       fitsStrategy: rv.fitsStrategy === true,
       notes: typeof rv.notes === 'string' ? rv.notes.slice(0, 600) : '',
       ...(checklist ? { checklist } : {}),
+      ...(typeof rv.remark === 'string' && rv.remark.trim()
+        ? { remark: rv.remark.trim().slice(0, 600) }
+        : {}),
     },
     exploration: d.exploration === true,
     typeId:

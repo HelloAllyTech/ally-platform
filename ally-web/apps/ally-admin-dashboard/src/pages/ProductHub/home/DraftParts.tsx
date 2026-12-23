@@ -12,12 +12,17 @@ import { TextArea } from "../HubControls";
 const c = ownerDecisionCopy.parts;
 
 const EDGE: Record<HubDraftPart["state"], string> = {
+  remark: "border-l-warning-600",
   conflict: "border-l-warning-600",
   open: "border-l-border-medium",
   answer: "border-l-transparent",
 };
 
+/** For the product owner to weigh: nobody answers it, and it doesn't stop anything. */
+const toWeigh = (part: HubDraftPart) => part.state === "conflict" || part.state === "remark";
+
 const byLine = (part: HubDraftPart, from: string | null) => {
+  if (part.state === "remark") return c.remark;
   if (part.state === "conflict") return c.conflict;
   if (part.state === "open") return c.open;
   if (part.by === "agent") return c.byAgent;
@@ -32,7 +37,7 @@ const Part: React.FC<{ part: HubDraftPart; ideaId: string | null; from: string |
   const id = useId();
   const [words, setWords] = useState<string | null>(null);
   const [correct, saving] = useCorrectHubDraftPartMutation();
-  const editable = !!ideaId && part.by === "agent" && part.state !== "conflict";
+  const editable = !!ideaId && part.by === "agent" && !toWeigh(part);
   const save = async () => {
     if (!ideaId || !words?.trim() || saving.isLoading) return;
     try {
@@ -54,9 +59,7 @@ const Part: React.FC<{ part: HubDraftPart; ideaId: string | null; from: string |
     >
       <span className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="text-sm font-semibold text-typography-900">{part.label}</span>
-        <span
-          className={`text-xs ${part.state === "conflict" ? "text-warning-600" : "text-typography-700"}`}
-        >
+        <span className={`text-xs ${toWeigh(part) ? "text-warning-600" : "text-typography-700"}`}>
           {byLine(part, from)}
         </span>
       </span>
@@ -66,7 +69,7 @@ const Part: React.FC<{ part: HubDraftPart; ideaId: string | null; from: string |
           {part.sources.length > 0 && (
             <p className="m-0 text-xs text-typography-700">{c.from(part.sources)}</p>
           )}
-          {part.state === "conflict" && ideaId && (
+          {toWeigh(part) && ideaId && (
             <p className="m-0 text-xs text-typography-700">{c.conflictNote}</p>
           )}
           {editable && (

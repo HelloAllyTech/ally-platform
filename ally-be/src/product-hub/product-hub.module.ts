@@ -102,6 +102,7 @@ import { NeedsYouService } from './needs-you/needs-you.service';
 import { NEEDS_YOU_STORE, NeedsYouStore } from './needs-you/needs-you.store';
 import { ProductHubAccessService } from './service/product-hub-access.service';
 import { DecisionRulesService } from './decision-rules/decision-rules.service';
+import { HubDefinitionsService } from './decision-rules/hub-definitions.service';
 import { ProductHubSettingsService } from './service/product-hub-settings.service';
 import { OpportunitiesService } from './opportunities/opportunities.service';
 import { OpportunityLifecycleService } from './opportunities/opportunity-lifecycle.service';
@@ -264,6 +265,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     HubModelsService,
     ProductHubAccessService,
     DecisionRulesService,
+    HubDefinitionsService,
     ProductHubSettingsService,
     OldRoadmapReader,
     OldRoadmapGrader,

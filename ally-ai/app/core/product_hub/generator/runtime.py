@@ -43,6 +43,8 @@ DEFAULT_PRICES: Dict[str, ModelPrice] = {
 
 USAGE_TASK = LLMTask.PRODUCT_HUB_GENERATOR.value
 FEATURE = "product-hub"
+#: 12-23: why a theme or draft that doesn't fit Settings' definitions isn't proposed.
+NOT_GOOD = "not a good opportunity by our definitions"
 
 #: Role name -> (registry row id, Skills Store code, default prompt, max tokens).
 ROLE_DEFAULTS: Dict[str, Dict[str, Any]] = {
@@ -104,11 +106,15 @@ def role_spec(req: GeneratorRunRequest, name: str) -> RoleSpec:
     Answer schemas stay in code: the shapes are the contract."""
     base = ROLE_DEFAULTS[name]
     over = req.roles.get(name)
+    system = (over.system if over and over.system else None) or base["system"]
+    # 12-23: the definitions from Settings come first, in front of any text.
+    if req.definitions.strip():
+        system = f"{req.definitions.strip()}\n\n---\n\n{system}"
     return RoleSpec(
         task_id=base["task_id"],
         prompt_code=(over.prompt_code if over and over.prompt_code else None)
         or base["prompt_code"],
-        system=(over.system if over and over.system else None) or base["system"],
+        system=system,
         schema_name=f"submit_{name}",
         answer_schema={},
         model=_model(over.model if over else None, PRIMARY_MODEL) or PRIMARY_MODEL,

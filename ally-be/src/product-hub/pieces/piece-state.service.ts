@@ -19,6 +19,7 @@ import {
 } from './pieces.constants';
 import {
   AGENT_WRITTEN_LABEL,
+  FIT_PART,
   agentWrittenRef,
   agentWrittenState,
   draftParts,
@@ -148,7 +149,16 @@ export async function readDraftParts(tx: PieceTx): Promise<DraftPart[]> {
   const criteria = await tx.criteria([
     ...new Set(pieces.map((p) => p.criteriaSetId)),
   ]);
-  return draftParts({ pieces, criteria, evidence: await tx.evidence() });
+  const parts = draftParts({
+    pieces,
+    criteria,
+    evidence: await tx.evidence(),
+  });
+  // 12-23: how the idea doesn't fit the definitions comes first. It holds nothing.
+  const remark = parts.length ? await tx.fitRemark?.() : null;
+  return remark
+    ? [{ ...FIT_PART, pieceId: pieces[0].id, text: remark }, ...parts]
+    : parts;
 }
 
 /**
@@ -277,7 +287,10 @@ export class PieceStateService {
     }
     // 12-23: the same checks for every manual idea. Its type is a label.
     const manual = await tx.manualPins?.();
-    if (manual) return tx.insertPieces(manual.matrixVersionId, manual.rows);
+    if (manual) {
+      if (manual.rulesVersion) await tx.pinRules?.(manual.rulesVersion);
+      return tx.insertPieces(manual.matrixVersionId, manual.rows);
+    }
     if (!idea.typeId) {
       return refuse(
         'Pick a type first: the type decides which pieces this idea needs.',

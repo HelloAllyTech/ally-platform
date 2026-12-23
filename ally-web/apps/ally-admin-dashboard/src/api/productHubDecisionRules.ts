@@ -23,6 +23,26 @@ export interface DecisionLimits {
   candidateCards: boolean;
 }
 
+/** The Hub's words, always these five, in the order the page shows them. */
+export const HUB_WORDS = ["note", "theme", "idea", "opportunity", "bug"] as const;
+export type HubWord = (typeof HUB_WORDS)[number];
+
+export interface HubExample {
+  text: string;
+  good: boolean;
+  why: string;
+}
+
+/** What the words mean and what makes an opportunity good: every Hub agent is given this. */
+export interface HubDefinitions {
+  words: Record<HubWord, { is: string; isNot: string }>;
+  /** Most important first. */
+  good: string[];
+  tooBig: string;
+  tooSmall: string;
+  examples: HubExample[];
+}
+
 export interface DecisionVersion {
   version: number;
   isCurrent: boolean;
@@ -34,6 +54,8 @@ export interface DecisionRules extends DecisionVersion {
   manual: DecisionCheck[];
   notes: DecisionCheck[];
   limits: DecisionLimits;
+  /** Null on a version from before definitions; absent from an older ally-be. */
+  definitions?: HubDefinitions | null;
 }
 
 export interface DecisionRulesInput {
@@ -41,6 +63,7 @@ export interface DecisionRulesInput {
   manual: DecisionCheck[];
   notes: DecisionCheck[];
   limits: DecisionLimits;
+  definitions?: HubDefinitions;
 }
 
 const settingsTag = [TAG_TYPES.PRODUCT_HUB_SETTINGS];

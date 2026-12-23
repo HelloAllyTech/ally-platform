@@ -130,6 +130,7 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
     for x in proposal.get("leftOut") or []:
         dropped.append(DroppedOut(theme_key=x["themeKey"], reason=x["reason"]))
     kept_keys = {d.theme_key for d in kept} | {c.theme_key for c in candidates}
+    unfit = unfit_themes(state)
     watching: List[WatchingOut] = []
     seen: set = set()
     for w in finish.get("watching") or []:
@@ -141,18 +142,25 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
             WatchingOut(
                 theme_key=w["themeKey"],
                 summary=f"{t['title']}: {t['problem']}"[:400],
-                missing=(w.get("missing") or t.get("missing") or "")[:300],
+                missing=(
+                    unfit.get(w["themeKey"])
+                    or w.get("missing")
+                    or t.get("missing")
+                    or ""
+                )[:300],
             )
         )
     for key, t in themes.items():
-        if key in kept_keys or key in seen or t.get("meetsBar"):
+        if key in kept_keys or key in seen:
+            continue
+        if t.get("meetsBar") and key not in unfit:
             continue
         seen.add(key)
         watching.append(
             WatchingOut(
                 theme_key=key,
                 summary=f"{t['title']}: {t['problem']}"[:400],
-                missing=(t.get("missing") or "")[:300],
+                missing=(unfit.get(key) or t.get("missing") or "")[:300],
             )
         )
     by_source = Counter(source_of(n.source) for n in req.notes)
@@ -207,6 +215,16 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
         report=report,
     )
     return payload, kept_raw
+
+
+def unfit_themes(state: Dict[str, Any]) -> Dict[str, str]:
+    """Theme key -> why it isn't a good opportunity yet (12-23). Not proposed, but still
+    watched: more notes can change what it is."""
+    verdicts = state.get("verdicts") or {}
+    return {
+        **{k: v["unfit"] for k, v in verdicts.items() if v.get("unfit")},
+        **((state.get("proposal") or {}).get("unfit") or {}),
+    }
 
 
 async def submit(run: HubRun, payload: SubmitDrafts) -> Tuple[bool, Any]:

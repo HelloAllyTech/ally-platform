@@ -175,6 +175,8 @@ export interface InterviewStorePort {
   /** Board I: the latest run on the idea that has research steps, for the finished trail. */
   latestTrail?(ideaId: string): Promise<RunRow | null>;
   /** The sources the run's lookups returned (rows the read tools wrote as `seen`). */
+  /** 12-23: how the idea doesn't fit the definitions, or null (absent in older specs). */
+  setFitRemark?(ideaId: string, remark: string | null): Promise<void>;
   seenSources(runId: string): Promise<SeenHit[]>;
   /** Chunk 10q: when the piece was last graded, from the runs' `graded` marks; null if never. */
   lastGradedAt?(ideaId: string, pieceId: string): Promise<Date | null>;
@@ -506,6 +508,13 @@ export class InterviewStore implements InterviewStorePort {
       [ideaId, pieceId],
     );
     return row?.at ? new Date(row.at) : null;
+  }
+
+  async setFitRemark(ideaId: string, remark: string | null): Promise<void> {
+    await this.db.query(
+      `UPDATE "product_hub_ideas" SET "fitRemark" = $2 WHERE "id" = $1`,
+      [ideaId, remark],
+    );
   }
 
   async seenSources(runId: string): Promise<SeenHit[]> {

@@ -133,6 +133,9 @@ def _payload(messages) -> Dict[str, Any]:
     return json.loads(text[start:]) if start >= 0 else {}
 
 
+TOO_SMALL = "This looks too small, because one click fixes it."
+
+
 class RuleModel(BaseChatModel):
     """Answers from the bound tools and the conversation, like a careful agent."""
 
@@ -144,6 +147,8 @@ class RuleModel(BaseChatModel):
     #: Criteria whose first answer fails its check, and ones no rewrite can fix.
     first_unmet: List[str] = Field(default_factory=list)
     never_met: List[str] = Field(default_factory=list)
+    #: 12-23: titles of what doesn't fit the definitions, when it is asked.
+    unfit: List[str] = Field(default_factory=list)
 
     @property
     def _llm_type(self) -> str:
@@ -196,6 +201,7 @@ class RuleModel(BaseChatModel):
         if "submit_review" in b:
             yes = {"answer": "yes", "evidence": "the cited notes say so"}
             p = _payload(messages)
+            asked = str(messages[-1].content)
             checks = {}
             for c in p.get("caseCriteria") or []:
                 text = p["draft"]["prd"].get(c["key"]) or ""
@@ -215,6 +221,17 @@ class RuleModel(BaseChatModel):
                             "supported": yes,
                             "not_duplicate": yes,
                             "fits_strategy": yes,
+                            **(
+                                {
+                                    "good_opportunity": (
+                                        {"answer": "no", "evidence": TOO_SMALL}
+                                        if p["draft"]["title"] in self.unfit
+                                        else yes
+                                    )
+                                }
+                                if "good_opportunity" in asked
+                                else {}
+                            ),
                             **({"checklist": checks} if checks else {}),
                         },
                     }
@@ -236,6 +253,10 @@ class RuleModel(BaseChatModel):
                                     "themeKey": t["themeKey"],
                                     "why": f"{t['title']} costs people time.",
                                     "size": t["evidence"],
+                                    "fits": "no" if t["title"] in self.unfit else "yes",
+                                    "whyNot": (
+                                        "One click." if t["title"] in self.unfit else ""
+                                    ),
                                 }
                                 for t in p["themes"]
                             ]

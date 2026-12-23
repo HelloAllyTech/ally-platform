@@ -226,6 +226,9 @@ class GeneratorRunRequest(_Camel):
     #: criterion key) in place of `prd_sections`, so it matches a manual Opportunity.
     case_criteria: List[CaseCriterionIn] = Field(default_factory=list)
     types: List[TypeIn] = Field(default_factory=list)
+    #: 12-23 (additive): what the Hub's words mean and what makes an opportunity good,
+    #: as Settings has them. Every role reads it; without it nothing is judged for fit.
+    definitions: str = ""
     # Additive (see the module docstring).
     gateway_url: Optional[str] = None
     #: Run now: look at every input again, even with nothing new since the last run.
@@ -295,6 +298,8 @@ class ReviewerOut(_Camel):
     not_duplicate: bool
     fits_strategy: bool
     notes: str = ""
+    #: 12-23: how a proposal the product owner asked for doesn't fit the definitions.
+    remark: Optional[str] = None
     #: The agent's own check against Settings' checklist (empty = no criteria sent).
     checklist: List[ChecklistItemOut] = Field(default_factory=list)
 

@@ -35,8 +35,11 @@ export interface HubDraftPart {
   key: string;
   label: string;
   by: "person" | "agent";
-  /** `open`: a question the agent couldn't settle. `conflict`: it goes against the strategy. */
-  state: "answer" | "open" | "conflict";
+  /**
+   * `open`: a question the agent couldn't settle. `conflict`: it goes against the strategy.
+   * `remark` (12-23): how it doesn't fit the definitions in Settings.
+   */
+  state: "answer" | "open" | "conflict" | "remark";
   text: string;
   sources: string[];
 }

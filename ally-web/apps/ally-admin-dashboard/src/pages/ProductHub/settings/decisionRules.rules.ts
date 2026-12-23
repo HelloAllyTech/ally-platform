@@ -1,4 +1,10 @@
-import type { DecisionCheck, DecisionLimits, DecisionRules } from "@api/productHubDecisionRules";
+import {
+  type DecisionCheck,
+  type DecisionLimits,
+  type DecisionRules,
+  HUB_WORDS,
+  type HubDefinitions,
+} from "@api/productHubDecisionRules";
 
 import { decisionRulesCopy as c } from "../copy";
 
@@ -13,7 +19,15 @@ export interface Draft {
   manual: DraftCheck[];
   notes: DraftCheck[];
   limits: DecisionLimits;
+  /** Null: ally-be doesn't have them yet, and the page leaves the section out. */
+  definitions: HubDefinitions | null;
 }
+
+/** ally-be `DEFINITION_LIMITS`. */
+export const DEFINITION_LIMITS = { text: 1000, points: 15, examples: 12 };
+
+/** The points as saved: a blank line isn't one. */
+export const pointsOf = (good: string[]): string[] => good.map(x => x.trim()).filter(Boolean);
 
 export type LimitName = "evidenceMinSignals" | "evidenceMinPersonNotes" | "queueMax";
 /** ally-be `HUB_AGENT_BOUNDS`. */
@@ -24,10 +38,13 @@ export const LIMIT_BOUNDS: Record<LimitName, readonly [number, number]> = {
 };
 export const LIMIT_NAMES = Object.keys(LIMIT_BOUNDS) as LimitName[];
 
-export const draftOf = (r: Pick<DecisionRules, "manual" | "notes" | "limits">): Draft => ({
+export const draftOf = (
+  r: Pick<DecisionRules, "manual" | "notes" | "limits" | "definitions">,
+): Draft => ({
   manual: r.manual.map(x => ({ ...x, id: x.key ?? x.label })),
   notes: r.notes.map(x => ({ ...x, id: x.key ?? x.label })),
   limits: { ...r.limits },
+  definitions: r.definitions ?? null,
 });
 
 export const requiredIn = (list: DraftCheck[]): number => list.filter(x => x.required).length;
@@ -44,6 +61,26 @@ export const reviewDraft = (
     blocked = true;
     warnings.push(text);
   };
+  if (was.definitions && now.definitions) {
+    const [a, b] = [was.definitions, now.definitions];
+    const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+    HUB_WORDS.forEach(w => {
+      const word = c.definitions.words[w];
+      if (!b.words[w].is.trim() || !b.words[w].isNot.trim()) block(c.warnings.wordMissing(word));
+      else if (!same(a.words[w], b.words[w])) changes.push(c.changes.word(word));
+    });
+    const points = pointsOf(b.good);
+    if (!points.length) block(c.warnings.noPoints);
+    else if (points.length > DEFINITION_LIMITS.points)
+      block(c.warnings.tooManyPoints(DEFINITION_LIMITS.points));
+    else if (points.some(x => x.length > DEFINITION_LIMITS.text))
+      block(c.warnings.longPoint(DEFINITION_LIMITS.text));
+    else if (!same(pointsOf(a.good), points)) changes.push(c.changes.good);
+    if (!b.tooBig.trim() || !b.tooSmall.trim()) block(c.warnings.noSize);
+    else if (a.tooBig !== b.tooBig || a.tooSmall !== b.tooSmall) changes.push(c.changes.size);
+    if (!same(a.examples, b.examples))
+      changes.push(c.changes.examples(a.examples.length, b.examples.length));
+  }
   LISTS.forEach(k => {
     const name = c[k].title;
     const a = requiredIn(was[k]);
@@ -103,5 +140,8 @@ export const bodyOf = (now: Draft, baseVersion: number) => {
     manual: now.manual.map(x => ({ ...one(x), who: x.who ?? ("agent" as const) })),
     notes: now.notes.map(one),
     limits: now.limits,
+    ...(now.definitions
+      ? { definitions: { ...now.definitions, good: pointsOf(now.definitions.good) } }
+      : {}),
   };
 };

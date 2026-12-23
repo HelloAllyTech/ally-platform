@@ -85,6 +85,8 @@ export interface GenerationInputRefs {
     criteria: { key: string; required: boolean }[];
   };
   typeIds?: Record<string, string>;
+  /** 12-23: the version of How things get decided whose definitions this run was given. */
+  rulesVersion?: number;
   /** Piece 8: the lanes sent (a candidate may name only these). */
   laneIds?: string[];
   /** Piece 9: a candidate run's 👍 candidates: candidate id → theme key. */

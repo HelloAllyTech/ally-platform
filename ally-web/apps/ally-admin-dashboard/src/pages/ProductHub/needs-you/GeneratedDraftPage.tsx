@@ -88,6 +88,14 @@ export const GeneratedDraftPage: React.FC = () => {
                   </Link>
                 )}
               </div>
+              {draft.reviewer?.remark && (
+                <p
+                  className="m-0 border border-l-4 border-solid border-border-light border-l-warning-600 px-4 py-3 text-sm"
+                  data-testid="hub-draft-remark"
+                >
+                  {draft.reviewer.remark}
+                </p>
+              )}
               {draft.questions
                 .filter(q => q.mine)
                 .map(q => (
