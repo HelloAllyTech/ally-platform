@@ -407,9 +407,9 @@ const NavSideBar: FC<NavSideBarProps> = ({ activeTab, onTabChange, isOpen, onClo
     // On confirm, not on opening the dialog — the spec's event is the session
     // actually ending, and the dialog can be cancelled.
     track(ANALYTICS_EVENTS.ACCOUNT_LOGGED_OUT);
-    // Read before logout() clears it: a partner sign-in goes back to the
-    // partner's own login page.
-    const loginPath = loginPathAfterLogout();
+    // A partner sign-in goes back to the partner's own login page, without
+    // `return_to` (it would sign them straight back in).
+    const loginPath = loginPathAfterLogout(undefined, { loggedOut: true });
     logout();
     navigate(loginPath);
   };

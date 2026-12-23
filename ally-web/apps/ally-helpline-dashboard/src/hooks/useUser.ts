@@ -143,8 +143,9 @@ export const useUser = () => {
 
     // The next person on this browser may belong to another org.
     localStorage.removeItem(LOCAL_STORAGE_KEYS.ORG_BRANDING);
-    // A partner sign-in's org: callers that redirect read it first.
-    localStorage.removeItem(LOCAL_STORAGE_KEYS.PARTNER_SSO_ORG);
+    // A partner sign-in's org (LOCAL_STORAGE_KEYS.PARTNER_SSO_ORG) is kept on
+    // purpose: every way back to the login page, from any tab, then goes to
+    // the partner's own login. Signing in through Ally's own login forgets it.
 
     // …and must not find this reader's saved handbook chapters, highlights and notes.
     clearSyncedBookData(localStorage);

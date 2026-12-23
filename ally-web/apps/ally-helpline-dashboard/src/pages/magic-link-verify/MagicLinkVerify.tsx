@@ -8,7 +8,7 @@ import { useVerifyMagicLinkMutation, usePutTermsAndAgreementMutation } from "@ap
 import { TermsAndAgreement } from "@components";
 import { LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 import { useUser } from "@hooks";
-import { resolveSignIn } from "@utils";
+import { rememberPartnerOrg, resolveSignIn } from "@utils";
 
 export const MagicLinkVerify: React.FC = () => {
   const navigate = useNavigate();
@@ -41,6 +41,8 @@ export const MagicLinkVerify: React.FC = () => {
   const updateLocalStorageAndNavigate = async () => {
     localStorage.setItem(LOCAL_STORAGE_KEYS.ACCESS_TOKEN, accessTokenRef.current);
     localStorage.setItem(LOCAL_STORAGE_KEYS.REFRESH_TOKEN, refreshTokenRef.current);
+    // Signed in through Ally's own login: logouts here now go to Ally's login.
+    rememberPartnerOrg(null);
 
     toast.success("Login successful!");
 
