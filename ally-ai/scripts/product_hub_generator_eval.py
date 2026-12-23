@@ -529,6 +529,7 @@ def grade_week(week: str, p: SubmitDrafts, gw, meta) -> Dict[str, Any]:
                 "sources": sorted({s.source for s in d.signals}),
                 "exploration": d.exploration,
                 "existing": [s.quote for s in d.signals if s.source == "codebase"],
+                "miniPrd": d.mini_prd.model_dump() if d.mini_prd else None,
                 "figures": [s.source_ref for s in d.signals if s.source == "analytics"],
                 **(
                     {

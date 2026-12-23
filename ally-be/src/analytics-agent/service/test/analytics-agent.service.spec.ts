@@ -488,4 +488,58 @@ describe('AnalyticsAgentService', () => {
     ).rejects.toThrow('ally-ai was not called');
     expect(mockedAxios.post).not.toHaveBeenCalled();
   });
+
+  describe('askTotals: a question another agent asks', () => {
+    const good =
+      'SELECT status, COUNT(DISTINCT counselor_id) AS people FROM analytics_agent_scenario_sessions GROUP BY status LIMIT 10';
+
+    it('answers in lines written by code, and no model reads the rows', async () => {
+      mockedAxios.post.mockResolvedValue(
+        planResponse({ intent: 'sql', sql: good }),
+      );
+      executor.run.mockResolvedValue({
+        columns: ['status', 'people'],
+        rows: [
+          { status: 'ENDED', people: '40' },
+          { status: 'LIVE', people: '1' },
+        ],
+        truncated: false,
+        durationMs: 3,
+      });
+      await expect(service.askTotals('How many?')).resolves.toEqual({
+        ok: true,
+        sql: good,
+        lines: [
+          'status: ENDED, people: 40',
+          'status: LIVE, fewer than 5 people, figures withheld',
+        ],
+      });
+      // The planner only: the narrator is never called.
+      expect(mockedAxios.post).toHaveBeenCalledTimes(1);
+      expect(mockedAxios.post.mock.calls[0][0]).toMatch(/\/plan$/);
+    });
+
+    it('never runs a query that lists people: one retry, then says no', async () => {
+      mockedAxios.post.mockResolvedValue(
+        planResponse({
+          intent: 'sql',
+          sql: 'SELECT counselor_id, COUNT(*) AS n FROM analytics_agent_scenario_sessions GROUP BY counselor_id LIMIT 10',
+        }),
+      );
+      const out = await service.askTotals('Who practises most?');
+      expect(out.ok).toBe(false);
+      expect(executor.run).not.toHaveBeenCalled();
+      expect(mockedAxios.post).toHaveBeenCalledTimes(2);
+    });
+
+    it("passes on the planner's own no", async () => {
+      mockedAxios.post.mockResolvedValue(
+        planResponse({ intent: 'refuse', message: 'Not in the data.' }),
+      );
+      await expect(service.askTotals('Why?')).resolves.toEqual({
+        ok: false,
+        reason: 'Not in the data.',
+      });
+    });
+  });
 });

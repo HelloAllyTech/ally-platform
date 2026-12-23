@@ -48,6 +48,7 @@ def _draft_out(draft: Dict[str, Any], reviewer: Dict[str, Any]) -> DraftOut:
             "summary": draft["summary"],
             "typeKey": draft.get("typeKey"),
             "prd": draft["prd"],
+            "miniPrd": draft.get("miniPrd"),
             "signals": [
                 {k: s.get(k) for k in SIGNAL_FIELDS}
                 for s in signals

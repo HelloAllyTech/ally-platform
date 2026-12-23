@@ -2683,6 +2683,24 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_interview_writer',
   },
   {
+    id: 'product-hub-roadmap-order',
+    task: LlmTask.PRODUCT_HUB_ROADMAP_ORDER,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'Within 15 minutes of an Opportunity landing on the Hub Roadmap, moving stage, or changing leader, goal, month or size, and once a day besides',
+    detail:
+      'One JSON call puts every open Opportunity in one sequence with a one-sentence reason each, from titles, stages, PRD ' +
+      'summaries, dependencies, sizes, planned months and the strategy. It is told which ones share a leader, never who leads. Code ' +
+      'keeps the answer only when every one is there exactly once (one retry, else the order stays as it was) and never moves ' +
+      'one a person placed. At most 12 passes a day; only with the Hub agent on.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      "Settings › Models: the prompt's own model in Skills Store, else the Hub drafter (HUB_MODEL_DEFAULTS in src/product-hub/hub-models.ts)",
+    promptOverride: 'product_hub_roadmap_order',
+  },
+  {
     id: 'product-hub-opportunity-chat',
     task: LlmTask.PRODUCT_HUB_OPPORTUNITY_CHAT,
     runtime: LlmRuntime.ALLY_BE,
@@ -2799,7 +2817,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
       'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +
       "researches each theme on the Hub agent's answer graph (one run per theme) through read tools on the agent gateway (Bug Hunter findings, UX signals, Report " +
-      'an issue titles, PM Agent findings, the Analytics totals, the web), looks up what Ally already has (product catalogue, code, wiki, merged pull requests: role researcher, one short run per draft), drafts a PRD with a two-sentence summary and questions, and ' +
+      'an issue titles, PM Agent findings, the Analytics totals, the web), looks up what Ally already has (product catalogue, code, wiki, merged pull requests: role researcher, one short run per draft), can ask the Analytics Agent for totals (never a person; 8 questions a run), drafts a PRD with a two-sentence summary, a mini PRD and questions, and ' +
       'a reviewer checks each draft, and each answer against the checklist in Settings (the Opportunity case criteria); ' +
       'answers that fail are rewritten once by the drafter and reviewed again. ' +
       'Ends in one submit_drafts call; ally-be gates and writes every draft. ' +

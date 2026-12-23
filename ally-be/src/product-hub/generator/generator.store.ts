@@ -4,7 +4,10 @@ import { excludeTestTenants } from 'src/analytics/util/test-tenant.util';
 import { returnedRows } from '../front-door/hub-events';
 import { SqlOpportunityTx } from '../opportunities/opportunities.store';
 import { IDEA_LOCK_NAMESPACE } from '../pieces/pieces.constants';
-import { emptyContent } from '../prd-document/prd-document.rules';
+import {
+  emptyContent,
+  type PrdDocBody,
+} from '../prd-document/prd-document.rules';
 import { PRD_SECTION_OF_CHECK } from '../prd-document/prd-document.constants';
 import { SqlPieceTx } from '../pieces/pieces.store';
 import { meetsLock, pieceOutcomes, planPins } from '../pieces/pieces.rules';
@@ -28,6 +31,14 @@ import {
   type GateDraft,
   type GateSignal,
 } from './generator.rules';
+
+import {
+  prdBodyText,
+  prdSectionsText,
+  REJECTED_PRD_LIMITS,
+  withMiniPrd,
+  type MiniPrd,
+} from './mini-prd.rules';
 
 export const GENERATOR_STORE = Symbol('GENERATOR_STORE');
 
@@ -123,6 +134,7 @@ export interface GeneratedDraftRow {
   title: string;
   summary: string;
   prd: Record<string, string>;
+  miniPrd?: MiniPrd | null;
   claims: GateDraft['claims'];
   questions: DraftQuestion[];
   reviewer: GateDraft['reviewer'] | Record<string, never>;
@@ -311,6 +323,13 @@ export interface GeneratorStorePort {
       reactedAt: Date;
     }[]
   >;
+  /**
+   * What each rejection turned down and the PRD the product owner read then, by decision id: a
+   * draft of the agent's as it stood, or a person's Opportunity at the version of that moment.
+   */
+  rejectedPrds?(
+    decisionIds: string[],
+  ): Promise<Map<string, { title: string; prd: string | null }>>;
   draftsOfRun(runId: string): Promise<GeneratedDraftRow[]>;
   signals(draftId: string): Promise<DraftSignalRow[]>;
   /** Drafts asking a question that waits on one of `userIds`. */
@@ -384,7 +403,7 @@ const RUN_SELECT = `
     LEFT JOIN "users" u ON u."id" = r."requestedBy"`;
 
 const DRAFT_SELECT = `
-  SELECT g."id", g."runId", g."themeKey", g."title", g."summary", g."prd", g."claims",
+  SELECT g."id", g."runId", g."themeKey", g."title", g."summary", g."prd", g."miniPrd", g."claims",
          g."questions", g."reviewer", g."state", g."dropReason", g."signalMix", g."exploration",
          g."withOwnerAt", g."decidedAt", g."opportunityId", o."code", g."typeId",
          g."caseCriteriaSetId", g."bucket", g."laneId", g."card", g."reaction",
@@ -580,9 +599,9 @@ export class GeneratorStore implements GeneratorStorePort {
       const out = await m.query(
         `INSERT INTO "product_hub_generated_drafts"
            ("runId", "themeKey", "title", "summary", "prd", "claims", "questions", "reviewer",
-            "state", "signalMix", "exploration", "typeId", "caseCriteriaSetId")
+            "state", "signalMix", "exploration", "typeId", "caseCriteriaSetId", "miniPrd")
          VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, 'asking', $9::jsonb, $10,
-                 $11, $12)
+                 $11, $12, $13::jsonb)
          RETURNING "id"`,
         [
           runId,
@@ -597,6 +616,7 @@ export class GeneratorStore implements GeneratorStorePort {
           d.exploration,
           d.typeId ?? null,
           d.caseCriteriaSetId ?? null,
+          d.miniPrd ? JSON.stringify(d.miniPrd) : null,
         ],
       );
       const draftId = returnedRows<{ id: string }>(out)[0].id;
@@ -769,6 +789,7 @@ export class GeneratorStore implements GeneratorStorePort {
           SET "title" = $2, "summary" = $3, "prd" = $4::jsonb, "claims" = $5::jsonb,
               "questions" = $6::jsonb, "reviewer" = $7::jsonb, "state" = 'asking',
               "signalMix" = $8::jsonb, "typeId" = $9, "caseCriteriaSetId" = $10,
+              "miniPrd" = $11::jsonb,
               "dropReason" = NULL, "updatedAt" = now()
         WHERE "id" = $1 AND "state" = 'candidate' AND "reaction" = 'up'
         RETURNING "id"`,
@@ -783,6 +804,7 @@ export class GeneratorStore implements GeneratorStorePort {
         JSON.stringify(signalMix(d)),
         d.typeId ?? null,
         d.caseCriteriaSetId ?? null,
+        d.miniPrd ? JSON.stringify(d.miniPrd) : null,
       ],
     );
     if (!returnedRows(out).length) return false;
@@ -841,6 +863,54 @@ export class GeneratorStore implements GeneratorStorePort {
   async draft(id: string): Promise<GeneratedDraftRow | null> {
     const rows = await this.db.query(`${DRAFT_SELECT} WHERE g."id" = $1`, [id]);
     return rows[0] ?? null;
+  }
+
+  async rejectedPrds(decisionIds: string[]) {
+    const out = new Map<string, { title: string; prd: string | null }>();
+    if (!decisionIds.length) return out;
+    const rows: {
+      id: string;
+      title: string | null;
+      draft: Pick<
+        GeneratedDraftRow,
+        'summary' | 'prd' | 'miniPrd' | 'caseCriteriaSetId' | 'questions'
+      > | null;
+      body: PrdDocBody | null;
+    }[] = await this.db.query(
+      `SELECT d."id", COALESCE(g."title", i."title") AS "title",
+              CASE WHEN g."id" IS NULL THEN NULL ELSE jsonb_build_object(
+                'summary', g."summary", 'prd', g."prd", 'miniPrd', g."miniPrd",
+                'caseCriteriaSetId', g."caseCriteriaSetId", 'questions', g."questions") END AS "draft",
+              v."body"
+         FROM "product_hub_owner_decisions" d
+         LEFT JOIN "product_hub_generated_drafts" g ON g."id" = d."generatedDraftId"
+         LEFT JOIN "product_hub_ideas" i ON i."id" = d."ideaId"
+         LEFT JOIN LATERAL (
+           SELECT p."body" FROM "product_hub_prd_versions" p
+            WHERE p."ideaId" = d."ideaId" AND p."status" = 'written'
+              AND p."writtenAt" <= d."decidedAt"
+            ORDER BY p."version" DESC LIMIT 1) v ON true
+        WHERE d."id" = ANY($1::uuid[])
+        ORDER BY d."decidedAt" DESC LIMIT $2`,
+      [decisionIds, REJECTED_PRD_LIMITS.PRD_MAX_COUNT],
+    );
+    for (const r of rows) {
+      if (!r.title) continue;
+      const answers = (r.draft?.questions ?? [])
+        .filter((q) => q.status === 'answered' && q.answer?.text)
+        .map((q) => `${q.text} ${q.answer!.text}`)
+        .join('\n');
+      const prd = r.draft
+        ? prdSectionsText({
+            ...draftPrdSections(r.draft),
+            ...(answers ? { evidence: answers } : {}),
+          })
+        : r.body
+          ? prdBodyText(r.body)
+          : null;
+      out.set(r.id, { title: r.title, prd: prd || null });
+    }
+    return out;
   }
 
   draftsOfRun(runId: string): Promise<GeneratedDraftRow[]> {
@@ -1149,9 +1219,7 @@ export class GeneratorStore implements GeneratorStorePort {
     // Piece 12: a draft that answered the Opportunity case lands as an idea of its type, with
     // the same pieces and evidence as a manual one; its answers also fill PRD v1 by section.
     const isCase = !!(o.draft.caseCriteriaSetId && o.draft.typeId);
-    const prdSections = isCase
-      ? caseSections(o.draft.summary, o.draft.prd)
-      : o.draft.prd;
+    const prdSections = draftPrdSections(o.draft);
     const words = [o.draft.summary, prdSections.problem ?? '']
       .filter(Boolean)
       .join('\n\n')
@@ -1295,6 +1363,17 @@ export class GeneratorStore implements GeneratorStorePort {
     return { pieces: pieces.length, locked };
   }
 }
+
+/** A draft's PRD by section, as the product owner read it: what accept writes as PRD v1. */
+export const draftPrdSections = (
+  d: Pick<GeneratedDraftRow, 'summary' | 'prd' | 'miniPrd'> & {
+    caseCriteriaSetId?: string | null;
+  },
+): Record<string, string> =>
+  withMiniPrd(
+    d.caseCriteriaSetId ? caseSections(d.summary, d.prd) : d.prd,
+    d.miniPrd,
+  );
 
 /**
  * Piece 12: a case draft's answers as PRD v1 sections (the map the PRD writer uses), so an

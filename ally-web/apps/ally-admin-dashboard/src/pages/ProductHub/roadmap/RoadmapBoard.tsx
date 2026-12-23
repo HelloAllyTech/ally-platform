@@ -12,6 +12,7 @@ import {
   useGetHubOpportunityQuery,
   useGetHubRoadmapQuery,
   useHubOpportunityActionMutation,
+  useOrderHubOpportunityMutation,
 } from "@api/productHubRoadmap";
 
 import { boardCopy as c, parityCopy, roadmapCopy, shortDate } from "../copy";
@@ -54,6 +55,9 @@ export interface BoardItem {
   goalId: string | null;
   /** 12-15: "In Builder · 2 PRs" once it was sent to Builder. */
   build?: string | null;
+  /** 12-23: its place among every open Opportunity (1 is next); null once released or closed. */
+  order?: number | null;
+  reason?: string | null;
 }
 
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
@@ -92,6 +96,8 @@ export const boardItems = (data: HubRoadmap | undefined): BoardItem[] => [
     person: o.leader,
     since: sinceOf(o),
     goalId: o.goalId ?? null,
+    order: o.order?.position ?? null,
+    reason: o.order?.reason ?? null,
     build: o.build ? parityCopy.buildCard.chip(o.build.prs.length, o.build.releaseReady) : null,
   })),
 ];
@@ -126,12 +132,13 @@ export const RoadmapBoard: React.FC = () => {
       { replace: key !== OPEN_PARAM },
     );
 
-  // Newest in its column first; with no date (an older ally-be), the feed's order.
+  // What comes first at the top (12-23). Released, Closed and an older ally-be's items have no
+  // place: newest in its column first; with no date either, the feed's order.
   const all = useMemo(
     () =>
       boardItems(data)
         .map((item, i) => ({ item, i }))
-        .sort((a, b) => ms(b.item.since) - ms(a.item.since) || a.i - b.i)
+        .sort((a, b) => byOrder(a.item, b.item) || ms(b.item.since) - ms(a.item.since) || a.i - b.i)
         .map(x => x.item),
     [data],
   );
@@ -150,6 +157,10 @@ export const RoadmapBoard: React.FC = () => {
     if (leader === "me") return i.person?.userId === me;
     return i.person?.userId === Number(leader);
   });
+
+  // A leader's own list counts from 1; otherwise a card shows its place among everything open.
+  const own = leader === "anyone" ? null : rows.filter(i => i.order);
+  const placeOf = (i: BoardItem) => (own && i.order ? own.indexOf(i) + 1 : (i.order ?? null));
 
   const personName = (i: BoardItem) =>
     !i.person ? null : i.person.userId === me ? c.you : (i.person.name ?? c.someone);
@@ -302,6 +313,7 @@ export const RoadmapBoard: React.FC = () => {
               items={rows.filter(i => i.col === col)}
               open={open}
               personName={personName}
+              placeOf={placeOf}
               onOpen={code => set(OPEN_PARAM, code)}
             />
           ))}
@@ -316,27 +328,34 @@ export const RoadmapBoard: React.FC = () => {
                 days and the leader are on the card it opens. Nothing scrolls sideways. */}
             <thead className="max-md:hidden">
               <tr className="text-left text-xs text-typography-700">
-                {[c.cols.title, c.cols.code, c.cols.stage, c.cols.days, c.cols.leader].map(
-                  (h, n) => (
-                    <th
-                      key={h}
-                      className={`border-0 border-b border-solid border-border-light px-3 py-2 font-semibold ${
-                        n > 2 ? "max-md:hidden" : ""
-                      }`}
-                    >
-                      {h}
-                    </th>
-                  ),
-                )}
+                {[
+                  c.cols.order,
+                  c.cols.title,
+                  c.cols.code,
+                  c.cols.stage,
+                  c.cols.days,
+                  c.cols.leader,
+                ].map((h, n) => (
+                  <th
+                    key={h}
+                    className={`border-0 border-b border-solid border-border-light px-3 py-2 font-semibold ${
+                      n > 3 ? "max-md:hidden" : ""
+                    }`}
+                  >
+                    {h}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="max-md:block">
               {[...listed]
-                // Work still moving first, longest in its stage first; then Released and Closed,
+                // Work still moving first, in the Roadmap's order (an older ally-be sends none:
+                // longest in its stage first); then Released and Closed,
                 // newest first, so hundreds of old releases never bury what is in flight.
                 .sort(
                   (a, b) =>
                     Number(settled(a.col)) - Number(settled(b.col)) ||
+                    byOrder(a, b) ||
                     (settled(a.col)
                       ? ms(b.since) - ms(a.since)
                       : (daysIn(b.since) ?? -1) - (daysIn(a.since) ?? -1)),
@@ -351,10 +370,21 @@ export const RoadmapBoard: React.FC = () => {
                         open === i.code ? "bg-primary-50" : ""
                       }`}
                     >
-                      <td className="px-3 py-2 max-md:basis-full max-md:p-0 max-md:font-medium">
+                      <td className="w-14 px-3 py-2 font-semibold text-typography-900 max-md:w-auto max-md:p-0">
+                        {placeOf(i) ?? ""}
+                      </td>
+                      <td className="max-w-[420px] px-3 py-2 max-md:order-first max-md:max-w-none max-md:basis-full max-md:p-0 max-md:font-medium">
                         <ItemLink item={i} onOpen={code => set(OPEN_PARAM, code)}>
                           {i.title}
                         </ItemLink>
+                        {i.reason && (
+                          <span
+                            title={i.reason}
+                            className="block truncate text-xs text-typography-700"
+                          >
+                            {i.reason}
+                          </span>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-typography-700 max-md:p-0">
                         {i.code}
@@ -388,6 +418,8 @@ export const RoadmapBoard: React.FC = () => {
           code={open}
           row={data?.items.find(o => o.code === open) ?? null}
           me={me}
+          openCount={all.filter(i => i.order).length}
+          canOrder={!!data?.canOrder}
           onClose={() => set(OPEN_PARAM, null)}
         />
       )}
@@ -501,6 +533,12 @@ const PhoneColumns: React.FC<{
   );
 };
 
+/** Placed ones by their place; 0 when neither has one. */
+const byOrder = (a: BoardItem, b: BoardItem) =>
+  a.order || b.order
+    ? (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER)
+    : 0;
+
 /** Amber after 7 days in a column that should move on (not Released or Closed). */
 const stale = (i: BoardItem, days: number | null) =>
   days !== null && days > STALE_DAYS && !settled(i.col);
@@ -552,8 +590,9 @@ const BoardColumn: React.FC<{
   items: BoardItem[];
   open: string | null;
   personName: (i: BoardItem) => string | null;
+  placeOf: (i: BoardItem) => number | null;
   onOpen: (code: string) => void;
-}> = ({ col, items, open, personName, onOpen }) => {
+}> = ({ col, items, open, personName, placeOf, onOpen }) => {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, SHOWN);
   return (
@@ -574,6 +613,7 @@ const BoardColumn: React.FC<{
       </header>
       {shown.map(i => {
         const who = personName(i);
+        const place = placeOf(i);
         const days = daysIn(i.since);
         const lit = open === i.code;
         const amber = stale(i, days);
@@ -593,6 +633,16 @@ const BoardColumn: React.FC<{
             <span data-testid="hub-board-card" className="contents">
               <span className="text-sm font-medium text-typography-900">{i.title}</span>
               <span className="text-xs text-typography-700">
+                {place && (
+                  <span
+                    data-testid="hub-board-place"
+                    title={i.reason ?? undefined}
+                    aria-label={c.order.place(place)}
+                    className="mr-1.5 inline-block min-w-5 bg-gray-900 px-1.5 py-0.5 text-center font-semibold text-white"
+                  >
+                    {place}
+                  </span>
+                )}
                 {i.code}
                 {i.build && (
                   <span data-testid="hub-board-build" className="text-primary-600">
@@ -648,8 +698,11 @@ const CardPanel: React.FC<{
   code: string;
   row: HubOpportunityRow | null;
   me: number | null;
+  /** How many open Opportunities have a place, and whether I may change this one's. */
+  openCount: number;
+  canOrder: boolean;
   onClose: () => void;
-}> = ({ code, row, me, onClose }) => {
+}> = ({ code, row, me, openCount, canOrder, onClose }) => {
   const { data: o, isLoading, isError } = useGetHubOpportunityQuery(code);
   const [act, acting] = useHubOpportunityActionMutation();
   const stage: HubStage = o ? stageOf(o) : "to_build";
@@ -792,6 +845,15 @@ const CardPanel: React.FC<{
                   </>
                 )}
               </dl>
+              {row?.order && (
+                <OrderSection
+                  code={code}
+                  order={row.order}
+                  openCount={openCount}
+                  canOrder={canOrder}
+                  who={person(row.order.setBy)}
+                />
+              )}
               {o.case && (
                 <section className="mt-4">
                   <h3 className="m-0 mb-1 text-xs font-semibold text-typography-900">
@@ -860,5 +922,63 @@ const CardPanel: React.FC<{
         </div>
       </aside>
     </>
+  );
+};
+
+/** 12-23: where it comes in the Roadmap's order, why, and a product owner's way to move it. */
+const OrderSection: React.FC<{
+  code: string;
+  order: NonNullable<HubOpportunityRow["order"]>;
+  openCount: number;
+  canOrder: boolean;
+  who: string | null;
+}> = ({ code, order, openCount, canOrder, who }) => {
+  const [move, moving] = useOrderHubOpportunityMutation();
+  const o = c.order;
+  const go = (position: number | null) =>
+    move({ code, position })
+      .unwrap()
+      .then(() => toast.success(position === null ? o.released : o.moved))
+      .catch(e => toast.error(hubErrorMessage(e, o.failed)));
+  const button = (
+    label: string,
+    position: number | null,
+    disabled = false,
+    kind: "tertiary" | "ghost" = "tertiary",
+  ) => (
+    <Button
+      kind={kind}
+      size="sm"
+      disabled={disabled || moving.isLoading}
+      onClick={() => void go(position)}
+    >
+      {label}
+    </Button>
+  );
+  return (
+    <section className="mt-4" data-testid="hub-panel-order">
+      <h3 className="m-0 mb-1 text-xs font-semibold text-typography-900">{o.label}</h3>
+      <p className="m-0 text-typography-900">
+        <strong>{o.of(order.position, openCount)}</strong>
+        {order.reason ? ` · ${order.reason}` : ""}
+      </p>
+      <p className="m-0 text-xs text-typography-700">
+        {who ? o.byPerson(who) : order.reason ? o.byAgent : o.notYet}
+      </p>
+      {canOrder && (
+        <>
+          <div className="mt-2 flex gap-2">
+            {button(o.up, order.position - 1, order.position <= 1)}
+            {button(o.down, order.position + 1, order.position >= openCount)}
+          </div>
+          {/* On its own line: three buttons don't fit the panel, least of all on a phone. */}
+          <div className="mt-1">
+            {who
+              ? button(o.release, null, false, "ghost")
+              : button(o.first, 1, order.position <= 1, "ghost")}
+          </div>
+        </>
+      )}
+    </section>
   );
 };

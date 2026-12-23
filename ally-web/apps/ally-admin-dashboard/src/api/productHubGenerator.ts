@@ -183,6 +183,15 @@ export interface HubGeneratedDraft {
   claims: { section: string; text: string; signalRefs: string[] }[];
   /** Checks the agent's own review found not met, and what is missing. */
   notMet?: { key: string; why: string }[];
+  /**
+   * 12-23: the parts the product owner reads before deciding: who will be able to do what, what
+   * Ally already has (each from the code or docs) and what is left out. Null on an older draft.
+   */
+  miniPrd?: {
+    userStories: string[];
+    existing: string[];
+    notIncluded: string[];
+  } | null;
   signalMix: Record<string, number> | null;
   code: string | null;
   opportunityId: string | null;

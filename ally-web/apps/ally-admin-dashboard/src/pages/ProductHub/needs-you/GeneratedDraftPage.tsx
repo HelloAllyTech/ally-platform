@@ -152,6 +152,7 @@ const CaseDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
           {c.draft.proposedBy(shortDate(draft.createdAt) ?? "", draft.case?.typeName ?? null)}
         </p>
         {draft.summary && <p className="m-0 pb-2 text-sm leading-relaxed">{draft.summary}</p>}
+        <UserStories draft={draft} />
         {criteria.map(cr => {
           const answer = draft.prd[cr.key];
           const claims = draft.claims.filter(x => x.section === cr.key);
@@ -200,10 +201,60 @@ const CaseDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
             </section>
           );
         })}
+        <ExistingAndLeftOut draft={draft} />
       </article>
     </div>
   );
 };
+
+const MiniSection: React.FC<{ id: string; title: string; children: React.ReactNode }> = ({
+  id,
+  title,
+  children,
+}) => (
+  <section
+    data-testid={`hub-mini-prd-${id}`}
+    className="flex flex-col gap-1.5 border-0 border-t border-solid border-border-light py-3"
+  >
+    <h3 className="m-0 text-sm font-semibold">{title}</h3>
+    {children}
+  </section>
+);
+
+const Lines: React.FC<{ lines: string[]; none: string }> = ({ lines, none }) =>
+  lines.length ? (
+    <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm leading-relaxed text-typography-900">
+      {lines.map(x => (
+        <li key={x}>{x}</li>
+      ))}
+    </ul>
+  ) : (
+    <p className="m-0 text-sm text-typography-700">{none}</p>
+  );
+
+/** 12-23: who will be able to do what, before anything else: the product owner decides on it. */
+const UserStories: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) =>
+  draft.miniPrd ? (
+    <MiniSection id="stories" title={c.draft.stories}>
+      <Lines lines={draft.miniPrd.userStories} none={c.draft.noStories} />
+    </MiniSection>
+  ) : null;
+
+/** What Ally already has (kept only when the agent read it in the code or docs), and what is left out. */
+const ExistingAndLeftOut: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) =>
+  draft.miniPrd ? (
+    <>
+      <MiniSection id="existing" title={c.draft.existing}>
+        <Lines lines={draft.miniPrd.existing} none={c.draft.noExisting} />
+        {!!draft.miniPrd.existing.length && (
+          <span className="text-xs text-typography-700">{c.draft.existingFrom}</span>
+        )}
+      </MiniSection>
+      <MiniSection id="not-included" title={c.draft.notIncluded}>
+        <Lines lines={draft.miniPrd.notIncluded} none={c.draft.noNotIncluded} />
+      </MiniSection>
+    </>
+  ) : null;
 
 const SectionDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
   const backing = (key: string) =>
@@ -222,6 +273,7 @@ const SectionDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
         <p className="m-0 py-2 text-xs text-typography-700">
           {c.draft.proposed(shortDate(draft.createdAt) ?? "")}
         </p>
+        <UserStories draft={draft} />
         {keys.map(k => {
           const n = backing(k);
           return (
@@ -242,6 +294,7 @@ const SectionDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
             </section>
           );
         })}
+        <ExistingAndLeftOut draft={draft} />
       </article>
     </div>
   );

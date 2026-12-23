@@ -292,6 +292,22 @@ class RuleModel(BaseChatModel):
                 for s in p.get("requiredSections")
                 or [c["key"] for c in p.get("caseCriteria") or []]
             },
+            "miniPrd": {
+                "userStories": ["A counsellor can keep notes with no network."],
+                "existing": [
+                    {
+                        "text": "Scribe keeps a draft on the phone.",
+                        "signalRefs": [
+                            s["ref"]
+                            for s in p["signals"]
+                            if s.get("source") == "codebase"
+                        ],
+                    },
+                    # Cites nothing the lookup returned: dropped.
+                    {"text": "Ally has offline sync.", "signalRefs": refs[:1]},
+                ],
+                "notIncluded": ["Supervisor reports."],
+            },
             "claims": [
                 {
                     "section": (

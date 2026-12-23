@@ -10,6 +10,7 @@ import {
   Matches,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { RoadmapOpportunityEffort } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
 import { OPPORTUNITY_LIMITS } from '../opportunities/opportunities.constants';
@@ -55,6 +56,17 @@ export class ProductHubOpportunityPatchDto {
   @IsOptional()
   @IsIn(Object.values(RoadmapOpportunityEffort))
   size?: string | null;
+}
+
+export class ProductHubOrderDto {
+  @ApiProperty({
+    description: 'Its place, 1 is first; null hands it back to the agent',
+    nullable: true,
+  })
+  @ValidateIf((_o, v) => v !== null)
+  @IsInt()
+  @Min(1)
+  position!: number | null;
 }
 
 export class ProductHubOpportunityStageDto {

@@ -453,6 +453,15 @@ function world(
     wikiSearch: jest.fn(),
     wikiRead: jest.fn(),
   };
+  const analyticsAgent = {
+    askTotals: jest.fn(
+      async (): Promise<Record<string, unknown>> => ({
+        ok: true,
+        lines: ['language: Hindi, people: 40'],
+        sql: 'SELECT 1',
+      }),
+    ),
+  };
   const service = new HubGeneratorService(
     store as unknown as GeneratorStorePort,
     ai,
@@ -469,6 +478,7 @@ function world(
     undefined,
     research as never,
     code as never,
+    analyticsAgent as never,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -491,6 +501,7 @@ function world(
     strategyTools,
     research,
     code,
+    analyticsAgent,
   };
 }
 
@@ -607,6 +618,7 @@ describe('Hub agent generator (chunk 13g)', () => {
           GENERATOR_TOOLS.ISSUE_REPORTS,
           GENERATOR_TOOLS.WEB_SEARCH,
           GENERATOR_TOOLS.ANALYTICS,
+          GENERATOR_TOOLS.ASK_ANALYTICS,
           GENERATOR_TOOLS.CODEBASE,
           GENERATOR_TOOLS.RENEW_TOKEN,
           GENERATOR_TOOLS.SUBMIT,
@@ -1038,6 +1050,53 @@ describe('Hub agent generator (chunk 13g)', () => {
         analytics: false,
       };
       await expect(tool.run({ figures: 'usage' }, ctx)).rejects.toMatchObject({
+        reason: 'source_off',
+      });
+    });
+
+    it('asks the Analytics Agent for totals: a cited answer, a limit, and no answer is a refusal', async () => {
+      const w = await started();
+      const tool = w.tool(GENERATOR_TOOLS.ASK_ANALYTICS);
+      const ctx = w.ctxOf(w.runId, 'x');
+      const ask = (question?: string) => tool.run({ question }, ctx);
+      const out = (await ask('How many learners practise in Hindi?')) as {
+        source: string;
+        items: { sourceRef: string; text: string }[];
+      };
+      expect(out.source).toBe('analytics');
+      expect(out.items[0].sourceRef).toMatch(/^analytics:ask:[0-9a-f]{16}$/);
+      expect(out.items[0].text).toMatch(
+        /^How many learners practise in Hindi\? Answer on .*: language: Hindi, people: 40\.$/,
+      );
+      expect(w.store.runs[0].seenRefs).toContain(out.items[0].sourceRef);
+      await expect(ask()).rejects.toMatchObject({
+        reason: 'question_required',
+      });
+      w.analyticsAgent.askTotals.mockResolvedValueOnce({
+        ok: false,
+        reason: 'it lists people',
+      });
+      await expect(ask('Who?')).rejects.toMatchObject({
+        reason: 'analytics_cannot_answer',
+      });
+      w.analyticsAgent.askTotals.mockRejectedValueOnce(new Error('down'));
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'analytics_cannot_answer',
+      });
+      w.analyticsAgent.askTotals.mockResolvedValueOnce({ ok: true, lines: [] });
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'analytics_no_rows',
+      });
+      for (let n = 4; n < GENERATOR_LIMITS.ANALYTICS_QUESTIONS_PER_RUN; n++)
+        await ask('How many?');
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'analytics_question_limit',
+      });
+      (w.store.runs[0].settings as any).sources = {
+        ...HUB_AGENT_DEFAULTS.sources,
+        analytics: false,
+      };
+      await expect(ask('How many?')).rejects.toMatchObject({
         reason: 'source_off',
       });
     });

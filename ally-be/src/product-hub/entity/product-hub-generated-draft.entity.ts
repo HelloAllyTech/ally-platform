@@ -42,6 +42,10 @@ export class ProductHubGeneratedDraft {
   @Column({ type: 'jsonb', default: () => `'{}'::jsonb` })
   prd!: Record<string, string>;
 
+  /** What the product owner reads beside it: user stories, what exists, what is left out. */
+  @Column({ type: 'jsonb', nullable: true })
+  miniPrd?: Record<string, string[]> | null;
+
   @Column({ type: 'jsonb', default: () => `'[]'::jsonb` })
   claims!: unknown[];
 

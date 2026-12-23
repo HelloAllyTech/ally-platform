@@ -37,6 +37,7 @@ TOOL_DESCRIPTIONS = {
     "hub_gen_web_search": "Search the web (Gemini grounded on Google Search).",
     "hub_gen_codebase": "Look up what Ally already has: product, code, wiki.",
     "hub_gen_analytics": "Look up Ally's own figures: usage, language quality, cost.",
+    "hub_gen_ask_analytics": "Ask the Analytics Agent one question about totals.",
 }
 #: The `source` each tool's answer names (G3: `{ok, source, items}`).
 TOOL_SOURCE = {
@@ -46,6 +47,7 @@ TOOL_SOURCE = {
     "hub_gen_pm_findings": "pm_agent",
     "hub_gen_web_search": "web",
     "hub_gen_analytics": "analytics",
+    "hub_gen_ask_analytics": "analytics",
     "hub_gen_codebase": "codebase",
 }
 #: `hub_gen_analytics` names the figures it wants instead of searching.
@@ -54,6 +56,11 @@ FIGURES_SCHEMA = {
         "figures": {"type": "string", "enum": ["usage", "language_quality", "ai_spend"]}
     },
     "required": ["figures"],
+}
+#: `hub_gen_ask_analytics` takes a question.
+QUESTION_SCHEMA = {
+    "properties": {"question": {"type": "string"}},
+    "required": ["question"],
 }
 SEEN_AT = "2026-12-14T09:00:00Z"
 DUPLICATE_OVERLAP = 0.6
@@ -68,10 +75,14 @@ def tool_defs() -> List[Dict[str, Any]]:
             "input_schema": (
                 FIGURES_SCHEMA
                 if name == "hub_gen_analytics"
-                else {
-                    "properties": {"query": {"type": "string"}},
-                    "required": ["query"] if name == "hub_gen_web_search" else [],
-                }
+                else (
+                    QUESTION_SCHEMA
+                    if name == "hub_gen_ask_analytics"
+                    else {
+                        "properties": {"query": {"type": "string"}},
+                        "required": ["query"] if name == "hub_gen_web_search" else [],
+                    }
+                )
             ),
         }
         for name, desc in TOOL_DESCRIPTIONS.items()
@@ -113,7 +124,9 @@ class FakeGeneratorGateway:
             answer = self._submit(body)
         elif tool in TOOL_DESCRIPTIONS:
             answer = self._read(
-                tool, str(body.get("query") or ""), str(body.get("figures") or "")
+                tool,
+                str(body.get("query") or body.get("question") or ""),
+                str(body.get("figures") or ""),
             )
         else:
             answer = {"refused": f"{tool} is not allowed for this run"}

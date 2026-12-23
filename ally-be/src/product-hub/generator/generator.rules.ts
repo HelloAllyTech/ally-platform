@@ -1,4 +1,5 @@
 import { PRD_ALL_SECTIONS } from '../prd-document/prd-document.constants';
+import { parseMiniPrd, type MiniPrd } from './mini-prd.rules';
 import {
   CONTEXT_SOURCES,
   GENERATOR_LIMITS as L,
@@ -342,6 +343,8 @@ export interface GateDraft {
   title: string;
   summary: string;
   prd: Record<string, string>;
+  /** User stories, what exists and what is left out (absent from an older ally-ai). */
+  miniPrd?: MiniPrd | null;
   signals: GateSignal[];
   claims: { section: string; text: string; signalRefs: string[] }[];
   questions: GateQuestion[];
@@ -643,6 +646,7 @@ export function parseDraft(
     title,
     summary,
     prd,
+    miniPrd: parseMiniPrd(d.miniPrd),
     signals,
     claims,
     questions,

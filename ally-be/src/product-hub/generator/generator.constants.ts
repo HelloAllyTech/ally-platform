@@ -114,6 +114,7 @@ export const GENERATOR_TOOLS = {
   PM_FINDINGS: 'hub_gen_pm_findings',
   WEB_SEARCH: 'hub_gen_web_search',
   ANALYTICS: 'hub_gen_analytics',
+  ASK_ANALYTICS: 'hub_gen_ask_analytics',
   CODEBASE: 'hub_gen_codebase',
   RENEW_TOKEN: 'hub_gen_renew_token',
   SUBMIT: 'submit_drafts',
@@ -198,6 +199,24 @@ export const GENERATOR_TOOL_DEFS: Record<
       required: ['figures'],
     },
   },
+  [GENERATOR_TOOLS.ASK_ANALYTICS]: {
+    description:
+      'Ask the Analytics Agent one question the fixed figures do not answer, to see how big a problem is: ' +
+      '"How many learners started a roleplay in Tamil in the last 90 days, and how many finished it?" ' +
+      'It answers with totals about groups, never about a person, and says no when it cannot. Ask only ' +
+      'what would change how big the problem looks.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        question: {
+          type: 'string',
+          description:
+            'One plain question about totals, naming the period and the group',
+        },
+      },
+      required: ['question'],
+    },
+  },
   [GENERATOR_TOOLS.CODEBASE]: {
     description:
       'Look up what Ally already has. where: product (start here: capabilities, screens, AI tasks, tables), ' +
@@ -218,8 +237,8 @@ export const GENERATOR_TOOL_DEFS: Record<
   },
 };
 
-/** The read tool each source switch gives the run (notes arrive packed, not through a tool). */
-export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
+/** The read tools each source switch gives the run (notes arrive packed, not through a tool). */
+const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   notes: null,
   pm_agent: GENERATOR_TOOLS.PM_FINDINGS,
   bug_hunter: GENERATOR_TOOLS.BUG_FINDINGS,
@@ -236,6 +255,14 @@ export const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   org_usage: null,
   analytics: GENERATOR_TOOLS.ANALYTICS,
   codebase: GENERATOR_TOOLS.CODEBASE,
+};
+/** The analytics switch gives two: the fixed figures, and a question to the Analytics Agent. */
+export const toolsOfSource = (source: HubAgentSource): string[] => {
+  const first = SOURCE_TOOL[source];
+  if (!first) return [];
+  return source === 'analytics'
+    ? [first, GENERATOR_TOOLS.ASK_ANALYTICS]
+    : [first];
 };
 
 /** Each tool's sourceRef prefix (`<prefix>:<id>`), which the gate checks a signal against. */
@@ -465,6 +492,12 @@ export const GENERATOR_LIMITS = {
   WEB_SEARCHES_PER_RUN: 6,
   /** GitHub searches one run may make: they share the token's 10 a minute with the interviews. */
   CODEBASE_SEARCHES_PER_RUN: 16,
+  /** Questions to the Analytics Agent a run may ask, and what each is counted as costing. */
+  ANALYTICS_QUESTIONS_PER_RUN: 8,
+  ANALYTICS_QUESTION_USD: 0.02,
+  ANALYTICS_QUESTION_MAX: 300,
+  /** Under ally-ai's 60 s for one tool call. */
+  ANALYTICS_QUESTION_TIMEOUT_MS: 45_000,
   /** PM Agent filings copied in as notes per tick. */
   PM_COPY_BATCH: 50,
   /** Runs the report list shows. */

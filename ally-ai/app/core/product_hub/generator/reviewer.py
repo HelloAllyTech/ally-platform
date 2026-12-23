@@ -480,7 +480,9 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         )
         body = {
             "draft": {
-                k: draft[k] for k in ("title", "summary", "prd", "claims", "questions")
+                k: draft[k]
+                for k in ("title", "summary", "prd", "miniPrd", "claims", "questions")
+                if k in draft
             },
             **(
                 {

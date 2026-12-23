@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   options: { current: undefined as unknown },
   optionsSkipped: { current: [] as boolean[] },
   act: vi.fn(),
+  order: vi.fn(),
   choose: vi.fn(),
   me: { current: null as number | null },
   interview: { current: undefined as unknown },
@@ -126,6 +127,7 @@ vi.mock("@api/productHubRoadmap", () => ({
   useGetHubGoalsQuery: () => ({ data: { goals: [] } }),
   usePatchHubOpportunityMutation: () => [vi.fn(), { isLoading: false }],
   useHubOpportunityActionMutation: () => [api.act, { isLoading: false }],
+  useOrderHubOpportunityMutation: () => [api.order, { isLoading: false }],
   useGetHubPeopleQuery: () => ({ data: { people: [] } }),
   useGetHubCommentsQuery: () => ({ data: { comments: [] } }),
   usePostHubCommentMutation: () => [vi.fn(), { isLoading: false }],
@@ -775,6 +777,70 @@ describe("Roadmap feed", () => {
     fireEvent.click(screen.getByRole("button", { name: "Make Ravi Kumar the leader" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Ravi Kumar leads it now"));
     expect(api.choose).toHaveBeenCalledWith({ code: "OPP-0142", leaderUserId: 9 });
+  });
+});
+
+describe("The Roadmap in order (12-23)", () => {
+  const placed = (n: number, position: number, over: Record<string, unknown> = {}) =>
+    row({
+      code: `OPP-000${n}`,
+      title: `Item ${n}`,
+      stage: "to_build",
+      order: { position, reason: `Reason ${n}.`, setBy: null, at: null },
+      ...over,
+    });
+  const asha = { userId: 8, name: "Asha" };
+  const show = (query: string, canOrder = true) => {
+    api.order.mockReset().mockReturnValue({ unwrap: () => Promise.resolve({ ok: true }) });
+    api.roadmap.current = {
+      items: [
+        placed(1, 3, { leader: asha }),
+        placed(2, 1),
+        placed(3, 2, { leader: asha }),
+        row({ code: "OPP-0009", title: "Done", stage: "released", order: null }),
+      ],
+      counts: {},
+      canOrder,
+    };
+    return render(
+      <MemoryRouter initialEntries={[`/hub/roadmap${query}`]}>
+        <RoadmapBoard />
+      </MemoryRouter>,
+    );
+  };
+
+  it("numbers what comes first, and a leader's own list counts from 1", () => {
+    const { unmount } = show("");
+    const cards = () =>
+      within(screen.getByTestId("hub-board-to_build"))
+        .getAllByTestId("hub-board-card")
+        .map(x => x.textContent);
+    const places = () => screen.getAllByTestId("hub-board-place").map(x => x.textContent);
+    expect(cards()[0]).toContain("Item 2");
+    expect(places()).toEqual(["1", "2", "3"]);
+    unmount();
+    show("?leader=8");
+    expect(cards()[0]).toContain("Item 3");
+    expect(places()).toEqual(["1", "2"]);
+  });
+
+  it("lists them in that order with the reason", () => {
+    show("?view=list");
+    const rows = screen.getAllByTestId("hub-roadmap-row").map(r => r.textContent);
+    expect(rows[0]).toContain("Item 2");
+    expect(rows[0]).toContain("Reason 2.");
+    expect(rows[3]).toContain("Done");
+  });
+
+  it("a product owner moves one; others only read why it is there", async () => {
+    const { unmount } = show("?open=OPP-0003");
+    const panel = screen.getByTestId("hub-panel-order");
+    expect(panel.textContent).toContain("2 of 3 open · Reason 3.");
+    fireEvent.click(within(panel).getByRole("button", { name: "Move up" }));
+    await waitFor(() => expect(api.order).toHaveBeenCalledWith({ code: "OPP-0003", position: 1 }));
+    unmount();
+    show("?open=OPP-0003", false);
+    expect(within(screen.getByTestId("hub-panel-order")).queryAllByRole("button")).toHaveLength(0);
   });
 });
 

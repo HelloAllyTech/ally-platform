@@ -427,6 +427,50 @@ describe("Hub agent (chunk 13g)", () => {
     expect(screen.queryAllByTestId("hub-draft-signal")).toHaveLength(0);
   });
 
+  it("12-23: the product owner reads who can do what, what exists and what is left out before deciding", () => {
+    generatorApi.draft.current = draft({
+      state: "with_owner",
+      waitingDecisionId: "o1",
+      questions: [],
+      case: { typeName: "Feature", criteria: [{ key: "who", label: "Who", required: true }] },
+      prd: { who: "Counsellors" },
+      miniPrd: {
+        userStories: ["A counsellor can keep notes with no network."],
+        existing: [],
+        notIncluded: ["Supervisor reports."],
+      },
+    });
+    ownerApi.detail.current = { canDecide: true };
+    const page = (
+      <MemoryRouter initialEntries={["/d/d1"]}>
+        <Routes>
+          <Route path="/d/:id" element={<GeneratedDraftPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const { unmount } = render(page);
+    const stories = screen.getByTestId("hub-mini-prd-stories");
+    expect(stories.textContent).toContain("A counsellor can keep notes with no network.");
+    // Before the case answers, and on the same page as Accept and Reject.
+    expect(
+      stories.compareDocumentPosition(screen.getByTestId("hub-case-criterion")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByTestId("hub-generated-decide")).toBeTruthy();
+    // Nothing found is not the same as nothing there.
+    expect(screen.getByTestId("hub-mini-prd-existing").textContent).toMatch(
+      /That doesn't mean there is nothing/,
+    );
+    expect(screen.getByTestId("hub-mini-prd-not-included").textContent).toContain(
+      "Supervisor reports.",
+    );
+    unmount();
+    // A draft written before this has none of the three.
+    generatorApi.draft.current = draft({ questions: [] });
+    render(page);
+    expect(screen.queryByTestId("hub-mini-prd-stories")).toBeNull();
+  });
+
   it("while it waits on the product owners, an owner accepts it for a person", async () => {
     generatorApi.draft.current = draft({
       state: "with_owner",

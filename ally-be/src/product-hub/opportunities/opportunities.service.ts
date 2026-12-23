@@ -156,6 +156,11 @@ export class OpportunitiesService {
     };
   }
 
+  /** People's names, for the Roadmap's order. */
+  names(userIds: number[]) {
+    return this.store.names(userIds);
+  }
+
   // ── The feed ─────────────────────────────────────────────────────────────────
 
   async feed(userId: number) {

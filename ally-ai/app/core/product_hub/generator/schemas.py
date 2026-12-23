@@ -83,6 +83,10 @@ class FeedbackIn(_Camel):
     generated_draft_id: Optional[str] = None
     feedback: str
     decided_at: str
+    #: What was rejected and the PRD the product owner read (additive; an older ally-be
+    #: sends neither).
+    title: Optional[str] = None
+    prd: Optional[str] = None
 
 
 class OpportunityIn(_Camel):
@@ -295,6 +299,14 @@ class ReviewerOut(_Camel):
     checklist: List[ChecklistItemOut] = Field(default_factory=list)
 
 
+class MiniPrdOut(_Camel):
+    """What the product owner reads beside the case answers, before accepting."""
+
+    user_stories: List[str] = Field(default_factory=list)
+    existing: List[str] = Field(default_factory=list)
+    not_included: List[str] = Field(default_factory=list)
+
+
 class DraftOut(_Camel):
     theme_key: str
     title: str
@@ -302,6 +314,8 @@ class DraftOut(_Camel):
     #: Piece 12: the type key it picked from the request's types, when any were sent.
     type_key: Optional[str] = None
     prd: Dict[str, str]
+    #: Additive: an older ally-be ignores it.
+    mini_prd: Optional[MiniPrdOut] = None
     signals: List[SignalOut]
     claims: List[ClaimOut]
     questions: List[QuestionOut]

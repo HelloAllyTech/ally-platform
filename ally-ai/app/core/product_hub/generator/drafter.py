@@ -23,6 +23,11 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
 from app.core.product_hub.generator.lookup import look_up
+from app.core.product_hub.generator.mini_prd import (
+    MINI_PRD_SCHEMA,
+    read_mini_prd,
+    rejections_for,
+)
 from app.core.product_hub.generator.runtime import BudgetSpentError, HubRun
 from app.core.product_hub.generator.signals import cosine, keys_named
 from app.core.product_hub.generator.state import SubagentState
@@ -84,6 +89,7 @@ def draft_schema(
                 },
                 "required": list(sections),
             },
+            "miniPrd": MINI_PRD_SCHEMA,
             "claims": {
                 "type": "array",
                 "items": {
@@ -110,6 +116,7 @@ def draft_schema(
             "summary",
             "strategyGoalId",
             "prd",
+            "miniPrd",
             "claims",
             "questions",
         ],
@@ -241,6 +248,18 @@ async def similar_opportunities(run: HubRun, theme: Dict[str, Any]):
     ]
 
 
+async def past_rejections(run: HubRun, theme: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """What the product owner turned down before, and why, for this theme's draft."""
+    past = [f for f in run.request.feedback if f.title]
+    if not past:
+        return []
+    vectors = await run.embed(
+        [f"{theme['title']}. {theme['problem']}"]
+        + [f"{f.title}. {(f.prd or '')[:600]}" for f in past]
+    )
+    return rejections_for(past, [cosine(vectors[0], v) for v in vectors[1:]])
+
+
 def build_drafter_graph(run: HubRun):
     req = run.request
     # Piece 12: with the Opportunity case's criteria, the draft answers them, as the
@@ -286,6 +305,7 @@ def build_drafter_graph(run: HubRun):
         signals = theme_signals(state, key)
         try:
             similar = await similar_opportunities(run, theme)
+            rejected = await past_rejections(run, theme)
         except BudgetSpentError:
             run.stopped_for_budget = True
             run.step(f"draft:{key}", "budget", started)
@@ -329,6 +349,7 @@ def build_drafter_graph(run: HubRun):
                 {"id": g.id, "statement": g.statement} for g in req.strategy.goals
             ],
             "similarOpportunities": similar,
+            **({"rejectedBefore": rejected} if rejected else {}),
             "peopleYouMayAsk": people,
         }
         out = await run.guard.structured(
@@ -389,6 +410,9 @@ def build_drafter_graph(run: HubRun):
                 )
                 for s in sections
             },
+            "miniPrd": read_mini_prd(
+                v.get("miniPrd"), signals, lambda t: readable_ids(t, goal_words)
+            ),
             "signals": list(signals.values()),
             "claims": claims,
             "questions": questions,

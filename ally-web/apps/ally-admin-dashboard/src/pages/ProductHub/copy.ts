@@ -2104,7 +2104,31 @@ export const boardCopy = {
   },
   more: (n: number) => `+ ${n} more`,
   fewer: "Show fewer",
-  cols: { title: "Title", code: "Code", stage: "Stage", days: "Days in stage ↓", leader: "Leader" },
+  cols: {
+    order: "Order",
+    title: "Title",
+    code: "Code",
+    stage: "Stage",
+    days: "Days in stage",
+    leader: "Leader",
+  },
+  /** 12-23: what comes first, over everything open or for the leader picked. */
+  order: {
+    label: "Order",
+    place: (n: number) => `Number ${n} in order`,
+    of: (n: number, all: number) => `${n} of ${all} open`,
+    byAgent: "Placed by the Hub agent",
+    byPerson: (who: string) =>
+      who === "You" ? "You put it here, so it stays" : `${who} put it here, so it stays`,
+    notYet: "Waiting for the Hub agent to place it.",
+    first: "Make it first",
+    up: "Move up",
+    down: "Move down",
+    release: "Let the agent place it",
+    moved: "Moved. It stays there.",
+    released: "The Hub agent places it at its next look.",
+    failed: "Couldn't move it. Try again.",
+  },
   listCount: (shown: number, all: number, closedShown: boolean) =>
     `${shown} of ${all}${closedShown ? "" : " · Closed hidden"}`,
   close: "Close",
@@ -2977,6 +3001,14 @@ export const hubAgentCopy = {
     sources: (n: number) => (n === 1 ? "1 source" : `${n} sources`),
     noSource: "No source yet",
     notAnswered: "Not answered yet",
+    /** 12-23: what the product owner reads before deciding. */
+    stories: "Who will be able to do what",
+    noStories: "The agent didn't write this part.",
+    existing: "What Ally already has",
+    noExisting: "The agent didn't find anything. That doesn't mean there is nothing.",
+    existingFrom: "Read in the code and docs",
+    notIncluded: "Not included",
+    noNotIncluded: "Nothing was ruled out.",
     notMet: (why: string) => `The agent's own check: not met yet.${why ? ` ${why}` : ""}`,
     trying: "Trying something new",
     why: "Why the Hub agent wrote it",
@@ -3066,7 +3098,7 @@ export const hubAgentCopy = {
   },
   decide: {
     intro:
-      "The Hub agent wrote this draft from what people and tools noticed. Accept it to make it an Opportunity with this draft as its PRD, or reject it.",
+      "The Hub agent wrote this draft from what people and tools noticed. Accept it and this PRD goes to the Roadmap as you see it; the technical plan is written after that. Reject it and the agent gets your reason together with this PRD.",
     accept: "Accept…",
     reject: "Reject…",
     acceptTitle: "Accept and assign",

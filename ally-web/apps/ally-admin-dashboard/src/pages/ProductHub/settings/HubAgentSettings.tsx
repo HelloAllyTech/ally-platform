@@ -311,7 +311,8 @@ const CandidateSettings: React.FC<{
           <div className="flex flex-col gap-1">
             <span className="text-xs text-typography-700">{c.weightsTitle}</span>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
-              {SOURCES.filter(k => values.sources[k] ?? true).map(k => (
+              {/* "Code and docs" never counts when ranking, so it has no weight to set. */}
+              {SOURCES.filter(k => k !== "codebase" && (values.sources[k] ?? true)).map(k => (
                 <label key={k} className="flex w-56 items-center gap-2 text-xs text-typography-900">
                   <input
                     type="number"

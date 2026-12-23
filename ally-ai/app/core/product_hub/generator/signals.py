@@ -37,6 +37,7 @@ TOOL_SOURCES = {
     "hub_gen_pm_findings": "pm_agent",
     "hub_gen_web_search": "web",
     "hub_gen_analytics": "analytics",
+    "hub_gen_ask_analytics": "analytics",
     "hub_gen_codebase": "codebase",
     "opportunities_search": "opportunities",
 }
