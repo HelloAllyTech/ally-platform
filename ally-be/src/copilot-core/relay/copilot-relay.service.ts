@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { AnalysisChartStore } from '../analyze/analysis-charts';
 import axios from 'axios';
 import { randomUUID } from 'crypto';
 import { configField } from 'src/assistant-copilot/config/config-fields';
@@ -28,6 +29,7 @@ import {
 } from 'src/llm-agent/runtime/agent-question.util';
 import { type CopilotTextLanguage, copilotText } from '../texts/copilot-texts';
 import { closerLanguageOf } from '../language/detect-language';
+import { bindAnalysisLines, analysisOf, isAnalysis } from './analysis-lines';
 import {
   GUIDE_SCREENS,
   type GuideScreen,
@@ -252,6 +254,7 @@ export class CopilotRelayService {
   constructor(
     private readonly config: AppConfigService,
     private readonly tokens: CopilotRunTokenService,
+    @Optional() private readonly charts?: AnalysisChartStore,
   ) {}
 
   render(lines: CopilotOutwardLine[], language: CopilotTextLanguage): string {
@@ -422,10 +425,18 @@ export class CopilotRelayService {
 
     // A refusal is the panel's own fixed-line notice (as today's Copilot sends it), not reply text.
     // The language hook (§4d): a line the model wrote is in the person's language, or rewritten.
-    const outward = await this.inLanguage(
-      result.outward ?? [],
-      language,
-      usage,
+    // AF3-X: a number from an analysis is filled in by code; a fact with a figure nobody gave
+    // is not said (its figures are checked again after the language hook).
+    const bound = bindAnalysisLines(result.outward ?? [], text);
+    if (bound.dropped)
+      this.logger.warn(
+        `[COPILOT_CORE] analysis fact dropped: ${bound.dropped} with an untraced number`,
+      );
+    const outward = bound.recheck(
+      await this.inLanguage(bound.lines, language, usage),
+    );
+    const analyses = await Promise.all(
+      outward.filter(isAnalysis).map((l) => analysisOf(l, this.charts)),
     );
     // R-13 ("which part do you mean?") is a question, not a no.
     const isRefusal = (l: CopilotOutwardLine) =>
@@ -434,10 +445,13 @@ export class CopilotRelayService {
     const isAsk = (l: CopilotOutwardLine) => l.text_id === 'ASK';
     // AF2: a screen to open is the panel's own notice with its button, as today's Copilot sends it.
     const isScreen = (l: CopilotOutwardLine) => l.text_id === 'TL-12';
-    const reply = this.render(
-      outward.filter((l) => !isRefusal(l) && !isAsk(l) && !isScreen(l)),
-      language,
-    );
+    const reply =
+      this.render(
+        outward.filter(
+          (l) => !isRefusal(l) && !isAsk(l) && !isScreen(l) && !isAnalysis(l),
+        ),
+        language,
+      ) || (bound.dropped ? copilotText('AN-3', language, {}) : '');
     const screens = outward.filter(isScreen).map((l) => {
       const { screen, name } = screenOf(l.values ?? {});
       return {
@@ -465,6 +479,8 @@ export class CopilotRelayService {
     for (const screen of screens) {
       yield { event: 'open_screen', data: screen as never };
     }
+    for (const analysis of analyses)
+      yield { event: 'analysis', data: analysis as never };
     for (const card of confirmations) yield { event: 'confirm', data: card };
     for (const question of questions) {
       yield { event: 'question', data: question as never };
@@ -482,6 +498,7 @@ export class CopilotRelayService {
         ...(confirmations.length ? { confirmations } : {}),
         ...(refusals.length ? { refusals } : {}),
         ...(questions.length ? { questions } : {}),
+        ...(analyses.length ? { analyses } : {}),
       },
     });
     yield {

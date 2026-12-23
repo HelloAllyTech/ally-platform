@@ -84,6 +84,11 @@ import { listIndexOf } from './screen-tools/list-tools';
 import { checkRules, ruleIndexOf } from './screen-tools/rule-tools';
 import { checkSession } from './screen-tools/session-tools';
 import { findShelfParts } from './screen-tools/shelf-tools';
+import {
+  CopilotAnalyzer,
+  analyzeTool,
+  liveAnalyzeDeps,
+} from '../analyze/analyze-tool';
 
 /** A refusal about who is asking, in the permission check's codes (the graph picks R-1 or R-10). */
 export type CopilotRefusalCode =
@@ -135,6 +140,8 @@ export const COPILOT_LOOK_TOOLS = [
   'load_skill',
   // The crisis check or a rule's try, as the Safety screen runs them.
   'run_safety_check',
+  // AF3-X: Python over the bot's masked datasets in the sandbox; numbers come from its outputs.
+  'analyze',
 ] as const;
 /** Change tools: proposed as a card first, written only from an accepted card. */
 export const COPILOT_CHANGE_TOOLS = [
@@ -314,6 +321,7 @@ export class CopilotGatewayService {
     @Optional() private readonly testScreens?: CopilotLiveTestScreens,
     @Optional() private readonly screens?: CopilotLiveScreens,
     @Optional() private readonly verify?: VerifyLoopService,
+    @Optional() private readonly analyzer?: CopilotAnalyzer,
   ) {}
 
   /**
@@ -371,6 +379,7 @@ export class CopilotGatewayService {
       bots: this.screens?.bots() ?? null,
       media: this.screens?.media() ?? null,
       listRows: this.screens?.listRows() ?? null,
+      analyze: this.analyzer ? liveAnalyzeDeps(this.analyzer) : null,
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,
@@ -731,6 +740,8 @@ export class CopilotGatewayService {
           return copilotFence(await this.getReadiness(deps, claims));
         case 'get_usage':
           return copilotFence(await this.getUsage(deps, claims));
+        case 'analyze':
+          return copilotFence(await analyzeTool(deps, claims, args, callId));
         case 'read_history':
           return copilotFence(await this.readHistory(deps, claims, args));
         case 'read_memory':

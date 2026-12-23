@@ -18,6 +18,9 @@ from typing import Any, Dict, List, Literal, Optional, Protocol, Union
 from langgraph.runtime import get_runtime
 from pydantic import BaseModel, Field
 
+from app.core.copilot_graph.analysis import analysis_lines, analysis_outputs
+from app.core.copilot_graph.analysis import for_plan as _for_plan
+from app.core.copilot_graph.analysis import unknown_slots
 from app.core.copilot_graph.gateway import CopilotRunContext
 from app.core.copilot_graph.state import CopilotState, OutwardLine, Step
 from app.core.copilot_graph.tool_catalogue import (
@@ -96,6 +99,7 @@ READ_LABELS = {
     "run_test": "Try it",
     "run_checkup": "the Checkup",
     "check_session": "the guided session's checks",
+    "analyze": "your bot's records",
     SEARCH_TOOLS: "the Copilot's tools",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).
@@ -159,6 +163,9 @@ LIST_ARG_KEYS = (
 #: AF2 step 4: Knowledge → Sources (ally-be's SOURCE_TOOLS) and their typed parts.
 SOURCE_TOOLS = ("add_source", "remove_source", "reread_source")
 SOURCE_ARG_KEYS = ("op", "source", "title", "text", "url", "value")
+
+#: AF3-X: analyze's code and the datasets it reads.
+ANALYZE_ARG_KEYS = ("code", "datasets")
 
 #: AF2 step 4: a chat page change's typed parts.
 PAGE_ARG_KEYS = ("part", "title", "send", "emails")
@@ -313,6 +320,9 @@ class ToolArgs(BaseModel):
     #: AF2 step 4: a safety rule's words, and the crisis check's languages.
     say: Optional[str] = None
     languages: Optional[List[str]] = None
+    #: AF3-X: analyze's Python, and the datasets it reads (names from analyze {}).
+    code: Optional[str] = None
+    datasets: Optional[List[str]] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
@@ -325,7 +335,7 @@ class ToolArgs(BaseModel):
         for key in LIST_ARG_KEYS:
             if getattr(self, key) is not None:
                 out[key] = getattr(self, key)
-        for key in PAGE_ARG_KEYS + RULE_ARG_KEYS:
+        for key in PAGE_ARG_KEYS + RULE_ARG_KEYS + ANALYZE_ARG_KEYS:
             if getattr(self, key):
                 out[key] = getattr(self, key)
         if self.value is not None:
@@ -608,7 +618,11 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                             {"tool": st["tool"], "args": st["args"]} for st in steps
                         ],
                         "reads": [
-                            {"read": i, "tool": r["tool"], "result": r["result"]}
+                            {
+                                "read": i,
+                                "tool": r["tool"],
+                                "result": _for_plan(r["result"]),
+                            }
                             for i, r in enumerate(reads)
                         ],
                     },
@@ -680,6 +694,7 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             outward.append(_line(text_id, "plan", who=who, action=""))
             break
         if action.action == "answer":
+            analysed: Dict[int, Dict[str, Any]] = {}
             for fact in action.facts:
                 i = fact.read
                 if not isinstance(i, int) or not 0 <= i < len(reads):
@@ -693,18 +708,28 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                         {"hook": "claims", "decision": "fact_from_failed_read"}
                     )
                     continue
+                values = {
+                    "fact": fact.fact,
+                    "source": reads[i]["source"],
+                    # The kind of source, which ally-be names in every language.
+                    "source_kind": READ_LABELS.get(reads[i]["tool"], ""),
+                }
+                if reads[i]["tool"] == "analyze":
+                    # AF3-X: ally-be fills {{name}} from these and refuses any other
+                    # figure; the model's own copy of a number is never used.
+                    values["outputs"] = analysis_outputs(got)
+                    missing = unknown_slots(fact.fact, got)
+                    if missing:
+                        hooks.append(
+                            {"hook": "claims", "decision": "slot_without_output"}
+                        )
+                    analysed.setdefault(i, got)
                 outward.append(
-                    {
-                        "text_id": "L-1",
-                        "values": {
-                            "fact": fact.fact,
-                            "source": reads[i]["source"],
-                            # The kind of source, which ally-be names in every language.
-                            "source_kind": READ_LABELS.get(reads[i]["tool"], ""),
-                        },
-                        "source": f"read:{i}",
-                    }
+                    {"text_id": "L-1", "values": values, "source": f"read:{i}"}
                 )
+            # Each analysis a fact came from shows its charts and tables once.
+            for i, got in analysed.items():
+                outward.extend(analysis_lines(got, i))
             break
         tool = action.tool or ""
         if tool not in offered:
@@ -730,6 +755,18 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
         if tool in LOOK_TOOLS:
             args = action.args.as_dict()
             result = await gateway.look(tool, args)
+            if tool == "analyze":
+                # Names only: whether it ran, and what it gave (never a value).
+                logger.info(
+                    "[COPILOT_GRAPH] analyze code=%s ok=%s error=%s numbers=%s "
+                    "tables=%s charts=%s",
+                    bool(args.get("code")),
+                    result.get("ok"),
+                    result.get("error") or result.get("refused"),
+                    sorted((result.get("numbers") or {}).keys()),
+                    len(result.get("tables") or []),
+                    len(result.get("charts") or []),
+                )
             label = result.get("label") or READ_LABELS.get(tool, tool)
             reads.append(
                 {"tool": tool, "args": args, "result": result, "source": label}

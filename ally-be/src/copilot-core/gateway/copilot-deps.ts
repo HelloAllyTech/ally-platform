@@ -7,6 +7,8 @@ import type {
 import type { AssistantChangeView } from 'src/assistant-copilot/type/change-event.type';
 import type { InterviewState } from 'src/assistant-copilot/util/interview-state.util';
 import { Injectable } from '@nestjs/common';
+import type { Dataset } from '../analyze/analyze.types';
+import type { AnalyzeRun } from '../analyze/analyze.service';
 import type { AllowedActions } from 'src/chatbot/access/permission/action-catalogue';
 import type { Readiness } from 'src/bot-draft/home/readiness/readiness';
 import type { UsageFigure } from 'src/billing/usage/usage-query';
@@ -225,6 +227,8 @@ export interface CopilotCoreDeps {
   /** AF2 Part D: skills an eval run tries beside the shipped ones (never set on a live run). */
   skillTries?: string[] | null;
   listRows?: CopilotListRowsDeps | null;
+  /** AF3-X: `analyze`, the sandbox over masked datasets of bots already checked. Absent: off. */
+  analyze?: CopilotAnalyzeDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {
@@ -1029,4 +1033,25 @@ export interface CopilotSafetyDeps {
       turnedOffAt?: string | null;
     }[]
   >;
+}
+
+/**
+ * AF3-X: the sandbox (`analyze`). The datasets are read by Ally's code for bots the caller has
+ * checked, from one org; the run masks them with that org's key.
+ */
+export interface CopilotAnalyzeDeps {
+  readonly available: boolean;
+  orgOf(chatbotIds: string[]): Promise<string | null>;
+  datasets(
+    chatbotIds: string[],
+    opts: { usage: boolean; names?: string[] },
+  ): Promise<Dataset[]>;
+  run(input: {
+    orgId: string;
+    code: string;
+    datasets: Dataset[];
+    runId?: string;
+  }): Promise<AnalyzeRun>;
+  /** Keeps a chart's SVG for the panel under its ref (the relay shows it). */
+  keepChart?(ref: string, svg: string): Promise<void>;
 }

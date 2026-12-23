@@ -58,6 +58,9 @@ import { AgentGatewayModule } from 'src/agent-gateway/agent-gateway.module';
 import { CopilotCoreSharedModule } from 'src/copilot-core/copilot-core-shared.module';
 import { CopilotGatewayController } from 'src/copilot-core/gateway/copilot-gateway.controller';
 import { VerifyLoopService } from 'src/copilot-core/verify/verify-loop.service';
+import { AnalyzeService } from 'src/copilot-core/analyze/analyze.service';
+import { AnalyzeDatasetsService } from 'src/copilot-core/analyze/analyze-datasets.service';
+import { CopilotAnalyzer } from 'src/copilot-core/analyze/analyze-tool';
 import { CopilotGatewayService } from 'src/copilot-core/gateway/copilot-gateway.service';
 import { CopilotLiveTestScreens } from 'src/copilot-core/gateway/screen-tools/live-test-screens.service';
 import { VerifyCapService } from 'src/copilot-core/verify/verify-cap';
@@ -159,6 +162,10 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     ReadinessService,
     // AF1 §9: the Copilot's memory files (NOTES.md, BUILDER.md, ORG.md).
     CopilotMemoryService,
+    // AF3-X: the sandbox (`analyze`): its runtime from the environment, and its datasets.
+    { provide: AnalyzeService, useFactory: () => new AnalyzeService() },
+    AnalyzeDatasetsService,
+    CopilotAnalyzer,
   ],
   exports: [
     ChangeEventService,

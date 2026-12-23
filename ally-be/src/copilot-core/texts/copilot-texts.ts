@@ -301,6 +301,15 @@ export const COPILOT_TEXTS: Readonly<
     hinglish: '{fact} ({source} se)',
     mr: '{fact} ({source} मधून)',
   },
+  // AF3-X (draft; final words in TEXTS-AF3.md at Stop 2): an answer whose number the code
+  // could not trace to the analysis is not said.
+  'AN-3': {
+    en: "I worked that out, but I couldn't check one of the numbers against the records, so I won't guess. Ask again and I'll recount.",
+    hi: 'मैंने हिसाब लगाया, पर एक संख्या रिकॉर्ड से मिला नहीं पाया, इसलिए अंदाज़ा नहीं लगाऊँगा। फिर से पूछिए, मैं दोबारा गिनूँगा।',
+    hinglish:
+      'Maine hisaab lagaya, par ek number records se mila nahi paaya, isliye andaaza nahi lagaunga. Phir se poochiye, main dobara ginunga.',
+    mr: 'मी हिशोब केला, पण एक आकडा नोंदींशी जुळवता आला नाही, म्हणून अंदाज सांगणार नाही. पुन्हा विचारा, मी पुन्हा मोजतो.',
+  },
   'L-2': {
     en: "I didn't find that in what your bot has read. You can add it:",
     hi: 'आपके बॉट ने जो पढ़ा है, उसमें यह नहीं मिला। आप इसे जोड़ सकते हैं:',
