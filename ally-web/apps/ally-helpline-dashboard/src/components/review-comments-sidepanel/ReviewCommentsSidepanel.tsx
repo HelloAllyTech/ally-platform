@@ -2,9 +2,10 @@ import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { SkeletonPlaceholder, Tabs } from "@ally-ui-mono/ui-shared";
+import { SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
 import { CloseIcon } from "@assets";
 import { GeneralCommentsToShow, ThreadsToShow } from "@components";
+import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { CommentItem, Thread } from "@types";
 
 interface ReviewCommentsSidepanelProps {

@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
 import {
   useGetScenariosQuery,
   useGetScenarioPathwaysQuery,
@@ -27,6 +26,7 @@ import {
   buildTrackRoute,
 } from "@constants";
 import { useAnalytics, useProgressSummary, useUser } from "@hooks";
+import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { ScenarioStatus } from "@types";
 import { hasPermissions } from "@utils";
 
