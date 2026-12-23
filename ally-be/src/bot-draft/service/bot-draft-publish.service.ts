@@ -20,7 +20,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { OPT_IN_SWITCHES, optInSwitchOn } from '../../chatbot/safety/switches';
+import { SWITCHES, switchOn } from '../../chatbot/safety/switches';
 import {
   JUDGED_OWNER_TEXT_FIELDS,
   SAFETY_APPLY_CHECK,
@@ -152,7 +152,7 @@ export class BotDraftPublishService {
     config: BotDraft,
   ): Promise<void> {
     if (!this.safety) return;
-    if (!optInSwitchOn(this.config, OPT_IN_SWITCHES.goLiveOwnerTextCheck)) {
+    if (!switchOn(this.config, SWITCHES.goLiveOwnerTextCheck)) {
       return;
     }
     const first =

@@ -111,10 +111,12 @@ function registry(
     undefined,
     options.textCheck ? ({ check: options.textCheck } as never) : undefined,
     {
+      // FX21: the check is on by default, so a test without it says off.
       get: (name: string) =>
-        name === 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED' &&
-        options.textCheck
-          ? 'true'
+        name === 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED'
+          ? options.textCheck
+            ? 'true'
+            : 'false'
           : undefined,
     } as never,
   );

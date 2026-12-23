@@ -163,10 +163,12 @@ function setup(
     options.regroup as never,
     options.ownerTextCheck as never,
     {
+      // FX21: the check is on by default, so a test without it says off.
       get: (name: string) =>
-        name === 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED' &&
-        options.copilotTextCheckOn
-          ? 'true'
+        name === 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED'
+          ? options.copilotTextCheckOn
+            ? 'true'
+            : 'false'
           : undefined,
     } as never,
   );
@@ -2462,13 +2464,14 @@ describe('ConfigRegistryService: practice steps on this platform (Good Bots phas
     return (await t.service.snapshot('bot', 5)).practiceSteps;
   };
 
-  it('says practice steps are off unless both their switch and the output screen are on', async () => {
-    expect(await practiceSteps({})).toBe(false);
+  it('says practice steps are on only while both their switch and the output screen are on', async () => {
+    // FX21: both on by default; either one off turns practice steps off.
+    expect(await practiceSteps({})).toBe(true);
     expect(
-      await practiceSteps({ GOOD_BOTS_PRACTICE_STEP_ENABLED: 'true' }),
+      await practiceSteps({ GOOD_BOTS_OUTPUT_SCREEN_ENABLED: 'false' }),
     ).toBe(false);
     expect(
-      await practiceSteps({ GOOD_BOTS_OUTPUT_SCREEN_ENABLED: 'true' }),
+      await practiceSteps({ GOOD_BOTS_PRACTICE_STEP_ENABLED: 'false' }),
     ).toBe(false);
     expect(
       await practiceSteps({

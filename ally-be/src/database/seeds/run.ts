@@ -22,6 +22,7 @@ import {
 } from './seeders/scribe.seeder';
 import { seedRoadmap } from './seeders/roadmap.seeder';
 import { seedLab } from './seeders/lab.seeder';
+import { seedAssistantsPlatform } from './seeders/assistants-platform.seeder';
 import { User } from '../../user/entity/user.entity';
 import { ADMIN_EMAIL, DEFAULT_OTP, DEFAULT_PASSWORD } from './config';
 
@@ -70,6 +71,7 @@ async function main(): Promise<void> {
     }
     await seedRoadmap(ds, admin.id);
     await seedLab(ds, admin.id);
+    await seedAssistantsPlatform(ds);
   });
 
   log(`done in ${Math.round((Date.now() - started) / 1000)}s`);
