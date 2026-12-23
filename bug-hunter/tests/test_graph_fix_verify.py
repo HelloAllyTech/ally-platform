@@ -372,3 +372,70 @@ def test_web_projects_from_patch_files() -> None:
             "README.md",
         ]
     ) == ["ally-admin-dashboard", "ui-shared"]
+
+
+def test_a_baseline_failing_only_on_the_repro_is_a_clean_baseline() -> None:
+    """The repro fails on the untouched code by design. That alone must not excuse
+    the fix's failures as "already failing" (PR #758)."""
+    only_repro = bl.Baseline(
+        "c", "ally-be", "npm test", False, ["Repro › repro"], False, 1.0, "t"
+    )
+    after = run_result("ally-be", False)
+    broken = after.__class__(**{**after.__dict__, "failing_tests": ["Repo › formats"]})
+    assert new_failures(broken, only_repro, ignore={"repro"}) == ["Repo › formats"]
+    # failed, but no new name parsed: blamed, not excused
+    unnamed = after.__class__(**{**after.__dict__, "failing_tests": []})
+    assert "without a parsable" in new_failures(unnamed, only_repro, {"repro"})[0]
+    # the repro test is ignored with or without its describe prefix
+    repro_only = after.__class__(
+        **{**after.__dict__, "failing_tests": ["Repro › repro"]}
+    )
+    clean = bl.Baseline("c", "ally-be", "npm test", True, [], False, 1.0, "t")
+    assert "without a parsable" in new_failures(repro_only, clean, {"repro"})[0]
+    # a real pre-existing failure still excuses an unnamed failure, as before
+    flaky = bl.Baseline(
+        "c", "ally-be", "npm test", False, ["old › flaky", "Repro › repro"], 0, 1, "t"
+    )
+    assert new_failures(unnamed, flaky, {"repro"}) == []
+
+
+def test_lint_baseline_runs_without_the_repro_file(
+    config, repo, tmp_path, monkeypatch
+) -> None:
+    """The repro test is copied into the baseline for tests only. For lint it is
+    left out, so its own lint errors are not excused as already failing (PR #758)."""
+    monkeypatch.setattr(bl, "BASELINE_DIR", tmp_path / "bcache")
+    (repo / "ally-be/src/x.repro.spec.ts").write_text("it('repro', () => {});\n")
+    state = _state(repo)
+    (repo / "ally-be/src/x.ts").write_text("export const x = () => 3;\n")
+    cmd = "npx jest --findRelatedTests src/x.ts src/x.repro.spec.ts --forceExit"
+    green = run_result("ally-be", True)
+    green = green.__class__(**{**green.__dict__, "command": cmd})
+    lint_fail = run_result("ally-be", False, "src/x.repro.spec.ts: 3:10 error")
+    lint_fail = lint_fail.__class__(
+        **{**lint_fail.__dict__, "kind": "lint", "command": "npm run lint"}
+    )
+    lint_ok = run_result("ally-be", True)
+    lint_ok = lint_ok.__class__(
+        **{**lint_ok.__dict__, "kind": "lint", "command": "npm run lint"}
+    )
+    after_results = {
+        ("repro", "src/x.repro.spec.ts", "repro"): [run_result("ally-be", True)],
+        ("suite", cmd): [green],
+        ("lint",): [lint_fail],
+        ("typecheck",): [run_result("ally-be", True)],
+    }
+    runner = VerifyRunner(repo, after_results)
+    deps = _deps(config, repo, tmp_path, runner)
+    base_runners: list[VerifyRunner] = []
+    deps.baseline_runner = (
+        lambda wt, root: base_runners.append(
+            VerifyRunner(wt, {**after_results, ("lint",): [lint_ok]})
+        )
+        or base_runners[-1]
+    )
+    out = make_verify_node(deps)(state)
+    v = out["verification"]
+    assert not v.lint_pass and out["status"] != "verified", v.summary
+    (lint_base,) = [b for b in base_runners if b.calls == [("lint",)]]
+    assert lint_base.repro_present == [False]

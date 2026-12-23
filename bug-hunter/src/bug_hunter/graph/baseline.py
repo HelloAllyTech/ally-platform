@@ -49,7 +49,9 @@ class Baseline:
 
 def cache_path(commit: str, app: str, command: str, root: Path | None = None) -> Path:
     root = root or BASELINE_DIR  # resolved at call time, so tests can redirect it
-    digest = hashlib.sha256(command.encode("utf-8")).hexdigest()[:12]
+    # v2 (2026-12-23): Jest failures are read from stderr too; v1 entries hold no
+    # failing test names for Jest and must not be reused
+    digest = hashlib.sha256(f"v2:{command}".encode("utf-8")).hexdigest()[:12]
     return root / app / f"{commit[:12]}-{digest}.json"
 
 
