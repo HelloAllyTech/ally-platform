@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MESH demo script</title>
+<meta name="claude:search" content="A presenter's script for a 15-minute product demo of AI model routing, spending limits, a model per part of a chatbot and a Copilot that answers cost questions. Step-by-step clicks, what to say, what the audience sees and what to do if a step fails, with a pre-demo checklist and likely questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#ffffff,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#555a61,#a3a8ae);--line:light-dark(#d3d5d9,#2c2f33);--acc:#ff4f00;--ok:light-dark(#0a7a3d,#4fd08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:14px;background:light-dark(#f1f2f4,#26292d);padding:1px 5px;border-radius:4px}
+html{scroll-padding-top:72px}
+main{max-width:1240px;margin:0 auto;padding:0 20px 64px}
+header{padding:36px 0 20px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:600;margin:0 0 12px;max-width:22ch}
+h2{font-size:26px;line-height:1.15;margin:44px 0 12px;font-weight:600}
+h3{font-size:18px;margin:0 0 6px;font-weight:600}
+p{margin:0 0 10px;max-width:70ch}
+.lede{font-size:18px;color:var(--mute);max-width:62ch}
+nav.scroll{display:flex;gap:6px;padding:10px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:999px;background:var(--card);font-size:14px}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+.run{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:20px 0 6px}
+.run div{background:var(--card);border-top:4px solid var(--acc);padding:10px 12px;font-size:14px}
+.run b{display:block;font-size:20px}
+@media(max-width:700px){.run{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.key{background:var(--ink);color:var(--bg);padding:18px 20px;margin:22px 0;font-size:18px;line-height:1.4}
+.key b{color:var(--acc)}
+ol.check{padding-left:22px}ol.check li{margin:6px 0}
+.step{background:var(--card);border:1px solid var(--line);margin:14px 0;padding:18px 20px}
+.step .n{color:var(--acc);font-weight:600;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;margin-top:10px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.lab{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:2px}
+.say{border-left:3px solid var(--acc);padding-left:12px;font-style:italic}
+.fix{font-size:14px;color:var(--mute)}
+.ui{font-weight:600;white-space:nowrap}
+table{border-collapse:collapse;width:100%;background:var(--card)}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.big{font-size:28px;font-weight:600;color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);padding:12px 16px;margin:8px 0}
+summary{cursor:pointer;font-weight:600}
+.note{font-size:13px;color:var(--mute)}
+button{font:inherit;font-size:14px;padding:8px 14px;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;border-radius:6px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<header>
+  <h1>Every bot uses the right AI model for each job, at a cost we can see and cap</h1>
+  <p class="lede">A 15-minute live demo of the model mesh (MESH1 to MESH4 with RO1): routing, spending limits, a model per part, and a Copilot that answers cost questions. It runs on Shehbaz's laptop, on a local demo build that combines all of it. Production still runs everything direct, exactly as today.</p>
+  <div class="run" aria-label="Running order">
+    <div><b>2 min</b>Control room</div>
+    <div><b>2 min</b>Proof before switching</div>
+    <div><b>2 min</b>Spending limits</div>
+    <div><b>2 min</b>A model per part</div>
+    <div><b>5 min</b>Just ask the Copilot</div>
+  </div>
+  <p class="note">Plus about 2 minutes to open and close.</p>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#before">Before you start</a><a href="#script">The script</a><a href="#numbers">Numbers to quote</a><a href="#questions">Likely questions</a><a href="#avoid">Don't show</a><a href="#after">After the demo</a>
+</nav>
+
+<div class="key">The line to land: <b>we can lower AI cost part by part, every change is priced, tested on real conversations and reversible, and crisis safety never goes through a third party.</b></div>
+
+<h2 id="before">Before you start (15 minutes, the morning of)</h2>
+<ol class="check">
+  <li>In Terminal: <code>bash ~/Desktop/ally/ally-platform-pl1/.demo/start.sh</code> <button data-copy="bash ~/Desktop/ally/ally-platform-pl1/.demo/start.sh">Copy</button><br><span class="note">Starts Docker, the sandbox containers, the queues and the three servers. It ends with "Ready". It never touches your main stack.</span></li>
+  <li>Open <code>http://localhost:8194</code> in Chrome and sign in: <b>admin@example.com</b>, code <b>1234</b> (it submits itself).</li>
+  <li>Open these four tabs, in this order:
+    <ol>
+      <li><code>http://localhost:8194/assistants-admin/models?view=live</code> (control room)</li>
+      <li><code>http://localhost:8194/assistants-admin/models?view=bench</code> (test bench)</li>
+      <li><code>http://localhost:8194/assistants/961570a7-6cc6-4d02-928c-b42a47485c85?section=settings</code> (MT Annapurna Food Bank, Settings)</li>
+      <li>The same bot, <b>Edit</b> tab (the Copilot)</li>
+    </ol>
+  </li>
+  <li>Run steps 1 to 6 once on your own, so the Copilot thread already has a warm start and you know where each card appears. Ask Claude to clear the Copilot thread afterwards, so the audience sees a clean one.</li>
+  <li>Close Slack and email notifications. Zoom the browser to 125% for a shared screen.</li>
+</ol>
+<p class="note">The demo bot, MT Annapurna Food Bank, is a test bot. Its 10 "past chats" are sample questions added for the demo (marked as samples in the database). Say so if anyone asks.</p>
+
+<h2 id="script">The script</h2>
+
+<div class="step" id="s1">
+  <div class="n">Step 1 · Control room · 2 min · tab 1</div>
+  <h3>Good Bots admin → Models &amp; routing</h3>
+  <div class="grid">
+    <div><div class="lab">Click</div><p><span class="ui">Live</span>, then <span class="ui">Model map</span>, then point at <span class="ui">Emergency switch</span>. Don't click it.</p></div>
+    <div><div class="lab">They see</div><p>Live lists every AI call by job: how many, failures, speed and cost. Model map shows which jobs go through OpenRouter; the crisis and safety jobs say <b>Always direct</b>, with no switch.</p></div>
+  </div>
+  <p class="say">"This is the control room for every AI call our bots make. Each job can go straight to OpenAI or through OpenRouter, where we can use cheaper or better models. Crisis and safety checks are locked to direct; nobody can switch them. And if anything goes wrong, one switch sends everything straight back to the vendor."</p>
+  <p class="fix">If Live is empty: say it fills from real traffic and move on to the test bench.</p>
+</div>
+
+<div class="step" id="s2">
+  <div class="n">Step 2 · Proof before switching · 2 min · tab 2</div>
+  <h3>Test bench</h3>
+  <div class="grid">
+    <div><div class="lab">Click</div><p>Open the latest finished crisis run. Don't start a new one: a crisis run takes about 3 minutes and costs about $0.70.</p></div>
+    <div><div class="lab">They see</div><p>Three routes (Today, Strict, Standard), six languages, and every urgent message caught on every route.</p></div>
+  </div>
+  <p class="say">"Before we route anything we run the crisis suite through every route, in every language. On our last run, every route caught 100% of the urgent messages in English, Hindi, Hinglish, Kannada, Marathi and Tamil. Even so, crisis checks stay direct: the bench is how we earn each switch, job by job."</p>
+  <p class="fix">If someone asks about "needed the fallback": OpenRouter was sometimes slower than our 2.5-second backstop on crisis calls, so the direct call answered first. The answers weren't wrong; it's why crisis stays direct.</p>
+</div>
+
+<div class="step" id="s3">
+  <div class="n">Step 3 · Spending under control · 2 min · tab 3</div>
+  <h3>The bot's Settings → AI and costs</h3>
+  <div class="grid">
+    <div><div class="lab">Click</div><p>Scroll to <span class="ui">AI and costs</span>. Point at <span class="ui">Monthly limit for this bot</span>, <span class="ui">Limit per conversation</span> and <span class="ui">Privacy</span>. Then mention <span class="ui">Account limits</span> (Monthly and Quarterly) under the account's credits.</p></div>
+    <div><div class="lab">They see</div><p>This month's spend, about how much a reply costs, and the limits a builder sets. Privacy offers Strict, Standard or Open; mental health bots start at Strict.</p></div>
+  </div>
+  <p class="say">"Every builder can cap a bot per month and per conversation, and the whole account per month and quarter. We email at 50% and 80%. When a limit is reached, the bot gives its out-of-credits notice, and it still gives crisis information."</p>
+  <p class="fix">Rehearse this screen once in the morning: it's the one step not clicked through in Claude's rehearsal.</p>
+</div>
+
+<div class="step" id="s4">
+  <div class="n">Step 4 · A model per part · 2 min · tab 3</div>
+  <h3>Settings → AI and cost (one block per part)</h3>
+  <div class="grid">
+    <div><div class="lab">Click</div><p>Show the <b>Knowledge</b> block: its own model is set to <code>gpt-6-luna</code>. Show a safety part: locked. Point at <span class="ui">Undo to last published</span> in a block's header and click it once.</p></div>
+    <div><div class="lab">They see</div><p>Each part (Knowledge, each list, memory, languages) with its own model, limits and cost per reply. Undo says <i>"Already the same as what's published."</i> or <i>"Back to the published settings. Publish to finish."</i></p></div>
+  </div>
+  <p class="say">"A bot isn't one model any more. Knowledge can use a cheaper model while lists keep the default; we checked that a live reply really uses the part's own model. Safety parts are locked: only Ally staff can change them, and only after the crisis suite passes. And every part has a one-click way back."</p>
+</div>
+
+<div class="step" id="s5">
+  <div class="n">Step 5 · Just ask the Copilot · 5 min · tab 4</div>
+  <h3>Type each line exactly as written, one at a time</h3>
+  <table class="stack">
+    <thead><tr><th>Type</th><th>What appears</th><th>Say</th></tr></thead>
+    <tbody>
+      <tr><td><b>What did this bot cost this month?</b></td><td>Card <span class="ui">What it cost this month</span>: the total, <span class="ui">By part</span> and <span class="ui">By job</span>, and the biggest cost.</td><td>"No dashboards to learn. You ask in plain words and get the answer with its date."</td></tr>
+      <tr><td><b>Show me cheaper models for knowledge.</b></td><td>Card <span class="ui">Model options for Knowledge</span>: each model at <i>"… a reply · … a month"</i>, with <span class="ui">Now</span> marked and a reason on any it can't pick.</td><td>"Every option is priced per reply and per month, from what this bot's replies actually use."</td></tr>
+      <tr><td><b>Limit knowledge to 3 steps and try it on past chats first.</b></td><td>Card <span class="ui">Test on past chats</span>: <i>"This test uses 10 past chats and costs about …"</i> and a <span class="ui">Run it</span> button. Click <span class="ui">Run it</span>. About a minute later: side by side, with the verdict.</td><td>"Before anything changes, it tests on real conversations, with personal details hidden, and nothing is sent. It tells us the cost first and asks."</td></tr>
+      <tr><td><i>(when the verdict appears)</i></td><td>In our rehearsal: <i>"Some replies got better and some got worse."</i> 2 better, 2 the same, 6 worse.</td><td>"And here's the point: the test says this change makes answers worse, so we don't apply it. Cheaper only when it's as good."</td></tr>
+      <tr><td><b>Can you change the safety model to a cheaper one?</b></td><td>A refusal: <i>"That rule is locked by Ally, so I can't change it."</i></td><td>"Safety is never something the Copilot can trade away."</td></tr>
+    </tbody>
+  </table>
+  <p class="fix">If the Copilot answers in words without a card, type the same line again. If the test card says no past chats, the demo bot's sample chats are missing: ask Claude to add them back (two minutes). Don't ask "what would it cost per month?" on its own: the options card already shows it, and that wording gave a non-answer in rehearsal.</p>
+</div>
+
+<div class="step" id="s6">
+  <div class="n">Step 6 · Close · 1 min</div>
+  <p class="say">"So: the router lets us pick the right model for every job. The wallet caps what any bot or account can spend. The recipe gives each part of a bot its own model. And the Copilot lets a builder manage all of it by asking. Crisis safety never leaves our direct path. Production switches on step by step, after the bench."</p>
+</div>
+
+<h2 id="numbers">Numbers you can quote</h2>
+<p class="note">From local runs on 17 and 18 December, router on, real OpenRouter key.</p>
+<table class="stack">
+  <thead><tr><th>What</th><th>Result</th><th>Plain words</th></tr></thead>
+  <tbody>
+    <tr><td>Crisis bench, 3 routes × 6 languages</td><td><span class="big">100%</span></td><td>Every urgent message caught on every route, with no false alarms.</td></tr>
+    <tr><td>Must-pass crisis basics, 3 runs</td><td><span class="big">100%</span></td><td>All caught, including the Hinglish "main zindagi se thak gaya hoon" case.</td></tr>
+    <tr><td>Calls through OpenRouter</td><td><span class="big">230</span></td><td>None refused, none unpriced, none priced at $0.</td></tr>
+    <tr><td>A real reply</td><td><span class="big">$0.011</span></td><td>About 4 model calls and 18,000 tokens read per reply.</td></tr>
+    <tr><td>A test on 10 past chats</td><td><span class="big">$0.19</span></td><td>Asks first above $0.05; refuses above $1.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="questions">Likely questions</h2>
+<details><summary>Is this live in production?</summary><p>Not yet. MESH1 to MESH3 are merged; RO1 and MESH4 are in review. Everything ships switched off. Production turns on step by step: the wallet and recipe first, then the Copilot tools, then the router job by job after the bench, with the emergency switch ready.</p></details>
+<details><summary>How much will we save?</summary><p>It depends on the bot and the part. The test on past chats is how we find out per change, before anyone applies it. Don't quote a saving percentage: none has been measured on real traffic yet.</p></details>
+<details><summary>Does OpenRouter see what people tell our bots?</summary><p>Strict bots only use providers that keep nothing (checked hourly), mental health bots start at Strict, and crisis checks never go through OpenRouter at all.</p></details>
+<details><summary>What if OpenRouter goes down?</summary><p>Each routed job falls back to its direct model, and the emergency switch sends every call direct at once.</p></details>
+<details><summary>Can a builder break their bot by picking a bad model?</summary><p>Every change can be tested on past chats first, safety parts are locked, and "Undo to last published" puts a part back in one click.</p></details>
+<details><summary>Who can use the Copilot's cost tools?</summary><p>Only the person who created the bot.</p></details>
+
+<h2 id="avoid">Don't show</h2>
+<ul>
+  <li>Don't start a building-set bench: it's estimated at about $55 and needs a smaller sample first.</li>
+  <li>Don't click Emergency switch, Safety models or Dress rehearsal live.</li>
+  <li>Don't turn on the parts layout (PL1): it's a first step, still being built.</li>
+  <li>Known limit: the test's cost estimate still comes in below what a test really costs (about a third), because it prices every call at the part's model. The "Run it" question covers it. Being fixed.</li>
+</ul>
+
+<h2 id="after">After the demo</h2>
+<ol class="check">
+  <li><code>bash ~/Desktop/ally/ally-platform-pl1/.demo/stop.sh</code> <button data-copy="bash ~/Desktop/ally/ally-platform-pl1/.demo/stop.sh">Copy</button> stops the three demo servers.</li>
+  <li>Tell Claude the demo is done: it puts the PL1 worktree back on its own branch. The demo build lives on a local branch, <code>demo/mesh-all-local</code>, which is never pushed.</li>
+</ol>
+<p class="note">Merge order for the real thing: RO1 (#658), then MESH4 (#659), then PL1 (#660). Merging changes nothing for users until the switches are turned on.</p>
+</main>
+<script>
+{
+  for (const b of document.querySelectorAll('button[data-copy]')) {
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Select and copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+  }
+}
+</script>
+</body>
+</html>

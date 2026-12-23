@@ -42,6 +42,21 @@ export const MONTH_BASIS_DAYS = 30;
 /** MESH4: fewer replies than this in those days and a card says so instead of a monthly figure. */
 export const MONTH_BASIS_MIN_REPLIES = 20;
 
+/** The tokens one reply uses: every model call it made, summed. */
+export interface ReplyTokens {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/** With no reply on record: one call's worth, as before (the call log's figure wins when there). */
+export const DEFAULT_REPLY_TOKENS: ReplyTokens = {
+  inputTokens: 3_000,
+  outputTokens: 300,
+};
+
+/** Replies needed before a bot's own average is used (else every bot's). */
+export const REPLY_TOKENS_MIN_RUNS = 5;
+
 /** MESH4: one model's cost for one bot, from the one cost function, with its basis and date. */
 export interface CostEstimate {
   perReplyMicros: number | null;
@@ -263,6 +278,7 @@ export class WalletService {
   async pricePerReplyMicros(
     openRouterModel: string,
     at = new Date(),
+    tokens: ReplyTokens = DEFAULT_REPLY_TOKENS,
   ): Promise<number | null> {
     const slash = openRouterModel.indexOf('/');
     if (slash <= 0) return null;
@@ -273,10 +289,43 @@ export class WalletService {
       model,
       at,
     );
-    return costMicros(
-      { inputTokens: 3_000, outputTokens: 300 },
-      priced?.price ?? null,
-    );
+    return costMicros(tokens, priced?.price ?? null);
+  }
+
+  /**
+   * What one reply really uses: the tokens of every model call a reply made (agent steps, crisis
+   * checks, translation, memory), averaged over this bot's replies in the last 30 days, or every
+   * bot's when this one has too few. Never a test bench call, never the Copilot or setup. Null
+   * when nothing is on record. A reply is several calls, so one call's tokens priced it ~6x low.
+   */
+  async replyTokens(
+    chatbotId: string,
+    at = new Date(),
+  ): Promise<ReplyTokens | null> {
+    const averaged = async (bot: string | null) => {
+      const [row] = await this.dataSource.query(
+        `SELECT count(*)::int AS runs, avg(i)::float AS input, avg(o)::float AS output
+           FROM (SELECT sum(input_tokens) AS i, sum(output_tokens) AS o
+                   FROM model_calls
+                  WHERE bench_run_id IS NULL AND run_id IS NOT NULL AND kind = 'completion'
+                    AND ($1::uuid IS NULL OR chatbot_id = $1::uuid)
+                    AND job NOT LIKE 'assistant-copilot%' AND job NOT LIKE 'onboarding%'
+                    AND occurred_at > $2::timestamptz - make_interval(days => $3)
+                  GROUP BY run_id) r`,
+        [bot, at.toISOString(), MONTH_BASIS_DAYS],
+      );
+      return n(row?.runs) >= REPLY_TOKENS_MIN_RUNS
+        ? {
+            inputTokens: Math.round(Number(row.input) || 0),
+            outputTokens: Math.round(Number(row.output) || 0),
+          }
+        : null;
+    };
+    try {
+      return (await averaged(chatbotId)) ?? (await averaged(null));
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -292,8 +341,13 @@ export class WalletService {
     const at = options.at ?? new Date();
     const replies =
       options.replies ?? (await this.repliesLastDays(chatbotId, at));
+    const tokens = openRouterModel
+      ? ((await this.replyTokens(chatbotId, at)) ?? DEFAULT_REPLY_TOKENS)
+      : DEFAULT_REPLY_TOKENS;
     const perReply = openRouterModel
-      ? await this.pricePerReplyMicros(openRouterModel, at).catch(() => null)
+      ? await this.pricePerReplyMicros(openRouterModel, at, tokens).catch(
+          () => null,
+        )
       : null;
     return {
       perReplyMicros: perReply,

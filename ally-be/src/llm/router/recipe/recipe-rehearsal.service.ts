@@ -424,11 +424,14 @@ export class RecipeRehearsalService {
     for (const row of picked) {
       const turns: Array<{ id: string; role: string; text: string }> =
         await this.dataSource.query(
+          // Up to the picked message's own time, read in the database: `createdAt` has no time
+          // zone, and a Date passed back from a server outside UTC shifted it and found nothing.
           `SELECT id, role, text FROM chatbot_messages
-            WHERE conversation_id = $1 AND "createdAt" <= $2
+            WHERE conversation_id = $1
+              AND "createdAt" <= (SELECT "createdAt" FROM chatbot_messages WHERE id = $2)
               AND role IN ('user', 'assistant')
             ORDER BY "createdAt" DESC LIMIT 7`,
-          [row.conversation_id, row.at],
+          [row.conversation_id, row.id],
         );
       const [last, ...before] = turns;
       if (!last) continue;

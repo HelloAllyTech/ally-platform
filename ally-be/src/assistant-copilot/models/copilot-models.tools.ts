@@ -58,7 +58,9 @@ const CHATS = {
 
 /** Shared by every MESH4 tool: the card carries the figures. */
 const NO_FIGURES =
-  'The card shows every price, cost and score with its date; never state a number yourself.';
+  'The card shows every price, cost and score with its date; never state a number yourself. ' +
+  'A question about this bot’s cost, spend, price or models is answered with one of these ' +
+  'cards, never from memory and never with "I can’t see that": call the tool.';
 
 // COPY: TEXTS-MESH4 (tool descriptions are for the model, not the builder)
 export const modelToolDefinitions = (
@@ -80,7 +82,10 @@ export const modelToolDefinitions = (
     name: 'see_costs',
     description:
       'Show what this good bot has cost this month, by part where the call log has it and by ' +
-      'job, and the biggest cost. ' +
+      'job, and the biggest cost. Use it whenever they ask what it costs, cost or spent ("what ' +
+      'did it cost this month?", "how much so far?", "what costs the most?", "cost by part"), ' +
+      'not for "what will it cost a month?": see_model_options shows each model’s cost a ' +
+      'month, the one it uses now included. ' +
       NO_FIGURES,
     input_schema: {
       type: 'object',
@@ -105,7 +110,9 @@ export const modelToolDefinitions = (
       'details masked), next to how it answers now. Nothing is sent and nothing is saved. The ' +
       'card shows what the test costs first and asks before a larger one; the side-by-side and ' +
       'a verdict counted from the results follow on the card. If they said "last week", say it ' +
-      'uses the last 30 days. ' +
+      'uses the last 30 days. The result comes later, on the card: in this turn never propose ' +
+      'or apply the change and never say how it went; end the turn and let them read the ' +
+      'verdict first. ' +
       NO_FIGURES,
     input_schema: {
       type: 'object',
@@ -116,7 +123,7 @@ export const modelToolDefinitions = (
     name: 'compare_models',
     description:
       'Put two models head to head for a part on the same past chats (last 30 days, masked). ' +
-      'Same cost rule and card as test_on_past_chats. ' +
+      'Same cost rule, card and waiting for the result as test_on_past_chats. ' +
       NO_FIGURES,
     input_schema: {
       type: 'object',
