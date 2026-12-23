@@ -518,6 +518,7 @@ export class CopilotEvalService {
         candidate.judge === suite.judge &&
         !candidate.overrides?.prompts &&
         !candidate.overrides?.llmConfig &&
+        !candidate.overrides?.skills?.length &&
         candidate.summary?.scoringVersion === COPILOT_EVAL_SCORING_VERSION,
     );
     if (reusable) return reusable;

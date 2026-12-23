@@ -222,6 +222,8 @@ export interface CopilotCoreDeps {
   setupAnswers?: CopilotSetupAnswersDeps | null;
   /** AF2 step 4: questions it couldn't answer (settle_gap). */
   gaps?: CopilotGapsDeps | null;
+  /** AF2 Part D: skills an eval run tries beside the shipped ones (never set on a live run). */
+  skillTries?: string[] | null;
   listRows?: CopilotListRowsDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {

@@ -252,10 +252,10 @@ export class CopilotEvalRunnerService {
       const core = this.coreOn();
       const coreKey = `${context.evalRunId}:${c.id}`;
       if (core) {
-        this.coreSandboxes!.enter(
-          coreKey,
-          CopilotEvalRunnerService.coreDeps(sandbox),
-        );
+        this.coreSandboxes!.enter(coreKey, {
+          ...CopilotEvalRunnerService.coreDeps(sandbox),
+          skillTries: context.overrides?.skills ?? null,
+        });
       }
       const transcript: CopilotEvalTurnRecord[] = [];
       let infrastructure: string | null = null;

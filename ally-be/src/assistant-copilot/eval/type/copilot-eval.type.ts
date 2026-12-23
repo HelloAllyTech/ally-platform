@@ -392,6 +392,8 @@ export const isApproveStep = (
  */
 export interface CopilotEvalOverrides {
   prompts?: Record<string, string>;
+  /** AF2 Part D: skills to try on this suite (with vs without); a live run never takes it. */
+  skills?: string[];
   llmConfig?: Record<
     string,
     {

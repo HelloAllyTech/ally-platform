@@ -1,6 +1,7 @@
 import { runSafetyCheck } from './screen-tools/safety-tools';
 import { VerifyLoopService } from '../verify/verify-loop.service';
 import { readBotFiles } from './screen-tools/bot-files';
+import { loadSkill, skillIndex, skillsFor } from '../skills/copilot-skills';
 import { planForContext } from './screen-tools/plan-tools';
 import type { ConfigSnapshot } from 'src/assistant-copilot/service/config-registry.service';
 import { AssistantCopilotKnowledgeService } from 'src/assistant-copilot/service/assistant-copilot-knowledge.service';
@@ -130,6 +131,8 @@ export const COPILOT_LOOK_TOOLS = [
   'read_evidence',
   // AF2 step 5: the whole bot as readable files, and each list's check (step 6).
   'read_bot_files',
+  // AF2 Part D: a skill's instructions, when the job fits its line in THE BOT's skills.
+  'load_skill',
   // The crisis check or a rule's try, as the Safety screen runs them.
   'run_safety_check',
 ] as const;
@@ -468,6 +471,8 @@ export class CopilotGatewayService {
         rules: await ruleIndexOf(deps, claims),
         // AF2 step 7: the whole-bot plan, when there is one: what is left, the next part first.
         plan: await planForContext(deps, claims),
+        // AF2 Part D: the skills this run may load, one `id: when to use it` line each.
+        skills: skillIndex(skillsFor({ tryIds: deps.skillTries })),
       },
       actor: {
         user_id: claims.userId,
@@ -712,6 +717,10 @@ export class CopilotGatewayService {
           if (!this.verify)
             return copilotFence({ ok: false, refused: 'testing_off' });
           return copilotFence(await this.verify.evidence(deps, claims, args));
+        case 'load_skill':
+          return copilotFence(
+            loadSkill(skillsFor({ tryIds: deps.skillTries }), args),
+          );
         case 'read_bot_files':
           return copilotFence(await readBotFiles(deps, claims, args));
         case 'read_bot':

@@ -22,6 +22,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `edit_checkup` | built | 9 |
 | `edit_list_rows` | built | 8 |
 | `edit_passage` | built | 2 |
+| `load_skill` | built | turn |
 | `mark_checklist` | built | 1 |
 | `open_screen` | built | turn |
 | `plan_bot` | built | turn |

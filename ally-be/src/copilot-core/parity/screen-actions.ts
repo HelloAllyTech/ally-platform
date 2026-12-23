@@ -26,6 +26,8 @@ export const TURN_TOOLS: readonly string[] = [
   // AF2 Part C: the verify loop's test and evidence card (no screen of their own).
   'test_bot',
   'read_evidence',
+  // AF2 Part D: a skill's instructions (text from code, no screen).
+  'load_skill',
   'read_bot_files',
   'plan_bot',
 ];

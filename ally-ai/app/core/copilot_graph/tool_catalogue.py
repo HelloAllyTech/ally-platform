@@ -726,6 +726,12 @@ CATALOGUE: Dict[str, ToolSpec] = {
             ),
         ),
         ToolSpec(
+            "load_skill",
+            "look",
+            'load_skill {"id": "<an id from THE BOT\'s skills>"}: that skill\'s instructions, for a job its line fits (rule 31). Look.',  # noqa: E501
+            core=True,
+        ),
+        ToolSpec(
             "plan_bot",
             "change",
             'plan_bot {"name": "<the bot\'s name>", "rows": ["<each part as a JSON object text: part (about|knowledge|list|session|rules|exact_answers|languages|safety|helpers|start_cards|chat_page), name (a list\'s or session\'s), what, check (a testable done line), by_hand (only when the person must do it, and why)>", ...]} for "make me a bot for ..." or "build the rest": one card with every part. {"op": "done"|"skip", "n": <part>} marks one. The person approves it on a card.',  # noqa: E501

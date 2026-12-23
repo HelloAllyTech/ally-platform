@@ -50,6 +50,17 @@ export class StartCopilotEvalSuiteDto {
 
   @ApiPropertyOptional({
     description:
+      'AF2 Part D: Copilot skill ids to try on this suite beside the shipped ones (with vs without)',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  skills?: string[];
+
+  @ApiPropertyOptional({
+    description:
       'Score sensible recommendations, plain words and named mistakes with the judge model; default true',
   })
   @IsOptional()

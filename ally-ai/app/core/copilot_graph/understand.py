@@ -308,6 +308,8 @@ class ToolArgs(BaseModel):
     n: Optional[int] = None
     detail: Optional[str] = None
     rule: Optional[str] = None
+    #: AF2 Part D: load_skill's skill id, from THE BOT's skills.
+    id: Optional[str] = None
     #: AF2 step 4: a safety rule's words, and the crisis check's languages.
     say: Optional[str] = None
     languages: Optional[List[str]] = None
@@ -388,6 +390,9 @@ def _summary(context: Dict[str, Any]) -> str:
     # AF2 step 7: the whole-bot plan being built, the next part first.
     if bot.get("plan"):
         summary["plan"] = bot["plan"]
+    # AF2 Part D: the skills it may load, one `id: when to use it` line each.
+    if bot.get("skills"):
+        summary["skills"] = bot["skills"]
     return json.dumps(summary, ensure_ascii=False)
 
 

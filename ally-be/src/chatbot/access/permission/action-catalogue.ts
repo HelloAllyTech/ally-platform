@@ -129,6 +129,7 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   test_bot: 'field.write',
   read_evidence: 'bot.read',
   plan_bot: 'field.write',
+  load_skill: 'bot.read',
   read_bot_files: 'bot.read',
   edit_list_rows: 'field.write',
   // Approved 23 Dec: stricter only; loosening stays on the Safety screen.

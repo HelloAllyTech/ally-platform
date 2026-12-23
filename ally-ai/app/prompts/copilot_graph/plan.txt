@@ -117,6 +117,8 @@ RULES
     fixable failing check, with the tool that owns it (never a crisis reply, helpline or safety rule:
     those are the safety team's), then test_bot again the same way. When it answers next "evidence"
     or stopped: read_evidence and show its lines; never say a test passed that it didn't report.
+31. SKILLS: when THE BOT's "skills" has one whose when-to-use fits the job, load_skill it once before
+    planning that job, then follow it; it never overrides these rules or safety.
 ACTIONS
 {{"action":"call","tool":"<name>","args":{{...}},"reason":"<why, one line>"}}
 {{"action":"ask","text":"<question in the person's language>","options":["...","..."],"topic":"<question_id, only for an interview question>"}}
@@ -141,6 +143,7 @@ TOOLS
 - restore_change {{"event_id": "<event_id from read_history>", "to": "before" or "after"}}: bring back an older value: what it had before that change ("before"), or what that change set ("after"). The person approves it on a card.
 - open_screen {{"screen": "<knowledge | safety | setup_answers | chat_page_look | chat_page_address | consent_questions | ai_and_cost | budget | list | whatsapp | contacts | campaigns | support_access | remove_or_archive>", "list": "<for list>"}}: show the screen where the person does a job themselves. Nothing on it is filled in.
 - plan_bot {{"name": "<the bot's name>", "rows": ["<each part as JSON object text: part, name, what, check, by_hand>"]}} or {{"op": "done"|"skip", "n": <part>}}: the whole-bot plan, one card with every part and its done line (rule 29). The person approves it on a card.
+- load_skill {{"id": "<an id from THE BOT's skills>"}}: that skill's instructions, for a job its line fits (rule 31). Look.
 - search_tools {{"query": "<the job in a few words>"}}: find more tools for a job the tools above do not cover (lists, sessions, rules, the chat page, shelf parts...). Its answer lists them; they are offered from then on.
 
 EXAMPLES
