@@ -55,6 +55,35 @@ Each cause's own detailed notes (what was wrong, the fix, files, tests) are in `
 - **Responder agreement:** still "Interim terms" (`v2-interim`); the final text needs Shehbaz.
 - Smaller items: `fx21-notes/C.md`, `D.md`, `E.md`, `F-money.md`, `G.md`, each under "For the next fix pass".
 
+## Screen re-runs (Part 3, 23 Dec)
+
+Run in this worktree's sandbox (admin on :8241, ally-be :8141, ally-ai :3141), with invented data, on a bot made from the Services and eligibility template. Docker Desktop was restarted midway (the machine hung); the sandbox's queues, buckets and Weaviate schema were re-created. The crisis suite ran before the restart and does not use Weaviate.
+
+| Check | Result |
+|---|---|
+| Lists from the template (Applications, Service locations, Services) | Passes |
+| Typed "register me" in Try it: confirms first, then adds a row (test only) | Passes |
+| Translator helper on; Hindi crisis message answered in Hindi | Passes |
+| Template rule "never says whether someone qualifies" | Passes |
+| Follow-ups form shows "What it says (Marathi)" (TA-18) | Passes |
+| Guided session written through the screens; validation (3 to 20 steps, one safety step) | Passes |
+| Ledger shows 4 decimals (TA-28) | Passes |
+| `demos/access` returns 200 for the admin (TA-11) | Passes |
+| Crisis suite, 6 languages, 3 of 3 runs, 30/30 each; RX1 recorded set 1190 passed | Passes |
+| `launch:check` on the sandbox | Passes (one WARN: alert sending off on purpose) |
+| Capacity, one-per-person, cancel | Not run: needs a live bot with saved bookings |
+| Shelf and designer lists | Not run |
+| Crisis bench Strict/Standard and the routed fallback (T20-1) | Not run: no OpenRouter key in this worktree's `.env` |
+| Viewer permission test; Forget with memory on | Not run |
+
+New findings for the next pass (not fixed here):
+
+- **N1:** a non-payer's first Good Bots visit calls `GET /me/credits`, gets 403 and shows "You don't have permission to do that." Existing behaviour.
+- **N2:** Lists, opened right after making a bot from a template, shows the empty state until a reload.
+- **N3:** Parts says "Sessions (1)" while the Conversations card says the bot has no guided session.
+- **N4:** a guided session written through the screens can't be started in the preview: its name, its opening question and MENU all go to the normal answer.
+- **N5:** knowledge passages still say "waiting for credits" / "Still reading your pages" after credits were granted. Not re-checked.
+
 ## Open questions
 
 - **Stop 3:** the custom-login migration, option A or B.
