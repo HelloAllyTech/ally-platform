@@ -32,18 +32,34 @@ def hashes_match(app_root: Path, expected: dict[str, str]) -> bool:
     )
 
 
+def ignored(test: str, ignore: set[str]) -> bool:
+    """The repro test, matched by name with or without Jest's ``describe › `` prefix."""
+    return test in ignore or any(i and test.endswith(f" › {i}") for i in ignore)
+
+
 def new_failures(after: RunResult, baseline: Baseline, ignore: set[str]) -> list[str]:
-    """Failing tests after the fix that did not fail on the untouched code."""
+    """Failing tests after the fix that did not fail on the untouched code.
+
+    The repro test runs in both and fails on the untouched code by design, so a
+    baseline whose only failure is the repro is a clean baseline: before 2026-12-23 it
+    counted as "already failing" and every failure after the fix was excused (PR #758:
+    7 broken ally-be tests reported as "0 new failures").
+    """
     if after.passed:
         return []
     before = set(baseline.failing_tests)
-    now = [t for t in after.failing_tests if t not in before and t not in ignore]
-    if not now and not after.no_tests and not baseline.passed:
-        return []  # same pre-existing failures, nothing new
-    if not now and after.exit_code != 0 and baseline.passed:
-        # failed without a parsable test name (compile error, crash): blame it
+    now = [t for t in after.failing_tests if t not in before and not ignored(t, ignore)]
+    if now:
+        return now
+    pre_existing = [t for t in baseline.failing_tests if not ignored(t, ignore)]
+    if pre_existing:
+        return []  # the same failures the untouched code had
+    if not baseline.passed and not baseline.failing_tests:
+        return []  # the untouched code failed unparsably too: nothing to compare
+    if after.exit_code != 0:
+        # failed without a new parsable test name (compile error, crash): blame it
         return [f"{after.kind} failed without a parsable failing test (see excerpt)"]
-    return now
+    return []
 
 
 def check_passes(after: RunResult, baseline: Baseline | None) -> bool:
