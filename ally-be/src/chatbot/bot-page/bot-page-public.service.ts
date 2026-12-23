@@ -41,6 +41,7 @@ import { StartCardsService, type PageStartCards } from './start-cards.service';
 import {
   buttonLanguageOf,
   languageSource,
+  messageLanguageOf,
   replyLanguageOf,
 } from '../engine/reply-language';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
@@ -1550,6 +1551,7 @@ export class BotPagePublicService {
         : {}),
       starters: available.settings.suggestedQuestions ?? [],
       asked: history.filter((m) => m.role === 'user').map((m) => m.content),
+      chatLanguage: messageLanguageOf(languageSource(text, history)),
     });
     // MM1: the library file the run chose, if this reply may carry one.
     const chosen = fixed

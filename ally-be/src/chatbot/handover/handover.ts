@@ -455,6 +455,24 @@ export function handoverLanguageOf(
   return 'en';
 }
 
+/**
+ * FX21 TA-26: the line the chat page shows when a team member hands the chat back, in the
+ * language the person last wrote in (it was always the page's own English or Hindi).
+ * COPY: TEXTS-FX21 B2.2 and B2.3 approved by Shehbaz 23 Dec; English and Hindi as on the page.
+ */
+const BACK_TO_BOT: Record<string, string> = {
+  en: "You're chatting with the bot again.",
+  hi: 'अब आप फिर से बॉट से बात कर रहे हैं।',
+  'hi-latn': 'Ab aap phir se bot se baat kar rahe hain.',
+  mr: 'तुम्ही आता पुन्हा बॉटशी बोलत आहात.',
+};
+
+export function backToBotLine(language: string | null | undefined): string {
+  const value = String(language ?? '').toLowerCase();
+  if (value.startsWith('mr')) return BACK_TO_BOT.mr;
+  return BACK_TO_BOT[handoverLanguageOf(language)];
+}
+
 /** "The team couldn't reply this time…" in the conversation's language (Q4 G1). */
 export function autoHandBackMessage(language: HandoverLanguage = 'en'): string {
   return language === 'en'

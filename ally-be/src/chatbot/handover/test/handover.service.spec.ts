@@ -218,9 +218,11 @@ describe('HandoverService', () => {
         { ok: true },
       );
       expect(h.holder()).toBeNull();
+      // FX21 TA-26: the hand-back line comes in the chat's language.
       expect(h.events.publishVisitor).toHaveBeenLastCalledWith(CHAT, {
         type: 'state',
         by: 'assistant',
+        text: "You're chatting with the bot again.",
       });
     });
   });

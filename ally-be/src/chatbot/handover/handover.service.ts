@@ -37,6 +37,7 @@ import {
   autoHandBackMessage,
   fill,
   HANDOVER_COPY,
+  backToBotLine,
   handoverLanguageOf,
   handoverContactOf,
   handoverMessage,
@@ -387,7 +388,19 @@ export class HandoverService implements OnModuleInit {
         message: 'Only the person replying can hand this chat back.',
       });
     }
-    await this.announce(chatbotId, conversationId, 'assistant');
+    // FX21 TA-26: the page's "back to the bot" line, in the language the person last wrote in.
+    const [last] = (await this.dataSource.query(
+      `SELECT language FROM chatbot_messages
+        WHERE conversation_id = $1 AND direction = 'inbound'
+        ORDER BY "createdAt" DESC LIMIT 1`,
+      [conversationId],
+    )) as { language: string | null }[];
+    await this.announce(
+      chatbotId,
+      conversationId,
+      'assistant',
+      backToBotLine(last?.language),
+    );
     return { ok: true as const };
   }
 
@@ -528,6 +541,7 @@ export class HandoverService implements OnModuleInit {
     chatbotId: string,
     conversationId: string,
     by: 'person' | 'assistant',
+    text?: string,
   ): Promise<void> {
     await this.events.publishInbox({
       type: 'state',
@@ -535,7 +549,11 @@ export class HandoverService implements OnModuleInit {
       conversationId,
       state: by === 'person' ? 'held' : 'assistant',
     });
-    await this.events.publishVisitor(conversationId, { type: 'state', by });
+    await this.events.publishVisitor(conversationId, {
+      type: 'state',
+      by,
+      ...(text ? { text } : {}),
+    });
   }
 
   // ── the jobs ──────────────────────────────────────────────────────────

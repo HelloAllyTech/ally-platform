@@ -242,11 +242,32 @@ const MARATHI_TEXT_WORDS = new Set([
   'वाटते',
   'मिळेल',
   'शेतकरी',
+  // FX21 TA-16: common Marathi-only words, so a plain question is read as Marathi.
+  'आहात',
+  'नाहीत',
+  'असेल',
+  'झाले',
+  'झाला',
+  'आम्हाला',
+  'तुम्हाला',
+  'त्यांना',
+  'सांगा',
+  'द्या',
+  'मध्ये',
+  'साठी',
+  'माहिती',
+  'कधी',
 ]);
+
+/**
+ * FX21 TA-16: Devanagari words, without the danda (। ॥), digits and the abbreviation sign, so
+ * "आहे।" is the word "आहे". The visarga's ASCII colon stays (स्वत:ला).
+ */
+const DEVANAGARI_WORD = /[ऀ-ॣॱ-ॿ:]+/g;
 
 /** Whether a Devanagari message is Marathi. */
 export function isMarathi(text: string): boolean {
-  const words = (text ?? '').match(/[ऀ-ॿ:]+/g) ?? [];
+  const words = (text ?? '').match(DEVANAGARI_WORD) ?? [];
   return words.some((w) => MARATHI_TEXT_WORDS.has(w));
 }
 
@@ -345,7 +366,7 @@ export function buttonLanguageOf(
   locale?: string | null,
 ): ReplyLanguage {
   if (DEVANAGARI.test(text)) {
-    const words = text.match(/[ऀ-ॿ]+/g) ?? [];
+    const words = text.match(DEVANAGARI_WORD) ?? [];
     return words.some((word) => MARATHI_WORDS.has(word)) ? 'en' : 'hi';
   }
   const language = replyLanguageOf(text, locale);

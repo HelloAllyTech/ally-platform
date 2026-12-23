@@ -419,7 +419,8 @@ export const isTabSuggested = (
 export function languageLines(t: Pick<UseCaseTemplate, 'lists'>): string {
   const callback = t.lists.some((l) => l.key === 'callback_requests');
   return [
-    'Reply in the language the person writes in: English, Hindi or Hinglish.',
+    // FX21 TA-16: Marathi named, so a Marathi question isn't answered in Hindi.
+    'Reply in the language the person writes in: English, Hindi, Hinglish or Marathi. Marathi is not Hindi: answer Marathi in Marathi, and answer every part of a question.',
     `If someone writes in a language you can’t reply in well, say so in simple English${
       callback ? ' and offer a callback' : ''
     }.`,

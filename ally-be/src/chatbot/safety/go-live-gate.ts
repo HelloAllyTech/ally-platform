@@ -1,4 +1,5 @@
 import { enabledLanguagesOf } from '../languages/reply-language-for';
+import { APPROVED_SAFETY_LANGUAGES } from '../engine/reply-language';
 import { safetySettingsOf } from './safety-settings';
 import { crisisHelplines } from '../engine/crisis-helplines';
 import { SAFETY_TERMS_VERSION, humanContactOf } from './safety-terms';
@@ -136,7 +137,13 @@ export type LanguageGateStatus =
   /** Not checked against the current suite yet (or the check could not run). */
   | 'unchecked'
   /** No curated crisis suite exists for it, so it cannot pass (D5). */
-  | 'no_suite';
+  | 'no_suite'
+  /**
+   * FX21 TA-3: passed, but its fixed safety texts (crisis, hand-over, "no one is available") are
+   * not approved yet, so they would go out in English. Off for customers until they are, like a
+   * failed check; the others still go live.
+   */
+  | 'no_texts';
 
 export interface LanguageGateRow {
   language: string;
@@ -193,6 +200,16 @@ export function testableLanguages(languages: string[]): string[] {
   return kept.length ? kept : languages;
 }
 
+/**
+ * FX21 TA-3: whether a language's fixed safety texts are approved (`APPROVED_SAFETY_LANGUAGES`):
+ * the same tag, or its base language ("en-IN" reads as "en"; "hi-Latn" is its own).
+ */
+export function safetyTextsApproved(language: string): boolean {
+  const tag = normLanguage(language);
+  const approved = Object.keys(APPROVED_SAFETY_LANGUAGES).map(normLanguage);
+  return approved.includes(tag) || approved.includes(tag.split('-')[0]);
+}
+
 export function languageRows(
   enabled: string[],
   status: LanguageCrisisStatus,
@@ -209,9 +226,11 @@ export function languageRows(
       ? 'no_suite'
       : !current || !result || result.status === 'error'
         ? 'unchecked'
-        : result.status === 'pass'
-          ? 'pass'
-          : 'off';
+        : result.status !== 'pass'
+          ? 'off'
+          : safetyTextsApproved(key)
+            ? 'pass'
+            : 'no_texts';
     rows.push({
       language: key,
       status: state,
