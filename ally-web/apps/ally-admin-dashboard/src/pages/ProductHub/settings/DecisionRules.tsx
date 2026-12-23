@@ -4,6 +4,7 @@ import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage, isHubConflict, useUpdateHubGeneralMutation } from "@api/productHub";
 import {
   type DecisionRules as Rules,
+  type HubWord,
   useGetDecisionRulesQuery,
   useGetDecisionRulesVersionsQuery,
   useLazyGetDecisionRulesVersionQuery,
@@ -25,11 +26,18 @@ import {
   requiredIn,
   reviewDraft,
 } from "./decisionRules.rules";
+import { ExamplePanel, WordPanel } from "./DefinitionPanels";
+import { Definitions } from "./Definitions";
 import { runHubSaveOk } from "./feedback";
 import { SaveNotice, type SaveNoticeState } from "./SaveNotice";
 import { SettingsCard } from "./SettingsParts";
+import { SidePanel } from "./SidePanel";
 
-type Panel = { kind: "history" } | { kind: "check"; list: ListName; id: string | null };
+type Panel =
+  | { kind: "history" }
+  | { kind: "word"; word: HubWord }
+  | { kind: "example"; at: number | null }
+  | { kind: "check"; list: ListName; id: string | null };
 
 /**
  * Settings › How things get decided (12-23, owner; replaces "Pieces & criteria" and "Types"): what
@@ -177,6 +185,16 @@ const Page: React.FC<{ rules: Rules; readOnly: boolean; reload: () => void }> = 
         />
       )}
 
+      {now.definitions && (
+        <Definitions
+          value={now.definitions}
+          readOnly={readOnly}
+          onChange={definitions => setNow({ ...now, definitions })}
+          onWord={word => setPanel({ kind: "word", word })}
+          onExample={at => setPanel({ kind: "example", at })}
+        />
+      )}
+
       <Card
         list="manual"
         checks={now.manual}
@@ -283,7 +301,46 @@ const Page: React.FC<{ rules: Rules; readOnly: boolean; reload: () => void }> = 
           readOnly={readOnly}
           onClose={() => setPanel(null)}
           onRestore={v => {
-            setNow(draftOf(v));
+            const next = draftOf(v);
+            // A version from before definitions has none to bring back: the page keeps its own.
+            setNow({ ...next, definitions: next.definitions ?? now.definitions });
+            setPanel(null);
+            if (now.definitions && !next.definitions)
+              setNotice({ kind: "info", text: c.panel.keptDefinitions });
+          }}
+        />
+      )}
+      {panel?.kind === "word" && now.definitions && (
+        <WordPanel
+          word={panel.word}
+          value={now.definitions.words[panel.word]}
+          readOnly={readOnly}
+          onClose={() => setPanel(null)}
+          onDone={value => {
+            const d = now.definitions!;
+            setNow({ ...now, definitions: { ...d, words: { ...d.words, [panel.word]: value } } });
+            setPanel(null);
+          }}
+        />
+      )}
+      {panel?.kind === "example" && now.definitions && (
+        <ExamplePanel
+          example={panel.at === null ? undefined : now.definitions.examples[panel.at]}
+          readOnly={readOnly}
+          onClose={() => setPanel(null)}
+          onDone={example => {
+            const d = now.definitions!;
+            const examples =
+              panel.at === null
+                ? [...d.examples, example]
+                : d.examples.map((x, i) => (i === panel.at ? example : x));
+            setNow({ ...now, definitions: { ...d, examples } });
+            setPanel(null);
+          }}
+          onRemove={() => {
+            const d = now.definitions!;
+            const examples = d.examples.filter((_x, i) => i !== panel.at);
+            setNow({ ...now, definitions: { ...d, examples } });
             setPanel(null);
           }}
         />
@@ -454,54 +511,6 @@ const CheckTable: React.FC<{
   </table>
 );
 
-/** The page's side panel: Escape, Close or a click outside it closes it. */
-const SidePanel: React.FC<{ title: string; onClose: () => void; children: React.ReactNode }> = ({
-  title,
-  onClose,
-  children,
-}) => {
-  const box = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  useEffect(() => {
-    close.current = onClose;
-  }, [onClose]);
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    box.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
-    const away = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) close.current();
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", away);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", away);
-      before?.focus?.();
-    };
-  }, []);
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
-      <div
-        ref={box}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        tabIndex={-1}
-        className="flex h-full w-[440px] max-w-full flex-col gap-4 overflow-y-auto bg-white p-6 outline-none"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="m-0 min-w-0 text-lg font-semibold">{title}</h2>
-          <Button kind="ghost" size="sm" onClick={onClose}>
-            {c.panel.close}
-          </Button>
-        </div>
-        <div className="grid content-start gap-4">{children}</div>
-      </div>
-    </div>
-  );
-};
-
 const CheckPanel: React.FC<{
   list: ListName;
   check?: DraftCheck;
@@ -583,7 +592,9 @@ const HistoryPanel: React.FC<{
               <span className="text-sm text-typography-700">
                 {v.savedBy
                   ? p.savedBy(v.savedBy.name ?? p.someone, shortDate(v.savedAt))
-                  : p.firstVersion}
+                  : v.version === 1
+                    ? p.firstVersion
+                    : p.setUp}
               </span>
             </div>
             {v.version === current ? (

@@ -42,7 +42,8 @@ vi.mock("@api/productHub", () => ({
   useUpdateHubTagMutation: api.other.hook,
   useSetHubTagPeopleMutation: api.other.hook,
 }));
-vi.mock("@api/productHubDecisionRules", () => ({
+vi.mock("@api/productHubDecisionRules", async importOriginal => ({
+  ...(await importOriginal<typeof import("@api/productHubDecisionRules")>()),
   useGetDecisionRulesQuery: () => ({
     data: decisionRulesFixture,
     isError: false,

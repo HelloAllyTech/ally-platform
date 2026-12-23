@@ -37,7 +37,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from app.core.llm import decision as dm
 from app.core.llm_usage.emitter import emit_llm_usage
 from app.core.product_hub.generator.decisions import BUG_HELD
-from app.core.product_hub.generator.runtime import FEATURE, USAGE_TASK, HubRun
+from app.core.product_hub.generator.runtime import FEATURE, NOT_GOOD, USAGE_TASK, HubRun
 from app.core.product_hub.generator.signals import (
     CONTEXT_SOURCES,
     PERSON,
@@ -324,20 +324,54 @@ CARD_SCHEMA = {
 }
 
 
+#: 12-23: asked only when Settings' definitions came with the run.
+FITS_ASK = (
+    "\n\nFor each theme also give fits: by the definitions, could it become a good "
+    "opportunity, neither too big nor too small? Say no only when a definition plainly "
+    "rules it out; missing details are not a no. For a no, whyNot is one plain "
+    "sentence saying what shows it; otherwise leave it empty."
+)
+
+
+def card_schema(fits: bool) -> Dict[str, Any]:
+    if not fits:
+        return CARD_SCHEMA
+    one = CARD_SCHEMA["properties"]["cards"]["items"]
+    item = {
+        **one,
+        "properties": {
+            **one["properties"],
+            "fits": {"type": "string", "enum": ["yes", "no"]},
+            "whyNot": {"type": "string"},
+        },
+        "required": [*one["required"], "fits", "whyNot"],
+    }
+    return {
+        **CARD_SCHEMA,
+        "properties": {"cards": {"type": "array", "items": item}},
+    }
+
+
 async def write_cards(
     run: HubRun, items: List[Dict[str, Any]]
 ) -> Dict[str, Dict[str, str]]:
-    """themeKey -> {why, size}: one call for every chosen theme; {} on failure."""
+    """themeKey -> {why, size, unfit}: one call for all of them; {} on failure."""
     if not items:
         return {}
     started = time.monotonic()
     role = run.roles["carder"].model_copy(
-        update={"answer_schema": CARD_SCHEMA, "schema_name": "submit_cards"}
+        update={
+            "answer_schema": card_schema(bool(run.request.definitions)),
+            "schema_name": "submit_cards",
+        }
     )
     out = await run.guard.structured(
         "carder",
         role,
-        "Write the cards.\n\n" + json.dumps({"themes": items}, ensure_ascii=False),
+        "Write the cards."
+        + (FITS_ASK if run.request.definitions else "")
+        + "\n\n"
+        + json.dumps({"themes": items}, ensure_ascii=False),
     )
     if out.status == "budget":
         run.stopped_for_budget = True
@@ -356,6 +390,11 @@ async def write_cards(
         str(c.get("themeKey")): {
             "why": str(c.get("why") or "").strip()[:300],
             "size": str(c.get("size") or "").strip()[:160],
+            "unfit": (
+                str(c.get("whyNot") or "").strip()[:300]
+                if str(c.get("fits")) == "no"
+                else ""
+            ),
         }
         for c in out.value.get("cards") or []
         if isinstance(c, dict) and c.get("themeKey") in keys
@@ -448,10 +487,16 @@ async def propose(
         )
     cards = await write_cards(run, items)
     candidates = []
+    unfit: Dict[str, str] = {}
     for (bucket, key), item in zip(chosen, items):
         signals = eligible[key]
         counts = bar_counts(list(signals.values()))
         card = cards.get(key) or {}
+        if card.get("unfit"):
+            # Found by the agent, not good enough yet: not proposed, still watched.
+            unfit[key] = card["unfit"]
+            left_out.append({"themeKey": key, "reason": f"{NOT_GOOD}: {unfit[key]}"})
+            continue
         labels = []
         if bucket != "lane":
             labels.append(OUTSIDE_STRATEGY)
@@ -483,8 +528,9 @@ async def propose(
     return {
         "candidates": candidates,
         "leftOut": left_out,
+        "unfit": unfit,
         "buckets": {
-            k: {**v, "chosen": any(k == ck for _, ck in chosen)}
+            k: {**v, "chosen": any(k == c["themeKey"] for c in candidates)}
             for k, v in info.items()
         },
         "unchecked": [k for k, c in classified.items() if not c.checked],

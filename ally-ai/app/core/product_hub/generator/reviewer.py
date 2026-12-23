@@ -46,7 +46,7 @@ from app.core.product_hub.generator.decisions import (
 )
 from app.core.product_hub.generator.drafter import read_claims, readable_ids
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
-from app.core.product_hub.generator.runtime import HubRun
+from app.core.product_hub.generator.runtime import NOT_GOOD, HubRun
 from app.core.product_hub.generator.signals import (
     CONTEXT_SOURCES,
     PERSON,
@@ -87,22 +87,40 @@ CHECKLIST_ASK = (
 )
 
 
-def review_schema(keys: List[str]) -> Dict[str, Any]:
-    """The review's answer, with one judgement per criterion when there are any."""
-    if not keys:
-        return REVIEW_SCHEMA
+#: 12-23: asked only when Settings' definitions came with the run.
+GOOD_ASK = (
+    "\n\nAlso answer good_opportunity: by the definitions, is this a good opportunity, "
+    "neither too big nor too small? Say no only when a definition plainly rules it "
+    "out; a missing detail is not a no. For a no, the evidence is one plain sentence "
+    'that starts "This looks too big, because", "This looks too small, because" or '
+    '"This doesn\'t look like an opportunity yet, because" and names what shows it.'
+)
+
+
+def review_schema(keys: List[str], good: bool = False) -> Dict[str, Any]:
+    """The review's answer, with one judgement per criterion when there are any, and
+    one against the definitions when they were sent."""
     one = REVIEW_SCHEMA["properties"]["supported"]
+    base = REVIEW_SCHEMA
+    if good:
+        base = {
+            **base,
+            "properties": {**base["properties"], "good_opportunity": one},
+            "required": [*base["required"], "good_opportunity"],
+        }
+    if not keys:
+        return base
     return {
-        **REVIEW_SCHEMA,
+        **base,
         "properties": {
-            **REVIEW_SCHEMA["properties"],
+            **base["properties"],
             "checklist": {
                 "type": "object",
                 "properties": {k: one for k in keys},
                 "required": list(keys),
             },
         },
-        "required": [*REVIEW_SCHEMA["required"], "checklist"],
+        "required": [*base["required"], "checklist"],
     }
 
 
@@ -474,7 +492,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         started = time.monotonic()
         role = run.roles["reviewer"].model_copy(
             update={
-                "answer_schema": review_schema(case_keys),
+                "answer_schema": review_schema(case_keys, bool(req.definitions)),
                 "schema_name": "submit_review",
             }
         )
@@ -526,6 +544,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             role,
             "Review this draft against the goal spec."
             + (CHECKLIST_ASK if case else "")
+            + (GOOD_ASK if req.definitions else "")
             + "\n\n"
             + json.dumps(body, ensure_ascii=False),
         )
@@ -551,6 +570,22 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             **({"checklist": checklist_of(v, case_keys)} if case else {}),
         }
         failed = [k for k, ok in yes.items() if not ok]
+        good = v.get("good_opportunity") or {}
+        misfit = (
+            str(good.get("evidence") or "").strip()[:500] or NOT_GOOD
+            if req.definitions and str(good.get("answer")) == "no"
+            else None
+        )
+        if misfit and req.mode == "draft_candidates":
+            # The product owner asked for this one: they read why it doesn't fit.
+            reviewer["remark"] = misfit
+        elif misfit and not failed:
+            run.step(f"review:{key}", "dropped", started, reason=misfit)
+            return {
+                "passed": False,
+                "reason": f"{NOT_GOOD}: {misfit}",
+                "unfit": misfit,
+            }
         verdict = {
             "passed": not failed,
             "reviewer": reviewer,

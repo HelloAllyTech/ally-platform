@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDefined,
   IsIn,
   IsInt,
   IsOptional,
@@ -14,6 +15,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { PRODUCT_HUB_LIMITS } from '../constants/product-hub.constants';
+import { DEFINITION_LIMITS } from '../decision-rules/definitions.rules';
 import { HUB_AGENT_BOUNDS } from '../generator/generator.constants';
 
 /** One check on Settings › How things get decided (12-23). */
@@ -71,6 +73,99 @@ export class ProductHubDecisionLimitsDto {
   candidateCards!: boolean;
 }
 
+class HubWordMeaningDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(DEFINITION_LIMITS.TEXT_MAX)
+  is!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MaxLength(DEFINITION_LIMITS.TEXT_MAX)
+  isNot!: string;
+}
+
+/** The Hub's five words, always these. */
+class HubWordsDto {
+  @ApiProperty({ type: HubWordMeaningDto })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => HubWordMeaningDto)
+  note!: HubWordMeaningDto;
+
+  @ApiProperty({ type: HubWordMeaningDto })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => HubWordMeaningDto)
+  theme!: HubWordMeaningDto;
+
+  @ApiProperty({ type: HubWordMeaningDto })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => HubWordMeaningDto)
+  idea!: HubWordMeaningDto;
+
+  @ApiProperty({ type: HubWordMeaningDto })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => HubWordMeaningDto)
+  opportunity!: HubWordMeaningDto;
+
+  @ApiProperty({ type: HubWordMeaningDto })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => HubWordMeaningDto)
+  bug!: HubWordMeaningDto;
+}
+
+class HubExampleDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(DEFINITION_LIMITS.TEXT_MAX)
+  text!: string;
+
+  @ApiProperty()
+  @IsBoolean()
+  good!: boolean;
+
+  @ApiProperty({ description: 'Why it is good, or not' })
+  @IsString()
+  @MaxLength(DEFINITION_LIMITS.TEXT_MAX)
+  why!: string;
+}
+
+export class ProductHubDefinitionsDto {
+  @ApiProperty({ type: HubWordsDto })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => HubWordsDto)
+  words!: HubWordsDto;
+
+  @ApiProperty({ type: [String], description: 'Most important first' })
+  @IsArray()
+  @ArrayMaxSize(DEFINITION_LIMITS.POINTS_MAX)
+  @IsString({ each: true })
+  @MaxLength(DEFINITION_LIMITS.TEXT_MAX, { each: true })
+  good!: string[];
+
+  @ApiProperty()
+  @IsString()
+  @MaxLength(DEFINITION_LIMITS.TEXT_MAX)
+  tooBig!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MaxLength(DEFINITION_LIMITS.TEXT_MAX)
+  tooSmall!: string;
+
+  @ApiProperty({ type: [HubExampleDto] })
+  @IsArray()
+  @ArrayMaxSize(DEFINITION_LIMITS.EXAMPLES_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => HubExampleDto)
+  examples!: HubExampleDto[];
+}
+
 export class ProductHubDecisionRulesDto {
   @ApiProperty({ description: 'The version you started editing from' })
   @IsInt()
@@ -95,4 +190,13 @@ export class ProductHubDecisionRulesDto {
   @ValidateNested()
   @Type(() => ProductHubDecisionLimitsDto)
   limits!: ProductHubDecisionLimitsDto;
+
+  @ApiPropertyOptional({
+    type: ProductHubDefinitionsDto,
+    description: 'What the words mean; left out, they stay as they are',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ProductHubDefinitionsDto)
+  definitions?: ProductHubDefinitionsDto;
 }

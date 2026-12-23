@@ -73,7 +73,7 @@ export const runResult = (run: HubAgentRun, written: number): string =>
 
 /** A dropped draft's reason in plain words: the Hub's own checks are translated; the agent's kept. */
 const droppedReason = (d: { reason: string; by: "agent" | "gate" }): string => {
-  if (d.by === "agent") return d.reason;
+  if (d.by === "agent") return d.reason.replace(/^not a good opportunity by our definitions: /, "");
   const x = r.dropped;
   const quoted = /"([^"]+)"/.exec(d.reason)?.[1] ?? "";
   if (d.reason.startsWith("below the evidence bar")) return x.evidence;

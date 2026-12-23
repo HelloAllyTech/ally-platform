@@ -1,3 +1,5 @@
+import { withDefinitions } from '../decision-rules/definitions.rules';
+import { HubDefinitionsService } from '../decision-rules/hub-definitions.service';
 import {
   PRD_DOCUMENT_HOOK,
   type PrdDocumentHook,
@@ -259,6 +261,8 @@ export class InterviewService {
     @Optional()
     @Inject(INTERVIEW_WRITER)
     private readonly writer?: InterviewWriterPort,
+    /** 12-23: what makes an opportunity good (absent in older specs: the prompts alone). */
+    @Optional() private readonly definitions?: HubDefinitionsService,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -1094,7 +1098,7 @@ export class InterviewService {
 
     let body: InterviewRunRequest;
     try {
-      body = await this.request(runId, pass, cap, agent);
+      body = await this.request(runId, pass, cap, agent, idea.id);
     } catch (e) {
       await this.finish(runId, null, (e as Error)?.message ?? 'failed');
       return refuse("The agent couldn't start. Try again in a minute.");
@@ -1418,6 +1422,7 @@ export class InterviewService {
       strategy.statements,
     );
     const prompt = writerPrompt({ title: idea.title, checks, pieces, sources });
+    const definitions = await this.definitions?.forIdea(idea.id, 'opportunity');
     let cost = 0;
     let model: string | null = null;
     let best: ReturnType<typeof readWriter> = null;
@@ -1427,6 +1432,7 @@ export class InterviewService {
       const out = await this.writer!.write({
         ...prompt,
         ideaId: idea.id,
+        definitions: definitions?.text,
         ...(n > 0
           ? {
               feedback:
@@ -1454,6 +1460,7 @@ export class InterviewService {
             .map((c) => ({ statement: c.statement, reason: c.reason })),
       checks,
     );
+    if (definitions) await this.store.setFitRemark?.(idea.id, best.remark);
     const kept = await this.pieces.recordAgentWritten(idea.id, parts);
     const count = (state: string) =>
       parts.filter((p) => p.state === state).length;
@@ -1476,6 +1483,8 @@ export class InterviewService {
               open: count('open'),
               conflicts: count('conflict'),
               dropped: best.problems.length,
+              definitions: definitions?.version ?? null,
+              fits: !best.remark,
             },
           ],
         },
@@ -1682,8 +1691,11 @@ export class InterviewService {
     runId: string,
     pass: InterviewPass,
     capUsd: number,
-    agent: InterviewAgent = 'idea',
+    agent: InterviewAgent,
+    ideaId: string,
   ): Promise<InterviewRunRequest> {
+    // 12-23: every role reads the definitions the idea started with.
+    const definitions = await this.definitions?.forIdea(ideaId, 'opportunity');
     const spec = INTERVIEW_AGENT_SPECS[agent];
     const prompts = AGENT_PROMPTS[agent];
     const questions = await this.role(
@@ -1711,6 +1723,8 @@ export class InterviewService {
     // Grading stays independent of writing by model (ally-ai's `critic_independence: model`):
     // when the critic resolved to the drafter's model (a prompt's own model can do that), it takes
     // the next Hub role model that differs, and gets no backup.
+    for (const role of [questions, researcher, critic])
+      role.system = withDefinitions(definitions?.text ?? null, role.system);
     if (sameModel(critic.model, questions.model)) {
       const roles = this.models
         ? await this.models.roles()

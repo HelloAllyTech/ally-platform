@@ -1,5 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
+import { withDefinitions } from '../decision-rules/definitions.rules';
+import { HubDefinitionsService } from '../decision-rules/hub-definitions.service';
 import { HubModelsService, pickHubModel } from '../hub-models';
 import { LlmTargetResolverService } from 'src/llm/service/llm-target-resolver.service';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
@@ -42,6 +44,8 @@ export class OldRoadmapGrader implements OldRoadmapGraderPort {
     private readonly resolver: LlmTargetResolverService,
     /** 12-17: Settings › Models (absent in older specs: today's model). */
     @Optional() private readonly models?: HubModelsService,
+    /** 12-23: what the Hub's words mean (absent in older specs: the prompt alone). */
+    @Optional() private readonly definitions?: HubDefinitionsService,
   ) {}
 
   /** 12-17: the prompt's model, else Settings › Models' drafter, else today's. */
@@ -58,10 +62,14 @@ export class OldRoadmapGrader implements OldRoadmapGraderPort {
   async render(pieces: PieceDef[], sources: ItemSource[]): Promise<string> {
     const template =
       (await this.prompts.getPromptByCode(PRODUCT_HUB_ASSESS_ITEM.code)) ?? '';
-    return renderPrompt(PRODUCT_HUB_ASSESS_ITEM, template, {
-      criteria: renderCriteria(pieces),
-      sources: renderSources(sources),
-    });
+    const definitions = await this.definitions?.current('opportunity');
+    return withDefinitions(
+      definitions?.text ?? null,
+      renderPrompt(PRODUCT_HUB_ASSESS_ITEM, template, {
+        criteria: renderCriteria(pieces),
+        sources: renderSources(sources),
+      }),
+    );
   }
 
   async grade(call: GradeCall): Promise<GradeResult> {

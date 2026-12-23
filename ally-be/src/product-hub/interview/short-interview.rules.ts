@@ -1,4 +1,5 @@
 import type { AgentWrittenPart } from '../pieces/piece-state.service';
+import { fitRemark } from '../decision-rules/definitions.rules';
 import type { JudgeSource } from '../pieces/piece-grading.judge';
 import {
   hasRawId,
@@ -265,7 +266,12 @@ export function readWriter(
   text: string,
   checks: WriterCheck[],
   sources: WriterSource[],
-): { parts: AgentWrittenPart[]; problems: string[] } | null {
+): {
+  parts: AgentWrittenPart[];
+  problems: string[];
+  /** 12-23: how the idea doesn't fit the definitions, for its product owner. */
+  remark: string | null;
+} | null {
   const raw = parse(text);
   if (!raw || !Array.isArray(raw.parts)) return null;
   const byId = new Map(sources.map((s) => [s.id, s]));
@@ -326,7 +332,11 @@ export function readWriter(
     .filter((c) => c.source?.strategy?.status === 'decided' && c.reason)
     .slice(0, INTERVIEW_WRITER_LIMITS.CONFLICTS)
     .map((c) => ({ statement: c.source!.text, reason: c.reason }));
-  return { parts: withConflicts(parts, conflicts, checks), problems };
+  return {
+    parts: withConflicts(parts, conflicts, checks),
+    problems,
+    remark: fitRemark(raw.fit, raw.fitWhy),
+  };
 }
 
 /**

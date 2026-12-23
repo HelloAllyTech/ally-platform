@@ -1,5 +1,8 @@
 import 'reflect-metadata';
 import { DataSource, type QueryRunner } from 'typeorm';
+import { AddProductHubDefinitions1996560000000 } from '../../database/migrations/1996560000000-AddProductHubDefinitions';
+import { DEFAULT_DEFINITIONS } from '../decision-rules/definitions.rules';
+import { HubDefinitionsService } from '../decision-rules/hub-definitions.service';
 import { DecisionRulesService } from '../decision-rules/decision-rules.service';
 import { GeneratorStore } from '../generator/generator.store';
 import { SqlPieceTx } from '../pieces/pieces.store';
@@ -134,7 +137,11 @@ describePg('How things get decided, in Postgres (12-23)', () => {
     const old = await service.version(first.baseVersion);
     expect(old.manual).toEqual(first.manual);
     const again = await service.save(
-      { ...old, baseVersion: first.baseVersion + 1 },
+      {
+        ...old,
+        definitions: old.definitions ?? undefined,
+        baseVersion: first.baseVersion + 1,
+      },
       user,
     );
     expect(again.rules.manual).toEqual(first.manual);
@@ -160,5 +167,85 @@ describePg('How things get decided, in Postgres (12-23)', () => {
         user,
       ),
     ).rejects.toThrow(/can't be more than/);
+  });
+
+  it('definitions are saved with the page, and an idea keeps the ones it started with', async () => {
+    const reads = new HubDefinitionsService({
+      query: qr.manager.query.bind(qr.manager),
+    } as never);
+    const start = await service.current(user);
+    const early = await newIdea();
+    const pins = (await early.manualPins())!;
+    expect(pins.rulesVersion).toBe(start.version);
+    await early.pinRules(pins.rulesVersion);
+
+    const definitions = { ...start.definitions, tooSmall: 'It is a typo.' };
+    const out = await service.save({ ...(await input()), definitions }, user);
+    expect(out).toMatchObject({ created: true, version: start.version + 1 });
+    expect(out.rules.definitions).toEqual(definitions);
+    expect(out.rules.manual).toEqual(start.manual);
+
+    expect(await reads.current('all')).toMatchObject({
+      version: start.version + 1,
+      text: expect.stringContaining('Too small when: It is a typo.'),
+    });
+    const [{ ideaId }] = await qr.manager.query(
+      `SELECT "id" AS "ideaId" FROM "product_hub_ideas" WHERE "rulesVersion" = $1 LIMIT 1`,
+      [start.version],
+    );
+    const kept = await reads.forIdea(ideaId, 'opportunity');
+    expect(kept.version).toBe(start.version);
+    expect(kept.text).not.toContain('It is a typo.');
+
+    // A page from before definitions sends none, and changes none.
+    const without = await service.save(
+      { ...(await input()), notes: start.notes.slice(0, 2) },
+      user,
+    );
+    expect(without.rules.definitions).toEqual(definitions);
+  });
+
+  it('the migration starts one new version: definitions in, one check out, edits kept', async () => {
+    const m = qr.manager;
+    const migration = new AddProductHubDefinitions1996560000000();
+    const words = 'My own words for the outcome.';
+    const long =
+      'Says why this is worth doing (what it costs to leave it, or what it unlocks) sharply enough to weigh against other work. Broad is fine; a theme or a feeling with no stated reason is not.';
+    const body = await input();
+    const list = [
+      {
+        key: 'goal_before_solution',
+        label: 'Leads with the goal, not the build',
+        check: 'x',
+        required: true,
+      },
+      { key: 'clear_why', label: 'Why', check: long, required: true },
+      { key: 'outcome', label: 'Outcome', check: words, required: true },
+    ];
+    const before = await service.save(
+      {
+        ...body,
+        manual: list.map((x) => ({ ...x, who: 'agent' as const })),
+        notes: list,
+      },
+      user,
+    );
+    await m.query(
+      `UPDATE "product_hub_decision_rules" SET "definitions" = NULL WHERE "isCurrent"`,
+    );
+    await migration.up(qr);
+    const now = await service.current(user);
+    expect(now.version).toBe(before.version + 1);
+    for (const l of [now.manual, now.notes]) {
+      expect(l.map((x) => [x.key, x.check])).toEqual([
+        ['clear_why', 'It says why this is worth doing.'],
+        ['outcome', words],
+      ]);
+    }
+    expect(now.definitions).toEqual(DEFAULT_DEFINITIONS);
+    expect((await service.version(before.version)).manual).toHaveLength(3);
+    // Again does nothing.
+    await migration.up(qr);
+    expect((await service.current(user)).version).toBe(now.version);
   });
 });

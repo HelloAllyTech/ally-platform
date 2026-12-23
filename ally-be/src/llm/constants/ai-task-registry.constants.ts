@@ -3875,11 +3875,11 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'surfaces, the head of each Builder knowledge pack, the wiki and repo-docs index — ' +
       '~10k tokens, re-rendered at most every 30 min) and the Vision & strategy page, goals ' +
       'and a board snapshot. Falls back to ROADMAP_COPILOT_FALLBACK_MODEL when the resolved ' +
-      'provider has no key here or its call fails. The Analytics Agent it calls records its ' +
+      'provider has no key here, its call fails or it never submits. The Analytics Agent it calls records its ' +
       'own usage.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'anthropic',
-    defaultModel: 'claude-sonnet-4-6',
+    provider: 'openai',
+    defaultModel: 'gpt-5.4',
     configuredBy: 'ROADMAP_COPILOT_MODEL',
     configPath: 'roadmapCopilot.model',
     promptOverride: 'roadmap_opportunity_copilot',

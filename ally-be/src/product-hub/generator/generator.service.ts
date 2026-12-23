@@ -25,6 +25,7 @@ import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.reg
 import { AnalyticsAgentService } from 'src/analytics-agent/service/analytics-agent.service';
 import { CodeToolsService } from 'src/builder/service/code-tools.service';
 import { StrategyToolsService } from 'src/strategy-agent/tools/strategy-tools.service';
+import { HubDefinitionsService } from '../decision-rules/hub-definitions.service';
 import { HUB_AGENT_GATEWAY } from '../front-door/front-door.constants';
 import {
   STRATEGY_LINK,
@@ -278,6 +279,8 @@ export class HubGeneratorService
     @Optional() private readonly code?: CodeToolsService,
     /** Totals-only questions to the Analytics Agent (absent in older specs: the tool refuses). */
     @Optional() private readonly analyticsAgent?: AnalyticsAgentService,
+    /** 12-23: what the Hub's words mean and what makes an opportunity good. */
+    @Optional() private readonly definitions?: HubDefinitionsService,
   ) {}
 
   onModuleInit(): void {
@@ -514,6 +517,8 @@ export class HubGeneratorService
     )
       return skip('nothing_to_read');
     packed.refs.mode = mode;
+    const definitions = await this.definitions?.current('all');
+    if (definitions?.version) packed.refs.rulesVersion = definitions.version;
 
     const run = await this.store.insertRun({
       ...base,
@@ -598,6 +603,7 @@ export class HubGeneratorService
         people: packed.people,
         strategy: { goals: packed.goals },
         prdSections: [...GENERATOR_PRD_SECTIONS],
+        ...(definitions ? { definitions: definitions.text } : {}),
         ...(kase
           ? {
               caseCriteria: kase.criteria.map((c) => ({

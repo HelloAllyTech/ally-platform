@@ -13,6 +13,8 @@ import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.servi
 import { LoggerService } from 'src/logger/logger.service';
 import { PRODUCT_HUB_COMPOSER_AGENT, renderPrompt } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
+import { withDefinitions } from '../decision-rules/definitions.rules';
+import { HubDefinitionsService } from '../decision-rules/hub-definitions.service';
 import { HubModelsService, pickHubModel } from '../hub-models';
 import { CaptureService, type CaptureResult } from '../capture/capture.service';
 import { cleanWords, istDayStart } from '../capture/capture.rules';
@@ -93,6 +95,8 @@ export class ComposerAgentService {
     private readonly completion: LlmCompletionService,
     /** 12-17: Settings › Models (absent in older specs: today's model). */
     @Optional() private readonly models?: HubModelsService,
+    /** 12-23: what the Hub's words mean (absent in older specs: the prompt alone). */
+    @Optional() private readonly definitions?: HubDefinitionsService,
   ) {}
 
   async send(
@@ -261,7 +265,8 @@ export class ComposerAgentService {
     const template =
       (await this.prompts.getPromptByCode(PRODUCT_HUB_COMPOSER_AGENT.code)) ??
       '';
-    const system = renderPrompt(PRODUCT_HUB_COMPOSER_AGENT, template, {
+    const definitions = await this.definitions?.current('words');
+    const rendered = renderPrompt(PRODUCT_HUB_COMPOSER_AGENT, template, {
       words,
       idea: idea ? `${idea.title}\n${idea.words.slice(0, 600)}` : '(none)',
       open_question: view?.current
@@ -297,8 +302,9 @@ export class ComposerAgentService {
       promptCode: PRODUCT_HUB_COMPOSER_AGENT.code,
       // 12-17: the prompt's model, else Settings › Models' drafter. No temperature is sent.
       model,
-      system,
+      system: withDefinitions(definitions?.text ?? null, rendered),
       prompt: 'Decide now.',
+      usageMetadata: { definitions: definitions?.version ?? null },
       maxTokens: L.MAX_TOKENS,
       // 12-14: a short JSON plan; Gemini 3's default thinking can eat a 700-token cap.
       thinkingLevel: 'low',

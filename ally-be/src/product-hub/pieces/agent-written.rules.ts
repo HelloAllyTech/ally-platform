@@ -126,10 +126,20 @@ export interface DraftPart {
   key: string;
   label: string;
   by: 'person' | 'agent';
-  state: AgentPartState;
+  /** `remark` (12-23): how the idea doesn't fit the definitions. Not a check, so nobody answers it. */
+  state: AgentPartState | 'remark';
   text: string;
   sources: string[];
 }
+
+/** The remark's place in the list: a key no check can have. */
+export const FIT_PART = {
+  key: '-fit-',
+  label: 'Is it a good opportunity?',
+  by: 'agent',
+  state: 'remark',
+  sources: [],
+} satisfies Partial<DraftPart>;
 
 /** A place in the code reads as "the code", never as a path; every other label is plain already. */
 const plainSource = (label: string): string =>
@@ -228,6 +238,6 @@ export function draftParts(input: {
     }
   }
   if (!agentWrote) return [];
-  const rank = { conflict: 0, open: 1, answer: 2 } as const;
+  const rank = { remark: 0, conflict: 0, open: 1, answer: 2 } as const;
   return parts.sort((a, b) => rank[a.state] - rank[b.state]);
 }

@@ -154,7 +154,15 @@ export interface PieceTx {
    * 12-23: what a manual idea pins now, from Settings › How things get decided, whatever its type.
    * Null when nothing is saved there (absent in older specs): its type decides, as before.
    */
-  manualPins?(): Promise<{ matrixVersionId: string; rows: PinRow[] } | null>;
+  manualPins?(): Promise<{
+    matrixVersionId: string;
+    rulesVersion?: number;
+    rows: PinRow[];
+  } | null>;
+  /** 12-23: the version of How things get decided this idea keeps (absent in older specs). */
+  pinRules?(version: number): Promise<void>;
+  /** 12-23: how the idea doesn't fit the definitions, or null (absent in older specs). */
+  fitRemark?(): Promise<string | null>;
   reopenHolder(): Promise<ReopenHolderRow | null>;
   productOwnerUserId(): Promise<number | null>;
   /** The tag ids a person holds in Settings. */
@@ -307,11 +315,12 @@ export class SqlPieceTx implements PieceTx {
   async manualPins() {
     const sets: {
       matrixVersionId: string;
+      rulesVersion: number;
       pieceId: string;
       criteriaSetId: string;
       needed: boolean;
     }[] = await this.m.query(
-      `SELECT v."id" AS "matrixVersionId", s."id" AS "criteriaSetId", s."pieceId",
+      `SELECT v."id" AS "matrixVersionId", r."version" AS "rulesVersion", s."id" AS "criteriaSetId", s."pieceId",
                 EXISTS (SELECT 1 FROM "product_hub_criteria" c
                          WHERE c."criteriaSetId" = s."id" AND c."required") AS "needed"
            FROM "product_hub_decision_rules" r
@@ -323,6 +332,7 @@ export class SqlPieceTx implements PieceTx {
     if (!sets.length) return null;
     return {
       matrixVersionId: sets[0].matrixVersionId,
+      rulesVersion: sets[0].rulesVersion,
       rows: sets.map((s) => ({
         pieceId: s.pieceId,
         criteriaSetId: s.criteriaSetId,
@@ -330,6 +340,21 @@ export class SqlPieceTx implements PieceTx {
         needed: s.needed,
       })),
     };
+  }
+
+  async pinRules(version: number): Promise<void> {
+    await this.m.query(
+      `UPDATE "product_hub_ideas" SET "rulesVersion" = $2 WHERE "id" = $1`,
+      [this.ideaId, version],
+    );
+  }
+
+  async fitRemark(): Promise<string | null> {
+    const [row] = await this.m.query(
+      `SELECT "fitRemark" FROM "product_hub_ideas" WHERE "id" = $1`,
+      [this.ideaId],
+    );
+    return row?.fitRemark ?? null;
   }
 
   async reopenHolder(): Promise<ReopenHolderRow | null> {

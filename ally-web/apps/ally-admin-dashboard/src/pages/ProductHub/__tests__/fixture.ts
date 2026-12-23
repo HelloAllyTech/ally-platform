@@ -121,6 +121,19 @@ export const decisionRulesFixture: DecisionRules = {
     queueMax: 5,
     candidateCards: true,
   },
+  definitions: {
+    words: {
+      note: { is: "Something noticed.", isNot: "A request." },
+      theme: { is: "Several notes.", isNot: "A shared word." },
+      idea: { is: "One person's view.", isNot: "A decision." },
+      opportunity: { is: "A real problem.", isNot: "A feature." },
+      bug: { is: "Broken now.", isNot: "Could be better." },
+    },
+    good: ["It matters.", "We believe it."],
+    tooBig: "Two problems.",
+    tooSmall: "One click.",
+    examples: [],
+  },
 };
 
 /** Settings › Agent as saved. */

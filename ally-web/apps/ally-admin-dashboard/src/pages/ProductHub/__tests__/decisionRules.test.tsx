@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { decisionRulesFixture } from "./fixture";
 
 const api = vi.hoisted(() => ({ save: vi.fn(), load: vi.fn(), refetch: vi.fn() }));
-vi.mock("@api/productHubDecisionRules", () => ({
+vi.mock("@api/productHubDecisionRules", async importOriginal => ({
+  ...(await importOriginal<typeof import("@api/productHubDecisionRules")>()),
   useGetDecisionRulesQuery: () => ({
     data: decisionRulesFixture,
     isError: false,
@@ -137,5 +138,79 @@ describe("Settings › How things get decided (12-23)", () => {
     fireEvent.click(changes().getByRole("button", { name: /Save everything/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Load the latest" }));
     expect(api.refetch).toHaveBeenCalled();
+  });
+});
+
+describe("Definitions (12-23)", () => {
+  const box = () => within(screen.getByTestId("hub-decision-definitions"));
+  const open = (readOnly = false) =>
+    render(<DecisionRules homeReportsBugs={false} readOnly={readOnly} />);
+
+  it("shows the five words first, and saves a reworded one with the page", async () => {
+    open();
+    expect(
+      box()
+        .getAllByRole("rowheader")
+        .map(x => x.textContent),
+    ).toEqual(["Note", "Theme", "Idea", "Opportunity", "Bug"]);
+    fireEvent.click(box().getByRole("button", { name: "Bug" }));
+    const panel = within(screen.getByRole("dialog"));
+    pick(panel.getByLabelText("What it is"), "It stopped working.");
+    fireEvent.click(panel.getByRole("button", { name: "Done" }));
+    pick(box().getByLabelText("What makes an opportunity good"), "It matters.\n\nWe saw it.\n");
+    expect(changes().getByText("Definitions, reworded: Bug")).toBeInTheDocument();
+    expect(changes().getByText("Definitions: what makes an opportunity good")).toBeInTheDocument();
+    fireEvent.click(changes().getByRole("button", { name: /Save everything/ }));
+    await waitFor(() => expect(api.save).toHaveBeenCalled());
+    const { definitions } = api.save.mock.calls[0][0];
+    expect(definitions.words.bug).toEqual({ is: "It stopped working.", isNot: "Could be better." });
+    expect(definitions.good).toEqual(["It matters.", "We saw it."]);
+  });
+
+  it("starts with no examples; one needs its reason", () => {
+    open();
+    expect(box().getByText(/No examples yet/)).toBeInTheDocument();
+    fireEvent.click(box().getByRole("button", { name: "Add an example" }));
+    const panel = within(screen.getByRole("dialog"));
+    pick(panel.getByLabelText("The opportunity, as it was written"), "Add a dashboard.");
+    pick(panel.getByLabelText("Is it a good one?"), "no");
+    expect(panel.getByRole("button", { name: "Done" })).toBeDisabled();
+    pick(panel.getByLabelText("Why"), "It is a solution.");
+    fireEvent.click(panel.getByRole("button", { name: "Done" }));
+    expect(box().getByText("Not good")).toBeInTheDocument();
+    expect(changes().getByText("Definitions, examples: 0 now, 1 after")).toBeInTheDocument();
+  });
+
+  it("won't save without a point, or without both sizes", () => {
+    open();
+    pick(box().getByLabelText("What makes an opportunity good"), " \n");
+    pick(box().getByLabelText("Too big when"), "");
+    expect(changes().getByText(/Say at least one thing/)).toBeInTheDocument();
+    expect(changes().getByText(/too big and when it is too small/)).toBeInTheDocument();
+    expect(changes().getByRole("button", { name: /Save everything/ })).toBeDisabled();
+  });
+
+  it("restoring a version from before definitions keeps the ones on the page", async () => {
+    api.load.mockResolvedValue({
+      data: { ...decisionRulesFixture, version: 1, definitions: null, notes: [] },
+    });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("hub-decision-notice")).toHaveTextContent(
+        /from before definitions/,
+      ),
+    );
+    expect(box().getByText("Something noticed.")).toBeInTheDocument();
+  });
+
+  it("is read only for everyone else", () => {
+    open(true);
+    expect(box().queryByRole("button", { name: "Add an example" })).toBeNull();
+    expect(box().getByLabelText("Too big when")).toBeDisabled();
+    fireEvent.click(box().getByRole("button", { name: "Opportunity" }));
+    expect(screen.getByLabelText("What it is")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
   });
 });

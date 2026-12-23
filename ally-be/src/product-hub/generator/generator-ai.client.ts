@@ -51,6 +51,8 @@ export interface GenerationRunRequest {
   people: { userId: number; name: string; expertise: string[] }[];
   strategy: { goals: { id: string; statement: string }[] };
   prdSections: string[];
+  /** 12-23: what the Hub's words mean and what makes an opportunity good, for every role. */
+  definitions?: string;
   /** Piece 12: the Opportunity case's criteria; drafts answer these in place of prdSections. */
   caseCriteria?: {
     key: string;

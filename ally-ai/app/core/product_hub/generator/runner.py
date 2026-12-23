@@ -39,7 +39,12 @@ from app.core.product_hub.generator.signals import (
     exploration_slots,
     input_signals,
 )
-from app.core.product_hub.generator.submit import ALREADY_SUBMITTED, assemble, submit
+from app.core.product_hub.generator.submit import (
+    ALREADY_SUBMITTED,
+    assemble,
+    submit,
+    unfit_themes,
+)
 from app.core.strategy_agent.gateway import HttpStrategyGateway, StrategyGateway
 from app.core.strategy_agent.guard import (
     default_models_factory,
@@ -428,6 +433,7 @@ async def _remember(
     drafted = {d["themeKey"] for d in kept} | {
         c["themeKey"] for c in (state.get("proposal") or {}).get("candidates") or []
     }
+    unfit = unfit_themes(state)
     for key, t in themes.items():
         if key in drafted:
             continue
@@ -440,7 +446,7 @@ async def _remember(
                 "status": old.get("status") or "watching",
                 "title": t["title"],
                 "problem": t["problem"],
-                "missing": t.get("missing"),
+                "missing": unfit.get(key) or t.get("missing"),
                 "lastRunId": req.run_id,
                 "noteIds": sorted(mem.note_ids_of(t.get("refs") or []))[:50],
                 **(

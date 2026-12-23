@@ -258,6 +258,45 @@ describe('the short interview (12-22)', () => {
     expect(view.checks.total).toBe(3);
   });
 
+  it('writes from the definitions the idea started with, and keeps how it does not fit', async () => {
+    const asked: string[][] = [];
+    (service as any).definitions = {
+      forIdea: async (id: string, part: string) => {
+        asked.push([id, part]);
+        return { version: 4, text: 'DEFS' };
+      },
+    };
+    const remarks: (string | null)[] = [];
+    (store as any).setFitRemark = async (_id: string, r: string | null) => {
+      remarks.push(r);
+    };
+    reply = (c) =>
+      JSON.stringify({
+        parts: everyPart(c),
+        conflicts: [],
+        fit: 'too_small',
+        fitWhy: 'One click fixes it.',
+      });
+    ai.script = async () => {
+      await grade(THREE);
+    };
+    await service.start(ME, IDEA);
+    await flush();
+    expect(asked).toEqual([
+      [IDEA, 'opportunity'],
+      [IDEA, 'opportunity'],
+    ]);
+    const roles = ai.requests[0].roles;
+    for (const role of Object.values(roles))
+      expect(role!.system.startsWith('DEFS\n\n---\n\n')).toBe(true);
+    expect(calls[0].definitions).toBe('DEFS');
+    expect(remarks).toEqual([
+      'This looks too small, because one click fixes it.',
+    ]);
+    // It holds nothing: every part is written and the pieces settle.
+    expect(w.ideaPieces.every((p) => p.state === 'locked')).toBe(true);
+  });
+
   it('asks only about the three: a card on anything else is refused and never due', async () => {
     let context: Record<string, any> = {};
     let refused: Record<string, any> = {};
