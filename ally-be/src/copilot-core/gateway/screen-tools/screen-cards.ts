@@ -8,6 +8,7 @@ import { RULE_SCREEN_TOOLS } from './rule-tools';
 import { SHELF_SCREEN_TOOLS } from './shelf-tools';
 import { NOTE_SCREEN_TOOLS } from './note-tools';
 import { CHECKLIST_SCREEN_TOOLS } from './checklist-tools';
+import { QUICK_REPLY_SCREEN_TOOLS } from './quick-reply-tools';
 import {
   type ScreenInverse,
   type ScreenPart,
@@ -25,6 +26,7 @@ export const SCREEN_TOOLS: Readonly<Record<string, ScreenTool>> =
       ...SHELF_SCREEN_TOOLS,
       ...NOTE_SCREEN_TOOLS,
       ...CHECKLIST_SCREEN_TOOLS,
+      ...QUICK_REPLY_SCREEN_TOOLS,
     ].map((t) => [t.name, t]),
   );
 

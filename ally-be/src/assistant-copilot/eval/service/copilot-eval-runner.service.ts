@@ -173,6 +173,7 @@ export class CopilotEvalRunnerService {
       rules: stores.rules,
       shelf: stores.shelf,
       checklist: stores.checklist,
+      quickReplies: stores.quickReplies,
     };
   }
 

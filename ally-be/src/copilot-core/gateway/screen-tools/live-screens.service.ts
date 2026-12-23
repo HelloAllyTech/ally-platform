@@ -1,4 +1,13 @@
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
+import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { PermissionsService } from 'src/authorization/service/permissions.service';
 import { BotPageAccessService } from 'src/chatbot/bot-page/bot-page-access.service';
 import { BotPageService } from 'src/chatbot/bot-page/bot-page.service';
 import type { UpdateBotPageBrandDto } from 'src/chatbot/dto/bot-image.dto';
@@ -15,6 +24,7 @@ import { Chatbot } from 'src/chatbot/entity/chatbot.entity';
 import { ChatbotCapability } from 'src/chatbot/enum/chatbot.enum';
 import { ShelfAddService } from 'src/shelf/shelf-add.service';
 import { ChecklistService } from 'src/bot-draft/home/checklist.service';
+import { HomeListsService } from 'src/bot-draft/home/home-lists.service';
 import { ShelfService, type SaveRef } from 'src/shelf/shelf.service';
 import { SHELF_PART_KINDS } from 'src/shelf/part-format';
 import { helpersEnabled, shelfEnabled } from 'src/shelf/shelf-switch';
@@ -25,6 +35,8 @@ import type {
   CopilotRulesDeps,
   CopilotShelfDeps,
   CopilotChecklistDeps,
+  CopilotQuickRepliesDeps,
+  CopilotQuickReply,
 } from '../copilot-deps';
 
 /**
@@ -44,7 +56,48 @@ export class CopilotLiveScreens {
     @Optional() private readonly shelfService?: ShelfService,
     @Optional() private readonly shelfAdder?: ShelfAddService,
     @Optional() private readonly checklistService?: ChecklistService,
+    @Optional() private readonly homeLists?: HomeListsService,
+    @Optional() private readonly toggles?: FeatureToggleService,
+    @Optional() private readonly permissions?: PermissionsService,
   ) {}
+
+  /** The Quick replies screen's own gates: its switch, and the permission it asks for. */
+  private async assertReplies(userId: number, permission: string) {
+    const [keys, held] = await Promise.all([
+      this.toggles!.getEnabledKeys(userId),
+      this.permissions!.getUserPermissions(userId),
+    ]);
+    if (
+      !keys.includes(FeatureToggleKey.WHATSAPP_BOT) ||
+      !held.includes(permission)
+    )
+      throw new ForbiddenException('Quick replies are not open to you.');
+  }
+
+  /** The home's quick replies: a member reads, an editor changes (the list's own lock rules). */
+  quickReplies(): CopilotQuickRepliesDeps | null {
+    const { access, homeLists: lists } = this;
+    if (!access || !lists || !this.toggles || !this.permissions) return null;
+    return {
+      read: async (chatbotId, userId) => {
+        await access.assert(chatbotId, ChatbotMemberRole.VIEWER, userId);
+        await this.assertReplies(
+          userId,
+          PERMISSIONS.VIEW_WHATSAPP_BOT_TEMPLATES,
+        );
+        const { items, version } = await lists.read(chatbotId, 'quickReplies');
+        return { items: items as unknown as CopilotQuickReply[], version };
+      },
+      change: async (chatbotId, userId, change) => {
+        await access.assert(chatbotId, ChatbotMemberRole.EDITOR, userId);
+        await this.assertReplies(
+          userId,
+          PERMISSIONS.EDIT_WHATSAPP_BOT_TEMPLATES,
+        );
+        await lists.change(chatbotId, 'quickReplies', change);
+      },
+    };
+  }
 
   /** The checklist's two owner ticks: a member reads them, an editor ticks one. */
   checklist(): CopilotChecklistDeps | null {

@@ -4,6 +4,7 @@ import { CopilotEvalPage } from './copilot-eval-page';
 import { CopilotEvalRules } from './copilot-eval-rules';
 import { CopilotEvalShelf } from './copilot-eval-shelf';
 import { CopilotEvalChecklist } from './copilot-eval-checklist';
+import { CopilotEvalQuickReplies } from './copilot-eval-quick-replies';
 import {
   BadRequestException,
   ConflictException,
@@ -198,6 +199,8 @@ export class CopilotEvalStores {
   readonly shelf: CopilotEvalShelf;
   /** AF2 step 4: the run's two checklist ticks. */
   readonly checklist: CopilotEvalChecklist;
+  /** AF2 step 4: the run's quick replies, made up. */
+  readonly quickReplies: CopilotEvalQuickReplies;
 
   constructor(readonly bot: CopilotEvalBot) {
     // The run's own copy: a case's bot is shared by every run of it, and passages change here.
@@ -206,6 +209,9 @@ export class CopilotEvalStores {
     this.lists = new CopilotEvalLists(bot.lists, (id) => this.assertBot(id));
     this.page = new CopilotEvalPage(bot.page, (id) => this.assertBot(id));
     this.shelf = new CopilotEvalShelf(bot.shelf, (id) => this.assertBot(id));
+    this.quickReplies = new CopilotEvalQuickReplies(bot.quickReplies, (id) =>
+      this.assertBot(id),
+    );
     this.checklist = new CopilotEvalChecklist(bot.checklist, (id) =>
       this.assertBot(id),
     );
@@ -293,6 +299,7 @@ export class CopilotEvalStores {
     fields.push(...this.page.changed());
     fields.push(...this.rules.changed());
     fields.push(...this.shelf.changed());
+    fields.push(...this.quickReplies.changed());
     return fields;
   }
 

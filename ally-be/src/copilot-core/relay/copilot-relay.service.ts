@@ -278,7 +278,9 @@ export class CopilotRelayService {
                       ? 'Notes'
                       : target.startsWith('checklist:')
                         ? 'Checklist'
-                        : target;
+                        : target.startsWith('replies:')
+                          ? 'Quick replies'
+                          : target;
           values.label = configField(name)?.label ?? name;
           values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
             language

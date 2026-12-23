@@ -338,6 +338,7 @@ export class CopilotGatewayService {
       rules: this.screens?.rules() ?? null,
       shelf: this.screens?.shelf() ?? null,
       checklist: this.screens?.checklist() ?? null,
+      quickReplies: this.screens?.quickReplies() ?? null,
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,

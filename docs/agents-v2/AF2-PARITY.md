@@ -45,7 +45,7 @@ only (with the reason), or not a builder action. CI fails when a route has none 
 | `set_list_field` | built | 3 |
 | `set_list_rule` | built | 2 |
 | `set_media` | planned | 7 |
-| `set_quick_replies` | planned | 1 |
+| `set_quick_replies` | built | 1 |
 | `set_rule` | built | 2 |
 | `set_safety_pack` | planned | 1 |
 | `set_safety_rule` | planned | 1 |

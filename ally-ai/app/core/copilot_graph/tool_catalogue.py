@@ -389,6 +389,21 @@ CATALOGUE: Dict[str, ToolSpec] = {
             words=RULE_WORDS + ("check", "clash", "conflict", "instruction"),
         ),
         ToolSpec(
+            "set_quick_replies",
+            "change",
+            'set_quick_replies {"op": "add", "name": "<short name>", "text": "<the words it sends>", "value": "<words that trigger it, comma-separated>"} or {"op": "edit", "name": ..., "text": ...} or {"op": "on"|"off"|"remove", "name": ...}: the bot\'s own quick replies. Never a reply Ally provides (crisis, consent, commands) or a helpline number. The person approves it on a card.',  # noqa: E501
+            words=(
+                "quick reply",
+                "quick replies",
+                "auto reply",
+                "canned",
+                "keyword",
+                "when someone types",
+                "जवाब",
+                "क्विक",
+            ),
+        ),
+        ToolSpec(
             "mark_checklist",
             "change",
             'mark_checklist {"value": "shared"|"learned"}: tick a checklist item only the owner can: they shared the chat page\'s link, or what the bot learned looks right to them. Only when they said so. The person approves it on a card.',  # noqa: E501

@@ -60,6 +60,7 @@ const CARD_LEVERS: Readonly<Record<string, LeverKey>> = {
   shelf_rule: 'own_rules',
   shelf_exact_answers: 'exact_answers',
   shelf_helper: 'ai_part_models',
+  quick_replies: 'quick_replies',
 };
 
 /** The lever a card or registry field belongs to, or `field:<name>` for one the catalogue lacks. */

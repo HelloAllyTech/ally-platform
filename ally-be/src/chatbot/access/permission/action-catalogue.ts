@@ -113,6 +113,7 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   save_part: 'field.write',
   write_note: 'field.write',
   mark_checklist: 'field.write',
+  set_quick_replies: 'field.write',
   remove_rule: 'field.write',
 };
 

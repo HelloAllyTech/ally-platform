@@ -201,6 +201,8 @@ export interface CopilotCoreDeps {
   shelf?: CopilotShelfDeps | null;
   /** AF2 step 4: the checklist's two owner ticks (shared the link, what it learned looks right). */
   checklist?: CopilotChecklistDeps | null;
+  /** AF2 step 4: quick replies (the bot's own; Ally's stay on their screen). */
+  quickReplies?: CopilotQuickRepliesDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {
@@ -481,5 +483,37 @@ export interface CopilotChecklistDeps {
     chatbotId: string,
     userId: number,
     mark: 'shared' | 'learned_checked',
+  ): Promise<void>;
+}
+
+/** A quick reply as the home list shows it. */
+export interface CopilotQuickReply {
+  id: string;
+  name: string;
+  patterns: string[];
+  responseText: string;
+  active: boolean;
+  required: boolean;
+  /** `own` for the bot's own reply; Ally's defaults otherwise. */
+  state: string;
+  /** A required or safety reply: its wording is Ally's. */
+  locked: boolean;
+}
+
+/** The home's quick replies list, as the person (its own access and lock rules). */
+export interface CopilotQuickRepliesDeps {
+  read(
+    chatbotId: string,
+    userId: number,
+  ): Promise<{ items: CopilotQuickReply[]; version: string }>;
+  change(
+    chatbotId: string,
+    userId: number,
+    change: {
+      op: 'add' | 'edit' | 'remove';
+      id?: string;
+      item?: Record<string, unknown>;
+      version: string;
+    },
   ): Promise<void>;
 }
