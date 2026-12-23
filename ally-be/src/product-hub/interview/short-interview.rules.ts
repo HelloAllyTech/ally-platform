@@ -7,7 +7,8 @@ import {
 } from '../prd-document/prd-document.rules';
 import {
   agentChecks,
-  hasPersonChecks,
+  agentWrites,
+  type CheckWho,
   takenFromAgent,
 } from '../pieces/agent-written.rules';
 import {
@@ -66,6 +67,7 @@ export interface ShortPiece {
     check: string;
     required: boolean;
     evidenceRule: string;
+    who?: CheckWho | null;
     verdict: string;
     written?: string | null;
     evidence?: {
@@ -79,15 +81,13 @@ export interface ShortPiece {
   }[];
 }
 
-/** Whether this idea gets the short interview: being interviewed, with the person's checks. */
+/** Whether this idea gets the short interview: being interviewed, and the agent writes the rest. */
 export function isShortInterview(
   ideaState: string,
   pieces: ShortPiece[],
 ): boolean {
   const main = pieces.find((p) => p.piece.key === INTERVIEW_PIECE_KEY);
-  return (
-    ideaState === 'in_interview' && !!main && hasPersonChecks(main.criteria)
-  );
+  return ideaState === 'in_interview' && !!main && agentWrites(main.criteria);
 }
 
 /** Checks of this piece the person took from the agent: sent back, or withdrawn by a reopen. */
@@ -124,11 +124,7 @@ export function agentKeysOf(
   return new Map(
     pieces.map((p) => [
       p.id,
-      agentChecks(
-        p.piece.key,
-        p.criteria.map((c) => c.key),
-        sentBackOf(p, reopened),
-      ),
+      agentChecks(p.piece.key, p.criteria, sentBackOf(p, reopened)),
     ]),
   );
 }

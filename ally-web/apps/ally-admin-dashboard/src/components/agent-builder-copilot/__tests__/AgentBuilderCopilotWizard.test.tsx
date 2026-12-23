@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   goals: {} as Record<string, unknown>,
   suggest: vi.fn(),
   fetchCharacter: vi.fn(),
+  fetchBehaviours: vi.fn(),
+  voiceChoice_: undefined as Record<string, string> | undefined,
   revisePlan: vi.fn(),
   generation_: null as any,
   enhance: vi.fn(),
@@ -71,7 +73,9 @@ vi.mock("../../roleplay-interview", () => ({
   RoleplayInterviewPanel: ({ onApproved, onUseSteps }: any) => (
     <div data-testid="interview-panel">
       <button onClick={onUseSteps}>use steps</button>
-      <button onClick={() => onApproved(mocks.generation_, "sess-1")}>approve plan</button>
+      <button onClick={() => onApproved(mocks.generation_, "sess-1", mocks.voiceChoice_)}>
+        approve plan
+      </button>
     </div>
   ),
 }));
@@ -83,6 +87,7 @@ vi.mock("@api", () => ({
   useLazyGetRoleplayDesignQuery: () => [mocks.fetchDesign, { isFetching: false }],
   useSuggestAgentBuilderCharactersMutation: () => [mocks.suggest, { isLoading: false }],
   useLazyGetCharacterByIdQuery: () => [mocks.fetchCharacter, { isFetching: false }],
+  useLazyGetCompetencyBehavioursQuery: () => [mocks.fetchBehaviours],
   useLinkRoleplayInterviewMutation: () => [vi.fn(() => ({ unwrap: () => Promise.resolve({}) }))],
   useSaveRoleplayInterviewCharacterMutation: () => [mocks.saveCharacter],
   useRevisePlanMutation: () => [mocks.revisePlan],
@@ -133,6 +138,10 @@ beforeEach(() => {
     isLoading: false,
     isError: false,
   };
+  mocks.voiceChoice_ = undefined;
+  mocks.fetchBehaviours.mockReturnValue({
+    unwrap: () => Promise.resolve({ helpful: [], unhelpful: [] }),
+  });
   mocks.suggest.mockReturnValue({
     unwrap: () =>
       Promise.resolve({ characters: [], recommendedId: null, reason: null, searchFailed: false }),
@@ -1238,6 +1247,104 @@ describe("AgentBuilderCopilotWizard interview", () => {
         moments: ["Mentions skipping meals"],
         temptations: ["Asks you to tell her what to do"],
       },
+    });
+  });
+
+  it("scores on the ticked competencies' own behaviours, and only asks the designer for events", async () => {
+    mocks.generation_ = {
+      actorDescription: "Meera, 41.",
+      competencyId: "c1",
+      competencyIds: ["c1", "c2"],
+      competencyNames: ["Empathy", "Safety"],
+      competencyName: "Empathy",
+      mode: "practice",
+      agentTestCases: "",
+      states: [],
+      passCriteria: { helpful: ["Asks directly"], unhelpful: ["Reassures"] },
+    };
+    const library: Record<string, unknown> = {
+      c1: { helpful: [{ id: "h1", name: "Reflects feelings" }], unhelpful: [] },
+      c2: {
+        helpful: [{ id: "h2", name: "Asks about safety" }],
+        unhelpful: [{ id: "u2", name: "Minimises risk" }],
+      },
+    };
+    mocks.fetchBehaviours.mockImplementation((id: string) => ({
+      unwrap: () => Promise.resolve(library[id]),
+    }));
+    render(<AgentBuilderCopilotWizard formMethods={form()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByText("approve plan"));
+    });
+
+    const rubric = mocks.setValue.mock.calls.find(([field]) => field === "behaviorInstructions");
+    expect(
+      rubric?.[1].map((row: any) => [
+        row.competencyId,
+        row.category,
+        row.behaviors.map((b: any) => b.name),
+      ]),
+    ).toEqual([
+      ["c1", "SHOULD_DO", ["Reflects feelings"]],
+      ["c2", "SHOULD_DO", ["Asks about safety"]],
+      ["c2", "SHOULD_NOT_DO", ["Minimises risk"]],
+    ]);
+    // Clean, so the picker reads them as the competencies, not as a hand edit.
+    expect(rubric?.[2]).toMatchObject({ shouldDirty: false });
+    expect(mocks.start.mock.calls[0][0]).toMatchObject({ scoreFromCompetencies: true });
+  });
+
+  it("lets the designer write the rubric when the competencies have no behaviours", async () => {
+    mocks.generation_ = {
+      actorDescription: "Meera, 41.",
+      competencyId: "c1",
+      competencyIds: ["c1"],
+      competencyName: "Empathy",
+      mode: "practice",
+      agentTestCases: "",
+      states: [],
+    };
+    render(<AgentBuilderCopilotWizard formMethods={form()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByText("approve plan"));
+    });
+    expect(mocks.setValue.mock.calls.some(([field]) => field === "behaviorInstructions")).toBe(
+      false,
+    );
+    expect(mocks.start.mock.calls[0][0]).not.toHaveProperty("scoreFromCompetencies");
+  });
+
+  it("keeps the voices the trainer picked over the library character's", async () => {
+    mocks.generation_ = {
+      actorDescription: "Ravi, 30.",
+      competencyId: "c1",
+      competencyIds: ["c1"],
+      competencyName: "Empathy",
+      mode: "practice",
+      agentTestCases: "",
+      states: [],
+      characterId: "char-1",
+    };
+    mocks.voiceChoice_ = { "1": "v-en", "2": "v-kn-picked" };
+    mocks.fetchCharacter.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          id: "char-1",
+          name: "Ravi",
+          characterProfileText: "A driver.",
+          voices: { "1": "v-en-character", "2": "v-kn-character" },
+        }),
+    });
+    render(<AgentBuilderCopilotWizard formMethods={form()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByText("approve plan"));
+    });
+
+    const voiceWrites = mocks.setValue.mock.calls.filter(([field]) => field === "languageVoices");
+    expect(voiceWrites.length).toBeGreaterThan(1);
+    expect(voiceWrites[voiceWrites.length - 1][1]).toMatchObject({
+      "1": "v-en",
+      "2": "v-kn-picked",
     });
   });
 

@@ -1,8 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 import { Link, useParams } from "react-router-dom";
 
-import { hubErrorMessage, type HubSettings } from "@api/productHub";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
+import {
+  hubErrorMessage,
+  type HubModelRole,
+  type HubSettings,
+  useUpdateHubGeneralMutation,
+  useUpdateHubModelsMutation,
+} from "@api/productHub";
 import {
   type HubAgentRun,
   type HubAgentSettings as Values,
@@ -13,43 +20,34 @@ import {
   useUpdateHubAgentSettingsMutation,
 } from "@api/productHubGenerator";
 
-import { hubAgentCopy } from "../copy";
+import { hubAgentCopy, hubModelsCopy } from "../copy";
 import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
+import {
+  gradesItself,
+  MODEL_ROLES,
+  ModelFields,
+  type ModelsDraft,
+  savedModels,
+} from "./ModelFields";
 import { SaveNotice, type SaveNoticeState } from "./SaveNotice";
-import { Checkbox, InlineLoading } from "../HubControls";
+import { SettingsCard, SettingsHead, SettingsSaveBar } from "./SettingsParts";
+import { Checkbox, InlineLoading, Select, TextInput } from "../HubControls";
 
 const c = hubAgentCopy.settings;
 const r = hubAgentCopy.run;
-const input =
-  "min-h-10 border-0 border-b border-solid border-border-medium bg-background-secondary px-3 text-sm";
 
-const SOURCES: HubAgentSource[] = [
-  "notes",
-  "pm_agent",
-  "bug_hunter",
-  "ux_signals",
-  "issue_reports",
-  "web",
-  "roadmap_ideas",
-  "strategy_questions",
-  "shipped",
-  "draft_answers",
-  "hub_questions",
-  "quality_judges",
-  "org_usage",
-  "analytics",
-  "codebase",
-];
-const NUMBERS: { key: keyof Values; label: string; step?: number; hint?: string }[] = [
-  { key: "maxDrafts", label: c.maxDrafts },
-  { key: "queueMax", label: c.queueMax },
-  { key: "monthlyUsd", label: c.monthlyUsd, step: 1 },
-  { key: "evidenceMinSignals", label: c.evidence },
-  { key: "evidenceMinPersonNotes", label: c.personNotes },
-  { key: "explorationOneIn", label: c.exploration, hint: c.explorationNone },
-  { key: "questionDays", label: c.questionDays },
+const SOURCE_GROUPS: { name: string; sources: HubAgentSource[] }[] = [
+  { name: c.groups.people, sources: ["notes", "draft_answers", "hub_questions", "issue_reports"] },
+  {
+    name: c.groups.tools,
+    sources: ["pm_agent", "bug_hunter", "ux_signals", "quality_judges", "org_usage", "analytics"],
+  },
+  {
+    name: c.groups.plans,
+    sources: ["strategy_questions", "shipped", "roadmap_ideas", "codebase", "web"],
+  },
 ];
 
 const usd = (n: number | null | undefined) => (n ?? 0).toFixed(2);
@@ -90,314 +88,422 @@ const droppedReason = (d: { reason: string; by: "agent" | "gate" }): string => {
   return x.checks;
 };
 
+/** A value on the page, and what is saved: the same thing, however it is written. */
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** Only the edits that still differ from what is saved. */
+const changedOnly = <T extends object>(edits: Partial<T>, saved: Partial<T>): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(edits).filter(([k, v]) => !same(v, saved[k as keyof T])),
+  ) as Partial<T>;
+
+type Set = <K extends keyof Values>(k: K, v: Values[K]) => void;
+/** The two General switches this page holds (they were on People until 12-23). */
+type Switches = { researchWebSearch: boolean; composerAgent: boolean };
+
+const splitTotal = (v: Values) =>
+  (v.bucketLane ?? 0) + (v.bucketEmerging ?? 0) + (v.bucketWildcard ?? 0);
+
+/** One whole-number (or money) setting. */
+const NumberField: React.FC<{
+  name: keyof Values;
+  label: string;
+  values: Values;
+  set: Set;
+  hint?: string;
+}> = ({ name, label, values, set, hint }) => {
+  const value = (values[name] as number | undefined) ?? 0;
+  return (
+    <TextInput
+      id={`hub-agent-${name}`}
+      labelText={label}
+      helperText={hint}
+      type="number"
+      min={0}
+      value={Number.isNaN(value) ? "" : String(value)}
+      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+        set(name, (e.target.value === "" ? NaN : Number(e.target.value)) as never)
+      }
+    />
+  );
+};
+
+const Tick: React.FC<{
+  id: string;
+  label: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+}> = ({ id, label, checked, onChange }) => (
+  <Checkbox
+    id={id}
+    labelText={label}
+    checked={checked}
+    onChange={(_e: unknown, state: { checked: boolean }) => onChange(state.checked)}
+  />
+);
+
 /**
- * Chunk 13g (canvas "Settings › Hub agent, with Run now and runs"): the Hub agent's switch and
- * limits, what it reads, Run now, and its runs. Off by default; only people who edit Hub Settings
- * reach this tab (ally-be refuses the runs to anyone else).
+ * Settings › Agent (12-23, canvas; "Hub agent" and "Models" until then, and two switches from
+ * People): when the Hub agent runs, what it reads, what it may spend and which models the Hub
+ * uses. One Save for the page. What a proposal needs is on "How things get decided". Only people
+ * who edit Hub Settings reach this tab (ally-be refuses the runs to anyone else).
  */
 export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings }) => {
-  const saved = settings.hubAgent;
-  const [values, setValues] = useState<Values | null>(saved ?? null);
+  const { hubAgent: saved, models: view, general } = settings;
+  // Only what was changed here: a save, or someone else's, settles the rest by itself.
+  const [edits, setEdits] = useState<Partial<Values>>({});
+  const [modelEdits, setModelEdits] = useState<Partial<ModelsDraft>>({});
+  const [switchEdits, setSwitchEdits] = useState<Partial<Switches>>({});
   const [notice, setNotice] = useState<SaveNoticeState | null>(null);
-  const [save, saving] = useUpdateHubAgentSettingsMutation();
-  useEffect(() => setValues(saved ?? null), [saved]);
-  if (!values) return null; // An older ally-be: nothing to show.
-  const set = <K extends keyof Values>(k: K, v: Values[K]) =>
-    setValues(prev => (prev ? { ...prev, [k]: v } : prev));
-  // What a save sends: every setting, never the derived per-run cap.
-  const editable = (v: Values | undefined): Partial<Values> => {
-    const out: Partial<Values> = { ...v };
-    delete out.runCapUsd;
-    return out;
+  const [saveAgent] = useUpdateHubAgentSettingsMutation();
+  const [saveModels] = useUpdateHubModelsMutation();
+  const [saveGeneral] = useUpdateHubGeneralMutation();
+  const [saving, setSaving] = useState(false);
+  if (!saved) return null; // An older ally-be: nothing to show.
+
+  const values: Values = { ...saved, ...edits };
+  const set: Set = (k, v) => {
+    setNotice(null);
+    setEdits(prev => ({ ...prev, [k]: v }));
   };
-  const body = editable(values);
-  const changed = JSON.stringify(body) !== JSON.stringify(editable(saved));
-  const go = async (next: Partial<Values>) => {
+  const modelsSaved = savedModels(view);
+  const models: ModelsDraft = { ...modelsSaved, ...modelEdits };
+  const switchesSaved: Switches = {
+    researchWebSearch: general?.researchWebSearch !== false,
+    composerAgent: !!general?.composerAgent,
+  };
+  const switches: Switches = { ...switchesSaved, ...switchEdits };
+  const setSwitch = (k: keyof Switches, on: boolean) => {
+    setNotice(null);
+    setSwitchEdits(prev => ({ ...prev, [k]: on }));
+  };
+
+  const agentPatch = changedOnly<Values>(edits, saved);
+  const modelPatch = changedOnly<ModelsDraft>(modelEdits, modelsSaved);
+  const switchPatch = changedOnly<Switches>(switchEdits, switchesSaved);
+  const any = (patch: object) => Object.keys(patch).length > 0;
+  const dirty = any(agentPatch) || any(modelPatch) || any(switchPatch);
+  const total = splitTotal(values);
+  const problem = Object.values(agentPatch).some(v => typeof v === "number" && Number.isNaN(v))
+    ? c.emptyNumber
+    : values.bucketLane !== undefined && total !== 100
+      ? c.mixSum(total)
+      : any(modelPatch) && view && gradesItself(view, models)
+        ? hubModelsCopy.sameModel
+        : null;
+
+  const onSave = async () => {
+    setSaving(true);
+    setNotice(null);
     try {
-      await save(next).unwrap();
-      setNotice({ kind: "success", text: c.saved });
+      if (any(agentPatch)) await saveAgent(agentPatch).unwrap();
+      if (any(modelPatch)) {
+        const body: Partial<Record<HubModelRole, string | null>> = {};
+        for (const role of MODEL_ROLES)
+          if (role in modelPatch) body[role] = modelPatch[role] || null;
+        await saveModels(body).unwrap();
+      }
+      if (any(switchPatch)) await saveGeneral(switchPatch).unwrap();
+      setNotice({ kind: "success", text: c.savedAll });
     } catch (e) {
-      setNotice({ kind: "error", text: hubErrorMessage(e, c.failed) });
+      // What did save is now what is saved; the rest stays on the page to try again.
+      setNotice({ kind: "error", text: hubErrorMessage(e, c.failedAll) });
+    } finally {
+      setSaving(false);
     }
   };
+  const onDiscard = () => {
+    setEdits({});
+    setModelEdits({});
+    setSwitchEdits({});
+    setNotice(null);
+  };
+
   return (
-    <div className="flex flex-wrap items-start gap-x-10 gap-y-6" data-testid="hub-agent-settings">
-      <section className="flex min-w-0 flex-[1_1_440px] flex-col gap-4">
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1">
-            <h2 className="m-0 font-serif text-xl font-normal">{c.title}</h2>
-            <p className="m-0 max-w-[640px] text-sm text-typography-700">{c.intro}</p>
-          </div>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              data-testid="hub-agent-enabled"
-              checked={values.enabled}
-              disabled={saving.isLoading}
-              onChange={e => {
-                set("enabled", e.target.checked);
-                void go({ enabled: e.target.checked });
-              }}
-              className="h-5 w-5"
-            />
-            {values.enabled ? c.on : c.off}
-          </label>
-        </div>
+    <div className="relative flex flex-col gap-6" data-testid="hub-agent-settings">
+      <SettingsHead title={c.pageTitle} intro={c.pageIntro} />
+      <SettingsSaveBar
+        dirty={dirty}
+        problem={problem}
+        saving={saving}
+        onSave={() => void onSave()}
+        onDiscard={onDiscard}
+      />
+      {notice && (
+        <SaveNotice notice={notice} onClose={() => setNotice(null)} testId="hub-agent-notice" />
+      )}
+
+      <SettingsCard title={c.whenTitle}>
+        <Tick
+          id="hub-agent-enabled"
+          label={c.isOn}
+          checked={values.enabled}
+          onChange={on => set("enabled", on)}
+        />
         {!values.enabled && (
           <p className="m-0 bg-background-secondary px-4 py-3 text-sm" data-testid="hub-agent-off">
             {c.offNote}
           </p>
         )}
-        {notice && (
-          <SaveNotice notice={notice} onClose={() => setNotice(null)} testId="hub-agent-notice" />
-        )}
-        <div className="flex flex-wrap gap-4">
-          <label className="flex flex-col gap-1 text-xs text-typography-700">
-            {c.day}
-            <select
-              value={values.weekday}
-              onChange={e => set("weekday", Number(e.target.value))}
-              className={`${input} w-40`}
-            >
-              {c.days.map((day, i) => (
-                <option key={day} value={i}>
-                  {day}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-typography-700">
-            {c.hour}
-            <select
-              value={values.hourIst}
-              onChange={e => set("hourIst", Number(e.target.value))}
-              className={`${input} w-28`}
-            >
-              {Array.from({ length: 24 }, (_, h) => (
-                <option key={h} value={h}>
-                  {`${String(h).padStart(2, "0")}:00`}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Select
+            id="hub-agent-weekday"
+            labelText={c.day}
+            value={String(values.weekday)}
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+              set("weekday", Number(e.target.value))
+            }
+          >
+            {c.days.map((day, i) => (
+              <SelectItem key={day} value={String(i)} text={day} />
+            ))}
+          </Select>
+          <Select
+            id="hub-agent-hourIst"
+            labelText={c.hour}
+            value={String(values.hourIst)}
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+              set("hourIst", Number(e.target.value))
+            }
+          >
+            {Array.from({ length: 24 }, (_, h) => (
+              <SelectItem key={h} value={String(h)} text={`${String(h).padStart(2, "0")}:00`} />
+            ))}
+          </Select>
+          <NumberField
+            name="monthlyUsd"
+            label={c.monthlyMost}
+            hint={c.runCap(usd((values.monthlyUsd || 0) / 4))}
+            values={values}
+            set={set}
+          />
         </div>
         {values.dailyNotes !== undefined && (
           <div className="flex flex-col gap-1">
-            <Checkbox
+            <Tick
               id="hub-agent-dailyNotes"
-              labelText={c.dailyNotes}
+              label={c.dailyNotesToo}
               checked={values.dailyNotes}
-              onChange={(_e: unknown, { checked }: { checked: boolean }) =>
-                set("dailyNotes", checked)
-              }
+              onChange={on => set("dailyNotes", on)}
             />
             <p className="m-0 max-w-[640px] text-xs text-typography-700">
-              {c.dailyNotesNote(usd(values.monthlyUsd / 20))}
+              {c.dailyNotesNote(usd((values.monthlyUsd || 0) / 20))}
             </p>
           </div>
         )}
-        <div className="flex flex-wrap gap-4">
-          {NUMBERS.map(n => (
-            <label key={n.key} className="flex w-44 flex-col gap-1 text-xs text-typography-700">
-              {n.label}
-              <input
-                type="number"
-                min={0}
-                step={n.step ?? 1}
-                value={values[n.key] as number}
-                onChange={e => set(n.key, Number(e.target.value) as never)}
-                className={input}
-                data-testid={`hub-agent-${n.key}`}
-              />
-              {n.hint && <span>{n.hint}</span>}
-            </label>
+        <RunNow waitForSave={dirty} />
+      </SettingsCard>
+
+      <SettingsCard title={c.readsTitle}>
+        <div className="flex flex-wrap gap-x-10 gap-y-5">
+          {SOURCE_GROUPS.map(g => (
+            <fieldset
+              key={g.name}
+              className="m-0 flex min-w-0 flex-[1_1_300px] flex-col gap-2 border-0 p-0"
+            >
+              <legend className="pb-2 text-sm font-semibold">{g.name}</legend>
+              {g.sources.map(k => (
+                <Tick
+                  key={k}
+                  id={`hub-agent-source-${k}`}
+                  label={c.sources[k]}
+                  checked={values.sources[k] ?? true}
+                  onChange={on => set("sources", { ...values.sources, [k]: on })}
+                />
+              ))}
+            </fieldset>
           ))}
         </div>
-        <p className="m-0 text-xs text-typography-700">{c.runCap(usd(values.monthlyUsd / 4))}</p>
-        <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
-          <legend className="pb-1 text-xs text-typography-700">{c.readsTitle}</legend>
-          {SOURCES.map(k => (
-            <label key={k} className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={values.sources[k] ?? true}
-                onChange={e => set("sources", { ...values.sources, [k]: e.target.checked })}
-              />
-              {c.sources[k]}
-            </label>
-          ))}
-        </fieldset>
-        {values.candidateCards !== undefined && <CandidateSettings values={values} set={set} />}
-        <div>
-          <Button
-            kind="primary"
-            size="sm"
-            disabled={!changed || saving.isLoading || splitOff(values)}
-            onClick={() => void go(body)}
-            data-testid="hub-agent-save"
-          >
-            {saving.isLoading ? c.saving : c.save}
-          </Button>
+        <div className="flex flex-col gap-1 border-0 border-t border-solid border-border-light pt-4">
+          <Tick
+            id="hub-research-web-search"
+            label={c.interviewsWeb}
+            checked={switches.researchWebSearch}
+            onChange={on => setSwitch("researchWebSearch", on)}
+          />
+          <p className="m-0 max-w-[640px] text-xs text-typography-700">{c.interviewsWebNote}</p>
         </div>
-      </section>
+      </SettingsCard>
+
+      {view && (
+        <SettingsCard title={c.modelsTitle} testId="hub-models-settings">
+          <ModelFields
+            view={view}
+            draft={models}
+            onChange={(role, model) => {
+              setNotice(null);
+              setModelEdits(prev => ({ ...prev, [role]: model }));
+            }}
+          />
+        </SettingsCard>
+      )}
+
+      <Advanced values={values} set={set} mixIsWrong={total !== 100}>
+        <SubHead>{c.messagesTitle}</SubHead>
+        <div className="flex flex-col gap-1">
+          <Tick
+            id="hub-composer-agent"
+            label={c.readsEach}
+            checked={switches.composerAgent}
+            onChange={on => setSwitch("composerAgent", on)}
+          />
+          <p className="m-0 max-w-[640px] text-xs text-typography-700">{c.readsEachNote}</p>
+        </div>
+      </Advanced>
+
       <Runs />
     </div>
   );
 };
 
-const splitOff = (v: Values) =>
-  v.candidateCards !== undefined &&
-  (v.bucketLane ?? 0) + (v.bucketEmerging ?? 0) + (v.bucketWildcard ?? 0) !== 100;
+const SubHead: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <h4 className="m-0 text-base font-semibold">{children}</h4>
+);
 
-/** Pieces 8-10: candidate cards, the weekly mix, source weights and the strategy questions. */
-const CandidateSettings: React.FC<{
+/** What most people never need, closed until opened; a wrong mix opens it, so Save is never stuck. */
+const Advanced: React.FC<{
   values: Values;
-  set: <K extends keyof Values>(k: K, v: Values[K]) => void;
-}> = ({ values, set }) => {
-  const sum =
-    (values.bucketLane ?? 0) + (values.bucketEmerging ?? 0) + (values.bucketWildcard ?? 0);
-  const num = (key: keyof Values, label: string, width = "w-44") => (
-    <label key={key} className={`flex ${width} flex-col gap-1 text-xs text-typography-700`}>
-      {label}
-      <input
-        type="number"
-        min={0}
-        value={(values[key] as number | undefined) ?? 0}
-        onChange={e => set(key, Number(e.target.value) as never)}
-        className={input}
-        data-testid={`hub-agent-${key}`}
-      />
-    </label>
+  set: Set;
+  mixIsWrong: boolean;
+  children: React.ReactNode;
+}> = ({ values, set, mixIsWrong, children }) => {
+  const [opened, setOpened] = useState(false);
+  const cards = values.candidateCards !== undefined;
+  const open = opened || (cards && mixIsWrong);
+  const num = (name: keyof Values, label: string, hint?: string) => (
+    <NumberField key={name} name={name} label={label} hint={hint} values={values} set={set} />
   );
   const moves = Object.entries(values.themeBuckets ?? {});
   return (
-    <fieldset className="m-0 flex flex-col gap-3 border-0 p-0" data-testid="hub-agent-candidates">
-      <legend className="pb-1 text-base font-semibold">{c.cardsTitle}</legend>
-      <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={!!values.candidateCards}
-          onChange={e => set("candidateCards", e.target.checked)}
-          data-testid="hub-agent-candidateCards"
-        />
-        {c.cards}
-      </label>
-      <p className="m-0 max-w-[640px] text-xs text-typography-700">{c.cardsNote}</p>
-      {values.candidateCards && (
-        <>
-          <div className="flex flex-wrap gap-4">{num("candidatesPerRun", c.perRun)}</div>
-          <div className="flex flex-col gap-1">
-            <span className="text-xs text-typography-700">{c.split}</span>
-            <div className="flex flex-wrap gap-4">
-              {num("bucketLane", c.lane, "w-32")}
-              {num("bucketEmerging", c.emerging, "w-32")}
-              {num("bucketWildcard", c.wildcard, "w-32")}
-            </div>
-            {sum !== 100 && (
-              <span role="alert" className="text-xs text-destructive-600">
-                {c.splitSum(sum)}
-              </span>
-            )}
-            <span className="max-w-[640px] text-xs text-typography-700">{c.splitNote}</span>
+    <SettingsCard
+      title={c.advanced}
+      about={c.advancedAbout}
+      testId="hub-agent-advanced"
+      aside={
+        <Button
+          kind="tertiary"
+          size="sm"
+          aria-expanded={open}
+          onClick={() => setOpened(!open)}
+          data-testid="hub-agent-advanced-toggle"
+        >
+          {open ? c.hide : c.show}
+        </Button>
+      }
+    >
+      {open && (
+        <div className="flex flex-col gap-5">
+          <SubHead>{c.howMuchTitle}</SubHead>
+          <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            {num("maxDrafts", c.proposalsARun)}
+            {cards && num("candidatesPerRun", c.shortCards)}
+            {num("explorationOneIn", c.tryNew, c.explorationNone)}
+            {num("questionDays", c.questionsWait)}
           </div>
-          <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={!!values.laneHypotheses}
-              onChange={e => set("laneHypotheses", e.target.checked)}
-            />
-            {c.hypotheses}
-          </label>
-          <div className="flex flex-col gap-1">
-            <span className="text-xs text-typography-700">{c.weightsTitle}</span>
-            <div className="flex flex-wrap gap-x-4 gap-y-2">
-              {/* "Code and docs" never counts when ranking, so it has no weight to set. */}
-              {SOURCES.filter(k => k !== "codebase" && (values.sources[k] ?? true)).map(k => (
-                <label key={k} className="flex w-56 items-center gap-2 text-xs text-typography-900">
-                  <input
-                    type="number"
-                    min={0}
-                    max={3}
-                    step={0.25}
-                    value={values.sourceWeights?.[k] ?? 1}
-                    onChange={e =>
-                      set("sourceWeights", { ...values.sourceWeights, [k]: Number(e.target.value) })
-                    }
-                    className={`${input} w-20`}
-                  />
-                  <span className="truncate" title={c.sources[k]}>
-                    {c.sources[k]}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-xs text-typography-700">{c.promoteTitle}</span>
-            <div className="flex flex-wrap gap-4">
-              {num("promotionAccepts", c.promoteAccepts, "w-56")}
-              {num("promotionSources", c.promoteSources, "w-56")}
-              {num("strategyAskAgainWeeks", c.askAgain, "w-56")}
-              {num("laneSilentWeeks", c.laneSilent, "w-56")}
-            </div>
-          </div>
-          {moves.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-typography-700">{c.movesTitle}</span>
-              <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                {moves.map(([theme, to]) => (
-                  <li key={theme} className="flex items-center gap-3 text-sm">
-                    <span className="min-w-0 flex-1 truncate">
-                      {hubAgentCopy.draft.subject(theme)}
-                    </span>
-                    <span className="text-xs text-typography-700">{c.moveTo[to] ?? to}</span>
-                    <Button
-                      kind="ghost"
-                      size="sm"
-                      onClick={() => {
-                        const next = { ...values.themeBuckets };
-                        delete next[theme];
-                        set("themeBuckets", next);
-                      }}
-                    >
-                      {c.undoMove}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {cards && (
+            <>
+              {!values.candidateCards && (
+                <p className="m-0 bg-background-secondary px-4 py-3 text-sm">{c.cardsOffNote}</p>
+              )}
+              <SubHead>{c.mixTitle}</SubHead>
+              <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                {num("bucketLane", c.fits)}
+                {num("bucketEmerging", c.supported)}
+                {num("bucketWildcard", c.unusual)}
+              </div>
+              {mixIsWrong && (
+                <span role="alert" className="text-sm text-destructive-600">
+                  {c.mixSum(splitTotal(values))}
+                </span>
+              )}
+              <Tick
+                id="hub-agent-laneHypotheses"
+                label={c.undecidedBets}
+                checked={!!values.laneHypotheses}
+                onChange={on => set("laneHypotheses", on)}
+              />
+              <SubHead>{c.newStrategyTitle}</SubHead>
+              <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                {num("promotionAccepts", c.acceptedFirst)}
+                {num("promotionSources", c.kindsOfSource)}
+                {num("strategyAskAgainWeeks", c.weeksAgain)}
+                {num("laneSilentWeeks", c.weeksQuiet)}
+              </div>
+              <SubHead>{c.weightsHead}</SubHead>
+              <p className="m-0 max-w-[640px] text-xs text-typography-700">{c.weightsNote}</p>
+              <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* "Code and docs" never counts when ranking, so it has no weight to set. */}
+                {SOURCE_GROUPS.flatMap(g => g.sources)
+                  .filter(k => k !== "codebase" && (values.sources[k] ?? true))
+                  .map(k => {
+                    const weight = values.sourceWeights?.[k] ?? 1;
+                    return (
+                      <TextInput
+                        key={k}
+                        id={`hub-agent-weight-${k}`}
+                        labelText={hubAgentCopy.draft.sourceKinds[k] ?? c.sources[k]}
+                        type="number"
+                        min={0}
+                        max={3}
+                        step={0.25}
+                        value={String(weight)}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                          set("sourceWeights", {
+                            ...values.sourceWeights,
+                            [k]: Number(e.target.value),
+                          })
+                        }
+                      />
+                    );
+                  })}
+              </div>
+              {moves.length > 0 && (
+                <>
+                  <SubHead>{c.movesTitle}</SubHead>
+                  <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                    {moves.map(([theme, to]) => (
+                      <li key={theme} className="flex items-center gap-3 text-sm">
+                        <span className="min-w-0 flex-1 truncate">
+                          {hubAgentCopy.draft.subject(theme)}
+                        </span>
+                        <span className="text-xs text-typography-700">{c.movedTo[to] ?? to}</span>
+                        <Button
+                          kind="ghost"
+                          size="sm"
+                          onClick={() => {
+                            const next = { ...values.themeBuckets };
+                            delete next[theme];
+                            set("themeBuckets", next);
+                          }}
+                        >
+                          {c.undoMove}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
           )}
-        </>
+          {children}
+        </div>
       )}
-    </fieldset>
+    </SettingsCard>
   );
 };
 
-const Runs: React.FC = () => {
-  const { data, isLoading } = useGetHubAgentRunsQuery(undefined, hubWatch(true, 30_000));
+/** Run now, with what is saved: edits on the page are saved first. */
+const RunNow: React.FC<{ waitForSave: boolean }> = ({ waitForSave }) => {
+  const { data } = useGetHubAgentRunsQuery(undefined, hubWatch(true, 30_000));
   const [runNow, starting] = useRunHubAgentNowMutation();
   const [notice, setNotice] = useState<SaveNoticeState | null>(null);
   return (
-    <section className="flex min-w-0 flex-[1_1_440px] flex-col gap-3" data-testid="hub-agent-runs">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="m-0 text-base font-semibold">{c.runs}</h2>
-          {data && (
-            <span className="text-xs text-typography-700">
-              {c.spent(
-                usd(data.monthSpentUsd),
-                usd(data.monthlyUsd),
-                data.openDrafts,
-                data.queueMax,
-              )}
-            </span>
-          )}
-        </div>
+    <>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button
-          kind="primary"
+          kind="tertiary"
           size="sm"
           data-testid="hub-agent-run-now"
-          disabled={starting.isLoading || !!data?.running}
+          disabled={waitForSave || starting.isLoading || !!data?.running}
           onClick={() =>
             void runNow()
               .unwrap()
@@ -405,18 +511,37 @@ const Runs: React.FC = () => {
                 setNotice(
                   run && run.status !== "running"
                     ? { kind: "info", text: runResult(run, 0) }
-                    : { kind: "success", text: c.started },
+                    : { kind: "success", text: c.startedBelow },
                 ),
               )
-              .catch(e => setNotice({ kind: "error", text: hubErrorMessage(e, c.failed) }))
+              .catch(e => setNotice({ kind: "error", text: hubErrorMessage(e, c.runFailed) }))
           }
         >
           {starting.isLoading ? c.starting : c.runNow}
         </Button>
+        <span className="text-sm text-typography-700">
+          {waitForSave ? c.saveFirst : data?.running ? r.status.running : c.resultBelow}
+        </span>
       </div>
       {notice && (
         <SaveNotice notice={notice} onClose={() => setNotice(null)} testId="hub-agent-run-notice" />
       )}
+    </>
+  );
+};
+
+const Runs: React.FC = () => {
+  const { data, isLoading } = useGetHubAgentRunsQuery(undefined, hubWatch(true, 30_000));
+  return (
+    <SettingsCard
+      title={c.recentRuns}
+      about={
+        data
+          ? c.spent(usd(data.monthSpentUsd), usd(data.monthlyUsd), data.openDrafts, data.queueMax)
+          : undefined
+      }
+      testId="hub-agent-runs"
+    >
       {isLoading ? (
         <InlineLoading description="" />
       ) : !data?.runs.length ? (
@@ -468,7 +593,7 @@ const Runs: React.FC = () => {
         </div>
       )}
       <p className="m-0 text-xs text-typography-700">{c.skippedNote}</p>
-    </section>
+    </SettingsCard>
   );
 };
 
@@ -493,7 +618,7 @@ export const HubAgentRunPage: React.FC = () => {
   return (
     <div className="flex max-w-[1120px] flex-col gap-5" data-testid="hub-agent-run">
       <div className="flex flex-col gap-1">
-        <Link to={hubPath.settings("hub-agent")} className="text-sm text-primary-500">
+        <Link to={hubPath.settings("agent")} className="text-sm text-primary-500">
           {r.back}
         </Link>
         <h2 className="m-0 font-serif text-xl font-normal">

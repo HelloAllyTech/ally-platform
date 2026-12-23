@@ -217,6 +217,23 @@ const X = (
 ): ComponentEntry => ({ name, group, file, from: fromOf(file), does, sample, ...extra });
 
 export const SHARED_COMPONENTS: ComponentEntry[] = [
+  // The visitor page wears the design-system library's own components.
+  X(
+    "Button",
+    "Visitor page",
+    "@ally-ui-mono/design-system",
+    "The library button: feedback thumbs and reasons, New chat, confirmation cards, the page's main actions.",
+    null,
+    { usedIn: "Visitor page: parts, Chat and the cover and sign-in screens" },
+  ),
+  X(
+    "Input",
+    "Visitor page",
+    "@ally-ui-mono/design-system",
+    "The library text field: the email and code boxes, pre-chat answers and the feedback note.",
+    null,
+    { usedIn: "Visitor page: Access, Prechat and the feedback note" },
+  ),
   // Home blocks
   X(
     "Group",

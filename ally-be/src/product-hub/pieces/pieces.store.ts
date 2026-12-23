@@ -20,6 +20,7 @@ import {
   type PinnedRequirement,
   type ProposalStatus,
 } from './pieces.constants';
+import { asAsked, type CheckWho } from './agent-written.rules';
 import type { MatrixCell, PinRow } from './pieces.rules';
 import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import type { IdeaState } from '../capture/capture.constants';
@@ -64,6 +65,8 @@ export interface CriterionRow {
   evidenceRule: ProductHubEvidenceRule;
   answeredBy: ProductHubAnswerer;
   expertiseTagId: string | null;
+  /** Who answers it (12-23); null on a set from before that. */
+  who?: CheckWho | null;
   position: number;
 }
 
@@ -147,6 +150,11 @@ export interface PieceTx {
   currentSets(
     pieceIds: string[],
   ): Promise<{ pieceId: string; criteriaSetId: string }[]>;
+  /**
+   * 12-23: what a manual idea pins now, from Settings › How things get decided, whatever its type.
+   * Null when nothing is saved there (absent in older specs): its type decides, as before.
+   */
+  manualPins?(): Promise<{ matrixVersionId: string; rows: PinRow[] } | null>;
   reopenHolder(): Promise<ReopenHolderRow | null>;
   productOwnerUserId(): Promise<number | null>;
   /** The tag ids a person holds in Settings. */
@@ -205,6 +213,7 @@ const PIECE_SELECT = `
     JOIN "product_hub_criteria_sets" cs ON cs."id" = ip."criteriaSetId"
     LEFT JOIN "product_hub_criteria_sets" cur
       ON cur."pieceId" = ip."pieceId" AND cur."isCurrent" AND cur."id" <> ip."criteriaSetId"
+     AND NOT cs."forNotes"
    WHERE ip."ideaId" = $1
    ORDER BY p."position", p."name"`;
 
@@ -234,13 +243,14 @@ export class SqlPieceTx implements PieceTx {
 
   async criteria(criteriaSetIds: string[]): Promise<CriterionRow[]> {
     if (!criteriaSetIds.length) return [];
-    return this.m.query(
+    const rows: CriterionRow[] = await this.m.query(
       `SELECT "criteriaSetId", "key", "label", "check", "required", "evidenceRule",
-              "answeredBy", "expertiseTagId", "position"
+              "answeredBy", "expertiseTagId", "who", "position"
          FROM "product_hub_criteria" WHERE "criteriaSetId" = ANY($1::uuid[])
         ORDER BY "position", "key"`,
       [criteriaSetIds],
     );
+    return rows.map(asAsked);
   }
 
   async evidence(): Promise<EvidenceRow[]> {
@@ -292,6 +302,34 @@ export class SqlPieceTx implements PieceTx {
         WHERE "isCurrent" AND "pieceId" = ANY($1::uuid[])`,
       [pieceIds],
     );
+  }
+
+  async manualPins() {
+    const sets: {
+      matrixVersionId: string;
+      pieceId: string;
+      criteriaSetId: string;
+      needed: boolean;
+    }[] = await this.m.query(
+      `SELECT v."id" AS "matrixVersionId", s."id" AS "criteriaSetId", s."pieceId",
+                EXISTS (SELECT 1 FROM "product_hub_criteria" c
+                         WHERE c."criteriaSetId" = s."id" AND c."required") AS "needed"
+           FROM "product_hub_decision_rules" r
+           CROSS JOIN LATERAL jsonb_array_elements(r."manualSets") e
+           JOIN "product_hub_criteria_sets" s ON s."id" = (e->>'criteriaSetId')::uuid
+           JOIN "product_hub_matrix_versions" v ON v."isCurrent"
+          WHERE r."isCurrent"`,
+    );
+    if (!sets.length) return null;
+    return {
+      matrixVersionId: sets[0].matrixVersionId,
+      rows: sets.map((s) => ({
+        pieceId: s.pieceId,
+        criteriaSetId: s.criteriaSetId,
+        requirement: s.needed ? ('required' as const) : ('optional' as const),
+        needed: s.needed,
+      })),
+    };
   }
 
   async reopenHolder(): Promise<ReopenHolderRow | null> {

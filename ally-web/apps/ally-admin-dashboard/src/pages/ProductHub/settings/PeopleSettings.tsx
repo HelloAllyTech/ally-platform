@@ -7,6 +7,7 @@ import {
   HubHolder,
   HubHolderInput,
   HubPersonRef,
+  hubErrorMessage,
   HubSettings,
   useCreateHubTagMutation,
   useGetHubPeopleOptionsQuery,
@@ -15,12 +16,13 @@ import {
   useUpdateHubGeneralMutation,
   useUpdateHubTagMutation,
 } from "@api/productHub";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 
 import { Button } from "../HubButton";
 import { Checkbox, TextInput, Select, Modal } from "../HubControls";
 import { pickerLabeller } from "../pickerLabels";
-import { keyFromName, runHubSave, runHubSaveOk } from "./feedback";
+import { keyFromName, runHubSave } from "./feedback";
+import { SaveNotice, type SaveNoticeState } from "./SaveNotice";
+import { SettingsCard, SettingsHead, SettingsSaveBar } from "./SettingsParts";
 import {
   decisionLabel,
   hubCopy,
@@ -29,7 +31,7 @@ import {
   personName,
   roleLabel,
 } from "../copy";
-import { HubLoadFailed, useHeldValue } from "../hubLive";
+import { HubLoadFailed } from "../hubLive";
 import { usePhone } from "../usePhone";
 
 const p = hubCopy.people;
@@ -49,53 +51,17 @@ export const holderFromValue = (value: string): HubHolderInput | null => {
   return null;
 };
 
-/** Whether a holder names someone today: a role of product owner names nobody without one. */
-export const resolvesToSomeone = (
-  h: HubHolder | null | undefined,
-  productOwner: HubPersonRef | null | undefined,
-): boolean =>
-  !!h && (h.kind === "person" ? !!h.person : h.role !== "product_owner" || !!productOwner);
-
-const holderText = (h: HubHolder | null | undefined): string =>
-  !h ? "" : h.kind === "role" && h.role ? roleLabel[h.role] : personName(h.person);
-
 /** Everyone who can be picked, plus anyone already named who is no longer in the list. */
 const withNamed = (options: HubPersonRef[], named: (HubPersonRef | null | undefined)[]) => {
   const ids = new Set(options.map(o => o.userId));
-  const extra = named.filter((n): n is HubPersonRef => !!n && !ids.has(n.userId));
+  // One person can be named more than once (an owner who also decides something).
+  const extra = named.filter(
+    (n): n is HubPersonRef => !!n && !ids.has(n.userId) && !!ids.add(n.userId),
+  );
   return [...options, ...extra];
 };
 
 const HolderSelect: React.FC<{
-  id: string;
-  label: string;
-  decision: HubDecision;
-  value: string;
-  people: HubPersonRef[];
-  /** The list's names, told apart where two share one (`pickerLabeller`). */
-  labelOf: (person: HubPersonRef) => string;
-  allowNone?: boolean;
-  disabled: boolean;
-  /** Resolves false when the save was refused: the pick goes back to what's saved. */
-  onChange: (value: string) => unknown;
-}> = ({ id, label, decision, value, people, labelOf, allowNone, disabled, onChange }) => {
-  const held = useHeldValue(value);
-  return (
-    <HolderSelectView
-      id={id}
-      label={label}
-      decision={decision}
-      value={held.value}
-      people={people}
-      labelOf={labelOf}
-      allowNone={allowNone}
-      disabled={disabled}
-      onChange={v => void held.hold(v, async () => onChange(v))}
-    />
-  );
-};
-
-const HolderSelectView: React.FC<{
   id: string;
   label: string;
   decision: HubDecision;
@@ -125,24 +91,135 @@ const HolderSelectView: React.FC<{
   </Select>
 );
 
-const DecisionsSection: React.FC<{
+/** A holder as this page shows it: who really decides, whatever the old leader switch said. */
+const shownHolder = (d: HubDecision) =>
+  holderValue(d.key === "assign_leader" ? (d.effectiveHolder ?? d.holder) : d.holder);
+
+/** People picked by name, each with Remove, and a picker to add one. */
+const PeopleList: React.FC<{
+  id: string;
+  ids: number[];
+  people: HubPersonRef[];
+  labelOf: (person: HubPersonRef) => string;
+  addLabel: string;
+  removeLabel: (name: string) => string;
+  none?: string;
+  /** How few may stay: the last ones have no Remove. */
+  min?: number;
+  readOnly: boolean;
+  onChange: (ids: number[]) => void;
+}> = ({ id, ids, people, labelOf, addLabel, removeLabel, none, min = 0, readOnly, onChange }) => {
+  const nameOf = (userId: number) => {
+    const person = people.find(x => x.userId === userId);
+    return person ? labelOf(person) : `#${userId}`;
+  };
+  return (
+    <div className="flex max-w-[480px] flex-col gap-2" data-testid={id}>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {ids.map(userId => (
+          <li
+            key={userId}
+            className="flex min-h-10 items-center justify-between gap-3 border-0 border-b border-solid border-border-light text-sm"
+          >
+            <span className="min-w-0 truncate">{nameOf(userId)}</span>
+            {!readOnly && ids.length > min && (
+              <Button
+                kind="ghost"
+                size="sm"
+                aria-label={removeLabel(nameOf(userId))}
+                onClick={() => onChange(ids.filter(x => x !== userId))}
+              >
+                {od.remove}
+              </Button>
+            )}
+          </li>
+        ))}
+        {!ids.length && none && <li className="text-sm text-typography-700">{none}</li>}
+      </ul>
+      {!readOnly && (
+        <Select
+          id={`${id}-add`}
+          labelText={addLabel}
+          hideLabel
+          value=""
+          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+            const userId = Number(e.target.value);
+            if (userId) onChange([...ids, userId]);
+          }}
+        >
+          <SelectItem value="" text={addLabel} />
+          {people
+            .filter(x => !ids.includes(x.userId))
+            .map(person => (
+              <SelectItem
+                key={person.userId}
+                value={String(person.userId)}
+                text={labelOf(person)}
+              />
+            ))}
+        </Select>
+      )}
+    </div>
+  );
+};
+
+/** What one person can change on this page before saving; only what was changed is held. */
+interface PeopleEdits {
+  owners?: number[];
+  agentOwner?: string;
+  watchers?: number[];
+  reminder?: string;
+  decisions: Record<string, { by?: string; backup?: string }>;
+}
+const NO_EDITS: PeopleEdits = { decisions: {} };
+const idsOf = (people: (HubPersonRef | null)[] | undefined) =>
+  (people ?? []).filter((w): w is HubPersonRef => !!w).map(w => w.userId);
+const sameIds = (a: number[], b: number[]) => a.join() === b.join();
+
+const DecidingSections: React.FC<{
   settings: HubSettings;
   people: HubPersonRef[];
   readOnly: boolean;
 }> = ({ settings, people, readOnly }) => {
-  const [updateGeneral, generalState] = useUpdateHubGeneralMutation();
-  const [setDecision, decisionState] = useSetHubDecisionMutation();
-  const busy = generalState.isLoading || decisionState.isLoading;
+  const [updateGeneral] = useUpdateHubGeneralMutation();
+  const [setDecision] = useSetHubDecisionMutation();
+  const [edits, setEdits] = useState<PeopleEdits>(NO_EDITS);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<SaveNoticeState | null>(null);
   const { general, decisions } = settings;
-  const ownerName = personName(general.productOwner) || p.theProductOwner;
-  const watcherIds = (general.buildWatchers ?? [])
-    .filter((w): w is HubPersonRef => !!w)
-    .map(w => w.userId);
-  // HP11: the product owners who decide manual Opportunities (Settings' product owner alone when
-  // ally-be has none listed).
-  const deciderIds = (general.decisionOwners ?? [])
-    .filter((w): w is HubPersonRef => !!w)
-    .map(w => w.userId);
+  const edit = (patch: Partial<PeopleEdits>) => {
+    setNotice(null);
+    setEdits(prev => ({ ...prev, ...patch }));
+  };
+
+  const saved = {
+    owners: idsOf(general.decisionOwners),
+    agentOwner: general.productOwner ? String(general.productOwner.userId) : "",
+    watchers: idsOf(general.buildWatchers),
+    reminder: String(general.reminderWorkingDays),
+  };
+  const owners = edits.owners ?? saved.owners;
+  const agentOwner = edits.agentOwner ?? saved.agentOwner;
+  const watchers = edits.watchers ?? saved.watchers;
+  const reminder = edits.reminder ?? saved.reminder;
+  const rows = decisions.map(d => {
+    const was = { by: shownHolder(d), backup: holderValue(d.backup) };
+    const now = { ...was, ...edits.decisions[d.key] };
+    return { d, now, changed: now.by !== was.by || now.backup !== was.backup };
+  });
+
+  const generalPatch = {
+    ...(sameIds(owners, saved.owners) ? {} : { decisionOwnerUserIds: owners }),
+    ...(agentOwner === saved.agentOwner
+      ? {}
+      : { productOwnerUserId: agentOwner ? Number(agentOwner) : null }),
+    ...(sameIds(watchers, saved.watchers) ? {} : { buildWatcherUserIds: watchers }),
+    ...(reminder === saved.reminder ? {} : { reminderWorkingDays: Number(reminder) }),
+  };
+  const generalChanged = Object.keys(generalPatch).length > 0;
+  const dirty = generalChanged || rows.some(x => x.changed);
+  const clash = rows.find(x => x.changed && x.now.backup && x.now.backup === x.now.by);
+
   const pickable = withNamed(people, [
     general.productOwner,
     ...(general.buildWatchers ?? []),
@@ -150,376 +227,189 @@ const DecisionsSection: React.FC<{
     ...decisions.flatMap(d => [d.holder?.person, d.backup?.person]),
   ]);
   const labelOf = pickerLabeller(pickable);
-  // Each switch and select keeps what was picked on screen while it saves (audit 12-10 #17).
-  const ownerPicks = useHeldValue(general.ownerAssignsLeaders);
-  const readsMessages = useHeldValue(!!general.composerAgent);
-  const reportsBugs = useHeldValue(!!general.composerReportsBugs);
-  const researchWeb = useHeldValue(general.researchWebSearch !== false);
-  const owner = useHeldValue(general.productOwner ? String(general.productOwner.userId) : "");
-  const reminder = useHeldValue(String(general.reminderWorkingDays));
 
-  const saveDecision = (
-    d: HubDecision,
-    holder: HubHolderInput | null,
-    backup: HubHolderInput | null,
-  ) => {
-    if (!holder) return false;
-    return runHubSaveOk(() => setDecision({ key: d.key, holder, backup }));
+  // Audit #9: a decision nobody can make is a dead end; say so on the row, and beside the owner
+  // when that is why.
+  const reaches = (value: string) =>
+    value !== "" && (value !== "role:product_owner" || agentOwner !== "");
+  const decidesNobody = (x: (typeof rows)[number]) => !reaches(x.now.by) && !reaches(x.now.backup);
+  const waitingOnOwner = agentOwner ? 0 : rows.filter(decidesNobody).length;
+
+  const onSave = async () => {
+    setSaving(true);
+    setNotice(null);
+    try {
+      if (generalChanged) await updateGeneral(generalPatch).unwrap();
+      for (const x of rows) {
+        const holder = holderFromValue(x.now.by);
+        if (!x.changed || !holder) continue;
+        await setDecision({ key: x.d.key, holder, backup: holderFromValue(x.now.backup) }).unwrap();
+      }
+      setNotice({ kind: "success", text: hubCopy.settings.saved });
+    } catch (e) {
+      // What did save is now what is saved; the rest stays on the page to try again.
+      setNotice({ kind: "error", text: hubErrorMessage(e, hubCopy.settings.saveFailed) });
+    } finally {
+      setSaving(false);
+    }
   };
-  const currentInput = (h: HubHolder | null) => (h ? holderFromValue(holderValue(h)) : null);
-  // Audit #9: a decision nobody can make is a dead end; say so on the row, and on the product
-  // owner when that is why.
-  const decidesNobody = (d: HubDecision) =>
-    !resolvesToSomeone(d.effectiveHolder ?? d.holder, general.productOwner) &&
-    !resolvesToSomeone(d.backup, general.productOwner);
-  const waitingOnOwner = general.productOwner ? 0 : decisions.filter(decidesNobody).length;
-
-  const row = (title: string, hint: React.ReactNode, control: React.ReactNode) => (
-    <div className="flex flex-wrap items-center gap-4 border-t border-border-light px-5 py-4">
-      <div className="min-w-0 flex-[999_1_360px]">
-        <div className="text-md font-medium">{title}</div>
-        <div className="mt-0.5 text-sm text-typography-700">{hint}</div>
-      </div>
-      {/* Never wider than the row: a wide control (the people picker) takes its own line. */}
-      <div className="min-w-0 max-w-full shrink-0">{control}</div>
-    </div>
-  );
+  const editRow = (key: string, patch: { by?: string; backup?: string }) =>
+    edit({
+      decisions: { ...edits.decisions, [key]: { ...edits.decisions[key], ...patch } },
+    });
 
   return (
-    <section aria-label={p.decisionsTitle} className="border border-border-light bg-white">
-      <div className="px-5 py-4">
-        <h2 className="m-0 text-xl font-medium">{p.decisionsTitle}</h2>
-        <p className="m-0 mt-1 text-base text-typography-700">{p.decisionsIntro}</p>
-      </div>
-      {row(
-        p.ownerPicksLeaders,
-        general.ownerAssignsLeaders ? p.ownerPicksLeadersOn(ownerName) : p.ownerPicksLeadersOff,
-        <CarbonToggle
-          id="hub-owner-picks-leaders"
-          // The row already shows this label: keep it for screen readers only, with Off/On beside
-          // the switch. (Carbon's hideLabel would put the label in place of Off/On.)
-          labelText={p.ownerPicksLeaders}
-          className="[&_.cds--toggle\_\_label-text]:sr-only"
-          labelA={p.off}
-          labelB={p.on}
-          toggled={ownerPicks.value}
-          disabled={readOnly || busy}
-          onToggle={(on: boolean) =>
-            void ownerPicks.hold(on, () =>
-              runHubSaveOk(() => updateGeneral({ ownerAssignsLeaders: on })),
-            )
-          }
-        />,
+    <>
+      <SettingsSaveBar
+        dirty={dirty && !readOnly}
+        problem={clash ? p.backupIsSame(decisionLabel[clash.d.key]) : null}
+        saving={saving}
+        onSave={() => void onSave()}
+        onDiscard={() => {
+          setEdits(NO_EDITS);
+          setNotice(null);
+        }}
+      />
+      {notice && (
+        <SaveNotice notice={notice} onClose={() => setNotice(null)} testId="hub-people-notice" />
       )}
-      {row(
-        p.readsMessages,
-        general.composerAgent ? p.readsMessagesOn : p.readsMessagesOff,
-        <CarbonToggle
-          id="hub-composer-agent"
-          labelText={p.readsMessages}
-          className="[&_.cds--toggle\_\_label-text]:sr-only"
-          labelA={p.off}
-          labelB={p.on}
-          toggled={readsMessages.value}
-          disabled={readOnly || busy}
-          onToggle={(on: boolean) =>
-            void readsMessages.hold(on, () =>
-              runHubSaveOk(() => updateGeneral({ composerAgent: on })),
-            )
-          }
-        />,
-      )}
-      {/* Chunk 10l: "something's broken" on Home goes to Bug Hunter as a bug report. */}
-      {row(
-        p.reportsBugs,
-        general.composerReportsBugs ? p.reportsBugsOn : p.reportsBugsOff,
-        <CarbonToggle
-          id="hub-composer-reports-bugs"
-          labelText={p.reportsBugs}
-          className="[&_.cds--toggle\_\_label-text]:sr-only"
-          labelA={p.off}
-          labelB={p.on}
-          toggled={reportsBugs.value}
-          disabled={readOnly || busy}
-          onToggle={(on: boolean) =>
-            void reportsBugs.hold(on, () =>
-              runHubSaveOk(() => updateGeneral({ composerReportsBugs: on })),
-            )
-          }
-        />,
-      )}
-      {/* Chunk 10o: an interview's deep pass may search the web (on unless turned off). */}
-      {row(
-        p.researchWeb,
-        general.researchWebSearch !== false ? p.researchWebOn : p.researchWebOff,
-        <CarbonToggle
-          id="hub-research-web-search"
-          labelText={p.researchWeb}
-          className="[&_.cds--toggle\_\_label-text]:sr-only"
-          labelA={p.off}
-          labelB={p.on}
-          toggled={researchWeb.value}
-          disabled={readOnly || busy}
-          onToggle={(on: boolean) =>
-            void researchWeb.hold(on, () =>
-              runHubSaveOk(() => updateGeneral({ researchWebSearch: on })),
-            )
-          }
-        />,
-      )}
-      {row(
-        p.productOwner,
-        waitingOnOwner ? (
-          <>
-            {p.productOwnerHint}{" "}
-            <span className="text-destructive-600" data-testid="hub-owner-needed">
+      <SettingsCard title={od.title} about={general.decisionOwners ? p.ownersAbout : undefined}>
+        {general.decisionOwners && (
+          <PeopleList
+            id="hub-decision-owners"
+            ids={owners}
+            people={pickable}
+            labelOf={labelOf}
+            addLabel={od.add}
+            removeLabel={name => `${od.remove} ${name}`}
+            min={1}
+            readOnly={readOnly}
+            onChange={ids => edit({ owners: ids })}
+          />
+        )}
+        <div className="flex max-w-[480px] flex-col gap-1">
+          <Select
+            id="hub-product-owner"
+            labelText={p.agentIdeasOwner}
+            value={agentOwner}
+            disabled={readOnly}
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+              edit({ agentOwner: e.target.value })
+            }
+          >
+            <SelectItem value="" text={p.nobody} />
+            {pickable.map(person => (
+              <SelectItem
+                key={person.userId}
+                value={String(person.userId)}
+                text={labelOf(person)}
+              />
+            ))}
+          </Select>
+          <span className="text-xs text-typography-700">{p.agentIdeasOwnerNote}</span>
+          {waitingOnOwner > 0 && (
+            <span className="text-sm text-destructive-600" data-testid="hub-owner-needed">
               {p.ownerNeeded(waitingOnOwner)}
             </span>
-          </>
-        ) : (
-          p.productOwnerHint
-        ),
-        <Select
-          id="hub-product-owner"
-          labelText={p.productOwner}
-          hideLabel
-          value={owner.value}
-          disabled={readOnly || busy}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-            const v = e.target.value;
-            void owner.hold(v, () =>
-              runHubSaveOk(() => updateGeneral({ productOwnerUserId: v ? Number(v) : null })),
-            );
-          }}
-        >
-          <SelectItem value="" text={p.nobody} />
-          {pickable.map(person => (
-            <SelectItem key={person.userId} value={String(person.userId)} text={labelOf(person)} />
-          ))}
-        </Select>,
-      )}
-      {general.decisionOwners &&
-        row(
-          od.title,
-          od.intro,
-          <div className="flex flex-col gap-2" data-testid="hub-decision-owners">
-            <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-              {general.decisionOwners.filter(Boolean).map(w => (
-                <li
-                  key={w!.userId}
-                  className="flex items-center gap-1 bg-gray-100 px-2 py-1 text-sm text-typography-900"
-                >
-                  {labelOf(w!)}
-                  {!readOnly && deciderIds.length > 1 && (
-                    <button
-                      type="button"
-                      aria-label={`${od.remove} ${personName(w) || `#${w!.userId}`}`}
-                      disabled={busy}
-                      className="cursor-pointer border-0 bg-transparent p-0 text-typography-700"
-                      onClick={() =>
-                        void runHubSaveOk(() =>
-                          updateGeneral({
-                            decisionOwnerUserIds: deciderIds.filter(id => id !== w!.userId),
-                          }),
-                        )
-                      }
-                    >
-                      ×
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {!readOnly && (
-              <Select
-                id="hub-decision-owners-add"
-                labelText={od.add}
-                hideLabel
-                value=""
-                disabled={busy}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-                  const v = Number(e.target.value);
-                  if (!v) return;
-                  void runHubSaveOk(() =>
-                    updateGeneral({ decisionOwnerUserIds: [...deciderIds, v] }),
-                  );
-                }}
-              >
-                <SelectItem value="" text={od.add} />
-                {pickable
-                  .filter(x => !deciderIds.includes(x.userId))
-                  .map(person => (
-                    <SelectItem
-                      key={person.userId}
-                      value={String(person.userId)}
-                      text={labelOf(person)}
-                    />
-                  ))}
-              </Select>
-            )}
-            <span className="text-xs text-typography-700">{od.note}</span>
-          </div>,
-        )}
-      {row(
-        p.buildWatchers,
-        p.buildWatchersHint,
-        <div className="flex flex-col gap-2" data-testid="hub-build-watchers">
-          <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-            {(general.buildWatchers ?? []).filter(Boolean).map(w => (
-              <li
-                key={w!.userId}
-                className="flex items-center gap-1 bg-gray-100 px-2 py-1 text-sm text-typography-900"
-              >
-                {labelOf(w!)}
-                {!readOnly && (
-                  <button
-                    type="button"
-                    aria-label={p.buildWatchersRemove(personName(w) || `#${w!.userId}`)}
-                    disabled={busy}
-                    className="cursor-pointer border-0 bg-transparent p-0 text-typography-700"
-                    onClick={() =>
-                      void runHubSaveOk(() =>
-                        updateGeneral({
-                          buildWatcherUserIds: watcherIds.filter(id => id !== w!.userId),
-                        }),
-                      )
-                    }
-                  >
-                    ×
-                  </button>
-                )}
-              </li>
-            ))}
-            {!watcherIds.length && (
-              <li className="text-sm text-typography-700">{p.buildWatchersNone}</li>
-            )}
-          </ul>
-          {!readOnly && (
-            <Select
-              id="hub-build-watchers-add"
-              labelText={p.buildWatchersAdd}
-              hideLabel
-              value=""
-              disabled={busy}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-                const v = Number(e.target.value);
-                if (!v) return;
-                void runHubSaveOk(() => updateGeneral({ buildWatcherUserIds: [...watcherIds, v] }));
-              }}
-            >
-              <SelectItem value="" text={p.buildWatchersAdd} />
-              {pickable
-                .filter(x => !watcherIds.includes(x.userId))
-                .map(person => (
-                  <SelectItem
-                    key={person.userId}
-                    value={String(person.userId)}
-                    text={labelOf(person)}
-                  />
-                ))}
-            </Select>
           )}
-        </div>,
-      )}
-      {row(
-        p.reminder,
-        p.reminderHint,
-        <Select
-          id="hub-reminder-days"
-          labelText={p.reminder}
-          hideLabel
-          value={reminder.value}
-          disabled={readOnly || busy}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-            const v = e.target.value;
-            void reminder.hold(v, () =>
-              runHubSaveOk(() => updateGeneral({ reminderWorkingDays: Number(v) })),
-            );
-          }}
-        >
-          {REMINDER_DAYS.map(n => (
-            <SelectItem key={n} value={String(n)} text={p.workingDays(n)} />
-          ))}
-        </Select>,
-      )}
-      {/* Below md each decision stacks: its name, then its two pickers, each with its label. */}
-      <div className="relative border-t border-border-light md:overflow-x-auto">
-        <table className="w-full border-collapse text-base max-md:block md:min-w-[640px]">
+        </div>
+      </SettingsCard>
+
+      <SettingsCard title={p.whoDecides}>
+        {/* Below md each decision stacks: its name, then its two pickers, each with its label. */}
+        <table className="w-full table-fixed border-collapse text-sm max-md:block">
           <thead className="max-md:hidden">
             <tr className="bg-gray-200 text-left">
-              <th className="px-5 py-2.5 font-semibold">{p.decisionColumns.decision}</th>
-              <th className="px-3 py-2.5 font-semibold">{p.decisionColumns.decidedBy}</th>
-              <th className="px-3 py-2.5 pr-5 font-semibold">{p.decisionColumns.backup}</th>
+              <th className="w-[40%] px-4 py-2.5 font-semibold">{p.decisionColumns.decision}</th>
+              <th className="w-[30%] px-3 py-2.5 font-semibold">{p.decisionColumns.decidedBy}</th>
+              <th className="w-[30%] px-3 py-2.5 font-semibold">{p.decisionColumns.backup}</th>
             </tr>
           </thead>
           <tbody className="max-md:block">
-            {decisions.map(d => {
-              const overridden =
-                d.effectiveHolder && holderValue(d.effectiveHolder) !== holderValue(d.holder);
-              return (
-                <tr
-                  key={d.key}
-                  className="border-t border-border-light align-top max-md:flex max-md:flex-col max-md:gap-2 max-md:px-5 max-md:py-3"
-                >
-                  <td className="whitespace-nowrap px-5 py-3 max-md:p-0 max-md:font-medium">
-                    {decisionLabel[d.key]}
-                  </td>
-                  <td className="px-3 py-2 max-md:p-0">
-                    <span aria-hidden className="text-xs text-typography-700 md:hidden">
-                      {p.decisionColumns.decidedBy}
+            {rows.map(x => (
+              <tr
+                key={x.d.key}
+                className="border-0 border-b border-solid border-border-light max-md:flex max-md:flex-col max-md:gap-2 max-md:py-3"
+              >
+                <th scope="row" className="px-4 py-1.5 text-left font-normal max-md:p-0">
+                  {decisionLabel[x.d.key]}
+                  {decidesNobody(x) && (
+                    <span
+                      role="note"
+                      data-testid={`hub-decision-nobody-${x.d.key}`}
+                      className="block text-xs text-destructive-600"
+                    >
+                      {p.noOneDecides}
                     </span>
-                    <HolderSelect
-                      id={`hub-decision-${d.key}`}
-                      label={`${decisionLabel[d.key]}: ${p.decisionColumns.decidedBy}`}
-                      decision={d}
-                      value={holderValue(d.holder)}
-                      people={pickable}
-                      labelOf={labelOf}
-                      disabled={readOnly || busy}
-                      onChange={v => saveDecision(d, holderFromValue(v), currentInput(d.backup))}
-                    />
-                    {overridden && (
-                      <div className="mt-1 text-xs text-typography-700">
-                        {d.key === "assign_leader" && general.ownerAssignsLeaders
-                          ? p.leaderSwitchOn(holderText(d.effectiveHolder))
-                          : p.decidedNow(holderText(d.effectiveHolder))}
-                      </div>
-                    )}
-                    {decidesNobody(d) && (
-                      <div
-                        className="mt-1 text-xs text-destructive-600"
-                        role="note"
-                        data-testid={`hub-decision-nobody-${d.key}`}
-                      >
-                        {p.noOneDecides}
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-3 py-2 pr-5 max-md:p-0">
-                    <span aria-hidden className="text-xs text-typography-700 md:hidden">
-                      {p.decisionColumns.backup}
-                    </span>
-                    <HolderSelect
-                      id={`hub-decision-backup-${d.key}`}
-                      label={`${decisionLabel[d.key]}: ${p.decisionColumns.backup}`}
-                      decision={d}
-                      value={holderValue(d.backup)}
-                      people={pickable}
-                      labelOf={labelOf}
-                      allowNone
-                      disabled={readOnly || busy}
-                      onChange={v =>
-                        saveDecision(d, currentInput(d.holder), v ? holderFromValue(v) : null)
-                      }
-                    />
-                  </td>
-                </tr>
-              );
-            })}
+                  )}
+                </th>
+                <td className="px-3 py-1.5 max-md:p-0">
+                  <span aria-hidden className="text-xs text-typography-700 md:hidden">
+                    {p.decisionColumns.decidedBy}
+                  </span>
+                  <HolderSelect
+                    id={`hub-decision-${x.d.key}`}
+                    label={`${decisionLabel[x.d.key]}: ${p.decisionColumns.decidedBy}`}
+                    decision={x.d}
+                    value={x.now.by}
+                    people={pickable}
+                    labelOf={labelOf}
+                    disabled={readOnly}
+                    onChange={by => editRow(x.d.key, { by })}
+                  />
+                </td>
+                <td className="px-3 py-1.5 max-md:p-0">
+                  <span aria-hidden className="text-xs text-typography-700 md:hidden">
+                    {p.decisionColumns.backup}
+                  </span>
+                  <HolderSelect
+                    id={`hub-decision-backup-${x.d.key}`}
+                    label={`${decisionLabel[x.d.key]}: ${p.decisionColumns.backup}`}
+                    decision={x.d}
+                    value={x.now.backup}
+                    people={pickable}
+                    labelOf={labelOf}
+                    allowNone
+                    disabled={readOnly}
+                    onChange={backup => editRow(x.d.key, { backup })}
+                  />
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
-      </div>
-    </section>
+      </SettingsCard>
+
+      <SettingsCard title={p.whoIsTold} about={p.whoIsToldAbout}>
+        <PeopleList
+          id="hub-build-watchers"
+          ids={watchers}
+          people={pickable}
+          labelOf={labelOf}
+          addLabel={p.alsoTell}
+          removeLabel={p.buildWatchersRemove}
+          none={p.nobodyElseTold}
+          readOnly={readOnly}
+          onChange={ids => edit({ watchers: ids })}
+        />
+        <div className="flex max-w-[480px] flex-col gap-1">
+          <Select
+            id="hub-reminder-days"
+            labelText={p.remindAfter}
+            value={reminder}
+            disabled={readOnly}
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+              edit({ reminder: e.target.value })
+            }
+          >
+            {REMINDER_DAYS.map(n => (
+              <SelectItem key={n} value={String(n)} text={p.workingDays(n)} />
+            ))}
+          </Select>
+          <span className="text-xs text-typography-700">{p.remindNote}</span>
+        </div>
+      </SettingsCard>
+    </>
   );
 };
 
@@ -745,11 +635,11 @@ const ExpertiseSection: React.FC<{
   );
 
   return (
-    <section aria-label={p.expertiseTitle} className="border border-border-light bg-white">
+    <section aria-label={p.whoKnows} className="border border-solid border-border-medium bg-white">
       <div className="flex flex-wrap items-center gap-3 px-5 py-4">
         <div className="min-w-0 flex-auto">
-          <h2 className="m-0 text-xl font-medium">{p.expertiseTitle}</h2>
-          <p className="m-0 mt-1 text-base text-typography-700">{p.expertiseIntro}</p>
+          <h3 className="m-0 text-lg font-semibold">{p.whoKnows}</h3>
+          <p className="m-0 mt-1 text-sm text-typography-700">{p.whoKnowsAbout}</p>
         </div>
         {!readOnly && (
           <div className="flex flex-wrap gap-2">
@@ -892,17 +782,21 @@ const ExpertiseSection: React.FC<{
   );
 };
 
-/** Settings › People & decisions (design canvas board "SettingsPeople"). */
+/**
+ * Settings › People (12-23, canvas; "People & decisions" until then): who decides, who gets told and
+ * who knows about what. One Save for the first three; tags save from their own dialogs, as before.
+ */
 export const PeopleSettings: React.FC<{ settings: HubSettings; readOnly: boolean }> = ({
   settings,
   readOnly,
 }) => {
   const { data: options = [], isError, refetch } = useGetHubPeopleOptionsQuery();
   return (
-    <div className="flex flex-col gap-6" data-testid="hub-settings-people">
+    <div className="relative flex flex-col gap-6" data-testid="hub-settings-people">
+      <SettingsHead title={p.pageTitle} intro={p.pageIntro} />
       {/* Without the people list, the pickers can only show who is already named (audit #25). */}
       {isError && <HubLoadFailed label={liveCopy.peopleFailed} onRetry={refetch} />}
-      <DecisionsSection settings={settings} people={options} readOnly={readOnly} />
+      <DecidingSections settings={settings} people={options} readOnly={readOnly} />
       <ExpertiseSection tags={settings.expertise} people={options} readOnly={readOnly} />
     </div>
   );

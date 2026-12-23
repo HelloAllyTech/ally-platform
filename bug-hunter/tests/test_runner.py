@@ -274,3 +274,21 @@ Tests:       1 failed, 37 passed, 38 total
     assert result.failing_tests == [
         "UserDailyScoreRepository › getLeaderboardWithUserDetails › formats the rows"
     ]
+
+
+def test_vitest_colour_codes_do_not_hide_failures(config: BugHunterConfig) -> None:
+    """Vitest colours its report when CI is set (the sandbox sets CI=true). The colour
+    codes at the start of each line hid every failing test (PR #770)."""
+    esc = "\x1b"
+    stdout = (
+        f"{esc}[31m   {esc}[31m×{esc}[31m ThreadCard Component{esc}[2m > {esc}[22m"
+        f"Comment Count Display{esc}[2m > {esc}[22mshows 1 more comment{esc}[39m"
+        f"{esc}[32m 31{esc}[2mms{esc}[22m{esc}[39m\n"
+        f"{esc}[2m      Tests {esc}[22m {esc}[1m{esc}[31m1 failed{esc}[39m{esc}[22m\n"
+    )
+    sb = FakeSandbox("ally-web", exit_code=1, stdout=stdout)
+    result = Runner(config, sb).run_tests_command("npx nx test ally-helpline-dashboard")
+    assert result.failing_tests == [
+        "ThreadCard Component > Comment Count Display > shows 1 more comment"
+    ]
+    assert esc not in result.excerpt

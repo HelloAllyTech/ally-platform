@@ -10,7 +10,7 @@ import {
 } from '../prd-document/prd-document.rules';
 import { PRD_SECTION_OF_CHECK } from '../prd-document/prd-document.constants';
 import { SqlPieceTx } from '../pieces/pieces.store';
-import { meetsLock, pieceOutcomes, planPins } from '../pieces/pieces.rules';
+import { meetsLock, pieceOutcomes } from '../pieces/pieces.rules';
 import { caseEvidence, HUB_AGENT_CHECK } from './case-evidence.rules';
 import {
   GENERATOR_LIMITS as L,
@@ -1042,9 +1042,8 @@ export class GeneratorStore implements GeneratorStorePort {
     const [piece] = await this.db.query(
       `SELECT p."id" AS "pieceId", s."id" AS "criteriaSetId"
          FROM "product_hub_pieces" p
-         JOIN "product_hub_criteria_sets" s ON s."pieceId" = p."id" AND s."isCurrent"
-        WHERE p."agent" = 'idea' AND p."archivedAt" IS NULL
-        ORDER BY p."position", p."createdAt" LIMIT 1`,
+         JOIN "product_hub_criteria_sets" s ON s."pieceId" = p."id"
+         JOIN "product_hub_decision_rules" r ON r."isCurrent" AND r."notesSetId" = s."id"`,
     );
     if (!piece) return null;
     const criteria: CaseShape['criteria'] = await this.db.query(
@@ -1218,7 +1217,7 @@ export class GeneratorStore implements GeneratorStorePort {
   ) {
     // Piece 12: a draft that answered the Opportunity case lands as an idea of its type, with
     // the same pieces and evidence as a manual one; its answers also fill PRD v1 by section.
-    const isCase = !!(o.draft.caseCriteriaSetId && o.draft.typeId);
+    const isCase = !!o.draft.caseCriteriaSetId;
     const prdSections = draftPrdSections(o.draft);
     const words = [o.draft.summary, prdSections.problem ?? '']
       .filter(Boolean)
@@ -1230,7 +1229,12 @@ export class GeneratorStore implements GeneratorStorePort {
           "typeId")
        VALUES ('idea', 'ready_for_interview', $1, 'typed', $2, $3, 'opportunity', now(), $4)
        RETURNING "id"`,
-      [words, o.draft.title, o.decidedBy, isCase ? o.draft.typeId : null],
+      [
+        words,
+        o.draft.title,
+        o.decidedBy,
+        isCase ? (o.draft.typeId ?? null) : null,
+      ],
     );
     const ideaId = returnedRows<{ id: string }>(ideas)[0].id;
     const caseResult = isCase
@@ -1296,9 +1300,9 @@ export class GeneratorStore implements GeneratorStorePort {
   }
 
   /**
-   * Piece 12: pins the idea type's pieces (today's criteria, as `pinIn` does), writes the
-   * draft's answers and their sources as evidence on the case piece at the criteria version
-   * pinned, then runs the lock rule, as the old-Roadmap import's prefill does.
+   * Piece 12: pins the Opportunity case at the checks the draft answered (12-23: the Hub agent's
+   * own list, whatever the type), writes the draft's answers and their sources as its evidence,
+   * then runs the lock rule, as the old-Roadmap import's prefill does.
    */
   private async pinCase(
     m: EntityManager,
@@ -1306,19 +1310,24 @@ export class GeneratorStore implements GeneratorStorePort {
     draft: GeneratedDraftRow,
   ): Promise<{ pieces: number; locked: boolean }> {
     const ptx = new SqlPieceTx(m, ideaId);
-    const matrix = await ptx.currentMatrixForType(draft.typeId!);
-    if (!matrix?.cells.length) return { pieces: 0, locked: false };
-    const sets = await ptx.currentSets(matrix.cells.map((c) => c.pieceId));
-    await ptx.insertPieces(
-      matrix.matrixVersionId,
-      planPins(matrix.cells, sets, new Set()),
+    const [set]: { pieceId: string; matrixVersionId: string }[] = await m.query(
+      `SELECT s."pieceId", v."id" AS "matrixVersionId"
+         FROM "product_hub_criteria_sets" s
+         JOIN "product_hub_matrix_versions" v ON v."isCurrent"
+        WHERE s."id" = $1`,
+      [draft.caseCriteriaSetId],
     );
+    if (!set) return { pieces: 0, locked: false };
+    await ptx.insertPieces(set.matrixVersionId, [
+      {
+        pieceId: set.pieceId,
+        criteriaSetId: draft.caseCriteriaSetId!,
+        requirement: 'required',
+        needed: true,
+      },
+    ]);
     const pieces = await ptx.pieces();
-    const piece =
-      pieces.find((p) => p.criteriaSetId === draft.caseCriteriaSetId) ??
-      pieces
-        .filter((p) => p.pieceAgent === 'idea')
-        .sort((a, b) => a.piecePosition - b.piecePosition)[0];
+    const [piece] = pieces;
     if (!piece) return { pieces: pieces.length, locked: false };
     const criteria = await ptx.criteria([piece.criteriaSetId]);
     const signals = await this.signals(draft.id);

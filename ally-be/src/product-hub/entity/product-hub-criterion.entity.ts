@@ -37,6 +37,10 @@ export class ProductHubCriterion {
   @Column({ type: 'boolean', default: true })
   required!: boolean;
 
+  /** Who answers it: asked of the person, or worked out by the agent (12-23). */
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  who?: 'person' | 'agent' | null;
+
   @Column({ type: 'int', default: 0 })
   position!: number;
 }

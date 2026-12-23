@@ -114,10 +114,10 @@ export const SettingsTabs: React.FC = () => {
     );
   }
 
-  // Chunk 13g: the Hub agent's tab only for people who edit Settings.
+  // The Agent tab only for people who edit Settings.
   const canEdit = !!useGetHubSettingsQuery().data?.canEdit;
   const own = HUB_SETTINGS_SECTIONS.filter(
-    x => x.key !== "old-roadmap" && ((x.key !== "hub-agent" && x.key !== "models") || canEdit),
+    x => x.key !== "old-roadmap" && (x.key !== "agent" || canEdit),
   );
   const phone = usePhone();
   if (phone) return <PhoneSettingsPicker own={own} tools={tools} on={on} />;

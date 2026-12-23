@@ -33,6 +33,7 @@ import { captureCopy } from "./captureCopy";
 import { ChecksChip } from "./ChecksChip";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
+import { HomeUpdates } from "./HomeUpdates";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
@@ -541,6 +542,7 @@ export const HubHome: React.FC = () => {
           </div>
           <div className="flex flex-col gap-3">{composer}</div>
           <NoteFeed />
+          <HomeUpdates />
         </div>
       </main>
     );

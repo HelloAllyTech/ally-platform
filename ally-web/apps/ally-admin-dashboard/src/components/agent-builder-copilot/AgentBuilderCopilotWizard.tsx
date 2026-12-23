@@ -16,6 +16,7 @@ import {
   useGetMappedScenarioEventsQuery,
   useGetPromptsByTypeQuery,
   useLazyGetCharacterByIdQuery,
+  useLazyGetCompetencyBehavioursQuery,
   useLazyGetRoleplayDesignQuery,
   useLinkRoleplayInterviewMutation,
   useSaveRoleplayInterviewCharacterMutation,
@@ -37,6 +38,7 @@ import {
   suggestNextSteps,
 } from "@utils/agentBuilderSuggestions";
 import { applyCharacterToForm } from "@utils/characterApply";
+import { competencyBehaviourRows } from "@utils/competencyBehaviourRows";
 import { LIBRARY_CHARACTER_FIELDS } from "@utils/roleplayAgentFields";
 import { layOutPlanStates } from "@utils/roleplayStates";
 
@@ -400,6 +402,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     useSuggestAgentBuilderCharactersMutation();
   const [fetchCharacter, { isFetching: loadingCharacter }] = useLazyGetCharacterByIdQuery();
   const [fetchDesign, { isFetching: loadingDesign }] = useLazyGetRoleplayDesignQuery();
+  const [fetchCompetencyBehaviours] = useLazyGetCompetencyBehavioursQuery();
 
   const competency = useWatch({
     control: formMethods.control,
@@ -925,6 +928,25 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
       })),
       { shouldDirty: true, shouldValidate: false },
     );
+    // The scoring rubric is the ticked competencies' own helpful and unhelpful behaviours, as the
+    // Competency picker writes them, not behaviours written for this roleplay. Written clean, so
+    // the picker takes them as the competencies' baseline rather than a hand edit.
+    const competencyRows = (
+      await Promise.all(
+        competencyIds.map(id =>
+          fetchCompetencyBehaviours(id)
+            .unwrap()
+            .then(mapping => competencyBehaviourRows(id, mapping))
+            .catch(() => []),
+        ),
+      )
+    ).flat();
+    if (competencyRows.length) {
+      formMethods.setValue(FORM_FIELD_IDS.BEHAVIOR_INSTRUCTIONS, competencyRows, {
+        shouldDirty: false,
+        shouldValidate: false,
+      });
+    }
     if (generation.triggerWarningIds?.length) {
       formMethods.setValue(FORM_FIELD_IDS.TRIGGER_WARNING_IDS, generation.triggerWarningIds, {
         shouldDirty: true,
@@ -946,6 +968,18 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
       try {
         const loaded = await fetchCharacter(generation.characterId).unwrap();
         applyCharacterToForm(formMethods, loaded);
+        // The character brings its own voices: the ones the trainer picked in the interview win.
+        if (Object.keys(pickedVoices).length) {
+          const withCharacter = (formMethods.getValues("languageVoices") ?? {}) as Record<
+            string,
+            string
+          >;
+          formMethods.setValue(
+            "languageVoices",
+            { ...withCharacter, ...pickedVoices },
+            { shouldDirty: true, shouldValidate: false },
+          );
+        }
         libraryCharacter = {
           id: generation.characterId,
           name: loaded.name,
@@ -1023,6 +1057,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
           : {}),
       },
       ...(generation.competencyId ? { competencyId: generation.competencyId } : {}),
+      ...(competencyRows.length ? { scoreFromCompetencies: true } : {}),
       ...(onAssessmentEvents ? { onAssessmentEvents } : {}),
       // What the Consistency reviewer reads the build against: the approved plan's parts.
       reviewPlan: {

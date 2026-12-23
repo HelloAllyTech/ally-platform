@@ -101,6 +101,7 @@ import { HUB_MAILER, SesHubMailer } from './needs-you/needs-you.mailer';
 import { NeedsYouService } from './needs-you/needs-you.service';
 import { NEEDS_YOU_STORE, NeedsYouStore } from './needs-you/needs-you.store';
 import { ProductHubAccessService } from './service/product-hub-access.service';
+import { DecisionRulesService } from './decision-rules/decision-rules.service';
 import { ProductHubSettingsService } from './service/product-hub-settings.service';
 import { OpportunitiesService } from './opportunities/opportunities.service';
 import { OpportunityLifecycleService } from './opportunities/opportunity-lifecycle.service';
@@ -262,6 +263,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     HubPrivacyFence,
     HubModelsService,
     ProductHubAccessService,
+    DecisionRulesService,
     ProductHubSettingsService,
     OldRoadmapReader,
     OldRoadmapGrader,

@@ -33,8 +33,11 @@ def hashes_match(app_root: Path, expected: dict[str, str]) -> bool:
 
 
 def ignored(test: str, ignore: set[str]) -> bool:
-    """The repro test, matched by name with or without Jest's ``describe › `` prefix."""
-    return test in ignore or any(i and test.endswith(f" › {i}") for i in ignore)
+    """The repro test, matched by name with or without its describe prefix (Jest
+    joins with `` › ``, Vitest with `` > ``)."""
+    return test in ignore or any(
+        i and (test.endswith(f" › {i}") or test.endswith(f" > {i}")) for i in ignore
+    )
 
 
 def new_failures(after: RunResult, baseline: Baseline, ignore: set[str]) -> list[str]:

@@ -1,3 +1,4 @@
+import type { DecisionRules } from "@api/productHubDecisionRules";
 import type { HubSettings } from "@api/productHub";
 
 /** A small Settings answer in chunk 01's shape: two pieces, two types, one tag. Generic wording. */
@@ -101,3 +102,46 @@ export const hubSettingsFixture = (over: Partial<HubSettings> = {}): HubSettings
   },
   ...over,
 });
+
+/** Settings › How things get decided (12-23). */
+export const decisionRulesFixture: DecisionRules = {
+  version: 3,
+  isCurrent: true,
+  savedAt: "2026-12-23T06:00:00.000Z",
+  savedBy: { userId: 1, name: "Asha Rao" },
+  manual: [
+    { key: "clear_why", label: "Clear why", check: "Says why.", who: "person", required: true },
+    { key: "outcome", label: "Says what changes", check: "What.", who: "agent", required: true },
+    { key: "story", label: "Has a user story", check: "Who.", who: "agent", required: true },
+  ],
+  notes: [{ key: "clear_why", label: "Clear why", check: "Says why.", required: true }],
+  limits: {
+    evidenceMinSignals: 2,
+    evidenceMinPersonNotes: 0,
+    queueMax: 5,
+    candidateCards: true,
+  },
+};
+
+/** Settings › Agent as saved. */
+export const hubAgentValues = {
+  enabled: false,
+  weekday: 1,
+  hourIst: 9,
+  maxDrafts: 5,
+  queueMax: 5,
+  monthlyUsd: 30,
+  evidenceMinSignals: 2,
+  evidenceMinPersonNotes: 1,
+  explorationOneIn: 5,
+  questionDays: 7,
+  sources: {
+    notes: true,
+    pm_agent: true,
+    bug_hunter: true,
+    ux_signals: true,
+    issue_reports: true,
+    web: true,
+  },
+  runCapUsd: 7.5,
+};

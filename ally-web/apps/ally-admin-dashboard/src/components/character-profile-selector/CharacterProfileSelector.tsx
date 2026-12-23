@@ -227,7 +227,11 @@ export const CharacterProfileSelector: React.FC<CharacterProfileSelectorProps> =
         });
 
         if (perfectMatch && perfectMatch.id) {
-          handleCharacterSelect(perfectMatch.id, perfectMatch);
+          // The form already is this character: only show it as picked. Applying it again would
+          // put back its voices, characteristics and samples over the ones set since (the
+          // trainer's voice picks in the Roleplay Agent, or an opened roleplay's own voices).
+          setSelectedCharacterId(perfectMatch.id);
+          setValue(id, perfectMatch.id);
           previousNameRef.current = currentName; // Sync ref
           return;
         }

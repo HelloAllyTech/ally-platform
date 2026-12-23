@@ -7769,6 +7769,29 @@ describe('ScenarioService', () => {
       });
     });
 
+    it("only picks events when the rubric is the competencies' own behaviours", async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue(
+        answer as any,
+      );
+      competencies.getCompetency.mockResolvedValue({ isCustom: true });
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ASSESSMENT,
+        actorDescription: 'Meera',
+        competencyId,
+        approvedPlan: plan,
+        scoreFromCompetencies: true,
+      });
+
+      expect(competencies.ensureBehavioursByName).not.toHaveBeenCalled();
+      expect(competencies.addBehavioursToCompetency).not.toHaveBeenCalled();
+      expect(result.value).toEqual({
+        behaviours: [],
+        events: [{ id: 'e1', name: 'Risk disclosure', reason: 'disclosure' }],
+        linkedToCompetency: false,
+      });
+    });
+
     it('leaves a shared competency alone without the Competencies toggle', async () => {
       autofillService.generateContentFromPrompt.mockResolvedValue(
         answer as any,

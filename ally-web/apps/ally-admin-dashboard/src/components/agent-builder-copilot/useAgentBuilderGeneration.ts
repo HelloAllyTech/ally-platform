@@ -23,7 +23,7 @@ import { useIsPlaceholderUsed, useResolvedPrimaryLanguageId } from "@hooks";
 // that renders this hook (its own test included, where the store initializes
 // against a mocked `@api` and deadlocks).
 import { applyAgentBuilderField, readEstablishedContext } from "@utils/agentBuilderApply";
-import { assessmentSummary } from "@utils/agentBuilderAssessment";
+import { assessmentEventsSummary, assessmentSummary } from "@utils/agentBuilderAssessment";
 import {
   blockingProblems,
   reviewCodeFixes,
@@ -156,6 +156,11 @@ export interface GenerationInputs {
    * turns them into scored behaviours from this competency's library and picks library events.
    */
   competencyId?: string;
+  /**
+   * The scoring rubric is already the chosen competencies' own behaviours: the Assessment
+   * Designer then only picks library events and its behaviours are not put on the form.
+   */
+  scoreFromCompetencies?: boolean;
   /** Receives the library events the Assessment Designer picked, to put on the event map. */
   onAssessmentEvents?: (events: AgentBuilderAssessment["events"]) => void;
   /** The timer was set from the plan's length: the completeness check expects it. */
@@ -465,6 +470,9 @@ export const useAgentBuilderGeneration = (
           ...(task.field === "assessment" && inputs.competencyId
             ? { competencyId: inputs.competencyId }
             : {}),
+          ...(task.field === "assessment" && inputs.scoreFromCompetencies
+            ? { scoreFromCompetencies: true }
+            : {}),
           ...(task.field === "states" && inputs.roleplayMode
             ? { roleplayMode: inputs.roleplayMode }
             : {}),
@@ -485,11 +493,16 @@ export const useAgentBuilderGeneration = (
             if (task.field === "spoken_languages") {
               return fanOutLanguages(toSpokenLanguages(res.value));
             }
-            const applied = applyAgentBuilderField(task.field, res.value, formMethods, {
-              validate: false,
-              languageId: task.languageId,
-              primaryLanguageId: primaryLanguageIdRef.current,
-            });
+            // With the rubric from the competencies, the assessment's answer is only its events:
+            // the behaviour table is left as the competencies made it.
+            const eventsOnly = task.field === "assessment" && Boolean(inputs.scoreFromCompetencies);
+            const applied = eventsOnly
+              ? true
+              : applyAgentBuilderField(task.field, res.value, formMethods, {
+                  validate: false,
+                  languageId: task.languageId,
+                  primaryLanguageId: primaryLanguageIdRef.current,
+                });
             const problems =
               applied && res.check && !res.check.complete ? res.check.problems : undefined;
             const assessment =
@@ -497,7 +510,13 @@ export const useAgentBuilderGeneration = (
             if (assessment?.events.length) inputs.onAssessmentEvents?.(assessment.events);
             patchTask(task.key, {
               status: applied ? "done" : "empty",
-              ...(assessment ? { label: assessmentSummary(assessment) } : {}),
+              ...(assessment
+                ? {
+                    label: eventsOnly
+                      ? assessmentEventsSummary(assessment)
+                      : assessmentSummary(assessment),
+                  }
+                : {}),
               ...(problems?.length ? { problems } : {}),
             });
             return undefined;

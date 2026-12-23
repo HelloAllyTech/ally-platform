@@ -72,7 +72,7 @@ export const HubTabs: React.FC<{
   // Bugs (chunk 10l), for whoever could open the old Roadmap's Bugs tab.
   const bugs = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
-  // 12-22: the updates bell moved into Settings › Notifications; a count on Settings says so.
+  // The unread updates are at the bottom of Home (12-23); a count on Home says so.
   const updatesMissed = useMissedUpdates().missed.length;
   const show = new URLSearchParams(search).get(NEEDS_SHOW_PARAM);
   const shown: NeedsShow | null = isNeedsShow(show) ? show : null;
@@ -188,7 +188,17 @@ export const HubTabs: React.FC<{
         e.currentTarget.blur();
       }}
       items={[
-        v2Item("home", p.home, hubPath.home()),
+        v2Item(
+          "home",
+          p.home,
+          hubPath.home(),
+          v2Count(
+            updatesMissed,
+            "neutral",
+            shellCopy.bell.label(updatesMissed),
+            "hub-home-updates-count",
+          ),
+        ),
         v2Item(
           "needsYou",
           p.needsYou,
@@ -212,19 +222,7 @@ export const HubTabs: React.FC<{
             ]
           : []),
       ]}
-      endItems={[
-        v2Item(
-          "settings",
-          p.settings,
-          hubPath.settings(),
-          v2Count(
-            updatesMissed,
-            "neutral",
-            shellCopy.bell.label(updatesMissed),
-            "hub-settings-updates",
-          ),
-        ),
-      ]}
+      endItems={[v2Item("settings", p.settings, hubPath.settings())]}
     />
   );
 
@@ -237,7 +235,16 @@ export const HubTabs: React.FC<{
           aria-label={p.label}
           className="flex items-center overflow-x-auto border-0 border-b border-solid border-border-light px-2 lg:px-4"
         >
-          {tabLink("home", p.home, hubPath.home())}
+          {tabLink(
+            "home",
+            p.home,
+            hubPath.home(),
+            <Count
+              n={updatesMissed}
+              label={shellCopy.bell.label(updatesMissed)}
+              testId="hub-home-updates-count"
+            />,
+          )}
           {tabLink(
             "needsYou",
             p.needsYou,
@@ -262,16 +269,7 @@ export const HubTabs: React.FC<{
               />,
             )}
           <span className="min-w-4 flex-1" />
-          {tabLink(
-            "settings",
-            p.settings,
-            hubPath.settings(),
-            <Count
-              n={updatesMissed}
-              label={shellCopy.bell.label(updatesMissed)}
-              testId="hub-settings-updates"
-            />,
-          )}
+          {tabLink("settings", p.settings, hubPath.settings())}
         </nav>
       )}
       {/* HP11: Decisions is one list with a kind filter; the sub-row stays only on a list it opened. */}

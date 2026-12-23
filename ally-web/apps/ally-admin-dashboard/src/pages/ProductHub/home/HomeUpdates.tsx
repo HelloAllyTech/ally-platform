@@ -4,34 +4,35 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { needsYouCopy, shellCopy } from "../copy";
-import { quotedTitle, updateTarget, useMissedUpdates } from "../home/SinceAway";
 import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
+import { quotedTitle, updateTarget, useMissedUpdates } from "./SinceAway";
 
 const b = shellCopy.bell;
 
 const age = (iso: string) => needsYouCopy.ago(iso).replace(" ago", "");
 
 /**
- * Settings › Notifications (owner, 12-22): the updates about your ideas that you have not read yet,
- * which used to sit under a bell in the Hub's tab bar. Each opens what moved and marks itself read;
- * Mark all read clears the list. Decisions and questions never appear here: they are in Decisions.
- * A toast still tells you when something moves while you are in the Hub.
+ * The bottom of Home (owner, 12-23; Settings › Notifications before): the updates about your ideas
+ * that you have not read yet. Each opens what moved and marks itself read; Mark all read clears
+ * the list. Decisions and questions never appear here: they are in Decisions. A toast still tells
+ * you when something moves while you are in the Hub.
  */
-export const NotificationsSettings: React.FC = () => {
-  const { missed, markOne, markAll, marking } = useMissedUpdates();
+export const HomeUpdates: React.FC = () => {
+  const { missed, updates, markOne, markAll, marking } = useMissedUpdates();
+  if (!updates) return null; // Not read yet: never say "nothing new" before we know.
   const n = missed.length;
   return (
     <section
-      data-testid="hub-notifications"
+      data-testid="hub-home-updates"
       aria-label={b.title(n)}
-      className="mx-auto flex w-full max-w-[720px] flex-col gap-3 px-4 py-5"
+      className="mt-4 flex flex-col gap-3 border border-solid border-border-light bg-white p-4"
     >
-      <div className="flex items-baseline gap-3">
+      <div className="flex items-center gap-3">
         <h2 className="m-0 flex-1 text-base font-semibold text-typography-900">{b.title(n)}</h2>
         {n > 0 && (
           <Button
-            kind="ghost"
+            kind="tertiary"
             size="sm"
             disabled={marking}
             onClick={() =>
@@ -45,15 +46,15 @@ export const NotificationsSettings: React.FC = () => {
         )}
       </div>
       {n === 0 ? (
-        <p data-testid="hub-notifications-none" className="m-0 text-sm text-typography-700">
+        <p data-testid="hub-home-updates-none" className="m-0 text-sm text-typography-700">
           {b.none}
         </p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        <ul className="m-0 flex list-none flex-col p-0">
           {missed.map(u => (
             <li
               key={u.id}
-              className="flex items-center gap-3 border border-solid border-border-light bg-white px-3 py-2"
+              className="flex items-center gap-3 border-0 border-t border-solid border-border-light py-2"
             >
               <Link
                 to={updateTarget(u)}
@@ -65,14 +66,8 @@ export const NotificationsSettings: React.FC = () => {
                   {[quotedTitle(u), age(u.createdAt)].filter(Boolean).join(" · ")}
                 </span>
               </Link>
-              <Button
-                kind="ghost"
-                size="sm"
-                aria-label={b.markOne}
-                title={b.markOne}
-                onClick={() => markOne(u.id)}
-              >
-                ✓
+              <Button kind="ghost" size="sm" onClick={() => markOne(u.id)}>
+                {b.markOne}
               </Button>
             </li>
           ))}

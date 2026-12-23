@@ -722,6 +722,18 @@ describe('ProductHubSettingsService', () => {
       ).toBe('idea_owner');
     });
 
+    it('setting who picks a leader turns the old overruling switch off (12-23)', async () => {
+      const settings = store.rows(ProductHubSettings)[0];
+      settings.ownerAssignsLeaders = true;
+      // The row already says the idea owner: naming them again must still take effect.
+      await service.updateDecision(
+        'assign_leader',
+        { holder: { kind: 'role', role: 'idea_owner' } },
+        EDITOR,
+      );
+      expect(store.rows(ProductHubSettings)[0].ownerAssignsLeaders).toBe(false);
+    });
+
     it('refuses a role the decision cannot move to, and a backup equal to the holder', async () => {
       await expect(
         service.updateDecision(

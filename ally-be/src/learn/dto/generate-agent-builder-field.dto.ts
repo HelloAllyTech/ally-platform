@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsEnum,
   IsIn,
   IsInt,
@@ -341,6 +342,15 @@ export class GenerateAgentBuilderFieldDto {
   @IsUUID()
   @IsOptional()
   competencyId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "The scoring rubric is the roleplay's competencies' own behaviours, already on the form: " +
+      'the assessment field then only picks library events, and writes or creates no behaviours.',
+  })
+  @IsBoolean()
+  @IsOptional()
+  scoreFromCompetencies?: boolean;
 
   @ApiPropertyOptional({
     type: [String],

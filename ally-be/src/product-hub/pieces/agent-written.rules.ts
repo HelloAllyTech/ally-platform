@@ -32,19 +32,36 @@ export function agentWrittenState(e: {
     : null;
 }
 
-/** The checks only the person can answer, on the Opportunity case. */
+/** Who answers a check: asked of the person, or worked out by the agent. */
+export type CheckWho = 'person' | 'agent';
+
+/**
+ * Before 12-23, code named the checks only the person can answer, on the Opportunity case. A
+ * criteria set from then says nothing about who answers (`who` null), and still means these.
+ */
 export const PERSON_CHECKS = [
   'who_it_affects',
   'pain_or_gain',
   'clear_why',
 ] as const;
 
+/** Whether a check is asked of the person (Settings › How things get decided). */
+export const byPerson = (
+  pieceKey: string,
+  c: { key: string; who?: CheckWho | null },
+): boolean =>
+  c.who
+    ? c.who === 'person'
+    : pieceKey === 'opportunity_case' &&
+      (PERSON_CHECKS as readonly string[]).includes(c.key);
+
 /**
- * Whether the short interview can run on this Opportunity case: its criteria (editable in
- * Settings) still have at least one of the person's checks. Otherwise every check is asked.
+ * Whether the agent writes what the person isn't asked. Always, once the checks say who answers;
+ * a criteria set from before that needs one of the person's checks, or every check is asked.
  */
-export const hasPersonChecks = (criteria: { key: string }[]): boolean =>
-  criteria.some((c) => (PERSON_CHECKS as readonly string[]).includes(c.key));
+export const agentWrites = (
+  criteria: { key: string; who?: CheckWho | null }[],
+): boolean => criteria.some((c) => !!c.who || byPerson('opportunity_case', c));
 
 /**
  * The checks of a piece the agent writes: every one but the person's, and but any the person sent
@@ -52,16 +69,33 @@ export const hasPersonChecks = (criteria: { key: string }[]): boolean =>
  */
 export function agentChecks(
   pieceKey: string,
-  keys: string[],
+  criteria: { key: string; who?: CheckWho | null }[],
   sentBack: string[],
 ): string[] {
-  return keys.filter(
-    (k) =>
-      !(
-        pieceKey === 'opportunity_case' &&
-        (PERSON_CHECKS as readonly string[]).includes(k)
-      ) && !sentBack.includes(k),
-  );
+  return criteria
+    .filter((c) => !byPerson(pieceKey, c) && !sentBack.includes(c.key))
+    .map((c) => c.key);
+}
+
+/**
+ * What a check needs when the person answers it: their own answer counts, whoever the piece's
+ * expertise names, and a check that only a source could meet takes their answer instead.
+ */
+export function asAsked<
+  T extends {
+    who?: CheckWho | null;
+    answeredBy: string;
+    expertiseTagId: string | null;
+    evidenceRule: string;
+  },
+>(c: T): T {
+  if (c.who !== 'person') return c;
+  return {
+    ...c,
+    answeredBy: 'idea_owner',
+    expertiseTagId: null,
+    evidenceRule: c.evidenceRule === 'source' ? 'answer' : c.evidenceRule,
+  };
 }
 
 /** Checks where a person withdrew what the agent wrote, and nothing it wrote stands now. */

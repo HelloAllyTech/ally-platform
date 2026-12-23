@@ -124,6 +124,39 @@ describe('PieceStateService (chunk 05)', () => {
     });
   });
 
+  describe('manual checks from Settings, not from the type (12-23)', () => {
+    beforeEach(() => {
+      w.manualPins = {
+        matrixVersionId: 'm-1',
+        rows: [
+          {
+            pieceId: 'p-case',
+            criteriaSetId: w.sets.find((s) => s.pieceId === 'p-case')!.id,
+            requirement: 'required',
+            needed: true,
+          },
+        ],
+      };
+    });
+
+    it('pins the same checks with no type at all', async () => {
+      w.ideas.get(IDEA)!.typeId = null;
+      expect((await service.view(ME, IDEA)).waitingFor).toBe('setup');
+      await service.pinIfReady(ME, IDEA);
+      const view = await service.view(ME, IDEA);
+      expect(view.pieces.map((p) => p.piece.key)).toEqual(['opportunity_case']);
+      expect(view.waitingFor).toBeNull();
+    });
+
+    it('lets a type change after pinning: it is only a label', async () => {
+      await service.pin(ME, IDEA);
+      await expect(
+        service.assertTypeChange(ME, IDEA, 't-bug'),
+      ).resolves.toBeUndefined();
+      expect(w.ideaPieces).toHaveLength(1);
+    });
+  });
+
   describe('evidence and the lock rule (HP3)', () => {
     it('locks the piece once every required criterion is met, in code', async () => {
       await service.pin(ME, IDEA);

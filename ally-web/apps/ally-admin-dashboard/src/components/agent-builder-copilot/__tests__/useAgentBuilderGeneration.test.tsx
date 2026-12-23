@@ -920,3 +920,54 @@ describe("useAgentBuilderGeneration — build review (Roleplay Pilot phase 3)", 
     );
   });
 });
+
+describe("useAgentBuilderGeneration — scoring", () => {
+  const plan = { passCriteria: { helpful: ["Asks directly"], unhelpful: ["Reassures"] } };
+  const competencyRows = [{ id: "r1", category: "SHOULD_DO", behaviors: [{ id: "h1" }] }];
+  const answer = {
+    behaviours: [{ id: "n1", name: "Invented", category: "SHOULD_DO", score: 10 }],
+    events: [{ id: "e1", name: "Risk disclosure", reason: "disclosure" }],
+    linkedToCompetency: false,
+  };
+
+  it("keeps the competencies' rubric and takes only the designer's events", async () => {
+    state.responses.assessment = { ...answer, behaviours: [] };
+    const onAssessmentEvents = vi.fn();
+    const { form, store } = makeForm({ behaviorInstructions: competencyRows });
+    const { result } = renderHook(() => useAgentBuilderGeneration(form));
+
+    act(() =>
+      result.current.start({
+        ...INPUTS,
+        approvedPlan: plan,
+        competencyId: "c1",
+        scoreFromCompetencies: true,
+        onAssessmentEvents,
+      }),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("done"));
+
+    expect(requests.find(r => r.field === "assessment")).toMatchObject({
+      competencyId: "c1",
+      scoreFromCompetencies: true,
+    });
+    expect(store.behaviorInstructions).toBe(competencyRows);
+    expect(onAssessmentEvents).toHaveBeenCalledWith(answer.events);
+  });
+
+  it("puts the designer's behaviours on the rubric without competency behaviours", async () => {
+    state.responses.assessment = answer;
+    const { form, store } = makeForm();
+    const { result } = renderHook(() => useAgentBuilderGeneration(form));
+
+    act(() => result.current.start({ ...INPUTS, approvedPlan: plan, competencyId: "c1" }));
+    await waitFor(() => expect(result.current.phase).toBe("done"));
+
+    expect(requests.find(r => r.field === "assessment")).not.toHaveProperty(
+      "scoreFromCompetencies",
+    );
+    expect((store.behaviorInstructions as any[]).map(row => row.behaviors[0].name)).toEqual([
+      "Invented",
+    ]);
+  });
+});

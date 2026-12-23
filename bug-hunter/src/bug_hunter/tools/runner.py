@@ -129,6 +129,16 @@ _NOISE = re.compile(
     r"^(?:Test Suites:|Tests:|Snapshots:|Time:|Ran all test suites|Console$)"
 )
 
+# Terminal colour codes. Vitest colours its report whenever CI is set, and the
+# sandbox sets CI=true, so its "×" and "FAIL" lines started with escape codes and no
+# failing test was ever parsed (PR #770, 2026-12-23). Stripped before any parsing.
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+def plain(text: str) -> str:
+    return _ANSI.sub("", text)
+
+
 # "Zero tests ran" per framework, matched against stdout + stderr of a test run.
 # Explicit messages count whatever the exit code. The summary-count patterns count
 # only on exit 0: a Jest suite that fails to compile also prints "Tests: 0 total",
@@ -159,7 +169,7 @@ def no_tests_ran(app: AppConfig, result: ExecResult) -> bool:
     """True when the test command ran but no test did (empty filter, missing file)."""
     if app.lang == "python" and result.exit_code == PYTEST_EXIT_NO_TESTS_COLLECTED:
         return True
-    text = f"{result.stdout}\n{result.stderr}"
+    text = plain(f"{result.stdout}\n{result.stderr}")
     if _NO_TESTS_EXPLICIT[app.lang].search(text):
         return True
     return result.exit_code == 0 and bool(_NO_TESTS_SUMMARY[app.lang].search(text))
@@ -167,6 +177,7 @@ def no_tests_ran(app: AppConfig, result: ExecResult) -> bool:
 
 def parse_failing_tests(app: AppConfig, output: str) -> list[str]:
     found: list[str] = []
+    output = plain(output)
     if app.lang == "python":
         found = [m.group(1) for m in _PYTEST_FAIL.finditer(output)]
     elif app.lang == "dart":
@@ -188,13 +199,9 @@ def parse_failing_tests(app: AppConfig, output: str) -> list[str]:
 
 
 def make_excerpt(result: ExecResult) -> str:
-    text = result.stdout
-    if result.stderr.strip():
-        text = (
-            f"{text}\n--- stderr ---\n{result.stderr}"
-            if text.strip()
-            else result.stderr
-        )
+    text, stderr = plain(result.stdout), plain(result.stderr)
+    if stderr.strip():
+        text = f"{text}\n--- stderr ---\n{stderr}" if text.strip() else stderr
     lines = text.splitlines()
     if len(lines) > EXCERPT_TAIL_LINES:
         lines = [

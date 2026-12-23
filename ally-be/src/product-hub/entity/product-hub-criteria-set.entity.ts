@@ -24,6 +24,10 @@ export class ProductHubCriteriaSet {
   @Column({ type: 'boolean', default: false })
   isCurrent!: boolean;
 
+  /** The Hub agent's own checks (12-23): never the piece's current set. */
+  @Column({ type: 'boolean', default: false })
+  forNotes!: boolean;
+
   @Column({ type: 'int', nullable: true })
   createdBy?: number | null;
 
