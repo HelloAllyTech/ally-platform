@@ -45,6 +45,7 @@ import { activityLabel, suggestedReplies } from "./activity";
 import { AiCostCardView } from "./AiCostCardView";
 import { AssistantCopilotCheckCard, AssistantCopilotQuotes } from "./AssistantCopilotCheckCard";
 import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
+import { CopilotAnalysisCard } from "./CopilotAnalysisCard";
 import { CopilotNotices } from "./CopilotNotices";
 import { CreditsLine, sortedCredits } from "./CreditsLine";
 import { CopilotExamplesContext } from "./examples";
@@ -895,6 +896,9 @@ const AssistantCopilotThreadView: React.FC<
         >
           {S.openStep}: {step.message}
         </Button>
+      ))}
+      {(message.analyses ?? []).map((analysis, index) => (
+        <CopilotAnalysisCard key={`${analysis.name}-${index}`} analysis={analysis} />
       ))}
       <CopilotNotices
         refusals={message.refusals}
