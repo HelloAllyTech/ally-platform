@@ -33,6 +33,8 @@ module.exports = {
   collectCoverageFrom: ['**/*.(t|j)s'],
   coverageDirectory: '../coverage',
   testEnvironment: 'node',
+  // FX21 (TA-9): the Good Bots switches start off in tests (see the file).
+  setupFiles: ['<rootDir>/jest.good-bots-switches.setup.ts'],
   moduleNameMapper: {
     '^src/(.*)$': '<rootDir>/$1',
   },

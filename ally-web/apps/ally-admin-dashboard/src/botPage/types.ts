@@ -339,7 +339,7 @@ export type VisitorEvent =
       sender?: string;
       createdAt: string;
     }
-  | { type: "state"; by: "assistant" | "person" };
+  | { type: "state"; by: "assistant" | "person"; text?: string };
 
 /** A visitor's rating of one answer (chunk Q2a). */
 export interface AnswerFeedback {

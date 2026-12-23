@@ -65,6 +65,8 @@ export const silentForbiddenReads = (): string[] => [
   ApiEndpoints.ROADMAP_PAIRS.SKIP_SUFFIX,
   // The board's own error state says it; a second toast for the same 403 is noise.
   ApiEndpoints.ROADMAP_PAIRS.NEXT,
+  // FX21 TA-11: every builder's header asks whether to show Demos; a refusal just hides it.
+  "/v1/demos/access",
 ];
 
 /**

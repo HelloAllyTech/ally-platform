@@ -46,6 +46,8 @@ interface Run {
   y: number;
   width: number;
   height: number;
+  /** pdfjs's font id, when it gave one (FX21 E: a table's header row is set in its own font). */
+  font?: string;
 }
 
 interface Line {
@@ -71,6 +73,13 @@ const COLUMN_SLACK = 4;
  * farmers' brochure answered "fi eld".
  */
 const SAME_WORD_GAP = 0.12;
+/** FX21 E: after a run with no width, the next run within this many font sizes is the same cell. */
+const UNKNOWN_END_GAP = 2;
+/** FX21 E: after a run ending in Devanagari, the next run within this many font sizes is the same cell. */
+const DEVANAGARI_GAP = 1.5;
+const DEVANAGARI_END = /[\u0900-\u0963\u0966-\u097F]$/;
+/** FX21 E (TA-22): a two-column table's header cells are short labels: at most this many characters. */
+const HEADER_MAX_CHARS = 40;
 
 const NUL = /\u0000/g;
 /** The Latin ligatures (U+FB00–FB06: ﬀ ﬁ ﬂ ﬃ ﬄ ﬅ ﬆ). */
@@ -105,6 +114,7 @@ function runsOf(items: TextItem[]): Run[] | null {
       y: Number(t[5]),
       width: Number(item.width ?? 0),
       height: Number(item.height),
+      font: item.fontName,
     });
   }
   return runs.length ? runs : null;
@@ -128,10 +138,28 @@ function linesOf(runs: Run[]): Line[] {
 
 /** A line's cells: runs closer than `CELL_GAP` are one cell, joined as `joinTextItems` would. */
 function cellsOf(line: Line): { text: string; x: number }[] {
-  const cells: { text: string; x: number; end: number; raw: string }[] = [];
+  const cells: {
+    text: string;
+    x: number;
+    end: number;
+    raw: string;
+    endUnknown: boolean;
+  }[] = [];
   for (const run of line.runs) {
     const cell = cells[cells.length - 1];
-    if (cell && run.x - cell.end <= CELL_GAP) {
+    // FX21 E (TA-15): a run pdfjs gives no width (a Devanagari conjunct glyph, "ल्क") has no
+    // known end, so the gap after it is measured from its start: within two letters of the font
+    // it is the next word, not the next cell ("शुल्क तक्ता" was split and lost its heading). A run
+    // ending in Devanagari may be short by a conjunct pdfjs measured as nothing ("प्र" + "ति"):
+    // its reach is a letter and a half.
+    const reach = !cell
+      ? 0
+      : cell.endUnknown
+        ? UNKNOWN_END_GAP * run.height
+        : DEVANAGARI_END.test(cell.text)
+          ? Math.max(CELL_GAP, DEVANAGARI_GAP * run.height)
+          : CELL_GAP;
+    if (cell && run.x - cell.end <= reach) {
       // Runs that touch, or meet at a ligature glyph, are one word (FX20 J): no space between.
       const touches =
         run.x - cell.end <= SAME_WORD_GAP * run.height ||
@@ -143,12 +171,14 @@ function cellsOf(line: Line): { text: string; x: number }[] {
           ? run.str
           : ` ${run.str}`;
       cell.end = run.x + run.width;
+      cell.endUnknown = !(run.width > 0);
     } else {
       cells.push({
         text: run.str,
         x: run.x,
         end: run.x + run.width,
         raw: run.raw,
+        endUnknown: !(run.width > 0),
       });
     }
   }
@@ -287,6 +317,30 @@ function tableRows(
   };
 }
 
+/**
+ * FX21 E (TA-22): whether a two-cell line heads a two-column table. Two cells side by side are
+ * also a label and its value ("Phone   020-4000 5678") or two columns of prose, so more is asked
+ * than of a wider table: both cells short labels with no digits, every run with a font, and the
+ * line below set in none of the header's fonts (a table's header is bold; a label list's labels
+ * and values each repeat their own font on every line).
+ */
+function twoColumnHeader(
+  line: Line,
+  below: Line,
+  cells: { text: string; x: number }[],
+): boolean {
+  if (
+    cells.some(
+      (c) => c.text.length > HEADER_MAX_CHARS || /\p{Nd}/u.test(c.text),
+    )
+  ) {
+    return false;
+  }
+  const fonts = new Set(line.runs.map((r) => r.font));
+  if (fonts.has(undefined) || below.runs.some((r) => !r.font)) return false;
+  return below.runs.every((r) => !fonts.has(r.font));
+}
+
 /** The page laid out, or null when its items carry no positions. */
 export function layoutPage(items: TextItem[]): LaidOutPage | null {
   const runs = runsOf(items);
@@ -371,10 +425,41 @@ export function layoutPage(items: TextItem[]): LaidOutPage | null {
     }
     if (!block.length || !read.rows.some((r) => r.columns >= 2)) return null;
     return {
+      filled: read.rows.filter((r) => r.columns >= 2).length,
       rows: read.rows.map((r) => r.text).filter(Boolean),
       last: block[block.length - 1].line,
       end: block[block.length - 1].at,
     };
+  };
+
+  /**
+   * FX21 E (TA-15): a table whose header cell wraps ("BPL card holders" on two lines). Read with
+   * the one-line header, the wrapped line was taken for the first row and the table ended there;
+   * then a data row was taken for the header. Here the wrapped words join their header cells, and
+   * the table is read under that header. Only tried when the one-line header found no table.
+   */
+  const belowWrappedHeader = (
+    index: number,
+    header: { text: string; x: number }[],
+  ) => {
+    const top = lines[index];
+    const wrap = lines[index + 1];
+    if (!wrap || !lines[index + 2] || isHeading(wrap)) return null;
+    const parts = cellsOf(wrap);
+    const gap = top.y - wrap.y;
+    const wraps =
+      parts.length > 0 &&
+      parts.length < header.length &&
+      gap > 0 &&
+      gap <= PARAGRAPH_GAP * (spacing || Math.max(top.height, wrap.height)) &&
+      parts.every((p) => columnOf(header, p.x) >= 0);
+    if (!wraps) return null;
+    const joined = header.map((h) => ({ ...h }));
+    for (const p of parts) {
+      const cell = joined[columnOf(header, p.x)];
+      cell.text = `${cell.text} ${p.text}`;
+    }
+    return tableBelow(index + 1, joined);
   };
 
   let skipTo = -1;
@@ -404,8 +489,17 @@ export function layoutPage(items: TextItem[]): LaidOutPage | null {
     }
 
     // A table: a header row of three or more cells, with the next row's cells under its columns.
+    // FX21 E (TA-22): or a two-column header set in its own font, with two full rows below (the
+    // camp dates' "Camp | Date"); read as lines, each date lost its column.
     const next = lines[index + 1];
-    const table = cells.length >= 3 && next ? tableBelow(index, cells) : null;
+    const twoColumns =
+      cells.length === 2 && next && twoColumnHeader(line, next, cells);
+    let table =
+      (cells.length >= 3 || twoColumns) && next
+        ? tableBelow(index, cells)
+        : null;
+    if (table && twoColumns && table.filled < 2) table = null;
+    if (!table && cells.length >= 3) table = belowWrappedHeader(index, cells);
     if (table) {
       // The header row itself says nothing on its own: each row below carries it, after the
       // break the next row adds.

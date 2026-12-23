@@ -9,7 +9,7 @@ import type { WhatsAppBotSettings } from '../../../whatsapp/type/whatsapp-settin
 import { parseExactAnswers } from '../../exact-answers/exact-answer';
 import type { ScreenOutcome } from '../../safety/output-screen';
 import { screenFallback } from '../../safety/output-screen';
-import { OPT_IN_SWITCHES } from '../../safety/switches';
+import { SWITCHES } from '../../safety/switches';
 import type { ChatbotEngineService } from '../chatbot-engine.service';
 import {
   type ChatTurn,
@@ -73,7 +73,7 @@ describe('ChatbotEngineService: the output screen (Good Bots phase 5)', () => {
 
   beforeEach(() => {
     savedEnv = process.env;
-    process.env = { ...savedEnv, [OPT_IN_SWITCHES.outputScreen]: 'true' };
+    process.env = { ...savedEnv, [SWITCHES.outputScreen]: 'true' };
     settings = {
       ...DEFAULT_WHATSAPP_SETTINGS,
       crisisClassifierEnabled: true,
@@ -104,7 +104,7 @@ describe('ChatbotEngineService: the output screen (Good Bots phase 5)', () => {
   });
 
   it('with its switch off: no screen call, and the reply is what it always was', async () => {
-    delete process.env[OPT_IN_SWITCHES.outputScreen];
+    process.env[SWITCHES.outputScreen] = 'false';
     const off = await engine.respond(turn());
     const without = await makeEngine({
       aiService,
@@ -262,7 +262,7 @@ describe('ChatbotEngineService: the output screen (Good Bots phase 5)', () => {
     });
 
     it('without the screen, the draft streams (the pack rule is taken away here)', async () => {
-      delete process.env[OPT_IN_SWITCHES.outputScreen];
+      process.env[SWITCHES.outputScreen] = 'false';
       await engine.respond(streamed(), live);
       expect(seen.some((e) => e.event === 'token')).toBe(true);
     });

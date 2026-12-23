@@ -89,9 +89,11 @@ import { withFirstMessageParts } from 'src/chatbot/engine/first-reply';
 import { startNotice } from 'src/chatbot/safety/chat-notice';
 import { offReasonOf } from 'src/chatbot/safety/off-message';
 import {
+  isMarathi,
   replyLanguageOf,
   type ReplyLanguage,
 } from 'src/chatbot/engine/reply-language';
+import { followUpLanguageOf } from 'src/chatbot/follow-ups/follow-ups';
 import { SessionService } from 'src/chatbot/sessions/session.service';
 import {
   choicesOf,
@@ -910,7 +912,8 @@ export class WhatsAppInboundService {
           contactId: sharedContactId,
           endedBy: inboundId,
           decision,
-          language,
+          // FX21 TA-18: a person writing Marathi gets the Marathi check-in when the bot has one.
+          language: followUpLanguageOf(language, isMarathi(said)),
         });
       }
       // WA-A §2: a source document the run chose to send (`send_source_file`), after the reply.

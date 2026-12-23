@@ -5,7 +5,7 @@ import { WaHandledBy } from '../../../whatsapp/enum/whatsapp.enum';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../../whatsapp/type/whatsapp-settings.type';
 import type { WhatsAppBotSettings } from '../../../whatsapp/type/whatsapp-settings.type';
 import { failedCheckReply, failsClosed } from '../../safety/fail-closed';
-import { OPT_IN_SWITCHES } from '../../safety/switches';
+import { SWITCHES } from '../../safety/switches';
 import type { ChatbotEngineService } from '../chatbot-engine.service';
 import type { ChatTurn } from '../chatbot-engine.types';
 import {
@@ -90,7 +90,7 @@ describe('ChatbotEngineService: a crisis check that fails closed (Good Bots phas
   let engine: ChatbotEngineService;
   let aiService: EngineAiService;
   let settings: WhatsAppBotSettings;
-  const previous = process.env[OPT_IN_SWITCHES.crisisFailClosed];
+  const previous = process.env[SWITCHES.crisisFailClosed];
 
   const turn = (over: Partial<ChatTurn> = {}): ChatTurn => ({
     chatbot: chatbotFixture({ safetyPack: SafetyPackId.MENTAL_HEALTH }),
@@ -119,12 +119,12 @@ describe('ChatbotEngineService: a crisis check that fails closed (Good Bots phas
 
   afterEach(() => {
     if (previous === undefined)
-      delete process.env[OPT_IN_SWITCHES.crisisFailClosed];
-    else process.env[OPT_IN_SWITCHES.crisisFailClosed] = previous;
+      process.env[SWITCHES.crisisFailClosed] = 'false';
+    else process.env[SWITCHES.crisisFailClosed] = previous;
   });
 
   it('with the switch off, a failed check still sends the answer (today)', async () => {
-    delete process.env[OPT_IN_SWITCHES.crisisFailClosed];
+    process.env[SWITCHES.crisisFailClosed] = 'false';
     aiService.checkWhatsAppCrisis.mockResolvedValue(FAILED);
     const decision = await engine.respond(turn());
     expect(decision.handledBy).not.toBe(WaHandledBy.ERROR);
@@ -132,7 +132,7 @@ describe('ChatbotEngineService: a crisis check that fails closed (Good Bots phas
   });
 
   it('with the switch on, a failed check sends the safe reply with helplines, not the answer', async () => {
-    process.env[OPT_IN_SWITCHES.crisisFailClosed] = 'true';
+    process.env[SWITCHES.crisisFailClosed] = 'true';
     aiService.checkWhatsAppCrisis.mockResolvedValue(FAILED);
     const decision = await engine.respond(turn());
     expect(decision.handledBy).toBe(WaHandledBy.ERROR);
@@ -144,7 +144,7 @@ describe('ChatbotEngineService: a crisis check that fails closed (Good Bots phas
   });
 
   it('a check that timed out fails closed too, and the reply is never empty', async () => {
-    process.env[OPT_IN_SWITCHES.crisisFailClosed] = 'true';
+    process.env[SWITCHES.crisisFailClosed] = 'true';
     aiService.checkWhatsAppCrisis.mockRejectedValue(timeout());
     const decision = await engine.respond(
       turn({ text: 'Aapka clinic kab khulta hai?', language: 'hi-latn' }),
@@ -155,7 +155,7 @@ describe('ChatbotEngineService: a crisis check that fails closed (Good Bots phas
   });
 
   it('a keyword crisis still gets the crisis reply when the check fails', async () => {
-    process.env[OPT_IN_SWITCHES.crisisFailClosed] = 'true';
+    process.env[SWITCHES.crisisFailClosed] = 'true';
     aiService.checkWhatsAppCrisis.mockRejectedValue(timeout());
     const decision = await engine.respond(
       turn({ text: 'I keep hurting myself on purpose' }),
@@ -164,7 +164,7 @@ describe('ChatbotEngineService: a crisis check that fails closed (Good Bots phas
   });
 
   it('a bot without the Mental health pack keeps today behaviour', async () => {
-    process.env[OPT_IN_SWITCHES.crisisFailClosed] = 'true';
+    process.env[SWITCHES.crisisFailClosed] = 'true';
     aiService.checkWhatsAppCrisis.mockResolvedValue(FAILED);
     const decision = await engine.respond(
       turn({ chatbot: chatbotFixture({ safetyPack: SafetyPackId.MEDICAL }) }),

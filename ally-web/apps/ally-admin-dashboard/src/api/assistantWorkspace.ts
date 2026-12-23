@@ -104,6 +104,9 @@ export const assistantWorkspaceAPI = baseAPI.injectEndpoints({
       invalidatesTags: (_r, _e, { chatbotId }) => [
         ...changed(chatbotId),
         { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:book` },
+        // FX21 TA-4: a held setting (who can chat) is written to the home and the page.
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:home` },
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:page` },
       ],
     }),
 

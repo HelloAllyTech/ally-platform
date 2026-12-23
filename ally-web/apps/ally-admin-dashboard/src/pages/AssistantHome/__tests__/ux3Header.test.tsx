@@ -19,6 +19,9 @@ vi.mock("@api", async importOriginal => ({
     (args: unknown) => ({ unwrap: () => h.apply(args) }),
     { isLoading: false },
   ],
+  // FX21 TA-4: the header also reads the held settings; none here.
+  useGetAssistantWaitingChangesQuery: () => ({ data: [] }),
+  useApplyAssistantWaitingChangesMutation: () => [vi.fn(), { isLoading: false }],
 }));
 
 /* eslint-disable import/first */

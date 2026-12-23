@@ -1394,3 +1394,46 @@ describe('MESH5: shelf parts wait in the working copy until Publish', () => {
     }
   });
 });
+
+// FX21 TA-24: the greeting kept the old name after a rename ("the bot for MT Aadhar Saathi").
+describe('a rename and the greeting Ally wrote (FX21 TA-24)', () => {
+  const OLD = "Hi, I'm the bot for Sunrise Mind. What would you like to know?";
+
+  it('carries a generated greeting to the new name, in the same edit', async () => {
+    const emitter = { emit: jest.fn() };
+    const h = harness({ working: { introduction: OLD }, emitter });
+    const ctx = await h.ctx();
+    await h.service.editField(
+      ctx,
+      'name',
+      'Sunrise Care',
+      fieldVersion('Sunrise Mind'),
+    );
+    const config = h.store.row().draftConfig;
+    expect(config.name).toBe('Sunrise Care');
+    expect(config.introduction).toBe(
+      "Hi, I'm the bot for Sunrise Care. What would you like to know?",
+    );
+    // Recorded on its own History line, waiting with the name on a live bot.
+    expect(emitter.emit).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        field: 'introduction',
+        after: config.introduction,
+      }),
+    );
+  });
+
+  it("never touches the builder's own greeting, even one that names the bot", async () => {
+    const own = 'Namaste! Sunrise Mind here, ask me about our groups.';
+    const h = harness({ working: { introduction: own } });
+    const ctx = await h.ctx();
+    await h.service.editField(
+      ctx,
+      'name',
+      'Sunrise Care',
+      fieldVersion('Sunrise Mind'),
+    );
+    expect(h.store.row().draftConfig.introduction).toBe(own);
+  });
+});

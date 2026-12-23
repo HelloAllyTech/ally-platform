@@ -16,6 +16,30 @@ describe('detectLanguage (script)', () => {
     expect(detectLanguage(['மன அழுத்தம்'])).toBe('ta');
     expect(detectLanguage(['ಒತ್ತಡ ನಿರ್ವಹಣೆ'])).toBe('kn');
   });
+  // FX21 E (TA-15): a Marathi + English brochure was tagged `hi`. Invented text.
+  it('tells Marathi from Hindi by its small words, a mixed document by its main language', () => {
+    expect(
+      detectLanguage([
+        'आमचे वाचनालय सोमवार ते शनिवार उघडे असते आणि रविवारी बंद आहे.',
+        'सदस्य होण्यासाठी तुम्ही ओळखपत्र आणावे.',
+      ]),
+    ).toBe('mr');
+    expect(
+      detectLanguage([
+        'हमारा पुस्तकालय सोमवार से शनिवार तक खुला है और रविवार को बंद रहता है।',
+      ]),
+    ).toBe('hi');
+    expect(
+      detectLanguage([
+        'मोफत पुस्तक मेळा / Free book fair',
+        'दर महिन्याच्या पहिल्या शनिवारी, औंध वाचनालयात मेळा असतो आणि प्रवेश मोफत आहे.',
+        'On the first Saturday of every month, at the Aundh library.',
+      ]),
+    ).toBe('mr');
+    // Devanagari with neither language's small words stays Hindi, as before.
+    expect(detectLanguage(['पुस्तक मेळा'])).toBe('hi');
+    expect(fallbackTitle('mr', 3)).toBe('भाग 3');
+  });
   it('gives a fallback title in the language', () => {
     expect(fallbackTitle('hi', 2)).toBe('भाग 2');
     expect(fallbackTitle('en', 2)).toBe('Part 2');

@@ -227,6 +227,18 @@ export const ChatView: React.FC<{
     }
   };
 
+  // FX21 TA-10: "Reply yourself" shows the agreement first when it isn't accepted yet, and takes the
+  // chat over once they accept: no refused request (403) before it. The server still decides.
+  const takeOverChat = () => {
+    const action = () => takeOver({ chatbotId, id }).unwrap();
+    if (agreement.needed) {
+      setError(null);
+      agreement.require(() => void run(action));
+      return;
+    }
+    void run(action);
+  };
+
   // A memory line's source: this chat's message, scrolled to and marked; or the chat it came from.
   const openSource = (conversationId: string, messageId: string) => {
     setMemoryOpen(false);
@@ -261,7 +273,7 @@ export const ChatView: React.FC<{
               variant="secondary"
               type="button"
               disabled={taking.isLoading}
-              onClick={() => void run(() => takeOver({ chatbotId, id }).unwrap())}
+              onClick={takeOverChat}
             >
               {INBOX.takeOver}
             </Button>

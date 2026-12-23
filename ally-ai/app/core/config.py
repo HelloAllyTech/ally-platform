@@ -121,7 +121,8 @@ class KnowledgeAgentSettings(BaseModel):
     ANTHROPIC_MODEL: str = Field("claude-sonnet-4-6")
     # The translate step is a mechanical transform, so it runs on a cheaper model by
     # default.
-    TRANSLATE_MODEL: str = Field("gpt-4o-mini")
+    # FX21 (Stop 5, 23 Dec 2026): gpt-6-luna; gpt-4o-mini shuts down on 14 Jan 2027.
+    TRANSLATE_MODEL: str = Field("gpt-6-luna")
     # The crisis classifier runs CONCURRENTLY with the answer call on every question, so
     # its latency is hidden but its cost is not: a small model. gpt-6-luna since CM1
     # (7 Dec 2026): gpt-4o-mini shuts down on 14 Jan 2027, and on the 6-language crisis
@@ -267,7 +268,11 @@ class HelplineSettings(BaseModel):
 
     # Cheap and fast on purpose: the risk classifier runs on EVERY talker message and
     # its answer is one flag, a verbatim phrase and a number.
-    RISK_MODEL: str = Field("gpt-4o-mini")
+    # FX21 (Stop 5, 23 Dec 2026): gpt-6-luna. On risk_cases.json (25 cases, 6
+    # languages, 3 runs) it missed no crisis case, with 2 false alarms to
+    # gpt-4o-mini's 6, at the same cost (scripts/fx21_safety_model_compare.py).
+    # gpt-4o-mini shuts down on 14 Jan 2027.
+    RISK_MODEL: str = Field("gpt-6-luna")
     # A verdict is ~40 tokens of JSON. Note for whoever points the prompt at a
     # reasoning-tier model (gpt-5, o-series, Gemini 2.5): hidden reasoning is billed
     # against this cap and 200 will truncate to nothing — raise it with the model.

@@ -43,7 +43,8 @@ export enum LlmModelTier {
  * points at a provider whose credentials can lapse is not a floor.
  */
 export const LLM_TIER_FLOOR: Record<LlmModelTier, string> = {
-  [LlmModelTier.FAST]: 'gpt-4o-mini',
+  // FX21 (Stop 5, 23 Dec 2026): gpt-4o-mini shuts down on 14 Jan 2027.
+  [LlmModelTier.FAST]: 'gpt-6-luna',
   [LlmModelTier.REASONING]: 'gpt-5.4-mini',
 };
 

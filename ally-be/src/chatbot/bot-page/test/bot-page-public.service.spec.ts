@@ -155,6 +155,7 @@ function harness(
     openConversation: jest.fn().mockResolvedValue(conversation),
     currentConversation: jest.fn().mockResolvedValue(conversation),
     closeConversation: jest.fn(),
+    leaveForNewChat: jest.fn().mockResolvedValue('closed'),
     recentMessages: jest.fn().mockResolvedValue([]),
     latestMetadata: jest.fn().mockResolvedValue(null),
     setMetadata: jest.fn(),
@@ -1065,11 +1066,14 @@ describe('BotPagePublicService', () => {
       expect(resumed.messages[1]).toMatchObject({ confirmation, parts });
     });
 
-    it('new chat closes the open thread', async () => {
+    // FX21 TA-7: through `leaveForNewChat`, which closes the thread unless it is flagged for a
+    // person (then it stays open for the team). Was `closeConversation`, which closed crisis chats.
+    it('new chat leaves the open thread, never closing it directly', async () => {
       const h = harness(BotPageAccess.PUBLIC);
       h.setVisitor({});
       await h.service.newConversation('sunrise', h.req);
-      expect(h.conversations.closeConversation).toHaveBeenCalledWith('conv-1');
+      expect(h.conversations.leaveForNewChat).toHaveBeenCalledWith('conv-1');
+      expect(h.conversations.closeConversation).not.toHaveBeenCalled();
     });
   });
 

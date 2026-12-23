@@ -411,7 +411,7 @@ export function BotPageApp({
                 {
                   id: `back-${Date.now()}`,
                   role: "notice",
-                  text: copy.chat.backToAssistant,
+                  text: event.text || copy.chat.backToAssistant,
                   citations: [],
                 },
               ]);

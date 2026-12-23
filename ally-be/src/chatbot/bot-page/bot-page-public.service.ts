@@ -41,6 +41,7 @@ import { StartCardsService, type PageStartCards } from './start-cards.service';
 import {
   buttonLanguageOf,
   languageSource,
+  messageLanguageOf,
   replyLanguageOf,
 } from '../engine/reply-language';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
@@ -628,7 +629,9 @@ export class BotPagePublicService {
           '',
       ),
       language: replyLanguageOf('', settings.language),
-      organisation: settings.branding.title || chatbot.name,
+      // FX21 TA-24: the organisation's own name; the page title (the bot's name) only without one.
+      organisation:
+        available.organisation || settings.branding.title || chatbot.name,
       reviewed: Boolean(chatbot.reviewNoticeAt),
     });
     const disclaimer = requiredDisclaimer(
@@ -1029,7 +1032,9 @@ export class BotPagePublicService {
       ConversationChannel.WEB,
       available.botSettings.conversationIdleMinutes,
     );
-    if (current) await this.conversations.closeConversation(current.id);
+    // FX21 TA-7: a chat flagged for a person (a crisis among them) stays open for the team; the
+    // visitor still gets a new chat. Anything else closes, as before.
+    if (current) await this.conversations.leaveForNewChat(current.id);
     return { ok: true };
   }
 
@@ -1550,6 +1555,7 @@ export class BotPagePublicService {
         : {}),
       starters: available.settings.suggestedQuestions ?? [],
       asked: history.filter((m) => m.role === 'user').map((m) => m.content),
+      chatLanguage: messageLanguageOf(languageSource(text, history)),
     });
     // MM1: the library file the run chose, if this reply may carry one.
     const chosen = fixed

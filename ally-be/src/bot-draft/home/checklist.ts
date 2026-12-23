@@ -102,7 +102,7 @@ export interface ChecklistInput {
   /** Each enabled language's safety test. */
   languages: {
     language: string;
-    status: 'pass' | 'off' | 'unchecked' | 'no_suite';
+    status: 'pass' | 'off' | 'unchecked' | 'no_suite' | 'no_texts';
   }[];
   /** The owner sent a message in Try it (the safety test doesn't count). */
   tested: boolean;

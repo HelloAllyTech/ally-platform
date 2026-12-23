@@ -116,6 +116,36 @@ describe("Budget and sharing", () => {
     expect(screen.getByTestId("budget-left")).toHaveTextContent("$1.66");
   });
 
+  it("FX21 TA-28: a small budget shows every figure at four decimals, adding up", () => {
+    h.budget = {
+      ...BUDGET,
+      setAsideUsd: 0.02,
+      spentUsd: 0.0145,
+      reservedUsd: 0.0012,
+      remainingUsd: 0.0043,
+    };
+    render(<BudgetLimits {...props()} />);
+    expect(screen.getByTestId("budget-set-aside")).toHaveTextContent("$0.0200");
+    expect(screen.getByTestId("budget-used")).toHaveTextContent("$0.0145");
+    // Held under half a cent showed nowhere before, so Set aside − Used didn't give Left.
+    expect(screen.getByTestId("budget-held")).toHaveTextContent("$0.0012");
+    expect(screen.getByTestId("budget-left")).toHaveTextContent("$0.0043");
+  });
+
+  it("FX21 TA-28: Left is Set aside − Used − Held as shown", () => {
+    h.budget = {
+      ...BUDGET,
+      setAsideUsd: 5,
+      spentUsd: 1.234,
+      reservedUsd: 0.333,
+      remainingUsd: 3.433,
+    };
+    render(<BudgetLimits {...props()} />);
+    expect(screen.getByTestId("budget-used")).toHaveTextContent("$1.23");
+    expect(screen.getByTestId("budget-held")).toHaveTextContent("$0.33");
+    expect(screen.getByTestId("budget-left")).toHaveTextContent("$3.44");
+  });
+
   it("shows no held line when nothing is held", () => {
     h.budget = { ...BUDGET, reservedUsd: 0 };
     render(<BudgetLimits {...props()} />);

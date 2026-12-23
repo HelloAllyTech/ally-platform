@@ -176,6 +176,8 @@ The full vocabulary — roles vs feature toggles vs org preferences vs settings 
 
 Which roles may sign in on a given surface is decided by a client-supplied `allowedRoles` list on every auth call, intersected with the roles the account holds — see [Login `allowedRoles`](../platform/login-allowed-roles.md) for the contract, the outage that retiring a role caused, and the test case to run before removing one.
 
+**Shutdown and Redis isolation (`main.ts`)** — the HTTP server closes its open connections on shutdown (`forceCloseConnections`), and `installShutdownBackstop` (`common/shutdown/shutdown-backstop.ts`) ends the process if a graceful shutdown hasn't finished within 10 seconds (`SHUTDOWN_TIMEOUT_MS`), so a hung drain can't keep an old instance alive; the Redis client closes in `onApplicationShutdown`. On a laptop only (`NODE_ENV` development or local, a local Redis host, not CI), `assertRedisIsolation` (`redis/redis-isolation.ts`) stops a worktree's backend at start-up if its main Redis client would write into the main stack's Redis on :6379: setting only `REDIS_URL` leaves `REDIS_HOST`/`REDIS_PORT` at that default. `REDIS_ISOLATION_CHECK=off` turns it off.
+
 Role and permission lookups are cached in Redis (`user:roles:<id>`, `user:groups:<id>`, `group:permissions:<groupId>`) with a 30-minute TTL. A raw SQL migration cannot bust that cache, so migrations that change grants should be followed by a flush of those key patterns.
 
 ## Integration Points

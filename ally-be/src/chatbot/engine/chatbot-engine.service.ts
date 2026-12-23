@@ -39,10 +39,10 @@ import { ChatbotExactAnswersService } from '../exact-answers/chatbot-exact-answe
 import { answerFor, exactAnswerLanguage } from '../exact-answers/exact-answer';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
 import {
-  OPT_IN_SWITCHES,
-  optInSwitchFromEnv,
   riskPolicyV2Enabled,
   sessionsEnabled,
+  SWITCHES,
+  switchFromEnv,
 } from '../safety/switches';
 import { failedCheckReply, failsClosed } from '../safety/fail-closed';
 import {
@@ -2958,7 +2958,7 @@ export class ChatbotEngineService {
       // safe reply with helplines, never the unchecked answer (`fail-closed.ts`, behind a switch).
       if (
         failsClosed({
-          enabled: optInSwitchFromEnv(OPT_IN_SWITCHES.crisisFailClosed),
+          enabled: switchFromEnv(SWITCHES.crisisFailClosed),
           pack: turn.chatbot.safetyPack,
           classifierOn: settings.crisisClassifierEnabled,
           result: crisisResult,

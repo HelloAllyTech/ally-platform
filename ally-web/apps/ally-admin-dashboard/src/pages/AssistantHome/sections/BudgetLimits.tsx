@@ -17,7 +17,7 @@ import type {
 import { Button, Input, Select } from "@components/v2";
 
 import { BUDGET_COPY as C } from "../../Credits/copy";
-import { money, parseDollars } from "../../Credits/format";
+import { money, moneyBreakdown, parseDollars } from "../../Credits/format";
 import { fill } from "../copy";
 import { Group } from "../fields";
 
@@ -130,6 +130,13 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
     }
   };
 
+  // FX21 TA-28: one set of decimals for the card, and Left = Set aside − Used − Held as shown.
+  const figures = moneyBreakdown(
+    data.setAsideUsd,
+    [data.spentUsd, Math.max(0, data.reservedUsd)],
+    data.remainingUsd,
+  );
+
   return (
     <Group title={C.title} hint={C.hint} testId="settings-budget">
       {!data.hasBudget && (
@@ -145,23 +152,25 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
       <dl className="ally-home__facts" data-testid="budget-current">
         <div>
           <dt>{C.current.setAside}</dt>
-          <dd data-testid="budget-set-aside">{money(data.setAsideUsd)}</dd>
+          <dd data-testid="budget-set-aside">{figures.total}</dd>
         </div>
         <div>
           <dt>{C.current.used}</dt>
-          <dd data-testid="budget-used">{money(data.spentUsd)}</dd>
+          <dd data-testid="budget-used">{figures.parts[0]}</dd>
         </div>
         {/* TF1 round 2, N-12: Left is what is set aside less what is used and what replies
-            in progress hold, so the line adds up. */}
-        {data.reservedUsd >= 0.005 && (
+            in progress hold, so the line adds up. FX21 TA-28: any amount held shows (a held
+            fraction of a cent made "$0.02 − $0.01 = $0.0043"), and every figure here has the
+            same decimals. */}
+        {data.reservedUsd > 0 && (
           <div>
             <dt>{C.current.held}</dt>
-            <dd data-testid="budget-held">{money(data.reservedUsd)}</dd>
+            <dd data-testid="budget-held">{figures.parts[1]}</dd>
           </div>
         )}
         <div>
           <dt>{C.current.left}</dt>
-          <dd data-testid="budget-left">{money(data.remainingUsd)}</dd>
+          <dd data-testid="budget-left">{figures.left}</dd>
         </div>
         {free !== null && (
           <div>

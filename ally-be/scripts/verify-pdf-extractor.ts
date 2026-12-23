@@ -16,7 +16,10 @@
 
 import { extractDocument } from '../src/knowledge-base/extractor';
 import { KbDocumentSourceType } from '../src/knowledge-base/enum/knowledge-base.enum';
-import { buildPdf } from '../src/knowledge-base/extractor/test/fixture';
+import {
+  buildPdf,
+  buildPdfFromStreams,
+} from '../src/knowledge-base/extractor/test/fixture';
 
 const PAGES = [
   ['Chapter 3 Risk assessment', 'Ask directly about intent and plan.'],
@@ -75,6 +78,24 @@ async function main(): Promise<void> {
     rejected = true;
   }
   assert(rejected, 'a PDF with no text layer is rejected');
+
+  // FX21 E (TA-15): a span's /ActualText replaces the glyphs it covers, read through real pdfjs
+  // from a compressed content stream as Chrome writes it. "XX" is drawn; "Hello" is what it says.
+  const spanned = await extractDocument({
+    sourceType: KbDocumentSourceType.PDF,
+    buffer: buildPdfFromStreams(
+      [
+        'BT /F1 12 Tf 72 720 Td (Say ) Tj ' +
+          '/Span <</ActualText <FEFF00480065006C006C006F>>> BDC (XX) Tj EMC ' +
+          '( to the desk.) Tj ET',
+      ],
+      { compress: true },
+    ),
+  });
+  assert(
+    spanned.text.includes('Hello') && !spanned.text.includes('XX'),
+    'a span reads as its ActualText',
+  );
 
   console.log(
     process.exitCode

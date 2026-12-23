@@ -30,6 +30,20 @@ export const MODEL_RETIREMENTS: Readonly<Record<string, ModelRetirement>> = {
     retiresOn: '2027-01-14',
     source: "OpenAI's deprecation notice (ally-ai CM1 note, 7 Dec 2026)",
   },
+  // FX21 (TA-8): OpenAI's /v1/models gives the same shutdown date for these three (CM1 notes,
+  // 7 Dec 2026); they were missing here, so a move to gpt-4.1-mini would have passed the guard.
+  'gpt-4o': {
+    retiresOn: '2027-01-14',
+    source: 'OpenAI /v1/models shutdown_date (CHUNK-CM1-NOTES.md, 7 Dec 2026)',
+  },
+  'gpt-4.1': {
+    retiresOn: '2027-01-14',
+    source: 'OpenAI /v1/models shutdown_date (CHUNK-CM1-NOTES.md, 7 Dec 2026)',
+  },
+  'gpt-4.1-mini': {
+    retiresOn: '2027-01-14',
+    source: 'OpenAI /v1/models shutdown_date (CHUNK-CM1-NOTES.md, 7 Dec 2026)',
+  },
   'gpt-5': {
     retiresOn: '2026-12-11',
     source: 'OpenAI shut-down notice (llm-model-registry note)',
@@ -89,32 +103,5 @@ export interface RetirementWaiver {
 
 export const RETIREMENT_WAIVER_MARGIN_DAYS = 7;
 
-export const RETIREMENT_WAIVERS: readonly RetirementWaiver[] = [
-  {
-    model: 'gpt-4o-mini',
-    reason:
-      'FX20 H3: the replacement is benched (reply check, translation, crisis suite) and Shehbaz picks it. ' +
-      'Every job on the fast tier moves with it.',
-    uses: [
-      'job whatsapp-translate-query',
-      'job exact-answers-match',
-      'job output-screen (safety)',
-      'job session-library-suggest',
-      'job practice-step-character',
-      'job practice-step-hint',
-      'job practice-step-feedback',
-      'job knowledge-conflict-judge',
-      'job whatsapp-campaign-draft',
-      'job knowledge-book-chaptering',
-      'job knowledge-personal-data-scan',
-      'job assistant-copilot-researcher',
-      'job assistant-copilot-summary',
-      'job assistant-copilot-change-check',
-      'job assistant-copilot-compare',
-      'job assistant-copilot-catch-up',
-      'job assistant-copilot-check-redact',
-      'job assistant-copilot-exact-answer-draft',
-      'job helpline-risk-screen (safety)',
-    ],
-  },
-];
+// FX21 (Stop 5): the 19 jobs moved to gpt-6-luna on 23 Dec 2026; no waiver is left.
+export const RETIREMENT_WAIVERS: readonly RetirementWaiver[] = [];

@@ -129,10 +129,17 @@ export interface InboxCounts {
     widget: number;
     live: number;
     whatsappLive?: number;
-    /** FIX-14DEC 9: people with a chat waiting for a person (one row each). */
+    /** FX21 TA-7: chats waiting for a person (one row each in "Waiting for you"). */
     needsPerson?: number;
   };
 }
+
+/**
+ * FX21 TA-11: the list and the counts only. A chat marked read refreshes these, never the open
+ * chat: reading a chat marks it read, and refetching it on its own "read" event looped (463
+ * requests for one open chat).
+ */
+export const INBOX_LISTS = { type: TAG_TYPES.INBOX, id: "LISTS" } as const;
 
 /** The inbox (chunk 11a): every channel's chats, a person stepping in. */
 export const inboxApi = baseAPI.injectEndpoints({
@@ -146,7 +153,7 @@ export const inboxApi = baseAPI.injectEndpoints({
         method: HttpMethod.GET,
         params,
       }),
-      providesTags: [TAG_TYPES.INBOX],
+      providesTags: [TAG_TYPES.INBOX, INBOX_LISTS],
     }),
     getInboxCounts: builder.query<InboxCounts, { chatbotId?: string } | void>({
       query: args => ({
@@ -154,7 +161,7 @@ export const inboxApi = baseAPI.injectEndpoints({
         method: HttpMethod.GET,
         params: args && args.chatbotId ? { chatbotId: args.chatbotId } : undefined,
       }),
-      providesTags: [TAG_TYPES.INBOX],
+      providesTags: [TAG_TYPES.INBOX, INBOX_LISTS],
     }),
     getInboxThread: builder.query<InboxThread, { chatbotId: string; id: string }>({
       query: ({ chatbotId, id }) => ({

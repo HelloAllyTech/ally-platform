@@ -12,7 +12,7 @@ import { useConfirm } from "@components/confirm-dialog";
 
 import { CREDIT_TOOLS_COPY as T, STAFF_CREDITS_COPY as C } from "./copy";
 import { AccountStatusCard, RenewalCard, ReverseGrantAction } from "./CreditTools";
-import { money, parseDollars } from "./format";
+import { groupDecimals, money, moneyAt, parseDollars } from "./format";
 import { GrantHistory, SpendCharts } from "./MyCredits";
 import { Card, buttonClass, errorText, inputClass } from "./staffUi";
 
@@ -330,6 +330,31 @@ export const CutoverCard: React.FC = () => {
   );
 };
 
+/**
+ * FX21 TA-28: the ledger's account figures, labelled, at one set of decimals. Held shows only
+ * when something is held.
+ */
+export const ledgerFigures = (data: {
+  grantedUsd: number;
+  setAsideUsd: number;
+  builderSpentUsd: number;
+  reservedUsd: number;
+  freeBalanceUsd: number;
+}): Array<[string, string, string]> => {
+  const L = C.ledger.figures;
+  const rows: Array<[string, string, number]> = [
+    ["granted", L.granted, data.grantedUsd],
+    ["set-aside", L.setAside, data.setAsideUsd],
+    ["builder", L.builder, data.builderSpentUsd],
+    ...(data.reservedUsd > 0
+      ? [["held", L.held, data.reservedUsd] as [string, string, number]]
+      : []),
+    ["free", L.free, data.freeBalanceUsd],
+  ];
+  const d = groupDecimals(rows.map(r => r[2]));
+  return rows.map(([key, label, n]) => [key, label, moneyAt(n, d)]);
+};
+
 const Ledger: React.FC<{ accountId: string; onBack: () => void }> = ({ accountId, onBack }) => {
   const { data, isLoading, isError } = useGetCreditAccountQuery(accountId);
   if (isLoading) return <p className="text-sm">…</p>;
@@ -345,21 +370,46 @@ const Ledger: React.FC<{ accountId: string; onBack: () => void }> = ({ accountId
         {C.ledger.back}
       </button>
       <Card title={C.ledger.title}>
-        <p className="text-sm">
-          {money(data.grantedUsd)} · {money(data.usedUsd)} · {money(data.setAsideUsd)} ·{" "}
-          <strong data-testid="staff-ledger-free">{money(data.freeBalanceUsd)}</strong>
+        {/* FX21 TA-28: each figure with its label, at one set of decimals. "Used for building"
+            (not all use) so granted − set aside − used − held = free balance. */}
+        <p className="text-sm" data-testid="staff-ledger-figures">
+          {ledgerFigures(data).map(([key, label, text], index) => (
+            <React.Fragment key={key}>
+              {index > 0 && " · "}
+              {key === "free" ? (
+                <strong data-testid="staff-ledger-free">
+                  {label} {text}
+                </strong>
+              ) : (
+                <span data-testid={`staff-ledger-${key}`}>
+                  {label} {text}
+                </span>
+              )}
+            </React.Fragment>
+          ))}
         </p>
         <table className="w-full text-sm" data-testid="staff-ledger-budgets">
           <caption className="text-left font-medium">{C.ledger.budgets}</caption>
+          <thead>
+            <tr>
+              <th align="left">{C.ledger.budgetColumns.chatbot}</th>
+              <th align="right">{C.ledger.budgetColumns.setAside}</th>
+              <th align="right">{C.ledger.budgetColumns.used}</th>
+              <th align="right">{C.ledger.budgetColumns.left}</th>
+            </tr>
+          </thead>
           <tbody>
-            {data.budgets.map(b => (
-              <tr key={b.chatbotId}>
-                <td>{b.name ?? b.chatbotId}</td>
-                <td align="right">{money(b.setAsideUsd)}</td>
-                <td align="right">{money(b.spentUsd)}</td>
-                <td align="right">{money(b.remainingUsd)}</td>
-              </tr>
-            ))}
+            {data.budgets.map(b => {
+              const d = groupDecimals([b.setAsideUsd, b.spentUsd, b.remainingUsd]);
+              return (
+                <tr key={b.chatbotId}>
+                  <td>{b.name ?? b.chatbotId}</td>
+                  <td align="right">{moneyAt(b.setAsideUsd, d)}</td>
+                  <td align="right">{moneyAt(b.spentUsd, d)}</td>
+                  <td align="right">{moneyAt(b.remainingUsd, d)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </Card>

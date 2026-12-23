@@ -32,6 +32,7 @@ import { AssistantRetentionService } from '../privacy/assistant-retention.servic
 import { MemoryConsentService } from '../privacy/memory-consent.service';
 import { QuickReplyCopyService } from '../quick-replies/quick-reply-copy.service';
 import { ChatbotSharingService } from './chatbot-sharing.service';
+import { SwitchStatesService } from '../safety/switch-states.service';
 
 /**
  * Ally staff only (404 to everyone else): the quick-reply push, the curated pool, reviewed
@@ -48,7 +49,19 @@ export class StaffAssistantsController {
     private readonly translations: SafetyTranslationsService,
     private readonly retention: AssistantRetentionService,
     private readonly consent: MemoryConsentService,
+    private readonly switches: SwitchStatesService,
   ) {}
+
+  @Get('switches')
+  @StaffOnly()
+  @AssistantScope('platform')
+  @ApiOperation({
+    summary:
+      'FX21: every assistants switch, what happens when it is off, its default and its state here',
+  })
+  switchStates() {
+    return this.switches.list();
+  }
 
   @Post('quick-replies/push')
   @StaffOnly()

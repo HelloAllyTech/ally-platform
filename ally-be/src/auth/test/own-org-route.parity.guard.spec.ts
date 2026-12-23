@@ -31,8 +31,8 @@ const PLATFORM_WIDE: readonly string[] = [
   // Staff support view of a bot's Copilot.
   'AssistantCopilotSupportController.open',
   'AssistantCopilotSupportController.notes',
-  // Demos are Ally's own template demo bots.
-  'DemosController.access',
+  // Demos are Ally's own template demo bots. FX21 TA-11: `access` is caller-scoped (every
+  // builder's header asks it), so it isn't listed here.
   'DemosController.list',
   'DemosController.enter',
   'DemosController.make',

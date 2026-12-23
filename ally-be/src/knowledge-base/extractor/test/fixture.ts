@@ -1,6 +1,7 @@
 // `import * as`, matching the repo's CommonJS interop (no esModuleInterop) — a default import
 // resolves to undefined at runtime.
 import * as JSZip from 'jszip';
+import * as zlib from 'zlib';
 
 /**
  * Format fixtures built in code rather than committed as binaries.
@@ -13,19 +14,47 @@ import * as JSZip from 'jszip';
 
 /** A minimal, uncompressed, multi-page PDF with real text objects. */
 export function buildPdf(pages: string[][]): Buffer {
+  return buildPdfFromStreams(
+    pages.map(
+      (lines) =>
+        'BT /F1 12 Tf 72 720 Td 14 TL\n' +
+        lines
+          .map((l) => `(${l.replace(/([()\\])/g, '\\$1')}) Tj T*`)
+          .join('\n') +
+        '\nET',
+    ),
+  );
+}
+
+/**
+ * FX21 E: a PDF whose pages are the content streams given (Helvetica as /F1), Flate-compressed
+ * when asked, as Chrome writes them. Lets a test put marked content (`/Span <</ActualText …>>
+ * BDC … EMC`) on a page.
+ */
+export function buildPdfFromStreams(
+  streams: string[],
+  options: { compress?: boolean } = {},
+): Buffer {
   const objects: string[] = [];
   const add = (body: string) => {
     objects.push(body);
     return objects.length;
   };
 
-  const contentIds = pages.map((lines) => {
-    const stream =
-      'BT /F1 12 Tf 72 720 Td 14 TL\n' +
-      lines.map((l) => `(${l.replace(/([()\\])/g, '\\$1')}) Tj T*`).join('\n') +
-      '\nET';
-    return add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+  const contentIds = streams.map((stream) => {
+    if (!options.compress) {
+      return add(
+        `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+      );
+    }
+    const packed = zlib
+      .deflateSync(Buffer.from(stream, 'latin1'))
+      .toString('latin1');
+    return add(
+      `<< /Length ${packed.length} /Filter /FlateDecode >>\nstream\n${packed}\nendstream`,
+    );
   });
+  const pages = streams;
 
   const fontId = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
   // The /Pages id is not known until its kids exist, so a placeholder is written and patched.

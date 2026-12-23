@@ -391,9 +391,9 @@ export const LANGUAGE_CHIPS: Readonly<
   en: LANGUAGE_CHOICE[0],
   hi: LANGUAGE_CHOICE[1],
   'hi-latn': LANGUAGE_CHOICE[2],
-  // COPY: needs approval (RX1 K4) — the label is the language in itself; the request stays in
-  // English (decision 6: English text, marked for review, until a reader checks a translation).
-  mr: { label: 'मराठी', text: 'Please reply in Marathi.' },
+  // COPY: TEXTS-FX21 B2.1, approved by Shehbaz 23 Dec (TA-17): the request in Marathi, so the
+  // chat reads as Marathi from the first message.
+  mr: { label: 'मराठी', text: 'कृपया मराठीत उत्तर द्या.' },
   // COPY: needs approval (RX1 K4)
   ta: { label: 'தமிழ்', text: 'Please reply in Tamil.' },
   // COPY: needs approval (RX1 K4)
