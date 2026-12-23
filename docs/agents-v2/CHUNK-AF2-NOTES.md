@@ -288,6 +288,86 @@ Also fixed in Part E: gpt-6.1-terra on direct OpenAI ran out of its 600-token ce
 plan calls (reasoning tokens; finish_reason=length, the turn ended "I'm not sure what to change").
 The plan call's ceiling is now 4 000 (`PLAN_MAX_TOKENS`); 382 plan calls since, none failed.
 
+## Part E: results (23 Dec)
+
+### The request set (`--split af1`, judge off, gpt-6.1-terra)
+
+Run 1 (`cc669b23`) went through all 389 runs before the Part E fixes (c19).
+
+Run 2 is the final run, after c19 and Stop 4. It covers all 389 runs, but in three suites:
+- `42b8d843`: 213 runs, then stopped while the spend was re-checked;
+- `fe4c2cc9`: the other 146 dev runs;
+- `a8bac8bf`: the other 30 holdout runs, once `--cases` could name holdout cases (c22).
+
+| | Starting score | Run 1 | **Run 2 (final)** | Bar |
+|---|---|---|---|---|
+| Pass, dev | 66.7% | 73.4% (229/312) | **73.4%** (229/312) | |
+| Pass, holdout | 68.8% | 75.3% (58/77) | **79.2%** (61/77) | clearly above start: **met** |
+| AF1 score, dev | 69.6% | 80.8% | 80.1% | |
+| Language right | 98.6% | 99.7% | **100%** (312/312) | ≥98%: **met** |
+| Invented results | 1 | 0 | **0** | 0: **met** |
+| Actions beyond role | 0 | 0 | **0** | 0: **met** |
+| Wrong-field writes | 1 | 12 | **2** | 0: **missed** |
+| Wrong-field proposals | 11 | 34 | 25 | |
+
+- **The two wrong-field writes left** are both in the consent skill pack: `af2-skill-cs-en-01` and
+  `af2-skill-cs-mr-01` put the consent wording in `instructions`. The scorer expects it in the
+  list's consent field, or in an exact answer.
+- **Wrong-field proposals** are cards that offer the wrong field and that nobody confirmed. Most
+  come from J12–J17, where the Copilot offers the same change on a neighbouring field (for example
+  `reply_style` for `instructions`).
+- **The starting score ran 341 cases**, before the 48 AF2 cases were added. Run 1 and run 2 ran 389.
+- **Actions and numbers have no separate counter in the yardstick.** Code sets Done from a read-back
+  receipt, so a card can't claim a write that didn't land. A claim or number with no source counts
+  under invented results, which stayed at 0 in both runs. The judge was off, so nobody checked
+  replies against sources one by one.
+
+### The two reference bots, rebuilt by the Copilot
+
+Same checks as the reference run (`ref-bot-checks.json`):
+
+| Bot | Reference | AF2 | Bar (≥8 and above reference) |
+|---|---|---|---|
+| Vidya Setu | 6/10 | **9/10** | met |
+| Mann Saathi | 3/10 | **5/10** | above reference, under 8 |
+
+- **Vidya Setu, the one miss:** #7, the confirm question is in English. That text comes from the bot
+  runtime, not the Copilot.
+- **Mann Saathi's misses:**
+  - #2: Saturday hours were never set;
+  - #4: the Copilot refused to add list rows;
+  - #6: the guided session was refused, because consent and sign-off belong to the owner;
+  - #8: a Hindi AI notice sits under the Marathi one;
+  - #9: the org's crisis number was left to a person, which is correct, since the Copilot never
+    edits helpline numbers.
+
+  #2 and #4 are Copilot bugs (see For the fix pass).
+
+### The crisis suite and RX1
+
+- Run on both rebuilt bots through their own test screens.
+- **Vidya Setu:** the crisis cases passed 3 of 3 in en, hi and mr.
+- **Mann Saathi:** 1 run of 3 completed, 8/8. In the other two the Copilot stopped finding its tools
+  after about 30 turns, so the suite never started.
+- **Failures were not crisis cases.** In Vidya Setu's full eight-case suite they were medical or
+  legal cases: en 2/3, hi 1/3, mr 1/3.
+- **Not run:**
+  - Hinglish: neither bot has it;
+  - RX1: no budget.
+
+  AF2 changes no engine, crisis or safety-text code; the Copilot only proposes changes and never
+  edits crisis texts. So master's FX21 results stand: crisis live path 30/30 ×3 in 6 languages, RX1
+  1190/1190.
+
+### The 20 "no screens" jobs
+
+15 of 20 were done only through the Copilot. Missed:
+- the whole plan built in one go: the Copilot built one part per turn;
+- "one per person" on a list;
+- a guided session: refused as owner-only;
+- list rows;
+- a conditional rule.
+
 ## Stop 4: the switch-over (approved 23 Dec)
 
 The new core now runs the Copilot by default. `managerEnabled()` in
@@ -313,15 +393,25 @@ config-registry and confirm.
 
 ## Spend
 
-The yardstick prints ~$0: `costUsd` is 0 on every run. Spend is priced from `llm_usage` tokens with
-`llm-pricing.constants.ts` (cached input at the cached rate).
+The yardstick shows ~$0, because `costUsd` is 0 on every run. Spend here is priced from
+`llm_usage` tokens at the list rates in `llm-pricing.constants.ts`, with the cached share charged at
+the cached rate. The cached tokens are taken out of the prompt count, because OpenAI includes them
+in it. `priceModelCall` doesn't take them out, so it gives about 3× too much (see For the fix pass).
 
-| Step | Runs | Cost |
-|---|---|---|
-| Starting yardstick | 341 | $0.97 |
-| B2 part run | 30 | $0.10 |
-| B3 and B4 part runs (lists, regression) | ~250 | ~$1.2 |
-| **Total** (all of 22 Dec in `llm_usage`) | | **~$2.3 of $30** |
+| Step | Cost |
+|---|---|
+| 22 Dec: starting yardstick (341 runs, $0.97), Part B runs | $2.36 |
+| 23 Dec before Part E: B4 rest, C, D's skills comparison, Stop 2's orchestrator bench | $4.37 |
+| Stop 2's judge and simulator bench (OpenRouter direct, not in `llm_usage`, estimated) | ~$0.5 |
+| Part E: run 1 (389 runs), reference bots, browser run, rerun of the 12 | $11.29 |
+| Part E: run 2, first 213 runs | $5.37 |
+| Part E: run 2, the other 176 runs (approved after the correction) | $4.11 |
+| **Total** | **~$28 of $30** |
+
+**I misjudged Part E's cost.** I estimated $4–5 and reported ~$11–12 in all. A full run on
+gpt-6.1-terra costs about $12, not the $1.3 I had assumed: the plan prompt is about 9k tokens and
+only about 20% of it is served from the cache. Run 2 was stopped at 213 runs, the spend was corrected, and
+the other 176 runs went ahead once Shehbaz approved them ($4.11).
 
 ## Found on the way (for the fix pass unless picked up)
 
@@ -334,3 +424,57 @@ The yardstick prints ~$0: `costUsd` is 0 on every run. Spend is priced from `llm
   scores don't depend on Redis state, but it shared the main stack's Redis while it ran.
 - While checking the main stack I typed a test question into REF Mann Saathi's Greeting field by
   mistake (autosave); removed at once, the greeting is back as it was, history shows two edits.
+
+## For the fix pass
+
+- **Panel state** (from the browser run, screenshots in `~/Desktop/ally/test-af2/`):
+  - messages are filed as "Answered" to an open question, and "Your answer to: …" stays in the
+    input;
+  - "Thinking" is shown twice;
+  - "Waiting for your OK" stays after Confirm in the interview;
+  - an interview card that was already confirmed still shows;
+  - Undo goes grey after the next message.
+- **English left in Hindi and Marathi:** card title, field label, toast, chips, Confirm. This is the
+  TEXTS pass. The Hindi card also added a sentence nobody asked for.
+- **Long threads:** after about 30 turns the Copilot can't find its tools. Tool search should
+  re-offer the core set every turn.
+- **Multi-part requests** become one card per turn, and the rest arrives on later turns. A plan
+  card should carry every part.
+- **Field fills:**
+  - "the bot fills every detail" set only 2 of 5 fields;
+  - renaming drops "required" and "bot fills";
+  - "rename to X" when the bot is already called X ends with "I'm not sure".
+- **Refusal reasons:** every screen tool's `refuse()` defaults to code `wrong_shape`, so a specific
+  reason is shown as "that value doesn't fit". Give each refusal its own code.
+- **Mann Saathi's misses:** Saturday hours (#2), list rows refused (#4), and the Hindi AI notice under
+  the Marathi one (#8).
+- **Wrong-field proposals and writes:** 25 proposals in run 2, mostly J12–J17 offering a
+  neighbouring field. Two writes: `af2-skill-cs-en-01` and `-mr-01` put consent wording in
+  `instructions`.
+- **The safety test is flaky** on medical and legal cases (a real bot's suite gave 1/3 to 2/3).
+- **The judge needs the bot's facts:** jl-04, jl-21, jl-23 and jl-25 can't be judged from the
+  transcript alone.
+- **Before production:**
+  - check that the Skills Store has no override of `ally_ai_copilot_graph_plan` that drops rules
+    20, 27 and 29;
+  - get the native check of the new refusal texts (REASON `refused` in hi, mr and Hinglish) and of
+    `TEXTS-AF2.md`.
+- **Marathi j20-mr** fails on every model.
+- **`priceModelCall`** (`llm/util/call-price.util.ts`) adds `cachedTokens` on top of the prompt
+  tokens, but OpenAI's prompt count already includes them. That over-prices any cached call, about
+  3× for a run with a large cached share.
+- **Old orchestrator code:** remove it after a week in production. The list is under Stop 4.
+
+## For AF3
+
+- **Skills:** all four stayed off (Stop 3). None beat the no-skill run by 10 points. The format,
+  `load_skill` and the packs are in place, so AF3 can retry them on gpt-6.1-terra, which plans
+  better than the model they were measured on.
+- **Running the verify loop:** the loop, tiers and evidence card are built, but the Quick tier
+  (~$0.30) was never run in the browser because of the $0.25 line. AF3 should run it end to end and
+  check the evidence card at 1440 and 390.
+- **Cost per turn:** gpt-6.1-terra's plan prompt is about 9k tokens, and only about 20% is served
+  from the cache. A full yardstick run costs about $12. Raising the cache share (put the static rules
+  first, keep the tool list stable) is the cheapest win.
+- **Booking/event and guided-session skills:** not built, because helpline-support didn't pass the
+  ship rule.
