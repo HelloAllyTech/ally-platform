@@ -1,11 +1,4 @@
-import type {
-  HubAgent,
-  HubAnswerer,
-  HubDecisionKey,
-  HubDecisionRole,
-  HubEvidenceRule,
-  HubRequirement,
-} from "@api/productHub";
+import type { HubDecisionKey, HubDecisionRole } from "@api/productHub";
 
 /**
  * Every word the Product Hub shows, once. Plain words only: no system terms (toggle, version id,
@@ -285,35 +278,6 @@ export const hubCopy = {
   },
 };
 
-export const agentLabel: Record<HubAgent, string> = {
-  idea: "Idea agent",
-  strategy: "Strategy agent",
-  prd: "PRD agent",
-  design: "Design agent",
-  engineering: "Engineering agent",
-};
-
-export const answererLabel: Record<HubAnswerer, string> = {
-  idea_owner: "Idea owner",
-  expertise: "Someone with an expertise",
-  piece_expertise: "The piece's default expertise",
-};
-
-export const evidenceLabel: Record<HubEvidenceRule, string> = {
-  answer: "An answer",
-  source: "A source",
-  answer_and_source: "An answer and a source",
-  two_sources: "Evidence, or a plan to gather it",
-};
-
-/** The four cell values, in the words the brief asks for. */
-export const requirementLabel: Record<HubRequirement, string> = {
-  required: "Required",
-  required_if_ui: "Required if it has screens",
-  optional: "Optional",
-  not_used: "Not used",
-};
-
 export const decisionLabel: Record<HubDecisionKey, string> = {
   assign_leader: "Picks an Opportunity's leader",
   reassign_agent_idea: "Hands on an idea an agent created",
@@ -321,21 +285,6 @@ export const decisionLabel: Record<HubDecisionKey, string> = {
   reopen_piece: "Reopens an agreed piece",
   merge_duplicates: "Merges duplicate ideas",
   edit_settings: "Hears proposed changes to Settings",
-};
-
-/**
- * The name people read for a piece everywhere outside Settings: its PRD section (ally-be
- * PRD_SECTION_LABELS). Settings shows it first, with the stored piece name beside it when they
- * differ, so an admin can tell which piece the interview means (audit #13).
- */
-export const PRD_SECTION_LABELS: Readonly<Record<string, string>> = {
-  idea: "Problem & evidence",
-  strategy: "Strategy fit",
-  prd: "Requirements & scope",
-};
-export const pieceShownName = (piece: { agent: string; name: string }): string => {
-  const label = PRD_SECTION_LABELS[piece.agent];
-  return label && label !== piece.name ? `${label} (${piece.name})` : piece.name;
 };
 
 export const roleLabel: Record<HubDecisionRole, string> = {
