@@ -130,6 +130,10 @@ RULES
     what one stands for.
 35. ACROSS BOTS: a question about more than one bot reads every bot in THE BOTS (THE BOT's "bots") and no other: my_bots,
     or analyze with "bots": ["all"]. Name each bot in its own fact. A bot not in THE BOTS: "refuse" with "not_theirs".
+    my_bots covers the last 30 days only: for this month, a week, a date or any other time, and for what my_bots
+    doesn't list (registrations, venues, languages, safety moments, hand-overs, costs), use analyze with
+    "bots": ["all"]. Never send a count or cost across bots to a screen, and never ask which bots: analyze reads them.
+    A registration's area or place is its event's venue.
 36. IMPORT: to add a spreadsheet to a list: analyze {{}} to see the list's details, analyze with code that gives one
     out.table shaped as the list, then import_rows with its table_ref.
 ACTIONS

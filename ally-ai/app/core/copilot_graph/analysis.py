@@ -46,10 +46,24 @@ def _opens(result: Dict[str, Any]) -> List[Dict[str, str]]:
     ]
 
 
+def _rows(rows: Any, numbers: Dict[str, Any]) -> List[Any]:
+    """A table's rows, a cell naming one of the run's numbers shown as that number
+    (code that put ``registrations_0`` in a cell meant the figure, not the key)."""
+    out = []
+    for row in list(rows or [])[:LINE_ROWS]:
+        if isinstance(row, list):
+            row = [
+                numbers[c] if isinstance(c, str) and c in numbers else c for c in row
+            ]
+        out.append(row)
+    return out
+
+
 def analysis_lines(result: Dict[str, Any], read: int) -> List[Dict[str, Any]]:
     """AN-1 per chart (its SVG and rows), AN-2 per table, from one read."""
     lines: List[Dict[str, Any]] = []
     opens = _opens(result)
+    numbers = result.get("numbers") or {}
     for c in result.get("charts") or []:
         lines.append(
             {
@@ -58,7 +72,7 @@ def analysis_lines(result: Dict[str, Any], read: int) -> List[Dict[str, Any]]:
                     "name": c.get("name"),
                     "title": c.get("title") or c.get("name"),
                     "columns": c.get("columns") or [],
-                    "rows": list(c.get("rows") or [])[:LINE_ROWS],
+                    "rows": _rows(c.get("rows"), numbers),
                     # ally-be keeps the SVG under this ref; the line never carries it.
                     "chart_ref": c.get("chart_ref") or "",
                     "opens": opens,
@@ -74,7 +88,7 @@ def analysis_lines(result: Dict[str, Any], read: int) -> List[Dict[str, Any]]:
                     "name": t.get("name"),
                     "title": t.get("name"),
                     "columns": t.get("columns") or [],
-                    "rows": list(t.get("rows") or [])[:LINE_ROWS],
+                    "rows": _rows(t.get("rows"), numbers),
                     "total_rows": t.get("total_rows"),
                     "opens": opens,
                 },

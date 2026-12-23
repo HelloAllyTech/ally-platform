@@ -174,3 +174,24 @@ async def test_helpers():
         1,
     )
     assert lines[0]["values"]["opens"] == [{"bot": "X", "open": OPEN}]
+
+
+def test_a_table_cell_naming_a_number_shows_the_number():
+    """Code that put a number's key in a cell meant the figure (AF3-M yardstick)."""
+    result = {
+        "numbers": {"registrations_0": 20, "registrations_1": 29},
+        "tables": [
+            {
+                "name": "venues",
+                "columns": ["bot", "venue", "registrations"],
+                "rows": [
+                    ["Disha Career Workshops", "Choosing Hall", "registrations_0"],
+                    ["Disha Career Workshops", "Interview Hall", "registrations_1"],
+                    ["Disha First Step", "registrations", 0],
+                ],
+            }
+        ],
+    }
+    (line,) = analysis_lines(result, 1)
+    assert [r[2] for r in line["values"]["rows"]] == [20, 29, 0]
+    assert line["values"]["rows"][2][1] == "registrations"

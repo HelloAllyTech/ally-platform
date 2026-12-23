@@ -86,6 +86,36 @@ At the end, Part F re-runs the holdout, the cases AF3's changes touch, and the f
 - **A time with no offset in a sheet is the list's own zone**, given its offset by code
   (`wallTime`, the Lists screen's own helper).
 
+### Part C: across all bots (AF3-M)
+
+- **One organisation is the scope** (`across/cross-bot-scope.ts`). A bot's org is
+  `COALESCE(bot_drafts.tenant_id, the creator's tenant)`. The scope is every bot the person is a
+  member of, in the home bot's org, not archived, with `bot.read` (AF1's check). A home bot with no
+  org, or outside the person's tenants (a restricted admin's allowlist), is a scope of one. A bot with
+  drafts in two orgs counts as no org. **The cross-org test was written first**
+  (`across/test/cross-org.spec.ts`) and checks every answer, dataset, file, chart and table for a
+  foreign id or name.
+- **Cost per bot only for its creator** (`usage.read` and created it), as on the Usage screen.
+- **A chart or table kept for one bot can't be read from another.** The Redis keys are
+  `<bot>:<ref>`.
+- **The cross-bot reads are the screens' own.** `my_bots` uses the bots list's 30-day stats,
+  Readiness and the Usage query. `analyze` with `"bots": ["all"]` reads the same datasets as for one
+  bot. No conversation text reaches an answer.
+- **A name outside the scope is counted, never echoed** (`not_found: n`). The reply is XB-5.
+- **The action log is the History's own changes plus each analysis's receipt.** Receipts are kept on
+  the Copilot session (`metadata.analysisReceipts`, the last 50, written atomically): code (up to
+  8,000 characters), its hash, the inputs' rows and hashes, the outputs, ok, error and time. A
+  receipt is shown only when every bot it read is in the viewer's scope. Undo stays on the change's
+  own row in that bot's History; the log links there.
+- **History gets one more "Show" choice, "Copilot · all your bots".** TEXTS-AF3 has no texts for
+  it, so its words are marked `COPY: needs approval`, as the rest of the drawer's are.
+- **A table cell that names one of the run's numbers shows that number** (`analysis._rows`). The
+  model's code once put `registrations_0` in a cell.
+- **Plan rule 35 says when to use which:** `my_bots` covers the last 30 days. Any other time, and
+  registrations, venues, languages, safety moments, hand-overs and costs, use `analyze` with
+  `"bots": ["all"]`. A count across bots is never sent to a screen. A registration's "area" is its
+  event's venue.
+
 ## Found on the way
 
 - **The output screen failed on every reply on master** (fixed here, `b939ff14f5`):
@@ -121,6 +151,17 @@ $0.85 in one go, over the $0.25 line. I stopped and reported it.
 - `CustomLoginService.create` writes every default-on toggle OFF, but no Chatbots row. A new custom
   login can't make a bot until Ally admin ticks Chatbots. That is expected, but the seed had to do it.
   The toggle cache (`admin:feature-toggles:v2:<id>`) also has to be cleared after a direct write.
+
+- **`DateFilterUI.repro.test.tsx` (libs/ui-shared) fails in IST between 00:00 and 05:30.** Its
+  three "calendar-day boundaries" tests pass with `TZ=UTC` (as CI runs them). AF3 doesn't touch
+  `libs`; AF3's web commits ran their hooks with `TZ=UTC`. Make the test fix its own clock.
+- **XB-5's words are slightly off for a bot the person works on in another organisation** ("isn't
+  one of them"). For example, Meera on Disha First Step. Better: "I can only look at {org}'s bots from here."
+- **The plan prompt lives in the Skills Store.** Production keeps using its stored
+  `ally_ai_copilot_graph_plan` until `make sync-prompts` runs (rules 32–36 are new). Locally the
+  `.txt` default is used.
+- **A sandbox backend tries Slack and GitHub** with whatever is in its `.env` (refused: invalid
+  auth). Harmless here, but a sandbox `.env` should leave them empty.
 
 ## Open questions
 
