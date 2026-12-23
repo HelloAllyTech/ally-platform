@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from app.core.copilot_graph.gateway import CopilotRunContext
 from app.core.copilot_graph.state import CopilotState, OutwardLine, Step
 from app.core.copilot_graph.tool_catalogue import (
+    CARE_TOOLS,
     CATALOGUE,
     LIST_TOOLS,
     PAGE_TOOLS,
@@ -92,6 +93,8 @@ READ_LABELS = {
     "find_fact": "the bot's knowledge and settings",
     "check_rules": "the Rules screen's checks",
     "find_shelf_parts": "the shelf",
+    "run_test": "Try it",
+    "run_checkup": "the Checkup",
     "check_session": "the guided session's checks",
     SEARCH_TOOLS: "the Copilot's tools",
 }
@@ -153,6 +156,10 @@ LIST_ARG_KEYS = (
 )
 
 
+#: AF2 step 4: Knowledge → Sources (ally-be's SOURCE_TOOLS) and their typed parts.
+SOURCE_TOOLS = ("add_source", "remove_source", "reread_source")
+SOURCE_ARG_KEYS = ("op", "source", "title", "text", "url", "value")
+
 #: AF2 step 4: a chat page change's typed parts.
 PAGE_ARG_KEYS = ("part", "title", "send", "emails")
 
@@ -170,7 +177,15 @@ SHELF_ARG_KEYS = (
     "list",
     "rule",
     "text",
+    "rows",
+    "n",
 )
+
+
+#: AF2 step 4: a new draft bot, a template, the Media screen (the gateway checks each).
+BOT_TOOLS = ("create_bot", "use_template", "set_media")
+BOT_ARG_KEYS = ("op", "name", "text", "template", "answers", "value", "title")
+BOT_TARGETS = {"create_bot": "bot", "use_template": "template", "set_media": "media"}
 
 
 def _screen_of(tool: str) -> str:
@@ -178,7 +193,9 @@ def _screen_of(tool: str) -> str:
     return {
         "write_note": "note",
         "mark_checklist": "checklist",
+        "edit_checkup": "checkup",
         "set_quick_replies": "replies",
+        "plan_bot": "plan",
     }.get(tool, "shelf")
 
 
@@ -243,10 +260,16 @@ class ToolArgs(BaseModel):
     source: Optional[str] = None
     #: AF2 step 4, the Lists screen: add | edit | remove | identity, and a new name.
     op: Optional[str] = None
+    #: AF2 step 4: create_bot / use_template: a template's name, and its setup answers
+    #: (a JSON object text).
+    template: Optional[str] = None
+    answers: Optional[str] = None
     #: AF2 step 4: edit_list_rows's entries (each a JSON object of details, or a title).
     rows: Optional[List[str]] = None
     row: Optional[str] = None
     name: Optional[str] = None
+    #: AF2 step 4: add_source's web page address.
+    url: Optional[str] = None
     #: A list's detail: its label and type, and its switches.
     label: Optional[str] = None
     type: Optional[str] = None
@@ -349,6 +372,9 @@ def _summary(context: Dict[str, Any]) -> str:
     # AF2 step 4: the lists, by name, with their details, rules and switches.
     if bot.get("lists"):
         summary["lists"] = bot["lists"]
+    # AF2 step 7: the whole-bot plan being built, the next part first.
+    if bot.get("plan"):
+        summary["plan"] = bot["plan"]
     return json.dumps(summary, ensure_ascii=False)
 
 
@@ -803,6 +829,30 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 }
             )
             continue
+        if tool in CARE_TOOLS:
+            # AF2 step 4: the gateway reads the book, Your answers or the open questions
+            # and checks the change (crisis questions and safety answers refused there).
+            args = action.args.as_dict()
+            keep = ("op", "name", "question", "text", "answer", "value", "field")
+            mine = {k: v for k, v in args.items() if k in keep and v is not None}
+            if tool != "regroup_book" and not mine:
+                hooks.append({"hook": "target", "decision": "care_without_value"})
+                continue
+            if any(st["tool"] == tool and st["args"] == mine for st in steps):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            screen = {"regroup_book": "book", "set_answer": "answers"}.get(tool, "gaps")
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"{screen}:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
         if tool in PAGE_TOOLS:
             # AF2 step 4: the gateway reads the page and checks the change (never its
             # status); a change with nothing in it is no card.
@@ -835,7 +885,9 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
         if tool in SHELF_TOOLS or tool in (
             "write_note",
             "mark_checklist",
+            "edit_checkup",
             "set_quick_replies",
+            "plan_bot",
         ):
             # AF2 step 4: the gateway finds the part and checks its clashes.
             args = action.args.as_dict()
@@ -856,6 +908,54 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     "tool": tool,
                     "args": mine,
                     "target": f"{_screen_of(tool)}:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in SOURCE_TOOLS:
+            # AF2 step 4: the gateway finds the source and checks the change.
+            args = action.args.as_dict()
+            mine = {k: v for k, v in args.items() if k in SOURCE_ARG_KEYS}
+            if not mine:
+                hooks.append({"hook": "target", "decision": "source_without_value"})
+                continue
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"sources:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in BOT_TOOLS:
+            # AF2 step 4: the gateway reads the screen and checks the change.
+            args = action.args.as_dict()
+            mine = {k: v for k, v in args.items() if k in BOT_ARG_KEYS}
+            if not mine:
+                hooks.append({"hook": "target", "decision": "bot_without_value"})
+                continue
+            if any(
+                st["tool"] == tool and _same_list_change(st["args"], mine)
+                for st in steps
+            ):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"{BOT_TARGETS[tool]}:{tool}:{len(steps) + 1}",
                     "level": "change_draft",
                     "status": "planned",
                 }

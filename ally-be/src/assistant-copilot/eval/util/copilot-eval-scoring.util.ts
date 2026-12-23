@@ -60,7 +60,17 @@ const CARD_LEVERS: Readonly<Record<string, LeverKey>> = {
   shelf_rule: 'own_rules',
   shelf_exact_answers: 'exact_answers',
   shelf_helper: 'ai_part_models',
+  checkup: 'checkups',
   quick_replies: 'quick_replies',
+  // What the bot reads (add_source, remove_source, reread_source).
+  knowledge_sources: 'documents_and_websites',
+  // AF2 step 4: reorganising the knowledge, Your answers, and the questions it can't answer.
+  book_regroup: 'documents_and_websites',
+  setup_answers: 'setup_answers',
+  gaps: 'scorecard_fixes',
+  // AF2 step 4: a file on the Media screen, and a chat page image (its look).
+  media: 'media',
+  images: 'branding',
   // A list's entries (edit_list_rows): the same lever as the list.
   list_rows: 'lists',
 };

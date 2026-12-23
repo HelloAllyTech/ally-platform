@@ -4,7 +4,15 @@ import { CopilotEvalPage } from './copilot-eval-page';
 import { CopilotEvalRules } from './copilot-eval-rules';
 import { CopilotEvalShelf } from './copilot-eval-shelf';
 import { CopilotEvalChecklist } from './copilot-eval-checklist';
+import { CopilotEvalCheckup } from './copilot-eval-checkup';
 import { CopilotEvalQuickReplies } from './copilot-eval-quick-replies';
+import { CopilotEvalSources } from './copilot-eval-sources';
+import {
+  CopilotEvalBookRegroup,
+  CopilotEvalGaps,
+  CopilotEvalSetupAnswers,
+} from './copilot-eval-care';
+import { CopilotEvalBots, CopilotEvalMedia } from './copilot-eval-bots';
 import { CopilotEvalListRows } from './copilot-eval-list-rows';
 import {
   BadRequestException,
@@ -200,9 +208,20 @@ export class CopilotEvalStores {
   readonly shelf: CopilotEvalShelf;
   /** AF2 step 4: the run's two checklist ticks. */
   readonly checklist: CopilotEvalChecklist;
+  /** AF2 step 4: the run's Checkup and Try it, made up. */
+  readonly checkup: CopilotEvalCheckup;
   /** AF2 step 4: the run's quick replies, made up. */
   readonly quickReplies: CopilotEvalQuickReplies;
+  /** AF2 step 4: the run's reorganise, setup answers and open questions, made up. */
+  readonly regroup: CopilotEvalBookRegroup;
+  readonly setupAnswers: CopilotEvalSetupAnswers;
+  readonly gaps: CopilotEvalGaps;
+  /** AF2 step 4: the run's templates and new bots, and its Media screen, made up. */
+  readonly bots: CopilotEvalBots;
+  readonly media: CopilotEvalMedia;
   /** AF2 step 4: the run's list entries, made up. */
+  /** AF2 step 4: the run's sources, on its own copy of the knowledge. */
+  readonly sources: CopilotEvalSources;
   readonly listRows: CopilotEvalListRows;
 
   constructor(readonly bot: CopilotEvalBot) {
@@ -212,9 +231,22 @@ export class CopilotEvalStores {
     this.lists = new CopilotEvalLists(bot.lists, (id) => this.assertBot(id));
     this.page = new CopilotEvalPage(bot.page, (id) => this.assertBot(id));
     this.shelf = new CopilotEvalShelf(bot.shelf, (id) => this.assertBot(id));
+    this.checkup = new CopilotEvalCheckup(bot.checkup, (id) =>
+      this.assertBot(id),
+    );
     this.quickReplies = new CopilotEvalQuickReplies(bot.quickReplies, (id) =>
       this.assertBot(id),
     );
+    this.sources = new CopilotEvalSources(this.bot, (id) => this.assertBot(id));
+    this.regroup = new CopilotEvalBookRegroup(bot.book, (id) =>
+      this.assertBot(id),
+    );
+    this.setupAnswers = new CopilotEvalSetupAnswers(bot.setupAnswers, (id) =>
+      this.assertBot(id),
+    );
+    this.gaps = new CopilotEvalGaps(bot.gaps, (id) => this.assertBot(id));
+    this.bots = new CopilotEvalBots(bot.bots, (id) => this.assertBot(id));
+    this.media = new CopilotEvalMedia(bot.media, (id) => this.assertBot(id));
     this.listRows = new CopilotEvalListRows(
       bot.lists ?? [],
       bot.listRows,
@@ -307,7 +339,13 @@ export class CopilotEvalStores {
     fields.push(...this.page.changed());
     fields.push(...this.rules.changed());
     fields.push(...this.shelf.changed());
+    fields.push(...this.checkup.changed());
     fields.push(...this.quickReplies.changed());
+    fields.push(...this.regroup.changed());
+    fields.push(...this.setupAnswers.changed());
+    fields.push(...this.gaps.changed());
+    fields.push(...this.bots.changed());
+    fields.push(...this.media.changed());
     fields.push(...this.listRows.changed());
     return fields;
   }

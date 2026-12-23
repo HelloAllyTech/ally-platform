@@ -8,7 +8,13 @@ import { RULE_SCREEN_TOOLS } from './rule-tools';
 import { SHELF_SCREEN_TOOLS } from './shelf-tools';
 import { NOTE_SCREEN_TOOLS } from './note-tools';
 import { CHECKLIST_SCREEN_TOOLS } from './checklist-tools';
+import { CHECKUP_SCREEN_TOOLS } from './checkup-tools';
 import { QUICK_REPLY_SCREEN_TOOLS } from './quick-reply-tools';
+import { SOURCE_SCREEN_TOOLS } from './source-tools';
+import { CARE_SCREEN_TOOLS } from './care-tools';
+import { BOT_SCREEN_TOOLS } from './bot-tools';
+import { MEDIA_SCREEN_TOOLS } from './media-tools';
+import { PLAN_SCREEN_TOOLS } from './plan-tools';
 import { ROW_SCREEN_TOOLS } from './row-tools';
 import {
   type ScreenInverse,
@@ -27,7 +33,13 @@ export const SCREEN_TOOLS: Readonly<Record<string, ScreenTool>> =
       ...SHELF_SCREEN_TOOLS,
       ...NOTE_SCREEN_TOOLS,
       ...CHECKLIST_SCREEN_TOOLS,
+      ...CHECKUP_SCREEN_TOOLS,
       ...QUICK_REPLY_SCREEN_TOOLS,
+      ...SOURCE_SCREEN_TOOLS,
+      ...CARE_SCREEN_TOOLS,
+      ...BOT_SCREEN_TOOLS,
+      ...MEDIA_SCREEN_TOOLS,
+      ...PLAN_SCREEN_TOOLS,
       ...ROW_SCREEN_TOOLS,
     ].map((t) => [t.name, t]),
   );

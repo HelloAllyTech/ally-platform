@@ -173,7 +173,15 @@ export class CopilotEvalRunnerService {
       rules: stores.rules,
       shelf: stores.shelf,
       checklist: stores.checklist,
+      tests: stores.checkup,
+      checkup: stores.checkup,
       quickReplies: stores.quickReplies,
+      sources: stores.sources,
+      regroup: stores.regroup,
+      setupAnswers: stores.setupAnswers,
+      gaps: stores.gaps,
+      bots: stores.bots,
+      media: stores.media,
       listRows: stores.listRows,
     };
   }

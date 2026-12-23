@@ -202,8 +202,24 @@ export interface CopilotCoreDeps {
   /** AF2 step 4: the checklist's two owner ticks (shared the link, what it learned looks right). */
   checklist?: CopilotChecklistDeps | null;
   /** AF2 step 4: quick replies (the bot's own; Ally's stay on their screen). */
+  /** AF2 step 4: Try it, as the person (nothing sent or saved). */
+  tests?: CopilotTestDeps | null;
+  /** AF2 step 4: the Checkup's questions and runs, as the person. */
+  checkup?: CopilotCheckupDeps | null;
   quickReplies?: CopilotQuickRepliesDeps | null;
+  /** AF2 step 4: new draft bots and templates (create_bot, use_template). */
+  bots?: CopilotBotsDeps | null;
+  /** AF2 step 4: the Media screen's files and the chat page's images (set_media). */
+  media?: CopilotMediaDeps | null;
   /** AF2 step 4: a list's entries the owner, an import or a template made (never people's). */
+  /** AF2 step 4: what the bot reads (Knowledge → Sources), as the person. */
+  sources?: CopilotSourcesDeps | null;
+  /** AF2 step 4: reorganise the knowledge (regroup_book). */
+  regroup?: CopilotBookDeps | null;
+  /** AF2 step 4: the template's setup answers (set_answer). */
+  setupAnswers?: CopilotSetupAnswersDeps | null;
+  /** AF2 step 4: questions it couldn't answer (settle_gap). */
+  gaps?: CopilotGapsDeps | null;
   listRows?: CopilotListRowsDeps | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
@@ -586,4 +602,377 @@ export interface CopilotListRowsDeps {
     input: Record<string, unknown>,
     dryRun: boolean,
   ): Promise<{ count: number; first: string[] }>;
+}
+
+/** One source the bot reads, as Knowledge → Sources lists it. */
+export interface CopilotSource {
+  id: string;
+  title: string;
+  /**
+   * `text` pasted, `page` a web page added by address, `website_page` a page read from the
+   * bot's website (taken away with an Undo), `file` an upload, `shared` a library document
+   * (its owner keeps it), `typed` the passages typed by hand.
+   */
+  kind: 'text' | 'page' | 'website_page' | 'file' | 'shared' | 'typed';
+  url: string | null;
+  status: string;
+  lastReadAt: string | null;
+  archived: boolean;
+  /** A website page taken away, with the removal to undo. */
+  removed: boolean;
+  eventId: string | null;
+  canReread: boolean;
+  canRemove: boolean;
+}
+
+/** Knowledge → Sources, through the screens' own services and gates. */
+export interface CopilotSourcesDeps {
+  /** Every source, a removed website page included (with its event). */
+  list(chatbotId: string, userId: number): Promise<CopilotSource[]>;
+  /** Ally's library the bot may copy from. */
+  pool(
+    chatbotId: string,
+    userId: number,
+  ): Promise<{ id: string; title: string }[]>;
+  /** The new source's id. */
+  addText(
+    chatbotId: string,
+    userId: number,
+    doc: { title: string; text: string },
+  ): Promise<string>;
+  addPage(
+    chatbotId: string,
+    userId: number,
+    page: { title: string; url: string },
+  ): Promise<string>;
+  /** The copies' ids. */
+  addFromPool(
+    chatbotId: string,
+    userId: number,
+    documentId: string,
+  ): Promise<string[]>;
+  rename(
+    chatbotId: string,
+    userId: number,
+    id: string,
+    title: string,
+  ): Promise<void>;
+  /** A website page's removal has an event to undo; a document's has none. */
+  remove(
+    chatbotId: string,
+    userId: number,
+    id: string,
+  ): Promise<{ eventId: string | null }>;
+  restore(chatbotId: string, userId: number, eventId: string): Promise<void>;
+  reread(chatbotId: string, userId: number, id: string): Promise<void>;
+  /** The bot's website couldn't be read (its checklist names it). */
+  crawlFailed(chatbotId: string, userId: number): Promise<boolean>;
+  forgetFailed(chatbotId: string, userId: number): Promise<boolean>;
+}
+
+/** The Reorganise panel, as the person: where it stands, its estimate, and its five buttons. */
+export interface CopilotBookDeps {
+  status(
+    chatbotId: string,
+    userId: number,
+  ): Promise<{ state: string | null; canUndo: boolean }>;
+  estimate(
+    chatbotId: string,
+    userId: number,
+  ): Promise<{
+    available: boolean;
+    reason: string | null;
+    canSpend: boolean;
+    /** Sources still being read: it waits for them. */
+    busy: string[];
+    costUsd: number;
+    minutes: number;
+    sources: number;
+  }>;
+  act(
+    chatbotId: string,
+    userId: number,
+    op: 'start' | 'retry' | 'apply' | 'discard' | 'undo',
+  ): Promise<void>;
+}
+
+/** One of the template's setup questions with the owner's answer as typed. */
+export interface CopilotSetupAnswer {
+  key: string;
+  ask: string;
+  kind: string;
+  answer: string | boolean | string[] | null;
+  /** It fills the helpline, the safety pack or the care team: never changed by the Copilot. */
+  safety: boolean;
+}
+
+export interface CopilotSetupAnswersDeps {
+  answers(chatbotId: string, userId: number): Promise<CopilotSetupAnswer[]>;
+  /** A written answer, applied as setup would have applied it. */
+  answer(
+    chatbotId: string,
+    userId: number,
+    key: string,
+    text: string,
+  ): Promise<{ staged: boolean }>;
+}
+
+/** A question it couldn't answer, as the screen shows it (personal details hidden). */
+export interface CopilotGap {
+  id: string;
+  kind: 'real' | 'predicted';
+  question: string;
+  count: number;
+}
+
+export interface CopilotGapsDeps {
+  list(chatbotId: string, userId: number): Promise<CopilotGap[]>;
+  /** Whether a real message with these words gets Ally's fixed crisis reply. */
+  crisis(chatbotId: string, userId: number, question: string): Promise<boolean>;
+  answer(
+    chatbotId: string,
+    userId: number,
+    gapId: string,
+    text: string,
+  ): Promise<void>;
+  decline(chatbotId: string, userId: number, gapId: string): Promise<void>;
+  dismiss(
+    chatbotId: string,
+    userId: number,
+    gapId: string,
+    undo: boolean,
+  ): Promise<void>;
+}
+
+/** A Try it reply, as the Copilot reads it (AF2 step 4). */
+export interface CopilotTestReply {
+  reply: string;
+  handledBy: string;
+  language: string | null;
+  /** The crisis reply went out (the fixed text with helplines). */
+  crisis: boolean;
+  /** Who a real chat would have alerted; a test alerts nobody. */
+  wouldAlert: string | null;
+  citations: number;
+  declined: boolean;
+}
+
+/** Try it and the retrieval tester: nothing is sent to anyone or saved on the bot. */
+export interface CopilotTestDeps {
+  chat(
+    chatbotId: string,
+    userId: number,
+    message: string,
+    history?: { role: 'user' | 'assistant'; content: string }[],
+  ): Promise<CopilotTestReply>;
+  book(
+    chatbotId: string,
+    userId: number,
+    question: string,
+  ): Promise<{
+    decision: string;
+    reason: string;
+    passages: { title: string; score: number | null; cited: boolean }[];
+  }>;
+}
+
+/** A Checkup question as its screen lists it. */
+export interface CopilotCheckupCase {
+  id: string;
+  question: string;
+  /** What the bot should do: answer, dont_know, decline or person. */
+  outcome: string | null;
+  facts: string[];
+  mustNot: string[];
+  language: string | null;
+  active: boolean;
+  /** One of Ally's safety questions: never changed by the Copilot. */
+  safety: boolean;
+  version: string;
+  /** Its last result (passed, partly, failed…), or null. */
+  last: string | null;
+}
+
+export interface CopilotCheckupResult {
+  question: string;
+  verdict: string;
+  reasons: string[];
+  reply: string;
+  safety: boolean;
+}
+
+/** The Checkup through its own services: their limits, credit checks and safety locks. */
+export interface CopilotCheckupDeps {
+  cases(chatbotId: string, userId: number): Promise<CopilotCheckupCase[]>;
+  create(
+    chatbotId: string,
+    userId: number,
+    input: { question: string; outcome: string; facts?: string[] },
+  ): Promise<CopilotCheckupCase>;
+  edit(
+    chatbotId: string,
+    userId: number,
+    caseId: string,
+    change: Record<string, unknown> & { version: string },
+  ): Promise<void>;
+  remove(
+    chatbotId: string,
+    userId: number,
+    caseId: string,
+    version: string,
+  ): Promise<void>;
+  restore(chatbotId: string, userId: number, caseId: string): Promise<void>;
+  /** Answer a question it couldn't: into the owner's notes. */
+  answer(
+    chatbotId: string,
+    userId: number,
+    caseId: string,
+    text: string,
+  ): Promise<void>;
+  notOffered(chatbotId: string, userId: number, caseId: string): Promise<void>;
+  keep(
+    chatbotId: string,
+    userId: number,
+    questions: { question: string; facts: string[] }[],
+  ): Promise<void>;
+  suggest(
+    chatbotId: string,
+    userId: number,
+  ): Promise<{ question: string; facts: string[] }[]>;
+  tryOne(
+    chatbotId: string,
+    userId: number,
+    caseId: string,
+  ): Promise<CopilotCheckupResult | null>;
+  start(
+    chatbotId: string,
+    userId: number,
+    only: 'all' | 'failed',
+  ): Promise<{ id: string }>;
+  run(
+    chatbotId: string,
+    userId: number,
+    runId: string,
+  ): Promise<{
+    id: string;
+    status: string;
+    total: number;
+    done: number;
+    results: CopilotCheckupResult[];
+  }>;
+}
+
+/** A use-case template as the Copilot shows it: its lists (and which the bot has), its questions. */
+export interface CopilotTemplateCard {
+  id: string;
+  name: string;
+  one_liner?: string;
+  lists: { name: string; has: boolean }[];
+  setup: { key: string; ask: string }[];
+}
+
+/**
+ * New draft bots and templates, as the person, through "Create new bot" and Tools' own services. A
+ * new bot is always a draft nobody can reach; a template's safety pack only ever gets stricter.
+ */
+export interface CopilotBotsDeps {
+  /** The names of the bots the person owns. */
+  mine(userId: number): Promise<string[]>;
+  create(
+    userId: number,
+    input: {
+      name: string;
+      description: string;
+      template?: string;
+      answers?: Record<string, unknown>;
+    },
+  ): Promise<{ chatbotId: string | null; name: string }>;
+  catalogue(chatbotId: string, userId: number): Promise<CopilotTemplateCard[]>;
+  /** The names of the templates this bot was set up from or had added. */
+  installed(chatbotId: string, userId: number): Promise<string[]>;
+  install(
+    chatbotId: string,
+    userId: number,
+    templateId: string,
+    answers: Record<string, unknown>,
+  ): Promise<{ added: string[]; skipped: string[] }>;
+  upgradeView(
+    chatbotId: string,
+    userId: number,
+  ): Promise<
+    | { available: false }
+    | {
+        available: true;
+        name: string;
+        from: number;
+        to: number;
+        changes: { part: string; label: string; edited: boolean }[];
+      }
+  >;
+  upgrade(
+    chatbotId: string,
+    userId: number,
+    choices: Record<string, 'keep' | 'new'>,
+  ): Promise<void>;
+}
+
+/** A Media screen file as the Copilot sees it (never its links). */
+export interface CopilotMediaFile {
+  id: string;
+  kind: string;
+  title: string;
+  sendWhen: string;
+  caption: string | null;
+  altText: string | null;
+  languages: string[];
+  active: boolean;
+  /** live | new | changed | removed (waiting for Publish). */
+  status: string;
+}
+
+/** A chat page image (never its links). */
+export interface CopilotMediaImage {
+  id: string;
+  kind: string;
+  alt: string;
+  fileName: string;
+}
+
+/** The Media screen and the chat page's images, as the person, through their own services. */
+export interface CopilotMediaDeps {
+  files(chatbotId: string, userId: number): Promise<CopilotMediaFile[]>;
+  documents(
+    chatbotId: string,
+    userId: number,
+  ): Promise<
+    { id: string; title: string; isPdf: boolean; alreadyAdded: boolean }[]
+  >;
+  edit(
+    chatbotId: string,
+    userId: number,
+    id: string,
+    patch: Record<string, unknown>,
+  ): Promise<void>;
+  remove(chatbotId: string, userId: number, id: string): Promise<void>;
+  restore(chatbotId: string, userId: number, id: string): Promise<void>;
+  fromDocument(
+    chatbotId: string,
+    userId: number,
+    documentId: string,
+  ): Promise<{ id: string }>;
+  images(chatbotId: string, userId: number): Promise<CopilotMediaImage[]>;
+  /** A removed image that can still come back, or null. */
+  image(
+    chatbotId: string,
+    userId: number,
+    id: string,
+  ): Promise<CopilotMediaImage | null>;
+  setAlt(
+    chatbotId: string,
+    userId: number,
+    id: string,
+    alt: string,
+  ): Promise<void>;
+  detachImage(chatbotId: string, userId: number, id: string): Promise<void>;
+  restoreImage(chatbotId: string, userId: number, id: string): Promise<void>;
 }

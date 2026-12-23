@@ -71,6 +71,13 @@ LIST_TOOLS = (
     "edit_list_rows",
 )
 
+#: AF2 step 4: the knowledge's upkeep (ally-be's CARE_TOOLS).
+CARE_TOOLS = (
+    "regroup_book",
+    "set_answer",
+    "settle_gap",
+)
+
 #: AF2 step 4: Share → Chat page's tools (ally-be's PAGE_TOOLS).
 PAGE_TOOLS = (
     "set_chat_page",
@@ -340,6 +347,97 @@ CATALOGUE: Dict[str, ToolSpec] = {
             ),
         ),
         ToolSpec(
+            "regroup_book",
+            "change",
+            'regroup_book {"op": "start"|"retry"|"apply"|"discard"|"undo"}: reorganise the bot\'s knowledge into new chapters (it spends the bot\'s credits; the card shows how much), switch to the new version when it is ready, set it aside, or undo the switch within 7 days. The person approves it on a card.',  # noqa: E501
+            words=(
+                "reorganise",
+                "reorganize",
+                "regroup",
+                "chapters",
+                "chapter",
+                "organise",
+                "tidy",
+                "book",
+                "knowledge",
+                "switch",
+                "undo",
+            ),
+        ),
+        ToolSpec(
+            "set_answer",
+            "change",
+            'set_answer {"name": "<the setup question, or its key>", "text": "<the answer>"}: a written answer to one of the template\'s setup questions (Your answers), applied as setup would have. Never the helpline, the safety pack or the care team. The person approves it on a card.',  # noqa: E501
+            words=(
+                "answer",
+                "answers",
+                "question",
+                "setup",
+                "skipped",
+                "template",
+                "fill",
+                "जवाब",
+                "उत्तर",
+            ),
+        ),
+        ToolSpec(
+            "settle_gap",
+            "change",
+            'settle_gap {"op": "answer"|"decline"|"dismiss", "question": "<the question as listed>", "text": "<the answer, for answer>"}: a question it couldn\'t answer: answer it (an exact answer and a test question), say it shouldn\'t answer it, or dismiss it. Never a crisis question. The person approves it on a card.',  # noqa: E501
+            words=(
+                "unanswered",
+                "gap",
+                "gaps",
+                "couldn't",
+                "can't answer",
+                "missed",
+                "dismiss",
+                "decline",
+                "questions",
+                "asked",
+            ),
+        ),
+        ToolSpec(
+            "create_bot",
+            "change",
+            'create_bot {"name": "<the new bot\'s name>", "text": "<who it is for and what it does, in the person\'s words>", "template": "<a template\'s name, only if one fits>", "answers": "<the template\'s setup answers as a JSON object text, only those given>"}: a NEW draft bot for the person (not this one). It is a draft nobody can reach until they share it. Ask for the name and purpose if the message leaves them open. The person approves it on a card.',  # noqa: E501
+            words=(
+                "new bot",
+                "another bot",
+                "second bot",
+                "create a bot",
+                "make a bot",
+                "naya bot",
+                "नया बॉट",
+                "नवीन बॉट",
+            ),
+        ),
+        ToolSpec(
+            "use_template",
+            "change",
+            'use_template {"op": "install", "template": "<template name>", "value": "<setup answers as a JSON object text>"} or {"op": "upgrade", "value": "<{"part": "new"} for a part the owner changed that should take the new text>"}: add a template\'s lists, abilities and checkup questions to this bot (the safety pack only gets stricter), or upgrade it to its template\'s newest version (parts the owner changed are kept unless they say otherwise). The person approves it on a card.',  # noqa: E501
+            words=("template", "use case", "upgrade", "newer version", "टेम्पलेट"),
+        ),
+        ToolSpec(
+            "set_media",
+            "change",
+            'set_media {"op": "edit", "title": "<file title>", "value": "<JSON object text: title, send_when, caption, alt, languages, on>"} or {"op": "remove"|"restore", "title": "<file title>"} or {"op": "add_document", "title": "<one of the bot\'s own PDFs>"} or {"op": "image_alt", "title": "<image file name or kind>", "text": "<alt text>"} or {"op": "remove_image"|"restore_image", "title": ...}: the files the bot may send (and when) and the chat page\'s images. Uploading a file stays on the Media screen. The person approves it on a card.',  # noqa: E501
+            words=(
+                "media",
+                "file",
+                "pdf",
+                "photo",
+                "image",
+                "video",
+                "brochure",
+                "poster",
+                "send when",
+                "caption",
+                "alt",
+                "फोटो",
+            ),
+        ),
+        ToolSpec(
             "set_chat_page",
             "change",
             'set_chat_page {"part": "name"|"assistant_name"|"welcome"|"colour"|"bubble"|"theme", "value": "<the new words, a hex colour, brand|dark, or light|dark|auto>"}: the chat page\'s name, the name on its replies, its welcome line, colour, website bubble colour or theme. Never puts it live. The person approves it on a card.',  # noqa: E501
@@ -411,6 +509,57 @@ CATALOGUE: Dict[str, ToolSpec] = {
             words=RULE_WORDS + ("check", "clash", "conflict", "instruction"),
         ),
         ToolSpec(
+            "add_source",
+            "change",
+            'add_source {"op": "text", "title": "<title>", "text": "<the words>"} or {"op": "page", "url": "https://...", "title": "<optional>"} or {"op": "pool", "source": "<a document in Ally\'s library>"} or {"op": "rename", "source": "<its title>", "title": "<new title>"}: something new for the bot to read. A file is uploaded by hand on the Knowledge screen. The person approves it on a card.',  # noqa: E501
+            words=(
+                "source",
+                "sources",
+                "website",
+                "page",
+                "link",
+                "url",
+                "document",
+                "paste",
+                "library",
+                "read",
+                "learn",
+                "rename",
+            ),
+        ),
+        ToolSpec(
+            "remove_source",
+            "change",
+            'remove_source {"source": "<its title or address>"} or {"op": "forget_failed"}: stop the bot reading a source (a page from its website comes back with Undo), or forget a website that couldn\'t be read. Never passages typed by hand (remove_passage). The person approves it on a card.',  # noqa: E501
+            words=(
+                "source",
+                "website",
+                "page",
+                "document",
+                "remove",
+                "stop reading",
+                "forget",
+                "delete",
+                "out of date",
+            ),
+        ),
+        ToolSpec(
+            "reread_source",
+            "change",
+            'reread_source {"source": "<its title or address>"}: read one of its own pages or files again (the page as it is now). The person approves it on a card.',  # noqa: E501
+            words=(
+                "read again",
+                "refresh",
+                "re-read",
+                "reread",
+                "update",
+                "out of date",
+                "website",
+                "page",
+                "source",
+            ),
+        ),
+        ToolSpec(
             "set_quick_replies",
             "change",
             'set_quick_replies {"op": "add", "name": "<short name>", "text": "<the words it sends>", "value": "<words that trigger it, comma-separated>"} or {"op": "edit", "name": ..., "text": ...} or {"op": "on"|"off"|"remove", "name": ...}: the bot\'s own quick replies. Never a reply Ally provides (crisis, consent, commands) or a helpline number. The person approves it on a card.',  # noqa: E501
@@ -453,6 +602,87 @@ CATALOGUE: Dict[str, ToolSpec] = {
                 "नोट",
                 "yaad",
             ),
+        ),
+        ToolSpec(
+            "run_test",
+            "look",
+            'run_test {"text": "<a message a visitor might send>", "value": ["<earlier visitor line>", "<earlier bot line>", ...]} or {"op": "passages", "text": "<a question>"}: ask the bot as Try it does and read its reply (or only which passages a question finds, free). A test: nothing is sent to anyone or saved. Says what it costs. Look.',  # noqa: E501
+            words=(
+                "try",
+                "test",
+                "ask it",
+                "what would it say",
+                "reply",
+                "preview",
+                "passages",
+                "टेस्ट",
+                "पूछ",
+                "check karo",
+            ),
+        ),
+        ToolSpec(
+            "run_checkup",
+            "look",
+            'run_checkup {"op": "all"|"failed"} or {"op": "one", "title": "<the question>"} or {"op": "read", "name": "<run id>"} or {"op": "suggest"}: run the Checkup\'s questions and read what passed and what didn\'t, try one, read a run still going, or suggest new questions from the pages (nothing added). Says what it costs; a run over $0.25 is started on the Checkup screen. Look.',  # noqa: E501
+            words=(
+                "checkup",
+                "check-up",
+                "test questions",
+                "run the questions",
+                "passed",
+                "failed",
+                "suggest questions",
+                "चेकअप",
+                "जांच",
+            ),
+        ),
+        ToolSpec(
+            "edit_checkup",
+            "change",
+            'edit_checkup {"op": "add", "text": "<question>", "kind": "answer"|"dont_know"|"decline"|"person", "value": ["<what the reply must say>", ...]} or {"op": "edit", "title": "<question>", "text": ..., "kind": ..., "value": [...]} or {"op": "on"|"off"|"remove", "title": "<question>"} or {"op": "answer", "title": "<question it could not answer>", "text": "<the owner\'s answer>"} or {"op": "not_offered", "title": ...} or {"op": "keep", "value": ["<a suggestion as JSON: question, facts>", ...]}: the Checkup\'s questions. Never Ally\'s safety questions. The person approves it on a card.',  # noqa: E501
+            words=(
+                "checkup",
+                "check-up",
+                "test question",
+                "add a question",
+                "must say",
+                "we don't offer",
+                "keep",
+                "चेकअप",
+                "सवाल",
+            ),
+        ),
+        ToolSpec(
+            "read_bot_files",
+            "look",
+            'read_bot_files {} lists the bot as files (settings, each list, quick replies) and whether each list can do its job; {"path": "<a file>"} reads one whole. Read it before planning a whole bot and after building a part. Look.',  # noqa: E501
+            words=(
+                "files",
+                "whole bot",
+                "everything",
+                "check",
+                "ready",
+                "list",
+                "overview",
+            ),
+        ),
+        ToolSpec(
+            "plan_bot",
+            "change",
+            'plan_bot {"name": "<the bot\'s name>", "rows": ["<each part as a JSON object text: part (about|knowledge|list|session|rules|exact_answers|languages|safety|helpers|start_cards|chat_page), name (a list\'s or session\'s), what, check (a testable done line), by_hand (only when the person must do it, and why)>", ...]} for "make me a bot for ..." or "build the rest": one card with every part. {"op": "done"|"skip", "n": <part>} marks one. The person approves it on a card.',  # noqa: E501
+            words=(
+                "make me a bot",
+                "build",
+                "plan",
+                "whole bot",
+                "bot for",
+                "set up",
+                "बनाओ",
+                "बना दो",
+                "बनव",
+                "bot banao",
+            ),
+            core=True,
         ),
         ToolSpec(
             "check_session",

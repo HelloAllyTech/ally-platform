@@ -17,25 +17,19 @@ export type ParityEntry =
 
 /** Tools AF2-B adds. Each moves to the gateway's lists when built. */
 export const PLANNED_TOOLS: readonly string[] = [
-  'create_bot',
-  'use_template',
-  'add_source',
-  'remove_source',
-  'reread_source',
-  'regroup_book',
-  'set_answer',
-  'settle_gap',
   'set_safety_pack',
   'set_safety_rule',
   'run_safety_check',
-  'run_test',
-  'run_checkup',
-  'edit_checkup',
-  'set_media',
 ];
 
 /** Tools that run in a turn without a screen route behind them. */
-export const TURN_TOOLS: readonly string[] = ['search_tools', 'open_screen'];
+export const TURN_TOOLS: readonly string[] = [
+  'search_tools',
+  'open_screen',
+  // AF2 steps 5 and 7: the bot as files, and the whole-bot plan (no screen of their own).
+  'read_bot_files',
+  'plan_bot',
+];
 
 const WHATSAPP =
   'WhatsApp stays by hand (chunk-af2 §3): it reaches real people and needs Meta approval';

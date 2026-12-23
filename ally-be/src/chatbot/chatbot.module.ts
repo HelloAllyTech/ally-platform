@@ -347,6 +347,7 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     AgeCheckService,
   ],
   exports: [
+    ChatbotSharingService,
     RulesOwnerService,
     ChatbotExactAnswersService,
     CostLockService,
@@ -356,6 +357,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     // SS1: the Scorecard's session results and the copilot's session checks.
     SessionService,
     SessionResultsService,
+    // AF2 step 4: the copilot's run_test shows which passages a question finds.
+    KnowledgeTesterService,
     // The Checkup (chunk 20a-2) asks questions through Preview's path.
     ChatbotService,
     ConnectorRegistry,

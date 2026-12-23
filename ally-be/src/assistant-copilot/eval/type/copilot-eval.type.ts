@@ -1,4 +1,14 @@
+import type { CopilotSetupAnswer } from 'src/copilot-core/gateway/copilot-deps';
+import type {
+  CopilotEvalBook,
+  CopilotEvalGap,
+} from '../sandbox/copilot-eval-care';
+import type { CopilotEvalCheckupCase } from '../sandbox/copilot-eval-checkup';
 import type { CopilotQuickReply } from 'src/copilot-core/gateway/copilot-deps';
+import type {
+  CopilotEvalBotsSeed,
+  CopilotEvalMediaSeed,
+} from '../sandbox/copilot-eval-bots';
 import type { CopilotEvalRow } from '../sandbox/copilot-eval-list-rows';
 import type { CopilotEvalRuleSeed } from '../sandbox/copilot-eval-rules';
 import type { CopilotEvalShelfSeed } from '../sandbox/copilot-eval-shelf';
@@ -186,8 +196,17 @@ export interface CopilotEvalBot {
   shelf?: CopilotEvalShelfSeed;
   /** AF2 step 4: the checklist's two owner ticks, made up. */
   checklist?: { shared?: boolean; learnedChecked?: boolean };
+  /** AF2 step 4: the Checkup's questions, made up (`safety` marks Ally's). */
+  checkup?: CopilotEvalCheckupCase[];
   /** AF2 step 4: quick replies, made up (Ally's locked ones included). */
   quickReplies?: CopilotQuickReply[];
+  /** AF2 step 4: a reorganise, setup answers and open questions, made up. */
+  book?: CopilotEvalBook;
+  setupAnswers?: CopilotSetupAnswer[];
+  gaps?: CopilotEvalGap[];
+  /** AF2 step 4: templates, the builder's other bots, and the Media screen, made up. */
+  bots?: CopilotEvalBotsSeed;
+  media?: CopilotEvalMediaSeed;
   /** AF2 step 4: list entries by list key, made up (`people` marks one a person made). */
   listRows?: Record<string, CopilotEvalRow[]>;
   notes?: { text: string; reason?: string | null }[];

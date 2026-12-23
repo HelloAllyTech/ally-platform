@@ -278,9 +278,27 @@ export class CopilotRelayService {
                       ? 'Notes'
                       : target.startsWith('checklist:')
                         ? 'Checklist'
-                        : target.startsWith('replies:')
-                          ? 'Quick replies'
-                          : target;
+                        : target.startsWith('sources:')
+                          ? 'Knowledge'
+                          : target.startsWith('book:')
+                            ? 'Knowledge'
+                            : target.startsWith('answers:')
+                              ? 'Your answers'
+                              : target.startsWith('gaps:')
+                                ? 'Questions it can’t answer yet'
+                                : target.startsWith('checkup:')
+                                  ? 'Checkup'
+                                  : target.startsWith('bot:')
+                                    ? 'New bot'
+                                    : target.startsWith('template:')
+                                      ? 'Template'
+                                      : target.startsWith('media:')
+                                        ? 'Media'
+                                        : target.startsWith('plan:')
+                                          ? 'Plan'
+                                          : target.startsWith('replies:')
+                                            ? 'Quick replies'
+                                            : target;
           values.label = configField(name)?.label ?? name;
           values.reason = (REASON[String(values.reason)] ?? REASON.refused)[
             language

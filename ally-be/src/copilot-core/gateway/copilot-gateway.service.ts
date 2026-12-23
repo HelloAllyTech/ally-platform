@@ -1,3 +1,5 @@
+import { readBotFiles } from './screen-tools/bot-files';
+import { planForContext } from './screen-tools/plan-tools';
 import type { ConfigSnapshot } from 'src/assistant-copilot/service/config-registry.service';
 import { AssistantCopilotKnowledgeService } from 'src/assistant-copilot/service/assistant-copilot-knowledge.service';
 import { configField } from 'src/assistant-copilot/config/config-fields';
@@ -72,6 +74,8 @@ import {
   screenChangesOf,
   writeScreen,
 } from './screen-tools/screen-cards';
+import { CopilotLiveTestScreens } from './screen-tools/live-test-screens.service';
+import { runCheckup, runTest } from './screen-tools/test-tools';
 import { CopilotLiveScreens } from './screen-tools/live-screens.service';
 import { listIndexOf } from './screen-tools/list-tools';
 import { checkRules, ruleIndexOf } from './screen-tools/rule-tools';
@@ -114,7 +118,12 @@ export const COPILOT_LOOK_TOOLS = [
   // The shelf's parts for this bot, what it has and what waits for Publish.
   'find_shelf_parts',
   // A guided session's script, checked as saving it would; nothing saved.
+  // Try it and the Checkup: they run (and say what it costs), nothing is saved on the bot.
+  'run_test',
+  'run_checkup',
   'check_session',
+  // AF2 step 5: the whole bot as readable files, and each list's check (step 6).
+  'read_bot_files',
 ] as const;
 /** Change tools: proposed as a card first, written only from an accepted card. */
 export const COPILOT_CHANGE_TOOLS = [
@@ -291,6 +300,7 @@ export class CopilotGatewayService {
     @Optional() private readonly calls?: AgentGatewayCallStore,
     @Optional() private readonly interviews?: AssistantCopilotInterviewService,
     @Optional() private readonly book?: KbBookService,
+    @Optional() private readonly testScreens?: CopilotLiveTestScreens,
     @Optional() private readonly screens?: CopilotLiveScreens,
   ) {}
 
@@ -338,7 +348,15 @@ export class CopilotGatewayService {
       rules: this.screens?.rules() ?? null,
       shelf: this.screens?.shelf() ?? null,
       checklist: this.screens?.checklist() ?? null,
+      tests: this.testScreens?.tests() ?? null,
+      checkup: this.testScreens?.checkup() ?? null,
       quickReplies: this.screens?.quickReplies() ?? null,
+      sources: this.screens?.sources() ?? null,
+      regroup: this.screens?.regroup() ?? null,
+      setupAnswers: this.screens?.setupAnswers() ?? null,
+      gaps: this.screens?.gaps() ?? null,
+      bots: this.screens?.bots() ?? null,
+      media: this.screens?.media() ?? null,
       listRows: this.screens?.listRows() ?? null,
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
@@ -438,6 +456,8 @@ export class CopilotGatewayService {
         lists: await listIndexOf(deps, claims),
         // The if→then rules, in owner words, on or off.
         rules: await ruleIndexOf(deps, claims),
+        // AF2 step 7: the whole-bot plan, when there is one: what is left, the next part first.
+        plan: await planForContext(deps, claims),
       },
       actor: {
         user_id: claims.userId,
@@ -672,6 +692,8 @@ export class CopilotGatewayService {
         });
       }
       switch (name) {
+        case 'read_bot_files':
+          return copilotFence(await readBotFiles(deps, claims, args));
         case 'read_bot':
           return copilotFence(await this.readBot(deps, claims, args));
         case 'get_allowed_actions':
@@ -692,6 +714,10 @@ export class CopilotGatewayService {
           return copilotFence(await checkRules(deps, claims, args));
         case 'find_shelf_parts':
           return copilotFence(await findShelfParts(deps, claims, args));
+        case 'run_test':
+          return copilotFence(await runTest(deps, claims, args));
+        case 'run_checkup':
+          return copilotFence(await runCheckup(deps, claims, args));
         case 'check_session':
           return copilotFence(checkSession(args));
         case 'set_field':
