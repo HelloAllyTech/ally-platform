@@ -79,6 +79,8 @@ MAX_ASK_TRIES = 4
 #: Chunk 10q: cards one round may try to ask (up to 3 questions plus confirms; ally-be
 #: enforces the round's caps and refuses the rest with `batch_full`).
 MAX_ROUND_TRIES = 8
+#: The share of a run's cap research leaves for grading and asking.
+ASKING_SHARE = 0.25
 MODEL_NODE_TIMEOUT_S = 300.0
 RESEARCH_TIMEOUT_S = 600.0
 SOURCE_CHARS = 4000
@@ -538,6 +540,22 @@ def _tools(ctx: InterviewContext) -> List[ToolSpec]:
     ]
 
 
+@contextmanager
+def _held_for_asking(ctx: InterviewContext) -> Iterator[None]:
+    """Research may not spend what grading and the question need (12-23, live: 2 of 6
+    interviews spent the whole cap on research and web search, and asked nothing)."""
+    guard = ctx.guard
+    if guard is None:
+        yield
+        return
+    cap = guard.cap_usd
+    guard.cap_usd = cap * (1 - ASKING_SHARE)
+    try:
+        yield
+    finally:
+        guard.cap_usd = cap
+
+
 async def _record_findings(
     ctx: InterviewContext, submission: Optional[Dict[str, Any]], call_id: str
 ) -> Dict[str, Any]:
@@ -596,7 +614,11 @@ async def _flag_conflicts(
 
 
 async def research_node(state: InterviewState, runtime: Runtime[InterviewContext]):
-    ctx = runtime.context
+    with _held_for_asking(runtime.context):
+        return await _research_all(runtime.context)
+
+
+async def _research_all(ctx: InterviewContext) -> Dict[str, Any]:
     started = time.monotonic()
     deep = ctx.request.pass_ == "deep"
     every_pass = bool(ctx.setting("research_every_pass", False))
@@ -647,14 +669,11 @@ async def research_node(state: InterviewState, runtime: Runtime[InterviewContext
         )
     ]
     findings = len(stored["recorded"])
-    if out.status == "budget":
-        return {"steps": steps, "findings": findings, "status": "budget_spent"}
-    web = await _web_research(ctx, c, keys)
+    # Research that used up its share still leaves the grade and the question theirs.
+    web = await _web_research(ctx, c, keys) if out.status != "budget" else None
     if web is not None:
         steps.append(web["step"])
         findings += web["recorded"]
-        if web["budget"]:
-            return {"steps": steps, "findings": findings, "status": "budget_spent"}
     return {"steps": steps, "findings": findings}
 
 
@@ -723,7 +742,6 @@ async def _web_research(
             error=out.error,
         ),
         "recorded": len(stored["recorded"]),
-        "budget": out.status == "budget",
     }
 
 
@@ -1013,10 +1031,6 @@ async def report(state: InterviewState, runtime: Runtime[InterviewContext]):
 # ── Routing ───────────────────────────────────────────────────────────────────
 
 
-def after_research(state: InterviewState) -> str:
-    return "report" if state.get("status") == "budget_spent" else "grade"
-
-
 def after_grade(state: InterviewState) -> str:
     if state.get("status") == "budget_spent":
         return "report"
@@ -1064,7 +1078,7 @@ def build_interview_graph(
     )
     g.add_node("report", report)
     g.add_edge(START, "research")
-    g.add_conditional_edges("research", after_research, ["grade", "report"])
+    g.add_edge("research", "grade")
     g.add_conditional_edges("grade", after_grade, ["questions", "report"])
     g.add_conditional_edges("questions", after_questions, ["regrade", "ask", "report"])
     g.add_edge("regrade", "ask")

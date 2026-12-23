@@ -2167,7 +2167,8 @@ describe('Opportunity case interview (chunk 06)', () => {
           label: 'What counsellors told me',
           recommended: true,
           reason: 'Your idea says counsellors lose ten minutes.',
-          sources: ['Your idea'],
+          // Nobody wrote that in the idea, so it can't be shown as theirs (12-23).
+          sources: [],
         },
       ]);
     });

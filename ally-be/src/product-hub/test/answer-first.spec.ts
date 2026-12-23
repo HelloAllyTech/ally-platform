@@ -483,10 +483,28 @@ describe('answer first, ask least (chunk 10q rules)', () => {
           label: 'A',
           recommended: true,
           reason: 'Because.',
-          sources: ['Your idea'],
+          // It shares no word with the idea, so it can't claim to come from it (12-23).
+          sources: [],
         },
         { label: 'B' },
       ]);
+    });
+
+    it('drops "Your idea" from an option the person never wrote (12-23)', () => {
+      const [first] = cleanOptions(
+        [
+          {
+            label: 'Contextual sub-views for counsellors in admin tabs',
+            recommended: true,
+            reason: 'Fits.',
+            sources: ['Your idea', 'Roadmap search'],
+          },
+          { label: 'Redesign' },
+        ],
+        IDEA,
+      );
+      expect(first.recommended).toBe(true);
+      expect(first.sources).toEqual(['Roadmap search']);
     });
 
     it('lists the bets for a goal check, plus "outside the bets", one pick', () => {

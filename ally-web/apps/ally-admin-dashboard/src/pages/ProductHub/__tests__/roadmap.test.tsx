@@ -851,6 +851,13 @@ describe("An Opportunity's page", () => {
     expect(tabs.map(t => t.textContent)).toEqual(["Chat", "PRD"]);
     expect(screen.getByTestId("workspace-pane-switch").className).toMatch(/lg:hidden/);
     const chat = () => screen.getByTestId("workspace-chat").className;
+    // The PRD is on the left and the chat on the right, as on the idea page (12-23).
+    expect(
+      screen
+        .getByTestId("workspace-prd")
+        .compareDocumentPosition(screen.getByTestId("workspace-chat")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     const prd = () => screen.getByTestId("workspace-prd").className;
     expect(chat()).toMatch(/^flex /);
     expect(prd()).toMatch(/^hidden /);

@@ -123,29 +123,53 @@ export function contentWords(text: string): Set<string> {
 
 export interface SimilarCandidate {
   id: string;
+  title?: string;
   text: string;
 }
 
+/** The tag we put on our own test items: never a word two ideas share. */
+const TEST_TAG = /\[test\]/gi;
+
 /**
- * Earlier captures whose words overlap this one: Dice overlap of content words, at least
- * SIMILAR_MIN_SHARED shared words and SIMILAR_MIN_SCORE, best first, at most SIMILAR_MAX.
+ * Earlier ideas about the same thing, best first, at most SIMILAR_MAX. A word counts by how rare it
+ * is among the ideas, so "countdown" says more than "course", and the score is half how much of
+ * this idea the other holds and half how much of the other's title this one does: a short idea
+ * still finds a long one about it (12-23, live: a plain word count missed the same idea already on
+ * the Roadmap and offered three that only shared "course").
  */
 export function rankSimilar(
   words: string,
   candidates: SimilarCandidate[],
 ): { id: string; score: number }[] {
-  const mine = contentWords(words);
+  const mine = contentWords(words.replace(TEST_TAG, ' '));
   if (mine.size === 0) return [];
+  const others = candidates.map((c) => ({
+    id: c.id,
+    title: contentWords((c.title ?? c.text).replace(TEST_TAG, ' ')),
+    all: contentWords(`${c.title ?? ''} ${c.text}`.replace(TEST_TAG, ' ')),
+  }));
+  const seen = new Map<string, number>();
+  for (const o of others)
+    for (const w of o.all) seen.set(w, (seen.get(w) ?? 0) + 1);
+  const weight = (w: string) =>
+    Math.log(1 + (others.length + 1) / (1 + (seen.get(w) ?? 0)));
+  const sum = (set: Iterable<string>) => {
+    let total = 0;
+    for (const w of set) total += weight(w);
+    return total;
+  };
+  const total = sum(mine);
   const ranked: { id: string; score: number }[] = [];
-  for (const candidate of candidates) {
-    const theirs = contentWords(candidate.text);
-    if (theirs.size === 0) continue;
-    let shared = 0;
-    for (const word of mine) if (theirs.has(word)) shared += 1;
-    if (shared < CAPTURE_LIMITS.SIMILAR_MIN_SHARED) continue;
-    const score = (2 * shared) / (mine.size + theirs.size);
+  for (const o of others) {
+    const shared = [...mine].filter((w) => o.all.has(w));
+    if (shared.length < CAPTURE_LIMITS.SIMILAR_MIN_SHARED) continue;
+    const titleTotal = sum(o.title);
+    const inTitle = titleTotal
+      ? sum([...o.title].filter((w) => mine.has(w))) / titleTotal
+      : 0;
+    const score = 0.5 * (sum(shared) / total) + 0.5 * inTitle;
     if (score < CAPTURE_LIMITS.SIMILAR_MIN_SCORE) continue;
-    ranked.push({ id: candidate.id, score: Math.round(score * 1000) / 1000 });
+    ranked.push({ id: o.id, score: Math.round(score * 1000) / 1000 });
   }
   return ranked
     .sort((a, b) => b.score - a.score)

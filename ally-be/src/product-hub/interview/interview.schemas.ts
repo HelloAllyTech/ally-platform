@@ -30,7 +30,8 @@ export const QUESTIONS_SCHEMA = {
             },
             text: {
               type: 'string',
-              description: 'The question, at most 200 characters.',
+              description:
+                'The question, at most 200 characters. Never state as a fact something the owner has not said and no source shows: ask whether it is so.',
             },
             why: {
               type: 'string',

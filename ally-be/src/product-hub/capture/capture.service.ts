@@ -546,7 +546,7 @@ export class CaptureService {
     const candidates = await this.store.similarCandidates(idea.id);
     const ranked = rankSimilar(
       `${idea.title} ${idea.words}`,
-      candidates.map((c) => ({ id: c.id, text: `${c.title} ${c.words}` })),
+      candidates.map((c) => ({ id: c.id, title: c.title, text: c.words })),
     );
     const byId = new Map(candidates.map((c) => [c.id, c]));
     return ranked.flatMap(({ id }) => {

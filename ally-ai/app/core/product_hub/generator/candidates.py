@@ -315,6 +315,20 @@ CARD_SCHEMA = {
                         "type": "string",
                         "description": "How big it is, a short phrase from the signals",
                     },
+                    "title": {
+                        "type": "string",
+                        "description": (
+                            "Only for a theme with needsTitle: the problem in at most "
+                            "10 plain words, never the signal's own text or tags"
+                        ),
+                    },
+                    "problem": {
+                        "type": "string",
+                        "description": (
+                            "Only for a theme with needsTitle: who has the problem "
+                            "and what it costs them, in one plain sentence"
+                        ),
+                    },
                 },
                 "required": ["themeKey", "why", "size"],
             },
@@ -390,6 +404,8 @@ async def write_cards(
         str(c.get("themeKey")): {
             "why": str(c.get("why") or "").strip()[:300],
             "size": str(c.get("size") or "").strip()[:160],
+            "title": str(c.get("title") or "").strip()[:120],
+            "problem": str(c.get("problem") or "").strip()[:300],
             "unfit": (
                 str(c.get("whyNot") or "").strip()[:300]
                 if str(c.get("fits")) == "no"
@@ -399,6 +415,27 @@ async def write_cards(
         for c in out.value.get("cards") or []
         if isinstance(c, dict) and c.get("themeKey") in keys
     }
+
+
+def not_a_problem(signals: Sequence[Dict[str, Any]]) -> Optional[str]:
+    """Why a theme is no opportunity whatever it is called (12-23, live: 4 of 5 cards
+    were open Strategy questions, and one was a change already shipped). A Strategy
+    question is the team's own decision and has its own page; it may back a theme
+    that rests mostly on something else, never be one."""
+    counted = [s for s in signals if s.get("source") not in CONTEXT_SOURCES]
+    of = Counter(str(s.get("source") or "") for s in counted)
+    if 2 * of["strategy_questions"] >= len(counted) > 0:
+        return "mostly open Strategy questions: they are answered on Strategy"
+    if of["shipped"] == len(counted) > 0:
+        return "already shipped, and nothing says a problem is left"
+    return None
+
+
+def raw_title(theme: Dict[str, Any], signals: Dict[str, Dict[str, Any]]) -> bool:
+    """Whether code named the theme from a signal's own words (`grouping.py`), which
+    is no title for a card a product owner reads."""
+    title = str(theme.get("title") or "")
+    return any(_text(s)[:80] == title for s in signals.values())
 
 
 async def propose(
@@ -424,7 +461,9 @@ async def propose(
         elif req.theme_buckets.get(key) == "out":
             why_not = "the product owner moved this theme out of the batch"
         else:
-            why_not = allowed_again(memory_themes.get(key) or {}, signals)
+            why_not = not_a_problem(list(signals.values())) or allowed_again(
+                memory_themes.get(key) or {}, signals
+            )
         if why_not:
             left_out.append({"themeKey": key, "reason": why_not})
             continue
@@ -460,7 +499,7 @@ async def propose(
             rare = any(
                 input_sources.get(src or "", 0) <= RARE_SOURCE_MAX for src in sources
             )
-            if not (new or rare or "strategy_questions" in sources):
+            if not (new or rare):
                 continue
             bucket = "wildcard"
         score = rank_score(signals, req.source_weights)
@@ -483,6 +522,7 @@ async def propose(
                     _text(s)[:SIGNAL_CHARS]
                     for s in list(signals.values())[:CARD_SIGNALS]
                 ],
+                **({"needsTitle": True} if raw_title(t, signals) else {}),
             }
         )
     cards = await write_cards(run, items)
@@ -505,8 +545,10 @@ async def propose(
         candidates.append(
             {
                 "themeKey": key,
-                "title": item["title"],
-                "problem": item["problem"],
+                "title": (item.get("needsTitle") and card.get("title"))
+                or item["title"],
+                "problem": (item.get("needsTitle") and card.get("problem"))
+                or item["problem"],
                 "why": card.get("why") or item["problem"],
                 "size": card.get("size") or item["evidence"],
                 "evidence": item["evidence"],

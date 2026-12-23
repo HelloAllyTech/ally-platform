@@ -304,6 +304,14 @@ export function similarity(a: string, b: string): number {
   return shared / (wa.size + wb.size - shared);
 }
 
+/** Whether `text` is really in what the person wrote: at least half its content words are theirs. */
+export function saidBy(text: string, theirWords: string): boolean {
+  const mine = words(text);
+  if (!mine.size) return false;
+  const theirs = words(theirWords);
+  return [...mine].filter((w) => theirs.has(w)).length >= mine.size / 2;
+}
+
 export interface CleanQuestion {
   criterionKeys: string[];
   confirms?: boolean;

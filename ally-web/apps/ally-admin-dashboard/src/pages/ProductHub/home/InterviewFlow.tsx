@@ -4,7 +4,11 @@ import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
 import type { HubIdea } from "@api/productHubIdeas";
-import { type HubInterview, useAnswerHubQuestionMutation } from "@api/productHubInterview";
+import {
+  type HubInterview,
+  useAnswerHubQuestionMutation,
+  useStartHubInterviewMutation,
+} from "@api/productHubInterview";
 
 import { homeCopy } from "../copy";
 import { Button } from "../HubButton";
@@ -23,7 +27,13 @@ const QuestionStep: React.FC<{
 }> = ({ card, busy, onAnswer }) => {
   const [picked, setPicked] = useState<string[]>([]);
   const [own, setOwn] = useState("");
-  const words = [...picked, own.trim()].filter(Boolean).join("\n");
+  // The pick goes with its explanation: a bare label ("Onboarding friction") says too little to the
+  // checks and to whoever reads the PRD later.
+  const said = (label: string) => {
+    const about = card.options.find(o => o.label === label)?.description?.trim();
+    return about ? `${label}: ${about}` : label;
+  };
+  const words = [...picked.map(said), own.trim()].filter(Boolean).join("\n");
   const send = async () => {
     if (!words || busy) return;
     await onAnswer(words);
@@ -116,6 +126,7 @@ export const InterviewFlow: React.FC<{ idea: HubIdea; onDone?: () => void }> = (
 }) => {
   const { data, status, card } = useInterviewReply(idea.id);
   const [answer, answering] = useAnswerHubQuestionMutation();
+  const [start, starting] = useStartHubInterviewMutation();
 
   const met = data?.short?.clear ?? data?.piece?.met ?? 0;
   const checks = data?.short?.total ?? data?.piece?.checks ?? 0;
@@ -140,6 +151,24 @@ export const InterviewFlow: React.FC<{ idea: HubIdea; onDone?: () => void }> = (
           }
         }}
       />
+    );
+  } else if (status?.kind === "stopped") {
+    body = (
+      <div className="flex flex-col items-start gap-3" data-testid="flow-stopped">
+        <p className="m-0 text-xl font-semibold text-typography-900">{c.stopped}</p>
+        <p className="m-0 text-sm text-typography-700">{status.why}</p>
+        <Button
+          kind="primary"
+          disabled={starting.isLoading}
+          onClick={() =>
+            start(idea.id)
+              .unwrap()
+              .catch(e => toast.error(hubErrorMessage(e, homeCopy.fullOpportunity.failed)))
+          }
+        >
+          {c.startAgain}
+        </Button>
+      </div>
     );
   } else {
     body = (

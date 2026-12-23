@@ -10,6 +10,7 @@ import {
   useGetHubIdeasQuery,
   useHubIdeaActionMutation,
 } from "@api/productHubIdeas";
+import { useGetHubIdeaDraftQuery } from "@api/productHubOwnerDecisions";
 
 import { IdeaActivity } from "../ActivityLog";
 import {
@@ -22,7 +23,7 @@ import {
   shortDate,
 } from "../copy";
 import { Button } from "../HubButton";
-import { isNotFound } from "../hubLive";
+import { hubWatch, isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { InterviewMeasure } from "./AnswerFirst";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
@@ -35,6 +36,9 @@ import { IdeaPieces } from "./IdeaPieces";
 import { IdeaDraftDocument } from "./OwnerDecision";
 import { InlineLoading, Modal } from "../HubControls";
 import { OpportunityMenu } from "../roadmap/OpportunityHubBorn";
+
+/** The chat with no PRD beside it yet: centred, at a width that reads well. */
+const ALONE = "px-4 md:px-[max(1.5rem,calc((100%-48rem)/2))]";
 
 /**
  * One idea (`/product-hub/ideas/:id`), beside My ideas (canvas: Ideas · interview open). At the top,
@@ -77,11 +81,26 @@ export const IdeaPage: React.FC = () => {
   const [deleteIdea, { isLoading: deleting }] = useDeleteHubIdeaMutation();
   const [ideaAction, { isLoading: acting }] = useHubIdeaActionMutation();
   const navigate = useNavigate();
+  // 12-15 (HP11): my idea, past Not started and not yet an Opportunity, is its chat and its draft PRD.
+  const drafting =
+    !!data && data.mine !== false && !data.opportunity?.code && data.idea.state !== "not_started";
+  // 12-23 (owner): an empty PRD takes no room. The chat has the page until the PRD has something to
+  // show (a section, or its status while it is written or has failed); then the PRD stays.
+  const [prdFor, setPrdFor] = useState<string | null>(null);
+  const prdShown = prdFor === id;
+  const prd = useGetHubIdeaDraftQuery(
+    { ideaId: id, version: null },
+    { ...hubWatch(drafting && !prdShown, 4_000), skip: !drafting },
+  );
+  if (drafting && !prdShown && (prd.isError || (prd.data && prd.data.status !== "empty")))
+    setPrdFor(id);
   // Whether it was already an Opportunity when this visit first read it (12-15, below).
   const openedAsOpportunity = useRef<boolean | null>(null);
   if (data && openedAsOpportunity.current === null)
     openedAsOpportunity.current = !!data.opportunity?.code;
 
+  const split = drafting && prdShown;
+  const alone = drafting && !prdShown;
   // Only the page scrolls; the composer, when there is one, stays at the bottom (chunk 10f).
   // 12-15 (HP11, `split`): the draft PRD on the left, the chat on the right; a phone or a tablet
   // shows the chat and opens the draft over it (side by side from lg: below it the chat is too narrow).
@@ -91,6 +110,7 @@ export const IdeaPage: React.FC = () => {
     side?: React.ReactNode,
     split?: { draft: React.ReactNode; open: boolean },
   ) => (
+    // The chat's own elements stay the same when the PRD arrives, so what is typed stays too.
     <main data-testid="product-hub-idea" className="flex h-full min-h-0 w-full">
       {split && (
         <div
@@ -118,7 +138,7 @@ export const IdeaPage: React.FC = () => {
         {composer && (
           <div
             data-testid="idea-composer"
-            className="shrink-0 border-0 border-t border-solid border-border-light bg-white px-4 pb-4 pt-3 empty:hidden md:px-6"
+            className={`shrink-0 border-0 border-t border-solid border-border-light bg-white pb-4 pt-3 empty:hidden ${alone ? ALONE : "px-4 md:px-6"}`}
           >
             {composer}
           </div>
@@ -216,9 +236,8 @@ export const IdeaPage: React.FC = () => {
   if (code && (reader || openedAsOpportunity.current))
     return <Navigate to={hubPath.opportunity(code)} replace />;
   const draft = hasDraft(interview.data) || (reader && !!interview.data);
-  // 12-15 (HP11): my idea, past Not started and not yet an Opportunity, reads as its draft PRD
-  // beside the chat.
-  const split = !reader && !code && idea.state !== "not_started";
+  // Don't open on the chat alone and jump when the PRD is there already.
+  if (drafting && !prdShown && prd.isLoading && !prd.data) return frame(pad(<InlineLoading />));
   // Don't flash the chat while a draft page is still loading.
   if (
     (draftPage || reader) &&
@@ -285,7 +304,7 @@ export const IdeaPage: React.FC = () => {
             {oppChatCopy.openPrd}
           </Link>
         ) : (
-          (draft || split) && (
+          (drafting ? split : draft) && (
             <button
               type="button"
               aria-pressed={panelOpen}
@@ -359,12 +378,13 @@ export const IdeaPage: React.FC = () => {
         </p>
       </Modal>
 
-      <div className="flex flex-col gap-4 px-4 pb-6 pt-4 md:px-6">
+      <div className={`flex flex-col gap-4 pb-6 pt-4 ${alone ? ALONE : "px-4 md:px-6"}`}>
         {details && (
           <section
             aria-label={c.detailsTitle}
             data-testid="idea-details"
-            className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]"
+            // Beside the draft PRD the chat's column is too narrow for two.
+            className={`grid grid-cols-1 items-start gap-4 ${drafting ? "" : "xl:grid-cols-[minmax(0,1fr)_320px]"}`}
           >
             <div className="flex min-w-0 flex-col gap-4">
               <div className="flex flex-col gap-3 border border-border-light bg-white p-4">
@@ -429,15 +449,20 @@ export const IdeaPage: React.FC = () => {
         {/* The conversation, and the case so far beside it, wrapping under it when narrow. */}
         <div className="flex flex-wrap items-start gap-6">
           <div className="min-w-0 flex-[999_1_520px]">
+            {alone && idea.state === "in_interview" && (
+              <p className="m-0 mb-4 text-sm text-typography-700" data-testid="idea-prd-coming">
+                {od.draft.coming}
+              </p>
+            )}
             <IdeaInterview
               ideaId={idea.id}
               idea={idea}
               opportunityCode={code}
               similar={similar}
-              draftLayout={split}
+              draftLayout={drafting}
             />
           </div>
-          {!checks && !split && (
+          {!checks && !drafting && (
             <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
               <CaseSoFar
                 ideaId={idea.id}
@@ -454,8 +479,13 @@ export const IdeaPage: React.FC = () => {
         </div>
       </div>
     </>,
-    <InterviewComposer ideaId={idea.id} opportunityCode={code} idea={idea} draftLayout={split} />,
-    !split && !code && draft && panelOpen && interview.data ? (
+    <InterviewComposer
+      ideaId={idea.id}
+      opportunityCode={code}
+      idea={idea}
+      draftLayout={drafting}
+    />,
+    !drafting && !code && draft && panelOpen && interview.data ? (
       <DraftPanel data={interview.data} onClose={() => setPanel(false)} />
     ) : undefined,
     split

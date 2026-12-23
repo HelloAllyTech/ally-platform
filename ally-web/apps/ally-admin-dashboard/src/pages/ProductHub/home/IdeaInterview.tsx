@@ -154,7 +154,12 @@ export const CONFLICT_WAITING: string[] = ["open", "not_filed", "not_sure", "ski
 
 /** Checks still to settle: the case's checks less those met. */
 export const checksLeft = (data: HubInterview | undefined) =>
-  data?.piece ? Math.max(0, data.piece.checks - data.piece.met) : 0;
+  // The person is asked only the short list; the agent writes the rest.
+  data?.short
+    ? Math.max(0, data.short.total - data.short.clear)
+    : data?.piece
+      ? Math.max(0, data.piece.checks - data.piece.met)
+      : 0;
 
 /**
  * The waiting question as the latest message in the chat (chunk 06, chunk 10f: the interview is one

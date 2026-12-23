@@ -379,9 +379,22 @@ export const cardOptions = (card: HubQuestionCard): DecisionOption[] => {
   ];
 };
 
-/** The best guess, already picked [chunk 10q: one recommended option per card]. */
+/** A source that is the person's own words, not something the Hub found or worked out. */
+const OWN_WORDS = (chip: string) => chip === "Your idea" || chip.startsWith("Your words");
+
+/**
+ * What a card starts with. 12-23 (owner): an answer is picked for the person only when it rests on
+ * their own words alone. Anything the Hub found or guessed is still Recommended, but they pick it,
+ * so one tap on Confirm never settles something nobody said.
+ */
 export const firstDraft = (card: HubQuestionCard): CardDraft =>
-  firstPicks(cardOptions(card), !!card.multi && !isConfirm(card));
+  firstPicks(
+    cardOptions(card).map(o => ({
+      ...o,
+      recommended: !!o.recommended && !!o.sources?.length && o.sources.every(OWN_WORDS),
+    })),
+    !!card.multi && !isConfirm(card),
+  );
 
 /**
  * What one card sends, and how it was given: a confirm as proposed, the picked options (one tap),

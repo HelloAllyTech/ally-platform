@@ -193,3 +193,50 @@ async def test_record_findings_carries_what_ally_be_dropped_and_why():
     )
     assert out["sent"] == 1 and out["recorded"] == [] and out["dropped"] == 1
     assert out["droppedReasons"][0]["reason"] == "source_not_returned"
+
+
+@pytest.mark.asyncio
+async def test_research_leaves_part_of_the_cap_for_the_question(monkeypatch):
+    """12-23, live: 2 of 6 interviews spent the cap on research and asked nothing."""
+
+    class Guard:
+        cap_usd = 0.3
+
+    guard = Guard()
+    seen: List[float] = []
+
+    async def spent(ctx):
+        seen.append(ctx.guard.cap_usd)
+        return {"steps": [], "findings": 0}
+
+    monkeypatch.setattr(iv, "_research_all", spent)
+
+    class Runtime:
+        context = iv.InterviewContext(request(web=True), guard=guard, gateway=Gateway())
+
+    out = await iv.research_node({}, Runtime())
+    assert seen == [pytest.approx(0.225)]
+    assert guard.cap_usd == 0.3
+    assert "status" not in out
+
+
+@pytest.mark.asyncio
+async def test_no_web_search_once_research_used_its_share(monkeypatch):
+    async def fake(**kw):
+        return ResearchOutcome("budget")
+
+    async def web(*a, **k):
+        raise AssertionError("no money left for the web")
+
+    async def context(ctx):
+        return CTX
+
+    monkeypatch.setattr(iv, "research", fake)
+    monkeypatch.setattr(iv, "_web_research", web)
+    monkeypatch.setattr(iv, "_context", context)
+    monkeypatch.setattr(iv, "research_keys", lambda c, deep: ["k"])
+    monkeypatch.setattr(iv, "research_brief", lambda c, keys: None)
+    ctx = iv.InterviewContext(request(web=True), guard=None, gateway=Gateway())
+    out = await iv._research_all(ctx)
+    # Not `budget_spent`: the grade and the question still run on what was kept back.
+    assert "status" not in out

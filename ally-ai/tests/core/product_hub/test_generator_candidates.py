@@ -151,6 +151,28 @@ def test_evidence_line_counts_people_once_and_names_sources():
     )
 
 
+def _sig(ref, source, text=""):
+    return {"ref": ref, "source": source, "text": text}
+
+
+def test_strategy_questions_and_shipped_work_are_not_opportunities():
+    q = [_sig(f"q{i}", "strategy_questions") for i in range(4)]
+    report = _sig("r", "issue_reports")
+    assert "Strategy" in cand.not_a_problem(q)
+    assert "Strategy" in cand.not_a_problem(q + [report])
+    assert "shipped" in cand.not_a_problem([_sig("s", "shipped")])
+    # They may still back a theme that rests on something else.
+    assert cand.not_a_problem([q[0], report, _sig("n", "notes")]) is None
+    assert cand.not_a_problem([_sig("s", "shipped"), report]) is None
+    assert cand.not_a_problem([]) is None
+
+
+def test_a_title_code_took_from_a_signal_is_raw():
+    signals = {"a": _sig("a", "issue_reports", "[bug] " + "x" * 100)}
+    assert cand.raw_title({"title": ("[bug] " + "x" * 100)[:80]}, signals)
+    assert not cand.raw_title({"title": "Learners lose their place"}, signals)
+
+
 def test_rank_counts_source_weights():
     s = {
         "sig:a": {"ref": "sig:a", "source": "web", "seenAt": "2020-01-01T00:00:00Z"},
