@@ -1,6 +1,6 @@
 import React from "react";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -66,7 +66,15 @@ const renderAt = (path: string) =>
   );
 
 const tabLabels = () => screen.getAllByTestId(/^tab-/).map(t => t.textContent?.trim());
-const viewLabels = () => screen.queryAllByTestId(/^learning-view-/).map(v => v.textContent?.trim());
+// The views are a segmented control (role tab) in the views row; no row means no switcher.
+const viewLabels = () => {
+  const row = screen.queryByTestId("learning-views-row");
+  return row
+    ? within(row)
+        .queryAllByRole("tab")
+        .map(v => v.textContent?.trim())
+    : [];
+};
 
 const I = SIDEBAR_ITEMS;
 const ALL = [

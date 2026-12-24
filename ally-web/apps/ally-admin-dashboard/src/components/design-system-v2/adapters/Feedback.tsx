@@ -36,13 +36,15 @@ export const InlineNotification: React.FC<OldNotificationProps> = props => {
     only(p, ["kind", "title", "subtitle", "className", "hideCloseButton", "lowContrast"]) &&
     (p.hideCloseButton === true || p.onClose === undefined);
   if (!v2 || !plain) return <OldInlineNotification {...props} />;
-  const subtitle = typeof p.subtitle === "string" ? p.subtitle : undefined;
+  const subtitle = typeof p.subtitle === "string" && p.subtitle !== "" ? p.subtitle : undefined;
   const title = typeof p.title === "string" ? p.title : undefined;
-  if (p.subtitle !== undefined && subtitle === undefined)
+  if (p.subtitle !== undefined && p.subtitle !== "" && subtitle === undefined)
     return <OldInlineNotification {...props} />;
   if (p.title !== undefined && title === undefined) return <OldInlineNotification {...props} />;
+  // `data-*` (test ids, analytics hooks) ride on the wrapper so they survive the swap.
+  const data = Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith("data-")));
   return (
-    <div className={p.className}>
+    <div className={p.className} {...data}>
       <InlineMessage
         tone={TONE[String(p.kind ?? "info")] ?? "info"}
         title={subtitle ? title : undefined}

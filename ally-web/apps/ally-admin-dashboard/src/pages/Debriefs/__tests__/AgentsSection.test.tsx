@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@constants";
@@ -211,10 +213,11 @@ describe("Settings › Agents", () => {
     expect(screen.getByTestId("agents-recipe-short")).not.toHaveAttribute("title");
   });
 
-  it("offers only approved models and does not let a code step be edited", () => {
+  it("offers only approved models and does not let a code step be edited", async () => {
     render(<AgentsSection />);
-    const select = screen.getByLabelText("Model for Writer") as HTMLSelectElement;
-    expect(Array.from(select.options).map(o => o.value)).toEqual(["m-a", "m-b"]);
+    await userEvent.click(screen.getByRole("combobox", { name: "Model for Writer" }));
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual(["Model A", "Model B"]);
+    await userEvent.keyboard("{Escape}");
     const checks = screen.getByTestId("agents-agent-checks");
     expect(within(checks).queryByRole("combobox")).toBeNull();
     expect(checks).toHaveTextContent("No model (code)");
@@ -241,14 +244,11 @@ describe("Settings › Agents", () => {
     );
     render(<AgentsSection />);
     expect(screen.queryByTestId("agents-changes-bar")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Model for Writer"), { target: { value: "m-b" } });
-    fireEvent.change(screen.getByLabelText("Backup model for Writer"), {
-      target: { value: "m-a" },
-    });
+    await pickOption(screen.getByRole("combobox", { name: "Model for Writer" }), "Model B");
+    await pickOption(screen.getByRole("combobox", { name: "Backup model for Writer" }), "Model A");
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "6" } });
-    // The real toggle carries an aria-label; the shared fake only renders its id.
-    fireEvent.click(document.getElementById("agents-tool-writer-guidance_index")!);
-    fireEvent.click(document.getElementById("agents-planner-toggle-case_agent")!);
+    fireEvent.click(screen.getByRole("switch", { name: /Writer.*index/i }));
+    fireEvent.click(screen.getByRole("switch", { name: /Planner may choose Case agent/ }));
     // One model change per recipe that runs the Writer, then the setting, tools and planner switch.
     expect(screen.getByTestId("agents-changes-count")).toHaveTextContent("5 changes ready");
     fireEvent.change(screen.getByLabelText("Note (optional)"), { target: { value: "Try B" } });
@@ -286,7 +286,7 @@ describe("Settings › Agents", () => {
       fail(400, { message: "no", refusals: [{ index: 1, reason: "Limit too high" }] }),
     );
     render(<AgentsSection />);
-    fireEvent.change(screen.getByLabelText("Model for Writer"), { target: { value: "m-b" } });
+    await pickOption(screen.getByRole("combobox", { name: "Model for Writer" }), "Model B");
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "6" } });
     fireEvent.click(screen.getByRole("button", { name: "Create draft release" }));
     expect(await screen.findByTestId("agents-refusal-1")).toHaveTextContent("Limit too high");

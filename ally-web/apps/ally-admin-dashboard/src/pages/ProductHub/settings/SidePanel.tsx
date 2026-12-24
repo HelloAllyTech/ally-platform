@@ -19,7 +19,10 @@ export const SidePanel: React.FC<{
     box.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
     const away = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) close.current();
+      const t = e.target as Element;
+      // A select's list is drawn in a portal outside the panel; picking from it is not "away".
+      if (t.closest?.("[data-radix-popper-content-wrapper], [role=listbox]")) return;
+      if (!box.current?.contains(t)) close.current();
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", away);

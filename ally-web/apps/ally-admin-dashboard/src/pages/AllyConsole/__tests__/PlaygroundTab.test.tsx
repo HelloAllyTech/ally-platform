@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -79,8 +80,13 @@ const respond = (body: { releaseId: string }) => {
   };
 };
 
-const pickCourse = () =>
-  fireEvent.change(screen.getByLabelText("Choose a course"), { target: { value: "t-1" } });
+// The design-system select is a Radix combobox: open it, then choose an option by its words.
+const choose = async (label: string, option: string) => {
+  await userEvent.click(screen.getByRole("combobox", { name: label }));
+  await userEvent.click(await screen.findByRole("option", { name: option }));
+};
+
+const pickCourse = () => choose("Choose a course", "Active listening");
 
 const say = (text: string) =>
   fireEvent.change(screen.getByLabelText("What the learner says"), { target: { value: text } });
@@ -136,37 +142,39 @@ describe("PlaygroundTab", () => {
     it("starts with the live release as A and the newest draft as B, so the first run compares the change", () => {
       render(<PlaygroundTab />);
 
-      expect(screen.getByLabelText("Release A")).toHaveValue("rel-3");
-      expect(screen.getByLabelText("Release B")).toHaveValue("rel-4");
+      expect(screen.getByRole("combobox", { name: "Release A" })).toHaveTextContent("v3");
+      expect(screen.getByRole("combobox", { name: "Release B" })).toHaveTextContent("v4");
       expect(screen.getByTestId("pane-rel-3")).toHaveTextContent("v3");
       expect(screen.getByTestId("pane-rel-4")).toHaveTextContent("v4");
     });
 
-    it("labels each release option with its status in words", () => {
+    it("labels each release option with its status in words", async () => {
       render(<PlaygroundTab />);
 
-      expect(
-        within(screen.getByLabelText("Release A")).getByText("v3 · Live (GA)"),
-      ).toBeInTheDocument();
-      expect(
-        within(screen.getByLabelText("Release A")).getByText("v4 · Draft"),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: "Release A" })).toHaveTextContent(
+        "v3 · Live (GA)",
+      );
+      await userEvent.click(screen.getByRole("combobox", { name: "Release A" }));
+      expect(await screen.findByRole("option", { name: "v3 · Live (GA)" })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "v4 · Draft" })).toBeInTheDocument();
     });
 
-    it("does not let one release be compared with itself", () => {
+    it("does not let one release be compared with itself", async () => {
       render(<PlaygroundTab />);
 
-      fireEvent.change(screen.getByLabelText("Release A"), { target: { value: "rel-4" } });
+      await choose("Release A", "v4 · Draft");
 
-      expect(screen.getByLabelText("Release B")).toHaveValue("");
+      expect(screen.getByRole("combobox", { name: "Release B" })).toHaveTextContent(
+        "No second release",
+      );
       expect(screen.queryByTestId("pane-rel-3")).not.toBeInTheDocument();
     });
 
-    it("says what is missing instead of leaving Send mysteriously disabled", () => {
+    it("says what is missing instead of leaving Send mysteriously disabled", async () => {
       render(<PlaygroundTab />);
       expect(screen.getByTestId("playground-blocked")).toHaveTextContent("Choose a course first.");
 
-      pickCourse();
+      await pickCourse();
       expect(screen.getByTestId("playground-blocked")).toHaveTextContent(
         "Write a message or choose a card action.",
       );
@@ -176,9 +184,9 @@ describe("PlaygroundTab", () => {
       expect(screen.getByRole("button", { name: "Send to both" })).toBeEnabled();
     });
 
-    it("refuses an items-completed figure out of range", () => {
+    it("refuses an items-completed figure out of range", async () => {
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
       say("hello");
 
       fireEvent.change(screen.getByLabelText("Items completed"), { target: { value: "900" } });
@@ -189,10 +197,11 @@ describe("PlaygroundTab", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("0 to 500");
     });
 
-    it("offers no safety mode of Crisis: the monitor decides that", () => {
+    it("offers no safety mode of Crisis: the monitor decides that", async () => {
       render(<PlaygroundTab />);
 
-      const options = within(screen.getByLabelText("Safety mode")).getAllByRole("option");
+      await userEvent.click(screen.getByRole("combobox", { name: "Safety mode" }));
+      const options = await screen.findAllByRole("option");
       expect(options.map(option => option.textContent)).toEqual([
         "Normal",
         "Care",
@@ -204,8 +213,8 @@ describe("PlaygroundTab", () => {
   describe("running", () => {
     it("sends the same line to both releases with the scenario, each with its own empty history", async () => {
       render(<PlaygroundTab />);
-      pickCourse();
-      fireEvent.change(screen.getByLabelText("Safety mode"), { target: { value: "CARE" } });
+      await pickCourse();
+      await choose("Safety mode", "Care");
       fireEvent.change(screen.getByLabelText("Items completed"), { target: { value: "4" } });
       say("I feel stuck");
 
@@ -229,7 +238,7 @@ describe("PlaygroundTab", () => {
 
     it("shows each release's reply in its own column, with the numbers, situation report and safety verdict", async () => {
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
       say("hello");
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
 
@@ -267,7 +276,7 @@ describe("PlaygroundTab", () => {
         abort: vi.fn(),
       }));
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
       say("hello");
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
 
@@ -285,7 +294,7 @@ describe("PlaygroundTab", () => {
 
     it("says when no tools were called", async () => {
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
       say("hello");
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
 
@@ -300,7 +309,7 @@ describe("PlaygroundTab", () => {
         abort: vi.fn(),
       }));
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
       say("I want to end it");
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
 
@@ -316,7 +325,7 @@ describe("PlaygroundTab", () => {
         abort: vi.fn(),
       }));
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
       say("hello");
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
 
@@ -333,7 +342,7 @@ describe("PlaygroundTab", () => {
 
     it("clears the message once sent, ready for the next line", async () => {
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
       say("hello");
 
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
@@ -345,7 +354,7 @@ describe("PlaygroundTab", () => {
   describe("continuing the conversation", () => {
     it("sends each release its own earlier replies, with the same new learner line", async () => {
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
       say("first");
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
       await waitFor(() => expect(screen.getAllByTestId("pane-reply")).toHaveLength(2));
@@ -372,7 +381,7 @@ describe("PlaygroundTab", () => {
 
     it("starts over when asked, clearing both columns and keeping the scenario", async () => {
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
       say("first");
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
       await waitFor(() => expect(screen.getAllByTestId("pane-reply")).toHaveLength(2));
@@ -380,18 +389,18 @@ describe("PlaygroundTab", () => {
       fireEvent.click(screen.getByRole("button", { name: "Start over" }));
 
       expect(screen.queryByTestId("pane-reply")).not.toBeInTheDocument();
-      expect(screen.getByLabelText("Choose a course")).toHaveValue("t-1");
+      expect(screen.getByRole("combobox", { name: "Choose a course" })).toHaveTextContent(
+        "Active listening",
+      );
     });
   });
 
   describe("variations", () => {
     it("sends a card action alone, leaving the message empty", async () => {
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
 
-      fireEvent.change(screen.getByLabelText("Card action (optional)"), {
-        target: { value: "start" },
-      });
+      await choose("Card action (optional)", "Pressed Start");
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
 
       await waitFor(() => expect(h.run).toHaveBeenCalledTimes(2));
@@ -403,8 +412,8 @@ describe("PlaygroundTab", () => {
 
     it("runs a visitor without progress or an organisation layer", async () => {
       render(<PlaygroundTab />);
-      pickCourse();
-      fireEvent.change(screen.getByLabelText("Organisation layer"), { target: { value: "org-1" } });
+      await pickCourse();
+      await choose("Organisation layer", "Acme Helpline");
       fireEvent.click(screen.getByLabelText("Run as an anonymous visitor"));
       say("hi");
 
@@ -420,8 +429,8 @@ describe("PlaygroundTab", () => {
 
     it("sends the organisation layer when one is chosen", async () => {
       render(<PlaygroundTab />);
-      pickCourse();
-      fireEvent.change(screen.getByLabelText("Organisation layer"), { target: { value: "org-1" } });
+      await pickCourse();
+      await choose("Organisation layer", "Acme Helpline");
       say("hi");
 
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
@@ -432,8 +441,8 @@ describe("PlaygroundTab", () => {
 
     it("runs a single release when no second one is chosen", async () => {
       render(<PlaygroundTab />);
-      pickCourse();
-      fireEvent.change(screen.getByLabelText("Release B"), { target: { value: "" } });
+      await pickCourse();
+      await choose("Release B", "No second release");
       say("hi");
 
       fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -454,7 +463,7 @@ describe("PlaygroundTab", () => {
           : respond(body),
       );
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
       say("hi");
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
 
@@ -491,7 +500,7 @@ describe("PlaygroundTab", () => {
         };
       });
       render(<PlaygroundTab />);
-      pickCourse();
+      await pickCourse();
       say("hi");
       fireEvent.click(screen.getByRole("button", { name: "Send to both" }));
 

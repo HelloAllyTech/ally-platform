@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { BuilderEvalChecklistItem } from "@types";
@@ -47,8 +48,13 @@ describe("ChecklistEditor", () => {
     expect(screen.getByLabelText(strings.textLabel("C2"))).toHaveValue(
       "Plans a new challenger job",
     );
-    expect(screen.getByLabelText(strings.kindLabel("C1"))).toHaveValue("must");
-    expect(screen.getByLabelText(strings.kindLabel("C2"))).toHaveValue("must_not");
+    // The kind is a design-system select: its combobox shows the chosen kind's words.
+    expect(screen.getByRole("combobox", { name: strings.kindLabel("C1") })).toHaveTextContent(
+      strings.kindMust,
+    );
+    expect(screen.getByRole("combobox", { name: strings.kindLabel("C2") })).toHaveTextContent(
+      strings.kindMustNot,
+    );
   });
 
   it("says what an empty checklist costs, rather than showing nothing", () => {
@@ -70,13 +76,12 @@ describe("ChecklistEditor", () => {
     ]);
   });
 
-  it("switches an item between must and must not", () => {
+  it("switches an item between must and must not", async () => {
     const onDraft = vi.fn();
     render(<Harness onDraft={onDraft} />);
 
-    fireEvent.change(screen.getByLabelText(strings.kindLabel("C1")), {
-      target: { value: "must_not" },
-    });
+    await userEvent.click(screen.getByRole("combobox", { name: strings.kindLabel("C1") }));
+    await userEvent.click(screen.getByRole("option", { name: strings.kindMustNot }));
 
     expect(onDraft).toHaveBeenLastCalledWith([{ ...seed[0], kind: "must_not" }, seed[1]]);
   });

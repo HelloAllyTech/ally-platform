@@ -35,7 +35,20 @@ const { HubAgentSettings, HubAgentRunPage } = await import("../settings/HubAgent
 
 const empty = { items: [], secondsPerCard: 30, updates: [], unread: 0 };
 
-const box = (id: string) => document.getElementById(id) as HTMLInputElement;
+// The design-system controls carry no ids: a control is found by its role and visible label.
+const BOXES: Record<string, [string, string | RegExp]> = {
+  "hub-agent-enabled": ["checkbox", "The agent is on"],
+  "hub-agent-dailyNotes": ["checkbox", /^On other days, also run/],
+  "hub-research-web-search": ["checkbox", "Interviews may search the web too"],
+  "hub-composer-agent": ["checkbox", /^Work out what each message is/],
+  "hub-agent-questionDays": ["spinbutton", "Questions wait (days)"],
+  "hub-agent-weight-notes": ["spinbutton", "Note"],
+  "hub-agent-bucketLane": ["spinbutton", "Fits the strategy"],
+};
+const box = (id: string) => {
+  const [role, name] = BOXES[id];
+  return screen.queryByRole(role, { name }) as HTMLInputElement;
+};
 const saveButton = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
 
 const draft = (over: Record<string, unknown> = {}) => ({
@@ -557,7 +570,7 @@ describe("Hub agent (chunk 13g)", () => {
         <HubAgentSettings settings={settings({ dailyNotes: true })} />
       </MemoryRouter>,
     );
-    expect(box("hub-agent-dailyNotes").checked).toBe(true);
+    expect(box("hub-agent-dailyNotes")).toBeChecked();
     expect(screen.getByText(/up to \$1\.50 a run/)).toBeTruthy();
     fireEvent.click(box("hub-agent-dailyNotes"));
     expect(saveButton().disabled).toBe(false);
@@ -578,10 +591,10 @@ describe("Hub agent (chunk 13g)", () => {
         <HubAgentSettings settings={settings()} />
       </MemoryRouter>,
     );
-    expect(box("hub-research-web-search").checked).toBe(true);
+    expect(box("hub-research-web-search")).toBeChecked();
     expect(box("hub-composer-agent")).toBeNull(); // Advanced is closed until opened.
     fireEvent.click(screen.getByTestId("hub-agent-advanced-toggle"));
-    expect(box("hub-composer-agent").checked).toBe(true);
+    expect(box("hub-composer-agent")).toBeChecked();
     fireEvent.click(box("hub-research-web-search"));
     fireEvent.change(box("hub-agent-questionDays"), { target: { value: "9" } });
     fireEvent.click(saveButton());

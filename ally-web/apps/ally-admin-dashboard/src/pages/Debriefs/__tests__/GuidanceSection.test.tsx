@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -123,14 +124,12 @@ describe("Analytics › Debriefs › Guidance", () => {
     expect(screen.getByTestId("tile-Agent chosen")).toHaveTextContent("—");
   });
 
-  it("asks again with the new window and mode", () => {
+  it("asks again with the new window and mode", async () => {
     render(<GuidanceSection />);
     expect(h.q).toHaveBeenLastCalledWith({ days: 30, mode: "all" });
-    fireEvent.change(screen.getByLabelText("Period"), { target: { value: "Last 7 days" } });
+    await pickOption(screen.getByRole("combobox", { name: "Period" }), "Last 7 days");
     expect(h.q).toHaveBeenLastCalledWith({ days: 7, mode: "all" });
-    fireEvent.change(screen.getByRole("combobox", { name: "Show" }), {
-      target: { value: "Shadow" },
-    });
+    await pickOption(screen.getByRole("combobox", { name: "Show" }), "Shadow");
     expect(h.q).toHaveBeenLastCalledWith({ days: 7, mode: "shadow" });
   });
 });

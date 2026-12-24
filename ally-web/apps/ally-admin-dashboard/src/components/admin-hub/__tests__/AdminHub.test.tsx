@@ -1,6 +1,7 @@
 import React from "react";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
@@ -97,10 +98,10 @@ describe("AdminHub", () => {
     expect(screen.getByRole("link", { name: "Library" })).toHaveAttribute("href", "/hub/library");
   });
 
-  it("keeps the view in ?view= and drops it for the first view", () => {
+  it("keeps the view in ?view= and drops it for the first view", async () => {
     renderAt("/hub/courses?view=copilot");
     expect(screen.getByText("copilot panel")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("h-view-list"));
+    await userEvent.click(screen.getByRole("tab", { name: "Courses" }));
     expect(screen.getByTestId("where")).toHaveTextContent(/^\/hub\/courses$/);
   });
 

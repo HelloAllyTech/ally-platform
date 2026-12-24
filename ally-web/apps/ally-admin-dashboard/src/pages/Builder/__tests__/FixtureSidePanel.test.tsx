@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -127,9 +128,10 @@ describe("FixtureSidePanel", () => {
       fireEvent.change(screen.getByLabelText(strings.checklist.textLabel("C2")), {
         target: { value: "Plans a new queue for digests" },
       });
-      fireEvent.change(screen.getByLabelText(strings.checklist.kindLabel("C2")), {
-        target: { value: "must" },
-      });
+      await userEvent.click(
+        screen.getByRole("combobox", { name: strings.checklist.kindLabel("C2") }),
+      );
+      await userEvent.click(screen.getByRole("option", { name: strings.checklist.kindMust }));
       fireEvent.click(saveButton());
 
       await waitFor(() => expect(updateFixture).toHaveBeenCalledTimes(1));

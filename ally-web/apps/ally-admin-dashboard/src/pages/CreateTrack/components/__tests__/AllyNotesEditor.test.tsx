@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -124,8 +125,11 @@ describe("AllyNotesEditor", () => {
     it("shows a trainer's override as chosen, and the default for the rest", () => {
       render(<AllyNotesEditor trackId="track-1" canDraft />);
 
-      expect(screen.getByLabelText("Reflection: Yours")).toHaveValue("low");
-      expect(screen.getByLabelText("Welcome article: Yours")).toHaveValue("");
+      // Each tension is a design-system select: its combobox shows the chosen row's words.
+      expect(screen.getByRole("combobox", { name: "Reflection: Yours" })).toHaveTextContent("Low");
+      expect(screen.getByRole("combobox", { name: "Welcome article: Yours" })).toHaveTextContent(
+        /^Use the default/,
+      );
     });
 
     it("says a course with no items has none to pace", () => {
@@ -167,9 +171,8 @@ describe("AllyNotesEditor", () => {
       render(<AllyNotesEditor trackId="track-1" canDraft />);
 
       fireEvent.change(notesBox(), { target: { value: "  Go gently.  " } });
-      fireEvent.change(screen.getByLabelText("Welcome article: Yours"), {
-        target: { value: "medium" },
-      });
+      await userEvent.click(screen.getByRole("combobox", { name: "Welcome article: Yours" }));
+      await userEvent.click(screen.getByRole("option", { name: "Medium" }));
       fireEvent.click(screen.getByRole("button", { name: "Save notes" }));
 
       await waitFor(() => expect(h.save).toHaveBeenCalledTimes(1));
@@ -187,7 +190,8 @@ describe("AllyNotesEditor", () => {
     it("clears an override with 'Use the default', which sends the rest and not that item", async () => {
       render(<AllyNotesEditor trackId="track-1" canDraft />);
 
-      fireEvent.change(screen.getByLabelText("Reflection: Yours"), { target: { value: "" } });
+      await userEvent.click(screen.getByRole("combobox", { name: "Reflection: Yours" }));
+      await userEvent.click(screen.getByRole("option", { name: /^Use the default/ }));
       fireEvent.click(screen.getByRole("button", { name: "Save notes" }));
 
       await waitFor(() => expect(h.save).toHaveBeenCalled());

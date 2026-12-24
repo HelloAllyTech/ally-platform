@@ -37,9 +37,8 @@ describe("TemplateAboutBody", () => {
       "Before it goes live",
       "Starter documents it adds",
     ]);
-    expect(screen.getByTestId("template-about-evidence").textContent).toBe(
-      "Tested in another format",
-    );
+    // The evidence label sits in the science section's header, beside its heading.
+    expect(screen.getByText("Tested in another format")).toBeTruthy();
     expect(screen.getByText("It does not diagnose.")).toBeTruthy();
     expect(
       screen.getByText(
@@ -73,16 +72,22 @@ describe("TemplateAboutBody", () => {
     const labels = (["tested_as_is", "tested_other_format", "guidance", "practice"] as const).map(
       evidence => {
         const { unmount } = render(<TemplateAboutBody about={{ ...ABOUT, evidence }} />);
-        const text = screen.getByTestId("template-about-evidence").textContent;
+        const present = [
+          "Tested in this format",
+          "Tested in another format",
+          "Based on expert guidance",
+          "Based on practice, not research",
+        ].filter(label => screen.queryByText(label) !== null);
         unmount();
-        return text;
+        return present;
       },
     );
+    // Exactly one label shows for each level, and each level shows its own.
     expect(labels).toEqual([
-      "Tested in this format",
-      "Tested in another format",
-      "Based on expert guidance",
-      "Based on practice, not research",
+      ["Tested in this format"],
+      ["Tested in another format"],
+      ["Based on expert guidance"],
+      ["Based on practice, not research"],
     ]);
   });
 });

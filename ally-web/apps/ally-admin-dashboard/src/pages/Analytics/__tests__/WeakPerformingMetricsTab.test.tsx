@@ -144,6 +144,22 @@ beforeEach(() => {
   });
 });
 
+/**
+ * The help buttons draw the design-system tooltip: its words show when the button is focused (or
+ * hovered), not as standing page text. Focus the button the way a keyboard user would and return
+ * the tooltip that opens.
+ */
+const tooltipOf = async (name: string | RegExp) => {
+  const button = screen.getByRole("button", { name });
+  act(() => button.focus());
+  // The charts keep an empty tooltip node of their own; the one with words is the help's.
+  return waitFor(() => {
+    const tip = screen.getAllByRole("tooltip").find(node => node.textContent);
+    if (!tip) throw new Error("no tooltip with words is open");
+    return tip;
+  });
+};
+
 describe("WeakPerformingMetricsTab", () => {
   describe("thin buckets", () => {
     // Traffic per language is lumpy: Tamil ran 97 real sessions in the week of
@@ -462,7 +478,7 @@ describe("WeakPerformingMetricsTab", () => {
     expect(screen.getByText(/improving/)).toBeInTheDocument();
   });
 
-  it("keeps the caveat reachable without putting it in the reader's way", () => {
+  it("keeps the caveat reachable without putting it in the reader's way", async () => {
     // This test previously asserted the opposite — that the caveat rendered as
     // body text on the card. That was the original intent and it did not
     // survive contact with the live tab: four lines of weighting rules sat
@@ -488,11 +504,11 @@ describe("WeakPerformingMetricsTab", () => {
     });
     render(<WeakPerformingMetricsTab {...filters} />);
 
-    // Carbon names the trigger from the tooltip's own content, so the caveat is
-    // what a screen reader announces on the help control.
-    expect(
-      screen.getByRole("button", { name: /Segment by model or this misleads/ }),
-    ).toBeInTheDocument();
+    // Not standing text on the card: it opens from the help control on focus, and that control
+    // is named for what it explains.
+    expect(screen.queryByText(/Segment by model or this misleads/)).not.toBeInTheDocument();
+    const tip = await tooltipOf("How Repeated turns is measured");
+    expect(tip).toHaveTextContent("Segment by model or this misleads.");
   });
 
   it("marks a not-measured series so an empty line is not read as good news", () => {
@@ -808,12 +824,13 @@ describe("WeakPerformingMetricsTab", () => {
     expect(screen.getByText(/substantially session length/)).toBeInTheDocument();
   });
 
-  it("pins the judge and parameter versions on the page", () => {
+  it("pins the judge and parameter versions on the page", async () => {
     render(<WeakPerformingMetricsTab {...filters} />);
     // A threshold change moves every historical point, so the version a chart
-    // was cut with has to be visible next to it.
-    expect(screen.getByText(/gemini-2.5-pro/)).toBeInTheDocument();
-    expect(screen.getByText(/v2/)).toBeInTheDocument();
+    // was cut with has to be one focus away from it.
+    const tip = await tooltipOf("Data provenance");
+    expect(tip).toHaveTextContent(/gemini-2.5-pro/);
+    expect(tip).toHaveTextContent(/v2/);
   });
 
   it("refetches with the chosen model so a metric can be segmented", async () => {
@@ -952,15 +969,15 @@ describe("WeakPerformingMetricsTab", () => {
    * read through the drift judge's pin. The tab must name each family, and must
    * say "not run" rather than silently omitting one that has no rows yet.
    */
-  it("names the judge version of every family, including one not yet run", () => {
+  it("names the judge version of every family, including one not yet run", async () => {
     render(<WeakPerformingMetricsTab {...filters} />);
 
     // The versions moved out of the header and into the provenance tooltip —
     // still one per family, still saying "not run" rather than omitting one.
-    const provenance = screen.getByRole("button", { name: /Judge \(drift\)/ });
-    expect(provenance).toHaveAccessibleName(/Judge \(drift\): gemini-2\.5-pro\/v2/);
-    expect(provenance).toHaveAccessibleName(/Judge \(language\): gemini-2\.5-pro\/v1/);
-    expect(provenance).toHaveAccessibleName(/Judge \(groundedness\): not run/);
+    const tip = await tooltipOf("Data provenance");
+    expect(tip).toHaveTextContent(/Judge \(drift\): gemini-2\.5-pro\/v2/);
+    expect(tip).toHaveTextContent(/Judge \(language\): gemini-2\.5-pro\/v1/);
+    expect(tip).toHaveTextContent(/Judge \(groundedness\): not run/);
   });
 
   /**
@@ -971,7 +988,7 @@ describe("WeakPerformingMetricsTab", () => {
    * only ever appeared inside the delta sentence, which needs two buckets, so a
    * single-bucket card said nothing about whether a rise was good or bad.
    */
-  it("captions the card with what it counts, not with the caveat", () => {
+  it("captions the card with what it counts, not with the caveat", async () => {
     queryMock.mockReturnValue({
       data: response({
         groups: [
@@ -995,10 +1012,12 @@ describe("WeakPerformingMetricsTab", () => {
     const caption = screen.getByText("Actor turns that repeat something the actor already said.");
     expect(caption.tagName).toBe("P");
 
-    // The caveat is still in the document — Carbon renders tooltip content
-    // inline — but inside the popover rather than as the card's caption.
-    const caveat = screen.getByText(/Segment by model or this misleads/);
-    expect(caveat.className).toContain("tooltip-content");
+    // The caveat is still reachable — in the help control's popover, opened on focus —
+    // rather than standing as the card's caption.
+    expect(screen.queryByText(/Segment by model or this misleads/)).not.toBeInTheDocument();
+    const tip = await tooltipOf("How Turns repeating an earlier turn is measured");
+    expect(tip).toHaveTextContent("Segment by model or this misleads: repetition differs 6.6x.");
+    expect(caption).not.toHaveTextContent(/Segment by model/);
   });
 
   /**
@@ -1062,7 +1081,7 @@ describe("WeakPerformingMetricsTab", () => {
     expect(screen.queryByText(/compared, not trended/)).not.toBeInTheDocument();
   });
 
-  it("carries no banner, and keeps provenance at the foot", () => {
+  it("carries no banner, and keeps provenance at the foot", async () => {
     // The header was six lines: mix warning, parameter version, the reasoning
     // for pinning it, and three judge versions — above the numbers.
     render(<WeakPerformingMetricsTab {...filters} />);
@@ -1072,7 +1091,7 @@ describe("WeakPerformingMetricsTab", () => {
     expect(screen.queryByText(/Segment before reading/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Thresholds define these metrics/)).not.toBeInTheDocument();
     // Provenance stays reachable, at the foot rather than above the numbers.
-    expect(screen.getByRole("button", { name: /Parameters v1/ })).toBeInTheDocument();
+    expect(await tooltipOf("Data provenance")).toHaveTextContent(/Parameters v1/);
   });
 
   /**
@@ -1280,11 +1299,14 @@ describe("WeakPerformingMetricsTab turn conditions", () => {
     expect(screen.queryByText(/Infinity/)).not.toBeInTheDocument();
   });
 
-  it("the tooltip button for turn conditions factors has an accessible label (factor.description)", () => {
+  it("the tooltip button for turn conditions factors has an accessible label and says factor.description", async () => {
     withConditions({});
     render(<WeakPerformingMetricsTab {...filters} />);
-    const expectedAccessibleName = "Wall-clock time from the learner finishing to the reply starting.";
-    expect(screen.getByRole("button", { name: expectedAccessibleName })).toBeInTheDocument();
+    // Named for the factor it explains; the description opens from it on focus.
+    const tip = await tooltipOf("About How long the actor took to reply");
+    expect(tip).toHaveTextContent(
+      "Wall-clock time from the learner finishing to the reply starting.",
+    );
   });
 
   it("keeps the server's ordering rather than re-sorting in the client", () => {

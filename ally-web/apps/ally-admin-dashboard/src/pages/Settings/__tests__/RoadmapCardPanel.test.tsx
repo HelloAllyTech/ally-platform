@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PublicRoadmapItem } from "@api";
@@ -105,8 +106,13 @@ describe("RoadmapCardPanel", () => {
     );
 
     expect(screen.getByRole("dialog", { name: strings.addPanelTitle })).toBeInTheDocument();
-    expect(screen.getByLabelText(strings.categoryLabel)).toHaveValue("perform");
-    expect(screen.getByLabelText(strings.stageLabel)).toHaveValue("lab");
+    // The design-system selects show the chosen option's name.
+    expect(screen.getByRole("combobox", { name: strings.categoryLabel })).toHaveTextContent(
+      strings.categories.perform,
+    );
+    expect(screen.getByRole("combobox", { name: strings.stageLabel })).toHaveTextContent(
+      strings.stages.lab,
+    );
     expect(screen.getByRole("switch", { name: strings.visibleLabel })).toBeChecked();
   });
 
@@ -165,7 +171,9 @@ describe("RoadmapCardPanel", () => {
     );
     expect(screen.getByLabelText(strings.noteLabel)).toHaveValue("Current priority");
 
-    fireEvent.change(screen.getByLabelText(strings.stageLabel), { target: { value: "released" } });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("combobox", { name: strings.stageLabel }));
+    await user.click(await screen.findByRole("option", { name: strings.stages.released }));
     fireEvent.click(screen.getByRole("switch", { name: strings.visibleLabel }));
     await save();
 

@@ -1,7 +1,7 @@
 import "@constants";
 import React from "react";
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -139,10 +139,10 @@ describe("Build ▾", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /Open in Claude Code/ }));
     const input = await screen.findByLabelText("Folder");
     fireEvent.change(input, { target: { value: "/Users/me/ally-platform" } });
-    const save = screen
-      .getAllByRole("button", { name: "Open in Claude Code" })
-      .find(el => el.closest(".cds--modal"));
-    fireEvent.click(save!);
+    const save = within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Open in Claude Code",
+    });
+    fireEvent.click(save);
     await waitFor(() => expect(mockRecordSent).toHaveBeenCalledWith("OPP-0388"));
     expect(window.location.href).toMatch(/^claude:\/\/code\/new\?q=/);
     expect(window.location.href).toContain("folder=%2FUsers%2Fme%2Fally-platform");

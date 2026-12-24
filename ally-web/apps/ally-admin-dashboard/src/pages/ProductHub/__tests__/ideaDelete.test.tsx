@@ -151,7 +151,8 @@ describe("deleting an idea (chunk 10i)", () => {
       "Its chat, answers and pieces are removed for good. This can't be undone.",
     );
     const del = screen.getByRole("button", { name: "Delete" });
-    expect(del.className).toContain("cds--btn--danger");
+    // The design-system dialog draws its confirm button as the danger kind.
+    expect(del).toHaveAttribute("data-variant", "danger");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(api.remove).not.toHaveBeenCalled();
   });

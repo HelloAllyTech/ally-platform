@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -763,12 +764,13 @@ describe("Settings › Autonomy, Score and Tests (v2, U4)", () => {
     renderPage("#autonomy");
     const rows = within(screen.getByTestId("org-tryouts")).getAllByTestId("org-tryout-row");
     expect(rows.length).toBeGreaterThan(0);
-    const select = within(rows[0]).getByRole("combobox") as HTMLSelectElement;
-    expect(Array.from(select.options).map(o => o.textContent)).toEqual([
+    const select = within(rows[0]).getByRole("combobox");
+    await userEvent.click(select);
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
       "Yes",
       "No: only once live for everyone",
     ]);
-    fireEvent.change(select, { target: { value: "never" } });
+    await userEvent.click(screen.getByRole("option", { name: "No: only once live for everyone" }));
     await waitFor(() =>
       expect(h.setOrg).toHaveBeenCalledWith({ tenantId: "t1", changes: { canary: "never" } }),
     );

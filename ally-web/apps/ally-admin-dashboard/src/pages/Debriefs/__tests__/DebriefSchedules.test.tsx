@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -285,9 +286,10 @@ describe("Schedules table", () => {
 
   it("a job that calls no model saves a frequency change at once", async () => {
     render(<SchedulesSection />);
-    fireEvent.change(screen.getByLabelText(s.oftenLabel(s.jobs["debrief-pm-agent-expiry"].name)), {
-      target: { value: s.frequency["1min"] },
-    });
+    await pickOption(
+      screen.getByRole("combobox", { name: s.oftenLabel(s.jobs["debrief-pm-agent-expiry"].name) }),
+      s.frequency["1min"],
+    );
     await waitFor(() =>
       expect(h.update).toHaveBeenCalledWith({ key: "debrief-pm-agent-expiry", frequency: "1min" }),
     );
@@ -297,9 +299,7 @@ describe("Schedules table", () => {
   it("the Debrief PM agent's frequency asks to confirm, with the spend effect, then saves confirmed", async () => {
     render(<SchedulesSection />);
     const name = s.jobs["debrief-pm-agent"].name;
-    fireEvent.change(screen.getByLabelText(s.oftenLabel(name)), {
-      target: { value: s.frequency.daily },
-    });
+    await pickOption(screen.getByRole("combobox", { name: s.oftenLabel(name) }), s.frequency.daily);
     expect(h.update).not.toHaveBeenCalled();
     expect(screen.getByText(s.budgetBody)).toBeInTheDocument();
     // 0.84 × 30/7 ≈ $3.60 a month now; 0.84 × 30 = $25.20 after
