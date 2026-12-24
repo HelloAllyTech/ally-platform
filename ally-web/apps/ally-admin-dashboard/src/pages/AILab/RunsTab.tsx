@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BarChart3, Copy, Delete, Upload, Users, WandStars } from "@icons";
 import { toast } from "sonner";
 
+import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -225,13 +226,9 @@ export const RunsTab: React.FC = () => {
                       {en.aiLab.runs.bulkAssignAction}
                     </Button>
                   )}
-                  <button
-                    type="button"
-                    onClick={clearSelection}
-                    className="min-h-10 text-sm text-typography-600 hover:text-typography-900 underline md:min-h-0"
-                  >
+                  <DsButton variant="link" onClick={clearSelection}>
                     {en.aiLab.runs.clearSelection}
-                  </button>
+                  </DsButton>
                 </div>
               </div>
             )}
@@ -241,15 +238,14 @@ export const RunsTab: React.FC = () => {
                   <TableRow className="bg-background-secondary text-typography-700 text-sm">
                     <TableHeader className="px-4 py-3 w-[36px]">
                       {headerEligibleRuns.length > 0 && (
-                        <input
-                          type="checkbox"
-                          className="w-4 h-4"
-                          checked={allHeaderSelected}
-                          ref={el => {
-                            if (el) el.indeterminate = !allHeaderSelected && someHeaderSelected;
-                          }}
-                          onChange={toggleSelectAll}
-                          aria-label={en.common.select}
+                        <Checkbox
+                          label={<span className="sr-only">{en.common.select}</span>}
+                          checked={
+                            !allHeaderSelected && someHeaderSelected
+                              ? "indeterminate"
+                              : allHeaderSelected
+                          }
+                          onCheckedChange={toggleSelectAll}
                         />
                       )}
                     </TableHeader>
@@ -289,13 +285,11 @@ export const RunsTab: React.FC = () => {
                           onClick={e => e.stopPropagation()}
                         >
                           {kind && (
-                            <input
-                              type="checkbox"
-                              className="w-4 h-4"
+                            <Checkbox
+                              label={<span className="sr-only">{en.common.select}</span>}
                               checked={selectedIds.has(run.id)}
                               disabled={checkboxDisabled}
-                              onChange={() => toggleSelectRow(run)}
-                              aria-label={en.common.select}
+                              onCheckedChange={() => toggleSelectRow(run)}
                             />
                           )}
                         </TableCell>
@@ -334,81 +328,87 @@ export const RunsTab: React.FC = () => {
                         <TableCell className="px-4 py-3 align-top">
                           <div className="flex items-center justify-end gap-1 text-typography-600 md:gap-3">
                             {!!run.batchId && (batchCounts.get(run.batchId) ?? 0) > 1 && (
-                              <button
+                              <DsButton
+                                variant="ghost"
+                                size="sm"
+                                iconOnly
+                                icon={<Copy size={18} />}
                                 onClick={e => {
                                   e.stopPropagation();
                                   setCompareRun(run);
                                 }}
-                                className="inline-flex h-10 w-10 items-center justify-center hover:text-primary-600 md:block md:h-auto md:w-auto"
                                 aria-label={en.aiLab.compare.action}
                                 title={en.aiLab.compare.action}
-                              >
-                                <Copy size={18} />
-                              </button>
+                              />
                             )}
                             {run.status === "COMPLETED" && (
-                              <button
+                              <DsButton
+                                variant="ghost"
+                                size="sm"
+                                iconOnly
+                                icon={<WandStars width={18} height={18} />}
                                 onClick={e => {
                                   e.stopPropagation();
                                   setAutoEvalRun(run);
                                 }}
-                                className="inline-flex h-10 w-10 items-center justify-center hover:text-primary-600 md:block md:h-auto md:w-auto"
                                 aria-label={en.aiLab.autoEval.action}
                                 title={en.aiLab.autoEval.action}
-                              >
-                                <WandStars width={18} height={18} />
-                              </button>
+                              />
                             )}
                             {run.status === "COMPLETED" && !run.publishedAt && (
-                              <button
+                              <DsButton
+                                variant="ghost"
+                                size="sm"
+                                iconOnly
+                                icon={<Upload size={18} />}
                                 onClick={e => {
                                   e.stopPropagation();
                                   setPublishRun(run);
                                 }}
-                                className="inline-flex h-10 w-10 items-center justify-center hover:text-primary-600 md:block md:h-auto md:w-auto"
                                 aria-label={en.aiLab.publish.action}
                                 title={en.aiLab.publish.action}
-                              >
-                                <Upload size={18} />
-                              </button>
+                              />
                             )}
                             {run.publishedAt && (
                               <>
-                                <button
+                                <DsButton
+                                  variant="ghost"
+                                  size="sm"
+                                  iconOnly
+                                  icon={<Users size={18} />}
                                   onClick={e => {
                                     e.stopPropagation();
                                     setAssignRun(run);
                                   }}
-                                  className="inline-flex h-10 w-10 items-center justify-center hover:text-primary-600 md:block md:h-auto md:w-auto"
                                   aria-label={en.aiLab.assign.action}
                                   title={en.aiLab.assign.action}
-                                >
-                                  <Users size={18} />
-                                </button>
-                                <button
+                                />
+                                <DsButton
+                                  variant="ghost"
+                                  size="sm"
+                                  iconOnly
+                                  icon={<BarChart3 size={18} />}
                                   onClick={e => {
                                     e.stopPropagation();
                                     setResultsRun(run);
                                   }}
-                                  className="inline-flex h-10 w-10 items-center justify-center hover:text-primary-600 md:block md:h-auto md:w-auto"
                                   aria-label={en.aiLab.results.action}
                                   title={en.aiLab.results.action}
-                                >
-                                  <BarChart3 size={18} />
-                                </button>
+                                />
                               </>
                             )}
-                            <button
+                            <DsButton
+                              variant="ghost"
+                              size="sm"
+                              iconOnly
+                              icon={<Delete size={18} />}
                               onClick={e => {
                                 e.stopPropagation();
                                 setDeleteTarget(run);
                               }}
-                              className="inline-flex h-10 w-10 items-center justify-center hover:text-destructive-600 md:block md:h-auto md:w-auto"
                               aria-label="Delete"
                               title="Delete"
-                            >
-                              <Delete size={18} />
-                            </button>
+                            />
                           </div>
                         </TableCell>
                       </TableRow>

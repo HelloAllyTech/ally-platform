@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   InlineLoading,
   TextInput as CarbonTextInput,
 } from "@components/design-system-v2/adapters/Controls";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
-import { buttonClass, Hint } from "./fields";
+import { Hint } from "./fields";
 import { botIdFrom } from "./NewTemplateForm";
 import {
   type TemplateDraft,
@@ -99,15 +100,15 @@ export const SafetyCheck: React.FC<{
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setBot(e.target.value)}
             />
           </div>
-          <button
+          <Button
             type="button"
-            className={buttonClass}
+            variant="primary"
             disabled={!botId || dirty || starting}
             onClick={run}
             data-testid="template-check-run"
           >
             {check ? K.runAgain : K.run}
-          </button>
+          </Button>
         </div>
       )}
       {failed && (

@@ -299,13 +299,17 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits })
   return (
     <div className="ally-plan" data-testid="my-credits">
       {!hasAccount && (
-        <div className="ally-plan__note" data-testid="credits-none">
+        <div className="ally-plan__note ds-type-body-compact" data-testid="credits-none">
           <p style={{ margin: "0 0 8px" }}>{C.noAccount}</p>
           <RequestCredits />
         </div>
       )}
       {(empty || low) && (
-        <div className="ally-plan__note" role="status" data-testid="credits-low">
+        <div
+          className="ally-plan__note ds-type-body-compact"
+          role="status"
+          data-testid="credits-low"
+        >
           <p style={{ margin: "0 0 8px" }}>
             <strong>{C.low.title}.</strong> {empty ? C.low.empty : C.low.body}
           </p>

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Input, Select } from "@ally-ui-mono/design-system";
 import {
   useGetWhatsAppRatesQuery,
   useRetireWhatsAppRateMutation,
@@ -15,7 +16,7 @@ import { ButtonVariant } from "@components/types";
 import { BILLING, fill, labelOf } from "../copy";
 import { formatPerMessage, formatUsd, parseUsdField, todayIso } from "../money";
 import { NoteConfirm, NoteConfirmRequest } from "../NoteConfirm";
-import { Field, inputClass, SidePanel } from "../SidePanel";
+import { Field, SidePanel } from "../SidePanel";
 
 const W = BILLING.whatsapp;
 const CATEGORIES: WhatsAppRateCategory[] = [
@@ -128,9 +129,8 @@ const RatePanel: React.FC<{
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field id="wa-country" label={W.panel.country} help={W.panel.countryHelp}>
-          <input
+          <Input
             id="wa-country"
-            className={inputClass}
             value={country}
             maxLength={2}
             disabled={Boolean(rate)}
@@ -139,24 +139,17 @@ const RatePanel: React.FC<{
           />
         </Field>
         <Field id="wa-category" label={W.panel.category}>
-          <select
+          <Select
             id="wa-category"
-            className={inputClass}
             value={category}
             disabled={Boolean(rate)}
-            onChange={event => setCategory(event.target.value as WhatsAppRateCategory)}
-          >
-            {CATEGORIES.map(c => (
-              <option key={c} value={c}>
-                {W.categories[c]}
-              </option>
-            ))}
-          </select>
+            options={CATEGORIES.map(c => ({ value: c, label: W.categories[c] }))}
+            onValueChange={value => setCategory(value as WhatsAppRateCategory)}
+          />
         </Field>
         <Field id="wa-price" label={W.panel.price}>
-          <input
+          <Input
             id="wa-price"
-            className={inputClass}
             inputMode="decimal"
             value={price}
             onChange={event => setPrice(event.target.value)}
@@ -168,10 +161,9 @@ const RatePanel: React.FC<{
           label={W.panel.effectiveFrom}
           help={BILLING.models.price.effectiveHelp}
         >
-          <input
+          <Input
             id="wa-effective"
             type="date"
-            className={inputClass}
             value={effectiveFrom}
             onChange={event => setEffectiveFrom(event.target.value)}
           />

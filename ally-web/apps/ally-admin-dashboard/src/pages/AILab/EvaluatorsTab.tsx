@@ -3,6 +3,7 @@ import React, { useCallback, useState } from "react";
 import { Copy, Delete, Refresh } from "@icons";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableHead,
@@ -70,15 +71,16 @@ const PasswordModal: React.FC<{
         <div className="text-xs text-typography-500 mb-1 break-all">{email}</div>
         <div className="flex items-center justify-between gap-3">
           <span className="font-mono text-lg text-typography-900 break-all">{password}</span>
-          <button
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<Copy size={18} />}
             type="button"
             onClick={() => copyToClipboard(password)}
-            className="text-typography-600 hover:text-primary-600 shrink-0 -m-2 p-2 md:m-0 md:p-0"
             aria-label={en.aiLab.evaluators.copyPassword}
             title={en.aiLab.evaluators.copyPassword}
-          >
-            <Copy size={18} />
-          </button>
+          />
         </div>
       </div>
       <p className="text-xs text-typography-500 mb-4">
@@ -236,22 +238,24 @@ export const EvaluatorsTab: React.FC = () => {
                     </TableCell>
                     <TableCell className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1 text-typography-600 md:gap-3">
-                        <button
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          icon={<Refresh size={18} />}
                           onClick={() => setRegenerateTarget(evaluator)}
-                          className="inline-flex h-10 w-10 items-center justify-center hover:text-primary-600 md:block md:h-auto md:w-auto"
                           aria-label={en.aiLab.evaluators.regenerate}
                           title={en.aiLab.evaluators.regenerate}
-                        >
-                          <Refresh size={18} />
-                        </button>
-                        <button
+                        />
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          icon={<Delete size={18} />}
                           onClick={() => setDeleteTarget(evaluator)}
-                          className="inline-flex h-10 w-10 items-center justify-center hover:text-destructive-600 md:block md:h-auto md:w-auto"
                           aria-label="Delete"
                           title="Delete"
-                        >
-                          <Delete size={18} />
-                        </button>
+                        />
                       </div>
                     </TableCell>
                   </TableRow>
@@ -272,12 +276,11 @@ export const EvaluatorsTab: React.FC = () => {
         onSave={handleCreate}
       >
         <LabField label={en.aiLab.evaluators.emailLabel} required>
-          <input
+          <Input
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
             placeholder={en.aiLab.evaluators.emailPlaceholder}
-            className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
           />
         </LabField>
       </LabSidePanel>

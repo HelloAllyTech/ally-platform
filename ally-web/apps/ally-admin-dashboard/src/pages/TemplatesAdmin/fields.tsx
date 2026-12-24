@@ -1,17 +1,17 @@
 import React from "react";
 
+import {
+  Button,
+  Checkbox,
+  Combobox,
+  Input,
+  Select as DsSelect,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 
 import type { TemplateIssue } from "./templatesAdminApi";
-
-export const buttonClass =
-  "rounded-md bg-primary-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
-export const secondaryClass =
-  "rounded-md border border-border-light px-3 py-1.5 text-sm font-medium disabled:opacity-50";
-export const dangerClass =
-  "rounded-md border border-red-700 px-3 py-1.5 text-sm font-medium text-red-700 disabled:opacity-50";
-export const inputClass = "border border-border-light rounded-md px-3 py-2 text-sm w-full";
 
 /** The problems at or under a path: `lists.2` covers `lists.2.line`. */
 export const issuesAt = (issues: TemplateIssue[], path: string): TemplateIssue[] =>
@@ -48,21 +48,21 @@ export const fromLines = (lines: string[] | undefined): string => (lines ?? []).
 /** A help tooltip for a control that isn't obvious from its label. */
 export const Hint: React.FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center" aria-label={label}>
-      <TooltipIcon />
-    </button>
+    <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
   </Tooltip>
 );
 
 /** What a field shows when the server found something wrong with it. */
 export const Problems: React.FC<{ issues: TemplateIssue[] }> = ({ issues }) =>
   issues.length ? (
-    <ul className="space-y-0.5" data-testid="field-problems">
+    <ul className="space-y-ds-1" data-testid="field-problems">
       {issues.map((i, n) => (
         <li
           key={n}
           className={
-            i.severity === "error" ? "text-xs text-red-700" : "text-xs text-typography-600"
+            i.severity === "error"
+              ? "ds-type-caption text-ds-danger"
+              : "ds-type-caption text-ds-muted"
           }
         >
           {i.message}
@@ -95,19 +95,17 @@ export const Field: React.FC<FieldProps> = ({
       {tip && <Hint label={tip} />}
     </span>
     {children}
-    {hint && <span className="block text-xs text-typography-600">{hint}</span>}
+    {hint && <span className="ds-type-caption block text-ds-muted">{hint}</span>}
     <Problems issues={issues} />
   </label>
 );
 
 export const TextInput: React.FC<
-  Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange"> & {
+  Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "className" | "style"> & {
     value: string;
     onChange: (value: string) => void;
   }
-> = ({ onChange, ...rest }) => (
-  <input className={inputClass} {...rest} onChange={e => onChange(e.target.value)} />
-);
+> = ({ onChange, ...rest }) => <Input {...rest} onChange={e => onChange(e.target.value)} />;
 
 export const TextArea: React.FC<{
   value: string;
@@ -115,8 +113,7 @@ export const TextArea: React.FC<{
   rows?: number;
   testId?: string;
 }> = ({ value, onChange, rows = 3, testId }) => (
-  <textarea
-    className={inputClass}
+  <Textarea
     rows={rows}
     value={value}
     data-testid={testId}
@@ -124,25 +121,41 @@ export const TextArea: React.FC<{
   />
 );
 
+/** The library Select cannot hold an empty-string value, so "no choice" travels as this. */
+const NONE = "__none__";
+
 export const Select: React.FC<{
   value: string;
   onChange: (value: string) => void;
   options: { value: string; label: string; disabled?: boolean }[];
   testId?: string;
-}> = ({ value, onChange, options, testId }) => (
-  <select
-    className={inputClass}
-    value={value}
-    data-testid={testId}
-    onChange={e => onChange(e.target.value)}
-  >
-    {options.map(o => (
-      <option key={o.value} value={o.value} disabled={o.disabled}>
-        {o.label}
-      </option>
-    ))}
-  </select>
-);
+  /** Names the control when no wrapping label does. */
+  ariaLabel?: string;
+}> = ({ value, onChange, options, testId, ariaLabel }) => {
+  // Eight or more choices need the searchable Combobox (the library asks for it).
+  const many = options.length >= 8;
+  return (
+    <div data-testid={testId}>
+      {many ? (
+        <Combobox
+          options={options
+            .filter(o => !o.disabled)
+            .map(o => ({ value: o.value || NONE, label: o.label }))}
+          value={value || NONE}
+          onValueChange={v => onChange(v === NONE ? "" : v)}
+          aria-label={ariaLabel}
+        />
+      ) : (
+        <DsSelect
+          options={options.map(o => ({ ...o, value: o.value || NONE }))}
+          value={value || NONE}
+          onValueChange={v => onChange(v === NONE ? "" : v)}
+          aria-label={ariaLabel}
+        />
+      )}
+    </div>
+  );
+};
 
 export const Check: React.FC<{
   label: string;
@@ -151,19 +164,18 @@ export const Check: React.FC<{
   onChange: (checked: boolean) => void;
   testId?: string;
 }> = ({ label, hint, checked, onChange, testId }) => (
-  <label className="flex items-start gap-2 text-sm">
-    <input
-      type="checkbox"
-      className="mt-1"
+  <div data-testid={testId}>
+    <Checkbox
+      label={
+        <span>
+          <span className="font-medium">{label}</span>
+          {hint && <span className="ds-type-caption block text-ds-muted">{hint}</span>}
+        </span>
+      }
       checked={checked}
-      data-testid={testId}
-      onChange={e => onChange(e.target.checked)}
+      onCheckedChange={onChange}
     />
-    <span>
-      <span className="font-medium">{label}</span>
-      {hint && <span className="block text-xs text-typography-600">{hint}</span>}
-    </span>
-  </label>
+  </div>
 );
 
 /** A bordered group with a title row (name on the left, actions on the right). */

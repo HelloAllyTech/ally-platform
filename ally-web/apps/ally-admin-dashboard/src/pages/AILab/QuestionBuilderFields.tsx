@@ -3,6 +3,7 @@ import React, { useCallback, useState } from "react";
 import { Delete } from "@icons";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { useGetQuestionSetsQuery, useLazyGetQuestionSetQuery } from "@api";
 import { Button } from "@components";
@@ -131,22 +132,22 @@ export const QuestionBuilderFields: React.FC<QuestionBuilderFieldsProps> = ({
               <span className="text-destructive-500 ml-1">*</span>
             </label>
             {questions.length > 1 && (
-              <button
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<Delete size={16} />}
                 onClick={() => removeQuestion(index)}
-                className="-my-2 inline-flex h-8 w-8 items-center justify-center md:my-0 md:block md:h-auto md:w-auto text-typography-500 hover:text-destructive-600"
                 aria-label={en.aiLab.publish.remove}
                 title={en.aiLab.publish.remove}
-              >
-                <Delete size={16} />
-              </button>
+              />
             )}
           </div>
-          <input
+          <Input
             type="text"
             value={question.question}
             onChange={e => updateQuestion(index, { question: e.target.value })}
             placeholder={en.aiLab.publish.questionPlaceholder}
-            className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base bg-white"
           />
           <div className="flex gap-4">
             <div className="flex flex-col gap-1 flex-1">
@@ -186,12 +187,9 @@ export const QuestionBuilderFields: React.FC<QuestionBuilderFieldsProps> = ({
         </div>
       ))}
 
-      <button
-        onClick={() => onChange([...questions, { ...NEW_QUESTION }])}
-        className="text-primary-600 hover:underline text-sm font-medium"
-      >
+      <DsButton variant="link" onClick={() => onChange([...questions, { ...NEW_QUESTION }])}>
         + {en.aiLab.publish.addQuestion}
-      </button>
+      </DsButton>
     </>
   );
 };

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -76,6 +76,8 @@ import {
   BugFindingStage,
   BugFindingStatus,
 } from "@types";
+
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 import { BugFindingsTable } from "../BugFindingsTable";
 import { bucketOf } from "../lifecycleBucket";
@@ -322,12 +324,12 @@ describe("BugFindingsTable — paging and selection", () => {
     expect(titles()).toHaveLength(45);
   });
 
-  it("changing the page size re-pages without losing the filters", () => {
+  it("changing the page size re-pages without losing the filters", async () => {
     mount(many(45), { url: "/?bucket=backlog&q=Bug" });
     expect(titles()).toHaveLength(20);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Rows" }), { target: { value: "50" } });
-    expect(titles()).toHaveLength(45);
+    await pickOption(screen.getByRole("combobox", { name: "Rows" }), "50");
+    await waitFor(() => expect(titles()).toHaveLength(45));
     expect(screen.getByLabelText("Search bugs")).toHaveValue("Bug");
   });
 

@@ -1,5 +1,7 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import {
   Card,
@@ -10,7 +12,6 @@ import {
   Problems,
   removeAt,
   replaceAt,
-  secondaryClass,
   Select,
   TextArea,
   TextInput,
@@ -65,9 +66,9 @@ const FillRow: React.FC<{
             options={Object.entries(S.fillTypes).map(([value, label]) => ({ value, label }))}
           />
         </Field>
-        <button type="button" className={secondaryClass} onClick={onRemove}>
+        <Button type="button" variant="secondary" size="sm" onClick={onRemove}>
           {S.remove}
-        </button>
+        </Button>
       </div>
 
       {hasList && (
@@ -184,9 +185,9 @@ export const SetupForm: React.FC<FormProps> = ({ value: t, onChange, issues, met
             title={q.ask || `Question ${i + 1}`}
             problems={issuesAt(issues, at).filter(x => x.severity === "error").length}
             actions={
-              <button type="button" className={secondaryClass} onClick={() => remove(i)}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => remove(i)}>
                 {S.remove}
-              </button>
+              </Button>
             }
           >
             <Field label={S.ask} issues={issuesOn(issues, `${at}.ask`)}>
@@ -235,27 +236,29 @@ export const SetupForm: React.FC<FormProps> = ({ value: t, onChange, issues, met
                   onRemove={() => set({ fills: removeAt(q.fills, f) })}
                 />
               ))}
-              <button
+              <Button
                 type="button"
-                className={secondaryClass}
+                variant="secondary"
+                size="sm"
                 onClick={() => set({ fills: [...q.fills, { to: "fact" }] })}
               >
                 {S.addFill}
-              </button>
+              </Button>
             </div>
           </Card>
         );
       })}
 
-      <button
+      <Button
         type="button"
-        className={secondaryClass}
+        variant="secondary"
+        size="sm"
         onClick={add}
         disabled={t.setup.length >= MAX_QUESTIONS}
         data-testid="setup-add"
       >
         {S.add}
-      </button>
+      </Button>
     </div>
   );
 };

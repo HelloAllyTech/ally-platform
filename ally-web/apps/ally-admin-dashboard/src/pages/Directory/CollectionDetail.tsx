@@ -4,6 +4,15 @@ import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
+  Button as DsButton,
+  Checkbox,
+  Field,
+  Input,
+  Select,
+  Tabs,
+  Textarea,
+} from "@ally-ui-mono/design-system";
+import {
   CollectionSettings,
   DirectoryCollection,
   useClearCollectionDomainMutation,
@@ -19,7 +28,7 @@ import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
 
 import { DIR, placeOf } from "./copy";
-import { Badge, copyText, errMsg, Field, inputClass, publicPageUrl, runThen } from "./ui";
+import { Badge, copyText, errMsg, publicPageUrl, runThen } from "./ui";
 
 const D = DIR.detail;
 type Tab = "entries" | "page" | "domain";
@@ -88,14 +97,13 @@ const PagePanel: React.FC<{ collection: DirectoryCollection }> = ({ collection }
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setDraft(prev => ({ ...prev, [key]: event.target.value }));
   const flag = (key: "showSearch" | "showCategoryFilter" | "showContactDetails") => (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3">
-      <input
-        type="checkbox"
+    <div className="flex min-h-11 items-center">
+      <Checkbox
         checked={draft[key]}
-        onChange={e => setDraft(prev => ({ ...prev, [key]: e.target.checked }))}
+        onCheckedChange={checked => setDraft(prev => ({ ...prev, [key]: checked }))}
+        label={D.settings[key]}
       />
-      {D.settings[key]}
-    </label>
+    </div>
   );
 
   const submit = async (event: React.FormEvent) => {
@@ -114,74 +122,43 @@ const PagePanel: React.FC<{ collection: DirectoryCollection }> = ({ collection }
 
   return (
     <form onSubmit={submit} className="flex max-w-2xl flex-col gap-4" data-testid="page-settings">
-      <Field label={D.settings.name} htmlFor="c-name">
-        <input
-          id="c-name"
-          className={inputClass}
-          value={draft.name}
-          onChange={text("name")}
-          required
-          maxLength={200}
-        />
+      <Field label={D.settings.name}>
+        <Input value={draft.name} onChange={text("name")} required maxLength={200} />
       </Field>
-      <Field label={D.settings.description} htmlFor="c-desc">
-        <textarea
-          id="c-desc"
-          className={`${inputClass} min-h-20`}
-          value={draft.description}
-          onChange={text("description")}
-          maxLength={1000}
-        />
+      <Field label={D.settings.description}>
+        <Textarea value={draft.description} onChange={text("description")} maxLength={1000} />
       </Field>
-      <Field label={D.settings.slug} hint={D.settings.slugHint} htmlFor="c-slug">
-        <input
-          id="c-slug"
-          className={inputClass}
-          value={draft.slug}
-          onChange={text("slug")}
-          maxLength={48}
-        />
+      <Field label={D.settings.slug} hint={D.settings.slugHint}>
+        <Input value={draft.slug} onChange={text("slug")} maxLength={48} />
       </Field>
-      <Field label={D.settings.headline} htmlFor="c-headline">
-        <input
-          id="c-headline"
-          className={inputClass}
-          value={draft.headline}
-          onChange={text("headline")}
-          maxLength={120}
-        />
+      <Field label={D.settings.headline}>
+        <Input value={draft.headline} onChange={text("headline")} maxLength={120} />
       </Field>
-      <Field label={D.settings.tagline} htmlFor="c-tagline">
-        <input
-          id="c-tagline"
-          className={inputClass}
-          value={draft.tagline}
-          onChange={text("tagline")}
-          maxLength={300}
-        />
+      <Field label={D.settings.tagline}>
+        <Input value={draft.tagline} onChange={text("tagline")} maxLength={300} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={D.settings.accentColor} htmlFor="c-accent">
+        <div className="flex flex-col gap-1">
+          <label htmlFor="c-accent" className="ds-type-label text-ds-ink">
+            {D.settings.accentColor}
+          </label>
           <input
             id="c-accent"
             type="color"
-            className="h-10 w-full cursor-pointer border border-border-light bg-white"
+            className="h-10 w-full cursor-pointer border border-ds-line-strong bg-ds-surface"
             value={draft.accentColor}
             onChange={text("accentColor")}
           />
-        </Field>
-        <Field label={D.settings.layout} htmlFor="c-layout">
-          <select
-            id="c-layout"
-            className={inputClass}
+        </div>
+        <Field label={D.settings.layout}>
+          <Select
             value={draft.layout}
-            onChange={e =>
-              setDraft(prev => ({ ...prev, layout: e.target.value as "grid" | "list" }))
-            }
-          >
-            <option value="grid">{D.settings.layoutGrid}</option>
-            <option value="list">{D.settings.layoutList}</option>
-          </select>
+            onValueChange={v => setDraft(prev => ({ ...prev, layout: v as "grid" | "list" }))}
+            options={[
+              { value: "grid", label: D.settings.layoutGrid },
+              { value: "list", label: D.settings.layoutList },
+            ]}
+          />
         </Field>
       </div>
       <div className="flex flex-col">
@@ -189,23 +166,11 @@ const PagePanel: React.FC<{ collection: DirectoryCollection }> = ({ collection }
         {flag("showCategoryFilter")}
         {flag("showContactDetails")}
       </div>
-      <Field label={D.settings.contactEmail} htmlFor="c-contact">
-        <input
-          id="c-contact"
-          type="email"
-          className={inputClass}
-          value={draft.contactEmail}
-          onChange={text("contactEmail")}
-        />
+      <Field label={D.settings.contactEmail}>
+        <Input type="email" value={draft.contactEmail} onChange={text("contactEmail")} />
       </Field>
-      <Field label={D.settings.footerNote} htmlFor="c-footer">
-        <textarea
-          id="c-footer"
-          className={`${inputClass} min-h-16`}
-          value={draft.footerNote}
-          onChange={text("footerNote")}
-          maxLength={500}
-        />
+      <Field label={D.settings.footerNote}>
+        <Textarea value={draft.footerNote} onChange={text("footerNote")} maxLength={500} />
       </Field>
       <div>
         <Button type="submit" disabled={isLoading || !draft.name.trim()}>
@@ -259,8 +224,7 @@ const DomainPanel: React.FC<{ collection: DirectoryCollection }> = ({ collection
           if (domain.trim()) run(() => setDomainApi({ id: collection.id, domain }).unwrap());
         }}
       >
-        <input
-          className={inputClass}
+        <Input
           value={domain}
           onChange={e => setDomain(e.target.value)}
           placeholder="resources.yourorg.org"
@@ -275,7 +239,7 @@ const DomainPanel: React.FC<{ collection: DirectoryCollection }> = ({ collection
           <p
             role="status"
             className={
-              collection.domainVerified ? "font-medium text-[#14532D]" : "text-typography-700"
+              collection.domainVerified ? "font-medium text-ds-success" : "text-typography-700"
             }
           >
             {collection.domainVerified ? T.verifiedLabel : T.pendingLabel}
@@ -353,13 +317,15 @@ export const CollectionDetail: React.FC = () => {
       className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6"
       data-testid="collection-detail"
     >
-      <button
-        type="button"
-        className="self-start text-sm text-primary-500 hover:underline"
-        onClick={() => navigate(`${ROUTES.DIRECTORY}?tab=collections`)}
-      >
-        ← {D.back}
-      </button>
+      <div className="self-start">
+        <DsButton
+          variant="link"
+          size="sm"
+          onClick={() => navigate(`${ROUTES.DIRECTORY}?tab=collections`)}
+        >
+          ← {D.back}
+        </DsButton>
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-secondary text-3xl">{data.name}</h1>
         <Badge tone={data.published ? "public" : "neutral"}>
@@ -367,21 +333,20 @@ export const CollectionDetail: React.FC = () => {
         </Badge>
       </div>
       <div className="flex flex-wrap items-center gap-3 border border-border-light bg-white p-3">
-        <label className="flex min-h-11 cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            checked={data.published}
-            onChange={e =>
-              update({ id: data.id, body: { published: e.target.checked } })
-                .unwrap()
-                .catch(error => toast.error(errMsg(error, D.failed)))
-            }
-          />
-          <span>
-            <span className="font-medium">{D.publishedLabel}</span>
-            <span className="block text-sm text-typography-600">{D.publishHint}</span>
-          </span>
-        </label>
+        <Checkbox
+          checked={data.published}
+          onCheckedChange={checked =>
+            update({ id: data.id, body: { published: checked } })
+              .unwrap()
+              .catch(error => toast.error(errMsg(error, D.failed)))
+          }
+          label={
+            <span>
+              <span className="font-medium">{D.publishedLabel}</span>
+              <span className="block text-sm text-ds-muted">{D.publishHint}</span>
+            </span>
+          }
+        />
         <code className="ml-auto break-all text-sm">
           {data.customDomain && data.domainVerified ? `https://${data.customDomain}` : url}
         </code>
@@ -396,25 +361,16 @@ export const CollectionDetail: React.FC = () => {
           {D.visit}
         </Button>
       </div>
-      <div role="tablist" className="flex gap-1 border-b border-border-light">
-        {(["entries", "page", "domain"] as const).map(t => (
-          <button
-            key={t}
-            role="tab"
-            type="button"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`min-h-11 px-4 ${
-              tab === t ? "border-b-2 border-primary-500 font-medium" : "text-typography-600"
-            }`}
-          >
-            {D.tabs[t]}
-          </button>
-        ))}
-      </div>
-      {tab === "entries" && <EntriesPanel collection={data} />}
-      {tab === "page" && <PagePanel collection={data} />}
-      {tab === "domain" && <DomainPanel collection={data} />}
+      <Tabs
+        label={data.name}
+        value={tab}
+        onValueChange={t => setTab(t as Tab)}
+        items={[
+          { value: "entries", label: D.tabs.entries, content: <EntriesPanel collection={data} /> },
+          { value: "page", label: D.tabs.page, content: <PagePanel collection={data} /> },
+          { value: "domain", label: D.tabs.domain, content: <DomainPanel collection={data} /> },
+        ]}
+      />
       <div className="border-t border-border-light pt-4">
         <Button
           variant={ButtonVariant.TEXT}

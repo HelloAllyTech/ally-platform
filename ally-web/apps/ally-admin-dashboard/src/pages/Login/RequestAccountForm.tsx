@@ -2,8 +2,9 @@ import React, { useState } from "react";
 
 import { motion } from "framer-motion";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { useRequestAccountMutation } from "@api";
-import { Button, TextField } from "@components";
+import { TextField } from "@components";
 import { en } from "@constants";
 import { validateEmail } from "@utils";
 
@@ -31,9 +32,6 @@ type Errors = Partial<Record<"name" | "email" | "organisation" | "jobTitle", str
 
 const REQUIRED_ORDER = ["name", "jobTitle", "organisation", "email"] as const;
 
-/** Clay, as the rest of the Good Bots sign-in card. */
-const BUTTON = "!bg-[#A5522F] !text-[#FFFFFF] hover:!bg-[#8E4526] disabled:!bg-[#A5522F]/30";
-
 /** What they were looking at when they asked, in words a person at Ally can read. */
 const interestOf = (choice: string | null): string | undefined => {
   if (!choice) return undefined;
@@ -55,9 +53,9 @@ const FieldLabel: React.FC<{ id: string; optional?: boolean; children: React.Rea
   optional = false,
   children,
 }) => (
-  <label htmlFor={id} className="mb-1 block text-sm font-medium text-[#2B2520]">
+  <label htmlFor={id} className="mb-1 block text-sm font-medium text-ds-ink">
     {children}
-    {optional && <span className="font-normal text-[#2B2520]/60"> ({R.optional})</span>}
+    {optional && <span className="font-normal text-ds-muted"> ({R.optional})</span>}
   </label>
 );
 
@@ -146,17 +144,14 @@ export const RequestAccountForm: React.FC<{
         <h3 className="font-secondary text-2xl font-semibold tracking-[-0.02em]" role="status">
           {R.sent.title}
         </h3>
-        <p className="text-base leading-relaxed text-[#2B2520]/80">
+        <p className="text-base leading-relaxed text-ds-ink-2">
           {R.sent.body.replace("{email}", sentTo)}
         </p>
-        <Button
-          type="button"
-          className={`h-12 w-full rounded-none text-base ${BUTTON}`}
-          onClick={onBack}
-          data-testid="request-account-back"
-        >
-          {R.back}
-        </Button>
+        <div className="flex flex-col [&>button]:w-full">
+          <DsButton size="lg" onClick={onBack} data-testid="request-account-back">
+            {R.back}
+          </DsButton>
+        </div>
       </motion.div>
     );
   }
@@ -169,7 +164,7 @@ export const RequestAccountForm: React.FC<{
         className="flex flex-col gap-4"
         data-testid="request-account-form"
       >
-        <p className="text-base leading-relaxed text-[#2B2520]/80">{R.lede}</p>
+        <p className="text-base leading-relaxed text-ds-ink-2">{R.lede}</p>
 
         <div>
           <FieldLabel id="request-name">{R.fields.name}</FieldLabel>
@@ -273,7 +268,7 @@ export const RequestAccountForm: React.FC<{
 
         {/* The honeypot: off screen, out of the tab order, hidden from screen readers. */}
         <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
-          <input
+          <Input
             type="text"
             name="nickname"
             tabIndex={-1}
@@ -288,36 +283,28 @@ export const RequestAccountForm: React.FC<{
           <p
             role="alert"
             data-testid="request-account-error"
-            className="rounded-md border border-[#C4532D]/40 bg-[#C4532D]/10 px-3 py-2 text-base leading-relaxed text-[#2B2520]"
+            className="rounded-md border border-ds-danger bg-ds-danger-bg px-3 py-2 text-base leading-relaxed text-ds-ink"
           >
             {failure}
           </p>
         )}
 
-        <Button
-          type="submit"
-          className={`h-12 w-full rounded-none text-base ${BUTTON}`}
-          disabled={isLoading}
-          data-testid="request-account-submit"
-        >
-          {isLoading ? (
-            <div className="flex items-center justify-center">
-              <div className="mr-2 h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-              {R.sending}
-            </div>
-          ) : (
-            R.send
-          )}
-        </Button>
-        <p className="text-sm leading-relaxed text-[#2B2520]/60">{R.privacy}</p>
-        <button
-          type="button"
-          onClick={onBack}
-          className="cursor-pointer self-start text-sm text-[#A5522F] underline underline-offset-2 hover:text-[#8E4526]"
-          data-testid="request-account-cancel"
-        >
-          {R.back}
-        </button>
+        <div className="flex flex-col [&>button]:w-full">
+          <DsButton
+            type="submit"
+            size="lg"
+            loading={isLoading}
+            data-testid="request-account-submit"
+          >
+            {isLoading ? R.sending : R.send}
+          </DsButton>
+        </div>
+        <p className="text-sm leading-relaxed text-ds-muted">{R.privacy}</p>
+        <div className="self-start">
+          <DsButton variant="link" onClick={onBack} data-testid="request-account-cancel">
+            {R.back}
+          </DsButton>
+        </div>
       </form>
     </motion.div>
   );

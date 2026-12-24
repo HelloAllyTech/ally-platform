@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetLabValuesQuery,
@@ -196,12 +197,11 @@ export const ValuesTab: React.FC = () => {
           </Select>
         </LabField>
         <LabField label={en.aiLab.values.labelLabel}>
-          <input
+          <Input
             type="text"
             value={form.label}
             onChange={e => setForm(f => ({ ...f, label: e.target.value }))}
             placeholder={en.aiLab.values.labelPlaceholder}
-            className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
           />
         </LabField>
         <LabField label={en.aiLab.values.valueLabel} required>

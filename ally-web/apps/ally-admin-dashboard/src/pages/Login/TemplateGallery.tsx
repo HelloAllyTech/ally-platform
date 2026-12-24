@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Card } from "@ally-ui-mono/design-system";
+import { Button, Card, Input } from "@ally-ui-mono/design-system";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { LANDING } from "./heroCopy";
@@ -136,9 +136,8 @@ export const TemplateGallery: React.FC<{
   return (
     <div className="ally-landing__browse" data-testid="flow-start">
       <div className="ally-landing__find">
-        <input
+        <Input
           type="search"
-          className="ally-flow__search ally-landing__search"
           aria-label={C.search}
           placeholder={C.search}
           value={query}
@@ -231,9 +230,8 @@ export const TemplateGallery: React.FC<{
                 .replace("{total}", String(inTab.length))}
             </p>
             <div className="ally-landing__more-buttons">
-              <button
-                type="button"
-                className="ally-landing__more-btn"
+              <Button
+                variant="secondary"
                 data-testid="flow-more"
                 onClick={() => setShown(shown + PAGE)}
               >
@@ -247,16 +245,15 @@ export const TemplateGallery: React.FC<{
                   <path d="M6 1.5v9M1.5 6h9" stroke="currentColor" strokeWidth="1.5" fill="none" />
                 </svg>
                 {C.more.replace("{n}", String(Math.min(PAGE, left)))}
-              </button>
+              </Button>
               {left > PAGE && (
-                <button
-                  type="button"
-                  className="ally-landing__more-btn ally-landing__more-btn--quiet"
+                <Button
+                  variant="ghost"
                   data-testid="flow-more-large"
                   onClick={() => setShown(shown + PAGE_LARGE)}
                 >
                   {C.more.replace("{n}", String(Math.min(PAGE_LARGE, left)))}
-                </button>
+                </Button>
               )}
             </div>
           </div>

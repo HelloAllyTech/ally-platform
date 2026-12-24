@@ -2,8 +2,10 @@ import React, { useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
-import { buttonClass, day, secondaryClass } from "./fields";
+import { day } from "./fields";
 import { NewTemplateForm } from "./NewTemplateForm";
 import { TemplateEditor } from "./TemplateEditor";
 import { useGetTemplatesAdminListQuery } from "./templatesAdminApi";
@@ -54,14 +56,14 @@ export const TemplatesAdminPanel: React.FC = () => {
     <div className="ally-v2 ally-gb flex flex-col gap-4" data-testid="templates-admin">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="text-sm text-typography-600 max-w-3xl">{C.intro}</p>
-        <button
+        <Button
           type="button"
-          className={buttonClass}
+          variant="primary"
           onClick={() => setCreating(true)}
           data-testid="template-new"
         >
           {C.newTemplate}
-        </button>
+        </Button>
       </div>
 
       {creating && (
@@ -74,9 +76,9 @@ export const TemplatesAdminPanel: React.FC = () => {
           <p role="alert" className="text-sm text-red-700">
             {C.loadFailed}
           </p>
-          <button type="button" className={secondaryClass} onClick={() => refetch()}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => refetch()}>
             {C.tryAgain}
-          </button>
+          </Button>
         </div>
       )}
       {data && !rows.length && <p className="text-sm">{C.empty}</p>}
@@ -120,14 +122,15 @@ export const TemplatesAdminPanel: React.FC = () => {
                   </td>
                   <td className="py-2 pr-3">{day(row.updated_at)}</td>
                   <td className="py-2 text-right">
-                    <button
+                    <Button
                       type="button"
-                      className={secondaryClass}
+                      variant="secondary"
+                      size="sm"
                       onClick={() => go(row.key)}
                       aria-label={`${C.open} ${row.name}`}
                     >
                       {C.open}
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}

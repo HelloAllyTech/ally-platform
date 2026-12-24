@@ -84,7 +84,7 @@ import { BulkTriageBar } from "../BulkTriageBar";
  */
 const declineBatch = (label: string) => {
   fireEvent.click(screen.getByText(label));
-  fireEvent.click(screen.getByLabelText("It isn't a bug"));
+  fireEvent.click(screen.getByRole("radio", { name: /^It isn't a bug/ }));
   fireEvent.click(screen.getByText("Reject them"));
 };
 

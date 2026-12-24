@@ -1,9 +1,10 @@
 import React from "react";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { CostOverview } from "@api";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 vi.mock("@api", () => ({
   useGetAssistantCostQuery: vi.fn(),
@@ -102,9 +103,9 @@ describe("Ally admin → Costs", () => {
     );
   });
 
-  it("shows good bots' model calls with failures, fallbacks and times, routes in words", () => {
+  it("shows good bots' model calls with failures, fallbacks and times, routes in words", async () => {
     render(<ModelCalls period={{}} />);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "route" } });
+    await pickOption(screen.getByRole("combobox"), "Route");
     const table = screen.getByTestId("billing-model-calls");
     expect(table).toHaveTextContent("Crisis check: vendor, OpenRouter down");
     expect(table).toHaveTextContent("1.4 s");

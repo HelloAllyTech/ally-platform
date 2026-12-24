@@ -3,6 +3,7 @@ import React, { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Combobox, Input, Tabs } from "@ally-ui-mono/design-system";
 import {
   DirectoryEntry,
   EntryScope,
@@ -19,10 +20,12 @@ import { DIR } from "./copy";
 import { EntryCard } from "./EntryCard";
 import { EntryDialog } from "./EntryDialog";
 import { SaveToCollection } from "./SaveToCollection";
-import { Badge, errMsg, inputClass } from "./ui";
+import { Badge, errMsg } from "./ui";
 
 type Tab = "browse" | "mine" | "collections";
 const TABS: Tab[] = ["browse", "mine", "collections"];
+/** Stand-in for "no category": a select item cannot have an empty value. */
+const ALL = "__all__";
 
 const EntriesTab: React.FC<{ scope: EntryScope }> = ({ scope }) => {
   const [search, setSearch] = useState("");
@@ -53,27 +56,27 @@ const EntriesTab: React.FC<{ scope: EntryScope }> = ({ scope }) => {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          className={`${inputClass} max-w-md flex-1`}
-          type="search"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder={DIR.browse.search}
-          aria-label={DIR.browse.search}
-        />
-        <select
-          className={`${inputClass} w-auto`}
-          value={category}
-          onChange={e => setCategory(e.target.value)}
-          aria-label={DIR.browse.allCategories}
-        >
-          <option value="">{DIR.browse.allCategories}</option>
-          {categories.map(c => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <div className="max-w-md flex-1">
+          <Input
+            type="search"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder={DIR.browse.search}
+            aria-label={DIR.browse.search}
+          />
+        </div>
+        <div className="w-56">
+          <Combobox
+            options={[
+              { value: ALL, label: DIR.browse.allCategories },
+              ...categories.map(c => ({ value: c, label: c })),
+            ]}
+            value={category || ALL}
+            onValueChange={v => setCategory(v === ALL ? "" : v)}
+            placeholder={DIR.browse.allCategories}
+            aria-label={DIR.browse.allCategories}
+          />
+        </div>
         <Button className="ml-auto" onClick={() => setEditing("new")} data-testid="add-entry">
           {DIR.entry.add}
         </Button>
@@ -142,8 +145,7 @@ const CollectionsTab: React.FC = () => {
     <div className="flex flex-col gap-4">
       <p className="max-w-2xl text-typography-700">{DIR.collections.intro}</p>
       <form onSubmit={submit} className="flex max-w-md gap-2">
-        <input
-          className={inputClass}
+        <Input
           value={name}
           onChange={e => setName(e.target.value)}
           placeholder={DIR.collections.name}
@@ -198,29 +200,21 @@ export const Directory: React.FC = () => {
         <h1 className="font-secondary text-3xl text-typography-900">{DIR.navTitle}</h1>
         <p className="text-typography-700">{DIR.browse.intro}</p>
       </div>
-      <div role="tablist" className="flex gap-1 border-b border-border-light">
-        {TABS.map(id => (
-          <button
-            key={id}
-            role="tab"
-            type="button"
-            aria-selected={tab === id}
-            onClick={() => setParams(id === "browse" ? {} : { tab: id }, { replace: true })}
-            className={`min-h-11 px-4 text-base ${
-              tab === id
-                ? "border-b-2 border-primary-500 font-medium text-typography-900"
-                : "text-typography-600 hover:text-typography-900"
-            }`}
-          >
-            {DIR.tabs[id]}
-          </button>
-        ))}
-      </div>
-      {tab === "collections" ? (
-        <CollectionsTab />
-      ) : (
-        <EntriesTab key={tab} scope={tab === "mine" ? "mine" : "all"} />
-      )}
+      <Tabs
+        label={DIR.navTitle}
+        value={tab}
+        onValueChange={id => setParams(id === "browse" ? {} : { tab: id }, { replace: true })}
+        items={TABS.map(id => ({
+          value: id,
+          label: DIR.tabs[id],
+          content:
+            id === "collections" ? (
+              <CollectionsTab />
+            ) : (
+              <EntriesTab key={id} scope={id === "mine" ? "mine" : "all"} />
+            ),
+        }))}
+      />
     </div>
   );
 };
