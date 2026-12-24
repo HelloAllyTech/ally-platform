@@ -407,6 +407,7 @@ export class RoleplaySessionLogsService {
       estimatedCostUsd: usage ? usage.estimatedCostUsd : null,
       costPriced: usage ? usage.priced : true,
       isV2VTest: r.isV2VTest === true,
+      isLabRoleplay: r.isLabRoleplay === true,
     };
   }
 

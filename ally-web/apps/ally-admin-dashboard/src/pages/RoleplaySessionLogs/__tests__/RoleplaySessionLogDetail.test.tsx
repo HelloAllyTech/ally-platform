@@ -458,3 +458,41 @@ describe("RoleplaySessionLogDetail — weak performing metrics card", () => {
     expect(screen.getByText("1.50×")).toBeInTheDocument();
   });
 });
+
+describe("RoleplaySessionLogDetail — Roleplay Lab calls", () => {
+  // The integrity check, Scoring v2 and the actor review read session messages a Lab call never
+  // writes, so on one they would only ever say "not checked". The page says what is true instead.
+  it("shows one Lab note in place of the integrity, Scoring v2 and actor panels", () => {
+    getQueryMock.mockReturnValue({
+      data: {
+        ...baseDetail,
+        isLabRoleplay: true,
+        actorEvaluation: {
+          compositeScore: 90,
+          metrics: { "Build rapport": 90 },
+          notApplicableGoals: [],
+          markdown: null,
+          status: "COMPLETED",
+          evaluatedAt: "2026-08-14",
+          passThreshold: 70,
+          pass: true,
+        },
+      },
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<RoleplaySessionLogDetail />);
+
+    expect(screen.getByTestId("lab-roleplay-note")).toHaveTextContent(
+      /The Roleplay Lab scored this call/,
+    );
+    expect(screen.queryByText("Actor performance")).not.toBeInTheDocument();
+  });
+
+  it("keeps the judge panels for an ordinary session", () => {
+    getQueryMock.mockReturnValue({ data: baseDetail, isLoading: false, isError: false });
+    render(<RoleplaySessionLogDetail />);
+    expect(screen.queryByTestId("lab-roleplay-note")).not.toBeInTheDocument();
+  });
+});

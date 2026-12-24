@@ -9,7 +9,10 @@ describe('TrackProgressDashboardService.getDashboard', () => {
   const trackEnrollmentRepository = { findByTrackAndUser: jest.fn() };
   const trackItemProgressRepository = { findByEnrollmentId: jest.fn() };
   const trackSharedService = { getTrackWithStructure: jest.fn() };
-  const trackProgressDashboardRepository = { getRoleplayFeedback: jest.fn() };
+  const trackProgressDashboardRepository = {
+    getRoleplayFeedback: jest.fn(),
+    getLabRoleplayFeedback: jest.fn().mockResolvedValue([]),
+  };
 
   const service = new TrackProgressDashboardService(
     trackEnrollmentRepository as any,
@@ -79,6 +82,7 @@ describe('TrackProgressDashboardService.getDashboard', () => {
         compositeScore: 80,
         occurredAt: '2026-08-02T00:00:00.000Z',
         evaluationMarkdown: null,
+        isLabRoleplay: false,
       },
     ]);
   });

@@ -27,7 +27,12 @@ interface TrackProgressBodyProps {
 export const TrackProgressBody: FC<TrackProgressBodyProps> = ({ dashboard, onContinuePress }) => {
   const { t } = useTranslation();
   const sortedSections = [...dashboard.sections].sort((a, b) => a.order - b.order);
-  const latestSession = dashboard.roleplaySessions[dashboard.roleplaySessions.length - 1];
+  // Written feedback comes from the judges; a Roleplay Lab call has none, so the preview shows the
+  // newest judged session, and a course whose roleplays are all Lab calls shows no empty-feedback
+  // prompt (the learner did finish one: its score is in the sessions list below).
+  const judgedSessions = dashboard.roleplaySessions.filter(session => !session.isLabRoleplay);
+  const latestSession = judgedSessions[judgedSessions.length - 1];
+  const onlyLabCalls = dashboard.roleplaySessions.length > 0 && judgedSessions.length === 0;
 
   return (
     <>
@@ -87,9 +92,11 @@ export const TrackProgressBody: FC<TrackProgressBodyProps> = ({ dashboard, onCon
         </div>
 
         {dashboard.skillCategories.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border-light p-6 text-center text-sm text-typography-700">
-            {t("tracks2.progressDashboard.feedbackEmpty")}
-          </div>
+          onlyLabCalls ? null : (
+            <div className="rounded-xl border border-dashed border-border-light p-6 text-center text-sm text-typography-700">
+              {t("tracks2.progressDashboard.feedbackEmpty")}
+            </div>
+          )
         ) : (
           <div className="flex flex-col gap-3">
             {dashboard.skillCategories.map(skill => (

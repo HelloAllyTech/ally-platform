@@ -99,10 +99,18 @@ export class TrackProgressDashboardService {
       };
     });
 
-    const roleplayRows =
-      await this.trackProgressDashboardRepository.getRoleplayFeedback(
+    const [judgedRows, labRows] = await Promise.all([
+      this.trackProgressDashboardRepository.getRoleplayFeedback(enrollment.id),
+      this.trackProgressDashboardRepository.getLabRoleplayFeedback(
         enrollment.id,
-      );
+      ),
+    ]);
+    // Lab calls join the session list and the average score, oldest first like
+    // the judged ones; they bring no skill feedback, so the skill cards and the
+    // "evaluated" count stay the judged sessions'.
+    const roleplayRows = [...judgedRows, ...labRows].sort((a, b) =>
+      (a.occurredAt ?? '').localeCompare(b.occurredAt ?? ''),
+    );
 
     const evaluatedScores = roleplayRows
       .map((row) => row.sessionScore)
@@ -122,7 +130,7 @@ export class TrackProgressDashboardService {
       completedAt: enrollment.completedAt?.toISOString() ?? null,
       lastActivityAt: enrollment.lastActivityAt?.toISOString() ?? null,
       sections,
-      evaluatedRoleplaySessionCount: roleplayRows.length,
+      evaluatedRoleplaySessionCount: judgedRows.length,
       // `averageCompositeScore` / `compositeScore` keep their wire names — a
       // released ally-web build reads both keys verbatim — but now carry the
       // learner's own roleplay score (see RoleplayFeedbackRow.sessionScore),
@@ -135,7 +143,7 @@ export class TrackProgressDashboardService {
               evaluatedScores.length,
           )
         : null,
-      skillCategories: this.aggregateSkillCategories(roleplayRows),
+      skillCategories: this.aggregateSkillCategories(judgedRows),
       roleplaySessions: roleplayRows.map((row) => ({
         trackItemId: row.trackItemId,
         trackItemTitle:
@@ -144,6 +152,7 @@ export class TrackProgressDashboardService {
         compositeScore: row.sessionScore,
         occurredAt: row.occurredAt,
         evaluationMarkdown: row.evaluationMarkdown,
+        isLabRoleplay: row.isLabRoleplay === true,
       })),
     };
   }

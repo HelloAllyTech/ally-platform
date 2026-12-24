@@ -206,6 +206,13 @@ class _SimulationFeedbackScreenState extends ConsumerState<SimulationFeedbackScr
     try {
       final summary = await ref.read(simulationsRepositoryProvider).getSimulationDetails(widget.scenarioSessionId);
       if (generation != _retryGeneration || !mounted) return;
+      // A Lab roleplay call keeps its results on the Lab results screen:
+      // every link to a session summary (history, notifications, course
+      // progress, case and pathway pages) lands here, so hand it over.
+      if (summary.isLabRoleplay) {
+        context.pushReplacement('/lab-roleplay-results/${widget.scenarioSessionId}');
+        return;
+      }
       setState(() => _summary = summary);
       // A withheld assessment has no feedback to wait for or rate.
       if (summary.resultsHidden) return;

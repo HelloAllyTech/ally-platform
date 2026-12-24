@@ -53,6 +53,8 @@ export interface TrackRoleplaySessionFeedback {
   occurredAt: string | null;
   /** Human-readable judge feedback for this session (markdown). */
   evaluationMarkdown: string | null;
+  /** A Roleplay Lab call: scored by the Lab, its results on the Lab results screen. */
+  isLabRoleplay: boolean;
 }
 
 export interface TrackProgressDashboard {

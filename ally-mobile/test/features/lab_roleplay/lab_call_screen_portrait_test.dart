@@ -31,8 +31,8 @@ void main() {
       const LabCallScreen(scenarioId: 7),
       overrides: [
         liveKitRoomServiceProvider.overrideWithValue(MockLiveKitRoomService()),
-        labRoleplayBriefProvider(7).overrideWith((ref) async => _brief(portrait: true)),
-        labRoleplayPortraitProvider(7).overrideWith((ref) async {
+        labRoleplayBriefProvider((scenarioId: 7, container: const LabContainer())).overrideWith((ref) async => _brief(portrait: true)),
+        labRoleplayPortraitProvider((scenarioId: 7, container: const LabContainer())).overrideWith((ref) async {
           fetched++;
           return _bytes;
         }),
@@ -54,8 +54,8 @@ void main() {
       const LabCallScreen(scenarioId: 7),
       overrides: [
         liveKitRoomServiceProvider.overrideWithValue(MockLiveKitRoomService()),
-        labRoleplayBriefProvider(7).overrideWith((ref) async => _brief(portrait: false)),
-        labRoleplayPortraitProvider(7).overrideWith((ref) async {
+        labRoleplayBriefProvider((scenarioId: 7, container: const LabContainer())).overrideWith((ref) async => _brief(portrait: false)),
+        labRoleplayPortraitProvider((scenarioId: 7, container: const LabContainer())).overrideWith((ref) async {
           fetched++;
           return _bytes;
         }),

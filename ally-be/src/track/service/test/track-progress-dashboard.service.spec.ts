@@ -10,7 +10,10 @@ describe('TrackProgressDashboardService.getDashboard', () => {
   const trackEnrollmentRepository = { findByTrackAndUser: jest.fn() };
   const trackItemProgressRepository = { findByEnrollmentId: jest.fn() };
   const trackSharedService = { getTrackWithStructure: jest.fn() };
-  const trackProgressDashboardRepository = { getRoleplayFeedback: jest.fn() };
+  const trackProgressDashboardRepository = {
+    getRoleplayFeedback: jest.fn(),
+    getLabRoleplayFeedback: jest.fn().mockResolvedValue([]),
+  };
 
   const service = new TrackProgressDashboardService(
     trackEnrollmentRepository as any,
@@ -46,6 +49,9 @@ describe('TrackProgressDashboardService.getDashboard', () => {
       sessionScore: number | null;
       skillCoverage: { category: string; percentage: number }[] | null;
       evaluationMarkdown: string | null;
+      scenarioSessionId: string;
+      occurredAt: string;
+      isLabRoleplay: boolean;
     }> = {},
   ) => ({
     trackItemId: 'item-1',
@@ -225,5 +231,38 @@ describe('TrackProgressDashboardService.getDashboard', () => {
       'Great work on rapport.',
       null,
     ]);
+  });
+
+  it('lists Lab calls with their score among the sessions, without counting them as judged', async () => {
+    trackProgressDashboardRepository.getRoleplayFeedback.mockResolvedValue([
+      roleplayRow({ sessionScore: 60, occurredAt: '2026-12-01T10:00:00.000Z' }),
+    ]);
+    trackProgressDashboardRepository.getLabRoleplayFeedback.mockResolvedValueOnce(
+      [
+        roleplayRow({
+          scenarioSessionId: 'lab-1',
+          sessionScore: 80,
+          occurredAt: '2026-12-02T10:00:00.000Z',
+          skillCoverage: null,
+          evaluationMarkdown: null,
+          isLabRoleplay: true,
+        }),
+      ],
+    );
+
+    const result = await service.getDashboard(TRACK_ID);
+
+    expect(
+      result.roleplaySessions.map((s) => [
+        s.scenarioSessionId,
+        s.isLabRoleplay,
+      ]),
+    ).toEqual([
+      [expect.any(String), false],
+      ['lab-1', true],
+    ]);
+    expect(result.averageCompositeScore).toBe(70);
+    // The Lab call brings no skill feedback, so the "evaluated" count stays the judged one.
+    expect(result.evaluatedRoleplaySessionCount).toBe(1);
   });
 });

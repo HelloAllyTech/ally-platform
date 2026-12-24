@@ -385,103 +385,124 @@ export const RoleplaySessionLogDetail: FC = () => {
         </div>
       )}
 
-      {/* Scoring v2 (shadow trial) beside the learner's real score */}
-      <IntegrityPanel review={data.integrityReview} />
+      {/* A Roleplay Lab call is scored by the Lab. The integrity check, Scoring v2 and the actor
+          review read the session's messages, which a Lab call never writes, so for it they would
+          only ever say "not checked" or "waiting". Say what is true instead. */}
+      {data.isLabRoleplay ? (
+        <section className="mt-6" data-testid="lab-roleplay-note">
+          <h2 className="text-lg font-secondary text-typography-900 mb-2">Roleplay Lab call</h2>
+          <div className="rounded border border-border-light bg-white p-4">
+            <p className="text-sm text-typography-900">
+              The Roleplay Lab scored this call. The integrity check, Scoring v2 and the actor
+              review don't run on Lab calls, so they don't appear here.
+            </p>
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* Scoring v2 (shadow trial) beside the learner's real score */}
+          <IntegrityPanel review={data.integrityReview} />
 
-      <ScoringV2Panel scoringV2={data.scoringV2} learnerScore={data.score} />
+          <ScoringV2Panel scoringV2={data.scoringV2} learnerScore={data.score} />
 
-      {/* Roleplay actor performance vs agent test cases */}
-      {(data.actorEvaluation || data.agentTestCases.length > 0) && (
-        <section className="mt-6">
-          <h2 className="text-lg font-secondary text-typography-900 mb-2">Actor performance</h2>
-          {data.actorEvaluation?.status === "IN_PROGRESS" ? (
-            <div className="rounded-lg border border-border-light bg-white p-4">
-              <p className="text-sm text-typography-700">Evaluation in progress…</p>
-            </div>
-          ) : data.actorEvaluation?.status === "FAILED" ? (
-            <div className="rounded-lg border border-border-light bg-white p-4">
-              <p className="text-sm text-destructive-500">Evaluation failed for this session.</p>
-            </div>
-          ) : data.actorEvaluation &&
-            (data.actorEvaluation.compositeScore !== null ||
-              (data.actorEvaluation.metrics &&
-                Object.keys(data.actorEvaluation.metrics).length > 0)) ? (
-            <div className="rounded-lg border border-border-light bg-white p-4 flex flex-col gap-4">
-              <div className="flex items-center gap-4">
-                <div className="text-3xl font-secondary text-typography-900">
-                  {data.actorEvaluation.compositeScore !== null
-                    ? Math.min(100, data.actorEvaluation.compositeScore)
-                    : "—"}
-                  <span className="text-base text-typography-700">/100</span>
+          {/* Roleplay actor performance vs agent test cases */}
+          {(data.actorEvaluation || data.agentTestCases.length > 0) && (
+            <section className="mt-6">
+              <h2 className="text-lg font-secondary text-typography-900 mb-2">Actor performance</h2>
+              {data.actorEvaluation?.status === "IN_PROGRESS" ? (
+                <div className="rounded-lg border border-border-light bg-white p-4">
+                  <p className="text-sm text-typography-700">Evaluation in progress…</p>
                 </div>
-                {data.actorEvaluation.pass !== null && (
-                  <span
-                    className={`inline-flex items-center px-[8px] py-[2px] rounded-full text-typography-900 ${
-                      data.actorEvaluation.pass ? "bg-success-100" : "bg-neutral-100"
-                    }`}
-                  >
-                    <span
-                      className={`w-2 h-2 rounded-full mr-1 ${
-                        data.actorEvaluation.pass ? "bg-success-400" : "bg-neutral-400"
-                      }`}
-                    />
-                    {data.actorEvaluation.pass ? "Pass" : "Below threshold"} (
-                    {data.actorEvaluation.passThreshold})
-                  </span>
-                )}
-              </div>
-              {data.actorEvaluation.metrics &&
-                Object.keys(data.actorEvaluation.metrics).length > 0 && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
-                    {Object.entries(data.actorEvaluation.metrics).map(([name, score]) =>
-                      notApplicableGoals.has(name) ? (
-                        <NotApplicableMetricBar key={name} label={name} />
-                      ) : (
-                        <MetricBar key={name} label={name} score={Number(score)} />
-                      ),
+              ) : data.actorEvaluation?.status === "FAILED" ? (
+                <div className="rounded-lg border border-border-light bg-white p-4">
+                  <p className="text-sm text-destructive-500">
+                    Evaluation failed for this session.
+                  </p>
+                </div>
+              ) : data.actorEvaluation &&
+                (data.actorEvaluation.compositeScore !== null ||
+                  (data.actorEvaluation.metrics &&
+                    Object.keys(data.actorEvaluation.metrics).length > 0)) ? (
+                <div className="rounded-lg border border-border-light bg-white p-4 flex flex-col gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="text-3xl font-secondary text-typography-900">
+                      {data.actorEvaluation.compositeScore !== null
+                        ? Math.min(100, data.actorEvaluation.compositeScore)
+                        : "—"}
+                      <span className="text-base text-typography-700">/100</span>
+                    </div>
+                    {data.actorEvaluation.pass !== null && (
+                      <span
+                        className={`inline-flex items-center px-[8px] py-[2px] rounded-full text-typography-900 ${
+                          data.actorEvaluation.pass ? "bg-success-100" : "bg-neutral-100"
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full mr-1 ${
+                            data.actorEvaluation.pass ? "bg-success-400" : "bg-neutral-400"
+                          }`}
+                        />
+                        {data.actorEvaluation.pass ? "Pass" : "Below threshold"} (
+                        {data.actorEvaluation.passThreshold})
+                      </span>
                     )}
                   </div>
-                )}
-              {notApplicableGoals.size > 0 && (
-                <p className="text-xs text-typography-700">
-                  {notApplicableGoals.size} of{" "}
-                  {Object.keys(data.actorEvaluation.metrics ?? {}).length} goals were not applicable
-                  to this session and are excluded from the score above.
-                </p>
-              )}
-              {data.actorEvaluation.markdown && (
-                <div>
-                  <h3 className="text-sm font-medium text-typography-900 mb-1">
-                    Evaluator feedback
-                  </h3>
-                  <div className="text-sm text-typography-900 whitespace-pre-wrap">
-                    {data.actorEvaluation.markdown}
-                  </div>
+                  {data.actorEvaluation.metrics &&
+                    Object.keys(data.actorEvaluation.metrics).length > 0 && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
+                        {Object.entries(data.actorEvaluation.metrics).map(([name, score]) =>
+                          notApplicableGoals.has(name) ? (
+                            <NotApplicableMetricBar key={name} label={name} />
+                          ) : (
+                            <MetricBar key={name} label={name} score={Number(score)} />
+                          ),
+                        )}
+                      </div>
+                    )}
+                  {notApplicableGoals.size > 0 && (
+                    <p className="text-xs text-typography-700">
+                      {notApplicableGoals.size} of{" "}
+                      {Object.keys(data.actorEvaluation.metrics ?? {}).length} goals were not
+                      applicable to this session and are excluded from the score above.
+                    </p>
+                  )}
+                  {data.actorEvaluation.markdown && (
+                    <div>
+                      <h3 className="text-sm font-medium text-typography-900 mb-1">
+                        Evaluator feedback
+                      </h3>
+                      <div className="text-sm text-typography-900 whitespace-pre-wrap">
+                        {data.actorEvaluation.markdown}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-border-light bg-white p-4">
+                  <p className="text-sm text-typography-700 mb-2">
+                    Not yet evaluated. The actor is scored against these agent test cases:
+                  </p>
+                  {data.agentTestCases.length === 0 ? (
+                    <p className="text-sm text-typography-700">
+                      No agent test cases are configured.
+                    </p>
+                  ) : (
+                    <ul className="list-disc pl-5 text-sm text-typography-900">
+                      {data.agentTestCases.map(g => (
+                        <li key={g.id}>
+                          <span className="font-medium">{g.title}</span>{" "}
+                          {g.tags.length > 0 && (
+                            <span className="text-typography-700">({g.tags.join(", ")})</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
-            </div>
-          ) : (
-            <div className="rounded-lg border border-border-light bg-white p-4">
-              <p className="text-sm text-typography-700 mb-2">
-                Not yet evaluated. The actor is scored against these agent test cases:
-              </p>
-              {data.agentTestCases.length === 0 ? (
-                <p className="text-sm text-typography-700">No agent test cases are configured.</p>
-              ) : (
-                <ul className="list-disc pl-5 text-sm text-typography-900">
-                  {data.agentTestCases.map(g => (
-                    <li key={g.id}>
-                      <span className="font-medium">{g.title}</span>{" "}
-                      {g.tags.length > 0 && (
-                        <span className="text-typography-700">({g.tags.join(", ")})</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            </section>
           )}
-        </section>
+        </>
       )}
 
       {/* Token & cost consumption */}
@@ -683,7 +704,7 @@ export const RoleplaySessionLogDetail: FC = () => {
       {/* Weak performing metrics — the five under active repair, for this
           session. Same measures the analytics tab trends, so a bad bucket there
           can be opened here and read turn by turn. */}
-      {data.weakMetrics && (
+      {data.weakMetrics && !data.isLabRoleplay && (
         <section className="mt-6">
           <h2 className="text-lg font-secondary text-typography-900 mb-2">Actor quality metrics</h2>
           <p className="text-xs text-typography-500 mb-2">

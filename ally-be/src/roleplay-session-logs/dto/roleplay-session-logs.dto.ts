@@ -287,6 +287,12 @@ export class RoleplaySessionLogRowDto {
 
   @ApiProperty({ description: 'True when this session was a V2V test run' })
   isV2VTest!: boolean;
+
+  @ApiProperty({
+    description:
+      'True for a Roleplay Lab call. The Lab scores it; the integrity check, Scoring v2 and the actor review do not run on it.',
+  })
+  isLabRoleplay!: boolean;
 }
 
 export class ListRoleplaySessionLogsResponseDto {

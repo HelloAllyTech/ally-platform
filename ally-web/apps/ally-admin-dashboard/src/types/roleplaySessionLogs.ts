@@ -48,6 +48,11 @@ export interface RoleplaySessionLogRow {
   costPriced: boolean;
   /** True when this session was started by the super-admin V2V test tool. */
   isV2VTest: boolean;
+  /**
+   * A Roleplay Lab call: the Lab scores it, and the integrity check, Scoring v2 and actor
+   * review don't run on it. Absent from an older server.
+   */
+  isLabRoleplay?: boolean;
 }
 
 /** A (provider, model) pair used by one of the AI services. */

@@ -434,6 +434,11 @@ export interface TrackRoleplaySessionFeedback {
   compositeScore: number | null;
   occurredAt: string | null;
   evaluationMarkdown: string | null;
+  /**
+   * A Roleplay Lab call: scored by the Lab, results on the Lab results screen.
+   * Absent from an older server.
+   */
+  isLabRoleplay?: boolean;
 }
 
 export interface TrackProgressDashboard {

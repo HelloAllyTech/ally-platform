@@ -131,6 +131,15 @@ describe("RoleplaySessionLogs page", () => {
     expect(screen.getAllByText("Ended").length).toBeGreaterThan(0);
   });
 
+  it("labels a Roleplay Lab call in the Integrity column instead of a badge", () => {
+    (useRoleplaySessionLogs as any).mockReturnValue(
+      makeState({ rows: [{ ...baseRow, isLabRoleplay: true }] }),
+    );
+    render(<RoleplaySessionLogs />);
+
+    expect(screen.getByText("Lab call")).toBeInTheDocument();
+  });
+
   it("navigates to the detail route when a row is clicked", () => {
     (useRoleplaySessionLogs as any).mockReturnValue(makeState());
     render(<RoleplaySessionLogs />);

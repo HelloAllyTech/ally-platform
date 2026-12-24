@@ -10,6 +10,7 @@ import '../../../../core/realtime/microphone_permission.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/network/error_details.dart';
 import '../../../../core/widgets/toast/toast_controller.dart';
+import '../../../lab_roleplay/data/lab_roleplay_models.dart';
 import '../../data/simulation_models.dart';
 import '../../data/simulations_repository.dart';
 import 'start_simulation_modals.dart';
@@ -193,6 +194,25 @@ class StartSimulationController extends ChangeNotifier {
     VoidCallback? onSettled,
   }) async {
     if (_isCreatingRoom) return false;
+    // A Roleplay Lab roleplay plays on its own call screen, which asks for
+    // the microphone itself. Every start surface comes through here (course
+    // item, case, pathway, details), so this one check covers them all.
+    if (await _isLabRoleplay(params)) {
+      onSettled?.call();
+      if (!context.mounted) return false;
+      GoRouter.maybeOf(context)?.push(
+        labRoleplayLocation(
+          params.scenarioId,
+          LabContainer(
+            trackItemProgressId: params.trackItemProgressId,
+            caseSessionItemId: params.caseSessionItemId,
+            scenarioPathSessionItemId: params.scenarioPathSessionItemId,
+          ),
+        ),
+      );
+      return true;
+    }
+    if (!context.mounted) return false;
     if (!await _ensureMicrophone(context)) return false;
     if (!context.mounted) return false;
     _setCreatingRoom(true);
@@ -210,6 +230,24 @@ class StartSimulationController extends ChangeNotifier {
     if (!context.mounted) return false;
     _launch(context, session, params);
     return true;
+  }
+
+  /// Whether [params] names a Roleplay Lab roleplay. The caller's scenario
+  /// says so when it has one; a case or pathway start (and a course item
+  /// whose scenario is still loading) has none, so it is looked up. A failed
+  /// lookup starts as usual and leaves the server to decide.
+  Future<bool> _isLabRoleplay(StartSimulationParams params) async {
+    final known = params.scenario;
+    if (known != null) return known.isLabRoleplay;
+    _setCreatingRoom(true);
+    try {
+      final scenario = await _repository.getScenarioById(params.scenarioId);
+      return scenario.isLabRoleplay;
+    } catch (_) {
+      return false;
+    } finally {
+      _setCreatingRoom(false);
+    }
   }
 
   /// RN `startSimulation`'s permission block (`request(MICROPHONE)`).

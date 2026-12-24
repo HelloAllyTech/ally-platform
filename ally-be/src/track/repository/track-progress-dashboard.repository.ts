@@ -31,6 +31,11 @@ export interface RoleplayFeedbackRow {
   occurredAt: string | null;
   skillCoverage: { category: string; percentage: number }[] | null;
   evaluationMarkdown: string | null;
+  /**
+   * A Roleplay Lab call: scored by the Lab, never by the judges, so it brings
+   * a score but no skillCoverage or evaluationMarkdown.
+   */
+  isLabRoleplay?: boolean;
 }
 
 /**
@@ -105,6 +110,58 @@ export class TrackProgressDashboardRepository {
       occurredAt: this.iso(r.occurredAt),
       skillCoverage: this.parseSkillCoverage(r.skillCoverage),
       evaluationMarkdown: (r.evaluationMarkdown as string | null) ?? null,
+    }));
+  }
+
+  /**
+   * The learner's finished Roleplay Lab calls in this course. The judges never
+   * see a Lab call (it writes no messages), so getRoleplayFeedback cannot find
+   * one; without this the course's own roleplay would be missing from its
+   * progress page. The score is left out where the item's assessment hides
+   * results from the learner, as the Lab results screen does.
+   */
+  async getLabRoleplayFeedback(
+    trackEnrollmentId: string,
+  ): Promise<RoleplayFeedbackRow[]> {
+    const rows = await this.dataSource.query(
+      `
+      SELECT
+        tip."trackItemId"                       AS "trackItemId",
+        ti.title                                  AS "trackItemTitle",
+        s.id                                       AS "scenarioSessionId",
+        CASE
+          WHEN COALESCE((ti."completionCriteria"->>'assessmentMode')::boolean, false)
+           AND ti."completionCriteria"->>'showResultsToLearner' = 'false'
+          THEN NULL
+          ELSE s."score"
+        END                                        AS "sessionScore",
+        COALESCE(s."startedAt", s."createdAt")     AS "occurredAt"
+      FROM track_item_progress tip
+      JOIN track_items ti ON ti.id = tip."trackItemId"
+      JOIN scenario_sessions s ON s."trackItemProgressId" = tip.id
+      WHERE tip."trackEnrollmentId" = $1
+        AND ti.type = $2
+        AND s."eventStatus" = $3
+        AND s."metadata" ? 'labResult'
+        AND ${countableSessionPredicate('s')}
+      ORDER BY "occurredAt" ASC
+      `,
+      [
+        trackEnrollmentId,
+        TrackItemType.ROLEPLAY,
+        ScenarioSessionEventStatus.COMPLETED,
+      ],
+    );
+
+    return (rows as Record<string, unknown>[]).map((r) => ({
+      trackItemId: String(r.trackItemId),
+      trackItemTitle: (r.trackItemTitle as string | null) ?? null,
+      scenarioSessionId: String(r.scenarioSessionId),
+      sessionScore: this.num(r.sessionScore),
+      occurredAt: this.iso(r.occurredAt),
+      skillCoverage: null,
+      evaluationMarkdown: null,
+      isLabRoleplay: true,
     }));
   }
 

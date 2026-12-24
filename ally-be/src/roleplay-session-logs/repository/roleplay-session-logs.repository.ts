@@ -37,6 +37,8 @@ export interface RoleplaySessionLogRawRow {
   createdAt: Date;
   /** True when this session was started by the super-admin V2V test tool. */
   isV2VTest: boolean;
+  /** True for a Roleplay Lab call: scored by the Lab, never by the judges here. */
+  isLabRoleplay?: boolean;
   /** Detail-only enrichments (present on `findOne`, absent on `list`). */
   scenarioVersionId?: string | null;
   voiceId?: string | null;
@@ -272,6 +274,7 @@ export class RoleplaySessionLogsRepository {
         `COALESCE((ss.metadata->>'v2vTest')::boolean, false)`,
         'isV2VTest',
       )
+      .addSelect(`ss.metadata ? 'labRoleplay'`, 'isLabRoleplay')
       .from('scenario_sessions', 'ss')
       .leftJoin('users', 'u', 'u.id = ss."counselorId"')
       .leftJoin('scenarios', 'scn', 'scn.id = ss."scenarioId"')
@@ -436,6 +439,7 @@ export class RoleplaySessionLogsRepository {
         `COALESCE((ss.metadata->>'v2vTest')::boolean, false)`,
         'isV2VTest',
       )
+      .addSelect(`ss.metadata ? 'labRoleplay'`, 'isLabRoleplay')
       .addSelect('ss."scenarioVersionId"', 'scenarioVersionId')
       .addSelect(`COALESCE(lang."label", lang."value")`, 'language')
       .addSelect(`ss.metadata->>'voiceId'`, 'voiceId')

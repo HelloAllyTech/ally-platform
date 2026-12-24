@@ -433,6 +433,7 @@ class SimulationSummary {
     this.errorMessage,
     this.sessionFeedback,
     this.resultsHidden = false,
+    this.isLabRoleplay = false,
     this.endReason,
     this.terminationOutcome,
   });
@@ -463,6 +464,7 @@ class SimulationSummary {
       supervisorNote: feedback?['supervisorNote'] as String?,
       errorMessage: summary?['errorMessage'] as String?,
       resultsHidden: json['resultsHidden'] == true,
+      isLabRoleplay: json['isLabRoleplay'] == true,
       endReason: json['endReason'] as String?,
       terminationOutcome: (json['metadata'] as Map<String, dynamic>?)?['terminationOutcome'] as String?,
       sessionFeedback: sessionFeedback == null
@@ -521,6 +523,10 @@ class SimulationSummary {
   /// A submitted assessment whose results are withheld from the learner: no
   /// score, debrief or transcript, and nothing left to poll for.
   final bool resultsHidden;
+
+  /// A Lab roleplay call (`isLabRoleplay`): its results live on the Lab
+  /// results screen, not this summary.
+  final bool isLabRoleplay;
 
   /// `endReason`: `AUTO_TERMINATED` when one of the roleplay's ending rules
   /// ended the call (OPP-1051); `TECHNICAL_INTERRUPTION`, or null for a
