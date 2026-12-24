@@ -319,7 +319,7 @@ const slice = createSlice({
       action: PayloadAction<{
         chatbotId: string;
         confirmationId: string;
-        answer: "confirmed" | "declined";
+        answer: "confirmed" | "declined" | "not_made";
         change?: AssistantCopilotChange | null;
       }>,
     ) {

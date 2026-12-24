@@ -62,7 +62,8 @@ export interface AssistantCopilotConfirmation {
   after: unknown;
   reason: string | null;
   live: boolean;
-  answer?: "confirmed" | "declined";
+  /** AF3: "not_made", confirmed but the write was refused (the card is gone on the server). */
+  answer?: "confirmed" | "declined" | "not_made";
   /** OX1 §2: the self-test after Approve, kept on the card so a reload shows it. */
   beforeAfter?: AssistantCopilotBeforeAfter | null;
   /** The transcript row this card is on (for polling the before/after). */

@@ -4,7 +4,12 @@ import {
   whatText,
   whenText,
 } from '../reports/report-schedule';
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  Optional,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { AnalysisChartStore } from '../analyze/analysis-charts';
 import axios from 'axios';
 import { randomUUID } from 'crypto';
@@ -805,6 +810,16 @@ export class CopilotRelayService {
         : 'en'
     ) as CopilotTextLanguage;
     const summary = this.render(result.outward ?? [], language);
+    // AF3 (browser run): an accepted card whose write was refused (the owner-text check, a
+    // permission, credits) leaves no receipt. Answered `accepted: false`, the panel still marked
+    // it Confirmed and said nothing: the person thought the bot had changed.
+    if (accept && !(result.receipts ?? []).length) {
+      throw new UnprocessableEntityException({
+        errorCode: 'not_applied',
+        // The core's own P-8 line, in the turn's language; empty, the panel's "couldn't be made".
+        ...(summary ? { message: summary } : {}),
+      });
+    }
     const receipt = (result.receipts ?? []).find((r) => r.diff.length);
     const diff = receipt?.diff[0];
     return receipt && diff
