@@ -432,6 +432,9 @@ a.ally-source:hover {
 }
 .ally-segmented {
   display: inline-flex;
+  /* AF3: five options (History) are wider than a phone: wrap instead of widening the page. */
+  flex-wrap: wrap;
+  max-width: 100%;
   align-self: flex-start;
   padding: 4px;
   gap: 4px;
