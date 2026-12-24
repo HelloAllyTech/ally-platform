@@ -111,6 +111,7 @@ class GraphDeps:
                 self.write_artefact,
                 git=self.git,
                 repo=self.config.limits.pr.repo,
+                draft=self.config.limits.pr.draft,
             )
         return self.github
 

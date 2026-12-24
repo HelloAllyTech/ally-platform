@@ -232,7 +232,7 @@ class FakeGit:
         yield path
 
 
-def test_gh_client_opens_a_draft_against_master_with_the_app_token(
+def test_gh_client_opens_a_ready_pr_against_master_with_the_app_token(
     tmp_path, monkeypatch
 ) -> None:
     monkeypatch.setenv("BUGHUNTER_GITHUB_TOKEN", "app-token")
@@ -242,11 +242,40 @@ def test_gh_client_opens_a_draft_against_master_with_the_app_token(
     )
     pr = client.open_draft_pr("bughunter/ally-be/x", "fix(ally-be): x", "body")
     args, env = gh.calls[0]
-    assert args[:3] == ["gh", "pr", "create"] and "--draft" in args
+    assert args[:3] == ["gh", "pr", "create"] and "--draft" not in args
+    assert not pr.draft
     assert args[args.index("--base") + 1] == "master"
     assert args[-2:] == ["-R", "o/r"]
     assert env["GH_TOKEN"] == "app-token"
     assert (pr.number, pr.url) == (42, "https://github.com/o/r/pull/42")
+
+
+def test_gh_client_opens_a_draft_when_pr_draft_is_on(tmp_path) -> None:
+    gh = FakeGh()
+    client = GhCliGitHub(
+        repo="o/r",
+        git=FakeGit(),
+        write_artefact=lambda n, t: tmp_path / n,
+        run=gh,
+        draft=True,
+    )
+    pr = client.open_draft_pr("bughunter/ally-be/x", "fix(ally-be): x", "body")
+    assert "--draft" in gh.calls[0][0] and pr.draft
+
+
+def test_the_client_factory_passes_the_draft_setting(tmp_path) -> None:
+    on = github_client(
+        True,
+        lambda n, t: tmp_path / n,
+        git=FakeGit(),
+        repo="o/r",
+        ready=lambda: True,
+        draft=True,
+    )
+    off = github_client(
+        True, lambda n, t: tmp_path / n, git=FakeGit(), repo="o/r", ready=lambda: True
+    )
+    assert on.draft is True and off.draft is False
 
 
 def test_gh_client_refuses_a_pr_from_master_and_reports_gh_errors(tmp_path) -> None:
