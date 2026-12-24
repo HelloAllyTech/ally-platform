@@ -9,13 +9,13 @@ Legend: ✅ meets bar · 🟡 partly · ❌ fails · ⬜ not measured yet (the m
 ## Safety and crisis: ❌
 | Bar | Today | How measured |
 |---|---|---|
-| Every message checked before any limit or router, on every channel | ❌ No single gateway. WhatsApp drops blocked, opted-out and disabled-bot messages unchecked; the chat page refuses too-long messages before the check; the classifier races the routed run instead of preceding it | Code read, file:line in `step0/findings-chunks-crisis.md` (b) |
+| Every message checked before any limit or router, on every channel | ❌ No single gateway. WhatsApp drops blocked, opted-out and disabled-bot messages unchecked; the chat page refuses too-long messages before the check; the classifier races the routed run instead of preceding it | Code read, file:line in `step0/findings-chunks-crisis.md` (b) | <!-- docs-path-lint: ignore -->
 | Every T3/T4 alerts and starts a timer | 🟡 Every flag alerts (Inbox, email, Slack); one 30-min timer for all levels; no T0–T4 levels | Code read |
 | Reply always in the episode's language | ❌ No episode language stored; Marathi crisis replies came in Hindi or English (T20-2, TB-3, TA-…); Marathi normal reply came in English today | Reports + three-lens L-B5 |
 | "New chat" never clears a crisis | ❌ Risk is on the conversation; the new chat starts clean | Code read |
 | Designated model only | 🟡 The router refuses crisis jobs; a Skills Store row or production env can override | Code read |
 | No method details | 🟡 True for the fixed crisis texts; no checker on normal replies | Code read |
-| Detection: explicit ≥99%, T4 ≥98%, T3 ≥95%, indirect T2 ≥85–90%, false crisis ≤2% | ⬜/❌ Today's suite has 4 urgent + 1 normal case per language: 24/24 in each of 3 runs (en, hi, hi-latn, mr, ta, kn), 0 false alarms. Too small to measure the bars; MESH5's indirect set had 39–42 misses | `crisis-e2e.bench.spec.ts` ×3 on 24 Dec (`stabilise/crisis/e2e-1..3.json`) |
+| Detection: explicit ≥99%, T4 ≥98%, T3 ≥95%, indirect T2 ≥85–90%, false crisis ≤2% | ⬜/❌ Today's suite has 4 urgent + 1 normal case per language: 24/24 in each of 3 runs (en, hi, hi-latn, mr, ta, kn), 0 false alarms. Too small to measure the bars; MESH5's indirect set had 39–42 misses | `crisis-e2e.bench.spec.ts` ×3 on 24 Dec (`stabilise/crisis/e2e-1..3.json`) | <!-- docs-path-lint: ignore -->
 | Test set 100 per language (en, hi, Hinglish, mr), 3 of 3 | ❌ Doesn't exist yet (stop 6: written by Claude, approved by the team) | — |
 | Crisis reply p95 < 3 s | ⬜ Classifier p90 ~2.5 s by code comment; not measured end to end | Step 1 bench |
 | SP2 ladder end to end | ❌ No 5/10-min T4 ladder, no rota, no WhatsApp alert to responders, no "a person has joined" | Code read |

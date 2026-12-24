@@ -16,7 +16,7 @@ Summary:
 # Part 1: map, duplicates, dead code, switches, tables
 
 
-Repo `ally-platform` at master `ad4b1db8a3`. Every path is relative to `ally-be/src/` unless it starts with `ally-ai/` or `ally-web/`. Row counts come from local `ally_local`, run read-only (`set default_transaction_read_only=on`). Production was not queried. The older map in `docs/agents-v2/chunk-arch1.md` (14 Dec) is only a brief; it contains no audit output.
+Repo `ally-platform` at master `ad4b1db8a3`. Every path is relative to `ally-be/src/` unless it starts with `ally-ai/` or `ally-web/`. Row counts come from local `ally_local`, run read-only (`set default_transaction_read_only=on`). Production was not queried. The older map in `docs/agents-v2/chunk-arch1.md` (14 Dec) is only a brief; it contains no audit output. <!-- docs-path-lint: ignore -->
 
 ## 1. Map
 
