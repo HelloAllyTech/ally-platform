@@ -624,16 +624,6 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     platformOnly: true,
   },
   {
-    key: FeatureToggleKey.DESIGN_SYSTEM_V2,
-    label: 'New design system',
-    description:
-      'See the screens that have moved to the new design system in their new look. Screens not yet moved look the same. In development: grant it to the owner first.',
-    // Inert like every key added after the role-collapse cutover: nobody holds it until granted.
-    legacyGrants: SDA_ONLY,
-    // A look-and-feel switch for the whole admin, not tied to one organisation.
-    platformOnly: true,
-  },
-  {
     key: FeatureToggleKey.CONTEXT_LIBRARY,
     label: 'Context Library',
     description:
