@@ -122,6 +122,40 @@ export function changedFactsOf(
 }
 
 /**
+ * The questions of exact answers the waiting changes add or change, to be asked in the diff too.
+ * Recent topics rarely ask a brand-new question, so without these a new answer showed "no
+ * difference" (Part F). At most `max`, in the order they appear.
+ */
+export function changedQuestionsOf(
+  changes: { field: unknown; live: unknown; working: unknown }[],
+  max = 5,
+): string[] {
+  const out: string[] = [];
+  for (const c of changes) {
+    if (String(c.field) !== 'exactAnswers' || !Array.isArray(c.working))
+      continue;
+    const before = new Map<string, string>(
+      (Array.isArray(c.live) ? c.live : []).map((a: any) => [
+        String(a?.id ?? a?.question ?? ''),
+        JSON.stringify([a?.answers ?? null, a?.on ?? true]),
+      ]),
+    );
+    for (const a of c.working as any[]) {
+      const question = typeof a?.question === 'string' ? a.question.trim() : '';
+      if (!question || a?.on === false) continue;
+      const key = String(a?.id ?? a?.question ?? '');
+      if (
+        before.get(key) === JSON.stringify([a?.answers ?? null, a?.on ?? true])
+      )
+        continue;
+      if (!out.includes(question)) out.push(question);
+      if (out.length >= max) return out;
+    }
+  }
+  return out;
+}
+
+/**
  * Null when the two turns behave the same. With `focus`, only those facts are compared (an empty
  * focus compares none).
  */

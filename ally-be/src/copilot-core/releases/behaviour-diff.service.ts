@@ -24,6 +24,7 @@ import type { VerifyLanguage, VerifyPersona } from '../verify/verify.types';
 import {
   type ConversationDifference,
   changedFactsOf,
+  changedQuestionsOf,
   conversationDifference,
   stableDifference,
 } from './behaviour-compare';
@@ -227,7 +228,12 @@ export class BehaviourDiffService {
       const golden = scriptsFor(DIFF_GOLDEN, languages).filter(
         (s) => s.script.kind === 'golden',
       );
-      const topics = (await this.recentTopics(chatbotId)).map((text, i) => ({
+      // The questions the waiting exact answers answer come first, then recent topics.
+      const asked = changedQuestionsOf(changes);
+      const recent = (await this.recentTopics(chatbotId)).filter(
+        (t) => !asked.includes(t),
+      );
+      const topics = [...asked, ...recent].map((text, i) => ({
         persona: this.topicPersona(languages[0]),
         script: {
           kind: 'golden' as const,

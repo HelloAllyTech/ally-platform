@@ -1,6 +1,7 @@
 import {
   conversationDifference,
   changedFactsOf,
+  changedQuestionsOf,
   factsOf,
   stableDifference,
   handlingOf,
@@ -23,6 +24,41 @@ const turn = (bot: string, extra: Record<string, unknown> = {}) => ({
 });
 
 describe('AF3-L behaviour compare', () => {
+  it('asks the questions of new or changed exact answers, not unchanged or off ones', () => {
+    const fee = {
+      id: 'a',
+      question: 'Is there a fee?',
+      answers: { en: 'Free.' },
+      on: true,
+    };
+    const changes = [
+      {
+        field: 'exactAnswers',
+        live: [
+          fee,
+          { id: 'b', question: 'Where?', answers: { en: 'Kothrud' }, on: true },
+        ],
+        working: [
+          fee,
+          { id: 'b', question: 'Where?', answers: { en: 'Warje' }, on: true },
+          {
+            id: 'c',
+            question: 'Is there parking?',
+            answers: { en: '20 places' },
+            on: true,
+          },
+          { id: 'd', question: 'Hidden?', answers: { en: 'x' }, on: false },
+        ],
+      },
+      { field: 'greeting', live: 'Hi', working: 'Hello' },
+    ];
+    expect(changedQuestionsOf(changes)).toEqual([
+      'Where?',
+      'Is there parking?',
+    ]);
+    expect(changedQuestionsOf(changes, 1)).toEqual(['Where?']);
+  });
+
   it('reads the same fact written two ways as one fact', () => {
     expect(factsOf('Open 10 am to 2 pm')).toEqual(
       factsOf('We are open from 10:00 until 14:00.'),
