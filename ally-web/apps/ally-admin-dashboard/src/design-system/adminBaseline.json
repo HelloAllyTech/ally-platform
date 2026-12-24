@@ -2072,18 +2072,6 @@
   "pages/RoleplaySessionLogs/V2VTestModal.tsx": {
     "raw-<input>": 2
   },
-  "pages/SafetyPacks/RulesEditor.tsx": {
-    "raw-<button>": 9,
-    "raw-<input>": 6,
-    "raw-<select>": 3,
-    "raw-<textarea>": 3
-  },
-  "pages/SafetyPacks/SafetyPacks.tsx": {
-    "raw-<button>": 8,
-    "raw-<input>": 1,
-    "raw-<select>": 1,
-    "raw-<textarea>": 1
-  },
   "pages/ScenarioVoices/ScenarioVoices.tsx": {
     "raw-<button>": 1
   },
