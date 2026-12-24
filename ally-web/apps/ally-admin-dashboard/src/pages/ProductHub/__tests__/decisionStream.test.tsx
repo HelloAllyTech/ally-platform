@@ -28,10 +28,14 @@ vi.mock("@api/productHubDecisionCards", () => ({
   useSkipHubDecisionCardMutation: () => [api.skip, { isLoading: false }],
   useReopenHubDecisionCardMutation: () => [api.reopen, { isLoading: false }],
 }));
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("../needs-you/decisionRows", () => ({ useOtherWaitingCount: () => api.others.current }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
+const { ownerApi } = await import("./ownerDecisionsMock");
 const { DecisionStream } = await import("../needs-you/DecisionStream");
 
 const base = {
@@ -266,21 +270,60 @@ describe("Decisions, one card at a time", () => {
     expect(screen.queryByTestId("product-hub-stream-card")).toBeNull();
   });
 
-  it("History offers Reopen only for an agent that can take an answer back", () => {
+  it("Decided replaces the card: what I decided, newest first, with Reopen only where the agent can take it back", () => {
+    api.others.current = 2;
     api.history.current = [
       {
         ...base,
         id: "h1",
         title: "Reopenable one",
         answer: { optionKey: "keep" },
+        answeredAt: "2026-12-20T09:00:00Z",
         canReopen: true,
       },
-      { ...base, id: "h2", title: "Acted once", answer: { optionKey: "drop" }, canReopen: false },
+      {
+        ...base,
+        id: "h2",
+        title: "Acted once",
+        answer: { optionKey: "drop" },
+        answeredAt: "2026-12-18T09:00:00Z",
+        canReopen: false,
+      },
+    ];
+    ownerApi.decided.current = [
+      {
+        id: "o1",
+        status: "accepted",
+        title: "Accepted idea",
+        decidedAt: "2026-12-21T09:00:00Z",
+        assignee: "person",
+        assigneeUser: { userId: 9, name: "You" },
+        feedback: null,
+        code: "OPP-0036",
+      },
+      {
+        id: "o2",
+        status: "rejected",
+        title: "Rejected idea",
+        decidedAt: "2026-12-19T09:00:00Z",
+        assignee: null,
+        assigneeUser: null,
+        feedback: "Too many already.",
+        code: null,
+      },
     ];
     renderIt();
     fireEvent.click(screen.getByRole("button", { name: "Decided" }));
+    const rows = screen.getAllByTestId("decided-row").map(r => r.textContent);
+    expect(rows[0]).toMatch(/Accepted idea.*Accepted · led by you.*21 Dec.*Open OPP-0036/);
+    expect(rows[1]).toMatch(/Reopenable one.*You picked: Keep it.*Reopen/);
+    expect(rows[2]).toMatch(/Rejected idea.*Rejected · “Too many already.”/);
+    expect(rows[3]).toMatch(/Acted once.*You picked: Drop it · Already acted on/);
     expect(screen.getAllByRole("button", { name: "Reopen" })).toHaveLength(1);
-    expect(screen.getByText(/Already acted on/)).toBeTruthy();
-    expect(screen.getByText(/Reopenable one · Keep it/)).toBeTruthy();
+    // The card is out of sight, not gone: Back returns to it.
+    expect(screen.queryByRole("button", { name: "Decide" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "‹ Back to the 5 waiting on you" }));
+    expect(screen.queryByTestId("decided-list")).toBeNull();
+    expect(screen.getByRole("button", { name: "Decide" })).toBeTruthy();
   });
 });

@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { hubErrorMessage, useGetHubPeopleOptionsQuery } from "@api/productHub";
+import { hubErrorMessage } from "@api/productHub";
 import {
   useAcceptHubOwnerDecisionMutation,
   useGetHubOwnerDecisionQuery,
@@ -20,6 +20,7 @@ import { Button } from "../HubButton";
 import { Modal } from "../HubControls";
 import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
+import { useAcceptPerson } from "./useAcceptPerson";
 
 const d = ownerDecisionCopy.decide;
 
@@ -153,7 +154,13 @@ export const OwnerDecisionPage: React.FC = () => {
               </div>
               {r.canDecide && <ChangeBox ideaId={r.ideaId} />}
             </aside>
-            {dialog === "accept" && <OwnerAcceptDialog id={r.id} onClose={() => setDialog(null)} />}
+            {dialog === "accept" && (
+              <OwnerAcceptDialog
+                id={r.id}
+                raisedBy={r.from?.userId}
+                onClose={() => setDialog(null)}
+              />
+            )}
             {dialog === "reject" && (
               <OwnerRejectDialog
                 id={r.id}
@@ -194,14 +201,15 @@ const ChangeBox: React.FC<{ ideaId: string }> = ({ ideaId }) => {
 };
 
 /** `stay`: opened from the card in Decisions, which moves on to the next one by itself. */
-export const OwnerAcceptDialog: React.FC<{ id: string; onClose: () => void; stay?: boolean }> = ({
-  id,
-  onClose,
-  stay,
-}) => {
+export const OwnerAcceptDialog: React.FC<{
+  id: string;
+  /** Who raised it: picked to lead it unless someone else is chosen. */
+  raisedBy?: number | null;
+  onClose: () => void;
+  stay?: boolean;
+}> = ({ id, raisedBy, onClose, stay }) => {
   const [who, setWho] = useState<"person" | "builder">("person");
-  const [person, setPerson] = useState("");
-  const { data: people } = useGetHubPeopleOptionsQuery();
+  const { people, person, setPerson, labelOf } = useAcceptPerson(raisedBy);
   const [accept, accepting] = useAcceptHubOwnerDecisionMutation();
   const [toBuilder, sending] = useSendHubToBuilderMutation();
   const navigate = useNavigate();
@@ -275,9 +283,9 @@ export const OwnerAcceptDialog: React.FC<{ id: string; onClose: () => void; stay
               className="min-h-10 border border-solid border-border-light bg-white px-2 text-sm"
             >
               <option value="">{d.personPlaceholder}</option>
-              {(people ?? []).map(p => (
+              {people.map(p => (
                 <option key={p.userId} value={String(p.userId)}>
-                  {p.name ?? `#${p.userId}`}
+                  {labelOf(p)}
                 </option>
               ))}
             </select>

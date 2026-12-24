@@ -91,14 +91,14 @@ describe("Hub Settings: tabs as the canvas draws them", () => {
   it("offers only the sections that exist: no Agents or Budget yet", () => {
     open("people");
     const nav = screen.getByRole("navigation");
-    expect(nav.textContent).toBe("PeopleHow things get decidedAgentOld Roadmap import");
+    expect(nav.textContent).toBe("PeopleHow things get decidedAgentMore ▾Old Roadmap import");
     expect(within(nav).getAllByRole("link")).toHaveLength(4);
   });
 
   it("the Agent tab is only for people who edit Settings", () => {
     open("people", false);
     const nav = screen.getByRole("navigation");
-    expect(nav.textContent).toBe("PeopleHow things get decidedOld Roadmap import");
+    expect(nav.textContent).toBe("PeopleHow things get decidedMore ▾Old Roadmap import");
   });
 
   it("12-15: carries the tools the person can open as tabs, after the Hub's own sections", () => {
@@ -133,6 +133,19 @@ describe("Hub Settings: tabs as the canvas draws them", () => {
     expect(within(nav).getByRole("link", { name: "Strategy" }).getAttribute("href")).toBe(
       "/product-hub/strategy",
     );
+    // 12-24: the ones opened now and then sit under More, which carries the open one's name.
+    const more = within(nav).getByTestId("hub-settings-more") as HTMLDetailsElement;
+    expect(
+      within(more)
+        .getAllByRole("link")
+        .map(a => a.textContent),
+    ).toEqual(["Interviews", "Updates", "Old Roadmap import"]);
+    expect(more.querySelector("summary")?.textContent).toBe("Old Roadmap import ▾");
+    expect(more.open).toBe(false);
+    fireEvent.click(more.querySelector("summary")!);
+    expect(more.open).toBe(true);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(more.open).toBe(false);
     // The old Roadmap itself is not a tab: its import's page links to it, as before.
     expect(within(nav).queryByRole("link", { name: /Open the old Roadmap/ })).toBeNull();
     expect(

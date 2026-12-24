@@ -21,8 +21,9 @@ import { firstName, fixPlan, splitReport, statusStep, sureLevel } from "./bugMod
 import { BugsList, severityChip, statusChip } from "./BugsList";
 import { shortDateTime } from "../copy";
 import { bugsCopy as c } from "./copy";
-import { useHubBugs } from "./useHubBugs";
+import { useBugsView, useHubBugs } from "./useHubBugs";
 import { InlineLoading } from "../HubControls";
+import { DESKTOP_QUERY, useMedia } from "../usePhone";
 
 const NotOpen: React.FC<{ accessKnown: boolean }> = ({ accessKnown }) =>
   accessKnown ? (
@@ -52,17 +53,24 @@ const Loading = () => (
 
 /**
  * /product-hub/bugs. On a phone the page is the list; beside the desktop panel, which already lists
- * the bugs, it only says what to do.
+ * the bugs, it opens the first one in it (12-24), or says there are none.
  */
 export const BugsHome: React.FC = () => {
-  const { allowed, accessKnown } = useHubBugs();
+  const { allowed, accessKnown, loaded, rows, findings } = useBugsView();
+  const desktop = useMedia(DESKTOP_QUERY);
   if (!allowed) return <NotOpen accessKnown={accessKnown} />;
+  if (desktop && rows.length) return <Navigate to={hubPath.bug(rows[0].finding.id)} replace />;
   return (
     <div className="flex h-full flex-col" data-testid="hub-bugs-home">
       <div className="flex min-h-0 flex-1 lg:hidden">
         <BugsList phone />
       </div>
-      <p className="m-0 hidden p-6 text-sm text-typography-700 lg:block">{c.pick}</p>
+      {/* A failed or slow load is said in the panel beside it. */}
+      {loaded && (
+        <p className="m-0 hidden p-6 text-sm text-typography-700 lg:block">
+          {findings.length ? c.pick : c.empty}
+        </p>
+      )}
     </div>
   );
 };

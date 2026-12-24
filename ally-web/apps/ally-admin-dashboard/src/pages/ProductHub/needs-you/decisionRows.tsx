@@ -10,7 +10,6 @@ import {
   useSeenHubOwnerDecisionMutation,
 } from "@api/productHubOwnerDecisions";
 
-import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
 import { hubAgentCopy, ownerDecisionCopy, shortDate } from "../copy";
 import { homeNeeds, type HomeNeedKind } from "../home/HomeNeeds";
 import { hubWatch } from "../hubLive";
@@ -49,10 +48,12 @@ export interface DecisionRow {
   suggested?: string[];
   /** 12-22 (Decisions redesign): a draft's card, its questions beside it. */
   draftId?: string;
+  /** 12-24: a Hub agent's proposal: the draft whose sources show beside it. */
+  sourcesOf?: string;
   /** A leader choice: the OPP code whose leader is picked. */
   leader?: string | null;
   /** 12-24: decided on the card itself (Accept, Reject), by this product owner decision. */
-  decide?: { id: string; by: "agent" | "person"; from: string };
+  decide?: { id: string; by: "agent" | "person"; from: string; fromId?: number | null };
 }
 
 /**
@@ -145,8 +146,8 @@ const oldestFirst = <T extends { at: string | null }>(list: T[]): T[] =>
 /**
  * 12-15 (plan.md HP11) and 12-19: everything that waits on me, as rows, oldest first within its
  * kind: product owner decisions first, then work assigned to me, then what Needs you always listed
- * (questions, decisions, edits to review, replies and mentions, ready to send again, stuck) and
- * bugs waiting on a verdict. Decisions shows them one at a time (`NeedsHead`), never as a list.
+ * (questions, decisions, edits to review, replies and mentions, ready to send again, stuck). Bugs
+ * are not here (12-24): the Bugs tab counts and decides them. Decisions shows them one at a time (`NeedsHead`), never as a list.
  */
 export const useDecisionRows = (
   data: HubNeedsYou | undefined,
@@ -159,8 +160,6 @@ export const useDecisionRows = (
   const myQuery = useGetHubMyDecisionsQuery(null, hubWatch(true, 60_000));
   const mine = myQuery.data;
   const draftQuestions = useGetHubDraftQuestionsQuery(undefined, hubWatch(true, 60_000)).data;
-  const bugsAllowed = useHubBugs().allowed;
-  const bugsWaiting = useBugsWaitingCount();
   const [seen] = useSeenHubOwnerDecisionMutation();
   const rows: DecisionRow[] = [
     ...(mine?.owner ?? []).map(
@@ -173,6 +172,7 @@ export const useDecisionRows = (
               meta: hubAgentCopy.decisions.generatedLine(shortDate(r.since) ?? ""),
               context: r.summary || null,
               decide: { id: r.id, by: "agent", from: "" },
+              sourcesOf: r.generatedDraftId,
               at: r.since,
               to: hubPath.generatedDraft(r.generatedDraftId),
               action: ACTION.generated,
@@ -191,7 +191,7 @@ export const useDecisionRows = (
                 : r.summary && r.summary.trim() !== r.title.trim()
                   ? r.summary
                   : null,
-              decide: { id: r.id, by: "person", from: r.from?.name ?? "" },
+              decide: { id: r.id, by: "person", from: r.from?.name ?? "", fromId: r.from?.userId },
               at: r.since,
               to: hubPath.ownerDecision(r.id),
               action: ACTION.owner,
@@ -212,24 +212,27 @@ export const useDecisionRows = (
         action: ACTION.draftQuestion,
       }),
     ),
-    ...(mine?.assigned ?? []).map(
-      (r): DecisionRow => ({
-        id: `assigned:${r.id}`,
-        kind: "assigned",
-        title: [r.code, r.title].filter(Boolean).join(" · "),
-        meta: d.acceptedBy(r.by.name ?? ""),
-        at: r.since,
-        to: r.code
-          ? hubPath.opportunity(r.code)
-          : r.ideaId
-            ? hubPath.idea(r.ideaId)
-            : hubPath.needsYou(),
-        action: ACTION.assigned,
-        seenId: r.id,
-      }),
-    ),
+    // 12-24: not what I accepted and gave to myself: I know about it already.
+    ...(mine?.assigned ?? [])
+      .filter(r => me === null || r.by.userId !== me)
+      .map(
+        (r): DecisionRow => ({
+          id: `assigned:${r.id}`,
+          kind: "assigned",
+          title: [r.code, r.title].filter(Boolean).join(" · "),
+          meta: d.acceptedBy(r.by.name ?? ""),
+          at: r.since,
+          to: r.code
+            ? hubPath.opportunity(r.code)
+            : r.ideaId
+              ? hubPath.idea(r.ideaId)
+              : hubPath.needsYou(),
+          action: ACTION.assigned,
+          seenId: r.id,
+        }),
+      ),
     // What Needs you listed keeps its order: oldest first, as Needs you sorted it.
-    ...oldestFirst(data ? homeNeeds(data, bugsAllowed ? bugsWaiting : 0, me) : []).map(
+    ...oldestFirst(data ? homeNeeds(data, 0, me) : []).map(
       (n): DecisionRow => ({
         id: n.id,
         kind: n.kind,

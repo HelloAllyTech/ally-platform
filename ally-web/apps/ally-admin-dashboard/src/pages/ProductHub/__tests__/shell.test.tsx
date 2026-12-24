@@ -69,6 +69,7 @@ vi.mock("../home/SinceAway", async importOriginal => ({
 // Bugs in the panel (chunk 10l) has its own suite (bugs.test.tsx).
 vi.mock("../bugs/useHubBugs", () => ({
   useHubBugs: () => ({ allowed: false }),
+  useBugsView: () => ({ allowed: false, rows: [], findings: [] }),
   useBugsWaitingCount: () => 0,
 }));
 vi.mock("../home/HubHome", () => ({ HubHome: () => <p>home page</p> }));

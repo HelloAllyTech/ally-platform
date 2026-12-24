@@ -1,5 +1,9 @@
 import { personName } from "./copy";
 
+/** 12-24: an account with no name reads as its email, never as "Someone else…" or "#12". */
+export const pickerName = (p: PickerPerson): string =>
+  p.name?.trim() || p.email?.trim() || personName(p);
+
 /** A person in a Hub picker. `email` is used only when the list's API already sends it. */
 export interface PickerPerson {
   userId: number;
@@ -17,7 +21,7 @@ export interface PickerPerson {
  */
 export const pickerLabeller = <P extends PickerPerson>(
   people: readonly P[],
-  base: (p: P) => string = personName,
+  base: (p: P) => string = pickerName,
 ): ((p: P) => string) => {
   const key = (p: P) => base(p).trim().toLowerCase();
   const ids = new Map<string, Set<number>>();

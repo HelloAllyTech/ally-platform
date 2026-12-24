@@ -9,6 +9,7 @@ import { vi } from "vitest";
 export const ownerApi = {
   decision: { current: null as unknown },
   mine: { current: { owner: [], assigned: [] } as unknown },
+  decided: { current: [] as unknown[] },
   draft: { current: undefined as unknown },
   changes: { current: { changes: [] } as unknown },
   detail: { current: undefined as unknown },
@@ -31,6 +32,7 @@ const mutation = (fn: ReturnType<typeof vi.fn>) => () => [
 
 export const module = () => ({
   useGetHubMyDecisionsQuery: () => ({ data: ownerApi.mine.current }),
+  useGetHubOwnerDecidedQuery: () => ({ data: ownerApi.decided.current, isLoading: false }),
   useGetHubOwnerDecisionQuery: () => ({
     data: ownerApi.detail.current,
     isLoading: false,

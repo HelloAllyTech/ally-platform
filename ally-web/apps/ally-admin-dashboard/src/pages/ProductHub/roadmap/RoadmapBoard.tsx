@@ -1,18 +1,13 @@
 import React, { useMemo, useState } from "react";
 
-import { Link, useSearchParams } from "react-router-dom";
-import { toast } from "sonner";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 
-import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunityRow,
   type HubRoadmap,
   type HubStage,
   useGetHubGoalsQuery,
-  useGetHubOpportunityQuery,
   useGetHubRoadmapQuery,
-  useHubOpportunityActionMutation,
-  useOrderHubOpportunityMutation,
 } from "@api/productHubRoadmap";
 
 import { boardCopy as c, parityCopy, roadmapCopy, shortDate } from "../copy";
@@ -21,15 +16,14 @@ import { hubPath } from "../hubRoutes";
 import { HubSearch } from "../HubSearch";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
 import { usePhone } from "../usePhone";
-import { useSendToBuilder } from "./SendToBuilder";
 
-/** An Opportunity's stage; an older ally-be sends none (read as To build). */
+/** An Opportunity's stage; an older ally-be sends none (read as Opportunity). */
 export const stageOf = (o: Pick<HubOpportunityRow, "stage">): HubStage => o.stage ?? "to_build";
 
 /**
  * The Roadmap (revamp R4a/R4b, canvas "Roadmap", "Roadmap · list", "Roadmap · card"): every
- * Opportunity as a board, a column per stage, or as a list. A card opens a panel on the right (`?open=OPP-…`) with its leader, the case and who
- * shaped it, the way to its PRD and chat, and "Accept for building" for whoever may move it on.
+ * Opportunity as a board, a column per stage, or as a list. A card or row opens its
+ * Opportunity's page (12-24; the side panel is gone, and its old `?open=OPP-…` links go there).
  *
  * 12-22: ideas are not on the Roadmap, whether not started or in interview; they are in Recent
  * chats and the search. A card is amber after 7 days in its column.
@@ -129,7 +123,7 @@ export const RoadmapBoard: React.FC = () => {
         else next.set(key, value);
         return next;
       },
-      { replace: key !== OPEN_PARAM },
+      { replace: true },
     );
 
   // What comes first at the top (12-23). Released, Closed and an older ally-be's items have no
@@ -165,6 +159,7 @@ export const RoadmapBoard: React.FC = () => {
   const personName = (i: BoardItem) =>
     !i.person ? null : i.person.userId === me ? c.you : (i.person.name ?? c.someone);
 
+  if (open) return <Navigate to={hubPath.opportunity(open)} replace />;
   if (isLoading)
     return <p className="m-0 p-6 text-sm text-typography-700">{roadmapCopy.loading}</p>;
   if (isError)
@@ -311,10 +306,8 @@ export const RoadmapBoard: React.FC = () => {
               key={col}
               col={col}
               items={rows.filter(i => i.col === col)}
-              open={open}
               personName={personName}
               placeOf={placeOf}
-              onOpen={code => set(OPEN_PARAM, code)}
             />
           ))}
         </PhoneColumns>
@@ -366,17 +359,13 @@ export const RoadmapBoard: React.FC = () => {
                     <tr
                       key={i.key}
                       data-testid="hub-roadmap-row"
-                      className={`border-0 border-b border-solid border-border-light last:border-b-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3 ${
-                        open === i.code ? "bg-primary-50" : ""
-                      }`}
+                      className={`border-0 border-b border-solid border-border-light last:border-b-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3`}
                     >
                       <td className="w-14 px-3 py-2 font-semibold text-typography-900 max-md:w-auto max-md:p-0">
                         {placeOf(i) ?? ""}
                       </td>
                       <td className="max-w-[420px] px-3 py-2 max-md:order-first max-md:min-w-0 max-md:max-w-full max-md:basis-full max-md:p-0 max-md:font-medium">
-                        <ItemLink item={i} onOpen={code => set(OPEN_PARAM, code)}>
-                          {i.title}
-                        </ItemLink>
+                        <ItemLink item={i}>{i.title}</ItemLink>
                         {i.reason && (
                           <span
                             title={i.reason}
@@ -411,17 +400,6 @@ export const RoadmapBoard: React.FC = () => {
             {c.listCount(rows.length, all.length, showClosed)}
           </p>
         </div>
-      )}
-
-      {open && (
-        <CardPanel
-          code={open}
-          row={data?.items.find(o => o.code === open) ?? null}
-          me={me}
-          openCount={all.filter(i => i.order).length}
-          canOrder={!!data?.canOrder}
-          onClose={() => set(OPEN_PARAM, null)}
-        />
       )}
     </div>
   );
@@ -543,23 +521,18 @@ const byOrder = (a: BoardItem, b: BoardItem) =>
 const stale = (i: BoardItem, days: number | null) =>
   days !== null && days > STALE_DAYS && !settled(i.col);
 
-/** Opens the Opportunity in the panel. */
+/** A card or a row opens its Opportunity's page. */
 const ItemLink: React.FC<{
   item: BoardItem;
-  onOpen: (code: string) => void;
   className?: string;
   children: React.ReactNode;
-}> = ({ item, onOpen, className, children }) => (
-  <button
-    type="button"
-    onClick={() => onOpen(item.code)}
-    className={
-      className ??
-      "cursor-pointer border-0 bg-transparent p-0 text-left text-sm text-typography-900 hover:underline"
-    }
+}> = ({ item, className, children }) => (
+  <Link
+    to={hubPath.opportunity(item.code)}
+    className={className ?? "text-left text-sm text-typography-900 no-underline hover:underline"}
   >
     {children}
-  </button>
+  </Link>
 );
 
 const tagTone: Record<Column, string> = {
@@ -588,11 +561,9 @@ const Avatar: React.FC<{ name: string }> = ({ name }) => (
 const BoardColumn: React.FC<{
   col: Column;
   items: BoardItem[];
-  open: string | null;
   personName: (i: BoardItem) => string | null;
   placeOf: (i: BoardItem) => number | null;
-  onOpen: (code: string) => void;
-}> = ({ col, items, open, personName, placeOf, onOpen }) => {
+}> = ({ col, items, personName, placeOf }) => {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, SHOWN);
   return (
@@ -615,19 +586,15 @@ const BoardColumn: React.FC<{
         const who = personName(i);
         const place = placeOf(i);
         const days = daysIn(i.since);
-        const lit = open === i.code;
         const amber = stale(i, days);
         return (
           <ItemLink
             key={i.key}
             item={i}
-            onOpen={onOpen}
-            className={`flex cursor-pointer flex-col gap-1 border border-solid p-2.5 text-left no-underline ${
-              lit
-                ? "border-primary-500 bg-white"
-                : amber
-                  ? "border-warning-300 bg-warning-50"
-                  : "border-border-light bg-white hover:border-border-medium"
+            className={`flex flex-col gap-1 border border-solid p-2.5 text-left no-underline ${
+              amber
+                ? "border-warning-300 bg-warning-50"
+                : "border-border-light bg-white hover:border-border-medium"
             }`}
           >
             <span data-testid="hub-board-card" className="contents">
@@ -686,294 +653,6 @@ const BoardColumn: React.FC<{
         <Button kind="ghost" size="sm" onClick={() => setAll(v => !v)} className="self-start">
           {all ? c.fewer : c.more(items.length - SHOWN)}
         </Button>
-      )}
-    </section>
-  );
-};
-
-const STEPS: HubStage[] = ["to_build", "accepted", "building", "released"];
-
-/** One Opportunity in the panel on the right (canvas "Roadmap · card"). */
-const CardPanel: React.FC<{
-  code: string;
-  row: HubOpportunityRow | null;
-  me: number | null;
-  /** How many open Opportunities have a place, and whether I may change this one's. */
-  openCount: number;
-  canOrder: boolean;
-  onClose: () => void;
-}> = ({ code, row, me, openCount, canOrder, onClose }) => {
-  const { data: o, isLoading, isError } = useGetHubOpportunityQuery(code);
-  const [act, acting] = useHubOpportunityActionMutation();
-  const stage: HubStage = o ? stageOf(o) : "to_build";
-  const at = STEPS.indexOf(stage);
-  const person = (p: { userId: number | null; name: string | null } | null | undefined) =>
-    !p ? null : p.userId === me ? c.you : (p.name ?? c.someone);
-  const raisedBy = o?.shapedBy.people.find(p => p.raisedIt) ?? row?.owner ?? null;
-  const leader = o?.leader.current ?? null;
-  // Accept for building: the leader (or whoever may move it on) once it has one; imported ones
-  // move on the old Roadmap.
-  const canAccept = !!o && stage === "to_build" && !!leader && !!o.can?.edit && !o.old;
-  // 12-15: accepted and not in Builder yet: the panel's last button sends it.
-  const canSend =
-    !!o && (stage === "accepted" || stage === "building") && !o.build && !!o.can?.edit && !o.old;
-  const toBuilder = useSendToBuilder(o, canSend);
-  const shaped = o
-    ? [
-        o.shapedBy.people
-          .map(p => person(p))
-          .filter(Boolean)
-          .join(", "),
-        o.shapedBy.answers ? c.answers(o.shapedBy.answers) : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
-  const days = daysIn(row?.stageSince ?? null);
-  let next: string | null = null;
-  if (o && !leader && o.leader.decider.name)
-    next = c.panel.choosesLeader(person(o.leader.decider) ?? o.leader.decider.name);
-  else if (o && stage === "to_build" && leader) next = c.panel.accepts(person(leader) as string);
-
-  const accept = () =>
-    act({ code, action: "stage", body: { stage: "accepted" } })
-      .unwrap()
-      .then(() => toast.success(c.panel.accepted))
-      .catch(e => toast.error(hubErrorMessage(e, c.panel.acceptFailed)));
-
-  return (
-    <>
-      <button
-        type="button"
-        aria-label={c.close}
-        onClick={onClose}
-        className="fixed inset-0 z-20 cursor-default border-0 bg-gray-900/20 p-0"
-      />
-      <aside
-        role="dialog"
-        aria-label={row?.title ?? code}
-        data-testid="hub-roadmap-panel"
-        className="fixed inset-y-0 right-0 z-30 flex w-full max-w-[460px] flex-col border-0 border-l border-solid border-border-light bg-white shadow-lg"
-        onKeyDown={e => e.key === "Escape" && onClose()}
-      >
-        <div className="flex items-start gap-3 px-5 pt-5">
-          <div className="min-w-0 flex-1">
-            <p className="m-0 text-xs text-typography-700">
-              {[code, o?.type ?? row?.type].filter(Boolean).join(" · ")}
-            </p>
-            <h2 className="m-0 mt-1 font-serif text-xl font-normal text-typography-900">
-              {o?.title ?? row?.title ?? code}
-            </h2>
-          </div>
-          <button
-            type="button"
-            aria-label={c.close}
-            onClick={onClose}
-            autoFocus
-            className="cursor-pointer border-0 bg-transparent p-1 text-lg leading-none text-typography-900"
-          >
-            ×
-          </button>
-        </div>
-        {at >= 0 ? (
-          <ol aria-label={c.stageLabel} className="m-0 mt-3 flex list-none gap-1 p-0 px-5">
-            <li className="flex-1 border-0 border-t-[3px] border-solid border-primary-300 pt-1 text-xs text-typography-700">
-              {c.interview}
-            </li>
-            {STEPS.map((s, i) => (
-              <li
-                key={s}
-                aria-current={i === at ? "step" : undefined}
-                className={`flex-1 border-0 border-t-[3px] border-solid pt-1 text-xs ${
-                  i < at
-                    ? "border-primary-300 text-typography-700"
-                    : i === at
-                      ? "border-primary-500 font-semibold text-primary-600"
-                      : "border-gray-200 text-typography-700"
-                }`}
-              >
-                {c.step[s as keyof typeof c.step]}
-                {i === at && days !== null && (
-                  <span className="block font-normal">{c.days(days)}</span>
-                )}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="m-0 mt-3 px-5 text-xs text-typography-700">
-            <StageTag col="closed" />
-          </p>
-        )}
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto border-0 border-t border-solid border-border-light px-5 py-4 text-sm">
-          {isLoading && <p className="m-0 text-typography-700">{roadmapCopy.loading}</p>}
-          {isError && (
-            <p className="m-0 text-typography-700" role="alert">
-              {roadmapCopy.failed}
-            </p>
-          )}
-          {o && (
-            <>
-              <dl className="m-0 grid grid-cols-[110px_1fr] gap-x-3 gap-y-2">
-                <dt className="text-typography-700">{c.panel.leader}</dt>
-                <dd className="m-0 text-typography-900">
-                  {person(leader) ?? <span className="text-destructive-600">{c.noLeader}</span>}
-                </dd>
-                {raisedBy && (
-                  <>
-                    <dt className="text-typography-700">{c.panel.raisedBy}</dt>
-                    <dd className="m-0 text-typography-900">{person(raisedBy)}</dd>
-                  </>
-                )}
-                {o.details?.goal && (
-                  <>
-                    <dt className="text-typography-700">{c.panel.goal}</dt>
-                    <dd className="m-0 text-typography-900">{o.details.goal.name}</dd>
-                  </>
-                )}
-                {o?.build && (
-                  <>
-                    <dt className="text-typography-700">{parityCopy.buildCard.title}</dt>
-                    <dd className="m-0 text-typography-900" data-testid="panel-build">
-                      {parityCopy.buildCard.status(o.build.status, o.build.prs.length)}
-                    </dd>
-                  </>
-                )}
-                {next && (
-                  <>
-                    <dt className="text-typography-700">{c.panel.next}</dt>
-                    <dd className="m-0 text-typography-900">{next}</dd>
-                  </>
-                )}
-              </dl>
-              {row?.order && (
-                <OrderSection
-                  code={code}
-                  order={row.order}
-                  openCount={openCount}
-                  canOrder={canOrder}
-                  who={person(row.order.setBy)}
-                />
-              )}
-              {o.case && (
-                <section className="mt-4">
-                  <h3 className="m-0 mb-1 text-xs font-semibold text-typography-900">
-                    {c.panel.case}
-                  </h3>
-                  <p className="m-0 whitespace-pre-line font-serif text-base text-typography-900">
-                    {o.case}
-                  </p>
-                </section>
-              )}
-              {shaped && (
-                <section className="mt-4">
-                  <h3 className="m-0 mb-1 text-xs font-semibold text-typography-900">
-                    {c.panel.shapedBy}
-                  </h3>
-                  <p className="m-0 text-typography-900">{shaped}</p>
-                </section>
-              )}
-            </>
-          )}
-        </div>
-        <div className="flex items-center gap-2 border-0 border-t border-solid border-border-light px-5 py-4">
-          {/* 12-24: the PRD is read on the Opportunity's own page, with its
-              chat beside it: no second way to the chat. */}
-          {(canAccept || canSend) && (
-            <Link
-              to={hubPath.opportunityPrd(code)}
-              className="flex flex-1 items-center justify-center border border-solid border-primary-500 px-3 py-2 text-sm text-primary-500 no-underline hover:bg-primary-50"
-            >
-              {c.panel.readPrd}
-            </Link>
-          )}
-          {canAccept ? (
-            <Button
-              kind="primary"
-              size="sm"
-              disabled={acting.isLoading}
-              onClick={accept}
-              className="flex-1"
-            >
-              {c.panel.accept}
-            </Button>
-          ) : canSend ? (
-            <Button
-              kind="primary"
-              size="sm"
-              onClick={() => void toBuilder.send()}
-              disabled={toBuilder.busy}
-              data-testid="panel-send-to-builder"
-              className="flex-1"
-            >
-              {parityCopy.toBuilder.send}
-            </Button>
-          ) : (
-            <Link
-              to={hubPath.opportunityPrd(code)}
-              className="flex flex-1 items-center justify-center bg-primary-500 px-3 py-2 text-sm text-white no-underline hover:bg-primary-600"
-            >
-              {c.panel.readPrd}
-            </Link>
-          )}
-        </div>
-      </aside>
-    </>
-  );
-};
-
-/** 12-23: where it comes in the Roadmap's order, why, and a product owner's way to move it. */
-const OrderSection: React.FC<{
-  code: string;
-  order: NonNullable<HubOpportunityRow["order"]>;
-  openCount: number;
-  canOrder: boolean;
-  who: string | null;
-}> = ({ code, order, openCount, canOrder, who }) => {
-  const [move, moving] = useOrderHubOpportunityMutation();
-  const o = c.order;
-  const go = (position: number | null) =>
-    move({ code, position })
-      .unwrap()
-      .then(() => toast.success(position === null ? o.released : o.moved))
-      .catch(e => toast.error(hubErrorMessage(e, o.failed)));
-  const button = (
-    label: string,
-    position: number | null,
-    disabled = false,
-    kind: "tertiary" | "ghost" = "tertiary",
-  ) => (
-    <Button
-      kind={kind}
-      size="sm"
-      disabled={disabled || moving.isLoading}
-      onClick={() => void go(position)}
-    >
-      {label}
-    </Button>
-  );
-  return (
-    <section className="mt-4" data-testid="hub-panel-order">
-      <h3 className="m-0 mb-1 text-xs font-semibold text-typography-900">{o.label}</h3>
-      <p className="m-0 text-typography-900">
-        <strong>{o.of(order.position, openCount)}</strong>
-        {order.reason ? ` · ${order.reason}` : ""}
-      </p>
-      <p className="m-0 text-xs text-typography-700">
-        {who ? o.byPerson(who) : order.reason ? o.byAgent : o.notYet}
-      </p>
-      {canOrder && (
-        <>
-          <div className="mt-2 flex gap-2">
-            {button(o.up, order.position - 1, order.position <= 1)}
-            {button(o.down, order.position + 1, order.position >= openCount)}
-          </div>
-          {/* On its own line: three buttons don't fit the panel, least of all on a phone. */}
-          <div className="mt-1">
-            {who
-              ? button(o.release, null, false, "ghost")
-              : button(o.first, 1, order.position <= 1, "ghost")}
-          </div>
-        </>
       )}
     </section>
   );

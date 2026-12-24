@@ -33,6 +33,7 @@ import { hubPath } from "../hubRoutes";
 import { decisionTitle, splitNeeds } from "../needs-you/needsModel";
 import { queueHref, questionHref } from "../needs-you/NeedsOverview";
 import { NEEDS_SHOW_PARAM } from "../needs-you/NeedsWork";
+import { pickerName } from "../pickerLabels";
 import { useHubSignedIn } from "../useHubSignedIn";
 
 import type { DecisionGroup } from "./HomeDecisionGroups";
@@ -246,7 +247,7 @@ export const HomeNeeds: React.FC<{
 
   const [choose] = useChooseHubLeaderMutation();
   const quickLeader = (row: HomeNeed, code: string, person: HubLeaderOption) => {
-    const name = person.name ?? roadmapCopy.leader.someoneElse;
+    const name = pickerName(person);
     setAnswered(m => ({ ...m, [row.id]: roadmapCopy.leader.make(name) }));
     schedule(row.id, () =>
       choose({ code, leaderUserId: person.userId })

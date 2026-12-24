@@ -89,8 +89,10 @@ export interface OwnerDecisionStorePort {
   one(id: string): Promise<OwnerDecisionListRow | null>;
   /** Rows still waiting, oldest first. */
   waiting(limit: number): Promise<OwnerDecisionListRow[]>;
-  /** Accepted rows assigned to this person that they have not opened yet. */
+  /** Accepted rows someone else assigned to this person that they have not opened yet. */
   assignedTo(userId: number, limit: number): Promise<OwnerDecisionListRow[]>;
+  /** What this person accepted or rejected, newest first. */
+  decidedBy(userId: number, limit: number): Promise<OwnerDecisionListRow[]>;
   /**
    * Sends an idea: a new waiting row (round = one past the last). Null when one already waits
    * (the one-waiting index) or, with `firstOnly`, when the idea was ever sent.
@@ -217,6 +219,19 @@ export class OwnerDecisionStore implements OwnerDecisionStorePort {
       `${LIST_SQL}
           AND d."status" = 'accepted' AND d."assignee" = 'person'
           AND d."assigneeUserId" = $1 AND d."assigneeSeenAt" IS NULL
+          AND d."decidedBy" IS DISTINCT FROM $1
+        ORDER BY d."decidedAt" DESC LIMIT $2`,
+      [userId, limit],
+    );
+  }
+
+  async decidedBy(
+    userId: number,
+    limit: number,
+  ): Promise<OwnerDecisionListRow[]> {
+    return this.dataSource.query(
+      `${LIST_SQL}
+          AND d."status" IN ('accepted', 'rejected') AND d."decidedBy" = $1
         ORDER BY d."decidedAt" DESC LIMIT $2`,
       [userId, limit],
     );

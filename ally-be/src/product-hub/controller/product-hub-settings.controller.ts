@@ -98,7 +98,7 @@ export class ProductHubSettingsController {
   @Get('people-options')
   @ApiOperation({
     summary:
-      'Who can be named in Settings: platform admins, by name (no email or contact details)',
+      'Who can be named in Settings: platform admins, by name (an email only for an account with no name)',
   })
   peopleOptions() {
     return this.settings.peopleOptions();

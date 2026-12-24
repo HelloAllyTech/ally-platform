@@ -269,7 +269,7 @@ export class ProductHubSettingsService {
    * (the same rule `isEligiblePerson` checks on every write). Id and name only, sorted by name.
    * One small indexed query, run only on this toggle-gated route.
    */
-  async peopleOptions(): Promise<PersonRef[]> {
+  async peopleOptions(): Promise<(PersonRef & { email?: string })[]> {
     const rows: Array<{ id: number; name: string | null }> =
       await this.dataSource.manager.query(
         `SELECT DISTINCT u."id", u."name"
@@ -279,12 +279,23 @@ export class ProductHubSettingsService {
           WHERE g."name" = ANY($1::varchar[])`,
         [PLATFORM_TIER_ROLES],
       );
+    // 12-24: an account with no name is told apart by its email; nobody else's email is sent.
+    const nameless = rows
+      .filter((r) => !(r.name ?? '').trim())
+      .map((r) => Number(r.id));
+    const emails = await this.emailsOf(nameless).catch(
+      () => new Map<number, string | null>(),
+    );
     return (
       rows
-        .map((r) => ({
-          userId: Number(r.id),
-          name: (r.name ?? '').trim() || null,
-        }))
+        .map((r) => {
+          const email = emails.get(Number(r.id));
+          return {
+            userId: Number(r.id),
+            name: (r.name ?? '').trim() || null,
+            ...(email ? { email } : {}),
+          };
+        })
         // Named people by name; anyone without a name last, by id.
         .sort((a, b) =>
           a.name && b.name

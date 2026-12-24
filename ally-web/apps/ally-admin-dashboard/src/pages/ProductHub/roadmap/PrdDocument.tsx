@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
+import { Edit } from "@carbon/icons-react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { Link } from "react-router-dom";
 import remarkGfm from "remark-gfm";
@@ -32,6 +33,7 @@ import {
 import { useInterview } from "../home/IdeaInterview";
 import { SuggestionCard } from "../home/OpportunityChat";
 import { HubLoadingLine, HubQueryState, hubWatch } from "../hubLive";
+import { usePhone } from "../usePhone";
 
 /**
  * Chunk 10p: the PRD as a written document, on the Opportunity page (boards "Opportunity PRD ·
@@ -48,6 +50,11 @@ const sectionCls =
 // 12-15 (owner, canvas "Product Hub · design"): sources are quiet grey links, not boxed chips.
 const chipCls =
   "whitespace-nowrap text-xs text-typography-700 underline decoration-dotted underline-offset-2 hover:text-typography-900";
+
+// 12-24: Edit and who edited a section show while it is pointed at or holds the focus; always on a
+// touch screen, which has neither.
+const QUIET =
+  "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100";
 
 type Version = NonNullable<HubPrdDocument["version"]>;
 
@@ -803,6 +810,7 @@ export const PrdDocumentView: React.FC<{
 }> = ({ doc, title, interviewHref, onPick, onRetry, retrying, headerNote }) => {
   const v = doc.version;
   const [editing, setEditing] = useState<HubPrdSectionKey | null>(null);
+  const phone = usePhone();
   // Only the latest version is edited; an older one is read as it was.
   const editable = doc.canEdit && !!v && v.version === doc.latest;
   const updating = doc.beingUpdated.length > 0 || doc.writing;
@@ -925,13 +933,19 @@ export const PrdDocumentView: React.FC<{
             <Button
               kind="ghost"
               size="sm"
-              className="ml-auto"
               aria-label={d.editLabel(s.heading)}
               onClick={() => setEditing(s.key)}
               data-testid={`prd-edit-${s.key}`}
             >
-              {d.edit}
+              {phone ? <Edit size={20} /> : d.edit}
             </Button>
+          ) : null;
+        // With a Hub version waiting too, who edited it is part of that choice (`EditedNote`).
+        const editedBy =
+          edit && editing !== s.key && !v.proposals[s.key] ? (
+            <span className="text-xs text-typography-700 max-md:hidden" data-testid="prd-edited-by">
+              {d.editedBy(edit.name, shortDate(edit.at))}
+            </span>
           ) : null;
         const head = (
           <div className="flex flex-wrap items-baseline gap-2.5">
@@ -944,7 +958,12 @@ export const PrdDocumentView: React.FC<{
             {s.key === "evidence" && !edit && v.content.evidence?.header && (
               <span className="text-sm text-typography-700">{v.content.evidence.header}</span>
             )}
-            {editButton}
+            {(editButton || editedBy) && (
+              <span className={`ml-auto flex items-center gap-3 ${QUIET}`}>
+                {editedBy}
+                {editButton}
+              </span>
+            )}
           </div>
         );
         return (
@@ -978,7 +997,9 @@ export const PrdDocumentView: React.FC<{
               <>
                 <EditedBody markdown={edit.markdown} />
                 {s.key !== "evidence" && <Sources ids={ids} v={v} />}
-                <EditedNote code={doc.code} k={s.key} v={v} canChoose={editable} />
+                {v.proposals[s.key] && (
+                  <EditedNote code={doc.code} k={s.key} v={v} canChoose={editable} />
+                )}
               </>
             ) : written ? (
               <>

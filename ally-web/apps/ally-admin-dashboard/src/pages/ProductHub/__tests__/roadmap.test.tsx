@@ -150,6 +150,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 const { RoadmapBoard } = await import("../roadmap/RoadmapBoard");
+const { OpportunityOrder } = await import("../roadmap/OpportunityOrder");
 const { OpportunityPage } = await import("../roadmap/OpportunityPage");
 const { DocumentPage } = await import("../roadmap/DocumentPage");
 
@@ -569,18 +570,19 @@ describe("Roadmap feed", () => {
     expect(rows[0].textContent).toMatch(/Faster session notes.*OPP-0142.*Opportunity.*You/);
   });
 
-  it("an Opportunity opens in the panel, with its PRD and chat a click away", () => {
+  it("a card or a row opens the Opportunity's page, and an old ?open= link goes there (12-24)", () => {
     board();
+    const { unmount } = renderAt("/product-hub/roadmap");
+    const href = () =>
+      screen.getByRole("link", { name: /Faster session notes/ }).getAttribute("href");
+    expect(href()).toBe("/product-hub/roadmap/OPP-0142");
+    unmount();
+    const list = renderAt("/product-hub/roadmap?view=list");
+    expect(href()).toBe("/product-hub/roadmap/OPP-0142");
+    list.unmount();
     renderAt("/product-hub/roadmap?open=OPP-0142");
-    const panel = screen.getByTestId("hub-roadmap-panel");
-    expect(panel.textContent).toMatch(/OPP-0142 · Feature/);
-    expect(within(panel).getByRole("link", { name: "Read the PRD" }).getAttribute("href")).toBe(
-      // 12-24: the page with the PRD and its chat, never "How it was decided".
-      "/product-hub/roadmap/OPP-0142#prd",
-    );
-    expect(within(panel).queryByRole("link", { name: "Open chat" })).toBeNull();
-    fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
-    expect(screen.queryByTestId("hub-roadmap-panel")).toBeNull();
+    expect(screen.queryByTestId("hub-roadmap-board")).toBeNull();
+    expect(screen.getByTestId("opportunity-page")).toBeTruthy();
   });
 
   it("revamp R4b: Accepted for building and days in a column; ideas are not on the Roadmap (12-22)", () => {
@@ -695,25 +697,6 @@ describe("Roadmap feed", () => {
     expect(rows[1]).toMatch(/^Fresh release/);
     expect(rows[2]).toMatch(/^Old import/);
     expect(screen.getByText("3 of 4 · Closed hidden")).toBeTruthy();
-  });
-
-  it("revamp R4b: the leader accepts it for building from the panel", async () => {
-    board();
-    api.act.mockReturnValue({ unwrap: () => Promise.resolve({}) });
-    api.opportunity.current = opportunity({
-      can: { edit: true },
-      leader: { ...opportunity().leader, current: { userId: 9, name: "Ravi Kumar" } },
-    });
-    renderAt("/product-hub/roadmap?open=OPP-0142");
-    const panel = screen.getByTestId("hub-roadmap-panel");
-    expect(panel.textContent).toMatch(/You accept it for building/);
-    fireEvent.click(within(panel).getByRole("button", { name: "Accept for building" }));
-    expect(api.act).toHaveBeenCalledWith({
-      code: "OPP-0142",
-      action: "stage",
-      body: { stage: "accepted" },
-    });
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Accepted for building."));
   });
 
   it("says so when the Roadmap fails to load", () => {
@@ -832,23 +815,30 @@ describe("The Roadmap in order (12-23)", () => {
     expect(rows[3]).toContain("Done");
   });
 
-  it("a product owner moves one; others only read why it is there", async () => {
-    const { unmount } = show("?open=OPP-0003");
-    const panel = screen.getByTestId("hub-panel-order");
-    expect(panel.textContent).toContain("2 of 3 open · Reason 3.");
-    fireEvent.click(within(panel).getByRole("button", { name: "Move up" }));
+  it("a product owner picks its place on its page; others only read why it is there (12-24)", async () => {
+    show("").unmount();
+    const { unmount } = render(<OpportunityOrder code="OPP-0003" />);
+    const row = screen.getByTestId("opportunity-order");
+    expect(row.textContent).toContain("of 3 open");
+    expect(row.textContent).toContain("Placed by the Hub agent: Reason 3.");
+    const pick = within(row).getByLabelText("Order") as HTMLSelectElement;
+    expect(pick.value).toBe("2");
+    expect([...pick.options].map(o => o.value)).toEqual(["1", "2", "3"]);
+    fireEvent.change(pick, { target: { value: "1" } });
     await waitFor(() => expect(api.order).toHaveBeenCalledWith({ code: "OPP-0003", position: 1 }));
     unmount();
-    show("?open=OPP-0003", false);
-    expect(within(screen.getByTestId("hub-panel-order")).queryAllByRole("button")).toHaveLength(0);
+    show("", false).unmount();
+    render(<OpportunityOrder code="OPP-0003" />);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByTestId("opportunity-order").textContent).toContain("2of 3 open");
   });
 });
 
 describe("An Opportunity's page", () => {
-  it("on a phone shows the chat or the PRD, one at a time, under a Chat | PRD switch (12-15)", () => {
+  it("on a phone opens on the PRD, with the chat one tap away (12-24)", () => {
     renderAt("/product-hub/roadmap/OPP-0142");
     const tabs = within(screen.getByTestId("workspace-pane-switch")).getAllByRole("tab");
-    expect(tabs.map(t => t.textContent)).toEqual(["Chat", "PRD"]);
+    expect(tabs.map(t => t.textContent)).toEqual(["PRD", "Chat"]);
     expect(screen.getByTestId("workspace-pane-switch").className).toMatch(/lg:hidden/);
     const chat = () => screen.getByTestId("workspace-chat").className;
     // The PRD is on the left and the chat on the right, as on the idea page (12-23).
@@ -859,15 +849,14 @@ describe("An Opportunity's page", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     const prd = () => screen.getByTestId("workspace-prd").className;
-    expect(chat()).toMatch(/^flex /);
-    expect(prd()).toMatch(/^hidden /);
+    expect(prd()).toMatch(/^flex /);
+    expect(chat()).toMatch(/^hidden /);
     // Both always side by side on a wide screen.
     expect(prd()).toMatch(/lg:flex/);
     fireEvent.click(tabs[1]);
-    expect(chat()).toMatch(/^hidden /);
-    expect(prd()).toMatch(/^flex /);
+    expect(chat()).toMatch(/^flex /);
+    expect(prd()).toMatch(/^hidden /);
     // A suggestion's "Show it" in the chat switches back to the PRD.
-    fireEvent.click(tabs[0]);
     act(() => {
       window.dispatchEvent(new Event("hub:show-prd"));
     });

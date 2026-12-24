@@ -171,6 +171,19 @@ describePg('Product owner decisions, in Postgres (HP11)', () => {
       },
       async () => true,
     );
+    // 12-24: what I gave to myself is not news to me, but it is among what I decided.
+    expect(
+      (await store.assignedTo(user, 500)).some((r) => r.id === row!.id),
+    ).toBe(false);
+    expect((await store.decidedBy(user, 500))[0]).toMatchObject({
+      id: row!.id,
+      status: 'accepted',
+    });
+    // Decided by someone else (here: nobody on record), it waits on me until I open it.
+    await ds.query(
+      `UPDATE "product_hub_owner_decisions" SET "decidedBy" = NULL WHERE "id" = $1`,
+      [row!.id],
+    );
     expect(
       (await store.assignedTo(user, 500)).some((r) => r.id === row!.id),
     ).toBe(true);

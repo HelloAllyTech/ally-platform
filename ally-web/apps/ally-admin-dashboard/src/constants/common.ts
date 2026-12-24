@@ -1705,6 +1705,7 @@ export const ApiEndpoints = {
     DECISION_CARD_ACT: (id: string, act: "answer" | "skip" | "reopen") =>
       `/v1/product-hub/decision-cards/${encodeURIComponent(id)}/${act}`,
     OWNER_DECISIONS: "/v1/product-hub/owner-decisions",
+    OWNER_DECISIONS_DECIDED: "/v1/product-hub/owner-decisions/decided",
     OWNER_DECISION: (id: string) => `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}`,
     OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen") =>
       `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}/${act}`,

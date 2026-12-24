@@ -28,17 +28,20 @@ const sectionKeys = (draft: HubGeneratedDraft): string[] =>
  * fills is marked in the draft. On a phone the questions come first under the draft's summary,
  * and the rest of the draft opens on a tap.
  */
-export const DraftWithQuestions: React.FC<{ draftId: string }> = ({ draftId }) => {
+export const DraftWithQuestions: React.FC<{ draftId: string; tag?: React.ReactNode }> = ({
+  draftId,
+  tag,
+}) => {
   const query = useGetHubGeneratedDraftQuery(draftId);
   const draft = query.data;
   return (
     <HubQueryState query={query} loading={c.draftLoading} failed={c.draftFailed}>
-      {draft && <Body draft={draft} />}
+      {draft && <Body draft={draft} tag={tag} />}
     </HubQueryState>
   );
 };
 
-const Body: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
+const Body: React.FC<{ draft: HubGeneratedDraft; tag?: React.ReactNode }> = ({ draft, tag }) => {
   const [reading, setReading] = useState(false);
   const asked = draft.questions.filter(q => q.status === "asked");
   const mine = asked.filter(q => q.mine);
@@ -52,7 +55,8 @@ const Body: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
         aria-label={draft.title}
         className="flex min-w-0 flex-col gap-3 border border-solid border-border-light bg-white p-4 sm:p-6 lg:flex-[1.35]"
       >
-        <h2 className="m-0 text-lg font-semibold text-typography-900">{draft.title}</h2>
+        {tag}
+        <h2 className="m-0 text-xl font-semibold text-typography-900">{draft.title}</h2>
         {draft.summary && (
           <p className="m-0 text-base text-typography-900" data-testid="hub-decision-context">
             {draft.summary}

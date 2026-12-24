@@ -36,6 +36,7 @@ import {
   ImportedStageCard,
   useRefreshHubOnChange,
 } from "./OpportunityImported";
+import { OpportunityOrder } from "./OpportunityOrder";
 import { HowDecided, metaLine } from "./OpportunityParts";
 import { StageStrip, StageTag, card, cardHead, hubStageOfIdea } from "./OpportunityStage";
 import { OpportunityWorkspace } from "./OpportunityWorkspace";
@@ -217,7 +218,7 @@ const OpportunityBody: React.FC<{
         >
           {item ? (
             <>
-              <ImportedStageCard item={item} />
+              <ImportedStageCard item={item} code={o.code} />
               <ImportedDetailsCard item={item} o={o} currentUserId={userId} />
               {asDocument && <PrdSectionsCard o={o} />}
               <HowDecided o={o} href={decidedHref} checks={asDocument} />
@@ -235,6 +236,7 @@ const OpportunityBody: React.FC<{
                 <p className="m-0 text-base text-typography-900" data-testid="opportunity-leader">
                   {o.leader.current ? p.details.ledBy(o.leader.current.name) : p.details.notNeeded}
                 </p>
+                <OpportunityOrder code={o.code} />
               </section>
               <HowDecided o={o} href={decidedHref} checks={asDocument} />
             </>

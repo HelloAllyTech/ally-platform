@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -8,9 +8,7 @@ import {
   type HubDecisionAnswer,
   type HubDecisionCard,
   useAnswerHubDecisionCardMutation,
-  useGetHubDecisionHistoryQuery,
   useGetHubDecisionNextQuery,
-  useReopenHubDecisionCardMutation,
   useSkipHubDecisionCardMutation,
 } from "@api/productHubDecisionCards";
 
@@ -25,6 +23,7 @@ import {
 import { decisionFormatCopy as fc, decisionStreamCopy as c } from "../copy";
 import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
+import { DecidedList } from "./DecidedList";
 import {
   answerSummary,
   type FormatState,
@@ -35,6 +34,7 @@ import {
   initialFormat,
 } from "./DecisionFormats";
 import { useOtherWaitingCount } from "./decisionRows";
+import { DecidedContext, DecisionsBar } from "./DecisionsBar";
 import { InlineLoading } from "../HubControls";
 
 const sourceName = (s: string) => c.source[s] ?? c.source.other;
@@ -98,117 +98,71 @@ const StreamCard: React.FC<{
         ? fc.pickSeveralHelp()
         : null;
 
+  const next = () =>
+    void skip(card.id)
+      .unwrap()
+      .then(() => toast.success(c.skipped))
+      .catch(e => toast.error(hubErrorMessage(e, c.skipFailed)));
+
   return (
-    <DecisionCard
-      kind="decision"
-      kindLabel={c.kind(sourceName(card.source))}
-      compact
-      id={`decision-card-${card.id}`}
-      testId="product-hub-stream-card"
-      context={
-        <>
-          {c.position(position, total)}
-          {card.priority === "blocking" ? ` · ${c.blocking}` : ""}
-        </>
-      }
-      question={card.title}
-      hint={
-        [card.resumeError ? c.answerNotUsed : "", card.context].filter(Boolean).join("\n\n") ||
-        undefined
-      }
-      before={
-        <div className="flex flex-col gap-2.5">
-          <p className="m-0 text-xs text-typography-700" data-testid="stream-sources">
-            {c.sources}:{" "}
-            {card.sources.map((src, i) => (
-              <React.Fragment key={`${src.url}-${i}`}>
-                {i > 0 ? ", " : ""}
-                <SourceLink label={src.label} url={src.url} />
-              </React.Fragment>
-            ))}
-          </p>
-          {help && <p className="m-0 text-xs text-typography-700">{help}</p>}
-          {own && <FormatInput card={card} state={format} onChange={setFormat} />}
-        </div>
-      }
-      options={options}
-      multi={several}
-      draft={draft}
-      onDraft={setDraft}
-      box={showBox ? (own ? c.note : c.box) : false}
-      boxMultiline={own}
-      busy={s.isLoading}
-      primary={{
-        label: c.confirm,
-        onConfirm: d => onDecide(card, formatAnswer(card, format, d)),
-        ready: d => formatReady(card, format, d),
-      }}
-      moves={[
-        card.allowNotSure && {
-          label: fc.notSure,
-          onSelect: () => onDecide(card, { notSure: true, text: draft.own.trim() || undefined }),
-        },
-        {
-          label: c.skip,
-          onSelect: () =>
-            void skip(card.id)
-              .unwrap()
-              .then(() => toast.success(c.skipped))
-              .catch(e => toast.error(hubErrorMessage(e, c.skipFailed))),
-        },
-      ]}
-    />
+    <>
+      <DecisionsBar
+        position={position}
+        total={total}
+        onNext={total > 1 ? next : undefined}
+        busy={s.isLoading}
+      />
+      <DecisionCard
+        kind="decision"
+        kindLabel={c.kind(sourceName(card.source))}
+        compact
+        id={`decision-card-${card.id}`}
+        testId="product-hub-stream-card"
+        context={card.priority === "blocking" ? c.blocking : undefined}
+        question={card.title}
+        hint={
+          [card.resumeError ? c.answerNotUsed : "", card.context].filter(Boolean).join("\n\n") ||
+          undefined
+        }
+        before={
+          <div className="flex flex-col gap-2.5">
+            <p className="m-0 text-xs text-typography-700" data-testid="stream-sources">
+              {c.sources}:{" "}
+              {card.sources.map((src, i) => (
+                <React.Fragment key={`${src.url}-${i}`}>
+                  {i > 0 ? ", " : ""}
+                  <SourceLink label={src.label} url={src.url} />
+                </React.Fragment>
+              ))}
+            </p>
+            {help && <p className="m-0 text-xs text-typography-700">{help}</p>}
+            {own && <FormatInput card={card} state={format} onChange={setFormat} />}
+          </div>
+        }
+        options={options}
+        multi={several}
+        draft={draft}
+        onDraft={setDraft}
+        box={showBox ? (own ? c.note : c.box) : false}
+        boxMultiline={own}
+        busy={s.isLoading}
+        primary={{
+          label: c.confirm,
+          onConfirm: d => onDecide(card, formatAnswer(card, format, d)),
+          ready: d => formatReady(card, format, d),
+        }}
+        moves={[
+          card.allowNotSure && {
+            label: fc.notSure,
+            onSelect: () => onDecide(card, { notSure: true, text: draft.own.trim() || undefined }),
+          },
+        ]}
+      />
+    </>
   );
 };
 
-/** What I decided lately, each with Reopen when its agent can take it back. */
-const History: React.FC<{ onReopened: (id: string) => void }> = ({ onReopened }) => {
-  const [open, setOpen] = useState(false);
-  const { data } = useGetHubDecisionHistoryQuery(undefined, { skip: !open });
-  const [reopen] = useReopenHubDecisionCardMutation();
-  return (
-    <section data-testid="stream-history" className="flex flex-col gap-2">
-      <div className="self-start">
-        <Button kind="ghost" size="sm" onClick={() => setOpen(o => !o)}>
-          {open ? c.historyHide : c.historyTitle}
-        </Button>
-      </div>
-      {open &&
-        (data?.length ? (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {data.map(h => (
-              <li key={h.id} className="flex items-baseline gap-2.5 text-sm">
-                <span className="min-w-0 flex-1 break-words text-typography-900">
-                  {h.title} · {answerSummary(h, h.answer)}
-                </span>
-                {h.canReopen ? (
-                  <Button
-                    kind="ghost"
-                    size="sm"
-                    onClick={() =>
-                      void reopen(h.id)
-                        .unwrap()
-                        .then(() => {
-                          onReopened(h.id);
-                          toast.success(c.reopened);
-                        })
-                        .catch(e => toast.error(hubErrorMessage(e, c.undoFailed)))
-                    }
-                  >
-                    {c.reopen}
-                  </Button>
-                ) : (
-                  <span className="text-xs text-typography-700">{fc.reopenGone}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="m-0 text-sm text-typography-700">{c.historyEmpty}</p>
-        ))}
-    </section>
-  );
-};
+const DECIDED_PARAM = "decided";
 
 interface Held {
   title: string;
@@ -219,7 +173,8 @@ interface Held {
  * Decisions' one-card view: the card an agent needs a decision on, one at a time, with "Card 1 of
  * N" and the card's own format. Deciding folds the card to "Decided: … · Undo" and shows the next one;
  * the answer is sent when the Undo moment ends (or when I leave), so an agent that acts once is
- * never told early. `whenEmpty` is what shows when no card waits.
+ * never told early. `whenEmpty` is what shows when no card waits. "Decided" puts what I decided in
+ * place of the card (`DecidedList`).
  */
 export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenEmpty }) => {
   // Cards decided this visit: waiting out their Undo, or sent. The server leaves them out of "next".
@@ -234,6 +189,16 @@ export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenE
   const { schedule, undo } = useUndoableSend();
   // "Card 1 of N" counts everything that waits on me, not only the cards agents posted.
   const others = useOtherWaitingCount();
+  // The Decided list has its own address, so the browser's Back leaves it too.
+  const [params, setParams] = useSearchParams();
+  const decided = params.get(DECIDED_PARAM) === "1";
+  const showDecided = (on: boolean) =>
+    setParams(p => {
+      const next = new URLSearchParams(p);
+      if (on) next.set(DECIDED_PARAM, "1");
+      else next.delete(DECIDED_PARAM);
+      return next;
+    });
 
   const unhold = (id: string) =>
     setHeld(h => {
@@ -287,24 +252,18 @@ export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenE
   ));
   const reopened = (id: string) => setSent(s => s.filter(x => x !== id));
 
-  if (!data.card)
-    return (
-      <div
-        data-testid="product-hub-stream-empty"
-        className="flex min-h-full flex-col bg-background-secondary"
-      >
-        {lines.length > 0 && <div className="flex flex-col gap-2 px-4 pt-4 md:px-6">{lines}</div>}
-        {whenEmpty}
-        <div className="px-4 pb-6 md:px-6">
-          <History onReopened={reopened} />
-        </div>
-      </div>
-    );
-
-  return (
+  const body = !data.card ? (
+    <div
+      data-testid="product-hub-stream-empty"
+      className="flex min-h-full flex-col bg-background-secondary"
+    >
+      {lines.length > 0 && <div className="flex flex-col gap-2 px-4 pt-4 md:px-6">{lines}</div>}
+      {whenEmpty}
+    </div>
+  ) : (
     <div
       data-testid="product-hub-stream"
-      className="flex min-h-full flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5"
+      className="mx-auto flex min-h-full w-full max-w-[1240px] flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5"
     >
       {lines}
       <StreamCard
@@ -314,7 +273,22 @@ export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenE
         total={data.total + others}
         onDecide={decide}
       />
-      <History onReopened={reopened} />
     </div>
+  );
+
+  return (
+    <DecidedContext.Provider value={() => showDecided(true)}>
+      {/* Kept as it is under the Decided list, so Back returns to the same card. */}
+      <div hidden={decided} className={decided ? "" : "contents"}>
+        {body}
+      </div>
+      {decided && (
+        <DecidedList
+          waiting={(data.card ? data.total : 0) + others}
+          onBack={() => showDecided(false)}
+          onReopened={reopened}
+        />
+      )}
+    </DecidedContext.Provider>
   );
 };

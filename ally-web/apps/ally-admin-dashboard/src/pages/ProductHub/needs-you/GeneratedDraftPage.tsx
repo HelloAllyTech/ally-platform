@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { hubErrorMessage, useGetHubPeopleOptionsQuery } from "@api/productHub";
+import { hubErrorMessage } from "@api/productHub";
 import {
   type HubGeneratedDraft,
   useAnswerHubDraftQuestionMutation,
@@ -23,6 +23,8 @@ import { Modal } from "../HubControls";
 import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { draftQuestionWhy } from "./decisionRows";
+import { SourcesButton, webLink } from "./DraftSources";
+import { useAcceptPerson } from "./useAcceptPerson";
 
 const c = hubAgentCopy;
 const field = "min-h-10 border border-solid border-border-light bg-white px-2 text-sm";
@@ -52,7 +54,7 @@ const AgentTag: React.FC = () => (
  * Chunk 13g (canvas "Answer a question on a generated draft" and "Product owner decides a generated
  * draft"): a draft PRD the Hub agent wrote. The draft on the left, each section with how many
  * sources back it; on the right the question waiting on me (pick a proposed answer or write one,
- * or pass it on), what the draft cites, the answers so far, and, while it waits on the product
+ * or pass it on), what else it asked, and, while it waits on the product
  * owners, Accept (a person leads it) and Reject (a reason is required).
  */
 export const GeneratedDraftPage: React.FC = () => {
@@ -112,7 +114,6 @@ export const GeneratedDraftPage: React.FC = () => {
                   .map(q => (
                     <QuestionCard key={q.id} draftId={draft.id} question={q} />
                   ))}
-                {!draft.case && <Evidence draft={draft} />}
                 <Answers draft={draft} />
               </div>
             </aside>
@@ -278,8 +279,12 @@ const ExistingAndLeftOut: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) =
   ) : null;
 
 const SectionDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
+  const byRef = new Map(draft.signals.map(s => [s.ref, s]));
+  // A reference with nothing behind it is not a source.
   const backing = (key: string) =>
-    new Set(draft.claims.filter(x => x.section === key).flatMap(x => x.signalRefs)).size;
+    [...new Set(draft.claims.filter(x => x.section === key).flatMap(x => x.signalRefs))]
+      .map(r => byRef.get(r))
+      .filter((s): s is Signal => !!s);
   const keys = [
     ...SECTIONS.filter(k => draft.prd[k]),
     ...Object.keys(draft.prd).filter(k => !SECTIONS.includes(k)),
@@ -295,18 +300,21 @@ const SectionDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
         </p>
         <UserStories draft={draft} />
         {keys.map(k => {
-          const n = backing(k);
+          const sources = backing(k);
+          const title = c.draft.sections[k] ?? k;
           return (
             <section
               key={k}
               data-testid="hub-generated-section"
               className="flex flex-col gap-1.5 border-0 border-b border-solid border-border-light py-3 last:border-b-0"
             >
-              <div className="flex gap-2">
-                <h3 className="m-0 flex-1 text-sm font-semibold">{c.draft.sections[k] ?? k}</h3>
-                <span className={`text-xs ${n ? "text-typography-700" : "text-warning-600"}`}>
-                  {n ? c.draft.sources(n) : c.draft.noSource}
-                </span>
+              <div className="flex items-center gap-2">
+                <h3 className="m-0 flex-1 text-sm font-semibold">{title}</h3>
+                {sources.length ? (
+                  <SourcesButton section={title} signals={sources} />
+                ) : (
+                  <span className="text-xs text-warning-600">{c.draft.noSource}</span>
+                )}
               </div>
               <p className="m-0 whitespace-pre-wrap text-sm leading-relaxed text-typography-900">
                 {draft.prd[k]}
@@ -463,76 +471,45 @@ const PassDialog: React.FC<{ draftId: string; questionId: string; onClose: () =>
   );
 };
 
-/** A web source's link: http(s) only, never a script or a malformed address. */
-const webLink = (sourceRef: string): { href: string; host: string } | null => {
-  if (!sourceRef.startsWith("web:")) return null;
-  try {
-    const url = new URL(sourceRef.slice(4));
-    return url.protocol === "https:" || url.protocol === "http:"
-      ? { href: url.href, host: url.hostname }
-      : null;
-  } catch {
-    return null;
-  }
-};
-
-const Evidence: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
-  if (!draft.signals.length) return null;
-  return (
-    <details data-testid="hub-draft-evidence">
-      <summary className="cursor-pointer text-sm text-primary-500">
-        {c.draft.why} ({draft.signals.length})
-      </summary>
-      <ul className="m-0 flex list-none flex-col border-0 border-t border-solid border-border-light p-0">
-        {draft.signals.map(s => {
-          const line = s.note?.body ?? s.quote ?? "";
-          const who = s.note?.authorName;
-          return (
-            <li
-              key={s.ref}
-              data-testid="hub-draft-signal"
-              className="flex gap-3 border-0 border-b border-solid border-border-light py-1.5 text-sm"
-            >
-              <span className="w-24 flex-none text-typography-700">
-                {c.draft.sourceKinds[s.source] ?? s.source}
-              </span>
-              <span className="min-w-0 flex-1 break-words">
-                {who ? `${who}: ` : ""}
-                {line ? `“${line.slice(0, 240)}”` : ""}
-                {s.source === "web" && webLink(s.sourceRef) && (
-                  <a
-                    href={webLink(s.sourceRef)!.href}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="ml-1 text-primary-500"
-                  >
-                    {webLink(s.sourceRef)!.host}
-                  </a>
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </details>
-  );
-};
-
+/** 12-24 (drawing 7): what the agent asked and who it waits on, waiting ones first. Mine are above. */
 const Answers: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
-  if (!draft.questions.length) return null;
+  const asked = draft.questions.filter(q => !(q.mine && q.status === "asked"));
+  if (!asked.length) return null;
+  const waiting = asked.filter(q => q.status === "asked");
+  const rows = [...waiting, ...asked.filter(q => q.status !== "asked")];
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="m-0 text-sm font-semibold">{c.draft.answers}</h3>
-      {draft.questions.map(q => (
-        <div key={q.id} className="flex flex-col gap-0.5 text-sm" data-testid="hub-draft-answer">
-          <span className="font-medium text-typography-900">{q.text}</span>
-          <span className="text-typography-700">
+    <section className="flex flex-col">
+      <h3 className="m-0 text-base font-semibold text-typography-900">{c.draft.answers}</h3>
+      {!!draft.waitingDecisionId && waiting.length > 0 && (
+        <p className="m-0 pt-1 text-sm text-typography-700">{c.draft.noWait}</p>
+      )}
+      {rows.map(q => (
+        <div
+          key={q.id}
+          className="mt-3 flex flex-col gap-1.5 border-0 border-t border-solid border-border-light pt-3 text-sm"
+          data-testid="hub-draft-answer"
+        >
+          <span
+            className={`self-start px-2 py-0.5 text-xs ${
+              q.answer
+                ? "bg-success-50 text-success-700"
+                : q.status === "expired"
+                  ? "bg-gray-100 text-typography-700"
+                  : "bg-warning-50 text-warning-700"
+            }`}
+          >
             {q.answer
-              ? `${q.answer.name ?? ""}${q.answer.name ? ": " : ""}${q.answer.text}`
+              ? c.draft.answered
               : q.status === "expired"
                 ? c.draft.expired
                 : c.draft.waitingOn(q.waitingOn.map(w => w.name ?? `#${w.userId}`).join(", "))}
           </span>
+          <span className="font-semibold text-typography-900">{q.text}</span>
+          {q.answer && (
+            <span className="text-typography-700">
+              {`${q.answer.name ? `${q.answer.name}: ` : ""}${q.answer.text}`}
+            </span>
+          )}
         </div>
       ))}
     </section>
@@ -566,8 +543,7 @@ export const DraftAcceptDialog: React.FC<{ id: string; onClose: () => void; stay
   onClose,
   stay,
 }) => {
-  const [person, setPerson] = useState("");
-  const { data: people } = useGetHubPeopleOptionsQuery();
+  const { people, person, setPerson, labelOf } = useAcceptPerson();
   const [accept, accepting] = useAcceptHubOwnerDecisionMutation();
   const navigate = useNavigate();
   const go = async () => {
@@ -599,9 +575,9 @@ export const DraftAcceptDialog: React.FC<{ id: string; onClose: () => void; stay
           <span className="text-typography-700">{c.decide.personPick}</span>
           <select value={person} onChange={e => setPerson(e.target.value)} className={field}>
             <option value="">{c.decide.personPlaceholder}</option>
-            {(people ?? []).map(p => (
+            {people.map(p => (
               <option key={p.userId} value={String(p.userId)}>
-                {p.name ?? `#${p.userId}`}
+                {labelOf(p)}
               </option>
             ))}
           </select>

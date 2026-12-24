@@ -777,7 +777,12 @@ export class OpportunitiesService {
       if (k) seen.set(k, (seen.get(k) ?? 0) + 1);
     }
     const twins = leadable
-      .filter((p) => (seen.get((p.name ?? '').trim().toLowerCase()) ?? 0) > 1)
+      // Two people sharing a name, and (12-24) an account with no name at all.
+      .filter(
+        (p) =>
+          !(p.name ?? '').trim() ||
+          (seen.get((p.name ?? '').trim().toLowerCase()) ?? 0) > 1,
+      )
       .map((p) => p.userId);
     const emails = twins.length
       ? await this.settings.emailsOf(twins).catch(() => new Map())

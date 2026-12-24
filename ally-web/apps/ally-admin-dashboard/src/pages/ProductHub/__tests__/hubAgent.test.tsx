@@ -382,9 +382,15 @@ describe("Hub agent (chunk 13g)", () => {
     expect(screen.getAllByTestId("hub-agent-written").length).toBeGreaterThan(0);
     expect(screen.getByText("You're asked because this draft quotes your note.")).toBeTruthy();
     // The problem section cites two sources; the others none yet.
-    expect(screen.getByText("2 sources")).toBeTruthy();
+    // 12-24: they show on pointing at the button, and stay open once it is clicked.
+    const sources = screen.getByRole("button", { name: /^2 sources for / });
+    expect(screen.queryByTestId("hub-section-sources")).toBeNull();
+    fireEvent.click(sources);
+    expect(screen.getByTestId("hub-section-sources").querySelectorAll("dt")).toHaveLength(2);
     // A web source that isn't http(s) is never a link.
     expect(screen.queryByRole("link", { name: /alert/ })).toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("hub-section-sources")).toBeNull();
     fireEvent.click(screen.getByLabelText("Profile"));
     fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
     await waitFor(() =>

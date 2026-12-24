@@ -85,6 +85,11 @@ function world(
             !r.assigneeSeenAt,
         )
         .map(listRow),
+    decidedBy: async (userId) =>
+      rows
+        .filter((r) => r.decidedBy === userId)
+        .map(listRow)
+        .reverse(),
     submit: async (ideaId, by, o) => {
       if (rows.some((r) => r.status === 'waiting')) return null;
       // As the SQL: automatic only when never sent, or the last round was withdrawn.
@@ -455,6 +460,20 @@ describe('Product owner decisions (HP11)', () => {
     expect(w.rows[0].status).toBe('waiting');
   });
 
+  it('Decided lists what the caller decided, and only that (12-24)', async () => {
+    const w = world();
+    const d = await w.service.autoSubmit(IDEA);
+    expect(await w.service.decidedFor(OWNER)).toEqual([]);
+    await w.service.accept(OWNER, d!.id, {
+      assignee: 'person',
+      assigneeUserId: BUILDER_PERSON,
+    });
+    expect(await w.service.decidedFor(OWNER)).toEqual([
+      expect.objectContaining({ id: d!.id, status: 'accepted' }),
+    ]);
+    expect(await w.service.decidedFor(OTHER_OWNER)).toEqual([]);
+  });
+
   it('undoes the claim when the idea is no longer ready', async () => {
     const w = world();
     const d = await w.service.autoSubmit(IDEA);
@@ -548,6 +567,9 @@ describe('Product owner decisions (HP11)', () => {
       w.service.reject(OWNER, 'd1', { feedback: 'Nope nope.' }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(w.service.sendAgain(CREATOR, IDEA)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(w.service.decidedFor(OWNER)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
     expect(w.rows).toEqual([]);
