@@ -974,24 +974,6 @@ const AssistantCopilotThreadView: React.FC<
         </div>
       </div>
 
-      <AssistantCopilotCheckCard
-        chatbotId={chatbotId}
-        busy={busy}
-        readOnly={readOnly}
-        onLookInto={() => void stream.send(S.check.weekMessage, { context, learn, mode: "check" })}
-      />
-
-      {catchUp && (
-        <div className="ally-copilot__card" role="region" aria-label={S.catchUp.heading}>
-          <p className="ally-copilot__strong">{S.catchUp.heading}</p>
-          <ul className="ally-copilot__bullets">
-            {catchUp.lines.map((line, index) => (
-              <li key={`${line.text}-${index}`}>{line.text}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       {notice && <Notice kind="warning" title={notice} onClose={() => setNotice(null)} />}
 
       <div
@@ -1073,6 +1055,27 @@ const AssistantCopilotThreadView: React.FC<
             {renderExtras(message)}
           </div>
         ))}
+        {/* S-159: the weekly check and the catch-up sit at the end of the conversation and scroll
+            with it; pinned above the log they took most of the panel and left the talk a sliver. */}
+        <AssistantCopilotCheckCard
+          chatbotId={chatbotId}
+          busy={busy}
+          readOnly={readOnly}
+          onLookInto={() =>
+            void stream.send(S.check.weekMessage, { context, learn, mode: "check" })
+          }
+        />
+
+        {catchUp && (
+          <div className="ally-copilot__card" role="region" aria-label={S.catchUp.heading}>
+            <p className="ally-copilot__strong">{S.catchUp.heading}</p>
+            <ul className="ally-copilot__bullets">
+              {catchUp.lines.map((line, index) => (
+                <li key={`${line.text}-${index}`}>{line.text}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <AgentAnnouncer announcement={announcement} skipInitial={false} />
