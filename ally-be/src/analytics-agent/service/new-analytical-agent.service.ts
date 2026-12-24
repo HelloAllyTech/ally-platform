@@ -149,6 +149,9 @@ function buildMcpClient(): MultiServerMCPClient {
         url: 'https://api.githubcopilot.com/mcp/readonly',
         headers: { 'X-MCP-Toolsets': 'repos,git' },
         authProvider: githubAuthProvider,
+        // `get_file_contents` returns the file as an embedded resource block. The adapter's default
+        // puts those in the artifact, so the model would see only "successfully downloaded text file".
+        outputHandling: { resource: 'content' },
       },
     },
   });
