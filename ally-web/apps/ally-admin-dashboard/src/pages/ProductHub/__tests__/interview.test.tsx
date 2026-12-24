@@ -482,7 +482,7 @@ describe("IdeaInterview", () => {
     api.view.current = view({ working: true, current: null });
     render(<IdeaInterview ideaId="i1" />);
     expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
-    expect(api.polling.current).toBe(4000);
+    expect(api.polling.current).toBe(1500);
     // Prod E2E 12-11: a tab loaded in the background never polled again; the fast poll keeps going.
     expect(api.skipUnfocused.current).toBe(false);
   });

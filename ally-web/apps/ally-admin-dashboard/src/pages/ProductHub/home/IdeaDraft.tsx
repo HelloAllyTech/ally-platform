@@ -261,7 +261,11 @@ export const IdeaDraft: React.FC<{ data: HubInterview }> = ({ data }) => {
               {s.questions.length > 0 &&
                 (mine ? (
                   <div className="mt-3 border border-solid border-warning-300">
-                    <RoundOneByOne ideaId={data.ideaId} batch={s.questions} />
+                    <RoundOneByOne
+                      ideaId={data.ideaId}
+                      batch={s.questions}
+                      looking={data.stillLooking}
+                    />
                   </div>
                 ) : (
                   <p
