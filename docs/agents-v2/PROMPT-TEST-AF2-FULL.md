@@ -104,6 +104,7 @@ Mark each of **TA-1 to TA-33** fixed / partly / not fixed with evidence (screens
 - At the end: `docker compose -p ally-testaf2 down` (keep the volumes: never `-v`, never prune). Leave the worktree and volumes for Shehbaz to remove.
 
 ## 5. Report
+<!-- docs-path-lint: planned -->
 Write `docs/agents-v2/MANUAL-TEST-AF2-FULL-RESULTS.md` in your worktree and copy it to `~/Desktop/ally/test-af2full/`:
 1. At the top: master commit, switches (and any set by hand), total spend, and the **five things most worth fixing now**, worst first.
 2. Pass/fail table for steps 1–35.
