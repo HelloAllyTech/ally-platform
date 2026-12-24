@@ -2343,6 +2343,8 @@ export const prdDocCopy = {
   criteria: "Acceptance criteria",
   howToCheck: "How to check:",
   /** 12-15: under a section the Hub drafted for the build half, until a person edits it. */
+  /** 12-24: under a section too few people or sources back, until a person edits it. */
+  needsEvidence: "Needs evidence: fewer than 2 people or sources back this so far.",
   proposed: "Proposed by the Hub from the PRD and what research found. Check it before building.",
   inScope: "In scope",
   outOfScope: "Out of scope",
@@ -2362,7 +2364,7 @@ export const prdDocCopy = {
   beingUpdated: (pieces: string[], n: number) =>
     `Being updated: ${pieces.join(", ")}. Version ${n} stays the current PRD until it locks again.`,
   footer: (checks: number, pieces: number, n: number, date: string | null) =>
-    `Written from ${checks} ${checks === 1 ? "check" : "checks"} across ${pieces} ${pieces === 1 ? "section" : "sections"}. Version ${n}${date ? `, ${date}` : ""}.`,
+    `${checks ? `Written from ${checks} ${checks === 1 ? "check" : "checks"} across ${pieces} ${pieces === 1 ? "section" : "sections"}. ` : ""}Version ${n}${date ? `, ${date}` : ""}.`,
   evidenceToGather: (plan: string) => `Evidence to gather: ${plan}`,
   betLine: (name: string, bet: string | null, date: string | null) =>
     bet

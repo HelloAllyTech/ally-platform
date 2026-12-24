@@ -2628,7 +2628,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     task: LlmTask.PRODUCT_HUB_PRD_WRITER,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      "A piece of an idea's PRD locks or locks again, or someone opens an Opportunity whose PRD has no written version yet (or presses Retry)",
+      "A piece of an idea's PRD locks or locks again, a product owner accepts a Hub agent draft, or someone opens an Opportunity whose PRD has no written version yet (or presses Retry)",
     detail:
       "One JSON call writes the PRD sections that piece's met evidence settles, plus the Summary, from the locked pieces' facts " +
       '(deduplicated, oldest first so corrections win). Code keeps only whole sentences whose every number is in the facts and ' +

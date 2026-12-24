@@ -81,7 +81,9 @@ const cut = (s: string | null | undefined, n: number) =>
   s == null ? null : s.length > n ? `${s.slice(0, n - 1)}…` : s;
 
 /** Where a signal comes from, for the "2 people or sources" rule. */
-const origin = (s: CaseSignal) =>
+export const signalOrigin = (
+  s: Pick<CaseSignal, 'source' | 'noteAuthorUserId'>,
+) =>
   s.noteAuthorUserId ? `person:${s.noteAuthorUserId}` : `source:${s.source}`;
 
 export function caseEvidence(
@@ -106,7 +108,7 @@ export function caseEvidence(
     const origins = new Set(
       [...cited.values()]
         .filter((s) => !CONTEXT_SOURCES.has(s.source))
-        .map(origin),
+        .map(signalOrigin),
     );
     const grade = origins.size >= 2 && !failed.has(key) ? 'met' : 'partly_met';
     out.push({

@@ -1434,6 +1434,17 @@ describe("The PRD's build half (12-15)", () => {
     // A section the writer joined from settled facts carries no such line.
     expect(screen.queryByTestId("prd-proposed-summary")).toBeNull();
   });
+
+  it("12-24: marks a section too few people or sources back", () => {
+    const base = newLayoutPrd(null);
+    api.prdDoc.current = {
+      ...base,
+      version: { ...base.version, needsEvidence: ["goal"] },
+    };
+    renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.getByTestId("prd-needs-evidence-goal").textContent).toMatch(/Needs evidence/);
+    expect(screen.queryByTestId("prd-needs-evidence-summary")).toBeNull();
+  });
 });
 
 describe("The check-by-check view (chunk 10p)", () => {

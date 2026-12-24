@@ -48,6 +48,7 @@ import {
   factLines,
   guardEdits,
   labelFor,
+  needsEvidenceOf,
   mergeContent,
   withAgentOpen,
   prdDocumentMarkdown,
@@ -57,6 +58,7 @@ import {
   sectionSources,
   sectionStates,
   sectionsToWrite,
+  standingEdits,
   triggerLabel,
   withEdit,
   withReview,
@@ -69,6 +71,12 @@ import {
   type PrdDocContent,
   type PrdHubProposal,
 } from './prd-document.rules';
+import { HUB_AGENT_CHECK } from '../generator/case-evidence.rules';
+import {
+  acceptedDraftFacts,
+  FULL_PRD_SECTIONS,
+  type AcceptedDraft,
+} from './accepted-draft.rules';
 import type { PrdDocumentHook } from './prd-document.hook';
 import {
   PRD_DOCUMENT_STORE,
@@ -175,6 +183,14 @@ export class PrdDocumentService implements PrdDocumentHook {
       isDraftPhase(facts.pieces)
     )
       return this.ensureDraft(facts, passes, latest, opts);
+    // 12-24: an accepted Hub agent draft is written in full, whether or not its case locked, and
+    // again when an answer changes it.
+    const accepted =
+      facts.hasOpportunity && this.store.acceptedDraft
+        ? await this.store.acceptedDraft(ideaId)
+        : null;
+    if (accepted)
+      return this.ensureDraft(facts, passes, latest, opts, accepted);
     const basis = basisOf(facts.pieces);
     if (!Object.keys(basis).length) return false;
     const changed = changedSince(facts.pieces, latest?.basis ?? null);
@@ -239,8 +255,12 @@ export class PrdDocumentService implements PrdDocumentHook {
     passes: PrdVersionRow[],
     latest: PrdVersionRow | null,
     opts: { force?: boolean; corrected?: boolean; userId?: number | null },
+    accepted: AcceptedDraft | null = null,
   ): Promise<boolean> {
-    const basis = draftBasisOf(facts.pieces, facts.evidence);
+    const basis = {
+      ...draftBasisOf(facts.pieces, facts.evidence),
+      ...(accepted ? { accepted_draft: accepted.id } : {}),
+    };
     if (!draftHasMaterial(basis)) return false;
     const forced = !!opts.force || !!opts.corrected;
     if (!forced && latest && sameBasis(latest.basis, basis)) return false;
@@ -269,7 +289,7 @@ export class PrdDocumentService implements PrdDocumentHook {
       startedByUserId: opts.userId ?? null,
     });
     if (!id) return true;
-    const run = this.run(id, facts, latest, [], trigger, true)
+    const run = this.run(id, facts, latest, [], trigger, true, accepted)
       .catch(async (e) => {
         this.logger.warn(
           `[PRODUCT_HUB_PRD_WRITER] draft failed idea=${facts.ideaId} pass=${id}: ${(e as Error)?.message}`,
@@ -295,6 +315,7 @@ export class PrdDocumentService implements PrdDocumentHook {
     changed: DocPiece[],
     trigger: PrdTrigger,
     draft = false,
+    accepted: AcceptedDraft | null = null,
   ): Promise<void> {
     const locked = facts.pieces.filter(
       (p) =>
@@ -308,7 +329,10 @@ export class PrdDocumentService implements PrdDocumentHook {
       trigger === 'retry' ||
       trigger === 'first_open' ||
       trigger === 'corrected';
-    const write = sectionsToWrite(changed, first, locked);
+    const write = accepted
+      ? FULL_PRD_SECTIONS
+      : sectionsToWrite(changed, first, locked);
+    const own = accepted ? acceptedDraftFacts(accepted) : null;
     const [answers, statements, research] = await Promise.all([
       this.opportunities.answers(facts.ideaId) as Promise<DocAnswer[]>,
       this.statements(),
@@ -322,7 +346,11 @@ export class PrdDocumentService implements PrdDocumentHook {
       title: facts.title,
       pieces: facts.pieces,
       criteria: facts.criteria,
-      evidence: facts.evidence,
+      // The draft's answers and signals come from the draft itself, with their real sources.
+      evidence: own
+        ? facts.evidence.filter((e) => e.recordedByCheck !== HUB_AGENT_CHECK)
+        : facts.evidence,
+      accepted: own,
       answers,
       statements,
       write,
@@ -352,7 +380,9 @@ export class PrdDocumentService implements PrdDocumentHook {
         sections: write.join(', '),
         title: input.title,
         facts: factLines(input),
-        bet: input.betStatement ?? '',
+        bet:
+          input.betStatement ??
+          (accepted ? 'None is named. Never mention a strategy bet.' : ''),
         feedback,
         ideaId: facts.ideaId,
       });
@@ -439,6 +469,14 @@ export class PrdDocumentService implements PrdDocumentHook {
         ...(plan?.wrote ?? []),
       ]),
     ];
+    const needsEvidence = [
+      ...new Set([
+        ...(base?.body?.needsEvidence ?? []).filter(
+          (k) => !writeAll.includes(k),
+        ),
+        ...(own?.needsEvidence ?? []),
+      ]),
+    ];
     const body: PrdDocBody = {
       ...guarded,
       sources: { ...(base?.body?.sources ?? {}), ...input.sources },
@@ -448,24 +486,29 @@ export class PrdDocumentService implements PrdDocumentHook {
       // Chunk 10t: once the new writer answer wrote a version, the PRD reads in the new layout.
       ...(layout2 ? { layout: 2 as const } : {}),
       ...(proposed.length ? { proposed } : {}),
+      ...(needsEvidence.length ? { needsEvidence } : {}),
     };
     const needed = facts.pieces.filter(
       (p) =>
         p.needed === true &&
         (INTERVIEW_AGENTS as readonly string[]).includes(p.pieceAgent),
     );
-    const label = draft
-      ? 'Draft from research and answers'
-      : trigger === 'corrected'
-        ? 'an answer corrected'
-        : triggerLabel({
-            trigger,
-            pieceLabels: (changed.length ? changed : locked).map((p) =>
-              prdSectionLabel(p.pieceAgent, p.pieceName),
-            ),
-            allLocked:
-              needed.length > 0 && needed.every((p) => p.state === 'locked'),
-          });
+    const label = accepted
+      ? previous?.basis?.accepted_draft
+        ? 'Written again from new answers'
+        : 'Full PRD from the accepted draft'
+      : draft
+        ? 'Draft from research and answers'
+        : trigger === 'corrected'
+          ? 'an answer corrected'
+          : triggerLabel({
+              trigger,
+              pieceLabels: (changed.length ? changed : locked).map((p) =>
+                prdSectionLabel(p.pieceAgent, p.pieceName),
+              ),
+              allLocked:
+                needed.length > 0 && needed.every((p) => p.state === 'locked'),
+            });
     const version = await this.store.written(id, {
       label,
       sectionsWritten: writeAll,
@@ -514,7 +557,7 @@ export class PrdDocumentService implements PrdDocumentHook {
       evidenceToGather: [],
       checks: 0,
       pieces: 0,
-      edits: a.base?.body?.edits,
+      edits: standingEdits(a.base?.body?.edits, a.written),
     };
     const prd = PRD_DOC_SECTIONS_V2.filter(
       (k) => !PRD_BUILD_SECTIONS.includes(k) || k === 'requirements',
@@ -984,6 +1027,8 @@ export class PrdDocumentService implements PrdDocumentHook {
             pieces: body!.pieces,
             /** 12-15: sections the build planner drafted, shown as proposed by the Hub. */
             proposed: body!.proposed ?? [],
+            /** 12-24: sections with too few people or sources behind them. */
+            needsEvidence: needsEvidenceOf(body!),
             sectionSources: Object.fromEntries(
               PRD_ALL_SECTIONS.map((k) => [
                 k,

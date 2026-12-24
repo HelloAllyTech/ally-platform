@@ -947,6 +947,12 @@ export const PrdDocumentView: React.FC<{
               {d.editedBy(edit.name, shortDate(edit.at))}
             </span>
           ) : null;
+        // 12-24: too few people or sources back it so far (a person's edit settles it).
+        const needsEvidence = v.needsEvidence?.includes(s.key) ? (
+          <p className="m-0 text-sm text-warning-700" data-testid={`prd-needs-evidence-${s.key}`}>
+            {d.needsEvidence}
+          </p>
+        ) : null;
         const head = (
           <div className="flex flex-wrap items-baseline gap-2.5">
             <h2 className={h2}>
@@ -996,6 +1002,7 @@ export const PrdDocumentView: React.FC<{
             ) : edit ? (
               <>
                 <EditedBody markdown={edit.markdown} />
+                {needsEvidence}
                 {s.key !== "evidence" && <Sources ids={ids} v={v} />}
                 {v.proposals[s.key] && (
                   <EditedNote code={doc.code} k={s.key} v={v} canChoose={editable} />
@@ -1012,6 +1019,7 @@ export const PrdDocumentView: React.FC<{
                     {d.proposed}
                   </p>
                 )}
+                {needsEvidence}
                 {s.key !== "evidence" && <Sources ids={ids} v={v} />}
               </>
             ) : (

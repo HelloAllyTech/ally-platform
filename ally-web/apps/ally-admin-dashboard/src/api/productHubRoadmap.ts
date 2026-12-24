@@ -367,6 +367,8 @@ export interface HubPrdDocument {
     pieces: number;
     /** 12-15: sections the Hub drafted for the build half (absent from older servers). */
     proposed?: HubPrdSectionKey[];
+    /** 12-24: sections with too few people or sources behind them (absent from older servers). */
+    needsEvidence?: HubPrdSectionKey[];
     sectionSources: Record<HubPrdSectionKey, string[]>;
     sources: Record<string, HubPrdSource>;
     /** Each section's body as Markdown: what Edit opens. */

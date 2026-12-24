@@ -2111,9 +2111,9 @@ export class HubGeneratorService
     };
   }
 
-  /** Piece 12: once the accept commits, the PRD writer reads the case piece it may have locked. */
+  /** 12-24: once the accept commits, the PRD writer writes the full PRD, locked case or not. */
   afterAccept(out: { ideaId?: string; pinned?: boolean }): void {
-    if (out.pinned && out.ideaId) this.prdDocument?.afterPieceWrite(out.ideaId);
+    if (out.ideaId) this.prdDocument?.afterPieceWrite(out.ideaId);
   }
 
   async reject(

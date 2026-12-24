@@ -38,7 +38,7 @@ export interface GeneratedDraftDecisionPort {
     ideaId?: string;
     pinned?: boolean;
   }>;
-  /** Piece 12: after the accept commits (the PRD writer reads the pieces it locked). */
+  /** After the accept commits: the PRD writer writes the full PRD (12-24: on every accept). */
   afterAccept?(out: { ideaId?: string; pinned?: boolean }): void;
   /** Mark the draft rejected. Nobody reopens a generated draft; the feedback stays on the row. */
   reject(

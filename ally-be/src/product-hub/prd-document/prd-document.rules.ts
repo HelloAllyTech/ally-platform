@@ -29,6 +29,7 @@ import {
   contextLabel,
   isEvidencePlanRef,
 } from '../old-roadmap/old-roadmap.rules';
+import { HUB_AGENT_EDIT_USER_ID } from '../generator/generator.constants';
 import { HUB_TIME_ZONE, hubDayLabel } from '../hub-day';
 import {
   backsResearch,
@@ -224,6 +225,11 @@ export interface PrdDocBody {
    * Shown as proposed by the Hub until a person edits them (an edit wins, as everywhere).
    */
   proposed?: PrdDocSectionKey[];
+  /**
+   * 12-24: sections of an accepted Hub agent draft with fewer than 2 people or sources behind
+   * them: written all the same, and marked until a person edits them.
+   */
+  needsEvidence?: PrdDocSectionKey[];
 }
 
 /** A person's text for one section. */
@@ -284,6 +290,7 @@ export interface DocEvidence {
   recordedBy: 'person' | 'code_check' | 'judge';
   recordedByUserId: number | null;
   recordedByName: string | null;
+  recordedByCheck?: string | null;
   counts: boolean;
   withdrawnAt: Date | string | null;
   createdAt: Date | string;
@@ -870,6 +877,11 @@ export function writerInput(input: {
   research?: { findings: DocFinding[]; steps: DocStep[] } | null;
   /** 12-15 (HP11): a draft pass, from open pieces' met and partly met evidence too. */
   includeOpen?: boolean;
+  /** 12-24: an accepted Hub agent draft's own answers and what they cite. */
+  accepted?: {
+    facts: Omit<WriterFact, 'id'>[];
+    sources: Record<string, DocSource>;
+  } | null;
 }): WriterInput {
   const locked = lockedNeeded(input.pieces, !!input.includeOpen).sort(
     (a, b) => a.piecePosition - b.piecePosition,
@@ -919,6 +931,10 @@ export function writerInput(input: {
         correction: CORRECTION.test(e.quote!),
       });
     }
+  }
+  if (input.accepted) {
+    Object.assign(sources, input.accepted.sources);
+    candidates.push(...input.accepted.facts);
   }
   const lockedAgents = new Set(locked.map((p) => p.pieceAgent));
   for (const a of input.answers) {
@@ -1170,6 +1186,10 @@ const BUILD_ONLY: readonly PrdDocSectionKey[] = [
   'alternatives',
   'reach',
 ];
+
+/** 12-24: the line under a section too few people or sources back. */
+export const NEEDS_EVIDENCE_LINE =
+  'Needs evidence: fewer than 2 people or sources back this so far.';
 
 /** 12-15: the line under a section the build planner drafted (Markdown and the page). */
 export const PROPOSED_LINE =
@@ -2045,6 +2065,40 @@ function existingLines(e: NonNullable<PrdDocContent['existing']>): string[] {
   ];
 }
 
+/** A section holding the Hub agent's draft text, which no person wrote or edited. */
+export const isAgentText = (e: PrdSectionEdit | null | undefined): boolean =>
+  !!e && e.userId === HUB_AGENT_EDIT_USER_ID;
+
+/** Whether a section's content says anything (a section can be there with only empty parts). */
+const hasText = (v: unknown): boolean => {
+  if (typeof v === 'string') return !!v.trim();
+  if (Array.isArray(v)) return v.some(hasText);
+  if (!v || typeof v !== 'object') return false;
+  return Object.entries(v).some(([k, x]) => k !== 'sources' && hasText(x));
+};
+
+/** The sections shown as needing evidence: a person's edit settles a section, the agent's doesn't. */
+export const needsEvidenceOf = (
+  body: Pick<PrdDocBody, 'needsEvidence' | 'edits'>,
+): PrdDocSectionKey[] =>
+  (body.needsEvidence ?? []).filter(
+    (k) => !body.edits?.[k] || isAgentText(body.edits[k]),
+  );
+
+/** The edits still standing once `written` replaces the Hub agent's own text. */
+export function standingEdits(
+  edits: PrdDocBody['edits'],
+  written: PrdDocContent,
+): PrdDocBody['edits'] {
+  return Object.fromEntries(
+    Object.entries(edits ?? {}).filter(
+      ([k, e]) =>
+        !isAgentText(e) ||
+        !hasText((written as unknown as Record<string, unknown>)[k]),
+    ),
+  );
+}
+
 /**
  * The writer's newly written sections, merged onto the version before, with a person's edits
  * kept (12-10, "a person's edit wins"): a section someone edited keeps their text, and what the
@@ -2066,6 +2120,15 @@ export function guardEdits(
   >;
   for (const k of write) {
     if (!edits[k]) continue;
+    // 12-24: the Hub agent's draft text is the Hub's own, not a person's: the writer replaces
+    // it, and it stays only where the writer had nothing to say.
+    if (isAgentText(edits[k])) {
+      if (hasText((written as unknown as Record<string, unknown>)[k])) {
+        delete edits[k];
+        delete proposals[k];
+      }
+      continue;
+    }
     content[k] = before[k] ?? null;
     proposals[k] = {
       content: (written as unknown as Record<string, unknown>)[k] ?? null,
@@ -2171,6 +2234,8 @@ export function prdDocumentMarkdown(input: {
     lines.push(`## ${PRD_DOC_HEADINGS[key]}`, '', ...body);
     if (!edit && input.body.proposed?.includes(key))
       lines.push(`_${PROPOSED_LINE}_`, '');
+    if (needsEvidenceOf(input.body).includes(key))
+      lines.push(`_${NEEDS_EVIDENCE_LINE}_`, '');
     if (edit)
       lines.push(
         `_Edited by ${edit.name ?? 'a person'}, ${dayLabel(edit.at)}._`,
@@ -2189,9 +2254,10 @@ export function prdDocumentMarkdown(input: {
       ...technical.map((t) => `- ${t}`),
       '',
     );
-  lines.push(
-    `Written from ${input.body.checks} checks across ${input.body.pieces} sections.`,
-  );
+  if (input.body.checks)
+    lines.push(
+      `Written from ${input.body.checks} checks across ${input.body.pieces} sections.`,
+    );
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
