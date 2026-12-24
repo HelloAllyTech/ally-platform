@@ -4,13 +4,17 @@ import { useTranslation } from "react-i18next";
 
 import { ActionableNotification, GenericTable, Loading } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
-import { useGetCourseUsageTableQuery } from "@api";
+import { useGetCourseRemindersQuery, useGetCourseUsageTableQuery } from "@api";
 import { Download, NoResults } from "@assets";
 import { Button, Chip, ChipConfig, FallbackUI } from "@components";
+import { Permissions } from "@constants";
+import { useUser } from "@hooks";
 import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 import { CourseUsageRow, CourseUsageSortField, GetCourseUsageTableRequest } from "@types";
+import { hasPermissions } from "@utils";
 
 import { CourseAssessmentDrawer } from "./CourseAssessmentDrawer";
+import { CourseRemindersDrawer, formatReminderDate } from "./CourseRemindersDrawer";
 
 const PAGE_SIZE = 25;
 
@@ -71,6 +75,12 @@ export const CourseUsageTable: FunctionComponent = () => {
   const [search, setSearch] = useState<string | undefined>(undefined);
   const [sortBy, setSortBy] = useState<CourseUsageSortField>("learnersStarted");
   const [order, setOrder] = useState<"ASC" | "DESC">("ASC");
+  const { permissions } = useUser();
+  // Same gate the backend enforces for changing them; viewers see them read-only.
+  const canEditReminders = hasPermissions(permissions, Permissions.EDIT_LEARNER_PROGRESS);
+  const { data: reminderSettings } = useGetCourseRemindersQuery();
+  const reminderFor = (trackId: string) => reminderSettings?.find(r => r.trackId === trackId);
+  const [reminderCourse, setReminderCourse] = useState<{ id: string; title: string } | null>(null);
   const [assessmentCourse, setAssessmentCourse] = useState<{ id: string; title: string } | null>(
     null,
   );
@@ -241,6 +251,29 @@ export const CourseUsageTable: FunctionComponent = () => {
       sortable: true,
       render: (value: string | null) => formatDate(value),
     },
+    {
+      key: "reminders",
+      header: t("organizationMetrics.courseReminders.column"),
+      render: (_value: unknown, row: CourseUsageRow) => {
+        const setting = reminderFor(row.id);
+        const label = setting?.enabled
+          ? setting.dueAt
+            ? t("organizationMetrics.courseReminders.onWithDue", {
+                date: formatReminderDate(setting.dueAt),
+              })
+            : t("organizationMetrics.courseReminders.on")
+          : t("organizationMetrics.courseReminders.off");
+        return (
+          <Button
+            variant="text"
+            onClick={() => setReminderCourse({ id: row.id, title: row.title })}
+            data-testid={`course-reminders-action-${row.id}`}
+          >
+            {label}
+          </Button>
+        );
+      },
+    },
     // The row doesn't say whether the course has pre/post assessments, so the
     // action is on every row and the drawer's empty state covers the rest.
     {
@@ -322,6 +355,16 @@ export const CourseUsageTable: FunctionComponent = () => {
           handleLoadMore={hasMore ? handleLoadMore : undefined}
           loadMoreLabel={t("common.loadMore", "Load more")}
           className="min-w-full font-secondary text-sm text-typography-800"
+        />
+      )}
+      {reminderCourse && (
+        <CourseRemindersDrawer
+          open
+          onClose={() => setReminderCourse(null)}
+          trackId={reminderCourse.id}
+          courseTitle={reminderCourse.title}
+          setting={reminderFor(reminderCourse.id)}
+          canEdit={canEditReminders}
         />
       )}
       {assessmentCourse && (

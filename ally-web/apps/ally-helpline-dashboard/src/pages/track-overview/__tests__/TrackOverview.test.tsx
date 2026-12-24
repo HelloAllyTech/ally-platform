@@ -26,6 +26,8 @@ vi.mock("@api", () => ({
   useGetTrackLanguagesQuery: (args: unknown, opts: unknown) =>
     mockUseGetTrackLanguagesQuery(args, opts),
   useSetTrackLanguageMutation: () => [mockSetTrackLanguage, { isLoading: false }],
+  useGetMyCourseReminderQuery: () => ({ data: undefined }),
+  useUpdateMyCourseReminderMutation: () => [vi.fn(), { isLoading: false }],
 }));
 
 vi.mock("react-i18next", () => ({
@@ -72,9 +74,8 @@ vi.mock("@components", () => ({
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", async () => {
-  const actual = await vi.importActual<typeof import("@ally-ui-mono/ui-shared")>(
-    "@ally-ui-mono/ui-shared",
-  );
+  const actual =
+    await vi.importActual<typeof import("@ally-ui-mono/ui-shared")>("@ally-ui-mono/ui-shared");
   return { ...actual, CustomImage: (props: any) => <img alt={props.alt} src={props.src} /> };
 });
 

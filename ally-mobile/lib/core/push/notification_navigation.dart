@@ -55,6 +55,18 @@ String? debriefRouteFor(Map<String, dynamic>? data) {
   return '/simulations/feedback/${Uri.encodeComponent(sessionId)}';
 }
 
+/// A course reminder (ally-be `course-reminder`, OPP-1055): an org admin
+/// turned reminders on for a course the learner started. Carries `trackId`:
+/// flat in a push's data, under `data` on the in-app notification.
+const String courseReminderNotificationType = 'COURSE_REMINDER';
+
+/// The course's detail screen, or null without a course id.
+String? courseReminderRouteFor(Map<String, dynamic>? data) {
+  final trackId = data?['trackId'];
+  if (trackId is! String || trackId.isEmpty) return null;
+  return '/courses/${Uri.encodeComponent(trackId)}';
+}
+
 /// The single decision point every notification-tap handler (foreground,
 /// background-but-not-killed, and cold-start) calls into. `null` means
 /// "nothing to navigate for this tap."
@@ -66,5 +78,6 @@ String? routeForNotificationTap({String? notificationId, Map<String, dynamic>? d
   if (notificationId == leaderboardNotificationId) return homeTabLocation(kTabLeaderboard);
   if (isReminderNotification(data)) return reminderRouteFor(data);
   if (isDebriefNotificationType(data?['type'])) return debriefRouteFor(data);
+  if (data?['type'] == courseReminderNotificationType) return courseReminderRouteFor(data);
   return null;
 }

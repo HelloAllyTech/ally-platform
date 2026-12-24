@@ -8,6 +8,8 @@ import { ArrowRight } from "@assets";
 import { ROUTES } from "@constants";
 import { TrackDetail } from "@types";
 
+import { CourseReminderLine } from "./CourseReminderLine";
+
 interface TrackProgressHeaderProps {
   track: TrackDetail;
   isStarting: boolean;
@@ -133,6 +135,7 @@ export const TrackProgressHeader: FC<TrackProgressHeaderProps> = ({
             {t("tracks2.trackCompleted")}
           </div>
         )}
+        {track.enrolled && !isComplete && track.id && <CourseReminderLine trackId={track.id} />}
       </div>
     </div>
   );

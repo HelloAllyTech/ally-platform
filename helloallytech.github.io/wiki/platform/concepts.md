@@ -395,9 +395,9 @@ out which meaning is in play before you change anything.
 <!-- concept: notifications -->
 **Is:** How Ally tells users something happened while they were away: an in-app feed and mobile push, with email and Slack through the same module.
 **Also called:** notification feed, bell, device tokens, FCM push, engagement reminder · **Not to be confused with:** product-updates digest emails; the streak emails ([Badges](#badges-and-leaderboard), sent via SES directly).
-**Composed of:** ally-be `notification` — `in_app_notifications` (unread count, read-all), `user_device_tokens`, data-only FCM push that prunes dead tokens, SES email and Slack. Writers include `engagement-reminder` (an hourly inactivity nudge with a cooldown), course-discussion replies, debrief escalations, Ally Guide outreach and helpline alerts.
+**Composed of:** ally-be `notification` — `in_app_notifications` (unread count, read-all), `user_device_tokens`, data-only FCM push that prunes dead tokens, SES email and Slack. Writers include `engagement-reminder` (an hourly inactivity nudge with a cooldown), `course-reminder` (per-course reminders an org admin turns on, with an optional due date; learners can stop them per course), course-discussion replies, debrief escalations, Ally Guide outreach and helpline alerts.
 **Status:** Live — gate: none for the feed; push is off unless env `FIREBASE_SERVICE_ACCOUNT_JSON_BASE64` is set
-**Code:** `ally-be/src/notification/` · `ally-be/src/engagement-reminder/` · `ally-mobile/lib/features/notifications/`
+**Code:** `ally-be/src/notification/` · `ally-be/src/engagement-reminder/` · `ally-be/src/course-reminder/` · `ally-mobile/lib/features/notifications/`
 **Deep doc:** none yet
 
 ## AI platform

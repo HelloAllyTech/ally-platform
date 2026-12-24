@@ -64,6 +64,9 @@ export const ApiEndpoints = {
     LEARNER_ENROLLMENTS: (userId: number) => `/v1/learn/admin/learners/${userId}/enrollments`,
     REMOVE_LEARNER_ENROLLMENT: (userId: number, trackEnrollmentId: string) =>
       `/v1/learn/admin/learners/${userId}/enrollments/${trackEnrollmentId}`,
+    COURSE_REMINDERS: "/v1/course-reminders",
+    COURSE_REMINDER: (trackId: string) => `/v1/course-reminders/${trackId}`,
+    MY_COURSE_REMINDER: (trackId: string) => `/v1/course-reminders/me/${trackId}`,
   },
   AUDIO_CALL: {
     GET_WAITING_CLIENTS: "/v1/users/waiting-list",

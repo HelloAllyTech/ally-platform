@@ -80,6 +80,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       if (route != null && mounted) context.push(route);
       return;
     }
+    if (item.type == courseReminderNotificationType) {
+      final route = courseReminderRouteFor(item.data);
+      if (route != null && mounted) context.push(route);
+      return;
+    }
     if (item.type == kCourseDiscussionReplyNotificationType) {
       final trackId = item.data?['trackId'] as String?;
       final itemId = item.data?['itemId'] as String?;
