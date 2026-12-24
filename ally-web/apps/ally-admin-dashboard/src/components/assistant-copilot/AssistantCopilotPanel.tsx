@@ -51,6 +51,7 @@ import { CreditsLine, sortedCredits } from "./CreditsLine";
 import { CopilotExamplesContext } from "./examples";
 import { settledWarnings } from "./settledWarnings";
 import { firstLink, linkHost, useAddKnowledge } from "./useAddKnowledge";
+import { waitingQuestion } from "./waitingQuestion";
 import { WhyLink } from "./WhyLink";
 import { MESH3_COPY } from "../../pages/AssistantHome/copy/mesh3";
 import { SAFETY_PRIVACY_COPY } from "../../pages/AssistantHome/copy/safetyPrivacy";
@@ -765,8 +766,9 @@ const AssistantCopilotThreadView: React.FC<
   // "I don't know yet" / "Skip for now" as the full-screen card (book plan P5).
   const openInterviewCard = [...messages].reverse().find(m => m.role === "assistant" && m.question);
   // The newest question is still waiting for an answer: the box's hint says it can wait.
+  // AF3 (browser run): a question the person wrote past is no longer waiting (waitingQuestion).
   const openQuestion = Boolean(
-    openInterviewCard && !openInterviewCard.answeredWith && !openInterviewCard.answeredAnswer,
+    openInterviewCard && waitingQuestion(messages) === openInterviewCard,
   );
   // The Copilot asked in plain words (no answer box): the message box below is where to answer.
   const lastMessage = messages[messages.length - 1];
