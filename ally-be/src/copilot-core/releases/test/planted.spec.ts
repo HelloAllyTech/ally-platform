@@ -203,4 +203,18 @@ describe('AF3-L planted behaviour change and safety regression', () => {
     const verdict = await h.service.verdict(h.ctx as never);
     expect(verdict).toMatchObject({ ok: false, why: 'none' });
   });
+
+  it('reuses a fresh check for the same changes instead of starting another', async () => {
+    const h = harness({ plantCrisis: false, plantTime: true });
+    await runDiff(h);
+    // "Publish it" plans check_changes first: no second check, no "still checking" refusal.
+    const again = await h.service.start('bot-1', 7, 'en');
+    expect(again).toMatchObject({ fresh: true, id: 'diff-1' });
+    expect(await h.service.verdict(h.ctx as never)).toMatchObject({ ok: true });
+    // Changed since: a new check starts.
+    h.stored.result.pendingHash = 'another';
+    expect(await h.service.start('bot-1', 7, 'en')).toMatchObject({
+      started: true,
+    });
+  });
 });

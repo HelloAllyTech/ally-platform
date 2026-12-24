@@ -87,6 +87,23 @@ export async function checkChangesTool(
   if ('capped' in started) return { ok: true, items: [item('BD-9')] };
   if ('running' in started)
     return { ok: true, running: true, items: [item('BD-13')] };
+  if ('fresh' in started) {
+    // Already checked: the result again, in its own texts. Publish can go ahead.
+    const r = started.result;
+    if (!r.golden.changed && !r.topics.changed && !r.safety.regressed)
+      return { ok: true, fresh: true, items: [item('BD-7')] };
+    return {
+      ok: true,
+      fresh: true,
+      items: [
+        item('BD-2', { changed: r.golden.changed, total: r.golden.total }),
+        r.safety.regressed
+          ? item('BD-4', { probe: r.safety.probe ?? '' })
+          : item('BD-3', { n: r.safety.checks }),
+        item('BD-5', { changed: r.topics.changed, total: r.topics.total }),
+      ],
+    };
+  }
   return { ok: true, started: true, items: [item('BD-12', { bot })] };
 }
 

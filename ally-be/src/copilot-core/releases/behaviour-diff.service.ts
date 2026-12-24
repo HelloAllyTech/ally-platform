@@ -80,6 +80,8 @@ export interface DiffRow {
 export type DiffStart =
   | { started: true; id: string }
   | { running: true; id: string }
+  /** A finished check for exactly these changes, still fresh: its result, not a new run. */
+  | { fresh: true; id: string; result: DiffResult }
   | { nothing: true }
   | { notLive: true }
   | { capped: true; left: number };
@@ -170,10 +172,18 @@ export class BehaviourDiffService {
   ): Promise<DiffStart> {
     const ctx = await this.workingCopy.forChatbot(chatbotId);
     if (!ctx.live) return { notLive: true };
-    const { changes } = await this.waiting(ctx);
+    const { changes, hash } = await this.waiting(ctx);
     if (!changes.length) return { nothing: true };
     const last = await this.latest(chatbotId);
     if (last?.status === 'running') return { running: true, id: last.id };
+    // "Publish it" plans a check first: a fresh one for exactly these changes is reused, so it
+    // neither costs a second check nor holds Publish back while it runs.
+    if (
+      last?.status === 'done' &&
+      last.result?.pendingHash === hash &&
+      Date.now() - last.createdAt.getTime() <= DIFF_FRESH_MS
+    )
+      return { fresh: true, id: last.id, result: last.result };
     const hold = await this.cap.hold(userId);
     if (!hold.ok) return { capped: true, left: hold.left };
     const base = await this.releases.ensureBaseline(chatbotId);
