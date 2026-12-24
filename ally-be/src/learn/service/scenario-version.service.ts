@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -17,6 +18,8 @@ import { UpdateScenarioVersionDto } from '../dto/update-scenario-version.dto';
 import { UpdateScenarioDto } from '../dto/update-scenario.dto';
 import { ScenarioService } from './scenario.service';
 import { ScenarioStatus } from '../type/scenario.type';
+import { ScenarioEngine } from '../enum/scenario-engine.enum';
+import { LAB_ROLEPLAY_VERSION_MESSAGE } from '../constants/scenario.constants';
 import { GetAdminScenarioDto } from '../dto/get-scenario.dto';
 import { PermissionsService } from 'src/authorization/service/permissions.service';
 import {
@@ -111,6 +114,9 @@ export class ScenarioVersionService {
   ): Promise<ScenarioVersion> {
     const scenario = await this.requireScenario(scenarioId);
     await this.assertOwnership(scenario, userId);
+    if (scenario.engine === ScenarioEngine.ROLEPLAY_LAB) {
+      throw new ConflictException(LAB_ROLEPLAY_VERSION_MESSAGE);
+    }
 
     let parentVersionId: string | null = null;
     let config: Record<string, any>;

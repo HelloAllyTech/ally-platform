@@ -170,6 +170,20 @@ export const countLearnerTurnsFromSenders = (senderIds: number[]): number => {
 };
 
 /**
+ * The learner's turns in a Roleplay Lab call, from its run transcript (a Lab
+ * call writes no `scenario_session_messages`): a run of consecutive `player`
+ * lines with words in them is one turn, as for a Simulation.
+ */
+export const countLabLearnerTurns = (
+  transcript: ReadonlyArray<{ speaker: string; text?: string | null }> | null,
+): number =>
+  countLearnerTurnsFromSenders(
+    (transcript ?? [])
+      .filter((line) => line.speaker !== 'player' || !!line.text?.trim())
+      .map((line) => (line.speaker === 'player' ? 1 : -1)),
+  );
+
+/**
  * Which gates an ended attempt missed. Empty means it completes the item.
  * Both gates are checked, never short-circuited, so a learner who missed both
  * is told about both.

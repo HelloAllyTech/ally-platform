@@ -1179,6 +1179,7 @@ describe('ScenarioSessionService', () => {
 
       expect(result).toEqual({
         ...mockScenarioSession,
+        isLabRoleplay: false,
         hasFeedback: true,
         sessionFeedback: { rating: 5, feedback: undefined, tags: [] },
         reviewId: undefined,
@@ -4899,6 +4900,7 @@ describe('ScenarioSessionService', () => {
         activeMs: 240_000,
         joined: true,
         technical: false,
+        learnerTurns: 6,
         labResult: { runId: 'run-1', capped: false },
         ...over,
       } as any);
@@ -4941,6 +4943,25 @@ describe('ScenarioSessionService', () => {
         ScenarioSessionCompletionEvent.SCENARIO_SESSION_COMPLETED,
         expect.objectContaining({ scenarioSessionId: row.id }),
       );
+    });
+
+    it("judges a course assessment by the Lab transcript's turns, not the (empty) message table", async () => {
+      const row = labRow();
+      scenarioSessionRepository.findOne.mockResolvedValue(row);
+      updateAgainst(row);
+      const messages = (service as any).scenarioSessionMessagesRepository;
+      messages.find?.mockClear?.();
+
+      await finish({ learnerTurns: 6 });
+
+      expect(scenarioSessionRepository.update).toHaveBeenCalledWith(
+        expect.objectContaining({ status: ScenarioSessionStatus.ACTIVE }),
+        expect.objectContaining({ learnerTurns: 6 }),
+      );
+      expect(
+        (service as any).trackProgressService.handleRoleplayEnd,
+      ).toHaveBeenCalledWith(expect.objectContaining({ learnerTurns: 6 }));
+      if (messages.find) expect(messages.find).not.toHaveBeenCalled();
     });
 
     it('does nothing the second time (a repeated log)', async () => {

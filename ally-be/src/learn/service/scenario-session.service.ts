@@ -329,6 +329,9 @@ export class ScenarioSessionService {
           (scenarioSession as any).scenario.translations[languageCode]
             .description || (scenarioSession as any).scenario.description;
       }
+      // Its report is on the Lab results screen, not the session summary.
+      (scenarioSession as any).isLabRoleplay =
+        isLabRoleplaySession(scenarioSession);
       delete (scenarioSession as any).scenario.prompt;
       delete (scenarioSession as any).scenario.metadata;
       delete (scenarioSession as any).scenario.translations;
@@ -426,6 +429,9 @@ export class ScenarioSessionService {
           (scenarioSession as any).scenario.translations[languageCode]
             .description || (scenarioSession as any).scenario.description;
       }
+      // Its report is on the Lab results screen, not the session summary.
+      (scenarioSession as any).isLabRoleplay =
+        isLabRoleplaySession(scenarioSession);
       delete (scenarioSession as any).scenario.prompt;
       delete (scenarioSession as any).scenario.metadata;
       delete (scenarioSession as any).scenario.translations;
@@ -617,6 +623,9 @@ export class ScenarioSessionService {
 
     return {
       ...scenarioSession,
+      // A Lab call's report is on the Lab results screen
+      // (GET learn/lab-roleplays/sessions/:id): this session has no summary.
+      isLabRoleplay: isLabRoleplaySession(scenarioSession),
       hasFeedback,
       sessionFeedback,
       reviewId: review?.id,
@@ -1442,6 +1451,11 @@ export class ScenarioSessionService {
     activeMs: number;
     joined: boolean;
     technical: boolean;
+    /**
+     * The learner's turns, from the Lab run's transcript: a Lab call writes no
+     * `scenario_session_messages`, so the assessment gate and XP read this.
+     */
+    learnerTurns: number;
     labResult: Record<string, unknown>;
   }): Promise<boolean> {
     const session = await this.scenarioSessionRepository.findOne({
@@ -1483,6 +1497,7 @@ export class ScenarioSessionService {
       startedAt,
       endedAt: input.endedAt,
       ...(input.score === null ? {} : { score: input.score }),
+      learnerTurns: Math.max(0, Math.round(input.learnerTurns)),
       endReason: input.technical
         ? ScenarioSessionEndReason.TECHNICAL_INTERRUPTION
         : null,
@@ -1522,6 +1537,7 @@ export class ScenarioSessionService {
       session,
       input.score ?? undefined,
       activeMs,
+      Math.max(0, Math.round(input.learnerTurns)),
     );
     this.emitLeaderboardPracticeMinutes(session, activeMs, input.endedAt);
     return true;
@@ -1876,6 +1892,8 @@ export class ScenarioSessionService {
     session: ScenarioSessions,
     score: number | undefined,
     callDuration: number,
+    /** A Lab call's turns, counted from its run transcript (it stores no messages). */
+    knownLearnerTurns?: number,
   ): Promise<void> {
     if (session.scenarioPathSessionItemId) {
       await this.scenarioPathSessionService.handleEndScenarioPathSession({
@@ -1893,7 +1911,8 @@ export class ScenarioSessionService {
       // Track 2.0: roleplay played inside a track. The turn count and the
       // assessment verdict are stamped on the session, so the start gate and
       // the reports judge it by the rule in force now, not a later edit.
-      const learnerTurns = await this.countLearnerTurns(session.id);
+      const learnerTurns =
+        knownLearnerTurns ?? (await this.countLearnerTurns(session.id));
       const result = await this.trackProgressService.handleRoleplayEnd({
         trackItemProgressId: session.trackItemProgressId,
         scenarioSessionId: session.id,
@@ -4121,4 +4140,15 @@ export class ScenarioSessionService {
       throw error;
     }
   }
+}
+
+/** A Roleplay Lab call: its session carries the Lab run, or its roleplay is a Lab one. */
+export function isLabRoleplaySession(session: {
+  metadata?: Record<string, any> | null;
+  scenario?: { engine?: string | null } | null;
+}): boolean {
+  return (
+    !!session.metadata?.labRoleplay ||
+    session.scenario?.engine === ScenarioEngine.ROLEPLAY_LAB
+  );
 }

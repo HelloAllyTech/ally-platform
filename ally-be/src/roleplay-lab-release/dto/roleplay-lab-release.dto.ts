@@ -82,7 +82,11 @@ export class SetLabReleaseAudienceDto {
 }
 
 /** POST /v1/learn/lab-roleplays/:scenarioId/sessions. */
-export class StartLabRoleplaySessionDto {
+/**
+ * The course, path or case item a Lab roleplay is opened from. Strict: it
+ * widens who may open the roleplay, and the item must be the caller's own.
+ */
+export class LabContainerQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
@@ -97,7 +101,9 @@ export class StartLabRoleplaySessionDto {
   @IsOptional()
   @IsUUID()
   scenarioPathSessionItemId?: string;
+}
 
+export class StartLabRoleplaySessionDto extends LabContainerQueryDto {
   /** Lenient: it only labels the session (never widens access). */
   @ApiPropertyOptional({ example: 'web' })
   @IsOptional()

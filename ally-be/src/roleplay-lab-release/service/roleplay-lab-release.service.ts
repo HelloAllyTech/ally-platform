@@ -637,6 +637,10 @@ export class RoleplayLabReleaseService {
       throw new ConflictException(CONVERTED_MESSAGE);
     }
     if (release.status === 'withdrawn') return this.view(scenarioId);
+    const usedIn = await this.usedIn(scenarioId);
+    if (usedIn.length) {
+      throw new ConflictException(withdrawBlockedMessage(usedIn));
+    }
     await this.dataSource.transaction(async (manager) => {
       await manager.getRepository(RoleplayLabRelease).update(release.id, {
         status: 'withdrawn',
@@ -662,6 +666,29 @@ export class RoleplayLabReleaseService {
   }
 
   // -- internals ---------------------------------------------------------------
+
+  /**
+   * The courses, cases and pathways that hold this roleplay (not deleted), by
+   * title. Withdrawing it would stop their learners mid-way: a withdrawn Lab
+   * roleplay can't be played, and the course can't be saved while it holds one.
+   */
+  async usedIn(scenarioId: number): Promise<string[]> {
+    const rows: Array<{ title: string }> = await this.dataSource.query(
+      `SELECT DISTINCT t.title FROM track_items i
+         JOIN tracks t ON t.id = i."trackId" AND t."deletedAt" IS NULL
+        WHERE i."scenarioId" = $1 AND i."deletedAt" IS NULL
+       UNION
+       SELECT DISTINCT c.title FROM case_items ci
+         JOIN cases c ON c.id = ci."caseId" AND c."deletedAt" IS NULL
+        WHERE ci."scenarioId" = $1 AND ci."deletedAt" IS NULL
+       UNION
+       SELECT DISTINCT p.title FROM scenario_path_items pi
+         JOIN scenario_paths p ON p.id = pi."scenarioPathId" AND p."deletedAt" IS NULL
+        WHERE pi."scenarioId" = $1 AND pi."deletedAt" IS NULL`,
+      [scenarioId],
+    );
+    return rows.map((r) => r.title).sort((a, b) => a.localeCompare(b));
+  }
 
   private async applyOrganizations(
     manager: EntityManager,
@@ -917,4 +944,14 @@ export function audienceOf(
     (r) => r.scenarioId === scenarioId && r.tenantId === tenantId,
   );
   return everyone ? { kind: 'everyone', groups: [] } : HIDDEN;
+}
+
+/** Why a Lab roleplay can't be withdrawn yet: where it is used, up to five by name. */
+export function withdrawBlockedMessage(usedIn: string[]): string {
+  const shown = usedIn.slice(0, 5).map((t) => `"${t}"`);
+  const more = usedIn.length - shown.length;
+  return (
+    `This roleplay is used in ${shown.join(', ')}${more > 0 ? ` and ${more} more` : ''}. ` +
+    'Take it out of them before withdrawing it, so their learners are not stopped mid-way.'
+  );
 }

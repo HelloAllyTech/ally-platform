@@ -4,6 +4,7 @@ import {
   TrackItemCompletionLogic,
 } from '../../type/track.type';
 import {
+  countLabLearnerTurns,
   countLearnerTurnsFromSenders,
   parseDefaultMinDurationSeconds,
   resolveMinLearnerTurns,
@@ -328,5 +329,28 @@ describe('countLearnerTurnsFromSenders', () => {
     expect(countLearnerTurnsFromSenders([-1, -1])).toBe(0);
     expect(countLearnerTurnsFromSenders([-1, 7, 7, -1, 7, -1])).toBe(2);
     expect(countLearnerTurnsFromSenders([7, -1, 7, 7, 7])).toBe(2);
+  });
+});
+
+describe('countLabLearnerTurns', () => {
+  it('counts runs of player lines, as for a Simulation, and skips empty ones', () => {
+    expect(
+      countLabLearnerTurns([
+        { speaker: 'character', text: 'Hello?' },
+        { speaker: 'player', text: 'Hi.' },
+        { speaker: 'player', text: 'I am listening.' },
+        { speaker: 'character', text: 'Okay.' },
+        { speaker: 'player', text: '  ' },
+        { speaker: 'character', text: 'Hello?' },
+        { speaker: 'player', text: 'Yes.' },
+      ]),
+    ).toBe(2);
+  });
+
+  it('is 0 with no transcript', () => {
+    expect(countLabLearnerTurns(null)).toBe(0);
+    expect(countLabLearnerTurns([{ speaker: 'character', text: 'Hi' }])).toBe(
+      0,
+    );
   });
 });
