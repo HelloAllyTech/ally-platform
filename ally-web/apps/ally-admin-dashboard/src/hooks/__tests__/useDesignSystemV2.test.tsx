@@ -15,7 +15,7 @@ const withFeatures = (features: string[]) => {
 };
 
 describe("useDesignSystemV2", () => {
-  it("is on only for someone who holds design_system_v2", () => {
+  it("is on for everyone, whatever features they hold", () => {
     expect(
       renderHook(() => useDesignSystemV2(), { wrapper: withFeatures(["design_system_v2"]) }).result
         .current,
@@ -23,13 +23,13 @@ describe("useDesignSystemV2", () => {
     expect(
       renderHook(() => useDesignSystemV2(), { wrapper: withFeatures(["product_hub"]) }).result
         .current,
-    ).toBe(false);
+    ).toBe(true);
   });
 
-  it("is off when no features have loaded or there is no store", () => {
+  it("is on when no features have loaded or there is no store", () => {
     expect(
       renderHook(() => useDesignSystemV2(), { wrapper: withFeatures([]) }).result.current,
-    ).toBe(false);
-    expect(renderHook(() => useDesignSystemV2()).result.current).toBe(false);
+    ).toBe(true);
+    expect(renderHook(() => useDesignSystemV2()).result.current).toBe(true);
   });
 });

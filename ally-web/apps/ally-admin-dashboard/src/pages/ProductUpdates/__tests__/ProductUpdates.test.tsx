@@ -1,6 +1,8 @@
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+
 const {
   mockToast,
   mockUseGetProductUpdatesQuery,
@@ -291,9 +293,10 @@ describe("ProductUpdates page", () => {
         refetch: vi.fn(),
       });
       const { container } = renderPage();
-      fireEvent.change(container.querySelector("#product-updates-audience-filter")!, {
-        target: { value: "internal" },
-      });
+      await pickOption(
+        container.querySelector("#product-updates-audience-filter")!,
+        "Internal (team only)",
+      );
       expect(await screen.findByText("No updates match these filters.")).toBeInTheDocument();
     });
   });
@@ -306,15 +309,12 @@ describe("ProductUpdates page", () => {
 
     it("sends status, audience and surface and clears them again", async () => {
       const { container } = renderPage();
-      fireEvent.change(container.querySelector("#product-updates-status-filter")!, {
-        target: { value: "merged" },
-      });
-      fireEvent.change(container.querySelector("#product-updates-audience-filter")!, {
-        target: { value: "public" },
-      });
-      fireEvent.change(container.querySelector("#product-updates-surface-filter")!, {
-        target: { value: "whatsapp" },
-      });
+      await pickOption(
+        container.querySelector("#product-updates-status-filter")!,
+        "Waiting on release",
+      );
+      await pickOption(container.querySelector("#product-updates-audience-filter")!, "Public");
+      await pickOption(container.querySelector("#product-updates-surface-filter")!, "WhatsApp");
       await waitFor(() =>
         expect(lastQueryArgs()).toEqual({
           limit: 25,
@@ -359,9 +359,7 @@ describe("ProductUpdates page", () => {
       await waitFor(() => expect(lastQueryArgs().offset).toBe(25));
       expect(screen.getByText("Showing 26–50 of 60")).toBeInTheDocument();
 
-      fireEvent.change(container.querySelector("#product-updates-surface-filter")!, {
-        target: { value: "mobile_app" },
-      });
+      await pickOption(container.querySelector("#product-updates-surface-filter")!, "Mobile app");
       await waitFor(() =>
         expect(lastQueryArgs()).toEqual(
           expect.objectContaining({ surface: "mobile_app", offset: 0 }),
@@ -472,8 +470,8 @@ describe("ProductUpdates page", () => {
       expect((screen.getByLabelText("Team notes") as HTMLTextAreaElement).value).toBe(
         "- Warm-up removed",
       );
-      expect((screen.getByLabelText("Kind") as HTMLSelectElement).value).toBe("improved");
-      expect((screen.getByLabelText("Area") as HTMLSelectElement).value).toBe("Roleplays");
+      expect(screen.getByRole("combobox", { name: "Kind" })).toHaveTextContent("Improved");
+      expect(screen.getByRole("combobox", { name: "Area" })).toHaveTextContent("Roleplays");
       expect(screen.getByLabelText("Web app")).toBeChecked();
       expect(screen.getByLabelText("Mobile app")).toBeChecked();
       expect(screen.getByLabelText("WhatsApp")).not.toBeChecked();
@@ -517,9 +515,10 @@ describe("ProductUpdates page", () => {
       fireEvent.change(screen.getByLabelText("Title"), {
         target: { value: "  Faster roleplays " },
       });
-      fireEvent.change(container.querySelector("#product-update-audience")!, {
-        target: { value: "internal" },
-      });
+      await pickOption(
+        container.querySelector("#product-update-audience")!,
+        "Internal (team only)",
+      );
       fireEvent.click(screen.getByLabelText("WhatsApp"));
       fireEvent.click(screen.getByLabelText("Hide from the public changelog"));
       fireEvent.click(screen.getByRole("button", { name: "Save" }));

@@ -1,5 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
 import "@constants";
@@ -305,30 +308,34 @@ describe("AllyGuideTab", () => {
     expect(screen.getAllByTestId("ally-course-row")).toHaveLength(2);
   });
 
-  it("offers an organisation picker, real organisations only and alphabetical, and sends the choice", () => {
+  it("offers an organisation picker, real organisations only and alphabetical, and sends the choice", async () => {
     render(<AllyGuideTab {...filters} />);
 
-    const picker = screen.getByLabelText("Organisation") as HTMLSelectElement;
-    expect(Array.from(picker.options).map(option => option.textContent)).toEqual([
+    // The design-system select: a combobox whose options show once it is opened.
+    const picker = screen.getByRole("combobox", { name: "Organisation" });
+    expect(picker).toHaveTextContent("All organisations");
+    const user = userEvent.setup();
+    await user.click(picker);
+    expect((await screen.findAllByRole("option")).map(option => option.textContent)).toEqual([
       "All organisations",
       "Alpha",
       "Zeta",
     ]);
     expect(h.summaryArgs).toHaveBeenLastCalledWith({ ...QUERY, tenantId: undefined });
 
-    fireEvent.change(picker, { target: { value: "t-1" } });
+    await user.click(screen.getByRole("option", { name: "Alpha" }));
 
     expect(h.summaryArgs).toHaveBeenLastCalledWith({ ...QUERY, tenantId: "t-1" });
   });
 
-  it("notes the sections that stay platform-wide once an organisation is chosen", () => {
+  it("notes the sections that stay platform-wide once an organisation is chosen", async () => {
     h.summary.mockReturnValue(
       ok({ ...SUMMARY, scoping: { unscopedSections: ["courses", "cost"] } }),
     );
     render(<AllyGuideTab {...filters} />);
 
     expect(screen.queryByTestId("ally-analytics-scope-note")).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Organisation"), { target: { value: "t-1" } });
+    await pickOption(screen.getByRole("combobox", { name: "Organisation" }), "Alpha");
 
     expect(screen.getByTestId("ally-analytics-scope-note")).toHaveTextContent(
       "Platform-wide whatever organisation is chosen: courses, cost.",

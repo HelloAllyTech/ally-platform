@@ -2,6 +2,7 @@ import React from "react";
 
 import { configureStore } from "@reduxjs/toolkit";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -148,7 +149,7 @@ describe("Roadmap → Strategy views by who is looking (GET /me)", () => {
     expect(screen.getByText(copy.document.readOnly)).toBeInTheDocument();
   });
 
-  it("opens the owner on Questions, polling the state, and switches views", () => {
+  it("opens the owner on Questions, polling the state, and switches views", async () => {
     h.me.current = { canRead: true, isOwner: true };
     renderPage();
     expect(screen.getByRole("tab", { name: copy.views.questions })).toHaveAttribute(
@@ -161,11 +162,15 @@ describe("Roadmap → Strategy views by who is looking (GET /me)", () => {
       expect.objectContaining({ skip: false, pollingInterval: 30_000 }),
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: copy.views.targets }));
-    expect(screen.getByRole("heading", { name: copy.targets.emptyTitle })).toBeInTheDocument();
+    // A tab switches on press, as a person's click does.
+    await userEvent.click(screen.getByRole("tab", { name: copy.views.targets }));
+    expect(
+      await screen.findByRole("heading", { name: copy.targets.emptyTitle }),
+    ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: copy.views.settings }));
-    expect(screen.getByText(copy.settings.models)).toBeInTheDocument();
+    // A tab switches on press, as a person's click does.
+    await userEvent.click(screen.getByRole("tab", { name: copy.views.settings }));
+    expect(await screen.findByText(copy.settings.models)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: copy.settings.save })).toBeInTheDocument();
     // 25% of the $200 monthly limit goes to researching target organisations.
     expect(screen.getByLabelText(copy.settings.researchShare)).toHaveValue(25);
@@ -173,8 +178,9 @@ describe("Roadmap → Strategy views by who is looking (GET /me)", () => {
       screen.getByText(copy.settings.researchShareHelper("$50.00", "$200.00")),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: copy.views.strategy }));
-    expect(screen.getByRole("heading", { name: "Aspiration" })).toBeInTheDocument();
+    // A tab switches on press, as a person's click does.
+    await userEvent.click(screen.getByRole("tab", { name: copy.views.strategy }));
+    expect(await screen.findByRole("heading", { name: "Aspiration" })).toBeInTheDocument();
     expect(screen.queryByText(copy.document.readOnly)).toBeNull();
   });
 

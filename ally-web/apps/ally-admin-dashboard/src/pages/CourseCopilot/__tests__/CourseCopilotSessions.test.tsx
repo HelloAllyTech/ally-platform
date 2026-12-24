@@ -119,8 +119,10 @@ describe("CourseCopilotSessions", () => {
 
   it("shows a skeleton while loading and an error when the list cannot be loaded", () => {
     listResult = { data: undefined, isLoading: true, isError: false };
-    const { unmount } = render(<CourseCopilotSessions />);
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    const { container, unmount } = render(<CourseCopilotSessions />);
+    // The design-system skeleton is decorative: aria-hidden pulse bars in place of the list.
+    expect(container.querySelector('[aria-hidden="true"] .animate-pulse')).not.toBeNull();
+    expect(screen.queryByText(en.courseCopilot.list.loadFailed)).toBeNull();
     unmount();
 
     listResult = { data: undefined, isLoading: false, isError: true };

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -71,11 +72,11 @@ describe("AlertsTab", () => {
     h.ack.mockReturnValue({ unwrap: () => Promise.resolve({}) });
   });
 
-  it("asks for the open alerts first, from the server, so an old open one is never missed", () => {
+  it("asks for the open alerts first, from the server, so an old open one is never missed", async () => {
     render(<AlertsTab />);
 
     expect(h.alerts).toHaveBeenCalledWith({ limit: 200, open: true });
-    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    await userEvent.click(screen.getByRole("tab", { name: "All" }));
     expect(h.alerts).toHaveBeenLastCalledWith({ limit: 200, open: false });
   });
 
@@ -92,7 +93,7 @@ describe("AlertsTab", () => {
   it("counts the open alerts in the filter from the counts endpoint", () => {
     render(<AlertsTab />);
 
-    expect(screen.getByRole("button", { name: "Open (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Open (1)" })).toBeInTheDocument();
   });
 
   describe("delivery", () => {
@@ -127,7 +128,9 @@ describe("AlertsTab", () => {
       render(<AlertsTab />);
 
       fireEvent.click(
-        within(screen.getByTestId("alert-row")).getByRole("button", { name: "Acknowledge" }),
+        within(screen.getByTestId("alert-row")).getByRole("button", {
+          name: /^Acknowledge alert:/,
+        }),
       );
 
       await waitFor(() => expect(h.ack).toHaveBeenCalledWith("al-1"));
@@ -141,12 +144,16 @@ describe("AlertsTab", () => {
       render(<AlertsTab />);
 
       fireEvent.click(
-        within(screen.getByTestId("alert-row")).getByRole("button", { name: "Acknowledge" }),
+        within(screen.getByTestId("alert-row")).getByRole("button", {
+          name: /^Acknowledge alert:/,
+        }),
       );
 
       await waitFor(() => expect(h.toastError).toHaveBeenCalledWith("Alert not found"));
       expect(
-        within(screen.getByTestId("alert-row")).getByRole("button", { name: "Acknowledge" }),
+        within(screen.getByTestId("alert-row")).getByRole("button", {
+          name: /^Acknowledge alert:/,
+        }),
       ).toBeEnabled();
     });
 
@@ -169,7 +176,9 @@ describe("AlertsTab", () => {
       expect(named).toHaveTextContent("Acknowledged by Priya Nair");
       expect(mine).toHaveTextContent("Acknowledged by you");
       expect(bare).toHaveTextContent("Acknowledged by user 12");
-      expect(within(named).queryByRole("button", { name: "Acknowledge" })).not.toBeInTheDocument();
+      expect(
+        within(named).queryByRole("button", { name: /^Acknowledge alert:/ }),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -203,7 +212,7 @@ describe("AlertsTab", () => {
       h.access.current = { canEdit: false };
       render(<AlertsTab />);
 
-      expect(screen.queryByRole("button", { name: "Acknowledge" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Acknowledge alert:/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Check now" })).not.toBeInTheDocument();
       expect(screen.getByTestId("alert-row")).toBeInTheDocument();
     });
@@ -215,7 +224,7 @@ describe("AlertsTab", () => {
       render(<AlertsTab />);
 
       expect(screen.getByTestId("ally-loading")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "All" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "All" })).toBeInTheDocument();
     });
 
     it("tells a failure from an empty list, and a missing permission from both", () => {

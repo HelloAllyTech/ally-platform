@@ -20,8 +20,8 @@ const withToggle = (on: boolean, ui: React.ReactElement) =>
     </Provider>,
   );
 
-describe("the Hub's controls follow design_system_v2", () => {
-  it("draws the design-system button only with the toggle on, and it still clicks", () => {
+describe("the Hub's controls draw the design system for everyone", () => {
+  it("draws the design-system button whether or not the old toggle is set, and it still clicks", () => {
     const onClick = vi.fn();
     const { unmount } = withToggle(
       true,
@@ -34,13 +34,14 @@ describe("the Hub's controls follow design_system_v2", () => {
     fireEvent.click(btn);
     expect(onClick).toHaveBeenCalledTimes(1);
     unmount();
+    // The old toggle no longer decides anything: a person without it gets the new button too.
     withToggle(
       false,
       <Button kind="primary" size="sm">
         Save
       </Button>,
     );
-    expect(screen.getByRole("button", { name: "Save" }).className).not.toContain("ds-type");
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("ds-type");
   });
 
   it("labels and changes a text input and a checkbox the same way in the new look", () => {

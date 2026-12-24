@@ -389,7 +389,7 @@ describe("An update", () => {
     expect((screen.getByLabelText("Public summary") as HTMLTextAreaElement).value).toBe(
       "Summary a",
     );
-    expect((screen.getByLabelText("Kind") as HTMLSelectElement).value).toBe("fixed");
+    expect(screen.getByRole("combobox", { name: "Kind" })).toHaveTextContent("Fixed");
     expect(screen.getByLabelText("Hide from the public changelog")).not.toBeChecked();
     const merges = screen.getByTestId("hub-update-merges");
     expect(merges.textContent).toContain("ally-be #2412");

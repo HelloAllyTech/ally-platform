@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -145,7 +146,9 @@ describe("CuratorPanel", () => {
   it("opens on what needs a person, and asks for the newest 200", () => {
     render(<CuratorPanel />);
 
-    expect(screen.getByLabelText("Which changes to show")).toHaveValue("quarantined");
+    expect(screen.getByRole("combobox", { name: "Which changes to show" })).toHaveTextContent(
+      "Needs a person",
+    );
     expect(h.lessonsArgs).toHaveBeenLastCalledWith({
       status: "quarantined",
       scope: undefined,
@@ -155,11 +158,13 @@ describe("CuratorPanel", () => {
     expect(screen.getAllByTestId("lesson-text")[0]).toHaveTextContent("Lesson l-1");
   });
 
-  it("filters by status and scope, and sends 'all' as no status", () => {
+  it("filters by status and scope, and sends 'all' as no status", async () => {
     render(<CuratorPanel />);
 
-    fireEvent.change(screen.getByLabelText("Which changes to show"), { target: { value: "all" } });
-    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "course" } });
+    await userEvent.click(screen.getByRole("combobox", { name: "Which changes to show" }));
+    await userEvent.click(await screen.findByRole("option", { name: "All" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Scope" }));
+    await userEvent.click(await screen.findByRole("option", { name: "One course" }));
 
     expect(h.lessonsArgs).toHaveBeenLastCalledWith({
       status: undefined,
@@ -197,8 +202,8 @@ describe("CuratorPanel", () => {
     render(<CuratorPanel />);
 
     const [quarantined, rejected] = screen.getAllByTestId("curator-lesson-row");
-    expect(within(quarantined).getByRole("button", { name: "Approve" })).toBeInTheDocument();
-    expect(within(quarantined).getByRole("button", { name: "Reject" })).toBeInTheDocument();
+    expect(within(quarantined).getByRole("button", { name: /^Approve: / })).toBeInTheDocument();
+    expect(within(quarantined).getByRole("button", { name: /^Reject: / })).toBeInTheDocument();
     expect(within(rejected).queryByRole("button")).not.toBeInTheDocument();
     expect(rejected).toHaveTextContent("Decided by you");
   });
@@ -208,7 +213,7 @@ describe("CuratorPanel", () => {
 
     fireEvent.click(
       within(screen.getAllByTestId("curator-lesson-row")[0]).getByRole("button", {
-        name: "Approve",
+        name: /^Approve: /,
       }),
     );
     expect(screen.getByRole("dialog", { name: "Approve this change?" })).toHaveTextContent(
@@ -230,7 +235,7 @@ describe("CuratorPanel", () => {
 
     fireEvent.click(
       within(screen.getAllByTestId("curator-lesson-row")[1]).getByRole("button", {
-        name: "Reject",
+        name: /^Reject: /,
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Reject change" }));
@@ -246,8 +251,8 @@ describe("CuratorPanel", () => {
     render(<CuratorPanel />);
 
     expect(screen.queryByRole("button", { name: "Run the curator now…" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Retire" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Approve: / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Retire: / })).not.toBeInTheDocument();
     expect(screen.getByTestId("playbook-table")).toBeInTheDocument();
   });
 
@@ -284,7 +289,7 @@ describe("CuratorPanel", () => {
 
     const [live, snapshot] = screen.getAllByTestId("playbook-row");
     expect(within(snapshot).queryByRole("button")).not.toBeInTheDocument();
-    fireEvent.click(within(live).getByRole("button", { name: "Retire" }));
+    fireEvent.click(within(live).getByRole("button", { name: /^Retire: / }));
     fireEvent.click(screen.getByRole("button", { name: "Retire lesson" }));
 
     await waitFor(() => expect(h.retire).toHaveBeenCalledWith({ id: "lesson-live", notes: "" }));

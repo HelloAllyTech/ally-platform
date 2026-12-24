@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const approveFinding = vi.fn();
@@ -93,6 +94,16 @@ const finding = (id: string, status: BugFindingStatus, title = `Bug ${id}`): Bug
 const ok = () => ({ unwrap: () => Promise.resolve({}) });
 const boom = () => ({ unwrap: () => Promise.reject(new Error("403")) });
 
+/**
+ * A disabled button can't be hovered, so its reason sits on the wrapper around it: hover that, as a
+ * person would, and read the tooltip that opens.
+ */
+const whyOn = async (buttonText: string, reason: string) => {
+  const wrapper = screen.getByText(buttonText).closest("span.inline-flex") as HTMLElement;
+  await userEvent.hover(wrapper);
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(reason);
+};
+
 const mount = (selected: BugFinding[]) => {
   const onSettled = vi.fn();
   render(<BulkTriageBar selected={selected} onClear={vi.fn()} onSettled={onSettled} />);
@@ -127,14 +138,15 @@ describe("BulkTriageBar", () => {
    * and fail all of them — so the button is disabled and the tooltip explains
    * the door rather than leaving the reader to guess.
    */
-  it("disables an action nothing in the selection is eligible for, and says why", () => {
+  it("disables an action nothing in the selection is eligible for, and says why", async () => {
     mount([finding("a", BugFindingStatus.NEW), finding("b", BugFindingStatus.NEW)]);
 
     expect(screen.getByText("Approve 0")).toBeDisabled();
     expect(screen.getByText("Reject 2")).not.toBeDisabled();
-    expect(
-      screen.getByText("Approving only applies to bugs pending your approval. None of these are."),
-    ).toBeInTheDocument();
+    await whyOn(
+      "Approve 0",
+      "Approving only applies to bugs pending your approval. None of these are.",
+    );
   });
 
   it("applies the action to every eligible bug behind one confirmation", async () => {
@@ -246,15 +258,14 @@ describe("BulkTriageBar", () => {
     });
 
     // The drawer asks which codebase a repo-less bug belongs to; a batch can't.
-    it("leaves out a bug with no repo, and says why when that's all of them", () => {
+    it("leaves out a bug with no repo, and says why when that's all of them", async () => {
       mount([{ ...finding("a", BugFindingStatus.NEW), repo: null } as BugFinding]);
 
       expect(screen.getByText("Put me on 0")).toBeDisabled();
-      expect(
-        screen.getByText(
-          "A fix session needs a bug that is still open and matched to a codebase. None of these are — open one to pick its repo.",
-        ),
-      ).toBeInTheDocument();
+      await whyOn(
+        "Put me on 0",
+        "A fix session needs a bug that is still open and matched to a codebase. None of these are — open one to pick its repo.",
+      );
     });
   });
 });

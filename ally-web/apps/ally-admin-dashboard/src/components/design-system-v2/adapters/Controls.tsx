@@ -484,6 +484,7 @@ const TOGGLE_ALLOWED = [
   "onToggle",
   "disabled",
   "className",
+  "aria-label",
 ] as const;
 
 /**
@@ -496,10 +497,14 @@ export const Toggle: React.FC<React.ComponentProps<typeof OldToggle>> = props =>
   if (!v2 || !supports(p, TOGGLE_ALLOWED) || typeof p.labelText !== "string") {
     return <OldToggle {...props} />;
   }
+  // No visible label: the switch is named by its aria-label (read aloud, not drawn). With neither
+  // (or with state captions the library does not draw) the old toggle stays.
+  const aria = typeof p["aria-label"] === "string" ? (p["aria-label"] as string) : "";
+  if (p.labelText === "" && (aria === "" || p.labelA || p.labelB)) return <OldToggle {...props} />;
   return (
     <Wrap className={p.className}>
       <DsSwitch
-        label={p.labelText}
+        label={p.labelText === "" ? <span className="sr-only">{aria}</span> : p.labelText}
         checked={p.toggled === undefined ? undefined : Boolean(p.toggled)}
         defaultChecked={p.defaultToggled === undefined ? undefined : Boolean(p.defaultToggled)}
         disabled={Boolean(p.disabled)}

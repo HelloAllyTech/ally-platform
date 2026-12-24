@@ -33,6 +33,14 @@ const KEEPS_OLD = [
   "tooltipPosition",
   "tooltipAlignment",
   "isSelected",
+  // Native attributes the library button does not forward (a tab role, a form owner, key handlers).
+  "role",
+  "name",
+  "value",
+  "form",
+  "tabIndex",
+  "onKeyDown",
+  "onMouseDown",
 ];
 const needsOld = (props: Record<string, unknown>): boolean =>
   KEEPS_OLD.some(k => props[k] !== undefined) ||

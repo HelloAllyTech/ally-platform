@@ -183,7 +183,7 @@ describe("Models & routing", () => {
       overview.data.status.key = { ...overview.data.status.key, canStore: false };
       render(<ModelKeyPanel />);
       expect(screen.getByLabelText("OpenRouter key")).toBeDisabled();
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(screen.getByRole("alert")).toHaveTextContent(
         /MODEL_ROUTER_CREDENTIALS_ENCRYPTION_KEY/,
       );
     });

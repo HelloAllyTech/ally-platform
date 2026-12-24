@@ -383,8 +383,13 @@ describe("A Hub-born Opportunity", () => {
     api.action.mockReturnValue(ok());
     renderPage("OPP-0995");
     fireEvent.click(screen.getByTestId("stage-not-pursuing"));
-    // The ⋯ menu's dialog stays closed; the one this button opens is the second.
-    expect(screen.getAllByTestId("not-pursuing-dialog")).toHaveLength(2);
+    // Closed dialogs draw nothing; only the one this button opened is on the page, and it asks
+    // for a reason before it can be confirmed.
+    expect(screen.getAllByTestId("not-pursuing-dialog")).toHaveLength(1);
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("button", { name: /^Not pursuing/ })).toBeDisabled();
+    fireEvent.change(dialog.getByRole("textbox"), { target: { value: "Out of scope" } });
+    expect(dialog.getByRole("button", { name: /^Not pursuing/ })).toBeEnabled();
   });
 
   it("sends an accepted one to Builder in one click, with no repos, then opens Builder (12-15)", async () => {

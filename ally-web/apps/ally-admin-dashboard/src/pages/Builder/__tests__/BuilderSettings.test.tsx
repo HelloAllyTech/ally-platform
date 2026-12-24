@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@components", () => ({ cellTypes: {} }));
@@ -143,8 +144,11 @@ describe("BuilderSettings", () => {
 
   it("shows a skeleton while loading", () => {
     settingsResult = { data: undefined, isLoading: true, isError: false };
-    render(<BuilderSettings />);
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    const { container } = render(<BuilderSettings />);
+    // The design-system skeleton is decorative (aria-hidden pulse bars) and stands in for the form.
+    expect(container.querySelector('[aria-hidden="true"] .animate-pulse')).not.toBeNull();
+    expect(screen.queryByLabelText("Planner model")).not.toBeInTheDocument();
+    expect(screen.queryByText("Save")).not.toBeInTheDocument();
   });
 
   /**
@@ -357,8 +361,9 @@ describe("BuilderSettings", () => {
   it("clears a model tier back to the platform default by sending an empty string", async () => {
     render(<BuilderSettings />);
 
-    const coderField = screen.getByLabelText("Coder model");
-    fireEvent.change(coderField, { target: { value: "" } });
+    // The tiers are design-system selects: a combobox that opens a list of options.
+    await userEvent.click(screen.getByRole("combobox", { name: "Coder model" }));
+    await userEvent.click(screen.getByRole("option", { name: "Platform default" }));
 
     fireEvent.click(screen.getByText("Save"));
 
@@ -480,21 +485,26 @@ describe("BuilderSettings", () => {
    * the class of mistake rather than validating it later.
    */
   describe("the model tiers", () => {
-    it("offers the catalog rather than a free-text box", () => {
+    it("offers the catalog rather than a free-text box", async () => {
       render(<BuilderSettings />);
 
-      const planner = screen.getByLabelText("Planner model") as HTMLSelectElement;
-      const options = Array.from(planner.querySelectorAll("option")).map(o => o.textContent);
+      const planner = screen.getByRole("combobox", { name: "Planner model" });
+      expect(screen.queryByRole("textbox", { name: "Planner model" })).toBeNull();
+      await userEvent.click(planner);
+      const options = screen.getAllByRole("option").map(o => o.textContent);
 
       expect(options).toContain("Claude Opus 5 (claude-opus-5)");
       expect(options).toContain("Claude Sonnet 5 (claude-sonnet-5)");
     });
 
     /** Empty is how a tier falls back to the platform default. */
-    it("keeps a blank row for the platform default", () => {
+    it("keeps a blank row for the platform default", async () => {
       render(<BuilderSettings />);
-      const planner = screen.getByLabelText("Planner model") as HTMLSelectElement;
-      expect(planner.querySelector('option[value=""]')).not.toBeNull();
+      const planner = screen.getByRole("combobox", { name: "Planner model" });
+      // Nothing is chosen for the planner, so the default row is the one showing.
+      expect(planner).toHaveTextContent("Platform default");
+      await userEvent.click(planner);
+      expect(screen.getByRole("option", { name: "Platform default" })).toBeInTheDocument();
     });
 
     /**
@@ -509,8 +519,8 @@ describe("BuilderSettings", () => {
       };
       render(<BuilderSettings />);
 
-      const planner = screen.getByLabelText("Planner model") as HTMLSelectElement;
-      expect(planner.value).toBe("retired-model-v1");
+      const planner = screen.getByRole("combobox", { name: "Planner model" });
+      expect(planner).toHaveTextContent("retired-model-v1");
     });
   });
 

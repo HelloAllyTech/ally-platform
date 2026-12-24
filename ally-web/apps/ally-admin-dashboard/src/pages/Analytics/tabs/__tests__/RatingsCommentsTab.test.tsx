@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -212,18 +213,22 @@ describe("RatingsCommentsTab", () => {
     });
   });
 
-  it("offers only real organisations in the picker", () => {
+  it("offers only real organisations in the picker", async () => {
     renderTab();
-    const picker = screen.getByTestId("ratings-org");
-    expect(within(picker).getByText("Riverside Clinic")).toBeInTheDocument();
-    expect(within(picker).queryByText("Internal Testing")).not.toBeInTheDocument();
+    // The design-system select: a combobox that lists its options once opened.
+    const picker = screen.getByRole("combobox", { name: "Organisation" });
+    expect(picker).toHaveTextContent("All organisations");
+    await userEvent.click(picker);
+    const options = (await screen.findAllByRole("option")).map(o => o.textContent);
+    expect(options).toContain("Riverside Clinic");
+    expect(options).not.toContain("Internal Testing");
   });
 
   it("narrows a restricted admin to the page's organisation, with no picker and no link", () => {
     orgScope = { restricted: true, tenantId: "org-1" };
     renderTab({ range: "90d", tenantId: "org-1" });
     expect(lastArgs()).toMatchObject({ tenantId: "org-1" });
-    expect(screen.queryByTestId("ratings-org")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Organisation" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     // One organisation: the column would repeat the same name on every row.
     expect(screen.queryByRole("columnheader", { name: "Organisation" })).not.toBeInTheDocument();

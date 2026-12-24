@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -151,16 +152,18 @@ describe("BaselineTab", () => {
       );
     });
 
-    it("shows the server's own definition of a measure as its tooltip", () => {
+    it("shows the server's own definition of a measure as its tooltip", async () => {
       render(<BaselineTab />);
 
+      await userEvent.hover(
+        within(screen.getByTestId("baseline-row-completionRate")).getByRole("button", {
+          name: "About Completed the course",
+        }),
+      );
+
       expect(
-        within(screen.getByTestId("baseline-row-completionRate")).getByText(
-          (_content, element) =>
-            element?.getAttribute("data-tooltip") ===
-            "Share of those enrollments completed so far.",
-        ),
-      ).toBeInTheDocument();
+        (await screen.findAllByText("Share of those enrollments completed so far.")).length,
+      ).toBeGreaterThan(0);
     });
 
     it("warns about small groups next to a difference", () => {

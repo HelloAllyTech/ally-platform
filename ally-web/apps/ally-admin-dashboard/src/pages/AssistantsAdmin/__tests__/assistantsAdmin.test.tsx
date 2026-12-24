@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -189,7 +190,7 @@ describe("AssistantsAdmin", () => {
   it("opens a section on its first view and switches views in the address", async () => {
     renderAt("/assistants-admin/pricing");
     expect(await screen.findByText("costs panel")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Model prices"));
+    await userEvent.click(screen.getByRole("tab", { name: "Model prices" }));
     expect(await screen.findByText("models panel")).toBeInTheDocument();
     expect(screen.getByTestId("where")).toHaveTextContent("/assistants-admin/pricing?view=models");
   });
@@ -235,7 +236,7 @@ describe("AssistantsAdmin", () => {
     expect(goodBots).toHaveTextContent("GOOD_BOTS_OUTPUT_SCREEN_ENABLED");
     expect(goodBots).toHaveTextContent("On");
     expect(goodBots).toHaveTextContent("Off unless set to true: still being built.");
-    fireEvent.click(screen.getByText("Data clean-up"));
+    await userEvent.click(screen.getByRole("tab", { name: "Data clean-up" }));
     expect(await screen.findByTestId("aa-data")).toBeInTheDocument();
     expect(screen.getAllByText("Cannot be undone")).toHaveLength(2);
   });

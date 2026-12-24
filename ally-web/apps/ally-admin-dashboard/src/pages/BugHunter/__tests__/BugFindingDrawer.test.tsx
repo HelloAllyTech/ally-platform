@@ -1133,7 +1133,7 @@ describe("BugFindingDrawer — decision first", () => {
   const primaries = () =>
     within(screen.getByTestId("decision-block"))
       .queryAllByRole("button")
-      .filter(button => button.getAttribute("data-kind") === "primary");
+      .filter(button => button.getAttribute("data-variant") === "primary");
 
   it("puts the decision above the rail, the description and the audit trail", () => {
     renderDrawer(finding({ status: BugFindingStatus.PENDING_APPROVAL, evidence: "trace" }));

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@constants";
@@ -107,7 +108,7 @@ describe("RunsList", () => {
     const onFilter = vi.fn();
     render(<RunsList code="" mine={false} onFilter={onFilter} onOpen={vi.fn()} />);
     expect(screen.getByText(/No runs yet/)).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText("Roleplay"), "LAB-001");
+    await pickOption(screen.getByRole("combobox", { name: "Roleplay" }), /^LAB-001/);
     expect(onFilter).toHaveBeenCalledWith({ code: "LAB-001", mine: false });
   });
 });

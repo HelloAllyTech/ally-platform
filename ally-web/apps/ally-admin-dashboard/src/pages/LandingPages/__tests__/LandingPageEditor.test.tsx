@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -145,9 +146,10 @@ describe("LandingPageEditor", () => {
     );
   });
 
-  it("changes the template", () => {
+  it("changes the template", async () => {
     renderEditor();
-    fireEvent.change(screen.getByLabelText("Template"), { target: { value: "split" } });
+    await userEvent.click(screen.getByRole("combobox", { name: "Template" }));
+    await userEvent.click(screen.getByRole("option", { name: /^Split:/ }));
     expect(screen.getByText("Unsaved changes")).toBeTruthy();
     expect(document.querySelector(".lp")?.getAttribute("data-template")).toBe("split");
   });

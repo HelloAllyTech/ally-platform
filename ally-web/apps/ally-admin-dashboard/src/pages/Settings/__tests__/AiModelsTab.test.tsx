@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@components", () => ({ cellTypes: {} }));
@@ -87,13 +88,15 @@ describe("AiModelsTab", () => {
 
     expect(screen.getByText("Builder")).toBeInTheDocument();
     expect(screen.queryByText("Bug Hunter")).toBeNull();
-    expect(screen.getByLabelText("Coder model")).toHaveValue("claude-opus-5");
+    expect(screen.getByRole("combobox", { name: "Coder model" })).toHaveTextContent(
+      "claude-opus-5 (strongest, most expensive)",
+    );
   });
 
   it("saves Builder's section, clearing a blank tier to the platform default", async () => {
     render(<AiModelsTab />);
 
-    fireEvent.change(screen.getByLabelText("Coder model"), { target: { value: "" } });
+    await pickOption(screen.getByRole("combobox", { name: "Coder model" }), "Platform default");
     fireEvent.click(screen.getByText("Save"));
 
     await vi.waitFor(() => {

@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+
 import { hubAgentValues } from "./fixture";
 
 const save = vi.hoisted(() => vi.fn());
@@ -68,9 +70,11 @@ describe("Settings › Agent: models (12-17)", () => {
   it("puts a picked role back on its default with null", async () => {
     save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     renderIt(settings({ drafter: "gpt-4.1-mini", picked: ["drafter"] }));
+    // With a role picked, it is drawn as the design-system select: its text is the choice, and the
+    // default is picked by opening it and clicking its row.
     const drafter = field("hub-models-drafter");
-    expect(drafter.value).toBe("gpt-4.1-mini");
-    fireEvent.change(drafter, { target: { value: "" } });
+    expect(drafter).toHaveTextContent("GPT-4.1 mini");
+    await pickOption(drafter, "Default: gemini-3-flash-preview");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ drafter: null }));
   });

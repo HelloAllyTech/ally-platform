@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@constants";
@@ -120,7 +121,7 @@ describe("IngredientsView", () => {
 
   it("shows only one status when asked, and says when nothing matches", async () => {
     render(<IngredientsView {...props()} />);
-    await userEvent.selectOptions(screen.getByLabelText("Show"), "draft");
+    await pickOption(screen.getByRole("combobox", { name: "Show" }), "Only draft");
     expect(screen.getByRole("button", { name: /ING-010/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /ING-001/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Skills" })).not.toBeInTheDocument();
