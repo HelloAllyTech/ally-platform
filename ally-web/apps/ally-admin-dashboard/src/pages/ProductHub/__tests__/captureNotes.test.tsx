@@ -134,6 +134,36 @@ describe("a note opened", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
+  it("opens a plan saved from Claude Code as a Plan: its summary, and a link to the whole plan (12-23)", () => {
+    api.note.current = note({
+      input: "plan",
+      title: "Pause a roleplay",
+      body: "Pause a roleplay\n\nLearners lose their place when a call drops.",
+      planPath: "plans/2026-12-23-pause a roleplay.md",
+      mine: false,
+      authorName: "Asha",
+    });
+    renderAt();
+    expect(screen.getByText("Plan")).toBeTruthy();
+    expect(screen.queryByText("Note")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Pause a roleplay" })).toBeTruthy();
+    // The title is the heading, so the words under it are the summary alone.
+    expect(screen.getByText("Learners lose their place when a call drops.")).toBeTruthy();
+    expect(screen.getByText(/^Asha · .* · saved from Claude Code$/)).toBeTruthy();
+    expect(screen.getByTestId("hub-note-plan").textContent).toMatch(/what the Hub agent reads/);
+    expect(screen.getByRole("link", { name: "Open the whole plan" }).getAttribute("href")).toBe(
+      "https://github.com/HelloAllyTech/ally-private/blob/plans/plans/2026-12-23-pause%20a%20roleplay.md",
+    );
+    expect(screen.getByText(/Copied in once when the plan was saved/)).toBeTruthy();
+    expect(screen.queryByText(/Notes can't be changed/)).toBeNull();
+  });
+
+  it("a note says nothing about plans", () => {
+    renderAt();
+    expect(screen.queryByTestId("hub-note-plan")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open the whole plan" })).toBeNull();
+  });
+
   it("Withdraw asks first, says what happens to the words, then withdraws", async () => {
     api.withdraw.mockReturnValue({ unwrap: () => Promise.resolve(note({ withdrawnAt: "x" })) });
     renderAt();

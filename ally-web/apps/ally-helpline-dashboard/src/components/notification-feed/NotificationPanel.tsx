@@ -32,6 +32,13 @@ export const notificationTargetRoute = (notification: NotificationItemType): str
       ? ROUTES.SIMULATION_SUMMARY_FULL.replace(":sessionId", sessionId)
       : null;
   }
+  if (notification.type === "COURSE_REMINDER") {
+    // OPP-1055: a reminder about a course the learner started opens that course.
+    const trackId = (notification.data ?? {}).trackId;
+    return typeof trackId === "string" && trackId
+      ? ROUTES.TRACK.replace(":trackId", trackId)
+      : null;
+  }
   if (notification.type !== COURSE_DISCUSSION_REPLY) return null;
   const data = notification.data ?? {};
   const { screen, trackId, itemId, postId } = data as Record<string, unknown>;

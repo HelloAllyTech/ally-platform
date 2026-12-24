@@ -20,6 +20,8 @@ export interface NoteRow {
   withdrawnAt: Date | null;
   /** When a generator run first read it; the author cannot withdraw it after. */
   readByAgentAt: Date | null;
+  /** What a copied note came from (`plan:<path>`, `pm_card:<id>`); null on one written in Home. */
+  sourceRef?: string | null;
 }
 
 /**
@@ -103,7 +105,7 @@ export interface NotesStorePort {
 
 const SELECT = `
   SELECT n."id", n."source", n."authorUserId", u."name" AS "authorName", n."body", n."input",
-         n."createdAt", n."withdrawnAt", n."readByAgentAt"
+         n."createdAt", n."withdrawnAt", n."readByAgentAt", n."sourceRef"
     FROM "product_hub_notes" n
     LEFT JOIN "users" u ON u."id" = n."authorUserId"`;
 

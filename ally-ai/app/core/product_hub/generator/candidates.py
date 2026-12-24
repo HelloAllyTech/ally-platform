@@ -44,6 +44,8 @@ from app.core.product_hub.generator.signals import (
     SIZING_SOURCES,
     bar_counts,
     is_person_note,
+    is_plan,
+    rests_on_a_plan,
     source_of,
 )
 
@@ -66,6 +68,8 @@ CONCURRENCY = 8
 DONE_STATUSES = ("drafted",)
 OUTSIDE_STRATEGY = "Outside current strategy"
 NOBODY_RAISED = "No one on the team has raised this yet"
+#: 12-23: nothing else points the same way yet (a saved plan meets the bar alone).
+ONE_PLAN = "From one saved plan"
 
 #: How a source's signals read in the evidence line: (one, many).
 SOURCE_NOUNS: Dict[str, Tuple[str, str]] = {
@@ -264,14 +268,16 @@ def select(
 
 def evidence_line(signals: Dict[str, Dict[str, Any]]) -> str:
     """ "3 notes from 3 people, 12 issue reports", counted in code."""
-    people = {
-        s.get("authorUserId") or s["ref"] for s in signals.values() if is_person_note(s)
-    }
-    notes = sum(1 for s in signals.values() if is_person_note(s))
+    written = [s for s in signals.values() if is_person_note(s) and not is_plan(s)]
+    people = {s.get("authorUserId") or s["ref"] for s in written}
+    notes = len(written)
+    plans = sum(1 for s in signals.values() if is_plan(s))
     by_source = Counter(
         s.get("source") or "" for s in signals.values() if not is_person_note(s)
     )
     parts = []
+    if plans:
+        parts.append(f"{plans} saved plan{'s' if plans != 1 else ''}")
     if notes:
         parts.append(
             f"{notes} note{'s' if notes != 1 else ''} from {len(people)} "
@@ -542,6 +548,8 @@ async def propose(
             labels.append(OUTSIDE_STRATEGY)
         if counts["personNotes"] == 0:
             labels.append(NOBODY_RAISED)
+        if rests_on_a_plan(list(signals.values()), req.evidence_bar):
+            labels.append(ONE_PLAN)
         candidates.append(
             {
                 "themeKey": key,

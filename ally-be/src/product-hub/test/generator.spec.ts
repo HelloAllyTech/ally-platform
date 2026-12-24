@@ -327,6 +327,8 @@ function world(
     models?: HubModelsService;
     connectors?: SignalConnector[];
     candidates?: boolean;
+    /** 12-23: the saved-plans import (absent: none, as before). */
+    plans?: { importNew: jest.Mock };
     autoDraft?: boolean;
   } = {},
 ) {
@@ -502,6 +504,8 @@ function world(
     research as never,
     code as never,
     analyticsAgent as never,
+    undefined,
+    opts.plans as never,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -588,6 +592,82 @@ describe('Hub agent generator (chunk 13g)', () => {
     it('the questions list is empty for someone without the Hub', async () => {
       const w = world({ hub: [OWNER] });
       expect(await w.service.questionsFor(EXPERT)).toEqual([]);
+    });
+  });
+
+  describe('12-23: plans saved from Claude Code', () => {
+    const plans = () => ({
+      importNew: jest.fn(async () => ({ copied: 0, skipped: [] })),
+    });
+
+    it('are not read with the Hub agent off, or with PRODUCT_HUB off for every product owner', async () => {
+      for (const off of [{ on: false }, { hub: [] }]) {
+        const p = plans();
+        const w = world({ ...off, plans: p });
+        await w.service.tick(new Date('2026-12-21T04:00:00Z'));
+        await w.service.runNow(OWNER).catch(() => undefined);
+        expect(p.importNew).not.toHaveBeenCalled();
+      }
+    });
+
+    it('are copied in on every tick and before Run now; a failure never stops either', async () => {
+      const p = plans();
+      const w = world({ plans: p });
+      await w.service.tick(new Date('2026-12-22T12:00:00Z'));
+      expect(p.importNew).toHaveBeenCalledTimes(1);
+      p.importNew.mockRejectedValue(new Error('GitHub is down'));
+      await expect(
+        w.service.tick(new Date('2026-12-22T12:15:00Z')),
+      ).resolves.toBeDefined();
+      await expect(w.service.runNow(OWNER)).resolves.toMatchObject({
+        status: 'running',
+      });
+      expect(p.importNew).toHaveBeenCalledTimes(3);
+    });
+
+    it('a packed plan says it is one, to the agent and to the gate; a note does not', async () => {
+      const w = world({ plans: plans() });
+      const plan = randomUUID();
+      w.notes.batch.mockResolvedValueOnce({
+        notes: [
+          {
+            id: plan,
+            source: 'person',
+            authorUserId: AUTHOR,
+            authorName: 'Author',
+            body: 'Trainers see who is stuck',
+            createdAt: new Date(),
+            plan: true,
+          },
+          {
+            id: w.personNote,
+            source: 'person',
+            authorUserId: AUTHOR,
+            authorName: 'Author',
+            body: 'setup took forever',
+            createdAt: new Date(),
+          },
+        ],
+        next: null,
+      } as never);
+      await w.service.runNow(OWNER);
+      const sent = w.posted[0].notes;
+      expect(sent.find((n) => n.id === plan)).toMatchObject({
+        source: 'person',
+        plan: true,
+      });
+      expect(sent.find((n) => n.id === w.personNote)).not.toHaveProperty(
+        'plan',
+      );
+      const refs: { id: string }[] =
+        w.store.insertRun.mock.calls[0][0].inputRefs.notes;
+      expect(refs.find((n) => n.id === plan)).toMatchObject({
+        person: true,
+        plan: true,
+      });
+      expect(refs.find((n) => n.id === w.personNote)).not.toHaveProperty(
+        'plan',
+      );
     });
   });
 

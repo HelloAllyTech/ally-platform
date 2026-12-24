@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { DataSource, type QueryRunner } from 'typeorm';
 import { GeneratorStore } from '../generator/generator.store';
 import { NotesStore } from '../notes/notes.store';
+import { PlanImportStore } from '../plans/plan-import.store';
 
 /**
  * Notes (12-15) against real Postgres: the store's raw SQL (column names, the (createdAt, id)
@@ -186,6 +187,49 @@ describePg('Notes, in Postgres (12-15)', () => {
       }),
     ).rejects.toThrow(/CHK_product_hub_notes_person_author/);
     await q.query('ROLLBACK TO SAVEPOINT s');
+  });
+
+  it('copies a saved plan in once as its author’s note (12-23), found by email in any case', async () => {
+    const plans = new PlanImportStore({
+      query: (sql: string, params?: unknown[]) => q.query(sql, params),
+    } as unknown as DataSource);
+    const [{ email }] = await q.query(
+      `SELECT "email" FROM "users" WHERE "id" = $1`,
+      [author],
+    );
+    expect(await plans.usersByEmail(String(email).toUpperCase())).toContain(
+      author,
+    );
+    expect(await plans.usersByEmail('nobody@nowhere.invalid')).toEqual([]);
+
+    const ref = `plan:plans/pg-spec-${Date.now()}.md`;
+    const row = {
+      authorUserId: author,
+      body: 'A plan\n\nIts summary',
+      sourceRef: ref,
+    };
+    expect(await plans.imported([ref])).toEqual(new Set());
+    expect(await plans.insert(row)).toBe(true);
+    // The same file again (another tick, another instance): nothing is written.
+    expect(await plans.insert(row)).toBe(false);
+    expect(await plans.imported([ref, 'plan:plans/other.md'])).toEqual(
+      new Set([ref]),
+    );
+    const [mine] = await store.mine(author, 1);
+    expect(mine).toMatchObject({
+      source: 'person',
+      authorUserId: author,
+      input: 'plan',
+      sourceRef: ref,
+      body: 'A plan\n\nIts summary',
+    });
+    // It is a person's note in the feed and in the batch read, and its author can withdraw it.
+    expect((await store.feed({ limit: 5 })).map((r) => r.id)).toContain(
+      mine.id,
+    );
+    expect(await store.withdraw(mine.id, author, new Date())).toBe(true);
+    // Withdrawn, it is still never copied in a second time.
+    expect(await plans.insert(row)).toBe(false);
   });
 
   it('reads a note’s topics and drafts: who else was grouped, and never a withdrawn note (12-24)', async () => {

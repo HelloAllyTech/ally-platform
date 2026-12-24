@@ -373,3 +373,24 @@ export interface GetCourseAssessmentPairsResponse {
   trackId: string;
   pairs: AssessmentPair[];
 }
+
+/** An organisation's reminder setting for one course (OPP-1055). No entry means off. */
+export interface CourseReminderSetting {
+  trackId: string;
+  enabled: boolean;
+  /** ISO, or null for no due date. */
+  dueAt: string | null;
+}
+
+export interface UpdateCourseReminderRequest {
+  trackId: string;
+  enabled: boolean;
+  dueAt: string | null;
+}
+
+/** What the learner sees on the course page. */
+export interface MyCourseReminder {
+  enabled: boolean;
+  dueAt: string | null;
+  optedOut: boolean;
+}

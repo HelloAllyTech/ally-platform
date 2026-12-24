@@ -122,6 +122,27 @@ describe("NoteFeed", () => {
     expect(screen.getAllByText(/^You · /)).toHaveLength(1);
   });
 
+  it("marks a plan saved from Claude Code, shows its title and opens its summary (12-23)", () => {
+    state.data = [
+      note("p", {
+        input: "plan",
+        body: "Pause a roleplay\n\nLearners lose their place when a call drops.",
+        authorName: "Asha",
+      }),
+      note("b"),
+    ];
+    render(<NoteFeed />);
+    const link = screen.getByRole("link", { name: "Pause a roleplay" });
+    expect(link.getAttribute("href")).toBe("/product-hub/notes/p");
+    const rows = screen.getAllByRole("listitem").map(li => li.textContent ?? "");
+    expect(rows.filter(t => /Plan from Claude Code/.test(t))).toHaveLength(1);
+    // The row is the title alone: the summary waits on the plan's own page.
+    expect(screen.queryByText(/lose their place/)).toBeNull();
+    // Its summary's words are still found by the search.
+    fireEvent.change(screen.getByLabelText("Search notes"), { target: { value: "call drops" } });
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+
   it("searches words and people, filters to mine or one person, and sorts", () => {
     state.data = [
       note("a", { body: "pause a roleplay", authorName: "Zed", createdAt: "2026-12-20T09:00:00Z" }),

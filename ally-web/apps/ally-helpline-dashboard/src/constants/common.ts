@@ -157,6 +157,7 @@ export const TAG_TYPES = {
   // A learner's course enrolments (trainer view). Also registered in
   // baseAPI.ts's `tagTypes` — an unregistered tag makes invalidatesTags a silent no-op.
   LEARNER_ENROLLMENTS: "LearnerEnrollments",
+  COURSE_REMINDERS: "CourseReminders",
   // Character Library (own-tenant list)
   CHARACTER_LIBRARY: "CharacterLibrary",
   // The per-user preferences blob (default language, org-metrics layout, ...)

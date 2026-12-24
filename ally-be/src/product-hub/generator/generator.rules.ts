@@ -466,10 +466,15 @@ export interface GateContext {
   runId: string;
   settings: HubAgentSettings;
   maxDrafts: number;
-  /** Packed notes: id → whether a person wrote it. */
+  /** Packed notes: id → whether a person wrote it, and (12-23) whether it is a saved plan. */
   notes: Map<
     string,
-    { person: boolean; authorUserId: number | null; idea?: boolean }
+    {
+      person: boolean;
+      authorUserId: number | null;
+      idea?: boolean;
+      plan?: boolean;
+    }
   >;
   decisionIds: Set<string>;
   /** Hub Opportunity codes, and the drafts open, accepted or rejected (for duplicates). */
@@ -823,8 +828,16 @@ function draftProblem(
       .filter((s) => s.noteId && ctx.notes.get(s.noteId)?.person)
       .map((s) => s.noteId),
   );
+  // 12-23 (Sandeep): a plan saved from Claude Code is already thought through, so a draft that
+  // cites one meets the bar by itself. Every other check still applies, and a product owner still
+  // decides on it.
+  const citesPlan = d.signals.some((s) => {
+    const note = s.noteId ? ctx.notes.get(s.noteId) : undefined;
+    return !!note?.person && !!note.plan;
+  });
   if (
     !chosen &&
+    !citesPlan &&
     (distinct.size < ctx.settings.evidenceMinSignals ||
       personNotes.size < ctx.settings.evidenceMinPersonNotes)
   )

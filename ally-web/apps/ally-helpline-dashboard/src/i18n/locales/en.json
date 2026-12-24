@@ -579,6 +579,21 @@
     }
   },
   "organizationMetrics": {
+    "courseReminders": {
+      "column": "Reminders",
+      "title": "Course reminders",
+      "explainer": "Learners who started this course but haven't finished it get a reminder by email and in Ally every two days, until they finish or turn reminders off for this course. After the due date, the reminder says the course is overdue.",
+      "toggle": "Remind learners about this course",
+      "dueDate": "Due date (optional)",
+      "dueDateHelp": "Learners see this date in their reminders.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Reminder settings saved",
+      "saveError": "Couldn't save the reminder settings. Try again.",
+      "on": "On",
+      "onWithDue": "On · due {{date}}",
+      "off": "Off"
+    },
     "subtitle": "Organization-wide usage for the selected time period",
     "ranges": {
       "30d": "Last 30 days",
@@ -2065,6 +2080,15 @@
     }
   },
   "tracks2": {
+    "reminders": {
+      "on": "Your organisation sends you reminders about this course.",
+      "onWithDue": "Your organisation would like you to finish this course by {{date}}.",
+      "onOverdue": "This course was due on {{date}}. You can still finish it.",
+      "off": "You turned off reminders for this course.",
+      "stop": "Stop reminders",
+      "turnOn": "Turn reminders back on",
+      "error": "Couldn't change your reminders. Try again."
+    },
     "breathing": {
       "title": "Breathing exercise",
       "defaultIntro": "Take a moment to pause and steady your breathing.",

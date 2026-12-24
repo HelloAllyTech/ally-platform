@@ -44,6 +44,19 @@ describe("notificationTargetRoute", () => {
     ).toBeNull();
   });
 
+  it("opens the course for a course reminder (OPP-1055)", () => {
+    expect(
+      notificationTargetRoute({
+        ...notification(),
+        type: "COURSE_REMINDER",
+        data: { trackId: "t1", link: "/track/t1" },
+      } as any),
+    ).toBe("/track/t1");
+    expect(
+      notificationTargetRoute({ ...notification(), type: "COURSE_REMINDER", data: {} } as any),
+    ).toBeNull();
+  });
+
   it("maps a course-discussion reply to the track item with the post highlighted", () => {
     expect(notificationTargetRoute(notification() as any)).toBe("/track/t1/item/i1?post=p9");
   });

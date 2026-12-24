@@ -753,6 +753,8 @@ export const homeCopy = {
     empty: "No notes yet. Whatever you write above is posted here for everyone on the roadmap.",
     someone: "Someone",
     detailed: "Detailed note",
+    /** 12-23: a plan saved from Claude Code; the row shows its title and opens its summary. */
+    plan: "Plan from Claude Code",
     more: "Show more notes",
     withdraw: "Withdraw",
     you: "You",
@@ -2984,6 +2986,9 @@ export const decisionRulesCopy = {
     savesAtOnce: "This switch saves straight away and isn't part of a version.",
   },
   whenTitle: "When it may propose something",
+  /** 12-23: the one way past the two numbers below. */
+  whenPlans:
+    'A plan saved from Claude Code counts by itself: the agent may propose from one plan, and marks the idea "From one saved plan".',
   containTitle: "What a proposal must contain",
   limits: {
     evidenceMinSignals: "Sources that must agree",

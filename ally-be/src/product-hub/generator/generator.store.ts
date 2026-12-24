@@ -72,6 +72,8 @@ export interface GenerationInputRefs {
     authorUserId: number | null;
     /** A Roadmap idea read in place (its id is the idea's, not a note's). */
     idea?: boolean;
+    /** 12-23: a saved plan: a draft citing it meets the evidence bar by itself. */
+    plan?: boolean;
   }[];
   decisionIds?: string[];
   opportunityCodes?: string[];
