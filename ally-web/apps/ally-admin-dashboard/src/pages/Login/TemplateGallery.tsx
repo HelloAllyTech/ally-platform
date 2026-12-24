@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from "react";
 
-import { Button } from "@components/button";
+import { Card } from "@ally-ui-mono/design-system";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
-import { ButtonVariant } from "@components/types";
 
 import { LANDING } from "./heroCopy";
 import { CardIcon } from "../Onboarding/flow/CardIcon";
@@ -195,32 +194,28 @@ export const TemplateGallery: React.FC<{
       </div>
       <div id={PANEL_ID} role="tabpanel" aria-labelledby={`${TAB_ID}-${tab}`}>
         <div className="ally-landing__cards" role="group" aria-label={C.tabs[tab]}>
-          <Button
-            variant={ButtonVariant.TERTIARY}
-            type="button"
-            className="ally-flow__card ally-landing__scratch"
-            data-testid="flow-scratch"
-            onClick={() => onChoose(SCRATCH)}
-          >
-            <CardIcon id={SCRATCH} />
-            <span className="ally-flow__card-title">{C.scratchTitle}</span>
-            <span className="ally-flow__card-line">{C.scratchLine}</span>
-            <UseLabel icon="plus">{C.startBlank}</UseLabel>
-          </Button>
+          <Card interactive data-testid="flow-scratch" onClick={() => onChoose(SCRATCH)}>
+            <div className="ally-landing__card-body ally-landing__card-body--scratch">
+              <CardIcon id={SCRATCH} />
+              <span className="ally-flow__card-title">{C.scratchTitle}</span>
+              <span className="ally-flow__card-line">{C.scratchLine}</span>
+              <UseLabel icon="plus">{C.startBlank}</UseLabel>
+            </div>
+          </Card>
           {visible.map(t => (
-            <Button
+            <Card
               key={t.id}
-              variant={ButtonVariant.TERTIARY}
-              type="button"
-              className="ally-flow__card"
+              interactive
               data-testid={`flow-template-${t.id}`}
               onClick={() => onChoose(t.id)}
             >
-              <CardIcon id={iconOf(t.id)} />
-              <span className="ally-flow__card-title">{t.name}</span>
-              <span className="ally-flow__card-line">{t.line}</span>
-              <UseLabel icon="arrow">{C.use}</UseLabel>
-            </Button>
+              <div className="ally-landing__card-body">
+                <CardIcon id={iconOf(t.id)} />
+                <span className="ally-flow__card-title">{t.name}</span>
+                <span className="ally-flow__card-line">{t.line}</span>
+                <UseLabel icon="arrow">{C.use}</UseLabel>
+              </div>
+            </Card>
           ))}
         </div>
         {inTab.length === 0 && (

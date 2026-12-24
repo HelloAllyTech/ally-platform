@@ -67,6 +67,21 @@ describe("TemplateGallery", () => {
     expect(scratch).not.toHaveTextContent(/decide everything/i);
   });
 
+  // S-152: the cards were the shared Button, which (with the new design system on for everyone)
+  // drops its className, so every card collapsed to one cut-off 40px line. Each card is now the
+  // design system's interactive Card, with its layout on an inner body the Card can't strip.
+  it("each card is one interactive card whose layout body survives, and Enter chooses it", () => {
+    const onChoose = renderGallery();
+    for (const id of ["flow-scratch", "flow-template-helpline"]) {
+      const card = screen.getByTestId(id);
+      expect(card).toHaveAttribute("role", "button");
+      expect(card).toHaveAttribute("tabindex", "0");
+      expect(card.querySelector(":scope > .ally-landing__card-body")).not.toBeNull();
+    }
+    fireEvent.keyDown(screen.getByTestId("flow-template-helpline"), { key: "Enter" });
+    expect(onChoose).toHaveBeenCalledWith("helpline");
+  });
+
   it("shows up to fifty templates at first, with no button when they all fit", () => {
     renderGallery();
     const first = cards();

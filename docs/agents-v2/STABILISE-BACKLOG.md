@@ -4,7 +4,7 @@
 
 **198 items.** Only Open and Unclear findings are here: Unclear ones have status **Re-check**. **Left out as fixed: 80 rows** (64 in `findings-10to17dec.md`, 16 in `findings-20dec-af2.md`), plus the ~12 items `findings-chunks-crisis.md` already skipped as done by a later chunk. Duplicates across sources are merged; each S-item is one cause where possible, and "Shares cause with" links the items one fix would also touch. Three-lens items (L-A*, L-B*, L-C*) are tagged **+UX** next to their area. Source short names: chunk n = row n of `findings-chunks-crisis.md` table (a); Gap = its crisis gap table; ARCH2 = the two ARCH2 files; BASELINE #n = its "found while setting up" list.
 
-Status: 169 Open, 29 Re-check.
+Status: 168 Open, 29 Re-check, 1 Fixed.
 
 ## Counts by area and severity
 
@@ -201,7 +201,7 @@ Measurement-only items (test sets, CI suites, scores) are left out of this ranki
 | S-149 | A behaviour check costs ~$0.72, so the $2/day cap allows about two | chunk 95; chunk 229 | Money, routing, admin | Medium | C | Decision: who pays for test runs | S-137 | Open |
 | S-150 | The production emergency switch needs `AGENT_RUNTIME__ENABLED` and the checkpoint DB set; `model_calls` migration needs a quiet window | chunk 18; chunk 165 | Money, routing, admin | Medium | C | Production config | — | Re-check |
 | S-151 | Admin screens: org names lower-cased, ledger doesn't say whose, Add organisation shows only training switches, part model saved while routing off is silent, own OpenRouter key not under Advanced | L-C11; L-C12; L-C13; chunk 181; Bar gap (own key) | Money, routing, admin +UX | Low | A | Not stated | — | Open |
-| S-152 | The template grid is broken for every builder: each card is one 40-px line with cut text ("Start blar"), at 1440 and on a phone | L-A2 | UX | Critical | A | Cards use the shared `Button` (`pages/Login/TemplateGallery.tsx:199`); today's design-system change (#786/#787) made it `inline-flex whitespace-nowrap h-40` | S-159 | Open |
+| S-152 | The template grid is broken for every builder: each card is one 40-px line with cut text ("Start blar"), at 1440 and on a phone | L-A2 | UX | Critical | A | Cards use the shared `Button` (`pages/Login/TemplateGallery.tsx:199`); today's design-system change (#786/#787) made it `inline-flex whitespace-nowrap h-40`. **Cause confirmed:** the admin `Button` drops `className` when the new design system is on (`components/button/Button.tsx:23-35`) | S-159 | **Fixed** (S-152 commit): cards are the design system's interactive `Card` with an inner layout body; guard test in `TemplateGallery.test.tsx`; evidence `~/Desktop/ally/stabilise/evidence/S-152/` <!-- docs-path-lint: ignore --> |
 | S-153 | Not Copilot-first: "Start from scratch" is a 5-step form with the Copilot as a small link | L-A3; Bar gap (UX layout) | UX | High | C | Layout; mock needs approval | S-154, S-156 | Open |
 | S-154 | Three-lens test far from the bar: builder SUS ≈ 40, visitor ≈ 68, admin ≈ 35 (bar ≥80); onboarding impossible from screens alone | three-lens (24 Dec); Bar gap (UX without help) | UX | High | C | Sum of the UX items | S-36, S-142, S-153 | Open |
 | S-155 | Hindi, Marathi and Hinglish copy needs native review (Copilot fillers, report texts with wrong genders, test bench copy) | chunk 43; chunk 92; chunk 110; chunk 175; AF3-F10 | UX | High | C | Unapproved copy (`report-schedule.ts`) | S-27 | Open |
