@@ -111,7 +111,25 @@ export interface LastRoleplayAttempt {
   /** Assessment short attempt: turns the learner took vs. the minimum. */
   learnerTurns?: number;
   requiredTurns?: number | null;
+  /** The session this attempt was, so its debrief can be opened. */
+  scenarioSessionId?: string | null;
   endedAt: string;
+}
+
+/**
+ * Practice roleplay "way forward" (absent from older servers; null for trial
+ * and assessment roleplays): after `attemptsNeeded` counted misses the
+ * learner may mark it incomplete and go on to the next item.
+ */
+export interface RoleplayWayForward {
+  countedFailedAttempts: number;
+  attemptsNeeded: number;
+  /** Learner turns an attempt needs before it counts. */
+  minTurnsToCount: number;
+  canMoveOn: boolean;
+  /** When the learner marked it incomplete; null if they have not. */
+  movedOnAt: string | null;
+  lastScenarioSessionId: string | null;
 }
 
 export interface TrackCompletionCriteria {
@@ -197,6 +215,8 @@ export interface TrackDetailItem {
   lastRoleplayAttempt?: LastRoleplayAttempt | null;
   /** Roleplay: assessment block; null for trial/practice (absent from older servers). */
   assessment?: RoleplayAssessment | null;
+  /** Practice roleplay: the way forward after repeated misses. */
+  wayForward?: RoleplayWayForward | null;
   /** The author enabled a discussion thread beneath this item. */
   hasDiscussion?: boolean;
   /**
@@ -726,6 +746,8 @@ export interface StartRoleplayItemPayload extends StartTrackItemBase {
   lastRoleplayAttempt?: LastRoleplayAttempt | null;
   /** Assessment block; null for trial/practice (absent from older servers). */
   assessment?: RoleplayAssessment | null;
+  /** Practice roleplay: the way forward after repeated misses. */
+  wayForward?: RoleplayWayForward | null;
 }
 
 export interface StartCaseItemPayload extends StartTrackItemBase {

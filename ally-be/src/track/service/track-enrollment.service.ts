@@ -41,8 +41,10 @@ import {
   TrackStatus,
   VideoContent,
   VideoSource,
+  WAY_FORWARD_FAILED_ATTEMPTS,
 } from '../type/track.type';
 import {
+  resolveMinTurnsToCountAttempt,
   roleplayFailureReasons,
   showsResultsToLearner,
 } from '../util/roleplay-gate.util';
@@ -989,6 +991,19 @@ export class TrackEnrollmentService {
   }
 
   /** Mark an article read; completes the item (honouring minReadSeconds). */
+  /**
+   * OPP-1050: after WAY_FORWARD_FAILED_ATTEMPTS counted misses on a practice
+   * roleplay, mark it incomplete and unlock the next item. See
+   * TrackProgressService.moveOnWithoutPassing.
+   */
+  async moveOnWithoutPassing(trackItemId: string) {
+    const { progress } = await this.getPermittedItemProgress(trackItemId);
+    return this.trackProgressService.moveOnWithoutPassing(
+      progress.id,
+      this.requireUserId(),
+    );
+  }
+
   async markArticleRead(trackItemId: string) {
     const { item, progress } = await this.getPermittedItemProgress(trackItemId);
     if (item.type !== TrackItemType.ARTICLE) {
@@ -1224,11 +1239,21 @@ export class TrackEnrollmentService {
       enrollment.languageCode,
     );
     const preLookup = this.preAssessmentLookup(structure, progressByItemId);
+    const hasOpenItemNotMovedOn = progressRows.some(
+      (row) =>
+        row.status === SessionItemStatus.UNLOCKED && !row.meta?.movedOnAt,
+    );
 
     for (const section of structure.sections) {
       for (const item of section.items) {
         const progress = progressByItemId.get(item.id);
-        if (progress && progress.status === SessionItemStatus.UNLOCKED) {
+        if (
+          progress &&
+          progress.status === SessionItemStatus.UNLOCKED &&
+          // A roleplay the learner moved on from is not where "continue"
+          // takes them, unless nothing else is open (OPP-1050).
+          (!progress.meta?.movedOnAt || !hasOpenItemNotMovedOn)
+        ) {
           const localizedSection =
             this.trackLocalizationService.localizeSection(
               section as any,
@@ -1468,9 +1493,33 @@ export class TrackEnrollmentService {
       lastRoleplayAttempt = { ...lastRoleplayAttempt, score: null };
     }
     const submission = progress?.meta?.assessmentSubmission;
+    const countedFailedAttempts = progress?.meta?.countedFailedAttempts ?? 0;
+    const movedOnAt = progress?.meta?.movedOnAt ?? null;
     return {
       roleplayGate: gate,
       lastRoleplayAttempt,
+      /**
+       * Practice roleplays only (OPP-1050): counted misses so far, how many
+       * open the way forward, the turns an attempt needs to count, and
+       * whether the learner can (or already did) mark it incomplete.
+       */
+      wayForward:
+        gate.roleplayType === RoleplayType.PRACTICE
+          ? {
+              countedFailedAttempts,
+              attemptsNeeded: WAY_FORWARD_FAILED_ATTEMPTS,
+              minTurnsToCount: resolveMinTurnsToCountAttempt(
+                item.completionCriteria,
+              ),
+              canMoveOn:
+                progress?.status === SessionItemStatus.UNLOCKED &&
+                !movedOnAt &&
+                countedFailedAttempts >= WAY_FORWARD_FAILED_ATTEMPTS,
+              movedOnAt,
+              lastScenarioSessionId:
+                progress?.meta?.lastRoleplayAttempt?.scenarioSessionId ?? null,
+            }
+          : null,
       /** Assessment items only; null for trial and practice roleplays. */
       assessment: isAssessment
         ? {
@@ -1645,18 +1694,75 @@ export class TrackEnrollmentService {
       [userId, tenantId],
     );
 
+    const movedOnByEnrollment = await this.movedOnItemsByEnrollment(
+      rows.map((row) => row.trackEnrollmentId),
+    );
+
     // Two lookups per course; a learner holds a handful of enrolments.
     return Promise.all(
       rows.map(async (row) => ({
         ...row,
         totalItems: Number(row.totalItems ?? 0),
         completedItems: Number(row.completedItems ?? 0),
+        /**
+         * Practice roleplays the learner marked incomplete and moved on from
+         * (OPP-1050); `passedAt` is set once they came back and passed.
+         */
+        movedOnItems: movedOnByEnrollment.get(row.trackEnrollmentId) ?? [],
         accessDenial:
           row.trackStatus === TrackStatus.ACTIVE
             ? await this.findAccessDenial(row.trackId, userId, false)
             : TrackAccessDenialReason.NOT_AVAILABLE,
       })),
     );
+  }
+
+  /** Roleplays marked incomplete (OPP-1050), grouped by enrolment. */
+  private async movedOnItemsByEnrollment(enrollmentIds: string[]) {
+    const byEnrollment = new Map<
+      string,
+      Array<{
+        trackItemId: string;
+        title: string;
+        movedOnAt: string;
+        countedFailedAttempts: number;
+        passedAt: Date | null;
+      }>
+    >();
+    if (enrollmentIds.length === 0) return byEnrollment;
+    const rows: Array<{
+      trackEnrollmentId: string;
+      trackItemId: string;
+      title: string;
+      movedOnAt: string;
+      countedFailedAttempts: number | null;
+      passedAt: Date | null;
+    }> = await this.dataSource.query(
+      `SELECT p."trackEnrollmentId" AS "trackEnrollmentId",
+              ti.id AS "trackItemId", ti.title AS title,
+              p.meta->>'movedOnAt' AS "movedOnAt",
+              (p.meta->>'countedFailedAttempts')::int AS "countedFailedAttempts",
+              CASE WHEN p.status = 'COMPLETED' THEN p."completedAt" END AS "passedAt"
+         FROM track_item_progress p
+         JOIN track_items ti ON ti.id = p."trackItemId"
+        WHERE p."trackEnrollmentId" = ANY($1::uuid[])
+          AND p."deletedAt" IS NULL
+          AND p.meta ? 'movedOnAt'
+        ORDER BY p.meta->>'movedOnAt'`,
+      [enrollmentIds],
+    );
+    for (const row of rows) {
+      const list = byEnrollment.get(row.trackEnrollmentId) ?? [];
+      list.push({
+        trackItemId: row.trackItemId,
+        title: row.title,
+        movedOnAt: row.movedOnAt,
+        countedFailedAttempts: Number(row.countedFailedAttempts ?? 0),
+        passedAt: row.passedAt,
+      });
+      byEnrollment.set(row.trackEnrollmentId, list);
+    }
+    return byEnrollment;
   }
 
   /**

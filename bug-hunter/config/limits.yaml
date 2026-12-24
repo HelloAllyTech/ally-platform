@@ -40,6 +40,8 @@ pr:
   # with "confidence is low" under "Needs a careful look"
   min_confidence: medium
   repo: HelloAllyTech/ally-platform
+  # user, 2026-12-24: PRs open ready for review, not as drafts (true = drafts again)
+  draft: false
 sandbox:
   cpus: 2
   memory_mb: 8192            # ally-web's three Vitest suites run a 5 GB Node heap each

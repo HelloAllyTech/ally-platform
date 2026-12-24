@@ -648,6 +648,14 @@ const validateQuestion = (question: QuizQuestion, label: string): string[] => {
 /* -------------------------------------------------------------------------- */
 
 export const DEFAULT_MIN_LEARNER_TURNS = 10;
+/**
+ * Practice roleplay way forward (OPP-1050): an attempt counts towards the 3
+ * that let a learner mark the roleplay incomplete only with this many turns.
+ * Mirrors ally-be COUNTED_ATTEMPT_* in track.type.ts.
+ */
+export const DEFAULT_MIN_TURNS_TO_COUNT_ATTEMPT = 10;
+export const MIN_TURNS_TO_COUNT_ATTEMPT = 1;
+export const MAX_TURNS_TO_COUNT_ATTEMPT = 50;
 export const MIN_LEARNER_TURNS = 1;
 export const MAX_LEARNER_TURNS = 50;
 

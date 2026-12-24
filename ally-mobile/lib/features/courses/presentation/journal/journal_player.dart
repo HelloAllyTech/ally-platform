@@ -51,8 +51,8 @@ class _JournalPlayerState extends ConsumerState<JournalPlayer> {
   @override
   void initState() {
     super.initState();
-    _submitted = widget.alreadyCompleted;
     final saved = widget.payload.journalSavedResponses ?? [];
+    _submitted = widget.alreadyCompleted && saved.isNotEmpty;
     _controllers = {
       for (final prompt in _prompts)
         prompt.id: TextEditingController(

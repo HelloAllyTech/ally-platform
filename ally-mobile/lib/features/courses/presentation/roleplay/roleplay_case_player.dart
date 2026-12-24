@@ -14,6 +14,7 @@ import '../../../simulations/presentation/widgets/simulation_card.dart';
 import '../../data/course_models.dart';
 import '../../data/start_item_payload.dart';
 import 'roleplay_requirement.dart';
+import 'roleplay_way_forward.dart';
 import '../../../../core/localization/cached_date_format.dart';
 
 /// System font — RN's `<Text>`s here set no `fontFamily`.
@@ -38,6 +39,7 @@ class RoleplayCasePlayer extends ConsumerStatefulWidget {
     required this.alreadyCompleted,
     required this.onLaunched,
     this.trackId,
+    this.onMovedOn,
   });
 
   final StartItemPayload payload;
@@ -48,6 +50,9 @@ class RoleplayCasePlayer extends ConsumerStatefulWidget {
   final TrackDetailItem item;
   final bool alreadyCompleted;
   final VoidCallback onLaunched;
+
+  /// After the learner marks a practice roleplay incomplete: go to the next item.
+  final VoidCallback? onMovedOn;
 
   @override
   ConsumerState<RoleplayCasePlayer> createState() => _RoleplayCasePlayerState();
@@ -175,6 +180,17 @@ class _RoleplayCasePlayerState extends ConsumerState<RoleplayCasePlayer> {
           !widget.alreadyCompleted &&
           (payload.lastRoleplayAttempt ?? widget.item.lastRoleplayAttempt) != null)
         RoleplayAttemptNotice(attempt: (payload.lastRoleplayAttempt ?? widget.item.lastRoleplayAttempt)!),
+      // Practice roleplays: what to work on before a retry, and a way on after
+      // repeated misses (OPP-1050).
+      if (!_isCase && !widget.alreadyCompleted && (payload.wayForward ?? widget.item.wayForward) != null)
+        RoleplayWayForwardPanel(
+          itemId: widget.item.id,
+          scenarioId: payload.scenarioId,
+          wayForward: (payload.wayForward ?? widget.item.wayForward)!,
+          hasMissedAttempt: (payload.lastRoleplayAttempt ?? widget.item.lastRoleplayAttempt) != null,
+          onMovedOn: () => widget.onMovedOn?.call(),
+          part: RoleplayWayForwardPart.points,
+        ),
       // The one-attempt warning is the legacy assessment; the turn-based
       // intro above already says how an attempt counts.
       if (_isAssessment && !_assessmentLocked && _assessment == null)
@@ -255,6 +271,15 @@ class _RoleplayCasePlayerState extends ConsumerState<RoleplayCasePlayer> {
           isDisabled: _postLocked,
           onPressed: _postLocked ? null : () => _launch(scenario),
         ),
+        if (!_isCase && !widget.alreadyCompleted && (payload.wayForward ?? widget.item.wayForward) != null)
+          RoleplayWayForwardPanel(
+            itemId: widget.item.id,
+            scenarioId: payload.scenarioId,
+            wayForward: (payload.wayForward ?? widget.item.wayForward)!,
+            hasMissedAttempt: (payload.lastRoleplayAttempt ?? widget.item.lastRoleplayAttempt) != null,
+            onMovedOn: () => widget.onMovedOn?.call(),
+            part: RoleplayWayForwardPart.attempts,
+          ),
       ],
     ];
 

@@ -4,6 +4,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 
 import { useCreateBlogReviewSuggestionMutation, useGetBlogReviewQuery } from "@api";
 import { ROUTES } from "@constants";
+import { validateEmail } from "@utils";
 
 import { BlogArticle, formatDate } from "./BlogArticle";
 import { BlogFooter } from "./BlogFooter";
@@ -48,13 +49,14 @@ const SuggestionPanel: FC<{
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const nameMissing = !name.trim();
+  const emailInvalid = !!email.trim() && !validateEmail(email.trim());
   const commentMissing = !comment.trim();
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setTouched(true);
     setMessage(null);
-    if (nameMissing || commentMissing) return;
+    if (nameMissing || emailInvalid || commentMissing) return;
 
     const trimmedQuote = quote.trim().slice(0, MAX_QUOTE);
     try {
@@ -117,8 +119,15 @@ const SuggestionPanel: FC<{
           type="email"
           value={email}
           onChange={event => setEmail(event.target.value)}
+          aria-invalid={touched && emailInvalid}
+          aria-describedby={touched && emailInvalid ? "review-email-error" : undefined}
           className={inputClass}
         />
+        {touched && emailInvalid && (
+          <p id="review-email-error" className="mt-1 text-sm text-blog-error">
+            Please enter a valid email address.
+          </p>
+        )}
       </div>
 
       <div>

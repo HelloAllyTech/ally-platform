@@ -178,6 +178,45 @@ class RoleplayGate {
 
 enum RoleplayFailureReason { insufficientScore, insufficientDuration, insufficientTurns }
 
+/// `wayForward` (OPP-1050): a practice roleplay's counted misses and whether
+/// the learner may mark it incomplete and go on. Null for trial/assessment
+/// roleplays and on older backends.
+class RoleplayWayForward {
+  const RoleplayWayForward({
+    required this.countedFailedAttempts,
+    required this.attemptsNeeded,
+    required this.minTurnsToCount,
+    required this.canMoveOn,
+    this.movedOnAt,
+    this.lastScenarioSessionId,
+  });
+
+  static RoleplayWayForward? tryParse(Object? json) {
+    if (json is! Map) return null;
+    int i(Object? v, int fallback) => v is num ? v.toInt() : fallback;
+    return RoleplayWayForward(
+      countedFailedAttempts: i(json['countedFailedAttempts'], 0),
+      attemptsNeeded: i(json['attemptsNeeded'], 3),
+      minTurnsToCount: i(json['minTurnsToCount'], 10),
+      canMoveOn: json['canMoveOn'] == true,
+      movedOnAt: json['movedOnAt'] is String ? json['movedOnAt'] as String : null,
+      lastScenarioSessionId:
+          json['lastScenarioSessionId'] is String ? json['lastScenarioSessionId'] as String : null,
+    );
+  }
+
+  final int countedFailedAttempts;
+  final int attemptsNeeded;
+
+  /// Learner turns an attempt needs before it counts.
+  final int minTurnsToCount;
+  final bool canMoveOn;
+
+  /// When the learner marked it incomplete; null if they have not.
+  final String? movedOnAt;
+  final String? lastScenarioSessionId;
+}
+
 /// `lastRoleplayAttempt`: the latest attempt that missed a gate.
 class LastRoleplayAttempt {
   const LastRoleplayAttempt({
@@ -476,6 +515,7 @@ class TrackDetailItem {
     this.completionCriteria,
     this.roleplayGate,
     this.lastRoleplayAttempt,
+    this.wayForward,
     this.assessment,
     this.assessmentSubmittedAt,
     this.blockedBy,
@@ -506,6 +546,7 @@ class TrackDetailItem {
             : null,
         roleplayGate: RoleplayGate.tryParse(json['roleplayGate']),
         lastRoleplayAttempt: LastRoleplayAttempt.tryParse(json['lastRoleplayAttempt']),
+        wayForward: RoleplayWayForward.tryParse(json['wayForward']),
         assessment: RoleplayAssessment.tryParse(json['assessment']),
         assessmentSubmittedAt: json['assessmentSubmittedAt'] is String ? json['assessmentSubmittedAt'] as String : null,
         blockedBy: TrackBlocker.tryParse(json['blockedBy']),
@@ -540,6 +581,9 @@ class TrackDetailItem {
 
   /// Latest roleplay attempt that missed a gate; null once completed.
   final LastRoleplayAttempt? lastRoleplayAttempt;
+
+  /// Practice roleplay way forward (OPP-1050); null otherwise.
+  final RoleplayWayForward? wayForward;
   final TrackBlocker? blockedBy;
 
   /// Assessment roleplay block; null for trial/practice or older backends.

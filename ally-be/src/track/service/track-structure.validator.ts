@@ -1460,6 +1460,7 @@ const ROLEPLAY_LIVE_EDITABLE_CRITERIA = [
   'minDurationSeconds',
   'assessmentMode',
   'minLearnerTurns',
+  'minTurnsToCountAttempt',
   'showResultsToLearner',
   'assessmentPhase',
   'assessmentPairKey',

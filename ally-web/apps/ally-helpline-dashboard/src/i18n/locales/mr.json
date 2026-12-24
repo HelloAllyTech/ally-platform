@@ -781,7 +781,10 @@
       "confirmButton": "Remove",
       "cancel": "Cancel",
       "removeSuccess": "Removed from course",
-      "removeError": "Couldn't remove them from the course. Please try again."
+      "removeError": "Couldn't remove them from the course. Please try again.",
+      "movedOnTitle": "अपूर्ण म्हणून चिन्हांकित रोलप्ले",
+      "movedOnOpen": "{{attempts}} मोजलेल्या प्रयत्नांनंतर {{when}} रोजी अपूर्ण चिन्हांकित; अजून पास नाही",
+      "movedOnPassedLater": "अपूर्ण चिन्हांकित, नंतर {{when}} रोजी पास केला"
     },
     "courseUsage": {
       "title": "कोर्स वापर",
@@ -2156,7 +2159,8 @@
     },
     "status": {
       "completed": "पूर्ण",
-      "inProgress": "सुरू आहे"
+      "inProgress": "सुरू आहे",
+      "markedIncomplete": "अपूर्ण चिन्हांकित"
     },
     "meta": {
       "quiz": "क्विझ",
@@ -2310,6 +2314,19 @@
         "score": "तुमचा स्कोर {{score}} आला; या रोल प्लेसाठी किमान {{required}} आवश्यक आहे.",
         "scoreMissing": "तो किमान स्कोर {{required}} पर्यंत पोहोचला नाही.",
         "retry": "तुम्ही तयार असाल तेव्हा पुन्हा प्रयत्न करा."
+      },
+      "wayForward": {
+        "beforeRetry": "पुन्हा प्रयत्न करण्यापूर्वी, यावर काम करा",
+        "trySaying": "असे म्हणून पहा: \"{{text}}\"",
+        "fullDebrief": "तुमच्या मागील प्रयत्नाची संपूर्ण डीब्रीफ वाचा",
+        "attempts": "मोजलेले प्रयत्न: {{needed}} पैकी {{count}}",
+        "attemptRule": "किमान {{turns}} वेळा बोलल्यावरच प्रयत्न मोजला जातो. {{needed}} मोजलेल्या प्रयत्नांनंतर तुम्ही हा रोलप्ले अपूर्ण म्हणून चिन्हांकित करून पुढे जाऊ शकता.",
+        "moveOn": "अपूर्ण म्हणून चिन्हांकित करा आणि पुढे जा",
+        "confirm": "पुढील आयटम उघडेल. हा रोलप्ले अपूर्ण राहील, आणि तुमच्या ट्रेनरला ते दिसेल. तुम्ही कधीही परत येऊन तो पास करू शकता.",
+        "confirmYes": "होय, पुढे जा",
+        "cancel": "रद्द करा",
+        "failed": "ते करता आले नाही. कृपया पुन्हा प्रयत्न करा.",
+        "movedOn": "तुम्ही हा रोलप्ले अपूर्ण म्हणून चिन्हांकित केला आहे. कधीही परत येऊन तो पास करा; पास केल्यावर तुमच्या ट्रेनरला दिसेल."
       }
     },
     "quiz": {

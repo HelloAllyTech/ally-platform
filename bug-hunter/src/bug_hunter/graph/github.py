@@ -141,11 +141,12 @@ class GhCliGitHub:
     """The real client (chunk 11): `gh` for PRs, the run's Git for the push.
 
     Authenticated by ``BUGHUNTER_GITHUB_TOKEN`` (the GitHub App's installation token
-    on the VM) or, on a developer's machine, their own ``gh`` login. Only draft PRs
-    against ``base``; pushes go through ``Git.push``, which refuses anything but a
-    ``bughunter/`` branch. Escalations are never filed here: nothing about a finding
-    goes to the public repo (the private reports repo has them), so an escalation
-    issue is written to the run's artefacts only.
+    on the VM) or, on a developer's machine, their own ``gh`` login. PRs against
+    ``base`` only, ready for review unless ``draft`` (``pr.draft``); pushes go
+    through ``Git.push``, which refuses anything but a ``bughunter/`` branch.
+    Escalations are never filed here: nothing about a finding goes to the public
+    repo (the private reports repo has them), so an escalation issue is written to
+    the run's artefacts only.
     """
 
     repo: str
@@ -154,6 +155,7 @@ class GhCliGitHub:
     base: str = "master"
     name: str = "github"
     run: Runner = field(default=_run)
+    draft: bool = False
 
     def _env(self) -> dict[str, str]:
         refresh_env()  # the App's token lasts an hour; a graph run can take most of one
@@ -181,7 +183,7 @@ class GhCliGitHub:
         url = self._gh(
             "pr",
             "create",
-            "--draft",
+            *(["--draft"] if self.draft else []),
             "--base",
             self.base,
             "--head",
@@ -196,7 +198,7 @@ class GhCliGitHub:
             number=int(match.group(1)) if match else None,
             url=url,
             branch=branch,
-            draft=True,
+            draft=self.draft,
         )
 
     def mark_ready(self, pr: PullRequest, auto_merge: bool) -> None:
@@ -236,10 +238,13 @@ def github_client(
     git: Any = None,
     repo: str = "",
     ready: Callable[[], bool] = gh_ready,
+    draft: bool = False,
 ) -> GitHubClient:
     """Dry-run unless ``push`` is asked for; then `gh`, if it is set up."""
     if not push:
         return DryRunGitHub(write_artefact)
     if git is not None and repo and ready():
-        return GhCliGitHub(repo=repo, git=git, write_artefact=write_artefact)
+        return GhCliGitHub(
+            repo=repo, git=git, write_artefact=write_artefact, draft=draft
+        )
     return UnavailableGitHub()

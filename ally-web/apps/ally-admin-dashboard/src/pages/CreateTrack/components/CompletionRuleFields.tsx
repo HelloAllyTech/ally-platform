@@ -5,7 +5,7 @@ import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { useGetAssessmentPairCompatQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { ToggleSwitch } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { DEFAULT_VIDEO_WATCH_PCT, MAX_VIDEO_WATCH_PCT, MIN_VIDEO_WATCH_PCT } from "@constants";
 import {
   AssessmentPhase,
@@ -18,8 +18,11 @@ import {
 
 import {
   DEFAULT_MIN_LEARNER_TURNS,
+  DEFAULT_MIN_TURNS_TO_COUNT_ATTEMPT,
   MAX_LEARNER_TURNS,
+  MAX_TURNS_TO_COUNT_ATTEMPT,
   MIN_LEARNER_TURNS,
+  MIN_TURNS_TO_COUNT_ATTEMPT,
   getRoleplayType,
 } from "../trackFormUtils";
 
@@ -266,7 +269,7 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
     const path = criteriaPath(sectionIndex, itemIndex);
     const current = getValues(path) ?? {};
     // Keep the non-roleplay keys (nothing today) and rebuild the roleplay rule.
-    const { minScore, minDurationSeconds } = current;
+    const { minScore, minDurationSeconds, minTurnsToCountAttempt } = current;
     let rule: CompletionCriteria;
     if (next === "TRIAL") {
       rule = { completionLogic: "PARTICIPATION" };
@@ -275,6 +278,7 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
         completionLogic: type === "TRIAL" ? DEFAULT_LOGIC : practiceLogic,
         ...(minScore != null ? { minScore } : {}),
         ...(minDurationSeconds != null ? { minDurationSeconds } : {}),
+        ...(minTurnsToCountAttempt != null ? { minTurnsToCountAttempt } : {}),
       };
     } else {
       rule = {
@@ -441,6 +445,44 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
             );
           }}
         />
+      )}
+
+      {type === "PRACTICE" && (
+        <div className="flex flex-col gap-1" data-testid="roleplay-min-turns-to-count">
+          <span className="inline-flex items-center gap-1">
+            <span className={fieldLabel}>Turns for an attempt to count</span>
+            <Tooltip
+              label="After 3 counted attempts that miss the pass mark, a learner can mark this roleplay incomplete and go on to the next item; you see it in their course list. An attempt counts only once they take this many turns, so quick tries can't skip the roleplay."
+              align="top"
+            >
+              {helpButton}
+            </Tooltip>
+          </span>
+          <Controller
+            control={control}
+            name={`${base}.minTurnsToCountAttempt`}
+            render={({ field }) => (
+              <TextInput
+                id={`${base}.minTurnsToCountAttempt`}
+                labelText=""
+                hideLabel
+                type="number"
+                min={MIN_TURNS_TO_COUNT_ATTEMPT}
+                max={MAX_TURNS_TO_COUNT_ATTEMPT}
+                disabled={disabled}
+                placeholder={String(DEFAULT_MIN_TURNS_TO_COUNT_ATTEMPT)}
+                value={field.value ?? ""}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                  field.onChange(toNumber(event.target.value))
+                }
+              />
+            )}
+          />
+          <span className="text-xs text-typography-500">
+            A turn is one thing the learner says. Leave blank for{" "}
+            {DEFAULT_MIN_TURNS_TO_COUNT_ATTEMPT}.
+          </span>
+        </div>
       )}
 
       {type === "ASSESSMENT" && (

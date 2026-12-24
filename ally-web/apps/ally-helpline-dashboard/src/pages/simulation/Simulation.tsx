@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { getSimulationEvents, logger, SimulationPage } from "@ally-ui-mono/ui-shared";
 import type { SimulationTranslations } from "@ally-ui-mono/ui-shared";
-import { useEndSimulationMutation } from "@api";
+import { useEndSimulationMutation, useGetLatestDebriefPointsQuery } from "@api";
 import { SimulationWarningIllustration } from "@assets";
 import { ButtonVariant, ConfirmationDialog } from "@components";
 import { ErrorBoundary } from "@components/error-boundary/ErrorBoundary";
@@ -158,6 +158,24 @@ export const Simulation = () => {
     roomData["title"] = scenarioTitle;
   }
 
+  // The "Work on this" points from the learner's last debrief for this
+  // roleplay join its reminders, so they stay in mind during the call
+  // (OPP-1050; the app's Reminders tab does the same).
+  const reminderScenarioId = Number(roomData?.scenarioId ?? roomData?.roomId);
+  const { data: debriefPoints } = useGetLatestDebriefPointsQuery(reminderScenarioId, {
+    skip: !Number.isFinite(reminderScenarioId) || reminderScenarioId <= 0,
+  });
+  const roomDataWithPoints = useMemo(() => {
+    const points = debriefPoints?.workOnThis ?? [];
+    if (!roomData || points.length === 0) return roomData;
+    const pointLines = points.map(point =>
+      point.trySaying
+        ? `${point.lead} ${t("tracks2.roleplay.wayForward.trySaying", { text: point.trySaying })}`
+        : point.lead,
+    );
+    return { ...roomData, reminders: [...(roomData.reminders ?? []), ...pointLines] };
+  }, [roomData, debriefPoints, t]);
+
   const onEndSimulation = async () => {
     try {
       await endSimulation({ sessionId: id, languageCode: i18n.language });
@@ -202,7 +220,7 @@ export const Simulation = () => {
     <ErrorBoundary variant="panel" resetKey={id}>
       <SimulationPage
         room={room}
-        roomData={roomData}
+        roomData={roomDataWithPoints}
         roomStatus={roomStatus}
         sessionId={id}
         isEndingSession={

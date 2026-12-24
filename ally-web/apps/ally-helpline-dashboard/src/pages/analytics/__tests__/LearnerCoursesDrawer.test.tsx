@@ -124,6 +124,42 @@ describe("LearnerCoursesDrawer", () => {
     expect(screen.queryByTestId("learner-courses-denial")).not.toBeInTheDocument();
   });
 
+  it("lists roleplays the learner marked incomplete, open and passed later", () => {
+    respondWith([
+      enrollment({
+        movedOnItems: [
+          {
+            trackItemId: "i1",
+            title: "Talking with Sneha",
+            movedOnAt: "2026-12-20T10:00:00.000Z",
+            countedFailedAttempts: 3,
+            passedAt: null,
+          },
+          {
+            trackItemId: "i2",
+            title: "Talking with Rohan",
+            movedOnAt: "2026-12-21T10:00:00.000Z",
+            countedFailedAttempts: 4,
+            passedAt: "2026-12-22T10:00:00.000Z",
+          },
+        ],
+      }),
+    ]);
+    renderDrawer();
+    const movedOn = screen.getByTestId("learner-courses-moved-on");
+    expect(movedOn).toHaveTextContent("Roleplays marked incomplete");
+    expect(movedOn).toHaveTextContent(
+      /Talking with Sneha.*after 3 counted attempts; not passed yet/,
+    );
+    expect(movedOn).toHaveTextContent(/Talking with Rohan.*then passed on/);
+  });
+
+  it("shows no moved-on list when the learner moved on from nothing", () => {
+    respondWith([enrollment()]);
+    renderDrawer();
+    expect(screen.queryByTestId("learner-courses-moved-on")).not.toBeInTheDocument();
+  });
+
   it("flags a course the learner keeps only because they are enrolled", () => {
     respondWith([enrollment({ accessDenial: "NOT_IN_GROUP" })]);
     renderDrawer();

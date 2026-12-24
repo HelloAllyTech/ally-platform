@@ -112,6 +112,13 @@ class CoursesRepository {
     return StartItemPayload.fromJson(response.data!);
   }
 
+  /// OPP-1050: mark a practice roleplay incomplete after repeated counted
+  /// misses. The next item unlocks; the roleplay stays open to pass later.
+  Future<void> moveOnFromRoleplay(String itemId) async {
+    await _dio.post<Map<String, dynamic>>('/learn/tracks/items/$itemId/move-on');
+    _invalidateTracks();
+  }
+
   Future<TrackItemCompletionResult> markArticleRead(String itemId) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/learn/tracks/items/$itemId/article-read',

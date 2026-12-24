@@ -2,6 +2,9 @@ import { meetsMinimumScore } from 'src/common/util/progression.util';
 import {
   ASSESSMENT_MAX_LEARNER_TURNS,
   ASSESSMENT_MIN_LEARNER_TURNS,
+  COUNTED_ATTEMPT_DEFAULT_MIN_TURNS,
+  COUNTED_ATTEMPT_MAX_TURNS,
+  COUNTED_ATTEMPT_MIN_TURNS,
   RoleplayAttemptFailureReason,
   RoleplayType,
   TrackItemCompletionCriteria,
@@ -83,6 +86,23 @@ export const resolveMinLearnerTurns = (
   return Math.min(
     ASSESSMENT_MAX_LEARNER_TURNS,
     Math.max(ASSESSMENT_MIN_LEARNER_TURNS, Math.floor(raw)),
+  );
+};
+
+/**
+ * A practice roleplay's minimum learner turns for an attempt to count towards
+ * the way forward, clamped to the allowed range. Absent reads as the default.
+ */
+export const resolveMinTurnsToCountAttempt = (
+  criteria: TrackItemCompletionCriteria | null | undefined,
+): number => {
+  const raw = criteria?.minTurnsToCountAttempt;
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return COUNTED_ATTEMPT_DEFAULT_MIN_TURNS;
+  }
+  return Math.min(
+    COUNTED_ATTEMPT_MAX_TURNS,
+    Math.max(COUNTED_ATTEMPT_MIN_TURNS, Math.floor(raw)),
   );
 };
 

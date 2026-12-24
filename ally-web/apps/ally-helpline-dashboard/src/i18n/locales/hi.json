@@ -781,7 +781,10 @@
       "confirmButton": "Remove",
       "cancel": "Cancel",
       "removeSuccess": "Removed from course",
-      "removeError": "Couldn't remove them from the course. Please try again."
+      "removeError": "Couldn't remove them from the course. Please try again.",
+      "movedOnTitle": "अधूरे चिह्नित रोलप्ले",
+      "movedOnOpen": "{{attempts}} गिने गए प्रयासों के बाद {{when}} को अधूरा चिह्नित; अभी पास नहीं",
+      "movedOnPassedLater": "अधूरा चिह्नित, फिर {{when}} को पास किया"
     },
     "courseUsage": {
       "title": "कोर्स का उपयोग",
@@ -2156,7 +2159,8 @@
     },
     "status": {
       "completed": "पूर्ण",
-      "inProgress": "जारी है"
+      "inProgress": "जारी है",
+      "markedIncomplete": "अधूरा चिह्नित"
     },
     "meta": {
       "quiz": "क्विज़",
@@ -2310,6 +2314,19 @@
         "score": "आपका स्कोर {{score}} रहा; इस रोल प्ले के लिए कम से कम {{required}} चाहिए।",
         "scoreMissing": "यह न्यूनतम स्कोर {{required}} तक नहीं पहुँचा।",
         "retry": "जब आप तैयार हों, फिर से कोशिश करें।"
+      },
+      "wayForward": {
+        "beforeRetry": "फिर से कोशिश करने से पहले, इस पर काम करें",
+        "trySaying": "ऐसे कहकर देखें: \"{{text}}\"",
+        "fullDebrief": "अपने पिछले प्रयास की पूरी डीब्रीफ़ पढ़ें",
+        "attempts": "गिने गए प्रयास: {{needed}} में से {{count}}",
+        "attemptRule": "प्रयास तभी गिना जाता है जब आप कम से कम {{turns}} बार बोलें। {{needed}} गिने गए प्रयासों के बाद आप इस रोलप्ले को अधूरा चिह्नित करके आगे बढ़ सकते हैं।",
+        "moveOn": "अधूरा चिह्नित करें और आगे बढ़ें",
+        "confirm": "अगला आइटम खुल जाएगा। यह रोलप्ले अधूरा रहेगा, और आपके ट्रेनर को यह दिखेगा। आप कभी भी वापस आकर इसे पास कर सकते हैं।",
+        "confirmYes": "हाँ, आगे बढ़ें",
+        "cancel": "रद्द करें",
+        "failed": "यह नहीं हो सका। कृपया फिर से कोशिश करें।",
+        "movedOn": "आपने इस रोलप्ले को अधूरा चिह्नित किया है। कभी भी वापस आकर इसे पास करें; पास करने पर आपके ट्रेनर को दिखेगा।"
       }
     },
     "quiz": {

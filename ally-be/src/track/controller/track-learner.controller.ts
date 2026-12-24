@@ -195,6 +195,19 @@ export class TrackLearnerController {
     return this.trackEnrollmentService.startItem(itemId);
   }
 
+  @ApiOperation({
+    summary:
+      'Mark a practice roleplay incomplete and unlock the next item (after 3 counted attempts)',
+    description:
+      'The roleplay stays open to retry; passing it later still completes it. ' +
+      'Trainers see it as moved on without passing.',
+  })
+  @AuthPermissions([PERMISSIONS.EDIT_TRACK])
+  @Post('tracks/items/:itemId/move-on')
+  async moveOnWithoutPassing(@Param('itemId', ParseUUIDPipe) itemId: string) {
+    return this.trackEnrollmentService.moveOnWithoutPassing(itemId);
+  }
+
   @ApiOperation({ summary: 'Mark an article as read (completes the item)' })
   @AuthPermissions([PERMISSIONS.EDIT_TRACK])
   @Post('tracks/items/:itemId/article-read')

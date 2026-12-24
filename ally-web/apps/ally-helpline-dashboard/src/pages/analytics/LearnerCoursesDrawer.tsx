@@ -118,6 +118,29 @@ export const LearnerCoursesDrawer: FunctionComponent<LearnerCoursesDrawerProps> 
                 when: formatDate(enrollment.enrolledAt),
               })}
             </div>
+            {(enrollment.movedOnItems ?? []).length > 0 && (
+              <div className="flex flex-col gap-1" data-testid="learner-courses-moved-on">
+                <div className="text-sm font-medium text-typography-800">
+                  {t("organizationMetrics.learnerCourses.movedOnTitle")}
+                </div>
+                <ul className="flex flex-col gap-1">
+                  {(enrollment.movedOnItems ?? []).map(movedOn => (
+                    <li key={movedOn.trackItemId} className="text-sm text-typography-700">
+                      <span className="text-typography-800">{movedOn.title}</span>
+                      {" · "}
+                      {movedOn.passedAt
+                        ? t("organizationMetrics.learnerCourses.movedOnPassedLater", {
+                            when: formatDate(movedOn.passedAt),
+                          })
+                        : t("organizationMetrics.learnerCourses.movedOnOpen", {
+                            when: formatDate(movedOn.movedOnAt),
+                            attempts: movedOn.countedFailedAttempts,
+                          })}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {enrollment.accessDenial && (
               <div className="text-sm text-typography-800" data-testid="learner-courses-denial">
                 <span className="font-medium">{denialLabel(enrollment.accessDenial)}</span>

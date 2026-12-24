@@ -65,12 +65,19 @@ export const TrackOverview: FC = () => {
   const findNextItemId = (): string | null => {
     if (!track) return null;
     const sections = [...track.sections].sort((a, b) => a.order - b.order);
+    // A roleplay the learner marked incomplete (OPP-1050) is not where
+    // "continue" takes them, unless nothing else is open.
+    const isOpen = (item: TrackDetailItem) =>
+      item.status === TrackItemStatus.UNLOCKED && !item.wayForward?.movedOnAt;
     for (const section of sections) {
       const items = [...section.items].sort((a, b) => a.order - b.order);
-      const inProgress = items.find(
-        item => item.status === TrackItemStatus.UNLOCKED && item.startedAt,
-      );
+      const inProgress = items.find(item => isOpen(item) && item.startedAt);
       if (inProgress) return inProgress.id;
+    }
+    for (const section of sections) {
+      const items = [...section.items].sort((a, b) => a.order - b.order);
+      const unlocked = items.find(isOpen);
+      if (unlocked) return unlocked.id;
     }
     for (const section of sections) {
       const items = [...section.items].sort((a, b) => a.order - b.order);

@@ -374,6 +374,7 @@ export const TrackPlayer: FC = () => {
             item={nav.current.item}
             trackId={trackId}
             alreadyCompleted={alreadyCompleted}
+            onMovedOn={goNextOrOverview}
           />
         );
       default:

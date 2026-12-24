@@ -37,8 +37,6 @@ const CustomMarkdown: FunctionComponent<{ content: string; className?: string }>
           // Update remaining text
           remainingText = boldMatch[3];
         } else {
-          // If no more bold matches, add remaining text
-          parts.push(remainingText);
           break;
         }
       }
