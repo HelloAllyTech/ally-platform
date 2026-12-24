@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -314,14 +315,18 @@ describe("SummaryLoading", () => {
     expect(textarea).toHaveValue("Existing notes");
   });
 
-  it("should render tooltip for notes section", () => {
+  it("should render tooltip for notes section", async () => {
+    vi.useRealTimers(); // the library tooltip opens on a real timer
     renderComponent();
-    const tooltip = screen.getByTestId("tooltip");
-    expect(tooltip).toBeInTheDocument();
-    expect(tooltip).toHaveAttribute(
-      "data-title",
-      "Your notes are saved automatically and will appear under “Additional Notes” after the summary is created.",
-    );
+    const trigger = screen
+      .getAllByRole("button")
+      .find(b => b.querySelector("svg") && !b.textContent?.trim());
+    expect(trigger).toBeTruthy();
+    await userEvent.hover(trigger as HTMLElement);
+    expect(
+      (await screen.findAllByText(/Your notes are saved automatically and will appear under/))
+        .length,
+    ).toBeGreaterThan(0);
   });
 
   // --- Interaction Tests ---

@@ -36,9 +36,9 @@ describe("helpline Button adapter", () => {
     expect(screen.getByTestId("old")).toBeTruthy();
   });
 
-  it("is dark by default", async () => {
+  it("is on for everyone", async () => {
     const real =
       await vi.importActual<typeof import("../useDesignSystemV2")>("../useDesignSystemV2");
-    expect(real.HELPLINE_DESIGN_SYSTEM_V2).toBe(false);
+    expect(real.HELPLINE_DESIGN_SYSTEM_V2).toBe(true);
   });
 });
