@@ -118,9 +118,8 @@ def my_bots_outputs(result: Dict[str, Any]) -> Dict[str, Any]:
     """AF3-M: what a my_bots fact may cite, for ally-be's number check: each bot's
     figures, the totals ally-be added up, the count of bots and the days counted."""
     rows: List[List[Any]] = []
-    for b in result.get("bots") or []:
-        if not isinstance(b, dict):
-            continue
+    bots = [b for b in result.get("bots") or [] if isinstance(b, dict)]
+    for b in bots:
         rows.append(
             [b.get("bot")] + [b.get(k) for k in MY_BOTS_FIGURES if b.get(k) is not None]
         )
@@ -132,7 +131,7 @@ def my_bots_outputs(result: Dict[str, Any]) -> Dict[str, Any]:
         for k, v in (result.get("totals") or {}).items()
         if isinstance(v, (int, float)) and not isinstance(v, bool)
     }
-    numbers["total_bots"] = result.get("total_bots") or len(rows)
+    numbers["total_bots"] = result.get("total_bots") or len(bots)
     if result.get("days"):
         numbers["days"] = result["days"]
     return {"numbers": numbers, "tables": [{"rows": rows}], "charts": []}
