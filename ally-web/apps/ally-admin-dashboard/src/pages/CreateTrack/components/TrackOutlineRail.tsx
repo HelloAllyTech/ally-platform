@@ -1,12 +1,15 @@
-import { FC } from "react";
+import { FC, useState } from "react";
 
 import {
+  CollisionDetection,
   DndContext,
   DragEndEvent,
+  DragOverlay,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
   closestCenter,
+  pointerWithin,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -17,9 +20,11 @@ import {
 } from "@dnd-kit/sortable";
 
 import { Document, Languages, Plus, Settings, WarningAlt } from "@assets";
-import { en } from "@constants";
+import { TRACK_ITEM_TYPE_LABELS, en } from "@constants";
 import { CompletionCriteria, TrackItemContent, TrackItemType, TrackSectionFormValue } from "@types";
 
+import { ItemPosition } from "../trackFormUtils";
+import { itemLabel } from "./ItemNode";
 import { SectionNode } from "./SectionNode";
 import {
   TrackSelection,
@@ -62,8 +67,79 @@ interface TrackOutlineRailProps {
   onDuplicateSection: (sectionIndex: number) => void;
   onRenameSection: (sectionIndex: number, title: string) => void;
   onReorderSections: (from: number, to: number) => void;
-  onReorderItems: (sectionIndex: number, from: number, to: number) => void;
+  /** A component was dragged to a new place, in its own section or another one. */
+  onMoveItem: (from: ItemPosition, to: ItemPosition) => void;
 }
+
+/** What each draggable row carries, so one drag area can tell sections from components. */
+export type OutlineDragData = { type: "section" } | { type: "item"; sectionIndex: number };
+
+const dragType = (data: unknown): OutlineDragData["type"] | undefined =>
+  (data as OutlineDragData | undefined)?.type;
+
+/**
+ * Sections only ever land among sections. A component lands on the component under the pointer,
+ * else on the section under it (its header, empty space, or a collapsed or empty section), else
+ * on the nearest component (keyboard drags have no pointer).
+ */
+export const outlineCollision: CollisionDetection = args => {
+  const kind = dragType(args.active.data.current);
+  const sections = args.droppableContainers.filter(c => dragType(c.data.current) === "section");
+  if (kind !== "item") return closestCenter({ ...args, droppableContainers: sections });
+
+  const items = args.droppableContainers.filter(c => dragType(c.data.current) === "item");
+  const underPointer = pointerWithin(args);
+  const isItem = (id: unknown) => items.some(c => c.id === id);
+  const item = underPointer.find(hit => isItem(hit.id));
+  if (item) return [item];
+  const section = underPointer.find(hit => sections.some(c => c.id === hit.id));
+  if (section) return [section];
+  return closestCenter({ ...args, droppableContainers: items });
+};
+
+type OutlineDrop =
+  | { kind: "section"; from: number; to: number }
+  | { kind: "item"; from: ItemPosition; to: ItemPosition };
+
+/**
+ * Where a drag in the outline lands. A section moves among sections. A component dropped on
+ * another component takes its place (in that component's section); dropped on a section
+ * (header, empty space, or a collapsed or empty section) it goes last in that section.
+ */
+export const outlineDrop = (
+  sections: TrackSectionFormValue[],
+  active: { id: unknown; data: unknown },
+  over: { id: unknown; data: unknown } | null,
+): OutlineDrop | null => {
+  if (!over || active.id === over.id) return null;
+
+  if (dragType(active.data) === "section") {
+    const from = sections.findIndex(section => section.localId === active.id);
+    const to = sections.findIndex(section => section.localId === over.id);
+    return from !== -1 && to !== -1 ? { kind: "section", from, to } : null;
+  }
+
+  const locate = (id: unknown): ItemPosition | null => {
+    for (const [sectionIndex, section] of sections.entries()) {
+      const itemIndex = section.items.findIndex(item => item.localId === id);
+      if (itemIndex !== -1) return { sectionIndex, itemIndex };
+    }
+    return null;
+  };
+  const from = locate(active.id);
+  if (!from) return null;
+  if (dragType(over.data) === "item") {
+    const to = locate(over.id);
+    return to ? { kind: "item", from, to } : null;
+  }
+  const sectionIndex = sections.findIndex(section => section.localId === over.id);
+  if (sectionIndex === -1 || sectionIndex === from.sectionIndex) return null;
+  return {
+    kind: "item",
+    from,
+    to: { sectionIndex, itemIndex: sections[sectionIndex].items.length },
+  };
+};
 
 /** Left rail: Track settings node + dnd-sortable sections with their items. */
 export const TrackOutlineRail: FC<TrackOutlineRailProps> = ({
@@ -83,7 +159,7 @@ export const TrackOutlineRail: FC<TrackOutlineRailProps> = ({
   onDuplicateSection,
   onRenameSection,
   onReorderSections,
-  onReorderItems,
+  onMoveItem,
 }) => {
   // Touch gets a press-and-hold on the drag handle, so a finger swiping the
   // outline scrolls it instead of starting a reorder.
@@ -93,12 +169,26 @@ export const TrackOutlineRail: FC<TrackOutlineRailProps> = ({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const handleSectionDragEnd = (event: DragEndEvent) => {
+  // The component being dragged, drawn under the pointer so it can be carried into any section.
+  const [draggingItemId, setDraggingItemId] = useState<string | null>(null);
+  const draggingItem = (() => {
+    for (const section of sections) {
+      const itemIndex = section.items.findIndex(item => item.localId === draggingItemId);
+      if (itemIndex !== -1) return { item: section.items[itemIndex], itemIndex };
+    }
+    return null;
+  })();
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setDraggingItemId(null);
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const from = sections.findIndex(section => section.localId === active.id);
-    const to = sections.findIndex(section => section.localId === over.id);
-    if (from !== -1 && to !== -1) onReorderSections(from, to);
+    const drop = outlineDrop(
+      sections,
+      { id: active.id, data: active.data.current },
+      over ? { id: over.id, data: over.data.current } : null,
+    );
+    if (drop?.kind === "section") onReorderSections(drop.from, drop.to);
+    if (drop?.kind === "item") onMoveItem(drop.from, drop.to);
   };
 
   const settingsHasError = errorKeys.has("settings");
@@ -171,8 +261,14 @@ export const TrackOutlineRail: FC<TrackOutlineRailProps> = ({
 
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={handleSectionDragEnd}
+        collisionDetection={outlineCollision}
+        onDragStart={event =>
+          setDraggingItemId(
+            dragType(event.active.data.current) === "item" ? String(event.active.id) : null,
+          )
+        }
+        onDragCancel={() => setDraggingItemId(null)}
+        onDragEnd={handleDragEnd}
       >
         <SortableContext
           items={sections.map(section => section.localId)}
@@ -191,10 +287,24 @@ export const TrackOutlineRail: FC<TrackOutlineRailProps> = ({
               onDeleteSection={onDeleteSection}
               onDuplicateSection={onDuplicateSection}
               onRenameSection={onRenameSection}
-              onReorderItems={onReorderItems}
             />
           ))}
         </SortableContext>
+        <DragOverlay>
+          {draggingItem && (
+            <div
+              data-testid="outline-drag-preview"
+              className="flex items-center gap-1.5 pl-6 pr-2 py-1.5 rounded-md border border-primary-300 bg-white text-typography-800 cursor-grabbing"
+            >
+              <span className="text-xs tracking-wide text-typography-400 flex-shrink-0">
+                {TRACK_ITEM_TYPE_LABELS[draggingItem.item.type].slice(0, 4)}
+              </span>
+              <span className="text-sm truncate flex-1">
+                {itemLabel(draggingItem.item, draggingItem.itemIndex)}
+              </span>
+            </div>
+          )}
+        </DragOverlay>
       </DndContext>
 
       <button

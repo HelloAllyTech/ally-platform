@@ -1,21 +1,7 @@
 import { FC, useState } from "react";
 
-import {
-  DndContext,
-  DragEndEvent,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { useDndContext } from "@dnd-kit/core";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 import { ArrowDown, DragIndicator, Plus, Trash, WarningAlt } from "@assets";
@@ -25,6 +11,8 @@ import { CompletionCriteria, TrackItemContent, TrackItemType, TrackSectionFormVa
 import { ComponentTypePicker } from "./ComponentTypePicker";
 import { ItemNode } from "./ItemNode";
 import { TrackSelection, isSameItemSelection } from "./types";
+
+import type { OutlineDragData } from "./TrackOutlineRail";
 
 interface SectionNodeProps {
   section: TrackSectionFormValue;
@@ -45,7 +33,6 @@ interface SectionNodeProps {
   onDuplicateSection: (sectionIndex: number) => void;
   /** The trainer retyped the section's title, which learners see in place of "Section N". */
   onRenameSection: (sectionIndex: number, title: string) => void;
-  onReorderItems: (sectionIndex: number, from: number, to: number) => void;
 }
 
 export const SectionNode: FC<SectionNodeProps> = ({
@@ -59,21 +46,25 @@ export const SectionNode: FC<SectionNodeProps> = ({
   onDeleteSection,
   onDuplicateSection,
   onRenameSection,
-  onReorderItems,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: section.localId,
+    data: { type: "section" } satisfies OutlineDragData,
   });
 
-  // Same press-and-hold on touch as the outline rail's section sensors.
-  const sensors = useSensors(
-    useSensor(MouseSensor),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  // Light up this section while a component from another section is over it, so the trainer
+  // sees where it will land.
+  const { active, over } = useDndContext();
+  const activeData = active?.data.current as OutlineDragData | undefined;
+  const overData = over?.data.current as OutlineDragData | undefined;
+  const isDropTarget =
+    activeData?.type === "item" &&
+    activeData.sectionIndex !== sectionIndex &&
+    (over?.id === section.localId ||
+      (overData?.type === "item" && overData.sectionIndex === sectionIndex));
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -81,18 +72,16 @@ export const SectionNode: FC<SectionNodeProps> = ({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const handleItemDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const from = section.items.findIndex(item => item.localId === active.id);
-    const to = section.items.findIndex(item => item.localId === over.id);
-    if (from !== -1 && to !== -1) onReorderItems(sectionIndex, from, to);
-  };
-
   const sectionHasError = errorKeys.has(`section:${sectionIndex}`);
 
   return (
-    <div ref={setNodeRef} style={style} className="mb-1">
+    <div
+      ref={setNodeRef}
+      style={style}
+      data-testid={`outline-section-${sectionIndex}`}
+      data-drop-target={isDropTarget || undefined}
+      className={`mb-1 rounded-md ${isDropTarget ? "bg-primary-50 ring-1 ring-primary-300" : ""}`}
+    >
       <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-secondary-50 group">
         <Tooltip label="Drag to reorder this section" align="top">
           <button
@@ -147,28 +136,22 @@ export const SectionNode: FC<SectionNodeProps> = ({
 
       {!collapsed && (
         <div className="flex flex-col gap-0.5">
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleItemDragEnd}
+          <SortableContext
+            items={section.items.map(item => item.localId)}
+            strategy={verticalListSortingStrategy}
           >
-            <SortableContext
-              items={section.items.map(item => item.localId)}
-              strategy={verticalListSortingStrategy}
-            >
-              {section.items.map((item, itemIndex) => (
-                <ItemNode
-                  key={item.localId}
-                  item={item}
-                  sectionIndex={sectionIndex}
-                  itemIndex={itemIndex}
-                  isSelected={isSameItemSelection(selection, sectionIndex, itemIndex)}
-                  hasError={errorKeys.has(`item:${sectionIndex}:${itemIndex}`)}
-                  onSelect={() => onSelectItem(sectionIndex, itemIndex)}
-                />
-              ))}
-            </SortableContext>
-          </DndContext>
+            {section.items.map((item, itemIndex) => (
+              <ItemNode
+                key={item.localId}
+                item={item}
+                sectionIndex={sectionIndex}
+                itemIndex={itemIndex}
+                isSelected={isSameItemSelection(selection, sectionIndex, itemIndex)}
+                hasError={errorKeys.has(`item:${sectionIndex}:${itemIndex}`)}
+                onSelect={() => onSelectItem(sectionIndex, itemIndex)}
+              />
+            ))}
+          </SortableContext>
 
           <div className="relative pl-6">
             <button

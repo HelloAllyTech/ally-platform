@@ -119,6 +119,48 @@ export const cloneSectionWithNewIds = (
   return { ...copy, title: `${section.title || "Section"} (copy)` };
 };
 
+export interface ItemPosition {
+  sectionIndex: number;
+  itemIndex: number;
+}
+
+/**
+ * Moves one component, within its section or into another (OPP-0697). The item keeps its
+ * `localId` and `serverId`, so it saves as the same component in its new place. Within a
+ * section `to.itemIndex` is the place it ends up; in another section the item goes in before
+ * the one at `to.itemIndex`, or last when that is past the end. Returns the same array when
+ * nothing moves.
+ */
+export const moveTrackItem = (
+  sections: TrackSectionFormValue[],
+  from: ItemPosition,
+  to: ItemPosition,
+): TrackSectionFormValue[] => {
+  const source = sections[from.sectionIndex];
+  const target = sections[to.sectionIndex];
+  const moved = source?.items?.[from.itemIndex];
+  if (!source || !target || !moved) return sections;
+
+  const next = [...sections];
+  const sourceItems = [...(source.items ?? [])];
+  sourceItems.splice(from.itemIndex, 1);
+
+  if (from.sectionIndex === to.sectionIndex) {
+    const index = Math.min(Math.max(to.itemIndex, 0), sourceItems.length);
+    if (index === from.itemIndex) return sections;
+    sourceItems.splice(index, 0, moved);
+    next[from.sectionIndex] = { ...source, items: sourceItems };
+    return next;
+  }
+
+  const targetItems = [...(target.items ?? [])];
+  const index = Math.min(Math.max(to.itemIndex, 0), targetItems.length);
+  targetItems.splice(index, 0, moved);
+  next[from.sectionIndex] = { ...source, items: sourceItems };
+  next[to.sectionIndex] = { ...target, items: targetItems };
+  return next;
+};
+
 export const createEmptySection = (index: number): TrackSectionFormValue => ({
   localId: newId(),
   title: `Section ${index + 1}`,
