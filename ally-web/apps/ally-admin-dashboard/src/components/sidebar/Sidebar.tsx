@@ -532,6 +532,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
           )}
         </div>
       )}
+      {/* S-165: collapsed, the search row's height is held empty, so the tabs don't drop a row
+          under the pointer when the sidebar opens on hover (the first click hit the tab above).
+          Same padding, text size and border as the search box, so the heights match. */}
+      {!showExpanded && (
+        <div aria-hidden="true" data-testid="nav-search-space" className="px-2 mb-3 flex-shrink-0">
+          <div className="py-2 text-sm border-b border-transparent">&nbsp;</div>
+        </div>
+      )}
       <nav aria-label={en.nav.mainNavLabel} className="flex-1 min-h-0 overflow-y-auto px-2 pb-4">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext

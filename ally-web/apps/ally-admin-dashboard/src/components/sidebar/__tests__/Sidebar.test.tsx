@@ -628,6 +628,30 @@ describe("Sidebar", () => {
       expect(sidebar).not.toHaveClass("md:absolute");
     });
 
+    it("S-165: keeps the search row's room while collapsed, so opening on hover moves no tab", () => {
+      renderWithProvider(<Sidebar />);
+      const sidebar = screen.getByTestId("admin-sidebar");
+      const space = screen.getByTestId("nav-search-space");
+      // The room sits where the search will appear: right before the navigation.
+      expect(space.nextElementSibling).toBe(screen.getByRole("navigation"));
+      expect(space).toHaveAttribute("aria-hidden", "true");
+
+      fireEvent.mouseEnter(sidebar);
+      expect(screen.queryByTestId("nav-search-space")).not.toBeInTheDocument();
+      const row = screen.getByLabelText("Search menu...").parentElement as HTMLElement;
+      // Same margin, padding and text size as the room it takes over.
+      expect(row).toHaveClass("mb-3", "px-2");
+      expect(row.nextElementSibling).toBe(screen.getByRole("navigation"));
+    });
+
+    it("S-165: gives each tab's icon the label's height, so rows keep their height on hover", () => {
+      renderWithProvider(<Sidebar />);
+      // Collapsed, a row was as tall as its icon (16-20px); open, as tall as its 24px label.
+      for (const icon of screen.getAllByTestId("nav-icon")) expect(icon).toHaveClass("h-6");
+      fireEvent.mouseEnter(screen.getByTestId("admin-sidebar"));
+      for (const icon of screen.getAllByTestId("nav-icon")) expect(icon).toHaveClass("h-6");
+    });
+
     it("R4: should have 200ms animation duration", () => {
       renderWithProvider(<Sidebar />);
       const sidebar = screen.getByTestId("admin-sidebar");
