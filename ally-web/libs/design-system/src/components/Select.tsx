@@ -1,6 +1,7 @@
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 
+import { useField } from "./Field";
 import { cx } from "../lib/cx";
 
 export interface SelectOption {
@@ -15,26 +16,45 @@ export interface SelectProps {
   onValueChange?: (value: string) => void;
   placeholder?: string;
   disabled?: boolean;
-  /** Associates the trigger with a Field label. */
+  /** Associates the trigger with a Field label; defaults to the surrounding Field's id. */
   id?: string;
   "aria-label"?: string;
 }
 
-/** For fewer than 8 options. Eight or more need a searchable Combobox. */
+/** Radix cannot take an empty-string item, so `""` travels as this sentinel and is mapped back. */
+const EMPTY = "__ds_empty__";
+const toInner = (v: string | undefined) => (v === "" ? EMPTY : v);
+let warned = false;
+
+/** For fewer than 8 options. An option with value `""` works like a native select's blank option.
+ *   Eight or more need a searchable Combobox. */
 export function Select({
   options,
   placeholder = "Select…",
-  id,
+  id: idProp,
   "aria-label": ariaLabel,
+  value,
+  defaultValue,
+  onValueChange,
   ...rest
 }: SelectProps) {
-  if (options.length >= 8) {
+  const field = useField();
+  const id = idProp ?? field?.id;
+  const hasEmpty = options.some(o => o.value === "");
+  const inner = (v: string | undefined) => (hasEmpty ? toInner(v) : v);
+  if (options.length >= 8 && !warned) {
+    warned = true;
     // Dev-time nudge; the Combobox lands with the rich-controls batch.
     // eslint-disable-next-line no-console
     console.warn("Select: 8 or more options — use Combobox instead");
   }
   return (
-    <SelectPrimitive.Root {...rest}>
+    <SelectPrimitive.Root
+      {...rest}
+      value={inner(value)}
+      defaultValue={inner(defaultValue)}
+      onValueChange={v => onValueChange?.(v === EMPTY ? "" : v)}
+    >
       <SelectPrimitive.Trigger
         id={id}
         aria-label={ariaLabel}
@@ -59,7 +79,7 @@ export function Select({
             {options.map(o => (
               <SelectPrimitive.Item
                 key={o.value}
-                value={o.value}
+                value={toInner(o.value) as string}
                 disabled={o.disabled}
                 className="ds-type-body-compact flex cursor-pointer items-center justify-between rounded-ds-sm px-ds-2 py-ds-2 text-ds-ink outline-none data-[disabled]:opacity-50 data-[highlighted]:bg-ds-sunken"
               >

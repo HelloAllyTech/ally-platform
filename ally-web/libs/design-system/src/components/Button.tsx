@@ -6,10 +6,11 @@ import { cx } from "../lib/cx";
 import { stripStyle, type NoStyle } from "../lib/types";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "link";
-export type ButtonSize = "sm" | "md" | "lg";
+export type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 export interface ButtonProps extends NoStyle<ButtonHTMLAttributes<HTMLButtonElement>> {
   variant?: ButtonVariant;
+  /** "xs" (24px) is for icon-only buttons in dense rows; give it an `aria-label`. */
   size?: ButtonSize;
   /** Shows progress and blocks clicks; the label stays so the button keeps its width. */
   loading?: boolean;
@@ -27,11 +28,13 @@ const VARIANT: Record<ButtonVariant, string> = {
   link: "bg-transparent text-ds-accent border border-transparent underline underline-offset-4 hover:text-ds-accent-hover px-0",
 };
 const SIZE: Record<ButtonSize, string> = {
+  xs: "h-6 px-ds-2 ds-type-caption [&_svg]:h-3.5 [&_svg]:w-3.5",
   sm: "h-8 px-ds-3 ds-type-body-compact",
   md: "h-ds-control px-ds-4 ds-type-label",
   lg: "h-12 px-ds-6 ds-type-label",
 };
 const ICON_ONLY: Record<ButtonSize, string> = {
+  xs: "h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5",
   sm: "h-8 w-8",
   md: "h-ds-control w-ds-control",
   lg: "h-12 w-12",
