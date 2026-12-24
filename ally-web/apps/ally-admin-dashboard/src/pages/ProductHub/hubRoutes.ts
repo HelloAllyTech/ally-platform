@@ -32,6 +32,9 @@ export const hubPath = {
   /** 12-15 (HP11): a product owner's decision on a manual Opportunity, under Decisions. */
   ownerDecision: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/decide/${encodeURIComponent(id)}`,
+  /** 12-24: who leads an Opportunity, with its PRD beside the question. */
+  leaderDecision: (code: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/leader/${encodeURIComponent(code)}`,
   /** Chunk 13g: a draft the Hub agent wrote: its questions, and the product owners' decision. */
   generatedDraft: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/drafts/${encodeURIComponent(id)}`,
@@ -39,11 +42,9 @@ export const hubPath = {
   /** An Opportunity's full page (chunk 08). */
   opportunity: (code: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}`,
-  /** An Opportunity's PRD on its own page (to share or deep-link); `section` scrolls to one. */
-  opportunityPrd: (code: string, section?: string): string =>
-    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/prd${
-      section ? `#prd-${encodeURIComponent(section)}` : ""
-    }`,
+  /** An Opportunity's page with its PRD showing (a narrow screen shows the PRD or the chat). */
+  opportunityPrd: (code: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}#prd`,
   /** One of an Opportunity's documents (older links: it opens the PRD at that section). */
   opportunityDocument: (code: string, pieceKey: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,

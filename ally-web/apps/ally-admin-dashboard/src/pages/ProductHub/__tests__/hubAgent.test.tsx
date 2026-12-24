@@ -1,7 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generatorApi } from "./generatorMock";
@@ -167,7 +167,12 @@ describe("Hub agent (chunk 13g)", () => {
     };
     const HeadProbe = () => {
       const { rows, markSeen } = useDecisionRows(empty as never);
-      return <NeedsHead rows={rows} inline={[]} markSeen={markSeen} />;
+      return (
+        <>
+          <NeedsHead rows={rows} inline={[]} markSeen={markSeen} />
+          <span data-testid="where">{useLocation().pathname}</span>
+        </>
+      );
     };
     render(
       <MemoryRouter>
@@ -178,12 +183,18 @@ describe("Hub agent (chunk 13g)", () => {
     expect(within(card).getByTestId("hub-decision-context").textContent).toMatch(
       /debrief scores outside the app/,
     );
-    expect(within(card).getByTestId("hub-decision-hint").textContent).toMatch(
-      /Accept makes it an Opportunity/,
+    // 12-24: the label says what it is; it is decided right here, and Context opens the draft.
+    expect(screen.getByTestId("hub-decision-tag").textContent).toBe(
+      "Opportunity from the Hub agent",
     );
-    expect(within(card).getByRole("link", { name: "Decide" }).getAttribute("href")).toBe(
-      "/product-hub/needs-you/drafts/d9",
-    );
+    fireEvent.click(within(card).getByRole("button", { name: "Accept" }));
+    expect(screen.getByTestId("hub-generated-accept")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Reject" }));
+    expect(screen.getByTestId("hub-generated-reject")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Context" }));
+    expect(screen.getByTestId("where").textContent).toBe("/product-hub/needs-you/drafts/d9");
   });
 
   it("a draft's questions are one card, the draft beside them, the section mine fills marked (12-22)", () => {
@@ -224,7 +235,7 @@ describe("Hub agent (chunk 13g)", () => {
     );
     // Two questions on one draft: one card, not two.
     expect(screen.getByTestId("needs-head-position").textContent).toContain("Card 1 of 1");
-    expect(screen.getByTestId("hub-decision-tag").textContent).toContain("Opportunity draft");
+    expect(screen.getByTestId("hub-decision-tag").textContent).toBe("Question from the Hub agent");
     const card = screen.getByTestId("hub-draft-card");
     expect(within(card).getByTestId("hub-decision-context").textContent).toMatch(/Setup is slow/);
     expect(within(card).getByTestId("hub-draft-question")).toBeTruthy();
@@ -262,11 +273,12 @@ describe("Hub agent (chunk 13g)", () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByTestId("needs-head-position").textContent).toContain("Card 1 of 2");
+    // Every card stays in the queue; it only starts further in.
+    expect(screen.getByTestId("needs-head-position").textContent).toContain("Card 2 of 3");
     expect(screen.getByText("Bug one")).toBeTruthy();
   });
 
-  it("Previous and Next move the count, and a tag filters the queue (12-22)", () => {
+  it("Previous and Next move the count; the tag is a label, not a filter (12-24)", () => {
     const row = (id: string, kind: string, title: string) => ({
       id,
       kind,
@@ -297,11 +309,11 @@ describe("Hub agent (chunk 13g)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(position()).toContain("Card 2 of 3");
     expect(screen.getByText("Edit one")).toBeTruthy();
-    expect(screen.getByTestId("hub-decision-tag").textContent).toMatch(/Your idea.*Edit to review/);
+    expect(screen.getByTestId("hub-decision-tag").textContent).toBe("Edit to review");
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     expect(position()).toContain("Card 1 of 3");
-    fireEvent.click(screen.getByRole("button", { name: "Bug 2" }));
-    expect(position()).toContain("Card 1 of 2");
+    expect(screen.getAllByRole("button").map(b => b.textContent)).toEqual(["Previous", "Next"]);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Bug two")).toBeTruthy();
     // Next after the last goes back to the first.

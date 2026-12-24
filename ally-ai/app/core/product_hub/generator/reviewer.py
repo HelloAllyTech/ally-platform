@@ -576,7 +576,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             if req.definitions and str(good.get("answer")) == "no"
             else None
         )
-        if misfit and req.mode == "draft_candidates":
+        if misfit and req.mode == "draft_candidates" and req.owner_chosen:
             # The product owner asked for this one: they read why it doesn't fit.
             reviewer["remark"] = misfit
         elif misfit and not failed:

@@ -9,8 +9,8 @@ import { RoadmapDropdown } from "@pages/Roadmap/components/RoadmapDropdown";
 
 import { homeCopy } from "../copy";
 import { Button } from "../HubButton";
-import { hubPath } from "../hubRoutes";
 import { TextInput } from "../HubControls";
+import { hubPath } from "../hubRoutes";
 import {
   FILTER_ALL,
   FILTER_MINE,

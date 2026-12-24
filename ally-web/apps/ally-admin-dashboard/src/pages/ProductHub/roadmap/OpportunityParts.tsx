@@ -7,6 +7,7 @@ import type { HubOpportunity, HubOpportunityStatus } from "@api/productHubRoadma
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
 import { decisionCardCopy as dc, homeCopy, roadmapCopy as c, shortDate } from "../copy";
 import { Button } from "../HubButton";
+import { PrdChecks } from "./Prd";
 
 export const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
@@ -143,10 +144,15 @@ export const FoldedCard: React.FC<{
 
 /**
  * "How it was decided ›" (board F §4): the decision log folds behind one line in the right column,
- * with the interview, check by check, one click on. What happened to it is in Activity: one
+ * with the PRD's checks one by one, and the interview for whoever raised it. What happened to it is in Activity: one
  * history, not two (audit #26).
  */
-export const HowDecided: React.FC<{ o: HubOpportunity; href: string | null }> = ({ o, href }) => {
+export const HowDecided: React.FC<{
+  o: HubOpportunity;
+  /** The idea's interview (where a section is reopened), for whoever raised it. */
+  href: string | null;
+  checks: boolean;
+}> = ({ o, href, checks }) => {
   const [all, setAll] = useState(false);
   const shown = all ? o.decisions : o.decisions.slice(0, 3);
   const row = "border-0 border-t border-solid border-border-light py-2.5";
@@ -165,6 +171,7 @@ export const HowDecided: React.FC<{ o: HubOpportunity; href: string | null }> = 
           {dc.opportunity.openInterview}
         </Link>
       )}
+      {checks && <PrdChecks code={o.code} />}
       <h3 className="m-0 pb-1 text-xs font-semibold text-typography-700">{c.decisions.log}</h3>
       {shown.length === 0 && (
         <p className={`m-0 ${row} text-base text-typography-700`}>{c.decisions.none}</p>

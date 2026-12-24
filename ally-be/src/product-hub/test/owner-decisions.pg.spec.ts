@@ -147,8 +147,12 @@ describePg('Product owner decisions, in Postgres (HP11)', () => {
     expect(now.status).toBe('waiting');
     expect(await store.waiting(500)).toEqual(
       expect.arrayContaining([
-        // 12-22: a manual row has no draft, so no draft summary.
-        expect.objectContaining({ id: row!.id, draftSummary: null }),
+        // 12-22: a manual row has no draft, so no draft summary; 12-24: its creator's words.
+        expect.objectContaining({
+          id: row!.id,
+          draftSummary: null,
+          ideaWords: expect.any(String),
+        }),
       ]),
     );
   });

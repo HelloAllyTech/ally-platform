@@ -32,7 +32,6 @@ import {
 import { useInterview } from "../home/IdeaInterview";
 import { SuggestionCard } from "../home/OpportunityChat";
 import { HubLoadingLine, HubQueryState, hubWatch } from "../hubLive";
-import { hubPath } from "../hubRoutes";
 
 /**
  * Chunk 10p: the PRD as a written document, on the Opportunity page (boards "Opportunity PRD ·
@@ -771,9 +770,6 @@ const MoreMenu: React.FC<{ doc: HubPrdDocument; headerNote?: React.ReactNode }> 
         >
           {c.doc.download}
         </button>
-        <Link to={hubPath.opportunityPrd(doc.code)} className={item}>
-          {d.howDecided}
-        </Link>
         {(headerNote || doc.version) && (
           <div className="mt-1.5 flex flex-col gap-1 border-0 border-t border-solid border-border-light px-4 pb-1 pt-2.5 text-xs text-typography-700">
             {headerNote && <span data-testid="prd-header-note">{headerNote}</span>}
@@ -811,7 +807,7 @@ export const PrdDocumentView: React.FC<{
   const editable = doc.canEdit && !!v && v.version === doc.latest;
   const updating = doc.beingUpdated.length > 0 || doc.writing;
   // 12-15 (owner, canvas "Product Hub · design"): one quiet line. The PRD, its version, "Updating…"
-  // while a pass writes, Copy for Claude Code, and ⋯ for the rest (Download, how it was decided,
+  // while a pass writes, Copy for Claude Code, and ⋯ for the rest (Download,
   // the leader and build, the checks it passed).
   const header = (
     <div className="flex items-center gap-x-2.5 whitespace-nowrap border-0 border-b border-solid border-border-light px-4 py-2.5 md:px-5">
@@ -1018,16 +1014,6 @@ const Footer: React.FC<{ doc: HubPrdDocument }> = ({ doc }) => (
           shortDate(doc.version.writtenAt),
         )}
       </span>
-    )}
-    <span className="flex-1" />
-    {/* 12-15 (HP11): a draft PRD has no Opportunity yet, so no page of its own. */}
-    {doc.code && (
-      <Link
-        to={hubPath.opportunityPrd(doc.code)}
-        className="text-primary-500 no-underline hover:underline"
-      >
-        {d.howDecided}
-      </Link>
     )}
   </div>
 );

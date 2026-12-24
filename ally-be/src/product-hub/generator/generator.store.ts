@@ -297,6 +297,11 @@ export interface GeneratorStorePort {
   ): Promise<GeneratedDraftRow | null>;
   /** Piece 9: 👍 candidates no run has taken yet, oldest first. */
   likedToDraft(limit: number): Promise<GeneratedDraftRow[]>;
+  /**
+   * 12-24 (one decision): the agent's own pick, best score first. Marked as a 👍 by nobody
+   * (`reactedBy` null), so it is drafted like any other and never counts as a person's.
+   */
+  pickStrongest(limit: number): Promise<number>;
   /** Piece 9: marks them as taken by a run (only those still untaken). */
   takeForRun(ids: string[], runId: string): Promise<string[]>;
   /** Piece 9: a candidate's draft, written in place of its card. */
@@ -336,6 +341,8 @@ export interface GeneratorStorePort {
   signals(draftId: string): Promise<DraftSignalRow[]>;
   /** Drafts asking a question that waits on one of `userIds`. */
   askingDrafts(): Promise<GeneratedDraftRow[]>;
+  /** Drafts with a question still open: asking, or already with the product owners (12-24). */
+  draftsWithOpenQuestions(): Promise<GeneratedDraftRow[]>;
   /** Runs `fn` on a draft's questions under its lock; the new list is written when fn returns one. */
   withQuestions<T>(
     draftId: string,
@@ -767,6 +774,22 @@ export class GeneratorStore implements GeneratorStorePort {
     );
   }
 
+  async pickStrongest(limit: number): Promise<number> {
+    if (limit <= 0) return 0;
+    const out = await this.db.query(
+      `UPDATE "product_hub_generated_drafts"
+          SET "reaction" = 'up', "reactedBy" = NULL, "reactedAt" = now(), "updatedAt" = now()
+        WHERE "reaction" IS NULL AND "id" IN (
+          SELECT g."id" FROM "product_hub_generated_drafts" g
+           WHERE g."state" = 'candidate' AND g."reaction" IS NULL
+           ORDER BY COALESCE((g."card"->>'score')::float, 0) DESC, g."createdAt" DESC
+           LIMIT $1)
+        RETURNING "id"`,
+      [limit],
+    );
+    return returnedRows(out).length;
+  }
+
   async takeForRun(ids: string[], runId: string): Promise<string[]> {
     if (!ids.length) return [];
     const out = await this.db.query(
@@ -938,6 +961,14 @@ export class GeneratorStore implements GeneratorStorePort {
   askingDrafts(): Promise<GeneratedDraftRow[]> {
     return this.db.query(
       `${DRAFT_SELECT} WHERE g."state" = 'asking' ORDER BY g."createdAt" ASC LIMIT 200`,
+    );
+  }
+
+  draftsWithOpenQuestions(): Promise<GeneratedDraftRow[]> {
+    return this.db.query(
+      `${DRAFT_SELECT} WHERE g."state" IN ('asking', 'with_owner')
+          AND g."questions" @> '[{"status": "asked"}]'::jsonb
+        ORDER BY g."createdAt" ASC LIMIT 200`,
     );
   }
 

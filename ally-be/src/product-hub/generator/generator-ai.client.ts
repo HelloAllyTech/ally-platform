@@ -85,6 +85,8 @@ export interface GenerationRunRequest {
   bucketShares?: { lane: number; emerging: number; wildcard: number };
   sourceWeights?: Record<string, number>;
   themeBuckets?: Record<string, string>;
+  /** 12-24: in `draft_candidates`, whether a person chose them (false: the agent's own pick). */
+  ownerChosen?: boolean;
   candidates?: {
     draftId: string;
     themeKey: string;

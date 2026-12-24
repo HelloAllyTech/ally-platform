@@ -83,7 +83,7 @@ export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
   // 12-15 (owner): a Hub-born Opportunity's chat and PRD are one page; an import keeps this one.
   if (o && !isError && !o.old && o.ideaId)
     return (
-      <div className="flex w-full flex-col lg:h-full" data-testid="opportunity-page">
+      <div className="flex min-h-full w-full flex-col lg:h-full" data-testid="opportunity-page">
         <OpportunityWorkspace o={o} interviewHref={interviewHref} />
       </div>
     );
@@ -150,7 +150,7 @@ const OpportunityBody: React.FC<{
   // Chunk 10p: an Opportunity whose PRD was interviewed shows it as a written document.
   // Chunk 13g: or one accepted from the Hub agent's draft, with a written PRD and no interview.
   const asDocument = showsAsDocument(o, !!o.ideaId && !!o.prd?.sections.some(s => s.needed));
-  const decidedHref = asDocument ? hubPath.opportunityPrd(o.code) : interviewHref;
+  const decidedHref = o.generatedDraftId ? null : interviewHref;
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
@@ -220,7 +220,7 @@ const OpportunityBody: React.FC<{
               <ImportedStageCard item={item} />
               <ImportedDetailsCard item={item} o={o} currentUserId={userId} />
               {asDocument && <PrdSectionsCard o={o} />}
-              <HowDecided o={o} href={decidedHref} />
+              <HowDecided o={o} href={decidedHref} checks={asDocument} />
               <ImportedBuildCard item={item} />
             </>
           ) : oldLoading ? (
@@ -236,14 +236,14 @@ const OpportunityBody: React.FC<{
                   {o.leader.current ? p.details.ledBy(o.leader.current.name) : p.details.notNeeded}
                 </p>
               </section>
-              <HowDecided o={o} href={decidedHref} />
+              <HowDecided o={o} href={decidedHref} checks={asDocument} />
             </>
           ) : (
             <>
               <HubBornStageCard o={o} />
               <HubBornDetailsCard o={o} />
               {asDocument && <PrdSectionsCard o={o} />}
-              <HowDecided o={o} href={decidedHref} />
+              <HowDecided o={o} href={decidedHref} checks={asDocument} />
               <HubBornBuildCard o={o} />
             </>
           )}

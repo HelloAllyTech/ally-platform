@@ -1744,9 +1744,6 @@
   "pages/ProductHub/RecentChats.tsx": {
     "raw-<button>": 2
   },
-  "pages/ProductHub/roadmap/DocumentPage.tsx": {
-    "custom-shadow": 1
-  },
   "pages/ProductHub/roadmap/OpportunityHubBorn.tsx": {
     "raw-<button>": 6,
     "raw-<input>": 1,

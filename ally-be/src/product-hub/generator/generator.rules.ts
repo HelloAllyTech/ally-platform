@@ -104,6 +104,10 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
         };
   return {
     enabled: r.enabled === true,
+    autoDraft:
+      r.autoDraft === undefined
+        ? HUB_AGENT_DEFAULTS.autoDraft
+        : r.autoDraft === true,
     candidateCards:
       r.candidateCards === undefined
         ? HUB_AGENT_DEFAULTS.candidateCards
@@ -176,6 +180,7 @@ export function patchHubAgentSettings(
     if (key === 'enabled') {
       next.enabled = value === true;
     } else if (
+      key === 'autoDraft' ||
       key === 'candidateCards' ||
       key === 'laneHypotheses' ||
       key === 'dailyNotes'

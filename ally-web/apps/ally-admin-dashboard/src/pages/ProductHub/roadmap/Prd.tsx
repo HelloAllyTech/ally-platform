@@ -18,7 +18,7 @@ import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { checkHeading, listCopy, liveCopy, prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
 import { useInterview } from "../home/IdeaInterview";
 import { Button } from "../HubButton";
-import { hubPath } from "../hubRoutes";
+import { HubQueryState } from "../hubLive";
 
 export const Lock: React.FC<{ locked: boolean; size?: number }> = ({ locked, size = 16 }) => (
   <svg
@@ -79,8 +79,8 @@ const copyForClaude = async (prd: HubPrd) => {
   }
 };
 
-/** Copy for Claude Code, Download and (inline) Open full page: the whole PRD, every section. */
-export const PrdActions: React.FC<{ prd: HubPrd; full?: boolean }> = ({ prd, full }) => (
+/** Copy for Claude Code, Download: the whole PRD, every section. */
+export const PrdActions: React.FC<{ prd: HubPrd }> = ({ prd }) => (
   <div className="flex flex-wrap items-center gap-2">
     <Button kind="tertiary" size="sm" onClick={() => void copyForClaude(prd)}>
       {c.doc.copyForClaude}
@@ -88,14 +88,6 @@ export const PrdActions: React.FC<{ prd: HubPrd; full?: boolean }> = ({ prd, ful
     <Button kind="tertiary" size="sm" onClick={() => download(prd.fileName, prd.markdown)}>
       {c.doc.download}
     </Button>
-    {!full && (
-      <Link
-        to={hubPath.opportunityPrd(prd.code)}
-        className="flex min-h-10 items-center px-2 text-base text-primary-500 no-underline hover:underline"
-      >
-        {c.prd.openFull}
-      </Link>
-    )}
   </div>
 );
 
@@ -276,6 +268,23 @@ export const PrdBody: React.FC<{
   );
 };
 
+/**
+ * 12-24: the PRD's checks, one by one, inside "How it was decided" (it was a page of its own).
+ * Shows nothing for a PRD written without an interview.
+ */
+export const PrdChecks: React.FC<{ code: string }> = ({ code }) => {
+  const query = useGetHubOpportunityPrdQuery(code, { skip: !code });
+  return (
+    <HubQueryState query={query} loading={c.prd.loading} failed={c.prd.failed}>
+      {!!query.data?.sections.length && (
+        <div className="flex flex-col gap-6 pb-4 text-base" data-testid="opportunity-checks">
+          <PrdBody prd={query.data} />
+        </div>
+      )}
+    </HubQueryState>
+  );
+};
+
 /** "Add requirements & scope": makes the section needed and starts its interview. */
 export const AddSection: React.FC<{ ideaId: string; section: HubPrdSection }> = ({
   ideaId,
@@ -308,7 +317,7 @@ const card = "border border-solid border-border-light bg-white";
 
 /**
  * The PRD on the Opportunity page: one row that opens in place (the section texts, then Copy for
- * Claude Code, Download and Open full page). Under the row, one line per section with its lock and
+ * Claude Code and Download). Under the row, one line per section with its lock and
  * "n of m"; a section the type leaves optional shows "Add …" for who may add it.
  */
 export const PrdRow: React.FC<{

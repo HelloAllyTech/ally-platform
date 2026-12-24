@@ -373,14 +373,14 @@ export const RoadmapBoard: React.FC = () => {
                       <td className="w-14 px-3 py-2 font-semibold text-typography-900 max-md:w-auto max-md:p-0">
                         {placeOf(i) ?? ""}
                       </td>
-                      <td className="max-w-[420px] px-3 py-2 max-md:order-first max-md:max-w-none max-md:basis-full max-md:p-0 max-md:font-medium">
+                      <td className="max-w-[420px] px-3 py-2 max-md:order-first max-md:min-w-0 max-md:max-w-full max-md:basis-full max-md:p-0 max-md:font-medium">
                         <ItemLink item={i} onOpen={code => set(OPEN_PARAM, code)}>
                           {i.title}
                         </ItemLink>
                         {i.reason && (
                           <span
                             title={i.reason}
-                            className="block truncate text-xs text-typography-700"
+                            className="block truncate text-xs font-normal text-typography-700"
                           >
                             {i.reason}
                           </span>
@@ -600,7 +600,7 @@ const BoardColumn: React.FC<{
       aria-label={c.column[col].name}
       data-testid={`hub-board-${col}`}
       data-board-col={col}
-      className="flex w-[calc(100vw-2rem)] shrink-0 snap-start flex-col gap-2 bg-gray-100 p-2 md:w-[220px] max-md:w-full max-md:gap-3 max-md:p-3"
+      className="flex w-[calc(100vw-2rem)] shrink-0 snap-start flex-col gap-2 bg-gray-100 p-2 md:w-[220px] md:grow max-md:w-full max-md:gap-3 max-md:p-3"
     >
       <header className="px-1">
         <div className="flex items-baseline gap-2">
@@ -875,19 +875,15 @@ const CardPanel: React.FC<{
             </>
           )}
         </div>
-        <div className="flex border-0 border-t border-solid border-border-light">
-          <Link
-            to={hubPath.opportunityPrd(code)}
-            className="flex-1 px-3 py-3.5 text-center text-sm text-typography-900 no-underline hover:bg-background-secondary"
-          >
-            {c.panel.readPrd}
-          </Link>
-          {(o?.ideaId ?? row?.ideaId) && (
+        <div className="flex items-center gap-2 border-0 border-t border-solid border-border-light px-5 py-4">
+          {/* 12-24: the PRD is read on the Opportunity's own page, with its
+              chat beside it: no second way to the chat. */}
+          {(canAccept || canSend) && (
             <Link
-              to={hubPath.idea((o?.ideaId ?? row?.ideaId) as string)}
-              className="flex-1 bg-gray-900 px-3 py-3.5 text-center text-sm text-white no-underline hover:bg-gray-800"
+              to={hubPath.opportunityPrd(code)}
+              className="flex flex-1 items-center justify-center border border-solid border-primary-500 px-3 py-2 text-sm text-primary-500 no-underline hover:bg-primary-50"
             >
-              {c.panel.openChat}
+              {c.panel.readPrd}
             </Link>
           )}
           {canAccept ? (
@@ -913,10 +909,10 @@ const CardPanel: React.FC<{
             </Button>
           ) : (
             <Link
-              to={hubPath.opportunity(code)}
-              className="flex-1 bg-primary-500 px-3 py-3.5 text-center text-sm text-white no-underline hover:bg-primary-600"
+              to={hubPath.opportunityPrd(code)}
+              className="flex flex-1 items-center justify-center bg-primary-500 px-3 py-2 text-sm text-white no-underline hover:bg-primary-600"
             >
-              {c.panel.openPage}
+              {c.panel.readPrd}
             </Link>
           )}
         </div>

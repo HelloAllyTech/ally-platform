@@ -38,7 +38,10 @@ export const OwnerDecisionPage: React.FC = () => {
   const toWeigh = (r?.parts ?? []).filter(p => p.state !== "answer");
   const rest = (r?.parts ?? []).filter(p => p.state === "answer");
   return (
-    <main className="flex h-full min-h-0 w-full" data-testid="hub-owner-decision">
+    <main
+      className="flex h-full min-h-0 w-full flex-col overflow-y-auto md:flex-row md:overflow-hidden"
+      data-testid="hub-owner-decision"
+    >
       <HubQueryState
         query={query}
         failed={d.notFound}
@@ -49,16 +52,24 @@ export const OwnerDecisionPage: React.FC = () => {
           <Navigate to={hubPath.generatedDraft(r.generatedDraftId)} replace />
         ) : r && r.ideaId ? (
           <>
-            <div className="hidden min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-background-secondary px-4 py-4 md:flex md:px-6">
+            {/* A phone shows one column: the decision (its buttons stay at the top), the PRD, the chat. */}
+            <div className="order-2 flex min-w-0 flex-col gap-3 bg-background-secondary px-4 py-4 md:order-none md:min-h-0 md:flex-1 md:overflow-y-auto md:px-6">
+              <h1
+                className="m-0 hidden break-words md:block font-serif text-xl font-normal leading-[1.3] text-typography-900"
+                data-testid="hub-decision-heading"
+              >
+                {r.title}
+              </h1>
               <IdeaDraftDocument
                 ideaId={r.ideaId}
                 title={r.title}
                 headerNote={d.from(r.from?.name ?? "", shortDate(r.submittedAt) ?? "")}
               />
             </div>
-            <aside className="flex min-h-0 w-full flex-col border-0 border-solid border-border-light bg-white md:w-[min(460px,42%)] md:flex-none md:border-l">
-              <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
-                <div className="flex flex-col gap-1">
+            <aside className="contents md:flex md:min-h-0 md:flex-col border-0 border-solid border-border-light bg-white md:w-[min(460px,42%)] md:flex-none md:border-l">
+              {/* 12-24: Accept and Reject stay put; only what is under them scrolls. */}
+              <div className="contents shrink-0 flex-col gap-3 border-0 border-b border-solid border-border-light px-4 py-4 md:flex">
+                <div className="order-1 flex flex-col gap-1 px-4 pt-4 md:order-none md:p-0">
                   <span
                     className={`self-start px-2 py-0.5 text-xs font-medium ${
                       r.status === "waiting"
@@ -69,7 +80,8 @@ export const OwnerDecisionPage: React.FC = () => {
                   >
                     {r.status === "waiting" ? d.waiting : d.decided}
                   </span>
-                  <h2 className="m-0 font-serif text-xl font-normal text-typography-900">
+                  {/* The heading is the PRD's; a phone has it here, above Accept. */}
+                  <h2 className="m-0 font-serif text-xl font-normal text-typography-900 md:hidden">
                     {r.title}
                   </h2>
                   <span className="text-xs text-typography-700">
@@ -78,12 +90,11 @@ export const OwnerDecisionPage: React.FC = () => {
                       : d.from(r.from?.name ?? "", shortDate(r.submittedAt) ?? "")}
                   </span>
                 </div>
-                {r.status === "waiting" ? (
-                  <p className="m-0 border border-solid border-border-light px-4 py-3 text-sm">
-                    {d.intro(r.from?.name ?? "")}
-                  </p>
-                ) : (
-                  <p className="m-0 text-sm text-typography-900" data-testid="owner-decision-done">
+                {r.status !== "waiting" && (
+                  <p
+                    className="order-1 m-0 px-4 py-3 text-sm text-typography-900 md:order-none md:p-0"
+                    data-testid="owner-decision-done"
+                  >
                     {d.alreadyDecided(
                       r.decidedBy?.name ?? ownerDecisionCopy.chat.someone,
                       r.status === "accepted" ? d.accepted : d.sentBack,
@@ -95,6 +106,21 @@ export const OwnerDecisionPage: React.FC = () => {
                     )}
                   </p>
                 )}
+                {r.canDecide && (
+                  <div
+                    className="order-1 sticky top-0 z-10 flex flex-wrap gap-2 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:static md:order-none md:border-b-0 md:p-0"
+                    data-testid="owner-decision-actions"
+                  >
+                    <Button kind="primary" size="sm" onClick={() => setDialog("accept")}>
+                      {d.accept}
+                    </Button>
+                    <Button kind="tertiary" size="sm" onClick={() => setDialog("reject")}>
+                      {d.reject}
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <div className="order-3 flex flex-col gap-3 px-4 py-4 md:order-none md:min-h-0 md:flex-1 md:overflow-y-auto">
                 {r.earlier
                   .filter(e => e.status === "rejected" && e.feedback)
                   .map(e => (
@@ -114,26 +140,22 @@ export const OwnerDecisionPage: React.FC = () => {
                 <div className="flex flex-col gap-3">
                   <DraftChangeTurns ideaId={r.ideaId} />
                 </div>
-                {r.canDecide && (
-                  <div className="flex flex-wrap gap-2" data-testid="owner-decision-actions">
-                    <Button kind="primary" size="sm" onClick={() => setDialog("accept")}>
-                      {d.accept}
-                    </Button>
-                    <Button kind="tertiary" size="sm" onClick={() => setDialog("reject")}>
-                      {d.reject}
-                    </Button>
-                  </div>
-                )}
-                {r.canDecide && <p className="m-0 text-xs text-typography-700">{d.firstWins}</p>}
                 {!!rest.length && (
-                  <DraftParts parts={rest} from={r.from?.name ?? null} label={d.whoWrote} />
+                  <details data-testid="owner-decision-who-wrote">
+                    <summary className="cursor-pointer text-sm text-primary-500">
+                      {d.whoWrote(rest.length)}
+                    </summary>
+                    <div className="pt-2">
+                      <DraftParts parts={rest} from={r.from?.name ?? null} />
+                    </div>
+                  </details>
                 )}
               </div>
               {r.canDecide && <ChangeBox ideaId={r.ideaId} />}
             </aside>
-            {dialog === "accept" && <AcceptDialog id={r.id} onClose={() => setDialog(null)} />}
+            {dialog === "accept" && <OwnerAcceptDialog id={r.id} onClose={() => setDialog(null)} />}
             {dialog === "reject" && (
-              <RejectDialog
+              <OwnerRejectDialog
                 id={r.id}
                 creator={r.from?.name ?? ""}
                 onClose={() => setDialog(null)}
@@ -151,7 +173,7 @@ const ChangeBox: React.FC<{ ideaId: string }> = ({ ideaId }) => {
   const [text, setText] = useState("");
   const change = useDraftChange(ideaId);
   return (
-    <div className="shrink-0 border-0 border-t border-solid border-border-light px-4 pb-4 pt-3">
+    <div className="sticky bottom-0 z-10 order-4 shrink-0 border-0 border-t border-solid border-border-light bg-white px-4 pb-4 pt-3 md:static md:order-none">
       <HubComposerBox
         id={`${id}-change`}
         label={ownerDecisionCopy.change.label}
@@ -171,7 +193,12 @@ const ChangeBox: React.FC<{ ideaId: string }> = ({ ideaId }) => {
   );
 };
 
-const AcceptDialog: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
+/** `stay`: opened from the card in Decisions, which moves on to the next one by itself. */
+export const OwnerAcceptDialog: React.FC<{ id: string; onClose: () => void; stay?: boolean }> = ({
+  id,
+  onClose,
+  stay,
+}) => {
   const [who, setWho] = useState<"person" | "builder">("person");
   const [person, setPerson] = useState("");
   const { data: people } = useGetHubPeopleOptionsQuery();
@@ -202,7 +229,8 @@ const AcceptDialog: React.FC<{ id: string; onClose: () => void }> = ({ id, onClo
           toast.error(hubErrorMessage(e, ownerDecisionCopy.chat.failed));
         }
       }
-      navigate(hubPath.opportunity(out.code));
+      if (stay) onClose();
+      else navigate(hubPath.opportunity(out.code));
     } catch (e) {
       toast.error(hubErrorMessage(e, ownerDecisionCopy.chat.failed));
       onClose();
@@ -262,7 +290,7 @@ const AcceptDialog: React.FC<{ id: string; onClose: () => void }> = ({ id, onClo
   );
 };
 
-const RejectDialog: React.FC<{ id: string; creator: string; onClose: () => void }> = ({
+export const OwnerRejectDialog: React.FC<{ id: string; creator: string; onClose: () => void }> = ({
   id,
   creator,
   onClose,

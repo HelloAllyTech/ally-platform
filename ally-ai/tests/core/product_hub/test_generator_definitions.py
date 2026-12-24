@@ -89,3 +89,9 @@ async def test_a_liked_card_is_drafted_with_the_remark(usage, decide):  # noqa
     p = submitted(gw2)
     assert [d.theme_key for d in p.drafts] == ["offline"]
     assert p.drafts[0].reviewer.remark == TOO_SMALL
+    # 12-24: the agent's own pick that is not good never reaches the owner.
+    own = {**body, "ownerChosen": False}
+    _, gw3, _ = await run_week(InMemoryStore(), own, RuleModel(unfit=[OFFLINE]))
+    p3 = submitted(gw3)
+    assert not p3.drafts
+    assert "offline" in {d.theme_key for d in p3.report.dropped}

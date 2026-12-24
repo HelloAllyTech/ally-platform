@@ -491,10 +491,8 @@ describe("NeedsYouPage", () => {
     const shubham = within(card).getByRole("radio", { name: /Shubham/ });
     expect(shubham.getAttribute("aria-checked")).toBe("true");
     expect(within(shubham).getByText("Recommended")).toBeTruthy();
-    // Context opens the Opportunity's summary in the card, by its own code.
-    fireEvent.click(within(card).getByRole("button", { name: "Context ›" }));
-    expect(roadmap.opened).toContain("OPP-0150");
-    expect(card.textContent).toMatch(/Programme managers rebuild quiz results by hand/);
+    // 12-24: the PRD opens on its own page, beside this question.
+    expect(within(card).getByRole("button", { name: "Open PRD" })).toBeTruthy();
     fireEvent.click(within(card).getByRole("button", { name: "Make Shubham the leader" }));
     expect(screen.getByTestId("decision-answered").textContent).toMatch(/Shubham/);
     unmount();

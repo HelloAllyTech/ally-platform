@@ -243,6 +243,9 @@ class GeneratorRunRequest(_Camel):
     #: `drafts` (the weekly run writes drafts), `candidates` (it proposes one-card
     #: candidates instead) or `draft_candidates` (it drafts the 👍 ones it is sent).
     mode: Literal["drafts", "candidates", "draft_candidates"] = "drafts"
+    #: 12-24 (additive): in `draft_candidates`, whether a person chose them. False: the
+    #: agent picked its own strongest, so one that isn't a good opportunity is dropped.
+    owner_chosen: bool = True
     goal_spec: GoalSpecIn = Field(default_factory=GoalSpecIn)
     max_candidates: int = 15
     bucket_shares: BucketShares = Field(default_factory=BucketShares)
