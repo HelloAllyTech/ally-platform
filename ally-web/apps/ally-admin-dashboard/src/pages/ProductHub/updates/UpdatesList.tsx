@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Filter } from "@carbon/icons-react";
 import { Link, useLocation } from "react-router-dom";
 
+import { Button as DsButton, Checkbox, RadioGroup } from "@ally-ui-mono/design-system";
 import type { ProductUpdate, ProductUpdateKind } from "@api";
 import { en } from "@constants";
 import {
@@ -100,27 +101,27 @@ const chevron = (
   </svg>
 );
 
+/** RadioGroup values cannot be empty: "Any" is this stand-in for the empty filter. */
+const ANY = "__any";
+
 const Option: React.FC<{
-  type: "checkbox" | "radio";
-  name?: string;
   label: string;
   hint?: string;
   checked: boolean;
   onChange: (on: boolean) => void;
-}> = ({ type, name, label, hint, checked, onChange }) => (
-  <label className="flex cursor-pointer items-start gap-2 px-3 py-1.5 text-sm hover:bg-background-secondary">
-    <input
-      type={type}
-      name={name}
+}> = ({ label, hint, checked, onChange }) => (
+  <div className="px-3 py-1.5 text-sm hover:bg-background-secondary">
+    <Checkbox
+      label={
+        <span className="min-w-0 break-words">
+          {label}
+          {hint && <span className="block text-xs text-typography-700">{hint}</span>}
+        </span>
+      }
       checked={checked}
-      onChange={e => onChange(e.target.checked)}
-      className="mt-0.5 size-4 shrink-0 accent-primary-500"
+      onCheckedChange={onChange}
     />
-    <span className="min-w-0 break-words">
-      {label}
-      {hint && <span className="block text-xs text-typography-700">{hint}</span>}
-    </span>
-  </label>
+  </div>
 );
 
 const Group: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
@@ -137,53 +138,42 @@ const FilterPanel: React.FC<{ filters: UpdatesFilters; onChange: (f: UpdatesFilt
   filters: f,
   onChange,
 }) => {
-  const audienceName = useId();
-  const surfaceName = useId();
   return (
     <>
       <Group title={c.filters.audience}>
-        <Option
-          type="radio"
-          name={audienceName}
-          label={c.filters.any}
-          checked={!f.audience}
-          onChange={() => onChange({ ...f, audience: "" })}
-        />
-        {getAudienceOptions().map(o => (
-          <Option
-            key={o.value}
-            type="radio"
-            name={audienceName}
-            label={o.label}
-            checked={f.audience === o.value}
-            onChange={() => onChange({ ...f, audience: o.value })}
+        <div className="px-3">
+          <RadioGroup
+            label={c.filters.audience}
+            value={f.audience || ANY}
+            onValueChange={v =>
+              onChange({ ...f, audience: v === ANY ? "" : (v as typeof f.audience) })
+            }
+            options={[
+              { value: ANY, label: c.filters.any },
+              ...getAudienceOptions().map(o => ({ value: o.value, label: o.label })),
+            ]}
           />
-        ))}
+        </div>
       </Group>
       <Group title={c.filters.surface}>
-        <Option
-          type="radio"
-          name={surfaceName}
-          label={c.filters.any}
-          checked={!f.surface}
-          onChange={() => onChange({ ...f, surface: "" })}
-        />
-        {getSurfaceOptions().map(o => (
-          <Option
-            key={o.value}
-            type="radio"
-            name={surfaceName}
-            label={o.label}
-            checked={f.surface === o.value}
-            onChange={() => onChange({ ...f, surface: o.value })}
+        <div className="px-3">
+          <RadioGroup
+            label={c.filters.surface}
+            value={f.surface || ANY}
+            onValueChange={v =>
+              onChange({ ...f, surface: v === ANY ? "" : (v as typeof f.surface) })
+            }
+            options={[
+              { value: ANY, label: c.filters.any },
+              ...getSurfaceOptions().map(o => ({ value: o.value, label: o.label })),
+            ]}
           />
-        ))}
+        </div>
       </Group>
       <Group title={c.filters.kind}>
         {getKindOptions().map(o => (
           <Option
             key={o.value}
-            type="checkbox"
             label={o.label}
             checked={f.kinds.includes(o.value)}
             onChange={on =>
@@ -199,7 +189,6 @@ const FilterPanel: React.FC<{ filters: UpdatesFilters; onChange: (f: UpdatesFilt
       </Group>
       <div className="border-0 border-t border-solid border-border-light py-1.5">
         <Option
-          type="checkbox"
           label={c.filters.showHidden}
           hint={c.filters.showHiddenHint}
           checked={f.showHidden}
@@ -419,7 +408,7 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
               id={listboxId}
               role="listbox"
               aria-label={c.field}
-              className="absolute left-4 right-[58px] top-9 z-10 border border-t-0 border-solid border-primary-500 bg-white pb-1.5 pt-0.5 shadow-[0_6px_14px_rgba(0,0,0,0.15)]"
+              className="absolute left-4 right-[58px] top-9 z-10 border border-t-0 border-solid border-primary-500 bg-white pb-1.5 pt-0.5 shadow-ds-float"
             >
               {menuViews.map(v => (
                 <div
@@ -456,22 +445,21 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
             }
           }}
         >
-          <button
-            type="button"
-            aria-label={on ? c.filters.on(on) : c.filters.button}
-            title={c.filters.button}
-            aria-expanded={filtersOpen}
-            aria-controls={filtersOpen ? filtersId : undefined}
-            data-testid="hub-updates-filters"
-            onClick={() => {
-              close();
-              setFiltersOpen(v => !v);
-            }}
-            className={`relative flex size-9 cursor-pointer items-center justify-center border border-solid ${
-              filtersOpen ? "bg-gray-100" : "bg-background-secondary hover:bg-gray-100"
-            } border-border-medium text-typography-900`}
-          >
-            <Filter size={16} aria-hidden />
+          <span className="relative flex">
+            <DsButton
+              variant={filtersOpen ? "primary" : "secondary"}
+              iconOnly
+              aria-label={on ? c.filters.on(on) : c.filters.button}
+              title={c.filters.button}
+              aria-expanded={filtersOpen}
+              aria-controls={filtersOpen ? filtersId : undefined}
+              data-testid="hub-updates-filters"
+              onClick={() => {
+                close();
+                setFiltersOpen(v => !v);
+              }}
+              icon={<Filter size={16} aria-hidden />}
+            />
             {on > 0 && (
               <span
                 data-testid="hub-updates-filter-count"
@@ -480,14 +468,14 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
                 {on}
               </span>
             )}
-          </button>
+          </span>
           {filtersOpen && (
             <div
               id={filtersId}
               role="dialog"
               aria-label={c.filters.button}
               data-testid="hub-updates-filter-panel"
-              className="absolute inset-x-4 top-[38px] z-10 max-h-[70vh] overflow-y-auto border border-solid border-border-light bg-white shadow-[0_6px_14px_rgba(0,0,0,0.15)]"
+              className="absolute inset-x-4 top-[38px] z-10 max-h-[70vh] overflow-y-auto border border-solid border-border-light bg-white shadow-ds-float"
             >
               <div className="flex items-center px-3 pb-1 pt-2.5">
                 <span className="flex-1 text-sm font-semibold text-typography-900">

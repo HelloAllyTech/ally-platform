@@ -2,6 +2,7 @@ import { FC, useMemo, useState } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
 import { useGetCompetenciesQuery } from "@api";
 import { TooltipIcon } from "@assets";
@@ -61,9 +62,13 @@ export const TrackCompetenciesField: FC = () => {
       <span className="inline-flex items-center gap-1">
         <span className={labelClass}>{TRACK_COMPETENCIES_LABEL}</span>
         <Tooltip label={TRACK_COMPETENCIES_TOOLTIP} align="top">
-          <button type="button" className="cursor-pointer inline-flex items-center">
-            <TooltipIcon />
-          </button>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<TooltipIcon />}
+            aria-label="About competencies"
+          />
         </Tooltip>
       </span>
       <span className="text-xs text-typography-500">{TRACK_COMPETENCIES_HELP}</span>

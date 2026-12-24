@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetDebriefLearnerCommentsQuery } from "@api";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { en, ROUTES } from "@constants";
@@ -41,11 +42,11 @@ const Row: React.FC<{ c: DebriefLearnerCommentItem }> = ({ c }) => {
         {c.status === "resolved" && <span>{s.resolved}</span>}
       </div>
       {c.quotedText && (
-        <p className="m-0 border-l-2 border-neutral-200 pl-2.5 text-[13px] text-neutral-700">
+        <p className="m-0 border-l-2 border-neutral-200 pl-2.5 text-ds-caption text-neutral-700">
           “{c.quotedText}”
         </p>
       )}
-      <p className="m-0 text-[15px] text-typography-900">{c.body}</p>
+      <p className="m-0 text-ds-body-compact text-typography-900">{c.body}</p>
       <Link
         to={ROUTES.DEBRIEF_SESSION(c.runId)}
         className="self-start text-xs text-primary-500 underline"
@@ -77,14 +78,14 @@ const Page: React.FC<{ before?: string; onMore: (next: string) => void; last: bo
       ))}
       {last && next && (
         <li className="px-5 py-3">
-          <button
-            type="button"
+          <Button
+            variant="link"
+            size="sm"
             onClick={() => onMore(next)}
-            className="text-sm text-primary-500 underline"
             data-testid="learner-comments-more"
           >
             {s.more}
-          </button>
+          </Button>
         </li>
       )}
     </>

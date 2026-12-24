@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { GetScenarioType, TrackFormValues, TrackItemType } from "@types";
@@ -52,9 +53,13 @@ export const RoleplayItemEditor: FC<RoleplayItemEditorProps> = ({
             label="Picking a simulation fills in the item's Title above, but only if the title is still empty."
             align="top"
           >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label="More information"
+            />
           </Tooltip>
         </span>
         <ReferencePicker

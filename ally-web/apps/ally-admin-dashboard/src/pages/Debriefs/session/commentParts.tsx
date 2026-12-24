@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useAddDebriefCommentMutation,
   useDeleteDebriefCommentMutation,
@@ -409,24 +410,18 @@ const AgreementQuestions: React.FC<{
             data-testid={`agreement-${q.measure}`}
           >
             <div className="flex items-start gap-2">
-              <p className="flex-1 text-[13px] leading-snug text-typography-900">{label}</p>
+              <p className="flex-1 text-ds-caption leading-snug text-typography-900">{label}</p>
               <div className="flex shrink-0" role="group" aria-label={label}>
                 {[true, false].map(yes => (
-                  <button
+                  <DsButton
                     key={String(yes)}
-                    type="button"
+                    variant={q.answer === yes ? "primary" : "secondary"}
+                    size="sm"
                     aria-pressed={q.answer === yes}
                     onClick={() => onAnswer(q.measure, yes)}
-                    className={[
-                      "h-7 min-w-[44px] border px-2 text-xs",
-                      yes ? "" : "-ml-px",
-                      q.answer === yes
-                        ? "border-primary-500 bg-primary-500 text-white"
-                        : "border-neutral-300 bg-white text-typography-900",
-                    ].join(" ")}
                   >
                     {yes ? a.yes : a.no}
-                  </button>
+                  </DsButton>
                 ))}
               </div>
             </div>

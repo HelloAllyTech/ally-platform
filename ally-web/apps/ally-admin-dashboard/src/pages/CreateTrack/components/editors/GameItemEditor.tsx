@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
+import { Button, RadioGroup } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TRACK_GAME_CATALOG } from "@constants";
@@ -41,9 +42,13 @@ export const GameItemEditor: FC<GameItemEditorProps> = ({ sectionIndex, itemInde
               label="Which game the learner plays. Games are breaks, not exercises — pick one that fits the mood of the section it sits in."
               align="top"
             >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
             </Tooltip>
           </span>
 
@@ -51,34 +56,21 @@ export const GameItemEditor: FC<GameItemEditorProps> = ({ sectionIndex, itemInde
             control={control}
             name={`${base}.game.gameKey`}
             render={({ field }) => (
-              <div className="flex flex-col gap-2">
-                {TRACK_GAME_CATALOG.map(game => {
-                  const selected = field.value === game.key;
-                  return (
-                    <button
-                      key={game.key}
-                      type="button"
-                      onClick={() => field.onChange(game.key as TrackGameKey)}
-                      aria-pressed={selected}
-                      className={`text-left rounded-md border px-3 py-3 transition-colors ${
-                        selected
-                          ? "border-primary-400 bg-primary-50"
-                          : "border-border-light hover:bg-secondary-50"
-                      }`}
-                    >
-                      <span className="block text-sm font-medium text-typography-900">
-                        {game.name}
-                      </span>
-                      <span className="block text-xs text-typography-500 mt-0.5">
-                        {game.description}
-                      </span>
-                      <span className="block text-xs text-typography-400 mt-1">
-                        Typically {game.typicalPlay}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <RadioGroup
+                label="Game"
+                value={field.value ?? ""}
+                onValueChange={value => field.onChange(value as TrackGameKey)}
+                options={TRACK_GAME_CATALOG.map(game => ({
+                  value: game.key,
+                  label: game.name,
+                  description: (
+                    <>
+                      <span className="block">{game.description}</span>
+                      <span className="block">Typically {game.typicalPlay}</span>
+                    </>
+                  ),
+                }))}
+              />
             )}
           />
         </div>
@@ -90,9 +82,13 @@ export const GameItemEditor: FC<GameItemEditorProps> = ({ sectionIndex, itemInde
               label="A line shown above the game, e.g. 'Shake that last call off before the next roleplay.' Leave it blank to show just the game."
               align="top"
             >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
             </Tooltip>
           </span>
           <Controller

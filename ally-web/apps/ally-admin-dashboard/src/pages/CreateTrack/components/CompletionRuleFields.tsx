@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 
+import { Button, Input, Select } from "@ally-ui-mono/design-system";
 import { useGetAssessmentPairCompatQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { ToggleSwitch } from "@components";
@@ -34,8 +35,7 @@ interface CompletionRuleFieldsProps {
 }
 
 const fieldLabel = "text-xs font-medium text-typography-700";
-const numberInput =
-  "w-24 border border-border-light rounded-md px-2 py-1 text-sm outline-none focus:border-primary-400 disabled:opacity-60";
+const NO_PARTNER = "__none__";
 
 export const ROLEPLAY_COMPLETION_LOGIC_OPTIONS: Array<{
   value: RoleplayCompletionLogic;
@@ -115,9 +115,7 @@ interface RoleplayGateFieldsProps {
 }
 
 const helpButton = (
-  <button type="button" className="cursor-pointer inline-flex items-center">
-    <TooltipIcon />
-  </button>
+  <Button variant="ghost" size="sm" iconOnly icon={<TooltipIcon />} aria-label="More information" />
 );
 
 const oppositePhase = (phase: AssessmentPhase): AssessmentPhase =>
@@ -308,24 +306,20 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
         <div
           role="radiogroup"
           aria-labelledby={`${base}.type-label`}
-          className="inline-flex w-fit overflow-hidden rounded-md border border-border-light"
+          className="inline-flex w-fit gap-1"
         >
           {ROLEPLAY_TYPE_OPTIONS.map(option => (
             <Tooltip key={option.value} label={option.hint} align="top">
-              <button
-                type="button"
+              <Button
                 role="radio"
                 aria-checked={type === option.value}
+                variant={type === option.value ? "primary" : "secondary"}
+                size="sm"
                 disabled={disabled}
                 onClick={() => handleType(option.value)}
-                className={`px-4 py-1.5 text-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
-                  type === option.value
-                    ? "bg-primary-500 text-white"
-                    : "bg-white text-typography-700 hover:bg-neutral-100"
-                }`}
               >
                 {option.label}
-              </button>
+              </Button>
             </Tooltip>
           ))}
         </div>
@@ -341,19 +335,18 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
             control={control}
             name={`${base}.completionLogic`}
             render={({ field }) => (
-              <select
-                id={selectId}
-                disabled={disabled}
-                className="w-72 border border-border-light rounded-md px-2 py-1.5 text-sm outline-none focus:border-primary-400 disabled:opacity-60"
-                value={practiceLogic}
-                onChange={event => field.onChange(event.target.value as RoleplayCompletionLogic)}
-              >
-                {ROLEPLAY_COMPLETION_LOGIC_OPTIONS.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              <div className="w-72">
+                <Select
+                  id={selectId}
+                  disabled={disabled}
+                  value={practiceLogic}
+                  onValueChange={value => field.onChange(value as RoleplayCompletionLogic)}
+                  options={ROLEPLAY_COMPLETION_LOGIC_OPTIONS.map(option => ({
+                    value: option.value,
+                    label: option.label,
+                  }))}
+                />
+              </div>
             )}
           />
           {hint && <span className="text-xs text-typography-500">{hint}</span>}
@@ -371,16 +364,17 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
             control={control}
             name={`${base}.minScore`}
             render={({ field }) => (
-              <input
-                id={`${base}.minScore`}
-                type="number"
-                min={0}
-                disabled={disabled}
-                className={numberInput}
-                value={field.value ?? ""}
-                onChange={event => field.onChange(toNumber(event.target.value))}
-                onWheel={event => event.currentTarget.blur()}
-              />
+              <div className="w-24">
+                <Input
+                  id={`${base}.minScore`}
+                  type="number"
+                  min={0}
+                  disabled={disabled}
+                  value={field.value ?? ""}
+                  onChange={event => field.onChange(toNumber(event.target.value))}
+                  onWheel={event => event.currentTarget.blur()}
+                />
+              </div>
             )}
           />
           <span className="text-xs text-typography-500">{ROLEPLAY_PASS.noStatesHelp}</span>
@@ -409,32 +403,34 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
               <fieldset className="flex flex-col gap-1" disabled={disabled}>
                 <legend className={fieldLabel}>Minimum duration</legend>
                 <div className="flex items-center gap-2 mt-1">
-                  <input
-                    type="number"
-                    min={0}
-                    step={1}
-                    aria-label="Minimum duration minutes"
-                    className={numberInput}
-                    value={minutes ?? ""}
-                    onChange={event =>
-                      field.onChange(combineDuration(toNumber(event.target.value), seconds))
-                    }
-                    onWheel={event => event.currentTarget.blur()}
-                  />
+                  <div className="w-24">
+                    <Input
+                      type="number"
+                      min={0}
+                      step={1}
+                      aria-label="Minimum duration minutes"
+                      value={minutes ?? ""}
+                      onChange={event =>
+                        field.onChange(combineDuration(toNumber(event.target.value), seconds))
+                      }
+                      onWheel={event => event.currentTarget.blur()}
+                    />
+                  </div>
                   <span className="text-xs text-typography-700">min</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={59}
-                    step={1}
-                    aria-label="Minimum duration seconds"
-                    className={numberInput}
-                    value={seconds ?? ""}
-                    onChange={event =>
-                      field.onChange(combineDuration(minutes, toNumber(event.target.value)))
-                    }
-                    onWheel={event => event.currentTarget.blur()}
-                  />
+                  <div className="w-24">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={59}
+                      step={1}
+                      aria-label="Minimum duration seconds"
+                      value={seconds ?? ""}
+                      onChange={event =>
+                        field.onChange(combineDuration(minutes, toNumber(event.target.value)))
+                      }
+                      onWheel={event => event.currentTarget.blur()}
+                    />
+                  </div>
                   <span className="text-xs text-typography-700">sec</span>
                 </div>
                 <span className="text-xs text-typography-500">
@@ -503,19 +499,20 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
               control={control}
               name={`${base}.minLearnerTurns`}
               render={({ field }) => (
-                <input
-                  id={`${base}.minLearnerTurns`}
-                  type="number"
-                  min={MIN_LEARNER_TURNS}
-                  max={MAX_LEARNER_TURNS}
-                  step={1}
-                  disabled={disabled}
-                  placeholder={String(DEFAULT_MIN_LEARNER_TURNS)}
-                  className={numberInput}
-                  value={field.value ?? ""}
-                  onChange={event => field.onChange(toNumber(event.target.value))}
-                  onWheel={event => event.currentTarget.blur()}
-                />
+                <div className="w-24">
+                  <Input
+                    id={`${base}.minLearnerTurns`}
+                    type="number"
+                    min={MIN_LEARNER_TURNS}
+                    max={MAX_LEARNER_TURNS}
+                    step={1}
+                    disabled={disabled}
+                    placeholder={String(DEFAULT_MIN_LEARNER_TURNS)}
+                    value={field.value ?? ""}
+                    onChange={event => field.onChange(toNumber(event.target.value))}
+                    onWheel={event => event.currentTarget.blur()}
+                  />
+                </div>
               )}
             />
             <span className="text-xs text-typography-500">
@@ -540,16 +537,17 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
               control={control}
               name={`${base}.minScore`}
               render={({ field }) => (
-                <input
-                  id={`${base}.minScore`}
-                  type="number"
-                  min={0}
-                  disabled={disabled}
-                  className={numberInput}
-                  value={field.value ?? ""}
-                  onChange={event => field.onChange(toNumber(event.target.value))}
-                  onWheel={event => event.currentTarget.blur()}
-                />
+                <div className="w-24">
+                  <Input
+                    id={`${base}.minScore`}
+                    type="number"
+                    min={0}
+                    disabled={disabled}
+                    value={field.value ?? ""}
+                    onChange={event => field.onChange(toNumber(event.target.value))}
+                    onWheel={event => event.currentTarget.blur()}
+                  />
+                </div>
               )}
             />
             {criteria.assessmentPhase === "PRE" && (criteria.minScore ?? 0) > 0 && (
@@ -602,21 +600,18 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
                   {helpButton}
                 </Tooltip>
               </span>
-              <select
-                id={`${base}.useAs`}
-                disabled={disabled}
-                className="w-56 border border-border-light rounded-md px-2 py-1.5 text-sm outline-none focus:border-primary-400 disabled:opacity-60"
-                value={useAs}
-                onChange={event =>
-                  handleUseAs(event.target.value as "STANDALONE" | AssessmentPhase)
-                }
-              >
-                {ASSESSMENT_USE_OPTIONS.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              <div className="w-56">
+                <Select
+                  id={`${base}.useAs`}
+                  disabled={disabled}
+                  value={useAs}
+                  onValueChange={value => handleUseAs(value as "STANDALONE" | AssessmentPhase)}
+                  options={ASSESSMENT_USE_OPTIONS.map(option => ({
+                    value: option.value,
+                    label: option.label,
+                  }))}
+                />
+              </div>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -631,23 +626,24 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
                   {helpButton}
                 </Tooltip>
               </span>
-              <select
-                id={`${base}.pairedWith`}
-                disabled={disabled || offered.length === 0}
-                className="w-72 border border-border-light rounded-md px-2 py-1.5 text-sm outline-none focus:border-primary-400 disabled:opacity-60"
-                value={partnerKey}
-                onChange={event => handlePairedWith(event.target.value)}
-              >
-                <option value="">{offered.length === 0 ? "No other assessments" : "None"}</option>
-                {offered.map(candidate => (
-                  <option
-                    key={`${candidate.sectionIndex}:${candidate.itemIndex}`}
-                    value={`${candidate.sectionIndex}:${candidate.itemIndex}`}
-                  >
-                    {candidate.label}
-                  </option>
-                ))}
-              </select>
+              <div className="w-72">
+                <Select
+                  id={`${base}.pairedWith`}
+                  disabled={disabled || offered.length === 0}
+                  value={partnerKey === "" ? NO_PARTNER : partnerKey}
+                  onValueChange={value => handlePairedWith(value === NO_PARTNER ? "" : value)}
+                  options={[
+                    {
+                      value: NO_PARTNER,
+                      label: offered.length === 0 ? "No other assessments" : "None",
+                    },
+                    ...offered.map(candidate => ({
+                      value: `${candidate.sectionIndex}:${candidate.itemIndex}`,
+                      label: candidate.label,
+                    })),
+                  ]}
+                />
+              </div>
             </div>
           </div>
 
@@ -743,9 +739,7 @@ export const CompletionRuleFields: FC<CompletionRuleFieldsProps> = ({
               label="Percentage of the video a learner must watch before this item counts as complete."
               align="top"
             >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
+              {helpButton}
             </Tooltip>
           </span>
           <Controller
@@ -780,15 +774,16 @@ export const CompletionRuleFields: FC<CompletionRuleFieldsProps> = ({
             control={control}
             name={`${base}.minReadSeconds`}
             render={({ field }) => (
-              <input
-                type="number"
-                min={0}
-                disabled={disabled}
-                className={numberInput}
-                value={field.value ?? ""}
-                onChange={event => field.onChange(toNumberOrUndefined(event.target.value))}
-                onWheel={event => event.currentTarget.blur()}
-              />
+              <div className="w-24">
+                <Input
+                  type="number"
+                  min={0}
+                  disabled={disabled}
+                  value={field.value ?? ""}
+                  onChange={event => field.onChange(toNumberOrUndefined(event.target.value))}
+                  onWheel={event => event.currentTarget.blur()}
+                />
+              </div>
             )}
           />
         </div>

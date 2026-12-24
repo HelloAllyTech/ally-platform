@@ -1,5 +1,6 @@
 import React, { ReactNode, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { DebriefRate } from "@types";
 
@@ -204,13 +205,11 @@ export const RateDots: React.FC<{
         );
       })}
       {top && rows.length > top && (
-        <button
-          type="button"
-          className="mt-2 self-start text-xs text-blue-700 underline"
-          onClick={() => setAll(v => !v)}
-        >
-          {all ? s.showFewer(top) : s.showAll(rows.length)}
-        </button>
+        <div className="mt-2 self-start">
+          <Button variant="link" size="sm" onClick={() => setAll(v => !v)}>
+            {all ? s.showFewer(top) : s.showAll(rows.length)}
+          </Button>
+        </div>
       )}
       {legend && (
         <p className="mt-2 text-xs text-typography-500">{s.thinLegend(MIN_RATE_SAMPLE)}</p>
@@ -500,7 +499,7 @@ export const KappaScale: React.FC<{ kappa: number | null; n: number }> = ({ kapp
           />
         )}
       </div>
-      <div className="flex text-[11px] leading-tight text-typography-500">
+      <div className="flex text-ds-caption leading-tight text-typography-500">
         {bands.map(b => (
           <span key={b} className="flex-1">
             {b}

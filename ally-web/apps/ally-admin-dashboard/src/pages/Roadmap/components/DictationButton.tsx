@@ -3,6 +3,7 @@ import React from "react";
 import { Mic } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
@@ -191,13 +192,9 @@ export const DictationButton: React.FC<DictationButtonProps> = ({
           )}
         </motion.button>
         {recording && (
-          <button
-            type="button"
-            onClick={cancel}
-            className="text-xs text-typography-secondary underline-offset-2 hover:underline"
-          >
+          <DsButton variant="link" size="sm" onClick={cancel}>
             {copy.cancelHint}
-          </button>
+          </DsButton>
         )}
       </span>
       {/* Recording, saving and agent-turn status are polite live regions (§4.10). */}

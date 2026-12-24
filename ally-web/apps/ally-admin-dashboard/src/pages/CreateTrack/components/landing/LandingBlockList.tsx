@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Locked } from "@assets";
 import { ToggleSwitch } from "@components";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -77,13 +78,15 @@ export const LandingBlockList: FC<LandingBlockListProps> = ({
             />
           ) : key === "contentNotes" ? (
             <Tooltip label={en.courseLanding.contentNotesLockHint} align="top">
-              <button
-                type="button"
-                className="inline-flex items-center justify-center w-6 h-6 cursor-help text-typography-700"
-                aria-label={en.courseLanding.contentNotesLockHint}
-              >
-                <Locked className="w-4 h-4" aria-hidden="true" />
-              </button>
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<Locked className="w-4 h-4" aria-hidden="true" />}
+                  aria-label={en.courseLanding.contentNotesLockHint}
+                />
+              </span>
             </Tooltip>
           ) : (
             // Hero has no switch of its own: its hook is what turns the layout on. A spacer keeps

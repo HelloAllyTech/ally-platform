@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { AgentLogEntry } from "@types";
 
 import {
@@ -38,19 +39,19 @@ const Quote: React.FC<{ children: React.ReactNode; code?: string | null }> = ({
   children,
   code,
 }) => (
-  <blockquote className="m-0 border-l-2 border-neutral-300 pl-3 text-[13px] leading-normal text-neutral-800">
+  <blockquote className="m-0 border-l-2 border-neutral-300 pl-3 text-ds-caption leading-normal text-neutral-800">
     {code && <span className="mr-1.5 font-semibold text-neutral-600">{code} · </span>}
     {children}
   </blockquote>
 );
 
 const OBS_STYLE: Record<string, string> = {
-  observed: "bg-[#DEFBE6] text-[#0E6027]",
-  done_well: "bg-[#DEFBE6] text-[#0E6027]",
-  strength: "bg-[#DEFBE6] text-[#0E6027]",
-  partial: "bg-[#FCF4D6] text-[#8A3800]",
-  missed: "bg-[#FFF1F1] text-[#A2191F]",
-  risk: "bg-[#FFF1F1] text-[#A2191F]",
+  observed: "bg-ds-success-bg text-ds-success",
+  done_well: "bg-ds-success-bg text-ds-success",
+  strength: "bg-ds-success-bg text-ds-success",
+  partial: "bg-ds-warning-bg text-ds-warning",
+  missed: "bg-ds-danger-bg text-ds-danger",
+  risk: "bg-ds-danger-bg text-ds-danger",
 };
 
 export const Chip: React.FC<{ code: string }> = ({ code }) => (
@@ -75,7 +76,7 @@ const SafetyFound: React.FC<{ output: Obj }> = ({ output }) => {
   return (
     <div className="flex flex-col gap-2" data-testid="found-safety">
       {cues.length ? (
-        <table className="w-full border-collapse text-left text-[13px]">
+        <table className="w-full border-collapse text-left text-ds-caption">
           <thead>
             <tr className="text-xs text-neutral-600">
               <th className="py-1 pr-3 font-normal">Turn</th>
@@ -98,9 +99,9 @@ const SafetyFound: React.FC<{ output: Obj }> = ({ output }) => {
           </tbody>
         </table>
       ) : (
-        <p className="m-0 text-[13px]">No risk cues.</p>
+        <p className="m-0 text-ds-caption">No risk cues.</p>
       )}
-      <p className="m-0 text-[13px] text-neutral-700">
+      <p className="m-0 text-ds-caption text-neutral-700">
         Learner distress:{" "}
         {distress.length
           ? distress.map(d => (typeof d === "string" ? d : plainText(d))).join("; ")
@@ -124,7 +125,7 @@ const AnalystFound: React.FC<{ output: Obj; expandAll: boolean }> = ({ output, e
         const turn = turnText(b.turn_index);
         const quote = str(b.quote);
         return (
-          <div key={i} className="flex min-w-0 items-baseline gap-3 text-[13px]">
+          <div key={i} className="flex min-w-0 items-baseline gap-3 text-ds-caption">
             <span className="w-[220px] shrink-0 truncate font-semibold" title={str(b.skill) ?? ""}>
               {str(b.skill) ?? "—"}
             </span>
@@ -136,13 +137,11 @@ const AnalystFound: React.FC<{ output: Obj; expandAll: boolean }> = ({ output, e
         );
       })}
       {rows.length > SHOWN_SKILLS && !expandAll && (
-        <button
-          type="button"
-          onClick={() => setAll(a => !a)}
-          className="self-start border-0 bg-transparent p-0 text-[13px] text-primary-500 hover:underline"
-        >
-          {all ? "Show fewer ▴" : `Show all ${rows.length} skills ▾`}
-        </button>
+        <div className="self-start">
+          <Button variant="link" size="sm" onClick={() => setAll(a => !a)}>
+            {all ? "Show fewer ▴" : `Show all ${rows.length} skills ▾`}
+          </Button>
+        </div>
       )}
     </div>
   );
@@ -157,7 +156,7 @@ const PlannerFound: React.FC<{ output: Obj }> = ({ output }) => {
   return (
     <div className="flex flex-col gap-1.5" data-testid="found-planner">
       {added.length ? (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-ds-caption">
           {added.map((a, i) => {
             const turns = asArr(a.focus_turns).filter(t => typeof t === "number");
             return (
@@ -170,10 +169,10 @@ const PlannerFound: React.FC<{ output: Obj }> = ({ output }) => {
           })}
         </ul>
       ) : (
-        <p className="m-0 text-[13px]">Added none.</p>
+        <p className="m-0 text-ds-caption">Added none.</p>
       )}
       {left.length > 0 && (
-        <p className="m-0 text-[13px] text-neutral-700">
+        <p className="m-0 text-ds-caption text-neutral-700">
           Not added:{" "}
           {left
             .map(c => {
@@ -201,7 +200,7 @@ const GuidanceFound: React.FC<{ output: Obj }> = ({ output }) => {
           </Quote>
         ))
       ) : (
-        <p className="m-0 text-[13px]">No passages kept.</p>
+        <p className="m-0 text-ds-caption">No passages kept.</p>
       )}
     </div>
   );
@@ -216,20 +215,22 @@ const CardsFound: React.FC<{ output: Obj }> = ({ output }) => {
   const next = asObj(c.practise_next);
   return (
     <div
-      className="flex flex-col gap-2 rounded-sm border border-neutral-200 bg-white p-3 text-[13px] leading-normal"
+      className="flex flex-col gap-2 rounded-sm border border-neutral-200 bg-white p-3 text-ds-caption leading-normal"
       data-testid="found-cards"
     >
-      {str(c.opening) && <p className="m-0 font-secondary text-[15px]">{c.opening as string}</p>}
+      {str(c.opening) && (
+        <p className="m-0 font-secondary text-ds-body-compact">{c.opening as string}</p>
+      )}
       {moment && (
         <div>
-          <span className="font-semibold text-[#A2191F]">An important moment · </span>
+          <span className="font-semibold text-ds-danger">An important moment · </span>
           {str(moment.lead)} {str(moment.body)}
           {str(moment.quote) && <Quote>“{moment.quote as string}”</Quote>}
         </div>
       )}
       {worked.map((w, i) => (
         <div key={`w${i}`}>
-          <span className="font-semibold text-[#0E6027]">What worked · </span>
+          <span className="font-semibold text-ds-success">What worked · </span>
           {str(w.skill) ? `${w.skill} — ` : ""}
           {str(w.lead)} {str(w.body)}
           {str(w.quote) && <Quote>“{w.quote as string}”</Quote>}
@@ -237,7 +238,7 @@ const CardsFound: React.FC<{ output: Obj }> = ({ output }) => {
       ))}
       {workOn.map((w, i) => (
         <div key={`o${i}`}>
-          <span className="font-semibold text-[#8A3800]">Work on this · </span>
+          <span className="font-semibold text-ds-warning">Work on this · </span>
           {str(w.skill) ? `${w.skill} — ` : ""}
           {str(w.lead)} {str(w.why)}
           {str(w.try_saying) && <span> Try: “{w.try_saying as string}”</span>}
@@ -270,12 +271,15 @@ const ChecksFound: React.FC<{ output: Obj }> = ({ output }) => {
   );
   const failures = objs(output.failures);
   return (
-    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]" data-testid="found-checks">
+    <ul
+      className="m-0 flex list-none flex-col gap-1 p-0 text-ds-caption"
+      data-testid="found-checks"
+    >
       {failures.map((f, i) => {
         const code = str(f.code) ?? "?";
         const soft = advisory.has(code);
         return (
-          <li key={i} className={soft ? "text-[#8A3800]" : "text-[#A2191F]"}>
+          <li key={i} className={soft ? "text-ds-warning" : "text-ds-danger"}>
             {soft ? "! " : "✕ "}
             {humanCode(code)}
             {str(f.detail) ? ` — ${f.detail}` : ""}
@@ -283,7 +287,7 @@ const ChecksFound: React.FC<{ output: Obj }> = ({ output }) => {
           </li>
         );
       })}
-      <li className="text-[#0E6027]">
+      <li className="text-ds-success">
         ✓ {failures.length ? "Every other check passed" : "Every check passed"}
       </li>
     </ul>
@@ -300,7 +304,11 @@ const DraftScoreFound: React.FC<{ output: Obj; bar: number }> = ({ output, bar }
   return (
     <div className="flex flex-col gap-2" data-testid="found-draft-score">
       {dims.map(d => (
-        <div key={d.name} className="flex items-center gap-3 text-[13px]" title={d.reasoning ?? ""}>
+        <div
+          key={d.name}
+          className="flex items-center gap-3 text-ds-caption"
+          title={d.reasoning ?? ""}
+        >
           <span className="w-[180px] shrink-0 truncate">{d.name}</span>
           <span className="h-2 max-w-[260px] flex-1 bg-neutral-100">
             <span
@@ -312,11 +320,11 @@ const DraftScoreFound: React.FC<{ output: Obj; bar: number }> = ({ output, bar }
         </div>
       ))}
       {overall !== null && (
-        <div className="flex items-center gap-3 text-[13px]" data-testid="draft-overall">
+        <div className="flex items-center gap-3 text-ds-caption" data-testid="draft-overall">
           <span className="w-[180px] shrink-0 font-semibold">Overall · bar is {bar}</span>
           <span className="relative h-2 max-w-[260px] flex-1 bg-neutral-100">
             <span
-              className={`block h-2 ${overall >= bar ? "bg-[#24A148]" : "bg-[#DA1E28]"}`}
+              className={`block h-2 ${overall >= bar ? "bg-ds-success" : "bg-ds-danger"}`}
               style={{ width: `${Math.min(100, overall * 10)}%` }}
             />
             <span
@@ -328,7 +336,7 @@ const DraftScoreFound: React.FC<{ output: Obj; bar: number }> = ({ output, bar }
         </div>
       )}
       {fixes.length > 0 && (
-        <div className="text-[13px]">
+        <div className="text-ds-caption">
           <div className="text-xs text-neutral-600">What to change (sent to the Reviser)</div>
           <ul className="m-0 pl-4">
             {fixes.map((f, i) => (
@@ -351,8 +359,8 @@ const QualityFound: React.FC<{ output: Obj }> = ({ output }) => {
   const lowest = dims.length ? dims.reduce((a, b) => (b.score < a.score ? b : a)) : null;
   return (
     <div className="flex items-center gap-4" data-testid="found-quality">
-      <span className="font-secondary text-[32px] leading-none">{overall ?? "—"}</span>
-      <p className="m-0 text-[13px] text-neutral-800">
+      <span className="font-secondary text-ds-h1 leading-none">{overall ?? "—"}</span>
+      <p className="m-0 text-ds-caption text-neutral-800">
         {fails.length ? `Serious problems: ${fails.join(", ")}.` : "No serious problems."}
         {lowest ? ` Lowest: ${lowest.name} ${lowest.score}.` : ""}
         {str(output.note) ? ` ${output.note}` : ""} Scored by a separate AI reviewer that never sees
@@ -364,7 +372,10 @@ const QualityFound: React.FC<{ output: Obj }> = ({ output }) => {
 
 /** Findings agents (history, language, …): one line per finding. */
 const FindingsFound: React.FC<{ output: Obj }> = ({ output }) => (
-  <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]" data-testid="found-findings">
+  <ul
+    className="m-0 flex list-none flex-col gap-1.5 p-0 text-ds-caption"
+    data-testid="found-findings"
+  >
     {objs(output.findings).map((f, i) => (
       <li key={i} className="flex min-w-0 items-baseline gap-2">
         <Chip code={str(f.kind) ?? "context"} />
@@ -390,7 +401,6 @@ export const Details: React.FC<{ rows: DetailRow[] }> = ({ rows }) => {
       openLabel="Hide details ▴"
       className="flex flex-col gap-1.5"
       testId="log-details"
-      buttonClassName="self-start border-0 bg-transparent p-0 text-xs text-primary-500 hover:underline"
     >
       <dl
         className="m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5 text-xs text-neutral-700"
@@ -414,7 +424,7 @@ export const KeyValues: React.FC<{ value: unknown }> = ({ value }) => {
   const o = asObj(value);
   if (!o) {
     return (
-      <p className="m-0 whitespace-pre-wrap text-[13px]" data-testid="found-kv">
+      <p className="m-0 whitespace-pre-wrap text-ds-caption" data-testid="found-kv">
         {plainText(value)}
       </p>
     );
@@ -425,7 +435,7 @@ export const KeyValues: React.FC<{ value: unknown }> = ({ value }) => {
     <div className="flex flex-col gap-1.5">
       {shown.length ? (
         <dl
-          className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-[13px]"
+          className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-ds-caption"
           data-testid="found-kv"
         >
           {shown.map(r => (
@@ -436,7 +446,7 @@ export const KeyValues: React.FC<{ value: unknown }> = ({ value }) => {
           ))}
         </dl>
       ) : (
-        <p className="m-0 text-[13px] text-neutral-600" data-testid="found-kv">
+        <p className="m-0 text-ds-caption text-neutral-600" data-testid="found-kv">
           Nothing notable.
         </p>
       )}
@@ -450,12 +460,12 @@ const ProfileFound: React.FC<{ output: Obj }> = ({ output }) => {
   const facts = profileFacts(output.profile);
   return (
     <div className="flex flex-col gap-1.5" data-testid="found-profile">
-      <p className="m-0 text-[13px]" data-testid="found-profile-sentence">
+      <p className="m-0 text-ds-caption" data-testid="found-profile-sentence">
         {profileSentence(output)}
       </p>
       {facts.length > 0 && (
         <ul
-          className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[13px] text-neutral-800"
+          className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-ds-caption text-neutral-800"
           data-testid="found-profile-facts"
         >
           {facts.map(f => (
@@ -509,7 +519,7 @@ export const Found: React.FC<{
   const o = asObj(e.output);
   if (!o) {
     if (e.output === null || e.output === undefined) {
-      return <p className="m-0 text-[13px] text-neutral-600">No reply.</p>;
+      return <p className="m-0 text-ds-caption text-neutral-600">No reply.</p>;
     }
     return <KeyValues value={e.output} />;
   }
@@ -535,7 +545,7 @@ export const Found: React.FC<{
       return <QualityFound output={o} />;
     case "decide":
       return (
-        <p className="m-0 text-[13px]" data-testid="found-decision">
+        <p className="m-0 text-ds-caption" data-testid="found-decision">
           {str(o.why) ?? humanCode(str(o.status) ?? "—")}
         </p>
       );
@@ -543,7 +553,7 @@ export const Found: React.FC<{
       const overall = numOr(o.overall);
       const meets = o.draftMeetsBar === true;
       return (
-        <p className="m-0 text-[13px]" data-testid="found-decision">
+        <p className="m-0 text-ds-caption" data-testid="found-decision">
           {overall !== null ? `Overall ${overall}, ` : ""}
           {meets ? "meets the bar" : "below the bar"}
           {str(o.next) ? `; next: ${entryName(o.next as string)}` : ""}.

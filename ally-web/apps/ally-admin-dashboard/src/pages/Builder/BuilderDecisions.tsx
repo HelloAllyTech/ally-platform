@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Tile } from "@ally-ui-mono/ui-shared";
 import { useAnswerBuilderDecisionMutation, useGetBuilderDecisionsQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -295,20 +296,15 @@ export const BuilderDecisions: React.FC = () => {
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {DECISION_CATEGORY_FILTERS.map(filter => (
-            <button
+            <DsButton
               key={filter}
-              type="button"
+              variant={category === filter ? "primary" : "secondary"}
+              size="sm"
               aria-pressed={category === filter}
               onClick={() => setCategory(filter)}
-              className={[
-                "rounded-full border px-3 py-1 text-xs transition-colors",
-                category === filter
-                  ? "border-primary-600 bg-primary-600 text-white"
-                  : "border-neutral-300 text-typography-700 hover:border-primary-400",
-              ].join(" ")}
             >
               {strings.categories[filter]} <span className="tabular-nums">{counts[filter]}</span>
-            </button>
+            </DsButton>
           ))}
           <span className="ml-auto text-xs text-typography-500">
             {!loadFailed && strings.waiting(allDecisions.length)}

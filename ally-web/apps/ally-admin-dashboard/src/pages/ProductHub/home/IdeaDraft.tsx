@@ -3,6 +3,7 @@ import React, { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { hubErrorMessage, isHubConflict } from "@api/productHub";
 import {
   type HubCheckRow,
@@ -223,20 +224,12 @@ export const IdeaDraft: React.FC<{ data: HubInterview }> = ({ data }) => {
               style={{ top: picked.top, left: picked.left }}
               className="absolute z-20 flex gap-0.5 bg-gray-900 p-1 shadow-lg"
             >
-              <button
-                type="button"
-                onClick={() => choose("hub")}
-                className="h-8 cursor-pointer border-0 bg-gray-700 px-2.5 text-xs text-white hover:bg-gray-600"
-              >
+              <DsButton variant="secondary" size="sm" onClick={() => choose("hub")}>
                 {c.margin.askHub}
-              </button>
-              <button
-                type="button"
-                onClick={() => choose("comment")}
-                className="h-8 cursor-pointer border-0 bg-transparent px-2.5 text-xs text-white hover:bg-gray-700"
-              >
+              </DsButton>
+              <DsButton variant="secondary" size="sm" onClick={() => choose("comment")}>
                 {c.margin.comment}
-              </button>
+              </DsButton>
             </div>
           )}
           {sections.map(s => (

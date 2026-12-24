@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 
 import { Link, useLocation } from "react-router-dom";
 
+import { Button as DsButton, Checkbox, Input, RadioGroup } from "@ally-ui-mono/design-system";
 import { type BugFindingSeverity, type BugFindingSource } from "@types";
 
 import {
@@ -204,11 +205,12 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
     onChange: () => void,
     count?: number,
   ) => (
-    <label key={key} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-      <input type="checkbox" checked={checked} onChange={onChange} />
-      <span className="flex-1">{label}</span>
+    <div key={key} className="flex items-center gap-2 py-1 text-sm">
+      <span className="flex-1">
+        <Checkbox label={label} checked={checked} onCheckedChange={onChange} />
+      </span>
       {count !== undefined && <span className="text-xs text-typography-500">{count}</span>}
-    </label>
+    </div>
   );
 
   const repos = Object.keys(v.facets.repos).sort();
@@ -233,7 +235,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
           <label htmlFor={inputId} className="sr-only">
             {c.searchLabel}
           </label>
-          <input
+          <Input
             id={inputId}
             role="combobox"
             aria-expanded={picker.open}
@@ -243,9 +245,6 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
             value={pane.search}
             placeholder={c.buckets[v.bucket]}
             onChange={e => setPane({ search: e.target.value })}
-            className={`h-9 w-full border border-solid border-border-medium bg-background-secondary pl-2.5 pr-14 text-sm font-medium text-typography-900 placeholder:text-typography-900 ${
-              phone ? "h-10" : ""
-            }`}
           />
           <span
             className="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-xs text-typography-500"
@@ -253,15 +252,17 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
           >
             {v.loaded ? v.counts[v.bucket] : ""}
           </span>
-          <button
-            type="button"
-            aria-label={c.showBuckets}
-            aria-haspopup="listbox"
-            onClick={() => picker.setOpen(o => !o)}
-            className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent"
-          >
-            {chevron}
-          </button>
+          <span className="absolute right-1 top-1/2 flex -translate-y-1/2">
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={c.showBuckets}
+              aria-haspopup="listbox"
+              onClick={() => picker.setOpen(o => !o)}
+              icon={chevron}
+            />
+          </span>
           {picker.open && (
             <ul
               id={listId}
@@ -298,36 +299,37 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
           )}
         </div>
         <div ref={filter.ref} className="relative shrink-0">
-          <button
-            type="button"
-            aria-label={facetCount ? `${c.filters}, ${c.filtersCount(facetCount)}` : c.filters}
-            aria-expanded={filter.open}
-            data-testid="hub-bugs-filter"
-            onClick={() => filter.setOpen(o => !o)}
-            className={`relative flex size-9 cursor-pointer items-center justify-center border border-solid border-border-medium bg-white ${
-              phone ? "size-10" : ""
-            }`}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden
-            >
-              <path d="M3 5h18l-7 8v6l-4-2v-4z" />
-            </svg>
+          <span className="relative flex">
+            <DsButton
+              variant="secondary"
+              iconOnly
+              aria-label={facetCount ? `${c.filters}, ${c.filtersCount(facetCount)}` : c.filters}
+              aria-expanded={filter.open}
+              data-testid="hub-bugs-filter"
+              onClick={() => filter.setOpen(o => !o)}
+              icon={
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden
+                >
+                  <path d="M3 5h18l-7 8v6l-4-2v-4z" />
+                </svg>
+              }
+            />
             {facetCount > 0 && (
               <span
                 data-testid="hub-bugs-filter-count"
-                className="absolute -right-1.5 -top-1.5 rounded-[9px] bg-primary-500 px-[5px] text-xs leading-4 text-white"
+                className="absolute -right-1.5 -top-1.5 rounded-ds-full bg-primary-500 px-ds-1 text-xs leading-4 text-white"
               >
                 {facetCount}
               </span>
             )}
-          </button>
+          </span>
           {filter.open && (
             <div
               role="dialog"
@@ -404,18 +406,22 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
                 <legend className="mb-1 text-xs font-semibold text-typography-700">
                   {c.facet.age}
                 </legend>
-                {AGE_FILTERS.map((a: AgeFilter) => (
-                  <label key={a} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-                    <input
-                      type="radio"
-                      name={`${inputId}-age`}
-                      checked={pane.filters.age === a}
-                      onChange={() => setPane({ filters: { ...pane.filters, age: a } })}
-                    />
-                    <span className="flex-1">{c.ages[a]}</span>
-                    <span className="text-xs text-typography-500">{v.facets.ages[a]}</span>
-                  </label>
-                ))}
+                <RadioGroup
+                  label={c.facet.age}
+                  value={pane.filters.age}
+                  onValueChange={a =>
+                    setPane({ filters: { ...pane.filters, age: a as AgeFilter } })
+                  }
+                  options={AGE_FILTERS.map((a: AgeFilter) => ({
+                    value: a,
+                    label: (
+                      <span className="flex gap-2">
+                        <span className="flex-1">{c.ages[a]}</span>
+                        <span className="text-xs text-typography-500">{v.facets.ages[a]}</span>
+                      </span>
+                    ),
+                  }))}
+                />
               </fieldset>
               {facetBox(
                 "duplicates",

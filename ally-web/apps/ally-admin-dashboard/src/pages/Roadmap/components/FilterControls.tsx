@@ -3,6 +3,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { Close, Filter } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetRoadmapFacetsQuery,
   useGetRoadmapItemsQuery,
@@ -210,17 +211,17 @@ export const FilterButton: React.FC<{
   const f = en.roadmapV2.filter;
   return (
     <>
-      <button
+      <DsButton
         ref={ref}
-        type="button"
+        variant="secondary"
+        size="sm"
+        icon={<Filter size={16} aria-hidden />}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        className="inline-flex min-h-8 items-center gap-1.5 rounded border border-border-light px-3 text-sm text-typography-primary hover:bg-neutral-50"
       >
-        <Filter size={16} aria-hidden />
         {count ? f.buttonCount(count) : f.button}
-      </button>
+      </DsButton>
       <FilterDropdown<FilterDropdownState>
         isOpen={open}
         onClose={() => setOpen(false)}
@@ -356,7 +357,7 @@ export const FilterChips: React.FC<{
               layout={reduced ? false : "position"}
               {...popVariants(reduced)}
               transition={motionTransition("fast", "productive", reduced)}
-              className="inline-flex items-center gap-1 rounded-[20px] border border-border-light py-0.5 pl-2.5 pr-1 text-xs text-typography-primary"
+              className="inline-flex items-center gap-1 rounded-ds-full border border-border-light py-0.5 pl-2.5 pr-1 text-xs text-typography-primary"
             >
               {text}
               <RoadmapIconButton label={f.removeChip(text)} onClick={() => onRemove(chip)}>
@@ -367,13 +368,9 @@ export const FilterChips: React.FC<{
         })}
       </AnimatePresence>
       <li>
-        <button
-          type="button"
-          onClick={onClear}
-          className="min-h-6 px-1 text-xs text-primary-700 underline-offset-2 hover:underline"
-        >
+        <DsButton variant="link" size="sm" onClick={onClear}>
           {f.clear}
-        </button>
+        </DsButton>
       </li>
     </ul>
   );

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetDebriefChangeQuery,
   useGetDebriefChangesQuery,
@@ -60,21 +61,21 @@ export const groupOf = (state: ChangeState): ChangeGroup => {
 };
 
 const GROUP_DOT: Record<ChangeGroup, string> = {
-  waits: "bg-[#F1C21B]",
+  waits: "bg-ds-warning",
   trying: "bg-primary-500",
   testing: "bg-primary-300",
   proposed: "bg-neutral-300",
-  building: "bg-[#8A3FFC]",
+  building: "bg-ds-accent",
   live: "bg-success-500",
   undone: "bg-neutral-500",
 };
 
 const STATE_TAG: Record<ChangeGroup, string> = {
-  waits: "bg-[#FFF2E8] text-[#8A3800]",
+  waits: "bg-ds-warning-bg text-ds-warning",
   trying: "bg-primary-50 text-primary-700",
   testing: "bg-primary-50 text-primary-700",
   proposed: "bg-neutral-100 text-neutral-900",
-  building: "bg-[#E8DAFF] text-[#491D8B]",
+  building: "bg-ds-accent-soft text-ds-accent",
   live: "bg-success-50 text-success-600",
   undone: "bg-neutral-100 text-neutral-900",
 };
@@ -120,7 +121,7 @@ const Detail: React.FC<{ change: DebriefChange; canAct: boolean; access: Debrief
   ].filter(Boolean) as string[];
   return (
     <article className="flex min-w-0 flex-col gap-4" data-testid="change-detail">
-      <div className="flex min-w-0 flex-nowrap items-center gap-2 text-[13px]">
+      <div className="flex min-w-0 flex-nowrap items-center gap-2 text-ds-caption">
         <span className="shrink-0 text-neutral-600">{change.kind}</span>
         <span
           className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_TAG[group]}`}
@@ -139,7 +140,7 @@ const Detail: React.FC<{ change: DebriefChange; canAct: boolean; access: Debrief
         <span className="min-w-0 truncate text-neutral-600">{change.when}</span>
       </div>
       {/* A waiting change's result only repeats why it waits: the title leads instead. */}
-      <h2 className="m-0 font-secondary text-[22px] font-normal leading-snug">
+      <h2 className="m-0 font-secondary text-ds-h3 font-normal leading-snug">
         {change.state === "waits" ? change.title : change.result}
       </h2>
       {change.state === "waits" && (
@@ -228,7 +229,7 @@ const Detail: React.FC<{ change: DebriefChange; canAct: boolean; access: Debrief
           )}
         </div>
       )}
-      {change.basedOn && <p className="m-0 text-[13px] text-neutral-600">{change.basedOn}</p>}
+      {change.basedOn && <p className="m-0 text-ds-caption text-neutral-600">{change.basedOn}</p>}
     </article>
   );
 };
@@ -363,14 +364,14 @@ export const ChangesView: React.FC<{
             scoped={!!shown && !allMessages}
             headerAction={
               shown ? (
-                <button
-                  type="button"
-                  className="text-[13px] font-semibold text-primary-500"
+                <DsButton
+                  variant="link"
+                  size="sm"
                   onClick={() => setAllMessages(v => !v)}
                   data-testid="changes-pm-scope"
                 >
                   {allMessages ? c.thisChangeOnly : c.allMessages}
-                </button>
+                </DsButton>
               ) : undefined
             }
             suggestions={

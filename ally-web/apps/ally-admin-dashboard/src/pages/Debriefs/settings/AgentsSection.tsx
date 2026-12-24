@@ -222,7 +222,7 @@ export const AgentsSection: React.FC = () => {
         </p>
       )}
       {data.canary && (
-        <p className="text-[13px] text-neutral-600" data-testid="agents-canary">
+        <p className="text-ds-caption text-neutral-600" data-testid="agents-canary">
           {s.canary(data.canary.version, Math.round(data.canary.share * 100))}
         </p>
       )}
@@ -247,7 +247,7 @@ export const AgentsSection: React.FC = () => {
         {agents.length === 0 && <p className="text-sm text-neutral-600">{s.allAgents.none}</p>}
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
-            <tr className="border-b border-neutral-100 text-left text-[13px] text-neutral-600">
+            <tr className="border-b border-neutral-100 text-left text-ds-caption text-neutral-600">
               <th className="w-[26%] py-2 font-normal">{s.allAgents.columns.agent}</th>
               <th className="w-[13%] py-2 font-normal">{s.allAgents.columns.runs}</th>
               <th className="w-[20%] py-2 font-normal">{s.allAgents.columns.model}</th>
@@ -482,7 +482,7 @@ export const AgentsSection: React.FC = () => {
         </h3>
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
-            <tr className="border-b border-neutral-100 text-left text-[13px] text-neutral-600">
+            <tr className="border-b border-neutral-100 text-left text-ds-caption text-neutral-600">
               <th className="w-[28%] py-2 font-normal">{s.byRecipe.agent}</th>
               {data.recipes.map(r => (
                 <th
@@ -521,7 +521,7 @@ export const AgentsSection: React.FC = () => {
                   })}
                 </tr>
               ))}
-            <tr className="text-[13px] text-neutral-600">
+            <tr className="text-ds-caption text-neutral-600">
               <td className="py-2 pr-2">{s.byRecipe.rounds}</td>
               {data.recipes.map(r => (
                 <td key={r.key} className="py-2 text-center" data-testid={`agents-rounds-${r.key}`}>
@@ -531,7 +531,7 @@ export const AgentsSection: React.FC = () => {
             </tr>
           </tbody>
         </table>
-        <p className="m-0 text-[13px] text-neutral-600">{s.byRecipe.plannerNote}</p>
+        <p className="m-0 text-ds-caption text-neutral-600">{s.byRecipe.plannerNote}</p>
       </section>
 
       {data.dataAccess && (
@@ -578,7 +578,7 @@ export const AgentsSection: React.FC = () => {
               {data.settings.guidanceAgentMaxCalls}
             </span>
           )}
-          <span className="truncate text-[13px] text-neutral-600">
+          <span className="truncate text-ds-caption text-neutral-600">
             {s.guidance.range(
               data.limits.guidanceAgentMaxCalls.min,
               data.limits.guidanceAgentMaxCalls.max,
@@ -587,7 +587,7 @@ export const AgentsSection: React.FC = () => {
         </div>
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
-            <tr className="border-b border-neutral-100 text-left text-[13px] text-neutral-600">
+            <tr className="border-b border-neutral-100 text-left text-ds-caption text-neutral-600">
               <th className="w-[28%] py-2 font-normal" />
               {data.limits.guidanceToolNames.map(t => (
                 <th key={t} className="py-2 font-normal">
@@ -659,7 +659,10 @@ export const AgentsSection: React.FC = () => {
                 <span className="w-44 shrink-0 truncate" title={s.recent.row(c.version, who)}>
                   {s.recent.row(c.version, who)}
                 </span>
-                <span className="w-40 shrink-0 truncate text-[13px] text-neutral-600" title={c.at}>
+                <span
+                  className="w-40 shrink-0 truncate text-ds-caption text-neutral-600"
+                  title={c.at}
+                >
                   {when(c.at)}
                 </span>
                 <span className="min-w-0 flex-1 truncate" title={text}>
@@ -689,7 +692,7 @@ export const AgentsSection: React.FC = () => {
                 </span>
                 {refusals[i] && (
                   <span
-                    className="block text-[13px] text-destructive-500"
+                    className="block text-ds-caption text-destructive-500"
                     role="alert"
                     data-testid={`agents-refusal-${i}`}
                   >

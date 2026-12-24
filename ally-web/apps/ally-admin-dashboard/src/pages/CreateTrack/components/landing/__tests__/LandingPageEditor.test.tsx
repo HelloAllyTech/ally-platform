@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+
 const { mockToast, mockUpload } = vi.hoisted(() => ({
   mockToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   mockUpload: vi.fn(),
@@ -574,9 +576,9 @@ describe("LandingPageEditor — Story arc", () => {
     const user = await open();
     const [first, second] = screen.getAllByTestId("landing-chapter");
 
-    await user.selectOptions(within(first).getByRole("combobox"), StoryBeat.SETUP);
+    await pickOption(within(first).getByRole("combobox"), "Setup");
     await user.type(within(first).getByLabelText("Teaser"), "Something is off");
-    await user.selectOptions(within(second).getByRole("combobox"), StoryBeat.CLIMAX);
+    await pickOption(within(second).getByRole("combobox"), "Climax");
 
     expect(stored().arc.chapters).toEqual([
       { sectionId: "s1", beat: StoryBeat.SETUP, teaser: "Something is off" },
@@ -587,10 +589,9 @@ describe("LandingPageEditor — Story arc", () => {
 
   it("offers the five beats and a way to clear one", async () => {
     const user = await open();
-    const select = within(screen.getAllByTestId("landing-chapter")[0]).getByRole(
-      "combobox",
-    ) as HTMLSelectElement;
-    expect(Array.from(select.options).map(option => option.textContent)).toEqual([
+    const select = within(screen.getAllByTestId("landing-chapter")[0]).getByRole("combobox");
+    await user.click(select);
+    expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual([
       "No beat",
       "Setup",
       "Conflict",
@@ -598,8 +599,8 @@ describe("LandingPageEditor — Story arc", () => {
       "Climax",
       "Resolution",
     ]);
-    await user.selectOptions(select, StoryBeat.CHALLENGE);
-    await user.selectOptions(select, "");
+    await user.click(screen.getByRole("option", { name: "Challenge" }));
+    await pickOption(select, "No beat");
     expect(stored().arc.chapters[0].beat).toBeNull();
   });
 
@@ -610,9 +611,7 @@ describe("LandingPageEditor — Story arc", () => {
 
     await user.click(screen.getByRole("radio", { name: "Hard call: The debrief" }));
     expect(stored().arc.hardCallSectionId).toBe("s2");
-    expect(
-      (screen.getByRole("radio", { name: "Hard call: The call" }) as HTMLInputElement).checked,
-    ).toBe(false);
+    expect(screen.getByRole("radio", { name: "Hard call: The call" })).not.toBeChecked();
 
     await user.click(screen.getByRole("button", { name: copy.arc.hardCall.clear }));
     expect(stored().arc.hardCallSectionId).toBeNull();
@@ -624,13 +623,11 @@ describe("LandingPageEditor — Story arc", () => {
     page.arc.hardCallSectionId = "s2";
     await open(page);
     const second = screen.getAllByTestId("landing-chapter")[1];
-    expect((within(second).getByRole("combobox") as HTMLSelectElement).value).toBe(
-      StoryBeat.CONFLICT,
-    );
+    expect(within(second).getByRole("combobox")).toHaveTextContent("Conflict");
     expect((within(second).getByLabelText("Teaser") as HTMLInputElement).value).toBe(
       "Saved teaser",
     );
-    expect((within(second).getByRole("radio") as HTMLInputElement).checked).toBe(true);
+    expect(within(second).getByRole("radio")).toBeChecked();
   });
 
   it("says so when the course has no sections", async () => {
@@ -675,7 +672,7 @@ describe("LandingPageEditor — Outcomes, How it plays, Cast, XP, Content notes"
     // Read-only here: the duration is edited in Track settings.
     expect(screen.queryByRole("spinbutton")).toBeNull();
 
-    await user.selectOptions(screen.getByLabelText("Sitting length"), LandingSittingLength.MEDIUM);
+    await pickOption(screen.getByLabelText("Sitting length"), /^Medium/);
     expect(stored().howItPlays.sittingLength).toBe(LandingSittingLength.MEDIUM);
 
     expect(screen.getByText("Retry any roleplay as often as you like")).toBeTruthy();

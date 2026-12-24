@@ -437,6 +437,14 @@ describe("Settings › Agents", () => {
       return { ...cfg, dataAccess: access };
     };
 
+    const FIELD_NAMES: Record<string, RegExp> = {
+      title: /^Title/,
+      difficulty: /^Difficulty level/,
+      characterProfile: /^Character profile/,
+      stages: /^Stages of the roleplay/,
+    };
+    const fieldBox = (key: string) => screen.getByRole("checkbox", { name: FIELD_NAMES[key] });
+
     it("ticks what each agent reads, marks conditional reads and personal data, and says who can change each row", () => {
       h.config = withAccess({ canEdit: false });
       render(<AgentsSection />);
@@ -486,15 +494,11 @@ describe("Settings › Agents", () => {
     it("shows title and description as always on, and the live optional fields ticked", () => {
       h.config = withAccess();
       render(<AgentsSection />);
-      const title = document.getElementById("access-field-input-title") as HTMLInputElement;
-      expect(title.checked).toBe(true);
-      expect(title.disabled).toBe(true);
-      const diff = document.getElementById("access-field-input-difficulty") as HTMLInputElement;
-      expect(diff.checked).toBe(true);
-      expect(
-        (document.getElementById("access-field-input-characterProfile") as HTMLInputElement)
-          .checked,
-      ).toBe(false);
+      const title = fieldBox("title");
+      expect(title).toBeChecked();
+      expect(title).toBeDisabled();
+      expect(fieldBox("difficulty")).toBeChecked();
+      expect(fieldBox("characterProfile")).not.toBeChecked();
     });
 
     it("saves the full list of optional fields as one setting change, in the page's draft release", async () => {
@@ -508,8 +512,8 @@ describe("Settings › Agents", () => {
       );
       render(<AgentsSection />);
       expect(screen.queryByTestId("agents-changes-bar")).toBeNull();
-      fireEvent.click(document.getElementById("access-field-input-characterProfile")!);
-      fireEvent.click(document.getElementById("access-field-input-stages")!);
+      fireEvent.click(fieldBox("characterProfile"));
+      fireEvent.click(fieldBox("stages"));
       expect(screen.getByTestId("agents-changes-count")).toHaveTextContent("1 change ready");
       expect(screen.getByTestId("agents-change-0")).toHaveTextContent("3 optional fields");
       fireEvent.click(screen.getByRole("button", { name: "Create draft release" }));
@@ -536,7 +540,7 @@ describe("Settings › Agents", () => {
         }),
       );
       render(<AgentsSection />);
-      fireEvent.click(document.getElementById("access-field-input-difficulty")!);
+      fireEvent.click(fieldBox("difficulty"));
       fireEvent.click(screen.getByRole("button", { name: "Create draft release" }));
       await waitFor(() => expect(h.create).toHaveBeenCalledTimes(1));
       expect(h.create).toHaveBeenCalledWith({
@@ -547,7 +551,7 @@ describe("Settings › Agents", () => {
     it("offers nothing to save while the list is unchanged, even after ticking and unticking", () => {
       h.config = withAccess();
       render(<AgentsSection />);
-      const box = document.getElementById("access-field-input-characterProfile")!;
+      const box = fieldBox("characterProfile");
       fireEvent.click(box);
       expect(screen.getByTestId("agents-changes-bar")).toBeInTheDocument();
       fireEvent.click(box);
@@ -558,10 +562,7 @@ describe("Settings › Agents", () => {
     it("lets nobody tick a field without permission", () => {
       h.config = withAccess({ canEdit: false });
       render(<AgentsSection />);
-      expect(
-        (document.getElementById("access-field-input-characterProfile") as HTMLInputElement)
-          .disabled,
-      ).toBe(true);
+      expect(fieldBox("characterProfile")).toBeDisabled();
     });
 
     it("shows no section on a backend without the data-access view", () => {

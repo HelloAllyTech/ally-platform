@@ -3,6 +3,7 @@ import { FC, useRef, useState } from "react";
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { SegmentedToggle, Button } from "@components";
@@ -164,9 +165,13 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
             label="Switching between Upload and Embed keeps whatever you already added in the other mode, so you can switch back without losing it."
             align="top"
           >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label="About switching video source"
+            />
           </Tooltip>
         </span>
         <SegmentedToggle value={mode} options={VIDEO_MODE_OPTIONS} onChange={handleModeChange} />
@@ -204,13 +209,14 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
         ) : (
           <div className="flex flex-col gap-3">
             <div className="flex gap-2">
-              <input
-                type="text"
-                value={embedInput}
-                onChange={event => setEmbedInput(event.target.value)}
-                placeholder="Paste a YouTube, Vimeo or Loom link"
-                className="flex-1 min-w-0 border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400"
-              />
+              <div className="flex-1 min-w-0">
+                <Input
+                  type="text"
+                  value={embedInput}
+                  onChange={event => setEmbedInput(event.target.value)}
+                  placeholder="Paste a YouTube, Vimeo or Loom link"
+                />
+              </div>
               <Button
                 variant={ButtonVariant.SECONDARY}
                 className="!h-10 text-sm"
@@ -250,9 +256,13 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
                 label="A quiz question that pauses the video at a specific timestamp — the learner can't resume until they answer. Open-ended questions aren't available here since they need LLM grading, which doesn't fit a hard pause."
                 align="top"
               >
-                <button type="button" className="cursor-pointer inline-flex items-center">
-                  <TooltipIcon />
-                </button>
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="About interjections"
+                />
               </Tooltip>
             </span>
 
@@ -274,14 +284,14 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
                       Interjection {index + 1}
                       {question ? ` — ${QUIZ_QUESTION_TYPE_LABELS[question.type]}` : ""}
                     </span>
-                    <button
-                      type="button"
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      icon={<Trash className="w-4 h-4" />}
                       onClick={() => removeInterjection(index)}
-                      className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                       aria-label="Remove"
-                    >
-                      <Trash className="w-4 h-4" />
-                    </button>
+                    />
                   </div>
 
                   <div className="flex flex-col gap-1">
@@ -291,15 +301,16 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
                         control={control}
                         name={tsName}
                         render={({ field: tsField }) => (
-                          <input
-                            type="number"
-                            min={0}
-                            step={1}
-                            value={tsField.value ?? 0}
-                            onChange={event => tsField.onChange(Number(event.target.value) || 0)}
-                            onWheel={event => event.currentTarget.blur()}
-                            className="w-24 border border-border-light rounded-md px-2 py-1 text-sm outline-none focus:border-primary-400"
-                          />
+                          <div className="w-24">
+                            <Input
+                              type="number"
+                              min={0}
+                              step={1}
+                              value={tsField.value ?? 0}
+                              onChange={event => tsField.onChange(Number(event.target.value) || 0)}
+                              onWheel={event => event.currentTarget.blur()}
+                            />
+                          </div>
                         )}
                       />
                       <span className="text-xs text-typography-500">
@@ -378,20 +389,21 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
                           control={control}
                           name={`${questionPath}.points`}
                           render={({ field: pointsField }) => (
-                            <input
-                              type="number"
-                              min={1}
-                              className="w-20 border border-border-light rounded-md px-2 py-1 text-sm outline-none focus:border-primary-400"
-                              value={pointsField.value ?? ""}
-                              onChange={event =>
-                                pointsField.onChange(
-                                  event.target.value === ""
-                                    ? undefined
-                                    : Number(event.target.value),
-                                )
-                              }
-                              onWheel={event => event.currentTarget.blur()}
-                            />
+                            <div className="w-20">
+                              <Input
+                                type="number"
+                                min={1}
+                                value={pointsField.value ?? ""}
+                                onChange={event =>
+                                  pointsField.onChange(
+                                    event.target.value === ""
+                                      ? undefined
+                                      : Number(event.target.value),
+                                  )
+                                }
+                                onWheel={event => event.currentTarget.blur()}
+                              />
+                            </div>
                           )}
                         />
                       </div>
@@ -402,25 +414,21 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
             })}
 
             <div className="relative w-fit">
-              <button
-                type="button"
+              <DsButton
+                variant="secondary"
+                icon={<Plus className="w-4 h-4" />}
                 onClick={() => setShowAddInterjectionMenu(prev => !prev)}
-                className="inline-flex items-center gap-1 border border-dashed border-border-dark rounded-md px-3 py-2 text-sm text-typography-600 hover:bg-secondary-50"
               >
-                <Plus className="w-4 h-4" />
                 Add interjection
-              </button>
+              </DsButton>
               {showAddInterjectionMenu && (
                 <div className="absolute z-20 left-0 mt-1 min-w-[220px] bg-white border border-border-light rounded-md shadow-lg py-1">
                   {INTERJECTION_QUESTION_TYPES.map(type => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => addInterjection(type)}
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-secondary-50 text-typography-800"
-                    >
-                      {QUIZ_QUESTION_TYPE_LABELS[type]}
-                    </button>
+                    <div key={type} className="flex flex-col">
+                      <DsButton variant="ghost" onClick={() => addInterjection(type)}>
+                        {QUIZ_QUESTION_TYPE_LABELS[type]}
+                      </DsButton>
+                    </div>
                   ))}
                 </div>
               )}

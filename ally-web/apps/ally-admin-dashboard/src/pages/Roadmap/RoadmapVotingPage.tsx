@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useGetNextRoadmapPairQuery,
@@ -131,14 +132,14 @@ const IdeaCard: React.FC<IdeaCardProps> = ({
           {saving ? copy().saving : copy().choose(idea.displayCode)}
         </Button>
         {onOpen ? (
-          <button
-            type="button"
+          <DsButton
+            variant="link"
+            size="sm"
             aria-label={copy().openIdeaPanelLabel(idea.displayCode)}
-            className={`${linkClass} cursor-pointer`}
             onClick={onOpen}
           >
             {copy().openIdea}
-          </button>
+          </DsButton>
         ) : (
           <Link
             to={ROUTES.ROADMAP_IDEA(idea.code)}

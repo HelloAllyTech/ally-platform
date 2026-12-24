@@ -4,6 +4,7 @@ import { Close } from "@icons";
 import { AnimatePresence, PanInfo, motion, useMotionValue, useTransform } from "framer-motion";
 import { createPortal } from "react-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetRoadmapItemQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
@@ -110,15 +111,14 @@ export const TriageReviewMode: React.FC<TriageReviewModeProps> = ({
         <h2 className="m-0 text-base font-semibold text-typography-primary" aria-live="polite">
           {current ? copy.reviewTitle(index, total) : en.roadmapV2.views.todo}
         </h2>
-        <button
+        <DsButton
           ref={closeRef}
-          type="button"
+          variant="ghost"
           onClick={onClose}
-          className="inline-flex h-11 items-center gap-1 rounded px-2 text-sm text-primary-700"
+          icon={<Close size={18} aria-hidden />}
         >
-          <Close size={18} aria-hidden />
           {copy.done}
-        </button>
+        </DsButton>
       </header>
 
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4">

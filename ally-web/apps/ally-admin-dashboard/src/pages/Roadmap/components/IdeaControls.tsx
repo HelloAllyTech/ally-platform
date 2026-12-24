@@ -4,6 +4,7 @@ import { Copy, Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { usePatchRoadmapItemMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
@@ -46,30 +47,32 @@ export const CopyLinkButton: React.FC<{ code: string; compact?: boolean }> = ({
     }
   };
   return (
-    <button
-      type="button"
+    <DsButton
+      variant="ghost"
+      size={compact ? "lg" : "sm"}
+      iconOnly
       onClick={onClick}
       aria-label={copied ? copy.copied : copy.copyLink}
-      className={`inline-flex items-center justify-center rounded hover:bg-neutral-100 ${
-        compact ? "h-11 w-11" : "h-8 w-8"
-      }`}
-    >
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={copied ? "done" : "copy"}
-          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={motionTransition("fast", "productive", reduced)}
-          className="inline-flex"
-        >
-          {copied ? <Tick size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
-        </motion.span>
-      </AnimatePresence>
-      <span className="sr-only" aria-live="polite">
-        {copied ? copy.copied : ""}
-      </span>
-    </button>
+      icon={
+        <>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={copied ? "done" : "copy"}
+              initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={motionTransition("fast", "productive", reduced)}
+              className="inline-flex"
+            >
+              {copied ? <Tick size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+            </motion.span>
+          </AnimatePresence>
+          <span className="sr-only" aria-live="polite">
+            {copied ? copy.copied : ""}
+          </span>
+        </>
+      }
+    />
   );
 };
 

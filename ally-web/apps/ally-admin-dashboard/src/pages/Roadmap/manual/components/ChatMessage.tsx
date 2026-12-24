@@ -4,6 +4,7 @@ import { CheckmarkOutline, Document, Edit, WarningAlt } from "@carbon/icons-reac
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -49,20 +50,16 @@ const EditChip: React.FC<{
       </Link>
       <span aria-hidden>·</span>
       {state === "idle" && (
-        <button type="button" onClick={undo} className="text-primary-700 hover:underline">
+        <Button variant="link" size="sm" onClick={undo}>
           {copy.undo}
-        </button>
+        </Button>
       )}
       {state === "working" && <InlineLoading className="!min-h-0 !w-auto" />}
       {state === "done" && <span role="status">{copy.undone(edit.title)}</span>}
       {state === "failed" && (
-        <button
-          type="button"
-          onClick={() => onViewChange(edit.slug)}
-          className="text-primary-700 hover:underline"
-        >
+        <Button variant="link" size="sm" onClick={() => onViewChange(edit.slug)}>
           {copy.viewChange}
-        </button>
+        </Button>
       )}
     </motion.span>
   );

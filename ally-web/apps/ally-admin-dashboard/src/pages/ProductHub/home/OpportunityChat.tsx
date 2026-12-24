@@ -4,6 +4,7 @@ import { ReactReduxContext } from "react-redux";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import type { HubInterview } from "@api/productHubInterview";
 import {
@@ -144,22 +145,16 @@ export const SuggestionCard: React.FC<{
         <div className="flex flex-wrap items-center gap-2">
           {canEdit ? (
             <>
-              <button
-                type="button"
-                disabled={isLoading}
-                onClick={() => void choose("hub")}
-                className="min-h-9 border-0 bg-success-500 px-4 text-sm text-white hover:bg-success-600 disabled:opacity-50"
-              >
+              <DsButton disabled={isLoading} onClick={() => void choose("hub")}>
                 {c.accept}
-              </button>
-              <button
-                type="button"
+              </DsButton>
+              <DsButton
+                variant="secondary"
                 disabled={isLoading}
                 onClick={() => void choose("mine")}
-                className="min-h-9 border border-solid border-border-light bg-white px-4 text-sm text-typography-900 hover:bg-background-secondary disabled:opacity-50"
               >
                 {c.reject}
-              </button>
+              </DsButton>
             </>
           ) : (
             <span className="text-sm text-typography-700">{c.waitingForEditor}</span>

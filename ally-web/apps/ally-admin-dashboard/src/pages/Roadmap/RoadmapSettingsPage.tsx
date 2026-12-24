@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { RadioGroup } from "@ally-ui-mono/design-system";
 import { Accordion, AccordionItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderSettingsQuery,
@@ -175,24 +176,15 @@ export const RoadmapPolicyCard: React.FC<{ settings: RoadmapV2SettingsFields | u
           {copy.releaseWindow}
         </legend>
         <p className="m-0 text-xs text-typography-600">{copy.releaseWindowHelp}</p>
-        <div role="radiogroup" aria-label={copy.releaseWindow} className="flex flex-wrap gap-2">
-          {[false, true].map(on => (
-            <button
-              key={String(on)}
-              type="button"
-              role="radio"
-              aria-checked={form.windowOn === on}
-              onClick={() => set("windowOn", on)}
-              className={`min-h-11 rounded-full border px-3 text-sm md:min-h-8 ${
-                form.windowOn === on
-                  ? "border-primary-600 bg-primary-50 text-primary-700"
-                  : "border-border-light text-typography-600"
-              }`}
-            >
-              {on ? copy.releaseWindowSet : copy.releaseWindowAnyTime}
-            </button>
-          ))}
-        </div>
+        <RadioGroup
+          label={copy.releaseWindow}
+          value={form.windowOn ? "set" : "any"}
+          onValueChange={value => set("windowOn", value === "set")}
+          options={[
+            { value: "any", label: copy.releaseWindowAnyTime },
+            { value: "set", label: copy.releaseWindowSet },
+          ]}
+        />
         {form.windowOn && (
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap gap-x-4" role="group" aria-label={copy.releaseDays}>

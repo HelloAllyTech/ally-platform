@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -54,15 +55,15 @@ const SortableHeader: React.FC<{
   const active = sortKey === activeKey;
   return (
     <TableHeader className={className}>
-      <button
-        type="button"
+      <DsButton
+        variant="ghost"
+        size="sm"
         onClick={() => onSort(sortKey)}
-        className="flex w-full cursor-pointer items-center gap-1 text-left"
         aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
       >
         <span>{label}</span>
-        {active && <span className="text-typography-400">{direction === "asc" ? "▲" : "▼"}</span>}
-      </button>
+        {active && <span className="text-ds-muted">{direction === "asc" ? "▲" : "▼"}</span>}
+      </DsButton>
     </TableHeader>
   );
 };

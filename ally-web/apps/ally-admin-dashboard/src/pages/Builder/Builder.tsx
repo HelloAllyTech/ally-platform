@@ -4,6 +4,7 @@ import { BarChart3, Book, Chemistry, MachineLearningModel, Settings, Timer } fro
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Tile } from "@ally-ui-mono/ui-shared";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
@@ -411,13 +412,13 @@ export const Builder: React.FC = () => {
           <p className="mt-3 text-sm">
             New builds now start on the Product Roadmap: file an idea there, and once it has a PRD
             its plan comes here to build.{" "}
-            <button
-              type="button"
-              className="underline"
+            <DsButton
+              variant="link"
+              size="sm"
               onClick={() => navigate(`${ROUTES.PRODUCT_ROADMAP}?tab=my-ideas`)}
             >
               Go to My ideas
-            </button>
+            </DsButton>
           </p>
         ) : (
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">

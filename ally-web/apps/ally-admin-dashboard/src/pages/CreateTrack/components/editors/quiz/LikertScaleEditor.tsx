@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -75,9 +76,15 @@ export const LikertScaleEditor: FC<LikertScaleEditorProps> = ({ questionPath }) 
               label="The rating options shown for every statement below, lowest first — e.g. Strongly disagree … Strongly agree."
               align="top"
             >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
             </Tooltip>
           </span>
           <Select
@@ -103,34 +110,31 @@ export const LikertScaleEditor: FC<LikertScaleEditorProps> = ({ questionPath }) 
                 `${scaleName}.${index}.text` as `sections.0.items.0.quiz.questions.0.scale.0.text`
               }
               render={({ field: textField }) => (
-                <input
-                  {...textField}
-                  placeholder={`Scale point ${index + 1}`}
-                  className="flex-1 min-w-0 border border-border-light rounded-md px-3 py-1.5 text-sm outline-none focus:border-primary-400"
-                />
+                <Input {...textField} placeholder={`Scale point ${index + 1}`} />
               )}
             />
             {canRemoveScale && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<Trash className="w-4 h-4" />}
                 onClick={() => removeScale(index)}
-                className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                 aria-label="Remove"
-              >
-                <Trash className="w-4 h-4" />
-              </button>
+              />
             )}
           </div>
         ))}
-        <button
-          type="button"
-          onClick={() => appendScale({ id: newOptionId(), text: "" })}
-          disabled={!canAddScale}
-          className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 disabled:opacity-40 w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          Add scale point
-        </button>
+        <div>
+          <Button
+            variant="link"
+            onClick={() => appendScale({ id: newOptionId(), text: "" })}
+            disabled={!canAddScale}
+            icon={<Plus className="w-4 h-4" />}
+          >
+            Add scale point
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -142,9 +146,15 @@ export const LikertScaleEditor: FC<LikertScaleEditorProps> = ({ questionPath }) 
             label="Each statement is rated by the learner against the scale above — e.g. “I feel confident having this conversation.”"
             align="top"
           >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <span className="inline-flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </span>
           </Tooltip>
         </span>
         {statementFields.map((field, index) => (
@@ -156,34 +166,31 @@ export const LikertScaleEditor: FC<LikertScaleEditorProps> = ({ questionPath }) 
                 `${statementsName}.${index}.text` as `sections.0.items.0.quiz.questions.0.statements.0.text`
               }
               render={({ field: textField }) => (
-                <input
-                  {...textField}
-                  placeholder={`Statement ${index + 1}`}
-                  className="flex-1 min-w-0 border border-border-light rounded-md px-3 py-1.5 text-sm outline-none focus:border-primary-400"
-                />
+                <Input {...textField} placeholder={`Statement ${index + 1}`} />
               )}
             />
             {canRemoveStatement && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<Trash className="w-4 h-4" />}
                 onClick={() => removeStatement(index)}
-                className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                 aria-label="Remove"
-              >
-                <Trash className="w-4 h-4" />
-              </button>
+              />
             )}
           </div>
         ))}
-        <button
-          type="button"
-          onClick={() => appendStatement({ id: newOptionId(), text: "" })}
-          disabled={!canAddStatement}
-          className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 disabled:opacity-40 w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          Add statement
-        </button>
+        <div>
+          <Button
+            variant="link"
+            onClick={() => appendStatement({ id: newOptionId(), text: "" })}
+            disabled={!canAddStatement}
+            icon={<Plus className="w-4 h-4" />}
+          >
+            Add statement
+          </Button>
+        </div>
       </div>
     </div>
   );

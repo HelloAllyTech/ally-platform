@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -112,25 +113,19 @@ export const DeclineDialog: React.FC<DeclineDialogProps> = ({
           <span className="text-xs text-typography-secondary">{copy.declineTemplates}</span>
           <div className="flex flex-wrap gap-1">
             {templates.map(template => (
-              <button
+              <DsButton
                 key={template}
-                type="button"
+                variant={reason === template ? "primary" : "secondary"}
+                size="sm"
                 onClick={() => {
                   setTouched(true);
                   setReason(template);
                   setPerIdea(null);
                 }}
                 aria-pressed={reason === template}
-                // A chip drawn on the button itself: a Carbon Tag inside a button can render its
-                // own button (when its label is cut short), and a button inside a button is invalid.
-                className={`cursor-pointer rounded-full border px-3 py-1 text-left text-xs ${
-                  reason === template
-                    ? "border-primary-700 bg-primary-50 text-primary-700"
-                    : "border-border-default bg-neutral-50 text-typography-primary"
-                }`}
               >
                 {template}
-              </button>
+              </DsButton>
             ))}
           </div>
         </div>

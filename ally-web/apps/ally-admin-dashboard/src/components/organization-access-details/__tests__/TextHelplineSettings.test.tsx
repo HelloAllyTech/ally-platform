@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { en } from "@src/constants";
@@ -575,9 +576,8 @@ describe("TextHelplineSettings", () => {
 
       fireEvent.click(screen.getByLabelText(text.availability.setHours));
       fireEvent.click(screen.getByLabelText("Sunday: Open"));
-      fireEvent.change(screen.getByLabelText(text.availability.timezone), {
-        target: { value: "UTC" },
-      });
+      await userEvent.click(screen.getByLabelText(text.availability.timezone));
+      await userEvent.click(await screen.findByRole("option", { name: "UTC" }));
       fireEvent.click(saveButton());
 
       await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));

@@ -211,7 +211,7 @@ export const PageView: React.FC<PageViewProps> = ({
           <div className="min-w-0 flex-1">
             <h1
               id="manual-page-title"
-              className="m-0 text-[2rem] font-semibold leading-tight text-typography-900"
+              className="m-0 ds-type-h1 font-semibold leading-tight text-typography-900"
             >
               {page.title}
             </h1>

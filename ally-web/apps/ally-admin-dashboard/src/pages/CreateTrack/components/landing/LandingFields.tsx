@@ -1,5 +1,6 @@
 import { FC, ReactNode, useId } from "react";
 
+import { Button, Input, Textarea } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -12,13 +13,15 @@ export const hintClass = "text-xs text-typography-500";
 /** The help-icon pattern from ally-web's CLAUDE.md. */
 export const HelpTooltip: FC<{ label: string; name: string }> = ({ label, name }) => (
   <Tooltip label={label} align="top">
-    <button
-      type="button"
-      className="cursor-pointer inline-flex items-center"
-      aria-label={`Help: ${name}`}
-    >
-      <TooltipIcon />
-    </button>
+    <span className="inline-flex items-center">
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        icon={<TooltipIcon />}
+        aria-label={`Help: ${name}`}
+      />
+    </span>
   </Tooltip>
 );
 
@@ -55,7 +58,6 @@ export const LandingTextField: FC<LandingTextFieldProps> = ({
     value: value ?? "",
     placeholder,
     maxLength: max,
-    className: `${inputClass} ${multiline ? "resize-y" : ""}`,
   };
   const handle = (next: string) => onChange(next === "" ? null : next);
 
@@ -76,9 +78,9 @@ export const LandingTextField: FC<LandingTextFieldProps> = ({
         </span>
       </div>
       {multiline ? (
-        <textarea {...common} rows={rows} onChange={event => handle(event.target.value)} />
+        <Textarea {...common} rows={rows} onChange={event => handle(event.target.value)} />
       ) : (
-        <input type="text" {...common} onChange={event => handle(event.target.value)} />
+        <Input type="text" {...common} onChange={event => handle(event.target.value)} />
       )}
       {hint && <span className={hintClass}>{hint}</span>}
     </div>

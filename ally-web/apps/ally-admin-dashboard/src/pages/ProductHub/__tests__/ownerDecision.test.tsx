@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ownerApi } from "./ownerDecisionsMock";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 /** 12-15 (plan.md HP11): the product owner decides a manual Opportunity, from Decisions. */
 const api = vi.hoisted(() => ({ toBuilder: vi.fn() }));
@@ -103,7 +104,7 @@ describe("the product owner decides (HP11)", () => {
     expect(dialog).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Accept and assign" }));
     expect(ownerApi.accept).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByTestId("owner-accept-person"), { target: { value: "9" } });
+    await pickOption(screen.getByRole("combobox", { name: "Person" }), "Shubham");
     fireEvent.click(screen.getByRole("button", { name: "Accept and assign" }));
     await waitFor(() =>
       expect(ownerApi.accept).toHaveBeenCalledWith({

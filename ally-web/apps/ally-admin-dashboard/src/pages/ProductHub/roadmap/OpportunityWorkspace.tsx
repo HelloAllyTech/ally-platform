@@ -3,6 +3,7 @@ import React from "react";
 import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { useGetHubIdeaQuery } from "@api/productHubIdeas";
 import { type HubOpportunity, usePatchHubOpportunityMutation } from "@api/productHubRoadmap";
@@ -118,20 +119,15 @@ export const OpportunityWorkspace: React.FC<{
         className="flex border-0 border-b border-solid border-border-light bg-white px-4 lg:hidden"
       >
         {(["prd", "chat"] as const).map(k => (
-          <button
+          <Button
             key={k}
-            type="button"
+            variant={pane === k ? "secondary" : "ghost"}
             role="tab"
             aria-selected={pane === k}
             onClick={() => setPane(k)}
-            className={`flex-1 cursor-pointer border-0 border-b-2 border-solid bg-transparent px-3 py-2.5 text-sm max-md:min-h-12 ${
-              pane === k
-                ? "border-primary-500 font-semibold text-typography-900"
-                : "border-transparent text-typography-700"
-            }`}
           >
             {k === "chat" ? oc.chatTitle : c.prd.title}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">

@@ -2,6 +2,7 @@ import { FC, useRef } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input, RadioGroup } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -18,17 +19,19 @@ import { useTrackMediaUpload } from "../../useTrackMediaUpload";
 
 const subClass = "text-xs text-typography-500";
 const labelClass = "text-sm font-medium text-typography-800";
-const inputClass =
-  "w-full border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400";
 
 /** Same set the body's image button accepts. */
 const COVER_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 const HelpTip: FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center">
-      <TooltipIcon />
-    </button>
+    <DsButton
+      variant="ghost"
+      size="sm"
+      iconOnly
+      icon={<TooltipIcon />}
+      aria-label="More information"
+    />
   </Tooltip>
 );
 
@@ -128,40 +131,25 @@ export const ArticleExperiencePicker: FC<ArticleExperiencePickerProps> = ({
         </span>
         <span className={subClass}>{EXPERIENCE_HELP}</span>
       </div>
-      <div
-        role="radiogroup"
-        aria-labelledby={`${name}-label`}
-        className="grid grid-cols-1 gap-3 md:grid-cols-3"
-      >
-        {ARTICLE_EXPERIENCE_OPTIONS.map(option => {
-          // An unrecognised stored value checks none, so any card can fix it.
-          const checked = current === option.value;
-          return (
-            <label
-              key={option.value}
-              className={`flex cursor-pointer items-start gap-3 rounded-md border bg-white p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-400 ${
-                checked
-                  ? "border-primary-500 ring-1 ring-primary-500"
-                  : "border-border-light hover:bg-secondary-50"
-              }`}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={option.value}
-                checked={checked}
-                onChange={() => onChange(option.value)}
-                className="sr-only"
-              />
+      <RadioGroup
+        label="Reading experience"
+        display="cards"
+        // An unrecognised stored value checks none, so any card can fix it.
+        value={ARTICLE_EXPERIENCE_OPTIONS.some(option => option.value === current) ? current : ""}
+        onValueChange={next => onChange(next as ArticleExperience)}
+        options={ARTICLE_EXPERIENCE_OPTIONS.map(option => ({
+          value: option.value,
+          label: (
+            <span className="flex items-start gap-3">
               <ExperienceThumbnail experience={option.value} />
               <span className="flex flex-col gap-0.5">
-                <span className="text-sm font-semibold text-typography-900">{option.label}</span>
+                <span>{option.label}</span>
                 <span className={subClass}>{option.description}</span>
               </span>
-            </label>
-          );
-        })}
-      </div>
+            </span>
+          ),
+        }))}
+      />
       {current === ArticleExperience.CARDS && !hasCardBreaks && (
         <p
           role="status"
@@ -228,14 +216,13 @@ export const ArticleCoverField: FC<ArticleCoverFieldProps> = ({
           <span className="text-xs font-medium text-typography-700">
             Describe the photo for screen readers
           </span>
-          <input
+          <Input
             id={`${name}.alt`}
             type="text"
             maxLength={MAX_ARTICLE_COVER_ALT_LENGTH}
             value={cover.alt ?? ""}
             onChange={event => onChange({ ...cover, alt: event.target.value })}
             placeholder="e.g. Two people talking on a park bench"
-            className={inputClass}
           />
         </label>
         <div className="flex items-center gap-3">
@@ -247,13 +234,9 @@ export const ArticleCoverField: FC<ArticleCoverFieldProps> = ({
           >
             {isUploading ? "Uploading…" : "Replace"}
           </Button>
-          <button
-            type="button"
-            onClick={() => onChange(undefined)}
-            className="text-xs text-destructive-500 hover:text-destructive-600"
-          >
+          <DsButton variant="ghost" size="sm" onClick={() => onChange(undefined)}>
             Remove
-          </button>
+          </DsButton>
         </div>
       </div>
     ) : (
@@ -349,8 +332,8 @@ export const ArticleTakeawaysField: FC<ArticleTakeawaysFieldProps> = ({
       </div>
       {value.map((takeaway, index) => (
         <div key={index} className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <input
+          <div className="flex-1">
+            <Input
               id={`${name}.${index}`}
               type="text"
               aria-label={`Takeaway ${index + 1}`}
@@ -358,30 +341,27 @@ export const ArticleTakeawaysField: FC<ArticleTakeawaysFieldProps> = ({
               value={takeaway}
               onChange={event => update(index, event.target.value)}
               placeholder="e.g. Listen first; advice can wait."
-              className={`${inputClass} pr-16`}
             />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-typography-400">
-              {takeaway.length}/{MAX_ARTICLE_TAKEAWAY_LENGTH}
-            </span>
           </div>
-          <button
-            type="button"
+          <span className="ds-type-caption text-ds-muted">
+            {takeaway.length}/{MAX_ARTICLE_TAKEAWAY_LENGTH}
+          </span>
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<span aria-hidden>✕</span>}
             onClick={() => onChange(value.filter((_, i) => i !== index))}
             aria-label={`Remove takeaway ${index + 1}`}
-            className="px-1.5 text-typography-500 hover:text-destructive-500"
-          >
-            ✕
-          </button>
+          />
         </div>
       ))}
       {value.length < MAX_ARTICLE_TAKEAWAYS && (
-        <button
-          type="button"
-          onClick={() => onChange([...value, ""])}
-          className="self-start text-sm font-medium text-primary-500 hover:text-primary-600"
-        >
-          + Add takeaway
-        </button>
+        <div className="self-start">
+          <DsButton variant="link" size="sm" onClick={() => onChange([...value, ""])}>
+            + Add takeaway
+          </DsButton>
+        </div>
       )}
     </div>
   );

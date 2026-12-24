@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
+import { Select } from "@ally-ui-mono/design-system";
 import { useGetRoadmapMeRoleQuery } from "@api";
 import { useGetHubSettingsQuery } from "@api/productHub";
 
@@ -12,6 +13,9 @@ import { HUB_SETTINGS_SECTIONS } from "./sections";
 import { useManualAccess } from "../manual/access";
 import { useLitTabInView } from "../useLitTabInView";
 import { usePhone } from "../usePhone";
+
+/** Radix Select cannot hold an empty value: the "Settings" title row is this stand-in. */
+const NONE = "__none";
 
 const s = hubCopy.settings;
 
@@ -38,8 +42,8 @@ export const settingsTabFor = (pathname: string): TabKey | null => {
 const tabCls = (on: boolean) =>
   `relative shrink-0 p-3 text-base no-underline ${
     on
-      ? "font-medium text-typography-900 shadow-[inset_0_-2px_0_theme(colors.primary.500)]"
-      : "text-typography-700 hover:text-typography-900"
+      ? "border-0 border-b-2 border-solid border-ds-accent font-medium text-typography-900"
+      : "border-0 border-b-2 border-solid border-transparent text-typography-700 hover:text-typography-900"
   }`;
 
 const pairCls = (on: boolean) =>
@@ -260,23 +264,21 @@ const PhoneSettingsPicker: React.FC<{
       <label className="sr-only" htmlFor="hub-settings-picker">
         {s.nav}
       </label>
-      <select
-        id="hub-settings-picker"
-        data-testid="hub-settings-picker"
-        value={items.some(i => i.key === current) ? current : ""}
-        onChange={e => {
-          const item = items.find(i => i.key === e.target.value);
-          if (item) navigate(item.to);
-        }}
-        className="w-full border border-solid border-border-medium bg-white px-3 font-semibold text-typography-900"
-      >
-        {!items.some(i => i.key === current) && <option value="">{s.title}</option>}
-        {items.map(i => (
-          <option key={i.key} value={i.key}>
-            {i.label}
-          </option>
-        ))}
-      </select>
+      <span data-testid="hub-settings-picker">
+        <Select
+          id="hub-settings-picker"
+          aria-label={s.nav}
+          value={items.some(i => i.key === current) ? current : NONE}
+          onValueChange={v => {
+            const item = items.find(i => i.key === v);
+            if (item) navigate(item.to);
+          }}
+          options={[
+            ...(items.some(i => i.key === current) ? [] : [{ value: NONE, label: s.title }]),
+            ...items.map(i => ({ value: i.key, label: i.label })),
+          ]}
+        />
+      </span>
     </div>
   );
 };

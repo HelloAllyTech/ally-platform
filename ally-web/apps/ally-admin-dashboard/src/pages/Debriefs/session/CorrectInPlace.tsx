@@ -69,7 +69,7 @@ export const CorrectInPlace: React.FC<{
       onSubmit={e => e.preventDefault()}
     >
       <div className="flex items-center gap-2">
-        <div className="text-xs tracking-[.32px] text-[#8A3800]">{title}</div>
+        <div className="text-xs tracking-[.32px] text-ds-warning">{title}</div>
         <span className="ml-auto text-xs text-neutral-600">{s.correcting(version)}</span>
       </div>
       {fields.map(f =>
@@ -126,7 +126,7 @@ export const CorrectInPlace: React.FC<{
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNote(e.target.value)}
       />
       <div
-        className="bg-neutral-50 px-3 py-2.5 text-[13px] text-neutral-700"
+        className="bg-neutral-50 px-3 py-2.5 text-ds-caption text-neutral-700"
         data-testid="correct-preview"
       >
         {s.preview(today, note.trim() || s.previewEmpty)}

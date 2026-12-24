@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Permissions } from "@constants";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 /**
  * User interviews in the Hub (chunk 10e, Part 1): the old Roadmap's notes and API, shown in the
@@ -182,25 +183,17 @@ describe("Interviews list", () => {
     expect(s.listArgs.at(-1)).toEqual({ limit: 500 });
   });
 
-  it("Mine shows only my notes, with its own empty line", () => {
+  it("Mine shows only my notes, with its own empty line", async () => {
     renderAt("/product-hub/interviews");
-    fireEvent.change(screen.getAllByTestId("hub-interviews-view")[0], {
-      target: { value: "mine" },
-    });
+    await pickOption(screen.getAllByRole("combobox", { name: "Which notes" })[0], "Mine");
     expect(screen.getAllByTestId("hub-interview-row").map(r => r.textContent)).toEqual([
       "Trainer b8 Dec · Gopi",
     ]);
     s.me = 1;
-    fireEvent.change(screen.getAllByTestId("hub-interviews-view")[0], {
-      target: { value: "all" },
-    });
-    fireEvent.change(screen.getAllByTestId("hub-interviews-view")[0], {
-      target: { value: "mine" },
-    });
+    await pickOption(screen.getAllByRole("combobox", { name: "Which notes" })[0], "All notes");
+    await pickOption(screen.getAllByRole("combobox", { name: "Which notes" })[0], "Mine");
     expect(screen.getByText("You haven't written an interview note yet.")).toBeTruthy();
-    fireEvent.change(screen.getAllByTestId("hub-interviews-view")[0], {
-      target: { value: "all" },
-    });
+    await pickOption(screen.getAllByRole("combobox", { name: "Which notes" })[0], "All notes");
   });
 
   it("offers + New note only to someone who may write one", () => {

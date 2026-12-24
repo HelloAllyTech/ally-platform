@@ -5,6 +5,7 @@ import { Library } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useAnswerBuilderDecisionMutation,
   useAskBuilderSessionMutation,
@@ -857,22 +858,15 @@ export const BuilderRoom: React.FC = () => {
     if (deepDone) {
       return (
         <div className="py-8">
-          <h2 className="text-[22px] leading-7 sm:text-[28px] sm:leading-9">
-            {strings.deepLink.done(remaining)}
-          </h2>
+          <h2 className="ds-type-h2">{strings.deepLink.done(remaining)}</h2>
           <div className="mt-4 flex gap-3">
             {remaining > 0 && (
-              <button
-                type="button"
-                className="min-h-[44px] border border-typography-900 px-5"
-                onClick={() => setDeepDone(false)}
-              >
+              <Button variant="secondary" onClick={() => setDeepDone(false)}>
                 {strings.deepLink.next}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className="min-h-[44px] px-5 underline underline-offset-2"
+            <Button
+              variant="link"
               onClick={() => {
                 deepLinkId.current = null;
                 setDeepDone(false);
@@ -881,7 +875,7 @@ export const BuilderRoom: React.FC = () => {
               }}
             >
               {strings.deepLink.close}
-            </button>
+            </Button>
           </div>
         </div>
       );
@@ -894,9 +888,11 @@ export const BuilderRoom: React.FC = () => {
         <div className="py-8 text-sm">
           <p>{en.builder.decisions.loadFailed}</p>
           <p className="mt-1 text-typography-600">{en.builder.decisions.loadFailedBody}</p>
-          <button type="button" className="mt-3 underline" onClick={() => nowQuery.refetch()}>
-            {en.builder.decisions.retry}
-          </button>
+          <div className="mt-3">
+            <Button variant="link" size="sm" onClick={() => nowQuery.refetch()}>
+              {en.builder.decisions.retry}
+            </Button>
+          </div>
         </div>
       );
     }
@@ -905,9 +901,7 @@ export const BuilderRoom: React.FC = () => {
       const working = sessions.filter(session => session.waitingOn !== "you").length;
       return (
         <div className="py-6">
-          <h2 className="text-[22px] leading-7 sm:text-[28px] sm:leading-9">
-            {strings.empty.title}
-          </h2>
+          <h2 className="ds-type-h2">{strings.empty.title}</h2>
           <p className="mb-4 mt-1.5 max-w-[60ch] text-typography-600">
             {working ? strings.empty.working(working) : strings.empty.idle}
           </p>
@@ -930,33 +924,20 @@ export const BuilderRoom: React.FC = () => {
               )}
               <div className="mt-3.5 flex flex-wrap items-center gap-3">
                 {inProgress >= limit ? (
-                  <button
-                    type="button"
-                    className="min-h-[40px] border border-typography-900 px-4 text-sm"
-                    onClick={() => openSheet("putback")}
-                  >
+                  <Button variant="secondary" onClick={() => openSheet("putback")}>
                     {strings.upNext.putOneBack(top.code)}
-                  </button>
+                  </Button>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={starting}
-                    className="min-h-[40px] border border-typography-900 px-4 text-sm disabled:opacity-50"
-                    onClick={() => start(top)}
-                  >
+                  <Button variant="secondary" disabled={starting} onClick={() => start(top)}>
                     {strings.upNext.startCode(top.code)}
-                  </button>
+                  </Button>
                 )}
                 <span className="text-sm tabular-nums text-typography-500">
                   {strings.upNext.limit(inProgress, limit)}
                 </span>
-                <button
-                  type="button"
-                  className="text-sm underline underline-offset-2"
-                  onClick={() => openSheet("upnext")}
-                >
+                <Button variant="link" size="sm" onClick={() => openSheet("upnext")}>
                   {strings.upNext.seeAll}
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
@@ -976,30 +957,21 @@ export const BuilderRoom: React.FC = () => {
             <span className="tabular-nums">
               {strings.card.position(focusedIndex + 1, order.length)}
             </span>
-            <button
-              type="button"
-              className="underline underline-offset-2 disabled:no-underline disabled:opacity-40"
-              disabled={focusedIndex <= 0}
-              onClick={() => move(-1)}
-            >
-              {strings.card.previous} {finePointer && <kbd className="font-mono">K</kbd>}
-            </button>
-            <button
-              type="button"
-              className="underline underline-offset-2 disabled:no-underline disabled:opacity-40"
+            <Button variant="link" size="sm" disabled={focusedIndex <= 0} onClick={() => move(-1)}>
+              {strings.card.previous} {finePointer && <kbd className="ds-type-code">K</kbd>}
+            </Button>
+            <Button
+              variant="link"
+              size="sm"
               disabled={focusedIndex >= order.length - 1}
               onClick={() => move(1)}
             >
-              {strings.card.next} {finePointer && <kbd className="font-mono">J</kbd>}
-            </button>
+              {strings.card.next} {finePointer && <kbd className="ds-type-code">J</kbd>}
+            </Button>
             {fresh.length > 0 && (
-              <button
-                type="button"
-                className="rounded-full bg-typography-900 px-2.5 py-0.5 font-medium text-white"
-                onClick={() => setFocusedId(fresh[0])}
-              >
+              <Button size="sm" onClick={() => setFocusedId(fresh[0])}>
                 {strings.card.newCount(fresh.length)}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -1070,21 +1042,15 @@ export const BuilderRoom: React.FC = () => {
         </h1>
         <nav role="tablist" aria-label={en.builder.tabLabel} className="flex sm:ml-4">
           {(["now", "rules", "history"] as Tab[]).map(id => (
-            <button
+            <Button
               key={id}
-              type="button"
               role="tab"
+              variant={tab === id ? "secondary" : "ghost"}
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={[
-                "min-h-[44px] border-b-2 px-2.5 pb-2.5 pt-3 text-sm sm:px-4",
-                tab === id
-                  ? "border-typography-900 font-semibold"
-                  : "border-transparent text-typography-600 hover:text-typography-900",
-              ].join(" ")}
             >
               {strings.tabs[id]}
-            </button>
+            </Button>
           ))}
         </nav>
         <div className="relative ml-auto flex items-center gap-1 py-1.5">
@@ -1099,42 +1065,38 @@ export const BuilderRoom: React.FC = () => {
             <Library className="h-4 w-4" aria-hidden />
             <span className="max-sm:sr-only">{strings.principlesLink}</span>
           </Link>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             aria-label={strings.find}
+            icon={<Search className="h-4 w-4" aria-hidden />}
             onClick={() => openSheet("palette")}
-            className="inline-flex h-10 items-center gap-1.5 px-2.5 text-typography-600 hover:bg-neutral-100"
           >
-            <Search className="h-4 w-4" aria-hidden />
-            {finePointer && (
-              <kbd className="border border-neutral-500 px-1 font-mono text-[11px]">⌘K</kbd>
-            )}
-          </button>
-          <button
-            type="button"
+            {finePointer && <kbd className="ds-type-code">⌘K</kbd>}
+          </Button>
+          <Button
+            variant="ghost"
+            iconOnly
+            icon={<ThreeDot className="h-4 w-4" aria-hidden />}
             aria-label={strings.more}
             aria-haspopup="menu"
             aria-expanded={moreOpen}
             onClick={() => setMoreOpen(value => !value)}
-            className="inline-flex h-10 w-10 items-center justify-center text-typography-600 hover:bg-neutral-100"
-          >
-            <ThreeDot className="h-4 w-4" aria-hidden />
-          </button>
+          />
           {moreOpen && (
             <div
               role="menu"
               className="absolute right-0 top-12 z-40 flex min-w-[200px] flex-col border border-border-light bg-white shadow"
             >
               {overflow.map(([label, path]) => (
-                <button
+                <Button
                   key={path}
                   role="menuitem"
-                  type="button"
-                  className="min-h-[40px] px-4 text-left text-sm hover:bg-neutral-100"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => navigate(path)}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -1234,43 +1196,35 @@ export const BuilderRoom: React.FC = () => {
           </div>
           {phone && (
             <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border-light bg-white px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                iconOnly
+                icon={<BackArrowIcon className="h-5 w-5" aria-hidden />}
                 aria-label={strings.card.previous}
                 disabled={focusedIndex <= 0 || Boolean(panelId)}
                 onClick={() => move(-1)}
-                className="inline-flex h-11 w-11 items-center justify-center disabled:opacity-30"
-              >
-                <BackArrowIcon className="h-5 w-5" aria-hidden />
-              </button>
+              />
               <span className="text-sm tabular-nums text-typography-600">
                 {order.length ? `${focusedIndex + 1} of ${order.length}` : ""}
               </span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                iconOnly
+                icon={<BackArrowIcon className="h-5 w-5 rotate-180" aria-hidden />}
                 aria-label={strings.card.next}
                 disabled={focusedIndex >= order.length - 1 || Boolean(panelId)}
                 onClick={() => move(1)}
-                className="inline-flex h-11 w-11 items-center justify-center disabled:opacity-30"
-              >
-                <BackArrowIcon className="h-5 w-5 rotate-180" aria-hidden />
-              </button>
+              />
               {fresh.length > 0 && (
-                <button
-                  type="button"
-                  className="rounded-full bg-typography-900 px-2.5 py-1 text-xs font-medium text-white"
-                  onClick={() => setFocusedId(fresh[0])}
-                >
+                <Button size="sm" onClick={() => setFocusedId(fresh[0])}>
                   {strings.card.newCount(fresh.length)}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                onClick={() => openSheet("compose")}
-                className="ml-auto min-h-[44px] border border-typography-900 px-4 text-sm"
-              >
-                {strings.composer.askOrTell}
-              </button>
+              <div className="ml-auto">
+                <Button variant="secondary" onClick={() => openSheet("compose")}>
+                  {strings.composer.askOrTell}
+                </Button>
+              </div>
             </div>
           )}
         </>
@@ -1357,7 +1311,7 @@ export const BuilderRoom: React.FC = () => {
                       {item.title}
                     </p>
                     {item.assessment && (
-                      <p className="mt-0.5 line-clamp-2 text-[13px] text-typography-600">
+                      <p className="mt-0.5 ds-type-body-compact line-clamp-2 text-typography-600">
                         {item.assessment}
                       </p>
                     )}
@@ -1370,14 +1324,16 @@ export const BuilderRoom: React.FC = () => {
                     </p>
                   </div>
                   {inProgress < limit && (
-                    <button
-                      type="button"
-                      disabled={starting}
-                      className="h-9 self-start border border-typography-900 px-3 text-sm disabled:opacity-50"
-                      onClick={() => start(item)}
-                    >
-                      {strings.upNext.start}
-                    </button>
+                    <div className="self-start">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={starting}
+                        onClick={() => start(item)}
+                      >
+                        {strings.upNext.start}
+                      </Button>
+                    </div>
                   )}
                 </li>
               ))}
@@ -1386,13 +1342,11 @@ export const BuilderRoom: React.FC = () => {
             <p className="text-sm">{strings.upNext.empty}</p>
           )}
           {inProgress >= limit && (
-            <button
-              type="button"
-              className="mt-4 underline underline-offset-2"
-              onClick={() => replaceParams({ sheet: "putback" })}
-            >
-              {strings.putBack.action}
-            </button>
+            <div className="mt-4">
+              <Button variant="link" size="sm" onClick={() => replaceParams({ sheet: "putback" })}>
+                {strings.putBack.action}
+              </Button>
+            </div>
           )}
         </Sheet>
       )}
@@ -1422,13 +1376,15 @@ export const BuilderRoom: React.FC = () => {
                       {!session.opportunityId ? ` · ${strings.putBack.notFromRoadmap}` : ""}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="h-9 self-start border border-typography-900 px-3 text-sm"
-                    onClick={() => putBackSession(session.id, true)}
-                  >
-                    {strings.putBack.action}
-                  </button>
+                  <div className="self-start">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => putBackSession(session.id, true)}
+                    >
+                      {strings.putBack.action}
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>

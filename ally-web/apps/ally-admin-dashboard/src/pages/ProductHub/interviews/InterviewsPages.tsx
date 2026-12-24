@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   useCreateRoadmapInterviewNoteMutation,
   useDeleteRoadmapInterviewNoteMutation,
@@ -150,16 +151,16 @@ const MoreMenu: React.FC<{ onDelete: () => void }> = ({ onDelete }) => {
   }, [open]);
   return (
     <div ref={wrap} className="relative">
-      <button
-        type="button"
+      <DsButton
+        variant="secondary"
+        size="sm"
+        iconOnly
         aria-label={c.more}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(v => !v)}
-        className="flex size-8 cursor-pointer items-center justify-center border border-solid border-border-medium bg-transparent text-base"
-      >
-        ⋯
-      </button>
+        icon={<span aria-hidden>⋯</span>}
+      />
       {open && (
         <ul
           role="menu"
@@ -167,17 +168,19 @@ const MoreMenu: React.FC<{ onDelete: () => void }> = ({ onDelete }) => {
           className="absolute right-0 z-20 m-0 mt-1 min-w-[160px] list-none border border-solid border-border-light bg-white p-0 py-1 shadow-lg"
         >
           <li role="none">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onDelete();
-              }}
-              className="block w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left text-sm text-destructive-500 hover:bg-gray-100"
-            >
-              {c.delete}
-            </button>
+            <span className="flex px-ds-2 py-ds-1">
+              <DsButton
+                variant="danger"
+                size="sm"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onDelete();
+                }}
+              >
+                {c.delete}
+              </DsButton>
+            </span>
           </li>
         </ul>
       )}
@@ -287,9 +290,6 @@ export const InterviewNotePage: React.FC = () => {
   );
 };
 
-const fieldClass =
-  "w-full border-0 border-b border-solid border-border-dark bg-background-secondary px-3 py-[9px] text-sm text-typography-900 outline-none focus:shadow-[inset_0_0_0_2px_theme(colors.primary.500)]";
-
 /**
  * A new note, or editing one (board HubInterviewNew): Who (a role and organisation, never a name),
  * When, Notes. When is the day the note is saved: the old Roadmap's notes keep no other date, and
@@ -340,13 +340,12 @@ const NoteForm: React.FC<{ note: RoadmapInterviewNote | null }> = ({ note }) => 
           <span>
             {f.who} <span className="text-typography-500">{f.required}</span>
           </span>
-          <input
+          <Input
             value={who}
             onChange={e => setWho(e.target.value)}
             placeholder={f.whoPlaceholder}
             maxLength={WHO_MAX}
             required
-            className={fieldClass}
           />
         </label>
         <div className="flex flex-col gap-1.5 text-sm text-typography-700">
@@ -363,13 +362,12 @@ const NoteForm: React.FC<{ note: RoadmapInterviewNote | null }> = ({ note }) => 
           <span>
             {f.notes} <span className="text-typography-500">{f.required}</span>
           </span>
-          <textarea
+          <Textarea
             value={text}
             onChange={e => setText(e.target.value)}
             placeholder={f.notesPlaceholder}
             rows={16}
             required
-            className={`${fieldClass} min-h-[240px] resize-y md:min-h-[360px]`}
           />
           {text.trim().length > NOTES_MAX && (
             <span className="text-xs text-destructive-500">{f.tooLong(NOTES_MAX)}</span>

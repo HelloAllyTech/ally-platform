@@ -2,6 +2,7 @@ import { FC, useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Select, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetDiscussionTenantsQuery,
   useGetModeratedDiscussionQuery,
@@ -26,11 +27,6 @@ const errorMessage = (error: unknown, fallback: string): string =>
   (error as { data?: { message?: string } })?.data?.message || fallback;
 
 const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "");
-
-const actionClass =
-  "text-xs font-medium text-primary-600 hover:text-primary-700 disabled:opacity-50";
-const destructiveActionClass =
-  "text-xs font-medium text-destructive-500 hover:text-destructive-600 disabled:opacity-50";
 
 /**
  * Course-author moderation for one item's discussion. Discussions are
@@ -147,27 +143,19 @@ export const DiscussionModerationPanel: FC<DiscussionModerationPanelProps> = ({
             {!isEditing && (
               <div className="flex items-center gap-3 shrink-0">
                 {post.canEdit && !post.isDeletedByAuthor && (
-                  <button type="button" className={actionClass} onClick={() => startEdit(post)}>
+                  <Button variant="link" size="sm" onClick={() => startEdit(post)}>
                     Edit
-                  </button>
+                  </Button>
                 )}
                 {post.canLock && (
-                  <button
-                    type="button"
-                    className={actionClass}
-                    onClick={() => handleLockThread(post)}
-                  >
+                  <Button variant="link" size="sm" onClick={() => handleLockThread(post)}>
                     {post.isLocked ? "Unlock thread" : "Lock thread"}
-                  </button>
+                  </Button>
                 )}
                 {post.canDelete && (
-                  <button
-                    type="button"
-                    className={destructiveActionClass}
-                    onClick={() => setPendingDelete(post)}
-                  >
+                  <Button variant="danger" size="sm" onClick={() => setPendingDelete(post)}>
                     Delete
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
@@ -175,12 +163,11 @@ export const DiscussionModerationPanel: FC<DiscussionModerationPanelProps> = ({
 
           {isEditing ? (
             <div className="flex flex-col gap-2">
-              <textarea
+              <Textarea
                 aria-label="Edit post"
                 value={draft}
                 onChange={event => setDraft(event.target.value)}
                 rows={3}
-                className="w-full border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400"
               />
               <div className="flex items-center justify-between">
                 <span
@@ -191,17 +178,17 @@ export const DiscussionModerationPanel: FC<DiscussionModerationPanelProps> = ({
                   {draft.length}/{maxLength}
                 </span>
                 <div className="flex gap-3">
-                  <button type="button" className={actionClass} onClick={() => setEditingId(null)}>
+                  <Button variant="link" size="sm" onClick={() => setEditingId(null)}>
                     Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className={actionClass}
+                  </Button>
+                  <Button
+                    variant="link"
+                    size="sm"
                     disabled={isSavingEdit || trimmedLength === 0 || draft.length > maxLength}
                     onClick={() => handleSaveEdit(post.id)}
                   >
                     {isSavingEdit ? "Saving..." : "Save"}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -231,9 +218,9 @@ export const DiscussionModerationPanel: FC<DiscussionModerationPanelProps> = ({
       return (
         <div className="flex items-center gap-3 text-sm text-typography-600">
           Couldn't load this discussion.
-          <button type="button" className={actionClass} onClick={() => refetchDiscussion()}>
+          <Button variant="link" size="sm" onClick={() => refetchDiscussion()}>
             Retry
-          </button>
+          </Button>
         </div>
       );
     }
@@ -249,14 +236,14 @@ export const DiscussionModerationPanel: FC<DiscussionModerationPanelProps> = ({
             )}
           </div>
           {discussion.viewer.canModerate && (
-            <button
-              type="button"
-              className={actionClass}
+            <Button
+              variant="link"
+              size="sm"
               disabled={isLockingDiscussion}
               onClick={handleLockDiscussion}
             >
               {discussion.isLocked ? "Unlock discussion" : "Lock discussion"}
-            </button>
+            </Button>
           )}
         </div>
         {discussion.isLocked && (
@@ -281,9 +268,9 @@ export const DiscussionModerationPanel: FC<DiscussionModerationPanelProps> = ({
       return (
         <div className="flex items-center gap-3 text-sm text-typography-600">
           Couldn't load organisations.
-          <button type="button" className={actionClass} onClick={() => refetchTenants()}>
+          <Button variant="link" size="sm" onClick={() => refetchTenants()}>
             Retry
-          </button>
+          </Button>
         </div>
       );
     }
@@ -299,21 +286,18 @@ export const DiscussionModerationPanel: FC<DiscussionModerationPanelProps> = ({
         <label htmlFor="moderation-tenant" className="text-sm font-medium text-typography-800">
           Organisation
         </label>
-        <select
+        <Select
           id="moderation-tenant"
           value={tenantId ?? ""}
-          onChange={event => {
+          onValueChange={value => {
             setEditingId(null);
-            setTenantId(event.target.value);
+            setTenantId(value);
           }}
-          className="w-full border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400"
-        >
-          {tenants.map(tenant => (
-            <option key={tenant.tenantId} value={tenant.tenantId}>
-              {tenant.tenantName} ({tenant.postCount}){tenant.isLocked ? " · locked" : ""}
-            </option>
-          ))}
-        </select>
+          options={tenants.map(tenant => ({
+            value: tenant.tenantId,
+            label: `${tenant.tenantName} (${tenant.postCount})${tenant.isLocked ? " · locked" : ""}`,
+          }))}
+        />
       </div>
     );
   };
@@ -323,16 +307,13 @@ export const DiscussionModerationPanel: FC<DiscussionModerationPanelProps> = ({
       <div className="flex-1 bg-black bg-opacity-50" onClick={onClose} />
       <div className="w-full md:w-[50%] relative md:min-w-[600px] max-w-[800px] h-full bg-white shadow-xl flex flex-col">
         <div className="flex items-center justify-between p-4 md:p-6 border-b border-border-light">
-          <button
+          <Button
+            variant="ghost"
+            icon={<DoubleArrowRight width={14} height={14} className="shrink-0" />}
             onClick={onClose}
-            type="button"
-            className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800 min-w-0 max-md:min-h-10"
           >
-            <DoubleArrowRight width={14} height={14} className="shrink-0" />
-            <span className="text-base font-tertiary font-[500] text-left break-words">
-              Moderate discussion{itemTitle ? ` — ${itemTitle}` : ""}
-            </span>
-          </button>
+            Moderate discussion{itemTitle ? ` — ${itemTitle}` : ""}
+          </Button>
         </div>
         <div className="flex-1 px-4 md:px-10 pt-6 pb-6 overflow-y-auto min-h-0 custom-scrollbar flex flex-col gap-6">
           {renderTenants()}

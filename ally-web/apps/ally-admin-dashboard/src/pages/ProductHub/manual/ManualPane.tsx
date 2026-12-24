@@ -3,6 +3,7 @@ import React from "react";
 import { Filter, Search } from "@carbon/icons-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TreeRail } from "@pages/Roadmap/manual/components/TreeRail";
 
 import { Button } from "../HubButton";
@@ -87,28 +88,26 @@ export const ManualPane: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
         {c.heading}
       </h2>
       <div className="flex gap-1.5 border-0 border-b border-solid border-border-light px-4 pb-2.5">
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          onClick={() => setHubManualUi({ paletteOpen: true })}
-          className="flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 border border-solid border-border-medium bg-background-secondary px-2.5 text-left text-base text-neutral-400"
-        >
-          <Search size={16} aria-hidden />
-          <span className="min-w-0 flex-1">{c.search}</span>
-          <kbd className="font-sans text-xs text-neutral-400">{c.searchShortcut}</kbd>
-        </button>
-        <button
-          type="button"
+        <span className="flex min-w-0 flex-1 flex-col">
+          <DsButton
+            variant="secondary"
+            aria-haspopup="dialog"
+            onClick={() => setHubManualUi({ paletteOpen: true })}
+            icon={<Search size={16} aria-hidden />}
+          >
+            <span className="min-w-0 flex-1 text-left">{c.search}</span>
+            <kbd className="font-sans text-xs text-neutral-400">{c.searchShortcut}</kbd>
+          </DsButton>
+        </span>
+        <DsButton
+          variant={filtersOpen ? "primary" : "secondary"}
+          iconOnly
           aria-label={c.filters}
           title={c.filtersHint}
           aria-pressed={filtersOpen}
           onClick={() => setHubManualUi({ filtersOpen: !filtersOpen })}
-          className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-solid border-border-medium ${
-            filtersOpen ? "bg-gray-100" : "bg-white"
-          } text-typography-900`}
-        >
-          <Filter size={16} aria-hidden />
-        </button>
+          icon={<Filter size={16} aria-hidden />}
+        />
       </div>
       <div className="flex min-h-0 flex-1 flex-col">{body}</div>
     </section>

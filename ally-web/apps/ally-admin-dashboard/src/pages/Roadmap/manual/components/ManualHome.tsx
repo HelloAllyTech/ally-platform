@@ -35,7 +35,7 @@ export const ManualHome: React.FC = () => {
         animate="animate"
         transition={motionTransition("moderate", "expressive", reduced)}
       >
-        <h1 className="m-0 text-[2rem] font-semibold leading-tight text-typography-900">
+        <h1 className="m-0 ds-type-h1 font-semibold leading-tight text-typography-900">
           {copy.title}
         </h1>
         <p className="m-0 mt-2 max-w-[60ch] text-lg leading-relaxed text-typography-700">

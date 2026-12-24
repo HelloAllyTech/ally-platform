@@ -3,6 +3,7 @@ import React, { useId, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { RadioGroup, Select, Textarea } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   useAcceptHubOwnerDecisionMutation,
@@ -21,6 +22,9 @@ import { Modal } from "../HubControls";
 import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useAcceptPerson } from "./useAcceptPerson";
+
+/** Radix Select cannot hold an empty value: "nobody picked yet" is this stand-in. */
+const NONE = "__none";
 
 const d = ownerDecisionCopy.decide;
 
@@ -244,21 +248,6 @@ export const OwnerAcceptDialog: React.FC<{
       onClose();
     }
   };
-  const radio = (value: "person" | "builder", label: string, hint: string) => (
-    <label className="flex cursor-pointer items-start gap-2 text-sm">
-      <input
-        type="radio"
-        name="owner-accept-who"
-        checked={who === value}
-        onChange={() => setWho(value)}
-        className="mt-1"
-      />
-      <span className="flex flex-col gap-0.5">
-        <span className="font-semibold text-typography-900">{label}</span>
-        <span className="text-typography-700">{hint}</span>
-      </span>
-    </label>
-  );
   return (
     <Modal
       open
@@ -272,26 +261,29 @@ export const OwnerAcceptDialog: React.FC<{
     >
       <div className="flex flex-col gap-3" data-testid="owner-accept-dialog">
         <p className="m-0 text-sm text-typography-900">{d.acceptWho}</p>
-        {radio("person", d.person, d.personHint)}
+        <RadioGroup
+          label={d.acceptWho}
+          value={who}
+          onValueChange={v => setWho(v as "person" | "builder")}
+          options={[
+            { value: "person", label: d.person, description: d.personHint },
+            { value: "builder", label: d.builder, description: d.builderHint },
+          ]}
+        />
         {who === "person" && (
           <label className="ml-6 flex flex-col gap-1 text-sm">
             <span className="text-typography-700">{d.personPick}</span>
-            <select
-              data-testid="owner-accept-person"
-              value={person}
-              onChange={e => setPerson(e.target.value)}
-              className="min-h-10 border border-solid border-border-light bg-white px-2 text-sm"
-            >
-              <option value="">{d.personPlaceholder}</option>
-              {people.map(p => (
-                <option key={p.userId} value={String(p.userId)}>
-                  {labelOf(p)}
-                </option>
-              ))}
-            </select>
+            <Select
+              aria-label={d.personPick}
+              value={person || NONE}
+              onValueChange={v => setPerson(v === NONE ? "" : v)}
+              options={[
+                { value: NONE, label: d.personPlaceholder },
+                ...people.map(p => ({ value: String(p.userId), label: labelOf(p) })),
+              ]}
+            />
           </label>
         )}
-        {radio("builder", d.builder, d.builderHint)}
         <p className="m-0 text-xs text-typography-700">{d.firstWins}</p>
       </div>
     </Modal>
@@ -334,13 +326,12 @@ export const OwnerRejectDialog: React.FC<{ id: string; creator: string; onClose:
         <p className="m-0 text-sm text-typography-900">{d.rejectBody(creator)}</p>
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-semibold">{d.feedback}</span>
-          <textarea
+          <Textarea
             data-testid="owner-reject-feedback"
             value={feedback}
             maxLength={2000}
             rows={5}
             onChange={e => setFeedback(e.target.value)}
-            className="border border-solid border-border-light p-2 text-sm"
           />
         </label>
         <p className="m-0 text-xs text-typography-700">{d.feedbackNote}</p>

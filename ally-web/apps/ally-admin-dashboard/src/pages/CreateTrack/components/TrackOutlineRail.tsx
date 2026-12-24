@@ -19,6 +19,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { Document, Languages, Plus, Settings, WarningAlt } from "@assets";
 import { TRACK_ITEM_TYPE_LABELS, en } from "@constants";
 import { CompletionCriteria, TrackItemContent, TrackItemType, TrackSectionFormValue } from "@types";
@@ -195,68 +196,50 @@ export const TrackOutlineRail: FC<TrackOutlineRailProps> = ({
 
   return (
     <div className="w-full lg:w-[300px] flex-shrink-0 border-b lg:border-b-0 lg:border-r border-border-light max-h-[50dvh] lg:max-h-none lg:h-full overflow-y-auto custom-scrollbar py-3 lg:p-3">
-      <button
-        type="button"
-        onClick={onSelectSettings}
-        className={`w-full flex items-center gap-2 px-2 py-2 max-lg:min-h-10 rounded-md mb-2 ${
-          isSettingsSelection(selection)
-            ? "bg-primary-50 text-primary-700"
-            : "hover:bg-secondary-50 text-typography-800"
-        }`}
-      >
-        <Settings className="w-4 h-4" />
-        <span className="text-sm font-medium flex-1 text-left">Track settings</span>
-        {settingsHasError && <WarningAlt className="w-3.5 h-3.5 text-destructive-500" />}
-      </button>
+      <div className="mb-2 flex flex-col">
+        <Button
+          variant={isSettingsSelection(selection) ? "secondary" : "ghost"}
+          icon={<Settings className="w-4 h-4" />}
+          onClick={onSelectSettings}
+        >
+          Track settings
+          {settingsHasError && <WarningAlt className="w-3.5 h-3.5 text-destructive-500" />}
+        </Button>
+      </div>
 
       {SHOW_COURSE_LANDING_EDITOR && (
-        <button
-          type="button"
-          onClick={onSelectLanding}
-          className={`w-full flex items-center gap-2 px-2 py-2 max-lg:min-h-10 rounded-md mb-2 ${
-            isLandingSelection(selection)
-              ? "bg-primary-50 text-primary-700"
-              : "hover:bg-secondary-50 text-typography-800"
-          }`}
-        >
-          <Document className="w-4 h-4" />
-          <span className="text-sm font-medium flex-1 text-left">{en.courseLanding.railLabel}</span>
-        </button>
+        <div className="mb-2 flex flex-col">
+          <Button
+            variant={isLandingSelection(selection) ? "secondary" : "ghost"}
+            icon={<Document className="w-4 h-4" />}
+            onClick={onSelectLanding}
+          >
+            {en.courseLanding.railLabel}
+          </Button>
+        </div>
       )}
 
-      <button
-        type="button"
-        onClick={onSelectTranslations}
-        className={`w-full flex items-center gap-2 px-2 py-2 max-lg:min-h-10 rounded-md mb-2 ${
-          isTranslationsSelection(selection)
-            ? "bg-primary-50 text-primary-700"
-            : "hover:bg-secondary-50 text-typography-800"
-        }`}
-      >
-        <Languages className="w-4 h-4" />
-        <span className="text-sm font-medium flex-1 text-left">Languages</span>
-        {publishedLanguageCount > 0 && (
-          <span className="rounded-full bg-success-50 px-1.5 py-0.5 text-xs text-success-700">
-            {publishedLanguageCount}
-          </span>
-        )}
-      </button>
+      <div className="mb-2 flex flex-col">
+        <Button
+          variant={isTranslationsSelection(selection) ? "secondary" : "ghost"}
+          icon={<Languages className="w-4 h-4" />}
+          onClick={onSelectTranslations}
+        >
+          Languages
+          {publishedLanguageCount > 0 && <Tag tone="success">{publishedLanguageCount}</Tag>}
+        </Button>
+      </div>
 
       {onSelectAllyNotes && (
-        <button
-          type="button"
-          onClick={onSelectAllyNotes}
-          className={`w-full flex items-center gap-2 px-2 py-2 max-lg:min-h-10 rounded-md mb-2 ${
-            isAllyNotesSelection(selection)
-              ? "bg-primary-50 text-primary-700"
-              : "hover:bg-secondary-50 text-typography-800"
-          }`}
-        >
-          <Document className="w-4 h-4" />
-          <span className="text-sm font-medium flex-1 text-left">
+        <div className="mb-2 flex flex-col">
+          <Button
+            variant={isAllyNotesSelection(selection) ? "secondary" : "ghost"}
+            icon={<Document className="w-4 h-4" />}
+            onClick={onSelectAllyNotes}
+          >
             {en.allyConsole.courseNotes.railLabel}
-          </span>
-        </button>
+          </Button>
+        </div>
       )}
 
       <DndContext
@@ -307,14 +290,11 @@ export const TrackOutlineRail: FC<TrackOutlineRailProps> = ({
         </DragOverlay>
       </DndContext>
 
-      <button
-        type="button"
-        onClick={onAddSection}
-        className="w-full inline-flex items-center justify-center gap-1 border border-dashed border-border-dark rounded-md py-2.5 lg:py-2 text-sm text-typography-600 hover:bg-secondary-50 mt-2"
-      >
-        <Plus className="w-4 h-4" />
-        Add section
-      </button>
+      <div className="mt-2 flex flex-col">
+        <Button variant="secondary" icon={<Plus className="w-4 h-4" />} onClick={onAddSection}>
+          Add section
+        </Button>
+      </div>
     </div>
   );
 };

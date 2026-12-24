@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { HubInterview } from "@api/productHubInterview";
 
 import { InfoDetails } from "../components/InfoDetails";
@@ -60,15 +61,15 @@ export const DraftPanel: React.FC<{ data: HubInterview; onClose: () => void }> =
             </span>
           )}
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           onClick={onClose}
           aria-label={c.panel.close}
           title={c.panel.close}
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-lg text-typography-700 hover:bg-background-secondary"
-        >
-          ×
-        </button>
+          icon={<span aria-hidden>×</span>}
+        />
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
@@ -120,15 +121,9 @@ export const DraftPanel: React.FC<{ data: HubInterview; onClose: () => void }> =
 
       {!OWNER_DECIDES && data.canAcceptOpportunity !== false && data.mine !== false && (
         <footer className="flex shrink-0 flex-col gap-1.5 border-0 border-t border-solid border-border-light bg-white px-4 py-3">
-          <button
-            type="button"
-            data-testid="idea-draft-make"
-            disabled={!ready}
-            onClick={() => setMaking(true)}
-            className="min-h-10 w-full cursor-pointer border-0 bg-primary-500 px-4 py-2 text-sm text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-typography-700"
-          >
+          <Button data-testid="idea-draft-make" disabled={!ready} onClick={() => setMaking(true)}>
             {c.make}
-          </button>
+          </Button>
           {!ready && <span className="text-xs text-typography-700">{c.makeWaits}</span>}
         </footer>
       )}

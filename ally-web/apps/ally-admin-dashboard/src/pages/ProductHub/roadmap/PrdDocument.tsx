@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunity,
@@ -433,18 +434,23 @@ const VersionMenu: React.FC<{
 }> = ({ doc, v, onPick }) => (
   <label className="hidden min-w-0 items-center text-sm text-typography-700 md:inline-flex">
     <span className="sr-only">{d.version}</span>
-    <select
-      value={v.version}
-      onChange={e => onPick(Number(e.target.value))}
-      className="min-w-0 max-w-[150px] cursor-pointer truncate border-0 bg-transparent p-0 text-sm text-typography-700 hover:text-typography-900"
-      data-testid="prd-version-menu"
-    >
-      {doc.versions.map(o => (
-        <option key={o.version} value={o.version}>
-          {d.versionOption(o.version, shortDate(o.writtenAt), o.label, o.author, o.changeSummary)}
-        </option>
-      ))}
-    </select>
+    <span className="min-w-0 max-w-[220px]" data-testid="prd-version-menu">
+      <Select
+        aria-label={d.version}
+        value={String(v.version)}
+        onValueChange={n => onPick(Number(n))}
+        options={doc.versions.map(o => ({
+          value: String(o.version),
+          label: d.versionOption(
+            o.version,
+            shortDate(o.writtenAt),
+            o.label,
+            o.author,
+            o.changeSummary,
+          ),
+        }))}
+      />
+    </span>
   </label>
 );
 
@@ -517,37 +523,30 @@ const SectionEditor: React.FC<{
         void submit();
       }}
     >
-      <textarea
+      <Textarea
         aria-label={d.markdownLabel(heading)}
         value={text}
         onChange={e => setText(e.target.value)}
         rows={Math.min(18, Math.max(5, text.split("\n").length + 1))}
         maxLength={8000}
         autoFocus
-        className="w-full resize-y border-0 border-b border-solid border-border-dark bg-background-secondary px-3 py-2.5 font-mono text-sm leading-[1.55] text-typography-900 outline-none focus:outline focus:outline-2 focus:outline-primary-500"
       />
       <label className="flex flex-col gap-1 text-xs text-typography-700">
         {d.whatChanged}
-        <input
+        <Input
           value={summary}
           onChange={e => setSummary(e.target.value)}
           maxLength={200}
           placeholder={d.whatChangedHint}
-          className="h-8 border-0 border-b border-solid border-border-dark bg-background-secondary px-3 text-base text-typography-900 outline-none focus:outline focus:outline-2 focus:outline-primary-500"
         />
       </label>
       <div className="flex gap-2">
         <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
           {isLoading ? d.saving : d.save}
         </Button>
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={isLoading}
-          className="h-8 cursor-pointer border border-solid border-border-medium bg-transparent px-4 text-base text-typography-900"
-        >
+        <DsButton variant="secondary" size="sm" onClick={onClose} disabled={isLoading}>
           {d.cancel}
-        </button>
+        </DsButton>
       </div>
     </form>
   );
@@ -742,41 +741,43 @@ const MoreMenu: React.FC<{ doc: HubPrdDocument; headerNote?: React.ReactNode }> 
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
-  const item =
-    "block w-full cursor-pointer border-0 bg-transparent px-4 py-2 text-left text-sm text-typography-900 no-underline hover:bg-background-secondary";
   return (
     <div ref={wrap} className="relative shrink-0" data-testid="prd-more">
-      <button
+      <DsButton
         ref={button}
-        type="button"
+        variant="secondary"
+        size="sm"
+        iconOnly
         aria-label={d.more}
         title={d.more}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen(v => !v)}
-        className="flex size-8 cursor-pointer items-center justify-center border border-solid border-border-medium bg-white text-typography-900 hover:bg-background-secondary"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-          <circle cx="5" cy="12" r="1.6" />
-          <circle cx="12" cy="12" r="1.6" />
-          <circle cx="19" cy="12" r="1.6" />
-        </svg>
-      </button>
+        icon={
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+            <circle cx="5" cy="12" r="1.6" />
+            <circle cx="12" cy="12" r="1.6" />
+            <circle cx="19" cy="12" r="1.6" />
+          </svg>
+        }
+      />
       <div
         id={panelId}
         hidden={!open}
-        className="absolute right-0 top-[calc(100%+4px)] z-30 w-[280px] whitespace-normal border border-solid border-border-medium bg-white py-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.16)]"
+        className="absolute right-0 top-[calc(100%+4px)] z-30 w-[280px] whitespace-normal border border-solid border-border-medium bg-white py-1.5 shadow-ds-float"
       >
-        <button
-          type="button"
-          className={item}
-          onClick={() => {
-            download(doc.fileName, doc.markdown ?? "");
-            setOpen(false);
-          }}
-        >
-          {c.doc.download}
-        </button>
+        <span className="flex px-ds-2">
+          <DsButton
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              download(doc.fileName, doc.markdown ?? "");
+              setOpen(false);
+            }}
+          >
+            {c.doc.download}
+          </DsButton>
+        </span>
         {(headerNote || doc.version) && (
           <div className="mt-1.5 flex flex-col gap-1 border-0 border-t border-solid border-border-light px-4 pb-1 pt-2.5 text-xs text-typography-700">
             {headerNote && <span data-testid="prd-header-note">{headerNote}</span>}
@@ -847,32 +848,38 @@ export const PrdDocumentView: React.FC<{
       {v && (
         <>
           <span className="flex-1" />
-          <button
-            type="button"
-            className="hidden shrink-0 cursor-pointer border-0 bg-transparent px-1 text-sm text-primary-500 hover:underline md:inline-block"
-            onClick={() => void copyDoc(doc.code, title, doc.markdown ?? "")}
-          >
-            {c.doc.copyForClaude}
-          </button>
-          <button
-            type="button"
-            aria-label={c.doc.copyForClaude}
-            className="flex h-8 w-9 shrink-0 cursor-pointer items-center justify-center border border-solid border-border-medium bg-transparent text-typography-900 md:hidden"
-            onClick={() => void copyDoc(doc.code, title, doc.markdown ?? "")}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              aria-hidden
+          <span className="hidden shrink-0 md:inline-flex">
+            <DsButton
+              variant="link"
+              size="sm"
+              onClick={() => void copyDoc(doc.code, title, doc.markdown ?? "")}
             >
-              <rect x="8" y="8" width="12" height="12" />
-              <path d="M4 16V4h12" />
-            </svg>
-          </button>
+              {c.doc.copyForClaude}
+            </DsButton>
+          </span>
+          <span className="flex shrink-0 md:hidden">
+            <DsButton
+              variant="secondary"
+              size="sm"
+              iconOnly
+              aria-label={c.doc.copyForClaude}
+              onClick={() => void copyDoc(doc.code, title, doc.markdown ?? "")}
+              icon={
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden
+                >
+                  <rect x="8" y="8" width="12" height="12" />
+                  <path d="M4 16V4h12" />
+                </svg>
+              }
+            />
+          </span>
           <MoreMenu doc={doc} headerNote={headerNote} />
         </>
       )}

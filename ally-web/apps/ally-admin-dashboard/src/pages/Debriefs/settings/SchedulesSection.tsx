@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetDebriefScheduleRunsQuery,
   useGetDebriefSchedulesQuery,
@@ -193,7 +194,7 @@ const RunHistory: React.FC = () => {
       onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
       <summary className="cursor-pointer font-semibold">{s().history}</summary>
-      <p className="mt-2 text-[13px] text-neutral-700">{s().historyHelp}</p>
+      <p className="mt-2 text-ds-caption text-neutral-700">{s().historyHelp}</p>
       {open && data && data.runs.length === 0 && (
         <p className="mt-2 text-neutral-600">{s().historyEmpty}</p>
       )}
@@ -210,7 +211,7 @@ const RunHistory: React.FC = () => {
             <div
               key={r.id}
               data-testid="schedule-history-row"
-              className="grid min-w-[800px] grid-cols-[130px_minmax(180px,1fr)_80px_90px_minmax(240px,2fr)] gap-3 border-b border-neutral-100 py-2 text-[13px]"
+              className="grid min-w-[800px] grid-cols-[130px_minmax(180px,1fr)_80px_90px_minmax(240px,2fr)] gap-3 border-b border-neutral-100 py-2 text-ds-caption"
             >
               <span>{istWhen(r.startedAt)}</span>
               <span>{jobName(r.key)}</span>
@@ -314,7 +315,7 @@ export const SchedulesSection: React.FC = () => {
             <div
               key={job.key}
               data-testid="schedule-row"
-              className={`${GRID} items-center border-b border-neutral-100 px-4 py-2.5 text-[13px]`}
+              className={`${GRID} items-center border-b border-neutral-100 px-4 py-2.5 text-ds-caption`}
             >
               <div>
                 <div className="text-sm font-medium">{name}</div>
@@ -346,13 +347,11 @@ export const SchedulesSection: React.FC = () => {
               <span className="text-neutral-700">
                 {atLabel(job)}
                 {!INTERVALS.has(job.frequency) && (
-                  <button
-                    type="button"
-                    className="ml-2 text-xs text-primary-500 underline"
-                    onClick={() => setTimeJob(job)}
-                  >
-                    {s().changeTime}
-                  </button>
+                  <span className="ml-2">
+                    <DsButton variant="link" size="sm" onClick={() => setTimeJob(job)}>
+                      {s().changeTime}
+                    </DsButton>
+                  </span>
                 )}
               </span>
               <span>

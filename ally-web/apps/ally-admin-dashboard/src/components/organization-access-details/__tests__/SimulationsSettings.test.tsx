@@ -86,8 +86,9 @@ describe("SimulationsSettings — text chat roleplays", () => {
     expect(textChatSwitch()).toHaveAttribute("data-enabled", "false");
     expect(within(textChatRow()).getByText("Disabled")).toBeInTheDocument();
     // Explained in place, like every other switch on this panel.
-    // The help icon is the row's one button without a name of its own (the switch is named).
-    const helpIcon = textChatRow().querySelector("button:not([aria-label])") as HTMLElement;
+    const helpIcon = within(textChatRow()).getByRole("button", {
+      name: "Enable text chat roleplays info",
+    });
     await userEvent.hover(helpIcon);
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Practise by typing.");
   });

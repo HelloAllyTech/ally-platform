@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -84,17 +85,15 @@ export const MatchingEditor: FC<MatchingEditorProps> = ({ questionPath, graded =
       <div className="flex flex-col gap-2">
         {left.map((leftEntry, index) => (
           <div key={leftEntry.id} className="flex flex-wrap lg:flex-nowrap items-center gap-2">
-            <input
+            <Input
               value={leftEntry.text}
               onChange={event => updateLeftText(index, event.target.value)}
               placeholder={`Left ${index + 1}`}
-              className="flex-1 min-w-0 max-lg:min-w-[7rem] border border-border-light rounded-md px-3 py-1.5 text-sm outline-none focus:border-primary-400"
             />
-            <input
+            <Input
               value={right[index]?.text ?? ""}
               onChange={event => updateRightText(index, event.target.value)}
               placeholder={`Right ${index + 1}`}
-              className="flex-1 min-w-0 max-lg:min-w-[7rem] border border-border-light rounded-md px-3 py-1.5 text-sm outline-none focus:border-primary-400"
             />
             <Select
               id={`matching-${leftEntry.id}`}
@@ -114,14 +113,14 @@ export const MatchingEditor: FC<MatchingEditorProps> = ({ questionPath, graded =
               ))}
             </Select>
             {left.length > 2 && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<Trash className="w-4 h-4" />}
                 onClick={() => removePairRow(index)}
-                className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                 aria-label="Remove"
-              >
-                <Trash className="w-4 h-4" />
-              </button>
+              />
             )}
           </div>
         ))}
@@ -138,14 +137,20 @@ export const MatchingEditor: FC<MatchingEditorProps> = ({ questionPath, graded =
               label="A distractor is a right-side option with no correct match. Add one to make the question harder without changing the number of correct pairs."
               align="top"
             >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
+              <span className="inline-flex items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="More information"
+                />
+              </span>
             </Tooltip>
           </span>
           {right.slice(left.length).map(entry => (
             <div key={entry.id} className="flex items-center gap-2">
-              <input
+              <Input
                 value={entry.text}
                 onChange={event =>
                   setRight(
@@ -153,38 +158,31 @@ export const MatchingEditor: FC<MatchingEditorProps> = ({ questionPath, graded =
                   )
                 }
                 placeholder="Distractor answer"
-                className="flex-1 min-w-0 border border-border-light rounded-md px-3 py-1.5 text-sm outline-none focus:border-primary-400"
               />
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<Trash className="w-4 h-4" />}
                 onClick={() => removeRight(entry.id)}
-                className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                 aria-label="Remove"
-              >
-                <Trash className="w-4 h-4" />
-              </button>
+              />
             </div>
           ))}
         </div>
       )}
 
       <div className="flex gap-4">
-        <button
-          type="button"
-          onClick={addPairRow}
-          className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700"
-        >
-          <Plus className="w-4 h-4" />
-          Add pair
-        </button>
-        <button
-          type="button"
-          onClick={addDistractor}
-          className="inline-flex items-center gap-1 text-sm text-typography-600 hover:text-typography-900"
-        >
-          <Plus className="w-4 h-4" />
-          Add distractor
-        </button>
+        <div>
+          <Button variant="link" onClick={addPairRow} icon={<Plus className="w-4 h-4" />}>
+            Add pair
+          </Button>
+        </div>
+        <div>
+          <Button variant="link" onClick={addDistractor} icon={<Plus className="w-4 h-4" />}>
+            Add distractor
+          </Button>
+        </div>
       </div>
     </div>
   );

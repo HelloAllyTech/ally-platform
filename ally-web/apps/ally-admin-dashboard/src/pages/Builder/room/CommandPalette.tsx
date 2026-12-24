@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useAskBuilderAllWorkMutation } from "@api";
 import { en } from "@constants";
 import { BuilderAskAnswer } from "@types";
@@ -130,19 +131,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           <label className="sr-only" htmlFor="room-palette">
             {asking ? strings.askAllTitle : strings.placeholder}
           </label>
-          <input
-            id="room-palette"
-            ref={inputRef}
-            value={q}
-            onChange={event => setQ(event.target.value)}
-            autoComplete="off"
-            placeholder={asking ? strings.askAllPlaceholder : strings.placeholder}
-            className="h-12 min-w-0 flex-1 px-4 text-base focus:outline-none"
-          />
+          <div className="min-w-0 flex-1 p-ds-2">
+            <Input
+              id="room-palette"
+              ref={inputRef}
+              value={q}
+              onChange={event => setQ(event.target.value)}
+              autoComplete="off"
+              placeholder={asking ? strings.askAllPlaceholder : strings.placeholder}
+            />
+          </div>
           {fullScreen && (
-            <button type="button" className="h-12 px-4 text-sm" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose}>
               {en.builder.room.card.cancel}
-            </button>
+            </Button>
           )}
         </div>
         {asking ? (
@@ -176,7 +178,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   }}
                   className={[
                     "flex min-h-[40px] cursor-pointer items-center justify-between gap-3 px-4 py-2 text-sm",
-                    index === selected ? "bg-neutral-100 shadow-[inset_3px_0_0_#161616]" : "",
+                    "border-l-[3px]",
+                    index === selected ? "border-ds-ink bg-ds-sunken" : "border-transparent",
                     item.disabled ? "cursor-default text-typography-400" : "",
                   ].join(" ")}
                 >

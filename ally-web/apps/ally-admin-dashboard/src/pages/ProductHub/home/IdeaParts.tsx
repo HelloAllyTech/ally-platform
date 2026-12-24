@@ -3,6 +3,7 @@ import React, { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input, Select } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubIdea,
@@ -17,6 +18,9 @@ import {
 import { homeCopy as c, oldRoadmapCopy, shortDate } from "../copy";
 import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
+
+/** Radix Select cannot hold an empty value: "nothing picked" is this stand-in. */
+const NONE = "__none";
 
 const chip =
   "inline-flex min-h-8 max-w-full items-center gap-1 border border-border-medium bg-background-secondary px-2.5 text-sm text-typography-900";
@@ -79,7 +83,7 @@ export const IdeaFacts: React.FC<{
             className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-typography-700"
           >
             {editing === "title" ? c.title : c.area}
-            <input
+            <Input
               id={fieldId}
               autoFocus
               value={draft}
@@ -90,7 +94,6 @@ export const IdeaFacts: React.FC<{
               onKeyDown={event => {
                 if (event.key === "Escape") setEditing(null);
               }}
-              className="min-h-10 min-w-0 border-0 border-b border-border-dark bg-background-secondary px-3 text-sm text-typography-900 outline-none focus:border-primary-500"
             />
           </label>
           <datalist id={areasId}>
@@ -101,13 +104,9 @@ export const IdeaFacts: React.FC<{
           <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
             {c.save}
           </Button>
-          <button
-            type="button"
-            onClick={() => setEditing(null)}
-            className="min-h-10 border-0 bg-transparent px-3 text-sm text-primary-500"
-          >
+          <DsButton variant="link" size="sm" onClick={() => setEditing(null)}>
             {c.cancel}
-          </button>
+          </DsButton>
         </form>
       ) : (
         showTitle && (
@@ -133,26 +132,24 @@ export const IdeaFacts: React.FC<{
       <div className="flex flex-wrap gap-2">
         <label className={chip}>
           <span className="text-typography-700">{c.type}:</span>
-          <select
-            id={typeId}
-            aria-label={c.type}
-            value={idea.type?.id ?? ""}
-            disabled={isLoading}
-            onChange={event => void save({ typeId: event.target.value || null })}
-            className="max-w-[16ch] cursor-pointer truncate border-0 bg-transparent text-sm text-typography-900 outline-none"
-            title={idea.type?.name ?? c.pickType}
-          >
-            <option value="">{c.pickType}</option>
-            {types.map(t => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+          <span className="min-w-40">
+            <Select
+              id={typeId}
+              aria-label={c.type}
+              value={idea.type?.id ?? NONE}
+              disabled={isLoading}
+              onValueChange={v => void save({ typeId: v === NONE ? null : v })}
+              placeholder={c.pickType}
+              options={[
+                { value: NONE, label: c.pickType },
+                ...types.map(t => ({ value: t.id, label: t.name })),
+              ]}
+            />
+          </span>
         </label>
-        <button
-          type="button"
-          className={`${chip} cursor-pointer`}
+        <DsButton
+          variant="secondary"
+          size="sm"
           aria-label={`${c.edit} ${c.area.toLowerCase()}: ${idea.area ?? c.noArea}`}
           onClick={() => startEdit("area")}
         >
@@ -161,7 +158,7 @@ export const IdeaFacts: React.FC<{
             {idea.area ?? c.noArea}
           </span>
           <span aria-hidden>✎</span>
-        </button>
+        </DsButton>
         {idea.fromOldRoadmap && (
           <span className={`${chip} text-typography-700`} data-testid="idea-from-old-roadmap">
             {oldRoadmapCopy.fromOld(idea.fromOldRoadmap.code)}

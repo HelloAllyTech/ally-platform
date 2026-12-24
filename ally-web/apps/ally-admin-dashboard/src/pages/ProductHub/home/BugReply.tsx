@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { HubComposerBug, HubComposerContext } from "@api/productHubFrontDoor";
 import type { HubIdea } from "@api/productHubIdeas";
 
@@ -47,12 +48,12 @@ export const BugReply: React.FC<{
       <Link to={bugLink(bug)} className={action}>
         {c.openBug}
       </Link>
-      <button type="button" disabled={busy} onClick={onIsIdea} className={action}>
+      <Button variant="secondary" size="sm" disabled={busy} onClick={onIsIdea}>
         {c.isIdea}
-      </button>
-      <button type="button" disabled={busy} onClick={onUndo} className={action}>
+      </Button>
+      <Button variant="secondary" size="sm" disabled={busy} onClick={onUndo}>
         {c.undo}
-      </button>
+      </Button>
     </div>
   </div>
 );

@@ -1,5 +1,6 @@
-import { FC, useId, useRef } from "react";
+import { FC, useRef } from "react";
 
+import { RadioGroup } from "@ally-ui-mono/design-system";
 import { en } from "@src/constants";
 import { HelplineHours } from "@src/types";
 
@@ -10,7 +11,6 @@ import { SectionProps } from "./sectionProps";
 
 export const AvailabilitySection: FC<SectionProps> = ({ form, errors, onChange }) => {
   const text = en.textHelpline.availability;
-  const modeName = useId();
   // Remembers the hours an admin had when they switched to "whenever a listener is Available", so
   // switching back restores them instead of starting over from the defaults.
   const lastHours = useRef<HelplineHours | null>(form.hours);
@@ -30,26 +30,15 @@ export const AvailabilitySection: FC<SectionProps> = ({ form, errors, onChange }
           {text.modeLabel}
           <HelpTip label={text.modeHint} subject={text.modeLabel} />
         </legend>
-        <label className="flex items-center gap-2 text-sm text-typography-900 cursor-pointer">
-          <input
-            type="radio"
-            name={modeName}
-            checked={form.hours === null}
-            onChange={setAlwaysOpen}
-            className="h-4 w-4 cursor-pointer accent-primary-500"
-          />
-          {text.alwaysOpen}
-        </label>
-        <label className="flex items-center gap-2 text-sm text-typography-900 cursor-pointer">
-          <input
-            type="radio"
-            name={modeName}
-            checked={form.hours !== null}
-            onChange={setOpeningHours}
-            className="h-4 w-4 cursor-pointer accent-primary-500"
-          />
-          {text.setHours}
-        </label>
+        <RadioGroup
+          label={text.modeLabel}
+          value={form.hours === null ? "always" : "hours"}
+          onValueChange={mode => (mode === "always" ? setAlwaysOpen() : setOpeningHours())}
+          options={[
+            { value: "always", label: text.alwaysOpen },
+            { value: "hours", label: text.setHours },
+          ]}
+        />
       </fieldset>
 
       {form.hours && (
