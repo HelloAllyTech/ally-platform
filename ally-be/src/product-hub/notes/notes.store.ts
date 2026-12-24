@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { returnedRows } from '../front-door/hub-events';
+import type { NoteDraftRow, NoteTopicRow } from './note-journey.rules';
 import type { NoteInput, NoteSource } from './notes.rules';
 
 export const NOTES_STORE = Symbol('NOTES_STORE');
@@ -92,6 +93,12 @@ export interface NotesStorePort {
   feed(query: FeedQuery): Promise<FeedRow[]>;
   /** Who is in the feed and how many rows each has, by name. */
   feedPeople(): Promise<FeedPerson[]>;
+  /** 12-24: the topics Hub agent runs put these notes in, oldest first. */
+  topicsOf(noteIds: string[]): Promise<NoteTopicRow[]>;
+  /** 12-24: the Hub agent's drafts that use these notes, with what was decided and built. */
+  draftsOf(noteIds: string[]): Promise<NoteDraftRow[]>;
+  /** 12-24: Settings › Hub agent as stored, and the product owners. */
+  hubSettings(): Promise<{ hubAgent: unknown; ownerIds: number[] }>;
 }
 
 const SELECT = `
@@ -217,5 +224,71 @@ export class NotesStore implements NotesStorePort {
         GROUP BY f."authorUserId", u."name"
         ORDER BY lower(u."name") NULLS LAST, f."authorUserId"`,
     );
+  }
+
+  async topicsOf(noteIds: string[]): Promise<NoteTopicRow[]> {
+    if (!noteIds.length) return [];
+    return this.ds.query(
+      `SELECT t."noteId", t."runId", t."themeKey", t."title", t."outcome", t."needNotes",
+              t."needSignals", t."createdAt" AS "at", o."others"
+         FROM "product_hub_note_topics" t
+         CROSS JOIN LATERAL (
+           SELECT coalesce(json_agg(json_build_object(
+                    'id', n."id", 'authorName', u."name", 'body', n."body",
+                    'createdAt', n."createdAt") ORDER BY n."createdAt", n."id"), '[]'::json) AS "others"
+             FROM "product_hub_note_topics" s
+             JOIN "product_hub_notes" n ON n."id" = s."noteId"
+             LEFT JOIN "users" u ON u."id" = n."authorUserId"
+            WHERE s."runId" = t."runId" AND s."themeKey" = t."themeKey"
+              AND s."noteId" <> t."noteId" AND n."source" = 'person' AND n."withdrawnAt" IS NULL
+         ) o
+        WHERE t."noteId" = ANY($1::uuid[])
+        ORDER BY t."createdAt", t."themeKey"`,
+      [noteIds],
+    );
+  }
+
+  async draftsOf(noteIds: string[]): Promise<NoteDraftRow[]> {
+    if (!noteIds.length) return [];
+    return this.ds.query(
+      `SELECT x."noteId", g."id" AS "draftId", g."title", g."state", g."createdAt", g."updatedAt",
+              g."withOwnerAt", g."reactedAt", ru."name" AS "reactedByName", g."reactionNote",
+              (SELECT count(DISTINCT s."sourceRef")::int FROM "product_hub_draft_signals" s
+                WHERE s."draftId" = g."id") AS "sources",
+              coalesce(d."decidedAt", g."decidedAt") AS "decidedAt", du."name" AS "decidedByName",
+              d."feedback", o."code", lu."name" AS "leaderName", o."stageOverride",
+              o."stageOverrideAt", o."releasedAt", o."notPursuingAt", o."archivedAt"
+         FROM (SELECT DISTINCT "noteId", "draftId" FROM "product_hub_draft_signals"
+                WHERE "noteId" = ANY($1::uuid[])) x
+         JOIN "product_hub_generated_drafts" g ON g."id" = x."draftId"
+         LEFT JOIN LATERAL (
+           SELECT * FROM "product_hub_owner_decisions" od
+            WHERE od."generatedDraftId" = g."id" ORDER BY od."round" DESC LIMIT 1
+         ) d ON true
+         LEFT JOIN "product_hub_opportunities" o
+           ON o."id" = coalesce(g."opportunityId", d."opportunityId")
+         LEFT JOIN "users" ru ON ru."id" = g."reactedBy"
+         LEFT JOIN "users" du ON du."id" = d."decidedBy"
+         LEFT JOIN "users" lu ON lu."id" = o."leaderUserId"
+        ORDER BY g."createdAt", g."id"`,
+      [noteIds],
+    );
+  }
+
+  async hubSettings() {
+    const [row] = await this.ds.query(
+      `SELECT "hubAgent", "decisionOwnerUserIds", "productOwnerUserId"
+         FROM "product_hub_settings" WHERE "id" = 1`,
+    );
+    const list = ((row?.decisionOwnerUserIds as number[] | null) ?? []).map(
+      Number,
+    );
+    const fallback = row?.productOwnerUserId
+      ? [Number(row.productOwnerUserId)]
+      : [];
+    return {
+      hubAgent: (row?.hubAgent as unknown) ?? null,
+      ownerIds: list.length ? list : fallback,
+    };
   }
 }

@@ -5,6 +5,7 @@ import type {
   NoteRow,
   NotesStorePort,
 } from '../notes/notes.store';
+import type { NoteDraftRow, NoteTopicRow } from '../notes/note-journey.rules';
 import type { NoteInput, NoteSource } from '../notes/notes.rules';
 
 const byTimeThenId = (a: NoteRow, b: NoteRow) =>
@@ -83,6 +84,23 @@ export class FakeNotesStore implements NotesStorePort {
       .sort(byTimeThenId)
       .slice(0, limit)
       .map((r) => ({ ...r }));
+  }
+
+  /** What Hub agent runs made of the notes, which the real store reads from their tables. */
+  topics: NoteTopicRow[] = [];
+  drafts: NoteDraftRow[] = [];
+  settings: { hubAgent: unknown; ownerIds: number[] } = {
+    hubAgent: { enabled: true },
+    ownerIds: [],
+  };
+  async topicsOf(ids: string[]) {
+    return this.topics.filter((t) => ids.includes(t.noteId));
+  }
+  async draftsOf(ids: string[]) {
+    return this.drafts.filter((d) => ids.includes(d.noteId));
+  }
+  async hubSettings() {
+    return this.settings;
   }
 
   private feedRows(): FeedRow[] {

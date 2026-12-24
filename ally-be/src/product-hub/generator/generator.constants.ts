@@ -488,6 +488,8 @@ export const GENERATOR_LIMITS = {
   ANSWER_OPTION_MAX: 300,
   RECIPIENTS_MAX: 6,
   WATCHING_MAX: 30,
+  /** 12-24: the most topics one run may file its notes under. */
+  NOTE_TOPICS_MAX: 400,
   REPORT_TEXT_MAX: 600,
   /** A person's own answer, and a pass's note. */
   ANSWER_MAX: 2000,

@@ -68,6 +68,44 @@ describe('notes (12-15)', () => {
     expect(t.store.rows).toHaveLength(0);
   });
 
+  it('tells what happened to it; the reason goes only to its author and the owners (12-24)', async () => {
+    const t = setup();
+    const OWNER = 4;
+    const note = await t.notes.save(AUTHOR, { words: 'A thought' });
+    const at = new Date(Date.UTC(2026, 11, 16));
+    t.store.settings = {
+      hubAgent: { enabled: true, dailyNotes: true },
+      ownerIds: [OWNER],
+    };
+    t.store.drafts = [
+      {
+        noteId: note.id,
+        draftId: 'd1',
+        title: 'A proposal',
+        state: 'rejected',
+        createdAt: at,
+        updatedAt: at,
+        withOwnerAt: at,
+        sources: 2,
+        decidedAt: at,
+        decidedByName: 'Sandeep',
+        feedback: 'Not now',
+      } as never,
+    ];
+    const last = async (u: number) =>
+      (await t.notes.get(u, note.id)).journey.steps.slice(-1)[0];
+    await expect(last(AUTHOR)).resolves.toMatchObject({ reason: 'Not now' });
+    await expect(last(OWNER)).resolves.toMatchObject({ reason: 'Not now' });
+    await expect(last(OTHER)).resolves.toMatchObject({
+      kind: 'declined',
+      reason: null,
+    });
+    const feed = await t.notes.feed(OTHER, {});
+    expect(feed.items[0].status).toBe('declined');
+    expect(JSON.stringify(feed)).not.toContain('Not now');
+    expect((await t.notes.get(OTHER, note.id)).journey.reads).toBe('daily');
+  });
+
   it('opens read-only for anyone with the Hub, and says whose it is', async () => {
     const t = setup();
     const note = await t.notes.save(AUTHOR, { words: 'A thought' });

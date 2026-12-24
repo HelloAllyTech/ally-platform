@@ -59,7 +59,8 @@ export const useHubPageHead = (): HubPageHead => {
   });
   switch (first) {
     case "notes":
-      return second ? page(pg.note, [{ label: pg.notes, to: hubPath.notes() }]) : page(pg.notes);
+      // 12-24: notes are on Home, so a note sits straight under the Hub.
+      return page(pg.note);
     case "roadmap":
       return second
         ? page(decodeURIComponent(second), [{ label: pg.roadmap, to: hubPath.roadmap() }])

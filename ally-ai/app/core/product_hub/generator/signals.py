@@ -172,15 +172,24 @@ def bar_counts(signals: Sequence[Dict[str, Any]]) -> Dict[str, int]:
     }
 
 
+def bar_needs(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Dict[str, int]:
+    """How many more notes and signals the bar still asks for (0 = met)."""
+    c = bar_counts(signals)
+    return {
+        "notes": max(0, bar.min_person_notes - c["personNotes"]),
+        "signals": max(0, bar.min_signals - c["signals"]),
+    }
+
+
 def meets_bar(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Optional[str]:
     """None when the theme meets the bar, else what is missing."""
-    c = bar_counts(signals)
+    needs = bar_needs(signals, bar)
     missing = []
-    if c["personNotes"] < bar.min_person_notes:
-        need = bar.min_person_notes - c["personNotes"]
+    if needs["notes"]:
+        need = needs["notes"]
         missing.append(f"{need} more note{'s' if need > 1 else ''} from a person")
-    if c["signals"] < bar.min_signals:
-        need = bar.min_signals - c["signals"]
+    if needs["signals"]:
+        need = needs["signals"]
         missing.append(
             f"{need} more signal{'s' if need > 1 else ''} from another person or source"
         )

@@ -92,7 +92,6 @@ export const hubCopy = {
   page: {
     /** 12-15 (owner): the landing page's heading is the product's name, not "Home". */
     home: "Product Hub",
-    notes: "Notes",
     note: "Note",
     roadmap: "Roadmap",
     roadmapAbout: "Where every idea and Opportunity is now.",
@@ -756,7 +755,7 @@ export const homeCopy = {
     detailed: "Detailed note",
     more: "Show more notes",
     withdraw: "Withdraw",
-    read: "Read by the agent",
+    you: "You",
     search: "Search notes",
     searchPlaceholder: "Search notes or people",
     filter: "Show",

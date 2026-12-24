@@ -30,6 +30,7 @@ import {
   type GateCandidate,
   type GateDraft,
   type GateSignal,
+  type NoteTopic,
 } from './generator.rules';
 
 import {
@@ -269,6 +270,12 @@ export interface GeneratorStorePort {
     dropped: { themeKey: string; title: string | null; reason: string }[],
     authors?: Map<string, number | null>,
   ): Promise<{ themeKey: string; draftId: string }[]>;
+  /** 12-24: which notes each topic of the run held, and what came of it, in `m`. */
+  insertNoteTopics(
+    m: EntityManager,
+    runId: string,
+    topics: NoteTopic[],
+  ): Promise<void>;
   transaction<T>(fn: (m: EntityManager) => Promise<T>): Promise<T>;
   draft(id: string): Promise<GeneratedDraftRow | null>;
   /** Piece 9: a weekly run's candidates (state `candidate`), with their signals. */
@@ -646,6 +653,27 @@ export class GeneratorStore implements GeneratorStorePort {
       );
     }
     return written;
+  }
+
+  async insertNoteTopics(m: EntityManager, runId: string, topics: NoteTopic[]) {
+    for (const t of topics)
+      // From the notes table, so one deleted since the run started is left out, not an error.
+      await m.query(
+        `INSERT INTO "product_hub_note_topics"
+           ("runId", "noteId", "themeKey", "title", "outcome", "needNotes", "needSignals")
+         SELECT $1, n."id", $3, $4, $5, $6, $7
+           FROM "product_hub_notes" n WHERE n."id" = ANY($2::uuid[])
+         ON CONFLICT DO NOTHING`,
+        [
+          runId,
+          t.noteIds,
+          t.themeKey,
+          t.title,
+          t.outcome,
+          t.needNotes,
+          t.needSignals,
+        ],
+      );
   }
 
   private async insertSignals(

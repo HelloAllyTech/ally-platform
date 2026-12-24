@@ -105,6 +105,7 @@ class FakeStore {
   });
   addToolSpend = jest.fn(async () => undefined);
   transaction = jest.fn(async (fn: (m: unknown) => unknown) => fn({}));
+  insertNoteTopics = jest.fn(async () => undefined);
   insertDrafts = jest.fn(
     async (
       _m: unknown,

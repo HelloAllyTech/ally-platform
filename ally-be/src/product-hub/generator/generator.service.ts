@@ -87,6 +87,7 @@ import {
   gateCandidates,
   gateDrafts,
   hubAgentSettings,
+  noteTopicsOf,
   istMonthStart,
   pmFilingNote,
   runBudget,
@@ -1388,6 +1389,15 @@ export class HubGeneratorService
         m,
       );
       if (!done) throw new AgentGatewayRefusal('run_not_running');
+      await this.store.insertNoteTopics(
+        m,
+        run.id,
+        noteTopicsOf(
+          input.noteTopics,
+          ctx.notes,
+          new Set(out.map((w) => w.themeKey)),
+        ),
+      );
       return out;
     });
     this.webSearches.delete(run.id);
@@ -1501,6 +1511,15 @@ export class HubGeneratorService
         m,
       );
       if (!done) throw new AgentGatewayRefusal('run_not_running');
+      await this.store.insertNoteTopics(
+        m,
+        run.id,
+        noteTopicsOf(
+          input.noteTopics,
+          ctx.notes,
+          new Set(out.map((w) => w.themeKey)),
+        ),
+      );
       return out;
     });
     this.webSearches.delete(run.id);

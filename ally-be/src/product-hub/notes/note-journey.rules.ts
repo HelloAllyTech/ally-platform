@@ -1,0 +1,285 @@
+import type { NoteRow } from './notes.store';
+
+/**
+ * What happened to a note (12-24, owner): the steps the system took on it, oldest first, and where
+ * it stands now. Pure: the store reads the rows, this decides the story, and the admin writes the
+ * words. Only changes are steps: a run that looked again and found the same adds none.
+ */
+
+/** One topic of one Hub agent run that held the note. */
+export interface NoteTopicRow {
+  noteId: string;
+  runId: string;
+  themeKey: string;
+  title: string;
+  outcome: 'evidence' | 'bug' | 'proposed' | 'other';
+  needNotes: number;
+  needSignals: number;
+  at: Date;
+  /** The other people's notes in the same topic of that run, oldest first (never a withdrawn one). */
+  others: SimilarNote[];
+}
+
+export interface SimilarNote {
+  id: string;
+  authorName: string | null;
+  body: string;
+  createdAt: Date | string;
+}
+
+/** A Hub agent draft that uses the note, with its decision and its Opportunity. */
+export interface NoteDraftRow {
+  noteId: string;
+  draftId: string;
+  title: string;
+  state: string;
+  createdAt: Date;
+  updatedAt: Date;
+  withOwnerAt: Date | null;
+  sources: number;
+  /** A shortlisted idea's answer (👎), by a person. */
+  reactedAt: Date | null;
+  reactedByName: string | null;
+  reactionNote: string | null;
+  decidedAt: Date | null;
+  decidedByName: string | null;
+  feedback: string | null;
+  code: string | null;
+  leaderName: string | null;
+  stageOverride: string | null;
+  stageOverrideAt: Date | null;
+  releasedAt: Date | null;
+  notPursuingAt: Date | null;
+  archivedAt: Date | null;
+}
+
+export type NoteStep =
+  | { kind: 'posted'; at: Date }
+  | { kind: 'read'; at: Date }
+  | { kind: 'grouped'; at: Date; topic: string; others: SimilarNote[] }
+  | {
+      kind: 'not_enough';
+      at: Date;
+      needNotes: number;
+      needSignals: number;
+    }
+  | { kind: 'bug'; at: Date }
+  /** Looked at, and not proposed. */
+  | { kind: 'passed'; at: Date }
+  | { kind: 'shortlisted'; at: Date; title: string }
+  | {
+      kind: 'proposed';
+      at: Date;
+      title: string;
+      /** Only for someone who may open it. */
+      draftId: string | null;
+      sources: number;
+    }
+  | {
+      kind: 'declined';
+      at: Date;
+      by: string | null;
+      /** Null for anyone but the note's author and the product owners. */
+      reason: string | null;
+    }
+  | {
+      kind: 'accepted';
+      at: Date;
+      by: string | null;
+      title: string;
+      code: string | null;
+    }
+  | { kind: 'building'; at: Date; leader: string | null }
+  | { kind: 'released'; at: Date }
+  | { kind: 'stopped'; at: Date };
+
+/** Where the note stands, for its label on Home and on its page. */
+export const NOTE_STATUSES = [
+  'unread',
+  'read',
+  'watching',
+  'bug',
+  'shortlisted',
+  'with_owner',
+  'declined',
+  'roadmap',
+  'building',
+  'released',
+] as const;
+export type NoteStatus = (typeof NOTE_STATUSES)[number];
+
+/** How far each status got: a note used twice shows the one that went furthest. */
+const RANK: Record<NoteStatus, number> = {
+  unread: 0,
+  read: 1,
+  bug: 2,
+  watching: 3,
+  declined: 4,
+  shortlisted: 5,
+  with_owner: 6,
+  roadmap: 7,
+  building: 8,
+  released: 9,
+};
+
+export interface NoteJourney {
+  status: NoteStatus;
+  steps: NoteStep[];
+}
+
+export interface JourneyViewer {
+  /** The note's author, or a product owner: may read why it was turned down. */
+  seesReason: boolean;
+  /** A product owner: may open the draft. */
+  opensDraft: boolean;
+}
+
+/** Never on the page: a card a newer one replaced, and a draft the checks refused. */
+const HIDDEN = new Set(['lapsed', 'dropped']);
+
+/** One draft's steps, and where it got to. */
+function draftSteps(
+  d: NoteDraftRow,
+  viewer: JourneyViewer,
+): { status: NoteStatus; steps: NoteStep[] } {
+  const reason = (text: string | null) =>
+    viewer.seesReason ? text?.trim() || null : null;
+  // Candidates are the agent's own list: no product owner has been asked for a decision yet.
+  if (['candidate', 'later', 'declined'].includes(d.state)) {
+    const steps: NoteStep[] = [
+      { kind: 'shortlisted', at: d.createdAt, title: d.title },
+    ];
+    if (d.state !== 'declined') return { status: 'shortlisted', steps };
+    steps.push({
+      kind: 'declined',
+      at: d.reactedAt ?? d.updatedAt,
+      by: d.reactedByName,
+      reason: reason(d.reactionNote),
+    });
+    return { status: 'declined', steps };
+  }
+  const steps: NoteStep[] = [
+    {
+      kind: 'proposed',
+      at: d.withOwnerAt ?? d.createdAt,
+      title: d.title,
+      draftId: viewer.opensDraft ? d.draftId : null,
+      sources: d.sources,
+    },
+  ];
+  if (d.state === 'rejected') {
+    steps.push({
+      kind: 'declined',
+      at: d.decidedAt ?? d.updatedAt,
+      by: d.decidedByName,
+      reason: reason(d.feedback),
+    });
+    return { status: 'declined', steps };
+  }
+  if (d.state !== 'accepted') return { status: 'with_owner', steps };
+  steps.push({
+    kind: 'accepted',
+    at: d.decidedAt ?? d.updatedAt,
+    by: d.decidedByName,
+    title: d.title,
+    code: d.code,
+  });
+  let status: NoteStatus = 'roadmap';
+  if (d.stageOverride === 'building' && d.stageOverrideAt) {
+    steps.push({
+      kind: 'building',
+      at: d.stageOverrideAt,
+      leader: d.leaderName,
+    });
+    status = 'building';
+  }
+  if (d.releasedAt) {
+    steps.push({ kind: 'released', at: d.releasedAt });
+    status = 'released';
+  }
+  // The same order as the Roadmap's own stage: put aside wins over anything before it.
+  const stopped = d.archivedAt ?? d.notPursuingAt;
+  if (stopped) {
+    steps.push({ kind: 'stopped', at: stopped });
+    status = 'declined';
+  }
+  return { status, steps };
+}
+
+/** The topics' steps: a line only when the topic, its notes or what is missing changed. */
+function topicSteps(topics: NoteTopicRow[]): {
+  status: NoteStatus | null;
+  steps: NoteStep[];
+} {
+  const steps: NoteStep[] = [];
+  let status: NoteStatus | null = null;
+  const seen = new Map<string, { group: string; outcome: string }>();
+  for (const t of topics) {
+    const last = seen.get(t.themeKey);
+    const group = t.others
+      .map((o) => o.id)
+      .sort()
+      .join();
+    const outcome = `${t.outcome}:${t.needNotes}:${t.needSignals}`;
+    if (last?.group !== group)
+      steps.push({
+        kind: 'grouped',
+        at: t.at,
+        topic: t.title,
+        others: t.others,
+      });
+    if (last?.outcome !== outcome) {
+      if (t.outcome === 'evidence')
+        steps.push({
+          kind: 'not_enough',
+          at: t.at,
+          needNotes: t.needNotes,
+          needSignals: t.needSignals,
+        });
+      else if (t.outcome === 'bug') steps.push({ kind: 'bug', at: t.at });
+      else if (t.outcome === 'other') steps.push({ kind: 'passed', at: t.at });
+    }
+    seen.set(t.themeKey, { group, outcome });
+  }
+  // Where it stands is what the latest run made of it.
+  const latest = topics[topics.length - 1];
+  for (const t of topics.filter((x) => x.runId === latest?.runId)) {
+    const next: NoteStatus = t.outcome === 'bug' ? 'bug' : 'watching';
+    if (!status || RANK[next] > RANK[status]) status = next;
+  }
+  return { status, steps };
+}
+
+/**
+ * The whole story. Once a note is in a proposal, later runs' groupings are left out: the proposal
+ * is what the reader follows from there.
+ */
+export function noteJourney(
+  note: Pick<NoteRow, 'createdAt' | 'readByAgentAt'>,
+  topics: NoteTopicRow[],
+  drafts: NoteDraftRow[],
+  viewer: JourneyViewer,
+): NoteJourney {
+  const shown = drafts
+    .filter((d) => !HIDDEN.has(d.state))
+    .sort((a, b) => +a.createdAt - +b.createdAt);
+  const before = topics
+    .filter((t) => !shown.length || +t.at <= +shown[0].createdAt)
+    .sort((a, b) => +a.at - +b.at);
+  const grouped = topicSteps(before);
+  const parts = shown.map((d) => draftSteps(d, viewer));
+
+  const steps: NoteStep[] = [{ kind: 'posted', at: note.createdAt }];
+  if (note.readByAgentAt) steps.push({ kind: 'read', at: note.readByAgentAt });
+  // A stable sort: steps at one moment (grouped, then what is missing) keep their order.
+  steps.push(
+    ...[...grouped.steps, ...parts.flatMap((p) => p.steps)].sort(
+      (a, b) => +a.at - +b.at,
+    ),
+  );
+
+  let status: NoteStatus = note.readByAgentAt ? 'read' : 'unread';
+  if (!parts.length && grouped.status) status = grouped.status;
+  for (const p of parts) if (RANK[p.status] > RANK[status]) status = p.status;
+  return { status, steps };
+}
