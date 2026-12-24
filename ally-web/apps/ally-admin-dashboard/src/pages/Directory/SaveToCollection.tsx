@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Checkbox, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateDirectoryCollectionMutation,
   useGetDirectoryCollectionsQuery,
@@ -13,7 +14,7 @@ import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 
 import { DIR } from "./copy";
-import { errMsg, inputClass, Modal } from "./ui";
+import { errMsg, Modal } from "./ui";
 
 /** Tick the collections that should hold this entry. Your own collections only. */
 export const SaveToCollection: React.FC<{
@@ -57,24 +58,24 @@ export const SaveToCollection: React.FC<{
         <ul className="flex flex-col">
           {(collections.data ?? []).map(c => (
             <li key={c.id}>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border-light py-2">
-                <input
-                  type="checkbox"
+              <div className="flex min-h-11 items-center border-b border-border-light py-2">
+                <Checkbox
                   checked={held.has(c.id)}
                   disabled={holding.isLoading}
-                  onChange={() => toggle(c.id)}
+                  onCheckedChange={() => toggle(c.id)}
+                  label={
+                    <span className="flex gap-3">
+                      <span>{c.name}</span>
+                      <span className="text-ds-muted">{DIR.collections.entries(c.entryCount)}</span>
+                    </span>
+                  }
                 />
-                <span className="flex-1">{c.name}</span>
-                <span className="text-sm text-typography-600">
-                  {DIR.collections.entries(c.entryCount)}
-                </span>
-              </label>
+              </div>
             </li>
           ))}
         </ul>
         <form onSubmit={makeNew} className="flex gap-2">
-          <input
-            className={inputClass}
+          <Input
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder={DIR.save.namePlaceholder}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Input, Select } from "@ally-ui-mono/design-system";
 import {
   AddBillingModelInput,
   BillingModel,
@@ -15,7 +16,7 @@ import { ButtonVariant } from "@components/types";
 import { BILLING, fill } from "../copy";
 import { formatPerMillion, formatUnitPrice } from "../money";
 import { NoteConfirm, NoteConfirmRequest } from "../NoteConfirm";
-import { Field, inputClass, SidePanel } from "../SidePanel";
+import { Field, SidePanel } from "../SidePanel";
 import {
   emptyPrice,
   PriceFields,
@@ -87,52 +88,42 @@ export const AddModelPanel: React.FC<{
       <h2 className="text-2xl font-light">{M.panel.addTitle}</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field id="billing-provider" label={M.panel.provider} help={M.panel.providerHelp}>
-          <input
+          <Input
             id="billing-provider"
-            className={inputClass}
             value={provider}
             onChange={event => setProvider(event.target.value)}
             placeholder="openai"
           />
         </Field>
         <Field id="billing-model" label={M.panel.model} help={M.panel.modelHelp}>
-          <input
+          <Input
             id="billing-model"
-            className={inputClass}
             value={model}
             onChange={event => setModel(event.target.value)}
             placeholder="gpt-4.1-mini"
           />
         </Field>
         <Field id="billing-label" label={M.panel.label} help={M.panel.labelHelp}>
-          <input
+          <Input
             id="billing-label"
-            className={inputClass}
             value={label}
             onChange={event => setLabel(event.target.value)}
             placeholder="GPT-4.1 mini"
           />
         </Field>
         <Field id="billing-type" label={M.panel.type}>
-          <select
+          <Select
             id="billing-type"
-            className={inputClass}
             value={type}
-            onChange={event => setType(event.target.value as BillingModelType)}
-          >
-            {TYPES.map(t => (
-              <option key={t} value={t}>
-                {M.types[t]}
-              </option>
-            ))}
-          </select>
+            options={TYPES.map(t => ({ value: t, label: M.types[t] }))}
+            onValueChange={value => setType(value as BillingModelType)}
+          />
         </Field>
       </div>
       <PriceFields idPrefix="billing-add" value={price} onChange={setPrice} />
       <Field id="billing-notes" label={M.panel.notes}>
-        <input
+        <Input
           id="billing-notes"
-          className={inputClass}
           value={notes}
           onChange={event => setNotes(event.target.value)}
           placeholder={M.panel.notesPlaceholder}
@@ -424,31 +415,23 @@ export const ModelDetailPanel: React.FC<
         <section className="space-y-4">
           <h3 className="text-lg font-medium">{M.panel.editTitle}</h3>
           <Field id="billing-edit-label" label={M.panel.label} help={M.panel.labelHelp}>
-            <input
+            <Input
               id="billing-edit-label"
-              className={inputClass}
               value={label}
               onChange={event => setLabel(event.target.value)}
             />
           </Field>
           <Field id="billing-edit-type" label={M.panel.type}>
-            <select
+            <Select
               id="billing-edit-type"
-              className={inputClass}
               value={type}
-              onChange={event => setType(event.target.value as BillingModelType)}
-            >
-              {TYPES.map(t => (
-                <option key={t} value={t}>
-                  {M.types[t]}
-                </option>
-              ))}
-            </select>
+              options={TYPES.map(t => ({ value: t, label: M.types[t] }))}
+              onValueChange={value => setType(value as BillingModelType)}
+            />
           </Field>
           <Field id="billing-edit-notes" label={M.panel.notes}>
-            <input
+            <Input
               id="billing-edit-notes"
-              className={inputClass}
               value={notes}
               onChange={event => setNotes(event.target.value)}
               placeholder={M.panel.notesPlaceholder}

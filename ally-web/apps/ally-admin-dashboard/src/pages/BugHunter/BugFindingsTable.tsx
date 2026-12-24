@@ -2,6 +2,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Select as DsSelect } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -242,13 +243,9 @@ const SortableHeader: FC<{
  * and the bulk bar, and keyboard `r` and `f` still reach them from the row.
  */
 const NextStepButton: FC<{ onClick: () => void; children: string }> = ({ onClick, children }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="inline-flex h-9 items-center whitespace-nowrap rounded-md border border-primary-200 bg-white px-2.5 text-xs font-medium text-primary-700 md:h-7 cursor-pointer transition-colors hover:bg-primary-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
-  >
+  <DsButton variant="secondary" size="sm" onClick={onClick}>
     {children}
-  </button>
+  </DsButton>
 );
 
 /** Read inside a function — see `bucketLabels` in FindingsTabs on why not at module scope. */
@@ -307,12 +304,6 @@ export const pagerItems = (page: number, pageCount: number): (number | null)[] =
   return [0, null, page - 1, page, page + 1, null, last];
 };
 
-const PAGER_BUTTON =
-  "inline-flex h-10 min-w-10 items-center justify-center rounded-md border px-2 text-xs font-medium tabular-nums cursor-pointer md:h-8 md:min-w-8 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-not-allowed disabled:opacity-40";
-const PAGER_BUTTON_IDLE =
-  "border-border-light bg-white text-typography-800 hover:bg-neutral-50 hover:border-border-medium";
-const PAGER_BUTTON_ACTIVE = "border-primary-500 bg-primary-500 text-white";
-
 /**
  * Previous / numbered pages / Next.
  *
@@ -333,15 +324,15 @@ const TablePager: FC<{
       .replace("{page}", String(page + 1))
       .replace("{pages}", String(pageCount))}
   >
-    <button
-      type="button"
-      className={`${PAGER_BUTTON} ${PAGER_BUTTON_IDLE} gap-1`}
+    <DsButton
+      variant="secondary"
+      size="sm"
       disabled={page === 0}
       onClick={() => onChange(Math.max(0, page - 1))}
     >
       <span aria-hidden="true">‹</span>
       {en.bugHunter.pagePrev}
-    </button>
+    </DsButton>
     {pagerItems(page, pageCount).map((item, index) =>
       item === null ? (
         <span
@@ -352,29 +343,29 @@ const TablePager: FC<{
           …
         </span>
       ) : (
-        <button
+        <DsButton
           key={item}
-          type="button"
+          variant={item === page ? "primary" : "secondary"}
+          size="sm"
           aria-current={item === page ? "page" : undefined}
           aria-label={en.bugHunter.pageStatus
             .replace("{page}", String(item + 1))
             .replace("{pages}", String(pageCount))}
-          className={`${PAGER_BUTTON} ${item === page ? PAGER_BUTTON_ACTIVE : PAGER_BUTTON_IDLE}`}
           onClick={() => onChange(item)}
         >
           {item + 1}
-        </button>
+        </DsButton>
       ),
     )}
-    <button
-      type="button"
-      className={`${PAGER_BUTTON} ${PAGER_BUTTON_IDLE} gap-1`}
+    <DsButton
+      variant="secondary"
+      size="sm"
       disabled={page >= pageCount - 1}
       onClick={() => onChange(page + 1)}
     >
       {en.bugHunter.pageNext}
       <span aria-hidden="true">›</span>
-    </button>
+    </DsButton>
   </nav>
 );
 
@@ -982,13 +973,9 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
         ) : isError && hasNothingToShow ? (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-destructive-600 text-sm">{en.bugHunter.findingsLoadFailed}</p>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="text-sm text-primary-600 underline"
-            >
+            <DsButton variant="link" size="sm" onClick={() => refetch()}>
               {en.bugHunter.retry}
-            </button>
+            </DsButton>
           </div>
         ) : hasNothingToShow ? (
           <EmptyState
@@ -1032,16 +1019,12 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                   "{count}",
                   String(view.matchedIds.length),
                 )}{" "}
-                <button
-                  type="button"
-                  onClick={selectAllMatching}
-                  className="font-semibold text-primary-700 underline cursor-pointer"
-                >
+                <DsButton variant="link" size="sm" onClick={selectAllMatching}>
                   {en.bugHunter.selectAllMatchingAction.replace(
                     "{count}",
                     String(view.matchedIds.length),
                   )}
-                </button>
+                </DsButton>
               </div>
             )}
 
@@ -1137,7 +1120,7 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                           // The keyboard cursor's own mark: a left rule on the
                           // row, so "where am I" is answerable at a glance while
                           // paging with j/k.
-                          isCursor ? "shadow-[inset_3px_0_0_0_var(--cds-interactive,#0f62fe)]" : ""
+                          isCursor ? "outline outline-2 -outline-offset-2 outline-ds-accent" : ""
                         } ${freshIds.has(finding.id) ? "animate-fadeIn motion-reduce:animate-none" : ""}`}
                         // Mouse convenience only. The row deliberately carries no
                         // role or tabIndex — see the button in the title cell.
@@ -1372,11 +1355,11 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                       {en.bugHunter.windowNotice
                         .replace("{loaded}", String(view.loaded))
                         .replace("{total}", String(view.total))}{" "}
-                      <button
-                        type="button"
+                      <DsButton
+                        variant="link"
+                        size="sm"
                         onClick={handleLoadMore}
                         disabled={loadingMore}
-                        className="font-medium text-primary-700 underline cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {loadingMore
                           ? en.bugHunter.loadMorePending
@@ -1384,7 +1367,7 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                               "{count}",
                               String(Math.min(FINDINGS_LOAD_INCREMENT, view.total - view.loaded)),
                             )}
-                      </button>
+                      </DsButton>
                     </span>
                   )}
                 </p>
@@ -1397,18 +1380,17 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                     className="flex items-center gap-1.5 text-xs text-typography-600"
                   >
                     {en.bugHunter.pageSizeLabel}
-                    <select
-                      id="bug-findings-page-size"
-                      value={pageSize}
-                      onChange={event => setPageSize(Number(event.target.value) as PageSize)}
-                      className="h-10 rounded-md border border-border-light bg-white pl-2 pr-6 text-xs text-typography-900 md:h-8 cursor-pointer hover:border-border-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
-                    >
-                      {PAGE_SIZES.map(size => (
-                        <option key={size} value={size}>
-                          {size}
-                        </option>
-                      ))}
-                    </select>
+                    <span className="w-24">
+                      <DsSelect
+                        id="bug-findings-page-size"
+                        value={String(pageSize)}
+                        onValueChange={value => setPageSize(Number(value) as PageSize)}
+                        options={PAGE_SIZES.map(size => ({
+                          value: String(size),
+                          label: String(size),
+                        }))}
+                      />
+                    </span>
                   </label>
 
                   {view.pageCount > 1 && (

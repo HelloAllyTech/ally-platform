@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   FixedCost,
   useAddFixedCostMutation,
@@ -15,7 +16,6 @@ import { ButtonVariant } from "@components/types";
 import { BILLING, fill } from "../copy";
 import { formatUsd, microsToUsd, parseUsdField, thisMonth } from "../money";
 import { NoteConfirm, NoteConfirmRequest } from "../NoteConfirm";
-import { inputClass } from "../SidePanel";
 
 const F = BILLING.costs.fixed;
 
@@ -89,18 +89,20 @@ export const FixedCosts: React.FC = () => {
           <p className="text-sm text-typography-600">{F.intro}</p>
         </div>
         <div className="flex items-end gap-2">
-          <label className="text-sm text-typography-700">
-            {F.month}
-            <input
+          <div className="flex flex-col gap-ds-1">
+            <label htmlFor="billing-fixed-month" className="ds-type-label text-ds-ink">
+              {F.month}
+            </label>
+            <Input
+              id="billing-fixed-month"
               type="month"
-              className={`${inputClass} mt-1`}
               value={month}
               onChange={event => {
                 setMonth(event.target.value || thisMonth());
                 setDraft(null);
               }}
             />
-          </label>
+          </div>
           <Button
             variant={ButtonVariant.TERTIARY}
             onClick={() => {
@@ -126,9 +128,9 @@ export const FixedCosts: React.FC = () => {
               <span className="min-w-0 break-words">{cost.label}</span>
               <span className="flex items-center gap-3">
                 <span className="tabular-nums">{formatUsd(microsToUsd(cost.amountMicros))}</span>
-                <button
-                  type="button"
-                  className="underline text-primary-600 min-h-[32px] min-w-[32px]"
+                <DsButton
+                  variant="link"
+                  size="sm"
                   onClick={() => {
                     setError(null);
                     setDraft({
@@ -139,14 +141,10 @@ export const FixedCosts: React.FC = () => {
                   }}
                 >
                   {F.edit}
-                </button>
-                <button
-                  type="button"
-                  className="underline text-destructive-500 min-h-[32px] min-w-[32px]"
-                  onClick={() => remove(cost)}
-                >
+                </DsButton>
+                <DsButton variant="link" size="sm" onClick={() => remove(cost)}>
                   {F.delete}
-                </button>
+                </DsButton>
               </span>
             </li>
           ),
@@ -154,16 +152,14 @@ export const FixedCosts: React.FC = () => {
         {draft && (
           <li className="px-3 py-3 space-y-2" data-testid="billing-fixed-cost-form">
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_160px] gap-2">
-              <input
+              <Input
                 aria-label={F.label}
-                className={inputClass}
                 value={draft.label}
                 placeholder={F.labelPlaceholder}
                 onChange={event => setDraft({ ...draft, label: event.target.value })}
               />
-              <input
+              <Input
                 aria-label={F.amount}
-                className={inputClass}
                 inputMode="decimal"
                 value={draft.amount}
                 placeholder="0.00"

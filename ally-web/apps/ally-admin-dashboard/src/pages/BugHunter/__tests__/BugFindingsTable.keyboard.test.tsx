@@ -265,7 +265,7 @@ describe("BugFindingsTable — keyboard triage", () => {
       fireEvent.click(screen.getByText("Reject it"));
       expect(rejectFinding).not.toHaveBeenCalled();
 
-      fireEvent.click(screen.getByLabelText("It isn't a bug"));
+      fireEvent.click(screen.getByRole("radio", { name: /^It isn't a bug/ }));
       // The confirmation says "Reject it" rather than "Reject", so it can never
       // be confused with whatever opened it.
       fireEvent.click(screen.getByText("Reject it"));

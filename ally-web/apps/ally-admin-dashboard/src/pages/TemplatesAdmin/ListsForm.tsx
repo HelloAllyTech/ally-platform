@@ -1,5 +1,7 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import {
   Card,
@@ -10,7 +12,6 @@ import {
   Problems,
   removeAt,
   replaceAt,
-  secondaryClass,
   Select,
   TextArea,
 } from "./fields";
@@ -71,31 +72,34 @@ export const ListsForm: React.FC<FormProps> = ({ value: t, onChange, issues, met
             problems={issuesAt(issues, at).filter(x => x.severity === "error").length}
             actions={
               <>
-                <button
+                <Button
                   type="button"
-                  className={secondaryClass}
+                  variant="secondary"
+                  size="sm"
                   disabled={i === 0}
                   onClick={() => setLists(moveBy(t.lists, i, -1))}
                   aria-label={L.up}
                 >
                   ↑
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className={secondaryClass}
+                  variant="secondary"
+                  size="sm"
                   disabled={i === t.lists.length - 1}
                   onClick={() => setLists(moveBy(t.lists, i, 1))}
                   aria-label={L.down}
                 >
                   ↓
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className={secondaryClass}
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setLists(removeAt(t.lists, i))}
                 >
                   {L.remove}
-                </button>
+                </Button>
               </>
             }
           >

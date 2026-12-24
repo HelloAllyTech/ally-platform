@@ -6,10 +6,11 @@ import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
 import { CustomImage, GoogleSignInButton } from "@ally-ui-mono/ui-shared";
 import { useGenerateOTPMutation, useVerifyOTPMutation, useGoogleSignInMutation } from "@api";
 import { BackCircle, LoginImage } from "@assets";
-import { Button, OTP, TextField } from "@components";
+import { OTP, TextField } from "@components";
 import {
   LoginSection,
   LOCAL_STORAGE_KEYS,
@@ -73,16 +74,6 @@ export const Login: React.FC = () => {
   const isDirectoryLogin =
     location.pathname === ROUTES.DIRECTORY || location.pathname.startsWith(`${ROUTES.DIRECTORY}/`);
   const hasOwnLogin = isAssistantsLogin || isDirectoryLogin;
-  // The sign-in card sits over the Good Bots landing page, so its button and links wear the page's
-  // clay (the directory has its own teal).
-  const assistantsButton = isDirectoryLogin
-    ? "!bg-[#0F766E] !text-[#FFFFFF] hover:!bg-[#0F766E]/90 disabled:!bg-[#0F766E]/30"
-    : isAssistantsLogin
-      ? "!bg-[#A5522F] !text-[#FFFFFF] hover:!bg-[#8E4526] disabled:!bg-[#A5522F]/30"
-      : "";
-  const legalLink = isDirectoryLogin
-    ? "text-[#C4532D] hover:text-[#A8431F]"
-    : "text-[#A5522F] hover:text-[#8E4526]";
   const { user } = useSelector((state: RootState) => state.user);
 
   const [loginSection, setLoginSection] = useState<any>(LoginSection.EMAIL);
@@ -292,20 +283,18 @@ export const Login: React.FC = () => {
           className="flex flex-col gap-4"
         >
           {!isAssistantsLogin && (
-            <h1 className="font-secondary text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] text-[#2B2520] sm:text-5xl lg:text-[56px]">
+            <h1 className="font-secondary ds-type-display text-ds-ink">
               {copy.headline}
               {isDirectoryLogin ? (
-                <span className="mt-2 inline-block bg-[#0F766E] px-2.5 pb-1 pt-0.5 leading-none text-[#FFFFFF]">
+                <span className="mt-2 inline-block bg-ds-accent px-2.5 pb-1 pt-0.5 leading-none text-ds-on-accent">
                   {copy.headlineEmphasis}
                 </span>
               ) : (
-                <em className="font-semibold italic text-[#C4532D]">{copy.headlineEmphasis}</em>
+                <em className="font-semibold italic text-ds-accent">{copy.headlineEmphasis}</em>
               )}
             </h1>
           )}
-          {isDirectoryLogin && (
-            <p className="max-w-xl text-lg text-[#2B2520]/70">{DIR.login.blurb}</p>
-          )}
+          {isDirectoryLogin && <p className="max-w-xl text-lg text-ds-ink-2">{DIR.login.blurb}</p>}
           <TextField
             fieldSize="medium"
             type="email"
@@ -324,7 +313,7 @@ export const Login: React.FC = () => {
             <p
               role="alert"
               data-testid="assistants-login-no-account"
-              className="rounded-md border border-[#C4532D]/40 bg-[#C4532D]/10 px-3 py-2 text-base leading-relaxed text-[#2B2520]"
+              className="rounded-md border border-ds-danger bg-ds-danger-bg px-3 py-2 text-base leading-relaxed text-ds-ink"
             >
               {en.assistantsShell.login.noAccount.message}
               {en.assistantsShell.login.noAccount.contactEmail && (
@@ -349,30 +338,25 @@ export const Login: React.FC = () => {
                 : "flex flex-col gap-4"
             }
           >
-            <Button
-              type="button"
-              className={`h-12 w-full rounded-none text-base ${assistantsButton}`}
-              disabled={isLoading || isSubmitDisabled}
-              onClick={handleNext}
-            >
-              {isLoading ? (
-                <div className="flex items-center justify-center">
-                  <div className="mr-2 h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                  {en.auth.generatingOTP}
-                </div>
-              ) : (
-                copy.sendCode
-              )}
-            </Button>
+            <div className="flex flex-col [&>button]:w-full">
+              <DsButton
+                size="lg"
+                loading={isLoading}
+                disabled={isSubmitDisabled}
+                onClick={handleNext}
+              >
+                {isLoading ? en.auth.generatingOTP : copy.sendCode}
+              </DsButton>
+            </div>
             {hasGoogle && (
               <>
                 {isDirectoryLogin ? (
-                  <span className="text-center text-base text-[#2B2520]/60">{en.common.or}</span>
+                  <span className="text-center text-base text-ds-muted">{en.common.or}</span>
                 ) : (
-                  <div className="flex items-center gap-3 text-sm text-[#2B2520]/60">
-                    <span className="h-px flex-1 bg-[#2B2520]/15" aria-hidden="true" />
+                  <div className="flex items-center gap-3 text-sm text-ds-muted">
+                    <span className="h-px flex-1 bg-ds-line" aria-hidden="true" />
                     <span>{en.common.or}</span>
-                    <span className="h-px flex-1 bg-[#2B2520]/15" aria-hidden="true" />
+                    <span className="h-px flex-1 bg-ds-line" aria-hidden="true" />
                   </div>
                 )}
                 <GoogleSignInButton
@@ -385,35 +369,26 @@ export const Login: React.FC = () => {
             )}
           </div>
           {isAssistantsLogin && (
-            <p className="text-base text-[#2B2520]/80">
+            <p className="text-base text-ds-ink-2">
               {LANDING.request.prompt}{" "}
-              <button
-                type="button"
-                className={`cursor-pointer font-semibold underline underline-offset-2 ${legalLink}`}
+              <DsButton
+                variant="link"
                 data-testid="request-account-link"
                 onClick={() => setRequesting(true)}
               >
                 {LANDING.request.link}
-              </button>
+              </DsButton>
             </p>
           )}
-          <p className="text-sm leading-relaxed text-[#2B2520]/60">
+          <p className="text-sm leading-relaxed text-ds-muted">
             {en.auth.byTappingNext}{" "}
-            <button
-              type="button"
-              className={`cursor-pointer underline underline-offset-2 ${legalLink}`}
-              onClick={() => setLegalOpen("terms")}
-            >
+            <DsButton variant="link" onClick={() => setLegalOpen("terms")}>
               {en.auth.termsAndConditions}
-            </button>{" "}
+            </DsButton>{" "}
             {en.auth.andAcknowledge}{" "}
-            <button
-              type="button"
-              className={`cursor-pointer underline underline-offset-2 ${legalLink}`}
-              onClick={() => setLegalOpen("privacy")}
-            >
+            <DsButton variant="link" onClick={() => setLegalOpen("privacy")}>
               {en.auth.privacyPolicy}.
-            </button>
+            </DsButton>
           </p>
         </motion.div>
       );
@@ -458,36 +433,18 @@ export const Login: React.FC = () => {
             />
 
             <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="remember"
-                className="h-4 w-4 rounded border-2 border-border-light text-primary-500 focus:ring-primary-500 cursor-pointer"
+              <Checkbox
+                label={en.auth.rememberMe}
                 checked={rememberMe}
-                onChange={e => setRememberMe(e.target.checked)}
+                onCheckedChange={setRememberMe}
               />
-              <label
-                htmlFor="remember"
-                className="py-2 md:py-0 text-sm text-typography-600 cursor-pointer"
-              >
-                {en.auth.rememberMe}
-              </label>
             </div>
           </div>
-          <Button
-            type="button"
-            className="w-full rounded-none mt-6"
-            disabled={isLoading || isSubmitDisabled}
-            onClick={handleNext}
-          >
-            {isLoading ? (
-              <div className="flex items-center justify-center">
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                {en.auth.generatingOTP}
-              </div>
-            ) : (
-              en.auth.next
-            )}
-          </Button>
+          <div className="mt-6 flex flex-col [&>button]:w-full">
+            <DsButton loading={isLoading} disabled={isSubmitDisabled} onClick={handleNext}>
+              {isLoading ? en.auth.generatingOTP : en.auth.next}
+            </DsButton>
+          </div>
           <div className="text-sm text-typography-800 leading-relaxed">
             {import.meta.env.VITE_GOOGLE_AUTH_CLIENT_ID && (
               <div className="mb-3">
@@ -500,21 +457,13 @@ export const Login: React.FC = () => {
               </div>
             )}
             {en.auth.byTappingNext}{" "}
-            <button
-              type="button"
-              className="text-primary-500 cursor-pointer hover:text-primary-600"
-              onClick={() => openLinkInNewTab(ALLY_TERMS_URL)}
-            >
+            <DsButton variant="link" onClick={() => openLinkInNewTab(ALLY_TERMS_URL)}>
               {en.auth.termsAndConditions}
-            </button>{" "}
+            </DsButton>{" "}
             {en.auth.andAcknowledge}{" "}
-            <button
-              type="button"
-              className="text-primary-500 cursor-pointer hover:text-primary-600"
-              onClick={() => openLinkInNewTab(ALLY_PRIVACY_POLICY_URL)}
-            >
+            <DsButton variant="link" onClick={() => openLinkInNewTab(ALLY_PRIVACY_POLICY_URL)}>
               {en.auth.privacyPolicy}.
-            </button>
+            </DsButton>
           </div>
         </motion.div>
       );
@@ -531,14 +480,15 @@ export const Login: React.FC = () => {
         transition={{ duration: 0.4, ease: "easeInOut" }}
         className="flex flex-col justify-start gap-6"
       >
-        <button
-          type="button"
-          onClick={handleBack}
-          aria-label={en.common.goBack}
-          className="self-start inline-flex items-center justify-center cursor-pointer ml-[-10px]"
-        >
-          <BackCircle />
-        </button>
+        <div className="self-start">
+          <DsButton
+            variant="ghost"
+            iconOnly
+            onClick={handleBack}
+            aria-label={en.common.goBack}
+            icon={<BackCircle />}
+          />
+        </div>
         <h1 className="text-3xl md:text-4xl font-secondary text-typography-900">
           {en.auth.verifyYourEmail}
         </h1>
@@ -563,30 +513,16 @@ export const Login: React.FC = () => {
             {en.auth.codeWillExpire}{" "}
             <span className="font-[700]">{`${generateOTPData?.expiresIn ? generateOTPData?.expiresIn / 60 : DEFAULT_EXPIRES_IN} ${en.auth.minutes}`}</span>
             . {en.auth.needNewCode}
-            <button
-              type="button"
-              className={`${countdown > 0 ? "text-typography-800" : "text-primary-500"} pl-2 py-2 md:py-0 cursor-pointer`}
-              onClick={handleResendCode}
-            >
+            <DsButton variant="link" onClick={handleResendCode}>
               {en.auth.resend} {countdown > 0 ? `(${countdown}s)` : ""}
-            </button>
+            </DsButton>
           </div>
         </div>
-        <Button
-          type="button"
-          className={`w-full rounded-none mt-2 font-tertiary ${assistantsButton}`}
-          disabled={isLoading || isSubmitDisabled}
-          onClick={handleVerify}
-        >
-          {isLoading ? (
-            <div className="flex items-center justify-center">
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-              {en.auth.signingIn}
-            </div>
-          ) : (
-            en.auth.verify
-          )}
-        </Button>
+        <div className="mt-2 flex flex-col [&>button]:w-full">
+          <DsButton loading={isLoading} disabled={isSubmitDisabled} onClick={handleVerify}>
+            {isLoading ? en.auth.signingIn : en.auth.verify}
+          </DsButton>
+        </div>
       </motion.div>
     );
   };
@@ -597,7 +533,7 @@ export const Login: React.FC = () => {
   if (isAssistantsLogin) {
     return (
       <div
-        className="min-h-dvh bg-[#FFFFFF] font-primary text-[#2B2520]"
+        className="min-h-dvh bg-ds-surface font-primary text-ds-ink"
         data-testid="assistants-login"
       >
         <LandingStart
@@ -649,9 +585,7 @@ export const Login: React.FC = () => {
   if (hasOwnLogin) {
     return (
       <div
-        className={`flex min-h-dvh flex-col items-center overflow-hidden px-6 font-primary text-[#2B2520] ${
-          isDirectoryLogin ? "bg-[#F2FAF8]" : "bg-[#F6F5FF]"
-        }`}
+        className="flex min-h-dvh flex-col items-center overflow-hidden bg-ds-paper px-6 font-primary text-ds-ink"
         data-testid={isDirectoryLogin ? "directory-login" : "assistants-login"}
       >
         {/* Wordmark: the product name, top left of the same column as everything below it, so
@@ -664,7 +598,7 @@ export const Login: React.FC = () => {
             {/* Only the resources directory reaches here: Good Bots draws its landing page above,
                 with the Good Bots wordmark (components/brand). */}
             <span>{DIR.wordmarkName}</span>
-            <span className="bg-[#0F766E] px-2 pb-0.5 leading-tight text-[#FFFFFF]">
+            <span className="bg-ds-accent px-2 pb-0.5 leading-tight text-ds-on-accent">
               {DIR.product}
             </span>
           </div>

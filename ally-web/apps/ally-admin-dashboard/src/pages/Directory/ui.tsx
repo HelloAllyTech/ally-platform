@@ -2,6 +2,8 @@ import React, { useEffect } from "react";
 
 import { toast } from "sonner";
 
+import { Tag } from "@ally-ui-mono/design-system";
+
 /** The reason ally-be gave, or a fallback. */
 export const errMsg = (error: unknown, fallback: string): string => {
   const message = (error as { data?: { message?: unknown } } | undefined)?.data?.message;
@@ -39,38 +41,12 @@ export const publicPageUrl = (slug: string): string => {
   return `${window.location.origin}${base}/d/${slug}`;
 };
 
-export const inputClass =
-  "w-full rounded-none border border-border-light bg-white px-3 py-2 text-base text-typography-900 placeholder:text-typography-500 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 disabled:opacity-50";
-
-export const Field: React.FC<{
-  label: string;
-  hint?: string;
-  htmlFor: string;
-  children: React.ReactNode;
-}> = ({ label, hint, htmlFor, children }) => (
-  <div className="flex flex-col gap-1">
-    <label htmlFor={htmlFor} className="text-sm font-medium text-typography-800">
-      {label}
-    </label>
-    {children}
-    {hint && <span className="text-xs text-typography-600">{hint}</span>}
-  </div>
-);
-
 export const Badge: React.FC<{ tone?: "public" | "private" | "neutral"; children: string }> = ({
   tone = "neutral",
   children,
 }) => {
-  const tones = {
-    public: "bg-[#E7F6EC] text-[#14532D]",
-    private: "bg-[#F1EFFF] text-[#3B2FA8]",
-    neutral: "bg-background-secondary text-typography-700",
-  };
-  return (
-    <span className={`inline-block px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>
-      {children}
-    </span>
-  );
+  const tones = { public: "success", private: "accent", neutral: "neutral" } as const;
+  return <Tag tone={tones[tone]}>{children}</Tag>;
 };
 
 /** A centred dialog. Escape and a click on the backdrop close it. */

@@ -15,10 +15,6 @@ export const Card: React.FC<{ title: string; testId?: string; children: React.Re
   </section>
 );
 
-export const inputClass = "border border-border-light rounded-md px-3 py-2 text-sm w-full";
-export const buttonClass =
-  "rounded-md bg-primary-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
-
 export const errorText = (error: unknown, fallback: string): string => {
   const message = (error as { data?: { message?: string | string[] } })?.data?.message;
   if (Array.isArray(message)) return message.join(" ");

@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { Archive, Delete, Edit, Eye, Unarchive } from "@icons";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -192,25 +193,31 @@ export const QuestionSetsTab: React.FC = () => {
                       </TableCell>
                       <TableCell className="px-4 py-3 align-top">
                         <div className="flex items-center justify-end gap-1 text-typography-600 md:gap-3">
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            iconOnly
+                            icon={set.isPublished ? <Eye size={18} /> : <Edit size={18} />}
                             onClick={e => {
                               e.stopPropagation();
                               openRow(set);
                             }}
-                            className="inline-flex h-10 w-10 items-center justify-center hover:text-primary-600 md:block md:h-auto md:w-auto"
                             aria-label={set.isPublished ? en.common.view : en.common.edit}
                             title={set.isPublished ? en.common.view : en.common.edit}
-                          >
-                            {set.isPublished ? <Eye size={18} /> : <Edit size={18} />}
-                          </button>
+                          />
                           {set.isPublished && (
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              iconOnly
+                              icon={
+                                set.isArchived ? <Unarchive size={18} /> : <Archive size={18} />
+                              }
                               onClick={e => {
                                 e.stopPropagation();
                                 handleToggleArchive(set);
                               }}
                               disabled={isBusy}
-                              className="inline-flex h-10 w-10 items-center justify-center hover:text-primary-600 disabled:opacity-50 md:block md:h-auto md:w-auto"
                               aria-label={
                                 set.isArchived
                                   ? en.aiLab.questionSets.unarchive
@@ -221,22 +228,21 @@ export const QuestionSetsTab: React.FC = () => {
                                   ? en.aiLab.questionSets.unarchive
                                   : en.aiLab.questionSets.archive
                               }
-                            >
-                              {set.isArchived ? <Unarchive size={18} /> : <Archive size={18} />}
-                            </button>
+                            />
                           )}
                           {!set.isPublished && (
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              iconOnly
+                              icon={<Delete size={18} />}
                               onClick={e => {
                                 e.stopPropagation();
                                 setDeleteTarget(set);
                               }}
-                              className="inline-flex h-10 w-10 items-center justify-center hover:text-destructive-600 md:block md:h-auto md:w-auto"
                               aria-label={en.common.delete}
                               title={en.common.delete}
-                            >
-                              <Delete size={18} />
-                            </button>
+                            />
                           )}
                         </div>
                       </TableCell>

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Tabs } from "@ally-ui-mono/ui-shared";
 
 import { AboutForm } from "./AboutForm";
@@ -7,7 +8,7 @@ import { BasicsForm } from "./BasicsForm";
 import { CheckupsForm } from "./CheckupsForm";
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import { DocumentsForm } from "./DocumentsForm";
-import { buttonClass, dangerClass, errorCode, issuesOfError, secondaryClass } from "./fields";
+import { errorCode, issuesOfError } from "./fields";
 import { HistoryPanel } from "./HistoryPanel";
 import { LEVERS_COPY } from "./leversCopy";
 import { LeversForm } from "./LeversForm";
@@ -142,32 +143,34 @@ const LiveView: React.FC<{
           </dl>
         )}
         <div className="flex flex-wrap gap-2 pt-1">
-          <button
+          <Button
             type="button"
-            className={buttonClass}
+            variant="primary"
             disabled={creating}
             onClick={edit}
             data-testid="template-edit"
           >
             {E.edit}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={secondaryClass}
+            variant="secondary"
+            size="sm"
             onClick={onCopy}
             data-testid="template-copy"
           >
             {E.copy}
-          </button>
+          </Button>
           {detail.live && (
-            <button
+            <Button
               type="button"
-              className={dangerClass}
+              variant="danger"
+              size="sm"
               disabled={unpublishing}
               onClick={takeDown}
             >
               {E.unpublish}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -252,18 +255,18 @@ const DraftEditor: React.FC<{
   return (
     <div className="space-y-4" data-testid="template-draft-editor">
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
-          className={buttonClass}
+          variant="primary"
           disabled={!dirty || saving}
           onClick={doSave}
           data-testid="template-save"
         >
           {saving ? E.saving : E.save}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className={buttonClass}
+          variant="primary"
           // Good Bots phase 4: the safety check must have passed on the saved draft.
           disabled={publishing || saving || dirty || draft.check_blocker != null}
           title={dirty || draft.check_blocker != null ? C.check.publishWaits : undefined}
@@ -271,10 +274,10 @@ const DraftEditor: React.FC<{
           data-testid="template-publish"
         >
           {publishing ? E.publishing : E.publish}
-        </button>
-        <button type="button" className={dangerClass} onClick={doDiscard}>
+        </Button>
+        <Button type="button" variant="danger" size="sm" onClick={doDiscard}>
           {E.discard}
-        </button>
+        </Button>
         {dirty && (
           <span className="text-xs text-typography-600" data-testid="template-unsaved">
             {E.unsaved}
@@ -293,13 +296,9 @@ const DraftEditor: React.FC<{
             <ul className="text-sm space-y-1">
               {errors.slice(0, 6).map((i, n) => (
                 <li key={n}>
-                  <button
-                    type="button"
-                    className="underline text-left text-red-700"
-                    onClick={() => setTab(tabOf(i.path))}
-                  >
+                  <Button type="button" variant="link" onClick={() => setTab(tabOf(i.path))}>
                     {tabLabel(tabOf(i.path))}: {i.message}
-                  </button>
+                  </Button>
                 </li>
               ))}
               {errors.length > 6 && <li className="text-xs">+{errors.length - 6}</li>}
@@ -364,9 +363,9 @@ export const TemplateEditor: React.FC<{
     return (
       <div className="space-y-2">
         <Banner ok={false} text={C.loadFailed} />
-        <button type="button" className={secondaryClass} onClick={() => refetch()}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => refetch()}>
           {C.tryAgain}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -375,9 +374,9 @@ export const TemplateEditor: React.FC<{
   return (
     <div className="space-y-4" data-testid="template-editor">
       <div className="space-y-1">
-        <button type="button" className="text-sm underline" onClick={onBack}>
+        <Button type="button" variant="link" onClick={onBack}>
           ← {E.back}
-        </button>
+        </Button>
         <h3 className="text-lg font-medium">{title}</h3>
         <p className="text-xs text-typography-600" data-testid="template-status">
           <code>{detail.key}</code> · {detail.origin === "built_in" ? E.builtIn : E.custom} ·{" "}

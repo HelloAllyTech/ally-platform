@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 
+import { Button, Field, Input, Select } from "@ally-ui-mono/design-system";
 import {
   useGetCreditAccountQuery,
   useGetCreditAccountsQuery,
@@ -14,7 +15,23 @@ import { CREDIT_TOOLS_COPY as T, STAFF_CREDITS_COPY as C } from "./copy";
 import { AccountStatusCard, RenewalCard, ReverseGrantAction } from "./CreditTools";
 import { groupDecimals, money, moneyAt, parseDollars } from "./format";
 import { GrantHistory, SpendCharts } from "./MyCredits";
-import { Card, buttonClass, errorText, inputClass } from "./staffUi";
+import { Card, errorText } from "./staffUi";
+
+/** A labelled Select (the library's Field label cannot reach a Select trigger). */
+const SelectRow: React.FC<{ label: string; children: (id: string) => React.ReactNode }> = ({
+  label,
+  children,
+}) => {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-ds-1">
+      <label htmlFor={id} className="ds-type-label text-ds-ink">
+        {label}
+      </label>
+      {children(id)}
+    </div>
+  );
+};
 
 export const GrantForm: React.FC<{ accountId: string; ownerUserId?: number }> = ({ accountId }) => {
   const [grant, { isLoading }] = useGrantCreditsMutation();
@@ -51,44 +68,37 @@ export const GrantForm: React.FC<{ accountId: string; ownerUserId?: number }> = 
   return (
     <Card title={g.title} testId="staff-grant">
       <form onSubmit={submit} className="space-y-3" noValidate>
-        <label className="block text-sm">
-          {g.kind}
-          <select
-            className={inputClass}
-            value={kind}
-            onChange={e => setKind(e.target.value as "grant" | "adjustment")}
-          >
-            <option value="grant">{g.grant}</option>
-            <option value="adjustment">{g.adjustment}</option>
-          </select>
-        </label>
-        <label className="block text-sm">
-          {g.amount}
-          <input
-            className={inputClass}
-            inputMode="decimal"
-            value={amount}
-            onChange={e => setAmount(e.target.value)}
-          />
-          <span className="text-xs text-typography-600">{g.amountHint}</span>
-        </label>
-        <label className="block text-sm">
-          {g.note}
-          <input className={inputClass} value={note} onChange={e => setNote(e.target.value)} />
-        </label>
-        <label className="block text-sm">
-          {T.ownerNote}
-          <input
-            className={inputClass}
+        <SelectRow label={g.kind}>
+          {id => (
+            <Select
+              id={id}
+              value={kind}
+              onValueChange={value => setKind(value as "grant" | "adjustment")}
+              options={[
+                { value: "grant", label: g.grant },
+                { value: "adjustment", label: g.adjustment },
+              ]}
+            />
+          )}
+        </SelectRow>
+        <Field label={g.amount} hint={g.amountHint}>
+          <Input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} />
+        </Field>
+        <Field label={g.note}>
+          <Input value={note} onChange={e => setNote(e.target.value)} />
+        </Field>
+        <Field label={T.ownerNote} hint={T.ownerNoteHint}>
+          <Input
             value={ownerNote}
             onChange={e => setOwnerNote(e.target.value)}
             data-testid="staff-grant-owner-note"
           />
-          <span className="text-xs text-typography-600">{T.ownerNoteHint}</span>
-        </label>
-        <button type="submit" className={buttonClass} disabled={isLoading}>
-          {g.action}
-        </button>
+        </Field>
+        <div>
+          <Button type="submit" disabled={isLoading}>
+            {g.action}
+          </Button>
+        </div>
         {message && (
           <p
             role={message.ok ? "status" : "alert"}
@@ -142,32 +152,25 @@ export const NewPersonGrant: React.FC<{ onGranted: (accountId: string) => void }
     <Card title={n.title} testId="staff-new-person">
       <p className="text-sm text-typography-600">{n.intro}</p>
       <form onSubmit={submit} className="space-y-3" noValidate>
-        <label className="block text-sm">
-          {n.email}
-          <input
-            className={inputClass}
+        <Field label={n.email}>
+          <Input
             type="email"
             autoComplete="off"
             value={email}
             onChange={e => setEmail(e.target.value)}
           />
-        </label>
-        <label className="block text-sm">
-          {n.amount}
-          <input
-            className={inputClass}
-            inputMode="decimal"
-            value={amount}
-            onChange={e => setAmount(e.target.value)}
-          />
-        </label>
-        <label className="block text-sm">
-          {n.note}
-          <input className={inputClass} value={note} onChange={e => setNote(e.target.value)} />
-        </label>
-        <button type="submit" className={buttonClass} disabled={isLoading}>
-          {n.action}
-        </button>
+        </Field>
+        <Field label={n.amount}>
+          <Input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} />
+        </Field>
+        <Field label={n.note}>
+          <Input value={note} onChange={e => setNote(e.target.value)} />
+        </Field>
+        <div>
+          <Button type="submit" disabled={isLoading}>
+            {n.action}
+          </Button>
+        </div>
         {error && (
           <p role="alert" className="text-sm text-red-700" data-testid="staff-new-person-error">
             {error}
@@ -209,32 +212,24 @@ export const TransferForm: React.FC<{ budgets: { chatbotId: string; name: string
   return (
     <Card title={t.title} testId="staff-transfer">
       <form onSubmit={submit} className="space-y-3" noValidate>
-        <label className="block text-sm">
-          {t.chatbot}
-          <select
-            className={inputClass}
-            value={chatbotId || budgets[0].chatbotId}
-            onChange={e => setChatbotId(e.target.value)}
-          >
-            {budgets.map(b => (
-              <option key={b.chatbotId} value={b.chatbotId}>
-                {b.name ?? b.chatbotId}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm">
-          {t.toUser}
-          <input
-            className={inputClass}
-            inputMode="numeric"
-            value={toUser}
-            onChange={e => setToUser(e.target.value)}
-          />
-        </label>
-        <button type="submit" className={buttonClass} disabled={isLoading}>
-          {t.action}
-        </button>
+        <SelectRow label={t.chatbot}>
+          {id => (
+            <Select
+              id={id}
+              value={chatbotId || budgets[0].chatbotId}
+              onValueChange={setChatbotId}
+              options={budgets.map(b => ({ value: b.chatbotId, label: b.name ?? b.chatbotId }))}
+            />
+          )}
+        </SelectRow>
+        <Field label={t.toUser}>
+          <Input inputMode="numeric" value={toUser} onChange={e => setToUser(e.target.value)} />
+        </Field>
+        <div>
+          <Button type="submit" disabled={isLoading}>
+            {t.action}
+          </Button>
+        </div>
         {message && (
           <p
             role={message.ok ? "status" : "alert"}
@@ -308,17 +303,15 @@ export const CutoverCard: React.FC = () => {
       {dialog}
       <p className="text-sm">{t.body}</p>
       <div className="flex gap-3">
-        <button type="button" className={buttonClass} disabled={isLoading} onClick={() => go(true)}>
+        <Button disabled={isLoading} onClick={() => go(true)}>
           {t.dry}
-        </button>
-        <button
-          type="button"
-          className={buttonClass}
+        </Button>
+        <Button
           disabled={isLoading || !report?.dryRun || !report.confirm}
           onClick={() => go(false)}
         >
           {t.run}
-        </button>
+        </Button>
       </div>
       {error && (
         <p role="alert" className="text-sm text-red-700">
@@ -366,9 +359,11 @@ const Ledger: React.FC<{ accountId: string; onBack: () => void }> = ({ accountId
     );
   return (
     <div className="space-y-4" data-testid="staff-ledger">
-      <button type="button" className="text-sm underline" onClick={onBack}>
-        {C.ledger.back}
-      </button>
+      <div>
+        <Button variant="link" size="sm" onClick={onBack}>
+          {C.ledger.back}
+        </Button>
+      </div>
       <Card title={C.ledger.title}>
         {/* FX21 TA-28: each figure with its label, at one set of decimals. "Used for building"
             (not all use) so granted − set aside − used − held = free balance. */}
@@ -455,8 +450,7 @@ export const StaffCredits: React.FC<{ embedded?: boolean }> = ({ embedded = fals
       ) : (
         <>
           <Card title={a.title} testId="staff-accounts">
-            <input
-              className={inputClass}
+            <Input
               aria-label={a.search}
               placeholder={a.search}
               value={query}
@@ -493,13 +487,9 @@ export const StaffCredits: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                         <td align="right">{money(r.builderSpentUsd)}</td>
                         <td align="right">{money(r.freeBalanceUsd)}</td>
                         <td>
-                          <button
-                            type="button"
-                            className="underline"
-                            onClick={() => setOpen(r.accountId)}
-                          >
+                          <Button variant="link" size="sm" onClick={() => setOpen(r.accountId)}>
                             {a.open}
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                     ))}

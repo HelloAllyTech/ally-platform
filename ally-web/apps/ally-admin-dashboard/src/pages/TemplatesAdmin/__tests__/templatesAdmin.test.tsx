@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
 import "@constants";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 import type {
   TemplateDetail,
@@ -344,7 +345,10 @@ describe("Templates list", () => {
     h.detail = detail({ key: "dental_clinic", built_in: null, origin: "custom" });
     renderPanel();
     fireEvent.click(screen.getByTestId("template-new"));
-    fireEvent.change(screen.getByTestId("new-template-source"), { target: { value: "waitlist" } });
+    await pickOption(
+      within(screen.getByTestId("new-template-source")).getByRole("combobox"),
+      "A copy of First appointment and waiting list",
+    );
     fireEvent.change(screen.getByTestId("new-template-name"), {
       target: { value: "Dental clinic" },
     });
@@ -369,9 +373,10 @@ describe("Templates list", () => {
     h.detail = detail({ key: "helpdesk", built_in: null, origin: "custom" });
     renderPanel();
     fireEvent.click(screen.getByTestId("template-new"));
-    fireEvent.change(screen.getByTestId("new-template-source"), {
-      target: { value: "__good_bot" },
-    });
+    await pickOption(
+      within(screen.getByTestId("new-template-source")).getByRole("combobox"),
+      "A good bot that works",
+    );
     fireEvent.change(screen.getByTestId("new-template-name"), { target: { value: "Helpdesk" } });
     const start = screen.getByTestId("new-template-start");
     expect(start).toBeDisabled();
@@ -743,25 +748,26 @@ describe("Draft editor", () => {
     ).toBeInTheDocument();
   });
 
-  it("adds a list, and won't offer one the template already has", () => {
+  it("adds a list, and won't offer one the template already has", async () => {
     h.detail = detail({ draft: draft() });
     renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByTestId("tab-lists"));
-    const add = screen.getByTestId("list-add") as HTMLSelectElement;
-    const offered = Array.from(add.options).map(o => o.value);
-    expect(offered).toContain("appointments");
-    expect(offered).not.toContain("services");
-    fireEvent.change(add, { target: { value: "appointments" } });
+    const add = within(screen.getByTestId("list-add")).getByRole("combobox");
+    fireEvent.click(add);
+    expect(await screen.findByRole("option", { name: "Appointments" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Services" })).not.toBeInTheDocument();
+    fireEvent.keyDown(add, { key: "Escape" });
+    await pickOption(add, "Appointments");
     expect(screen.getByTestId("template-list-1")).toBeInTheDocument();
   });
 
-  it("won't let the good bot add or change on a list it can't fill in", () => {
+  it("won't let the good bot add or change on a list it can't fill in", async () => {
     h.detail = detail({ draft: draft() });
     renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByTestId("tab-lists"));
-    const create = screen.getByTestId("list-0-create") as HTMLSelectElement;
-    const doIt = Array.from(create.options).find(o => o.value === "do_it")!;
-    expect(doIt.disabled).toBe(true);
+    fireEvent.click(within(screen.getByTestId("list-0-create")).getByRole("combobox"));
+    const doIt = await screen.findByRole("option", { name: /^Do it/ });
+    expect(doIt).toHaveAttribute("aria-disabled", "true");
   });
 
   it("keeps a list's yes/no condition in step when its question is renamed or removed", () => {

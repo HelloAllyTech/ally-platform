@@ -3,6 +3,7 @@ import { FC, useState } from "react";
 import { HelpIcon } from "@icons";
 import { toast } from "sonner";
 
+import { Button as DsButton, Select as DsSelect } from "@ally-ui-mono/design-system";
 import {
   useGetBugFindingsQuery,
   useGetBugHunterSettingsQuery,
@@ -157,14 +158,14 @@ export const AgentProfileCard: FC<AgentProfileCardProps> = ({ onShowInProgress, 
           {fixingCount > 0 && (
             <>
               {status.kind !== "working" && <span aria-hidden="true"> · </span>}
-              <button
-                type="button"
+              <DsButton
+                variant="link"
+                size="sm"
                 onClick={onShowInProgress}
-                className="inline-flex items-center gap-1 text-primary-700 hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 rounded"
+                icon={<BrailleSpinner className="text-ds-muted" />}
               >
-                <BrailleSpinner className="text-typography-500" />
                 {en.bugHunter.headerFixingNow.replace("{count}", String(fixingCount))}
-              </button>
+              </DsButton>
             </>
           )}
         </p>
@@ -179,26 +180,18 @@ export const AgentProfileCard: FC<AgentProfileCardProps> = ({ onShowInProgress, 
             simply never changed. Labelled for screen readers by the same
             words the old switcher printed beside itself. */}
         {!isLoading && !isError && settings && (
-          <label className="flex items-center gap-1.5 text-xs text-typography-600">
-            <span className="sr-only">{en.bugHunter.modeLabel}</span>
-            <select
+          <span className="w-40" data-testid="bug-hunter-mode-select">
+            <DsSelect
               aria-label={en.bugHunter.modeLabel}
               value={settings.mode}
               disabled={isUpdating}
-              onChange={event => {
-                const mode = event.target.value as BugHunterMode;
+              onValueChange={value => {
+                const mode = value as BugHunterMode;
                 if (mode !== settings.mode) setPendingMode(mode);
               }}
-              data-testid="bug-hunter-mode-select"
-              className="h-10 rounded-md border border-border-light bg-white pl-2 pr-7 text-sm text-typography-900 md:h-8 cursor-pointer hover:border-border-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {MODE_ORDER.map(mode => (
-                <option key={mode} value={mode}>
-                  {labels[mode]}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={MODE_ORDER.map(mode => ({ value: mode, label: labels[mode] }))}
+            />
+          </span>
         )}
 
         <Button

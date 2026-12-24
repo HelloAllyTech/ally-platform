@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Close } from "@assets";
 import { en } from "@constants";
 import { LabRun } from "@types";
@@ -44,14 +45,17 @@ export const ComparisonDrawer: React.FC<ComparisonDrawerProps> = ({ run, allRuns
             {batchRuns.length} {en.aiLab.runs.heading.toLowerCase()}
           </span>
           {/* Phone only: the panel is full-width below lg there, so there is no backdrop to tap. */}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={en.common.close}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-typography-600 hover:text-neutral-800 lg:hidden"
-          >
-            <Close />
-          </button>
+          <div className="lg:hidden">
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<Close />}
+              type="button"
+              onClick={onClose}
+              aria-label={en.common.close}
+            />
+          </div>
         </div>
 
         <div className="flex-1 min-h-0 px-4 md:px-6 pt-2 overflow-auto custom-scrollbar pb-8">

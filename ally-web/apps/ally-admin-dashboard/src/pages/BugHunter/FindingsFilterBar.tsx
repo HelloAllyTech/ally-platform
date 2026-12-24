@@ -1,7 +1,7 @@
 import { FC, ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { Button, Checkbox, RadioGroup } from "@ally-ui-mono/design-system";
 import { Search } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { BugFindingSeverity, BugFindingSource } from "@types";
 
@@ -91,30 +91,25 @@ function FacetSection<T extends string>({
       <div className="flex items-baseline justify-between gap-2 px-3">
         <p className="text-xs font-semibold tracking-wide text-typography-500">{title}</p>
         {selected.length > 0 && (
-          <button
-            type="button"
-            onClick={() => onChange([])}
-            className="text-xs text-primary-600 hover:underline cursor-pointer"
-          >
+          <Button variant="link" size="sm" onClick={() => onChange([])}>
             {en.bugHunter.filterSectionClear}
-          </button>
+          </Button>
         )}
       </div>
       <div className="mt-1">
         {options.map(option => (
-          <label
-            key={option.value}
-            className="flex items-center gap-2 px-3 py-2 text-sm text-typography-900 hover:bg-neutral-50 cursor-pointer md:py-1"
-          >
-            <input
-              type="checkbox"
+          <div key={option.value} className="px-3 py-1">
+            <Checkbox
               checked={selected.includes(option.value)}
-              onChange={() => toggle(option.value)}
-              className="w-4 h-4 text-black border-border-light rounded focus:ring-black cursor-pointer"
+              onCheckedChange={() => toggle(option.value)}
+              label={
+                <span className="flex items-center gap-2">
+                  <span className="min-w-0 truncate">{option.label}</span>
+                  <span className="tabular-nums text-ds-muted">{option.count}</span>
+                </span>
+              }
             />
-            <span className="flex-1 min-w-0 truncate">{option.label}</span>
-            <span className="tabular-nums text-xs text-typography-500">{option.count}</span>
-          </label>
+          </div>
         ))}
       </div>
     </div>
@@ -140,23 +135,21 @@ const AgeSection: FC<{
       <p className="px-3 text-xs font-semibold tracking-wide text-typography-500">
         {en.bugHunter.filterSectionAge}
       </p>
-      <div className="mt-1">
-        {options.map(option => (
-          <label
-            key={option.value}
-            className="flex items-center gap-2 px-3 py-2 text-sm text-typography-900 hover:bg-neutral-50 cursor-pointer md:py-1"
-          >
-            <input
-              type="radio"
-              name="bug-findings-age"
-              checked={value === option.value}
-              onChange={() => onChange(option.value)}
-              className="w-4 h-4 text-black border-border-light focus:ring-black cursor-pointer"
-            />
-            <span className="flex-1 min-w-0 truncate">{option.label}</span>
-            <span className="tabular-nums text-xs text-typography-500">{counts[option.value]}</span>
-          </label>
-        ))}
+      <div className="mt-1 px-3">
+        <RadioGroup
+          label={en.bugHunter.filterSectionAge}
+          value={value}
+          onValueChange={age => onChange(age as AgeFilter)}
+          options={options.map(option => ({
+            value: option.value,
+            label: (
+              <span className="flex items-center gap-2">
+                <span className="min-w-0 truncate">{option.label}</span>
+                <span className="tabular-nums text-ds-muted">{counts[option.value]}</span>
+              </span>
+            ),
+          }))}
+        />
       </div>
     </div>
   );
@@ -166,14 +159,14 @@ const AgeSection: FC<{
 const FilterPill: FC<{ label: string; onRemove: () => void }> = ({ label, onRemove }) => (
   <span className="inline-flex items-center gap-1 rounded-full border border-border-light bg-neutral-50 pl-2.5 pr-1 py-0.5 text-xs text-typography-800">
     {label}
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
+      iconOnly
       onClick={onRemove}
       aria-label={en.bugHunter.filterPillRemove.replace("{label}", label)}
-      className="inline-flex h-6 w-6 items-center justify-center rounded-full text-typography-500 hover:bg-neutral-200 hover:text-typography-900 cursor-pointer md:h-4 md:w-4"
-    >
-      <span aria-hidden="true">×</span>
-    </button>
+      icon={<span aria-hidden="true">×</span>}
+    />
   </span>
 );
 
@@ -285,29 +278,25 @@ export const FindingsFilterBar: FC<FindingsFilterBarProps> = ({
         </div>
 
         <div className="relative" ref={wrapperRef}>
-          <button
+          <Button
             ref={triggerRef}
-            type="button"
+            variant={facetCount > 0 ? "primary" : "secondary"}
+            size="sm"
             aria-expanded={open}
             aria-haspopup="dialog"
             aria-controls={open ? panelId : undefined}
             onClick={() => setOpen(value => !value)}
-            className={`inline-flex items-center gap-1.5 rounded border px-3 py-2 text-xs font-normal cursor-pointer transition-colors md:py-1.5 ${
-              facetCount > 0
-                ? "border-primary-300 bg-primary-50 text-primary-700"
-                : "border-border-light bg-white text-typography-800 hover:bg-neutral-50"
-            }`}
           >
             {en.bugHunter.filtersButton}
             {facetCount > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-600 px-1 text-xs font-semibold text-white tabular-nums">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ds-surface px-1 text-xs font-semibold text-ds-ink tabular-nums">
                 {facetCount}
               </span>
             )}
-            <span aria-hidden="true" className="text-xs text-typography-500">
+            <span aria-hidden="true" className="text-xs">
               ▼
             </span>
-          </button>
+          </Button>
 
           {open && (
             <div
@@ -355,18 +344,18 @@ export const FindingsFilterBar: FC<FindingsFilterBarProps> = ({
                   toggle that can only ever empty the table is a trap. */}
               {counts.duplicates > 0 && (
                 <div className="py-2">
-                  <label className="flex items-center gap-2 px-3 py-2 text-sm text-typography-900 hover:bg-neutral-50 cursor-pointer md:py-1">
-                    <input
-                      type="checkbox"
+                  <div className="px-3 py-1">
+                    <Checkbox
                       checked={filters.duplicatesOnly}
-                      onChange={() => onDuplicatesOnly(!filters.duplicatesOnly)}
-                      className="w-4 h-4 text-black border-border-light rounded focus:ring-black cursor-pointer"
+                      onCheckedChange={() => onDuplicatesOnly(!filters.duplicatesOnly)}
+                      label={
+                        <span className="flex items-center gap-2">
+                          <span className="min-w-0">{en.bugHunter.filterDuplicatesOnly}</span>
+                          <span className="tabular-nums text-ds-muted">{counts.duplicates}</span>
+                        </span>
+                      }
                     />
-                    <span className="flex-1 min-w-0">{en.bugHunter.filterDuplicatesOnly}</span>
-                    <span className="tabular-nums text-xs text-typography-500">
-                      {counts.duplicates}
-                    </span>
-                  </label>
+                  </div>
                 </div>
               )}
             </div>
@@ -419,7 +408,7 @@ export const FindingsFilterBar: FC<FindingsFilterBarProps> = ({
               onRemove={() => onDuplicatesOnly(false)}
             />
           )}
-          <Button size="sm" kind="ghost" onClick={onClearAll}>
+          <Button variant="ghost" size="sm" onClick={onClearAll}>
             {en.bugHunter.clearFilters}
           </Button>
         </div>

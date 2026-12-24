@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Field, Input } from "@ally-ui-mono/design-system";
 import {
   useLazyGetGrantReversibleQuery,
   useResumeAccountMutation,
@@ -12,7 +13,7 @@ import type { CreditRenewal } from "@api";
 
 import { CREDIT_TOOLS_COPY as T } from "./copy";
 import { money, parseDollars } from "./format";
-import { Card, buttonClass, errorText, inputClass } from "./staffUi";
+import { Card, errorText } from "./staffUi";
 
 type Message = { ok: boolean; text: string } | null;
 
@@ -59,19 +60,18 @@ export const AccountStatusCard: React.FC<{ accountId: string; status: string }> 
       <p className="text-sm" data-testid="staff-account-state" data-status={status}>
         {suspended ? T.status.isSuspended : T.status.isActive}
       </p>
-      <label className="block text-sm">
-        {T.note}
-        <input className={inputClass} value={note} onChange={e => setNote(e.target.value)} />
-      </label>
-      <button
-        type="button"
-        className={buttonClass}
-        disabled={suspending || resuming}
-        onClick={act}
-        data-testid={suspended ? "staff-account-resume" : "staff-account-suspend"}
-      >
-        {suspended ? T.status.resume : T.status.suspend}
-      </button>
+      <Field label={T.note}>
+        <Input value={note} onChange={e => setNote(e.target.value)} />
+      </Field>
+      <div>
+        <Button
+          disabled={suspending || resuming}
+          onClick={act}
+          data-testid={suspended ? "staff-account-resume" : "staff-account-suspend"}
+        >
+          {suspended ? T.status.resume : T.status.suspend}
+        </Button>
+      </div>
       <Note message={message} testId="staff-account-status-message" />
     </Card>
   );
@@ -141,43 +141,23 @@ export const RenewalCard: React.FC<{ accountId: string; renewal?: CreditRenewal 
           : T.renewal.none}
       </p>
       <form onSubmit={submit} className="space-y-3" noValidate>
-        <label className="block text-sm">
-          {T.renewal.amount}
-          <input
-            className={inputClass}
-            inputMode="decimal"
-            value={amount}
-            onChange={e => setAmount(e.target.value)}
-          />
-          <span className="text-xs text-typography-600">{T.renewal.amountHint}</span>
-        </label>
-        <label className="block text-sm">
-          {T.renewal.day}
-          <input
-            className={inputClass}
-            inputMode="numeric"
-            value={day}
-            onChange={e => setDay(e.target.value)}
-          />
-          <span className="text-xs text-typography-600">{T.renewal.dayHint}</span>
-        </label>
-        <label className="block text-sm">
-          {T.note}
-          <input className={inputClass} value={note} onChange={e => setNote(e.target.value)} />
-        </label>
+        <Field label={T.renewal.amount} hint={T.renewal.amountHint}>
+          <Input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} />
+        </Field>
+        <Field label={T.renewal.day} hint={T.renewal.dayHint}>
+          <Input inputMode="numeric" value={day} onChange={e => setDay(e.target.value)} />
+        </Field>
+        <Field label={T.note}>
+          <Input value={note} onChange={e => setNote(e.target.value)} />
+        </Field>
         <div className="flex gap-2">
-          <button type="submit" className={buttonClass} disabled={saving}>
+          <Button type="submit" disabled={saving}>
             {active ? T.renewal.update : T.renewal.start}
-          </button>
+          </Button>
           {active && (
-            <button
-              type="button"
-              className="rounded-md border border-border-light px-4 py-2 text-sm"
-              disabled={stopping}
-              onClick={stopNow}
-            >
+            <Button variant="secondary" disabled={stopping} onClick={stopNow}>
               {T.renewal.stop}
-            </button>
+            </Button>
           )}
         </div>
       </form>
@@ -224,14 +204,9 @@ export const ReverseGrantAction: React.FC<{ grantId: string }> = ({ grantId }) =
   if (!open)
     return (
       <>
-        <button
-          type="button"
-          className="text-sm underline"
-          onClick={start}
-          data-testid="staff-reverse"
-        >
+        <Button variant="link" size="sm" onClick={start} data-testid="staff-reverse">
           {T.reverse.action}
-        </button>
+        </Button>
         <Note message={message} testId="staff-reverse-message" />
       </>
     );
@@ -246,27 +221,25 @@ export const ReverseGrantAction: React.FC<{ grantId: string }> = ({ grantId }) =
               money(quote.freeBalanceUsd),
             )}
       </p>
-      <input
-        className={inputClass}
+      <Input
         placeholder={T.note}
         aria-label={T.note}
         value={note}
         onChange={e => setNote(e.target.value)}
       />
-      <input
-        className={inputClass}
+      <Input
         placeholder={T.ownerNote}
         aria-label={T.ownerNote}
         value={ownerNote}
         onChange={e => setOwnerNote(e.target.value)}
       />
       <div className="flex gap-2">
-        <button type="button" className={buttonClass} disabled={isLoading} onClick={submit}>
+        <Button disabled={isLoading} onClick={submit}>
           {T.reverse.submit}
-        </button>
-        <button type="button" className="text-sm underline" onClick={() => setOpen(false)}>
+        </Button>
+        <Button variant="link" size="sm" onClick={() => setOpen(false)}>
           {T.cancel}
-        </button>
+        </Button>
       </div>
       <Note message={message} testId="staff-reverse-message" />
     </div>

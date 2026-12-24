@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { ComboBox, NumberInput } from "@ally-ui-mono/ui-shared";
 import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Tag, TextArea as CarbonTextArea } from "@components/design-system-v2/adapters/Controls";
 
-import { Card, issuesAt, issuesOn, Problems, secondaryClass } from "./fields";
+import { Card, issuesAt, issuesOn, Problems } from "./fields";
 import { LEVERS_COPY as L } from "./leversCopy";
 
 import type { FormProps } from "./BasicsForm";
@@ -274,9 +275,14 @@ export const LeversForm: React.FC<FormProps> = ({ value: t, onChange, issues, me
             title={l.label}
             problems={issuesAt(issues, at).filter(x => x.severity === "error").length}
             actions={
-              <button type="button" className={secondaryClass} onClick={() => removeLever(l.key)}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => removeLever(l.key)}
+              >
                 {L.remove}
-              </button>
+              </Button>
             }
           >
             <p className="text-xs text-typography-600">{l.changes}</p>
@@ -310,9 +316,9 @@ export const LeversForm: React.FC<FormProps> = ({ value: t, onChange, issues, me
           title={key}
           problems={1}
           actions={
-            <button type="button" className={secondaryClass} onClick={() => removeLever(key)}>
+            <Button type="button" variant="secondary" size="sm" onClick={() => removeLever(key)}>
               {L.remove}
-            </button>
+            </Button>
           }
         >
           <Problems issues={issuesAt(issues, `levers.${key}`)} />

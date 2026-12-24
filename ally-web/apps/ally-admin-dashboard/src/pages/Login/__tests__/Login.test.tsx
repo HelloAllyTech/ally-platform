@@ -202,6 +202,7 @@ vi.mock("@constants", () => ({
     },
     common: {
       or: "OR",
+      goBack: "Go Back",
     },
     auth: {
       hey: "Hey",

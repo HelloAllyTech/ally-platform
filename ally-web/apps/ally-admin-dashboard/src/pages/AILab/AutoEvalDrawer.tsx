@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Combobox, Field, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetRunAutoEvaluationsQuery,
   useCreateAutoEvaluationMutation,
@@ -71,51 +72,46 @@ export const AutoEvalDrawer: React.FC<AutoEvalDrawerProps> = ({ run, onClose }) 
           </span>
           <span className="text-sm text-typography-600">{run.skillName}</span>
           {/* Phone only: the panel is full-width there, so there is no backdrop to tap. */}
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={running}
-            aria-label={en.common.close}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-typography-600 hover:text-neutral-800 md:hidden"
-          >
-            <Close />
-          </button>
+          <div className="md:hidden">
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<Close />}
+              type="button"
+              onClick={onClose}
+              disabled={running}
+              aria-label={en.common.close}
+            />
+          </div>
         </div>
 
         <div className="flex-1 min-h-0 px-4 md:px-10 pt-2 overflow-y-auto custom-scrollbar space-y-5 pb-8">
           <p className="text-sm text-typography-600">{en.aiLab.autoEval.subtitle}</p>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-typography-900">
-              {en.aiLab.autoEval.criteriaLabel}
-              <span className="text-destructive-500 ml-1">*</span>
-            </label>
-            <textarea
-              value={criteria}
-              onChange={e => setCriteria(e.target.value)}
-              placeholder={en.aiLab.autoEval.criteriaPlaceholder}
-              rows={4}
-              disabled={running}
-              className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-sm resize-y"
-            />
+            <Field label={en.aiLab.autoEval.criteriaLabel} required>
+              <Textarea
+                value={criteria}
+                onChange={e => setCriteria(e.target.value)}
+                placeholder={en.aiLab.autoEval.criteriaPlaceholder}
+                rows={4}
+                disabled={running}
+              />
+            </Field>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-typography-900">
-              {en.aiLab.autoEval.modelLabel}
-            </label>
-            <select
-              value={model}
-              onChange={e => setModel(e.target.value)}
-              disabled={running}
-              className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base bg-white"
-            >
-              {modelOptions.map(m => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
+            <Field label={en.aiLab.autoEval.modelLabel}>
+              {/* Combobox has no disabled prop; a disabled fieldset disables its input natively. */}
+              <fieldset disabled={running}>
+                <Combobox
+                  options={modelOptions.map(m => ({ value: m.value, label: m.label }))}
+                  value={model}
+                  onValueChange={setModel}
+                />
+              </fieldset>
+            </Field>
           </div>
 
           <div>

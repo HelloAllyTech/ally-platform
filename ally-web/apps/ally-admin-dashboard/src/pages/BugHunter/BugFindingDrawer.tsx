@@ -4,6 +4,7 @@ import { Launch, ThreeDot } from "@icons";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { OverflowMenuItem, SelectItem, SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useApproveBugFindingMutation,
@@ -849,15 +850,17 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                     ? ` · ${formatDateTime(finding.descriptionEditedAt)}`
                     : ""}
                 </p>
-                <button
-                  type="button"
-                  className="text-xs text-primary-600 underline cursor-pointer mt-1"
-                  onClick={() => setShowOriginalDescription(open => !open)}
-                >
-                  {showOriginalDescription
-                    ? en.bugHunter.drawerDescriptionHideOriginal
-                    : en.bugHunter.drawerDescriptionShowOriginal}
-                </button>
+                <div className="mt-1">
+                  <DsButton
+                    variant="link"
+                    size="sm"
+                    onClick={() => setShowOriginalDescription(open => !open)}
+                  >
+                    {showOriginalDescription
+                      ? en.bugHunter.drawerDescriptionHideOriginal
+                      : en.bugHunter.drawerDescriptionShowOriginal}
+                  </DsButton>
+                </div>
                 {showOriginalDescription && (
                   <div className="mt-1 border-l-2 border-border-light pl-3">
                     <p className="text-xs font-semibold text-typography-600">

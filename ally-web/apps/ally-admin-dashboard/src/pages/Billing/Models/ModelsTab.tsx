@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   AddBillingModelInput,
   BillingModel,
@@ -138,13 +139,13 @@ export const ModelsTab: React.FC = () => {
                 <span className="break-all text-typography-900">
                   {M.unknown.line(item.provider, item.model, item.events)}
                 </span>
-                <button
-                  type="button"
-                  className="underline text-primary-600 min-h-[32px]"
+                <Button
+                  variant="link"
+                  size="sm"
                   onClick={() => setAdding({ provider: item.provider, model: item.model })}
                 >
                   {M.unknown.add}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
