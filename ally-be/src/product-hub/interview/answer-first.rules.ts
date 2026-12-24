@@ -22,7 +22,7 @@
  *    settled by research, and the time spent answering.
  */
 import type { ResearchFinding } from './interview.rules';
-import { similarity } from './interview.rules';
+import { saidBy, similarity } from './interview.rules';
 import {
   HUB_EVIDENCE_PLAN_FORMAT,
   HUB_OPEN_FORMAT,
@@ -539,7 +539,18 @@ export function cleanOptions(raw: unknown, ideaWords: string): HubOption[] {
   return recommendOne(out, ideaWords);
 }
 
-/** Exactly one recommended option, with a reason and a source. */
+/**
+ * 12-23 (owner): the page picks an answer for the person when its source is their own words, so a
+ * drafter's "Your idea" (or "Your words") stands only when the words are really theirs.
+ */
+const provenChips = (sources: string[], text: string, ideaWords: string) =>
+  sources.filter(
+    (s) =>
+      !(s === 'Your idea' || s.startsWith('Your words')) ||
+      saidBy(text, ideaWords),
+  );
+
+/** Exactly one recommended option, with a reason. */
 export function recommendOne(
   options: HubOption[],
   ideaWords: string,
@@ -569,7 +580,11 @@ export function recommendOne(
         (picked
           ? 'The best fit for what you described.'
           : 'Closest to your own words.'),
-      sources: o.sources?.length ? o.sources : ['Your idea'],
+      sources: provenChips(
+        o.sources?.length ? o.sources : ['Your idea'],
+        o.label,
+        ideaWords,
+      ),
     };
   });
 }
@@ -885,7 +900,9 @@ export function shapeCard(input: {
     if (!fromWords && statement.startsWith(TOOK_FROM_YOU)) {
       return { ok: false, refused: 'confirm_needs_finding' };
     }
-    const sources = fromWords ? [] : chips(raw.sources);
+    const sources = fromWords
+      ? []
+      : provenChips(chips(raw.sources), statement, input.ideaWords);
     return {
       ok: true,
       card: {

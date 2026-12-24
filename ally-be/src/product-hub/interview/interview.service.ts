@@ -60,6 +60,7 @@ import {
   HUB_RESEARCH_TOOL_DEFS,
   HUB_SOURCE_TOOL_DEFS,
   HUB_STRATEGY_TOOL_DEF,
+  HUB_OUTSIDE_FACTS_NOTE,
   HUB_WEB_RESEARCH_NOTE,
 } from './interview-gateway-tools.service';
 import {
@@ -75,7 +76,8 @@ import {
   HUB_WEB_RESEARCH,
   type HubWebResearchPort,
 } from './research-sources.service';
-import { WEB_SEARCH_USD, WEB_SEARCHES_PER_RUN } from './research-sources';
+import { WEB_SEARCH_USD } from './research-sources';
+import { askedForSearch, WEB_FACTS_PER_RUN } from './web-need.rules';
 import {
   HUB_MODEL_DEFAULTS,
   HubModelsService,
@@ -102,6 +104,8 @@ import {
   nextPiece,
   passedOut,
   stuckChecks,
+  foundSince,
+  wordsSinceLastRun,
   type PieceTurn,
   type TakeBackFacts,
 } from './interview.rules';
@@ -292,21 +296,27 @@ export class InterviewService {
     ] = await Promise.all([
       this.store.questions(ideaId),
       this.store.research(ideaId),
-      this.store.runs(ideaId, 1),
+      this.store.runs(ideaId, 5),
       this.store.conflicts(ideaId),
       this.decisions(ideaId),
       this.takeBacks(ideaId),
       this.opportunityPending(ideaId),
     ]);
     const last = runs[0] ?? null;
+    // 12-23: a run that asked its question and is still looking things up.
+    const looking = runs.find((r) => r.status === 'researching') ?? null;
     // Board I: the running run's steps live; else the latest run's trail that has any.
     const trailRun =
       last?.status === 'running'
         ? last
-        : ((await this.store.latestTrail?.(ideaId).catch(() => null)) ?? null);
+        : (looking ??
+          (await this.store.latestTrail?.(ideaId).catch(() => null)) ??
+          null);
     const waitingCard = questions.find((q) => q.status === 'asked');
     // Chunk 10q: the round waiting (up to BATCH_QUESTIONS questions plus confirms).
     const round = questions.filter((q) => q.status === 'asked');
+    // Looking things up behind a question keeps nobody waiting; with none, it is the work.
+    const working = last?.status === 'running' || (!!looking && !round.length);
     // The piece the page is about: the waiting card's, else the one running or next to run, else
     // the last one that ran, else the Opportunity case.
     const agentKeys = await this.agentKeys(idea, pieces);
@@ -349,6 +359,7 @@ export class InterviewService {
       text: q.text,
       why: q.why,
       researchNote: q.researchNote,
+      found: q.status === 'asked' ? foundSince(q, research) : null,
       format: q.format,
       options: q.options,
       /** Chunk 10q: pick several; a confirm card's source chips; why a card proposes nothing. */
@@ -518,7 +529,9 @@ export class InterviewService {
           : !piece
             ? ('type' as const)
             : null,
-      working: last?.status === 'running',
+      working,
+      /** 12-23: a question waits and the Hub is still looking things up; answer any time. */
+      stillLooking: !!looking && !working,
       /**
        * Board I: what research looked at, one plain line per step. Live (`running`) while the
        * run works, with seconds since it started; else the latest finished run's trail. Null
@@ -527,24 +540,23 @@ export class InterviewService {
       researchSteps: trailRun
         ? {
             runId: trailRun.id,
-            running: trailRun.status === 'running',
+            running: working,
             elapsedSec: Math.max(
               0,
               Math.round(
                 (Date.now() - new Date(trailRun.createdAt).getTime()) / 1000,
               ),
             ),
-            lines: trailOf(
-              trailRun.researchSteps,
-              trailRun.status === 'running',
-            ),
+            lines: trailOf(trailRun.researchSteps, working),
           }
         : null,
       lastRun: last
         ? {
             pass: last.pass,
             status: last.status,
-            error: last.status === 'running' ? null : last.error,
+            error: ['running', 'researching'].includes(last.status)
+              ? null
+              : last.error,
             outcome: last.outcome,
             finishedAt: last.finishedAt,
           }
@@ -1098,7 +1110,17 @@ export class InterviewService {
 
     let body: InterviewRunRequest;
     try {
-      body = await this.request(runId, pass, cap, agent, idea.id);
+      body = await this.request(runId, pass, cap, agent, idea, {
+        // 12-23: the short interview reads the person's words and asks first; research follows.
+        askFirst: agent === 'idea' && !!agentKeys?.get(piece.id),
+        researchUnderWay: await this.lookingUp(idea.id),
+        searchAsked: !!askedForSearch(
+          await wordsSinceLastRun(this.store, idea, {
+            id: runId,
+            createdAt: new Date(),
+          }),
+        ),
+      });
     } catch (e) {
       await this.finish(runId, null, (e as Error)?.message ?? 'failed');
       return refuse("The agent couldn't start. Try again in a minute.");
@@ -1354,6 +1376,13 @@ export class InterviewService {
       idea.id,
       new Date(Date.now() - INTERVIEW_LIMITS.STALE_RUN_MS),
     );
+    // 12-23: the parts are written from what research finds, so they wait for it. Its end starts
+    // them (`carryOn`), or the Hub's tick does.
+    if (await this.lookingUp(idea.id)) {
+      return refuse(
+        'The agent is still looking things up. It writes the rest when that is done.',
+      );
+    }
     const cap = INTERVIEW_WRITER_LIMITS.CAP_USD;
     const spent = await this.store.spentSince(userId, istDayStart(new Date()));
     if (spent + cap > INTERVIEW_LIMITS.DAILY_CAP_USD) {
@@ -1376,6 +1405,13 @@ export class InterviewService {
       .then(() => this.settleOpportunity(idea.id))
       .catch(() => undefined);
     return runId;
+  }
+
+  /** Whether a run is still looking things up behind a question it asked. */
+  private async lookingUp(ideaId: string): Promise<boolean> {
+    return (await this.store.runs(ideaId, 5)).some(
+      (r) => r.status === 'researching',
+    );
   }
 
   private async runWriter(
@@ -1692,10 +1728,11 @@ export class InterviewService {
     pass: InterviewPass,
     capUsd: number,
     agent: InterviewAgent,
-    ideaId: string,
+    idea: InterviewIdea,
+    how: { askFirst: boolean; researchUnderWay: boolean; searchAsked: boolean },
   ): Promise<InterviewRunRequest> {
     // 12-23: every role reads the definitions the idea started with.
-    const definitions = await this.definitions?.forIdea(ideaId, 'opportunity');
+    const definitions = await this.definitions?.forIdea(idea.id, 'opportunity');
     const spec = INTERVIEW_AGENT_SPECS[agent];
     const prompts = AGENT_PROMPTS[agent];
     const questions = await this.role(
@@ -1735,11 +1772,12 @@ export class InterviewService {
         ) ?? critic.model;
       critic.backup_model = null;
     }
-    // Chunk 10o: a deep pass may search the web (at most WEB_SEARCHES_PER_RUN searches), on the
+    // Chunk 10o: a deep pass may search the web (one search per fact `web-need.rules` lets through;
+    // 12-23: so may any pass when the person asked for a search), on the
     // researcher's own prompt and answer schema, on the Gemini model the Strategy Agent's web
     // researcher uses. Off with the Hub setting, or where no Gemini key exists.
     const webTarget =
-      pass === 'deep' && this.web
+      (pass === 'deep' || how.searchAsked) && this.web
         ? await this.web.target().catch(() => null)
         : null;
     const webResearcher: InterviewRoleSpec | null = webTarget
@@ -1750,6 +1788,9 @@ export class InterviewService {
           backup_model: null,
         }
       : null;
+    // Only a run that can search is asked what to search for.
+    if (webResearcher)
+      researcher.system = `${researcher.system}\n\n${HUB_OUTSIDE_FACTS_NOTE}`;
     return {
       run_id: runId,
       pass,
@@ -1798,13 +1839,15 @@ export class InterviewService {
         // on a fast pass), every candidate with a lookup is prechecked, and one round asks up to
         // BATCH_QUESTIONS questions and BATCH_CONFIRMS confirms.
         research_every_pass: true,
+        ask_first: how.askFirst,
+        research_under_way: how.researchUnderWay,
         fast_researcher_max_steps: 4,
         precheck_owner_only_below: 1.01,
         batch_questions: ANSWER_FIRST.BATCH_QUESTIONS,
         batch_confirms: ANSWER_FIRST.BATCH_CONFIRMS,
         ...(webResearcher
           ? {
-              web_searches: WEB_SEARCHES_PER_RUN,
+              web_searches: WEB_FACTS_PER_RUN,
               web_search_usd: WEB_SEARCH_USD,
               web_note: HUB_WEB_RESEARCH_NOTE,
             }

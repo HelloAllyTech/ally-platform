@@ -82,6 +82,22 @@ describe("Candidate cards (pieces 8-9)", () => {
     expect(screen.queryByTestId("hub-candidate")).toBeNull();
   });
 
+  it("says a like waits when the drafts are at their limit", async () => {
+    generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
+    generatorApi.react.mockReturnValue({
+      id: "c1",
+      reaction: "up",
+      state: "candidate",
+      drafting: false,
+      queueFull: true,
+    });
+    render(<CandidateCards />);
+    fireEvent.click(screen.getByText("Draft it"));
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toMatch(/already waiting on someone/),
+    );
+  });
+
   it("Not this needs a reason or a few words before it sends", async () => {
     generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
     generatorApi.react.mockReturnValue({

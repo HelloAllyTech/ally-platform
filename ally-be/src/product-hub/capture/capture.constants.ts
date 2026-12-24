@@ -44,10 +44,10 @@ export const CAPTURE_LIMITS = {
   UNDERSTAND_MAX_TOKENS: 1500,
   UNDERSTAND_TIMEOUT_MS: 20_000,
   /** Similar ideas: how many earlier rows are scanned, and how many come back. */
-  SIMILAR_SCAN: 400,
+  SIMILAR_SCAN: 2000,
   SIMILAR_MAX: 3,
-  /** Dice overlap of content words, and at least this many shared words. */
-  SIMILAR_MIN_SCORE: 0.25,
+  /** `rankSimilar`'s 0-1 score, and at least this many shared words. */
+  SIMILAR_MIN_SCORE: 0.3,
   SIMILAR_MIN_SHARED: 2,
   /** My ideas page size. */
   LIST_MAX: 100,

@@ -31,6 +31,13 @@ import {
 } from '../old-roadmap/old-roadmap.rules';
 import { HUB_TIME_ZONE, hubDayLabel } from '../hub-day';
 import {
+  backsResearch,
+  CLAIMS_RESEARCH,
+  honestEvidence,
+  isTechnical,
+  plainSource,
+} from './prd-evidence.rules';
+import {
   normalisedSentence,
   prdSectionLabel,
 } from '../opportunities/opportunities.rules';
@@ -77,6 +84,8 @@ export interface DocSource {
    * "Your words, 9 Dec" for the owner, "<Name>'s words, 9 Dec" for anyone else.
    */
   words?: boolean;
+  /** 12-23: the file or pull request behind a plain label, for whoever builds it. */
+  technical?: string | null;
 }
 
 /** The idea's owner: the author of their own captured words. */
@@ -524,7 +533,7 @@ export function sourceOf(
     return {
       key: `web:${url}`,
       kind: 'web',
-      label: `Web · ${readable(e.sourceLabel, 50) || host || 'a web page'}`,
+      label: `Outside Ally · ${readable(e.sourceLabel, 50) || host || 'a web page'}`,
       href: /^https?:\/\//.test(url) ? url : null,
     };
   }
@@ -548,11 +557,13 @@ export function sourceOf(
   }
   // A link someone gave: the link itself is readable.
   const url = /^https?:\/\/\S+$/.test(ref) ? ref : null;
+  const plain = plainSource(label || url || 'Found by the Hub');
   return {
     key: `finding:${label || ref}`,
     kind: 'finding',
-    label: label || url || 'Found by the Hub',
+    label: plain.label,
     href: url,
+    ...(plain.technical ? { technical: plain.technical } : {}),
   };
 }
 
@@ -580,7 +591,8 @@ export function labelFor(
   if (s.kind === 'answer' && viewerId != null && s.userId === viewerId) {
     return `Your answer, ${dayLabel(s.at)}`;
   }
-  return s.label;
+  // A version written before 12-23 stored the file or pull request as its label.
+  return s.kind === 'finding' ? plainSource(s.label).label : s.label;
 }
 
 /** Who made a bet decision: its source label is "<Name>'s decision: …". */
@@ -1398,9 +1410,30 @@ export function readWriterOutput(
       where,
     );
     problems.push(...c.problems);
-    return c.text
-      ? { text: c.text, sources: factSources(o.facts, input) }
-      : null;
+    if (!c.text) return null;
+    const sources = factSources(o.facts, input);
+    // 12-23: "data shows" needs data behind it, and a file path is not for a reader.
+    const backed = backsResearch(sources.map((k) => input.sources[k]));
+    const text = sentencesOf(c.text)
+      .filter((s) => {
+        if (isTechnical(s)) {
+          problems.push(
+            `${where}: names a file or a pull request; say in plain words what Ally does`,
+          );
+          return false;
+        }
+        if (!backed && CLAIMS_RESEARCH.test(s)) {
+          // The evidence section puts the person's own words in its place: nothing to retry.
+          if (!where.startsWith('evidence'))
+            problems.push(
+              `${where}: says research or data shows it, but cites none; say who said it`,
+            );
+          return false;
+        }
+        return true;
+      })
+      .join(' ');
+    return text ? { text, sources } : null;
   };
   const list = (v: unknown, where: string): DocItem[] =>
     (Array.isArray(v) ? v : [])
@@ -1472,9 +1505,27 @@ export function readWriterOutput(
     const e = asObj(parsed.evidence);
     const header = checkText(e.header, allowed, 'evidence.header');
     problems.push(...header.problems);
-    const items = list(e.items, 'evidence');
-    content.evidence =
-      items.length || header.text ? { header: header.text, items } : null;
+    // Read one by one: an item code drops must not shift the facts the next one cites. A claim
+    // of research over a person's words comes back as their words, quoted.
+    const read = (Array.isArray(e.items) ? e.items : [])
+      .slice(0, PRD_WRITER_LIMITS.MAX_LIST_ITEMS)
+      .map((v, i) => {
+        const ids = asObj(v).facts;
+        return {
+          item: item(v, `evidence ${i + 1}`) ?? {
+            text: '',
+            sources: factSources(ids, input),
+          },
+          ids: (Array.isArray(ids) ? ids : []).map((x) => String(x).trim()),
+        };
+      });
+    const honest = honestEvidence({
+      header: header.text,
+      items: read.map((r) => r.item),
+      sources: input.sources,
+      factsOf: (n) => input.facts.filter((f) => read[n].ids.includes(f.id)),
+    });
+    content.evidence = input.facts.length ? honest : null;
   }
   if (writes.has('openQuestions')) {
     // Hub-fixes 12-10: a superseded claim is dropped, never listed as an open question.
@@ -2078,6 +2129,18 @@ export function withReview(
   return { ...body, content, edits, proposals };
 }
 
+/** 12-23: the files and pull requests the shown sections were written from, once each. */
+export function technicalSources(body: PrdDocBody): string[] {
+  const out: string[] = [];
+  for (const key of docSectionsOf(body))
+    for (const k of sectionSources(body.content, key)) {
+      const s = body.sources[k];
+      const t = s?.technical ?? (s ? plainSource(s.label).technical : null);
+      if (t && !out.includes(t)) out.push(t);
+    }
+  return out;
+}
+
 export function prdDocumentMarkdown(input: {
   code: string;
   title: string;
@@ -2114,8 +2177,18 @@ export function prdDocumentMarkdown(input: {
         '',
       );
     const s = src(sectionSources(c, key));
-    if (s.length) lines.push(`Sources: ${s.join('; ')}`, '');
+    if (s.length) lines.push(`Sources: ${[...new Set(s)].join('; ')}`, '');
   }
+  const technical = technicalSources(input.body);
+  if (technical.length)
+    lines.push(
+      '## For whoever builds it',
+      '',
+      'Files and pull requests research read for this:',
+      '',
+      ...technical.map((t) => `- ${t}`),
+      '',
+    );
   lines.push(
     `Written from ${input.body.checks} checks across ${input.body.pieces} sections.`,
   );

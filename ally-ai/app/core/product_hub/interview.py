@@ -79,6 +79,8 @@ MAX_ASK_TRIES = 4
 #: Chunk 10q: cards one round may try to ask (up to 3 questions plus confirms; ally-be
 #: enforces the round's caps and refuses the rest with `batch_full`).
 MAX_ROUND_TRIES = 8
+#: The share of a run's cap research leaves for grading and asking.
+ASKING_SHARE = 0.25
 MODEL_NODE_TIMEOUT_S = 300.0
 RESEARCH_TIMEOUT_S = 600.0
 SOURCE_CHARS = 4000
@@ -98,6 +100,8 @@ class InterviewState(TypedDict, total=False):
     asked_all: List[str]
     findings: int
     answered_by_research: int
+    #: 12-23: outside facts research named as missing: all a web search is for.
+    outside_facts: List[Dict[str, Any]]
     status: str
     error: Optional[str]
 
@@ -132,8 +136,11 @@ def _refusal(tool: str, answer: Any) -> Optional[Dict[str, Any]]:
     return None
 
 
-async def _context(ctx: InterviewContext) -> Dict[str, Any]:
-    out = await ctx.gateway.call("hub_interview_context", {})
+async def _context(ctx: InterviewContext, first: bool = False) -> Dict[str, Any]:
+    """`first`: the person's own words only, before ally-be's sweep."""
+    out = await ctx.gateway.call(
+        "hub_interview_context", {"wordsOnly": True} if first else {}
+    )
     if not isinstance(out, dict) or out.get("ok") is not True:
         raise RuntimeError(f"hub_interview_context: {out}")
     return out
@@ -538,6 +545,22 @@ def _tools(ctx: InterviewContext) -> List[ToolSpec]:
     ]
 
 
+@contextmanager
+def _held_for_asking(ctx: InterviewContext) -> Iterator[None]:
+    """Research may not spend what grading and the question need (12-23, live: 2 of 6
+    interviews spent the whole cap on research and web search, and asked nothing)."""
+    guard = ctx.guard
+    if guard is None:
+        yield
+        return
+    cap = guard.cap_usd
+    guard.cap_usd = cap * (1 - ASKING_SHARE)
+    try:
+        yield
+    finally:
+        guard.cap_usd = cap
+
+
 async def _record_findings(
     ctx: InterviewContext, submission: Optional[Dict[str, Any]], call_id: str
 ) -> Dict[str, Any]:
@@ -596,11 +619,23 @@ async def _flag_conflicts(
 
 
 async def research_node(state: InterviewState, runtime: Runtime[InterviewContext]):
-    ctx = runtime.context
+    if state.get("asked"):
+        # The question is already on screen: nothing left to keep money for.
+        return await _research_all(runtime.context)
+    with _held_for_asking(runtime.context):
+        return await _research_all(runtime.context)
+
+
+async def _research_all(ctx: InterviewContext) -> Dict[str, Any]:
     started = time.monotonic()
     deep = ctx.request.pass_ == "deep"
     every_pass = bool(ctx.setting("research_every_pass", False))
-    if (not deep and not every_pass) or ctx.role(RESEARCHER) is None:
+    if (
+        (not deep and not every_pass)
+        or ctx.role(RESEARCHER) is None
+        # 12-23: an earlier run is still looking things up for this idea.
+        or ctx.setting("research_under_way", False)
+    ):
         return {"steps": [_step("research", "skipped", started)], "findings": 0}
     c = await _context(ctx)
     # Chunk 10q, answer first: research runs before every round, on what is still
@@ -646,53 +681,93 @@ async def research_node(state: InterviewState, runtime: Runtime[InterviewContext
             error=out.error,
         )
     ]
-    findings = len(stored["recorded"])
-    if out.status == "budget":
-        return {"steps": steps, "findings": findings, "status": "budget_spent"}
-    web = await _web_research(ctx, c, keys)
-    if web is not None:
-        steps.append(web["step"])
-        findings += web["recorded"]
-        if web["budget"]:
-            return {"steps": steps, "findings": findings, "status": "budget_spent"}
-    return {"steps": steps, "findings": findings}
+    facts = (out.submission or {}).get("outsideFacts")
+    return {
+        "steps": steps,
+        "findings": len(stored["recorded"]),
+        "outside_facts": [f for f in facts or [] if isinstance(f, dict)],
+    }
+
+
+async def web_node(state: InterviewState, runtime: Runtime[InterviewContext]):
+    """Last, with any question already on screen, so nobody waits for it."""
+    ctx = runtime.context
+    if ctx.role(WEB_RESEARCHER) is None:
+        return {}
+    web = await _web_research(ctx, state.get("outside_facts") or [])
+    return {
+        "steps": [web["step"]],
+        "findings": int(state.get("findings") or 0) + web["recorded"],
+    }
+
+
+def without_outside_facts(schema: Dict[str, Any]) -> Dict[str, Any]:
+    """The findings' shape for the web search itself: it asks for no further search."""
+    props = {
+        k: v for k, v in (schema.get("properties") or {}).items() if k != "outsideFacts"
+    }
+    required = [k for k in schema.get("required") or [] if k != "outsideFacts"]
+    return {
+        **schema,
+        "properties": props,
+        **({"required": required} if "required" in schema else {}),
+    }
 
 
 async def _web_research(
-    ctx: InterviewContext, c: Dict[str, Any], keys: List[str]
-) -> Optional[Dict[str, Any]]:
-    """Chunk 10o: the deep pass's web search, for outside facts only.
+    ctx: InterviewContext, named: List[Dict[str, Any]]
+) -> Dict[str, Any]:
+    """The web search, for outside facts only (chunk 10o; 12-23: only when needed).
 
-    Runs when ally-be sent a `web_researcher` role (the Hub setting is on and a
-    Gemini key exists), with at most `settings.web_searches` grounded searches
-    (Gemini with Google Search). The pages the grounding metadata names go to
-    `hub_record_web_results` first (never the model's words); ally-be then keeps
-    only findings that cite one of them, with a `web:<url>` ref. A search that
-    failed charges the run nothing.
+    Research names the outside facts the idea lacks; ally-be decides which are worth a
+    search (`hub_plan_web_search`: about something outside Ally, two at most, or what
+    the person asked for) and writes the step the page shows. None: no search. Each
+    fact is one grounded search (Gemini with Google Search). The pages the grounding
+    metadata names go to `hub_record_web_results` first (never the model's words);
+    ally-be then keeps only findings that cite one of them, with a `web:<url>` ref. A
+    search that failed charges the run nothing.
     """
-    role = ctx.role(WEB_RESEARCHER)
-    searches = int(ctx.setting("web_searches", 0) or 0)
-    if role is None or searches <= 0:
-        return None
     started = time.monotonic()
-    brief = research_brief(c, keys)
+    run_id = ctx.request.run_id
+    plan = await ctx.gateway.call(
+        "hub_plan_web_search", {"facts": named[:5]}, call_id=f"{run_id}:web:plan"
+    )
+    facts = [
+        f
+        for f in ((plan.get("facts") if isinstance(plan, dict) else None) or [])
+        if isinstance(f, dict) and f.get("fact")
+    ]
+    searches = min(len(facts), int(ctx.setting("web_searches", 0) or 0))
+    if searches <= 0:
+        return {
+            "step": _step(
+                "web_research", "skipped", started, log=[{"named": len(named)}]
+            ),
+            "recorded": 0,
+        }
+    facts = facts[:searches]
+    c = await _context(ctx)
     note = str(ctx.setting("web_note", "") or "")
+    submit = _submit_spec(ctx)
     out = await research(
         guard=ctx.guard,
         role_name=WEB_RESEARCHER,
-        role=role,
+        role=ctx.role(WEB_RESEARCHER),
         brief=ResearchBrief(
-            brief.questions,
-            context=(note + "\n\n" + brief.context).strip() if note else brief.context,
+            [f"[{f.get('criterionKey') or '?'}] {f['fact']}" for f in facts],
+            context=(note + "\n\n" + research_context(c)).strip(),
         ),
         tools=[],
         call_tool=None,
-        submit=_submit_spec(ctx),
+        submit=SubmitSpec(
+            name=submit.name,
+            description=submit.description,
+            input_schema=without_outside_facts(submit.input_schema),
+        ),
         max_steps=4,
         web_searches=searches,
         web_search_usd=float(ctx.setting("web_search_usd", 0.01) or 0.01),
     )
-    run_id = ctx.request.run_id
     if out.web_results:
         await ctx.gateway.call(
             "hub_record_web_results",
@@ -723,13 +798,14 @@ async def _web_research(
             error=out.error,
         ),
         "recorded": len(stored["recorded"]),
-        "budget": out.status == "budget",
     }
 
 
-async def _grade_only(ctx: InterviewContext, name: str, n: int) -> Dict[str, Any]:
+async def _grade_only(
+    ctx: InterviewContext, name: str, n: int, first: bool = False
+) -> Dict[str, Any]:
     started = time.monotonic()
-    c = await _context(ctx)
+    c = await _context(ctx, first)
     gaps = list(c.get("gaps") or [])
     if (c.get("piece") or {}).get("state") == "locked" or not gaps:
         return {
@@ -798,14 +874,24 @@ async def _grade_only(ctx: InterviewContext, name: str, n: int) -> Dict[str, Any
     }
 
 
-async def _grade(ctx: InterviewContext, name: str, n: int) -> Dict[str, Any]:
-    out = await _grade_only(ctx, name, n)
-    enough = set((await _context(ctx)).get("askedEnough") or [])
+async def _grade(
+    ctx: InterviewContext, name: str, n: int, first: bool = False
+) -> Dict[str, Any]:
+    out = await _grade_only(ctx, name, n, first)
+    enough = set((await _context(ctx, first)).get("askedEnough") or [])
     return {**out, "askable": [g for g in out.get("gaps") or [] if g not in enough]}
 
 
 async def grade_node(state: InterviewState, runtime: Runtime[InterviewContext]):
     return await _grade(runtime.context, "grade", 1)
+
+
+async def first_grade_node(state: InterviewState, runtime: Runtime[InterviewContext]):
+    """12-23: the person's own words are read before anything is looked up."""
+    out = await _grade(runtime.context, "first_grade", 0, first=True)
+    # Too little left to grade says nothing about the run: research still goes ahead.
+    out.pop("status", None)
+    return out
 
 
 async def regrade_node(state: InterviewState, runtime: Runtime[InterviewContext]):
@@ -838,11 +924,22 @@ def clean_for(keys: List[str]):
 
 
 async def questions_node(state: InterviewState, runtime: Runtime[InterviewContext]):
-    ctx = runtime.context
+    return await _questions(runtime.context)
+
+
+async def first_questions_node(
+    state: InterviewState, runtime: Runtime[InterviewContext]
+):
+    out = await _questions(runtime.context, first=True)
+    # A draft that failed here is tried again after research.
+    return {k: v for k, v in out.items() if k not in ("status", "error")}
+
+
+async def _questions(ctx: InterviewContext, first: bool = False) -> Dict[str, Any]:
     role = ctx.role(QUESTIONS)
     if role is None:
         return {"status": "failed", "error": "No questions role in the request."}
-    c = await _context(ctx)
+    c = await _context(ctx, first)
     counter = {"n": 0, "answered": 0}
 
     async def lookup(candidate: Dict[str, Any]) -> Dict[str, Any]:
@@ -896,7 +993,8 @@ async def questions_node(state: InterviewState, runtime: Runtime[InterviewContex
             guard=ctx.guard,
             drafter_role=drafter_role(role, keys),
             drafter_role_name=QUESTIONS,
-            lookup=lookup if ctx.role(RESEARCHER) else None,
+            # The first question never waits for a lookup.
+            lookup=lookup if ctx.role(RESEARCHER) and not first else None,
             clean=clean_for(keys),
             redraft=redraft_note(keys) if keys else None,
             rank=RankContext(
@@ -929,10 +1027,19 @@ async def questions_node(state: InterviewState, runtime: Runtime[InterviewContex
 
 
 async def ask_node(state: InterviewState, runtime: Runtime[InterviewContext]):
-    ctx = runtime.context
+    return await _ask(state, runtime.context, "ask")
+
+
+async def first_ask_node(state: InterviewState, runtime: Runtime[InterviewContext]):
+    return await _ask(state, runtime.context, "first_ask")
+
+
+async def _ask(
+    state: InterviewState, ctx: InterviewContext, name: str
+) -> Dict[str, Any]:
     started = time.monotonic()
     if state.get("locked"):
-        return {"steps": [_step("ask", "skipped", started)], "asked": None}
+        return {"steps": [_step(name, "skipped", started)], "asked": None}
     refusals: List[Dict[str, Any]] = []
     # Chunk 10q: one round, up to `batch_questions` questions plus `batch_confirms`
     # confirm cards, one card per check. ally-be holds the caps (`batch_full`).
@@ -971,7 +1078,7 @@ async def ask_node(state: InterviewState, runtime: Runtime[InterviewContext]):
         }
         tries += 1
         out = await ctx.gateway.call(
-            "hub_ask_question", body, call_id=f"{ctx.request.run_id}:ask:{i}"
+            "hub_ask_question", body, call_id=f"{ctx.request.run_id}:{name}:{i}"
         )
         if isinstance(out, dict) and out.get("ok"):
             asked.append(str(out.get("questionId")))
@@ -985,10 +1092,15 @@ async def ask_node(state: InterviewState, runtime: Runtime[InterviewContext]):
             if r["reason"] in ("question_waiting", "piece_locked"):
                 break
     if asked:
+        if ctx.setting("ask_first", False):
+            # From here the run only looks things up: an answer may start its own pass.
+            await ctx.gateway.call(
+                "hub_keep_looking", {}, call_id=f"{ctx.request.run_id}:keep_looking"
+            )
         return {
             "steps": [
                 _step(
-                    "ask",
+                    name,
                     "done",
                     started,
                     log=[{"tries": tries, "asked": len(asked), **got}],
@@ -999,7 +1111,7 @@ async def ask_node(state: InterviewState, runtime: Runtime[InterviewContext]):
             "asked_all": asked,
         }
     return {
-        "steps": [_step("ask", "nothing", started, log=[{"refusals": refusals}])],
+        "steps": [_step(name, "nothing", started, log=[{"refusals": refusals}])],
         "refusals": refusals,
         "asked": None,
     }
@@ -1013,19 +1125,39 @@ async def report(state: InterviewState, runtime: Runtime[InterviewContext]):
 # ── Routing ───────────────────────────────────────────────────────────────────
 
 
+async def begin(state: InterviewState, runtime: Runtime[InterviewContext]):
+    return {}
+
+
+def at_start(state: InterviewState, runtime: Runtime[InterviewContext]) -> str:
+    return "first_grade" if runtime.context.setting("ask_first", False) else "research"
+
+
+def _can_ask(state: InterviewState) -> bool:
+    # No askable check: every open one was asked enough (it waits for a person to pass
+    # it on), or the agent writes it.
+    return not state.get("locked") and bool(
+        state.get("gaps") and state.get("askable", state.get("gaps"))
+    )
+
+
+def after_first_grade(state: InterviewState, runtime: Runtime[InterviewContext]) -> str:
+    if _can_ask(state):
+        return "first_questions"
+    # After an answer that cleared everything, the draft is next: the first pass
+    # already looked things up.
+    return "research" if runtime.context.request.pass_ == "deep" else "web"
+
+
 def after_research(state: InterviewState) -> str:
-    return "report" if state.get("status") == "budget_spent" else "grade"
+    # A question is on screen: what research found is read with its answer.
+    return "web" if state.get("asked") else "grade"
 
 
 def after_grade(state: InterviewState) -> str:
     if state.get("status") == "budget_spent":
         return "report"
-    if state.get("locked") or not state.get("gaps"):
-        return "report"
-    if not state.get("askable", state.get("gaps")):
-        # Every open check was asked enough: it waits for a person to pass it on.
-        return "report"
-    return "questions"
+    return "questions" if _can_ask(state) else "web"
 
 
 def after_questions(state: InterviewState) -> str:
@@ -1062,13 +1194,28 @@ def build_interview_graph(
     g.add_node(
         "ask", ask_node, retry_policy=GATEWAY_RETRY, timeout=MODEL_NODE_TIMEOUT_S
     )
+    for name, node in (
+        ("first_grade", first_grade_node),
+        ("first_questions", first_questions_node),
+        ("first_ask", first_ask_node),
+        ("web", web_node),
+    ):
+        g.add_node(name, node, retry_policy=GATEWAY_RETRY, timeout=MODEL_NODE_TIMEOUT_S)
+    g.add_node("begin", begin)
     g.add_node("report", report)
-    g.add_edge(START, "research")
-    g.add_conditional_edges("research", after_research, ["grade", "report"])
-    g.add_conditional_edges("grade", after_grade, ["questions", "report"])
+    g.add_edge(START, "begin")
+    g.add_conditional_edges("begin", at_start, ["first_grade", "research"])
+    g.add_conditional_edges(
+        "first_grade", after_first_grade, ["first_questions", "research", "web"]
+    )
+    g.add_edge("first_questions", "first_ask")
+    g.add_edge("first_ask", "research")
+    g.add_conditional_edges("research", after_research, ["grade", "web"])
+    g.add_conditional_edges("grade", after_grade, ["questions", "web", "report"])
     g.add_conditional_edges("questions", after_questions, ["regrade", "ask", "report"])
     g.add_edge("regrade", "ask")
-    g.add_edge("ask", "report")
+    g.add_edge("ask", "web")
+    g.add_edge("web", "report")
     g.add_edge("report", END)
     return g.compile(checkpointer=checkpointer)
 

@@ -61,7 +61,10 @@ const card = (over: Partial<HubQuestionCard> = {}): HubQuestionCard => ({
   why: "",
   researchNote: null,
   format: "pick_one",
-  options: [{ label: "Spot idle courses early", recommended: true }, { label: "Show drop-offs" }],
+  options: [
+    { label: "Spot idle courses early", recommended: true, sources: ["Your idea"] },
+    { label: "Show drop-offs" },
+  ],
   checks: [{ key: "goal", label: "goal" }],
   status: "answered",
   answer: "Spot idle courses early",

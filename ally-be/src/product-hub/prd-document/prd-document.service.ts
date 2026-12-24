@@ -987,7 +987,14 @@ export class PrdDocumentService implements PrdDocumentHook {
             sectionSources: Object.fromEntries(
               PRD_ALL_SECTIONS.map((k) => [
                 k,
-                sectionSources(body!.content, k),
+                // One chip per name: several files read as one "How Ally works today".
+                sectionSources(body!.content, k).filter(
+                  (key, i, all) =>
+                    !sources[key] ||
+                    all.findIndex(
+                      (o) => sources[o]?.label === sources[key].label,
+                    ) === i,
+                ),
               ]),
             ) as Record<PrdDocSectionKey, string[]>,
             sources,

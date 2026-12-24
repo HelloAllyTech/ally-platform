@@ -151,7 +151,7 @@ export interface InterviewStorePort {
   finishRun(
     runId: string,
     patch: {
-      status: Exclude<InterviewRunStatus, 'running'>;
+      status: Exclude<InterviewRunStatus, 'running' | 'researching'>;
       costUsd: number;
       steps: Record<string, unknown>[];
       outcome: Record<string, unknown> | null;
@@ -187,6 +187,8 @@ export interface InterviewStorePort {
   ): Promise<{ id: string; words: string; createdAt: Date }[]>;
   /** Null when the insert lost a race (the batch rules live in the gateway, chunk 10q). */
   insertQuestion(row: NewQuestion): Promise<string | null>;
+  /** 12-23: its question is asked; it stops holding the idea and only looks things up. */
+  keepLooking?(runId: string): Promise<void>;
   /** Only an `asked` card can be answered; false otherwise. */
   settleQuestion(
     ideaId: string,
@@ -375,13 +377,19 @@ export class InterviewStore implements InterviewStorePort {
     patch: Parameters<InterviewStorePort['finishRun']>[1],
   ): Promise<void> {
     await this.db.transaction(async (m) => {
-      const done = returnedRows<{ ideaId: string; ideaPieceId: string }>(
+      // Research cut short behind a question already asked is not a failed interview.
+      const done = returnedRows<{
+        ideaId: string;
+        ideaPieceId: string;
+        status: string;
+      }>(
         await m.query(
           `UPDATE "product_hub_interview_runs"
-          SET "status" = $2, "costUsd" = $3, "steps" = $4::jsonb, "outcome" = $5::jsonb,
+          SET "status" = CASE WHEN "status" = 'researching' THEN 'finished' ELSE $2 END,
+              "costUsd" = $3, "steps" = $4::jsonb, "outcome" = $5::jsonb,
               "error" = $6, "finishedAt" = now()
-        WHERE "id" = $1 AND "status" = 'running'
-        RETURNING "ideaId", "ideaPieceId"`,
+        WHERE "id" = $1 AND "status" IN ('running', 'researching')
+        RETURNING "ideaId", "ideaPieceId", "status"`,
           [
             runId,
             patch.status,
@@ -395,12 +403,10 @@ export class InterviewStore implements InterviewStorePort {
       for (const r of done) {
         await recordHubEvent(m, {
           kind:
-            patch.status === 'failed'
-              ? 'interview_failed'
-              : 'interview_finished',
+            r.status === 'failed' ? 'interview_failed' : 'interview_finished',
           ideaId: r.ideaId,
           actorKind: 'agent',
-          payload: { runId, ideaPieceId: r.ideaPieceId, status: patch.status },
+          payload: { runId, ideaPieceId: r.ideaPieceId, status: r.status },
         });
       }
     });
@@ -408,16 +414,17 @@ export class InterviewStore implements InterviewStorePort {
 
   async reapStale(ideaId: string, before: Date): Promise<number> {
     return this.db.transaction(async (m) => {
-      const rows = returnedRows<{ id: string }>(
+      const rows = returnedRows<{ id: string; status: string }>(
         await m.query(
           `UPDATE "product_hub_interview_runs"
-              SET "status" = 'failed', "error" = 'Stopped without finishing.', "finishedAt" = now()
-            WHERE "ideaId" = $1 AND "status" = 'running' AND "createdAt" < $2
-            RETURNING "id"`,
+              SET "status" = CASE WHEN "status" = 'researching' THEN 'finished' ELSE 'failed' END,
+                  "error" = 'Stopped without finishing.', "finishedAt" = now()
+            WHERE "ideaId" = $1 AND "status" IN ('running', 'researching') AND "createdAt" < $2
+            RETURNING "id", "status"`,
           [ideaId, before],
         ),
       );
-      for (const r of rows) {
+      for (const r of rows.filter((x) => x.status === 'failed')) {
         await recordHubEvent(m, {
           kind: 'interview_failed',
           ideaId,
@@ -427,6 +434,14 @@ export class InterviewStore implements InterviewStorePort {
       }
       return rows.length;
     });
+  }
+
+  async keepLooking(runId: string): Promise<void> {
+    await this.db.query(
+      `UPDATE "product_hub_interview_runs" SET "status" = 'researching'
+        WHERE "id" = $1 AND "status" = 'running'`,
+      [runId],
+    );
   }
 
   async researchCount(runId: string): Promise<number> {
@@ -456,7 +471,7 @@ export class InterviewStore implements InterviewStorePort {
     await this.db.query(
       `UPDATE "product_hub_interview_runs"
           SET "researchSteps" = COALESCE("researchSteps", '[]'::jsonb) || $2::jsonb
-        WHERE "id" = $1 AND "status" = 'running'
+        WHERE "id" = $1 AND "status" IN ('running', 'researching')
           AND jsonb_array_length(COALESCE("researchSteps", '[]'::jsonb)) < $3`,
       [runId, JSON.stringify([step]), RESEARCH_STEPS_MAX],
     );
@@ -831,7 +846,7 @@ export class InterviewStore implements InterviewStorePort {
          FROM "product_hub_ideas" i
         WHERE i."state" = 'in_interview' AND i."archivedAt" IS NULL
           AND NOT EXISTS (SELECT 1 FROM "product_hub_interview_runs" r
-                           WHERE r."ideaId" = i."id" AND r."status" = 'running')
+                           WHERE r."ideaId" = i."id" AND r."status" IN ('running', 'researching'))
         ORDER BY i."updatedAt" DESC
         LIMIT 200`,
     );
@@ -844,8 +859,9 @@ export class InterviewStore implements InterviewStorePort {
   async reapAllStale(before: Date): Promise<number> {
     const rows = await this.db.query(
       `UPDATE "product_hub_interview_runs"
-          SET "status" = 'failed', "error" = 'Stopped without finishing.', "finishedAt" = now()
-        WHERE "status" = 'running' AND "createdAt" < $1
+          SET "status" = CASE WHEN "status" = 'researching' THEN 'finished' ELSE 'failed' END,
+              "error" = 'Stopped without finishing.', "finishedAt" = now()
+        WHERE "status" IN ('running', 'researching') AND "createdAt" < $1
         RETURNING "id"`,
       [before],
     );
@@ -886,7 +902,7 @@ export class InterviewStore implements InterviewStorePort {
 
   async spentSince(userId: number, since: Date): Promise<number> {
     const [row] = await this.db.query(
-      `SELECT COALESCE(SUM(CASE WHEN "status" = 'running' THEN "capUsd" ELSE "costUsd" END), 0)::float AS usd
+      `SELECT COALESCE(SUM(CASE WHEN "status" IN ('running', 'researching') THEN "capUsd" ELSE "costUsd" END), 0)::float AS usd
          FROM "product_hub_interview_runs"
         WHERE "startedByUserId" = $1 AND "createdAt" >= $2`,
       [userId, since],

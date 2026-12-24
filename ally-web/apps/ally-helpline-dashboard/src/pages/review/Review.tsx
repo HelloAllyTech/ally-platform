@@ -4,10 +4,11 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
-import { DropdownField, Tabs } from "@ally-ui-mono/ui-shared";
+import { DropdownField } from "@ally-ui-mono/ui-shared";
 import { ToggleButtonGroup } from "@components";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import { useAnalytics, useUser } from "@hooks";
+import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { hasPermissions } from "@utils";
 
 import ScribeReview from "./components/ScribeReview";

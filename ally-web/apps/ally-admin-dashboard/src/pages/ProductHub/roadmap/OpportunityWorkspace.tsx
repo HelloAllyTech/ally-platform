@@ -35,9 +35,9 @@ export const prdHeaderLine = (o: HubOpportunity) =>
 /**
  * 12-15 (owner, canvas "Layout ideas"): a Hub-born Opportunity's chat and its PRD as one page. The
  * title row carries the next step (Accept for building, Not pursuing…, Send to Builder, Mark
- * released) and the ⋯ menu. The chat is on the left: how it was decided, replayed, then what was
- * said since, with the box to ask or tell the Hub what to change. The PRD is on the right, its
- * leader and build on its header line; a change can come from the chat (it waits highlighted in
+ * released) and the ⋯ menu. The PRD is on the left and the chat on the right, the same sides and widths as the
+ * idea page (owner, 12-23). The chat: how it was decided, replayed, then what was said since, with
+ * the box to ask or tell the Hub what to change. The PRD has its leader and build on its header line; a change can come from the chat (it waits highlighted in
  * its section, with Accept edit / Reject there) or from editing a section in place. Its stage,
  * leader, build, comments and activity follow the PRD. 12-15 (owner): on a narrow screen the two
  * stacked read badly (the box mid-page, the PRD hanging under it), so below `lg` a Chat | PRD switch
@@ -127,33 +127,8 @@ export const OpportunityWorkspace: React.FC<{
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section
-          aria-label={oc.chatTitle}
-          className={`${pane === "chat" ? "flex" : "hidden"} min-w-0 flex-1 flex-col bg-background-secondary lg:flex lg:min-h-0 lg:w-1/2 lg:flex-none`}
-          data-testid="workspace-chat"
-        >
-          <div className="flex flex-col gap-4 px-4 py-4 md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-            <OpportunityChat
-              code={o.code}
-              interview={interview.data}
-              earlier={
-                raiser ? (
-                  <IdeaInterview
-                    ideaId={ideaId}
-                    idea={ideaRead?.idea}
-                    opportunityCode={o.code}
-                    similar={ideaRead?.similar}
-                  />
-                ) : null
-              }
-            />
-          </div>
-          <div className="sticky bottom-0 z-10 shrink-0 border-0 border-t border-solid border-border-light bg-white px-4 pb-4 pt-3 md:px-6 lg:static">
-            <OpportunityChatComposer code={o.code} />
-          </div>
-        </section>
-        <section
           aria-label={c.prd.title}
-          className={`${pane === "prd" ? "flex" : "hidden"} min-w-0 flex-col gap-4 border-0 border-solid border-border-light bg-white px-4 py-4 md:px-6 lg:flex lg:min-h-0 lg:w-1/2 lg:overflow-y-auto lg:border-l`}
+          className={`${pane === "prd" ? "flex" : "hidden"} min-w-0 flex-col gap-4 bg-white px-4 py-4 md:px-6 lg:flex lg:min-h-0 lg:flex-1 lg:overflow-y-auto`}
           data-testid="workspace-prd"
         >
           {asDocument ? (
@@ -190,6 +165,31 @@ export const OpportunityWorkspace: React.FC<{
             <HubBornBuildCard o={o} />
             <HubBornComments o={o} />
             <OpportunityActivity code={o.code} className={`${card} px-5 py-4`} />
+          </div>
+        </section>
+        <section
+          aria-label={oc.chatTitle}
+          className={`${pane === "chat" ? "flex" : "hidden"} min-w-0 flex-1 flex-col border-0 border-solid border-border-light bg-background-secondary lg:flex lg:min-h-0 lg:w-[min(460px,42%)] lg:flex-none lg:border-l`}
+          data-testid="workspace-chat"
+        >
+          <div className="flex flex-col gap-4 px-4 py-4 md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+            <OpportunityChat
+              code={o.code}
+              interview={interview.data}
+              earlier={
+                raiser ? (
+                  <IdeaInterview
+                    ideaId={ideaId}
+                    idea={ideaRead?.idea}
+                    opportunityCode={o.code}
+                    similar={ideaRead?.similar}
+                  />
+                ) : null
+              }
+            />
+          </div>
+          <div className="sticky bottom-0 z-10 shrink-0 border-0 border-t border-solid border-border-light bg-white px-4 pb-4 pt-3 md:px-6 lg:static">
+            <OpportunityChatComposer code={o.code} />
           </div>
         </section>
       </div>

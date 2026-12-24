@@ -24,6 +24,8 @@ import {
   HUB_PROMPT_EDITS_TOOL,
   HUB_STRATEGY_OVERVIEW_TOOL,
   HUB_STRATEGY_READ_TOOL,
+  HUB_KEEP_LOOKING_TOOL,
+  HUB_WEB_PLAN_TOOL,
   HUB_WEB_RESULTS_TOOL,
   HUB_RECENT_CHANGES_TOOL,
   HUB_SWEEP,
@@ -32,6 +34,7 @@ import {
   isInterviewAgent,
   type InterviewAgent,
 } from './interview.constants';
+import { factsLine, webFacts, type WebFact } from './web-need.rules';
 import {
   buildSources,
   cardsOf,
@@ -50,6 +53,7 @@ import {
   passedOut,
   sourceHits,
   setAside,
+  wordsSinceLastRun,
   strategyLabel,
 } from './interview.rules';
 import {
@@ -267,6 +271,14 @@ export const HUB_WEB_RESEARCH_NOTE =
   'need something; leave those checks to the other sources. Cite each finding with the page ' +
   'title as sourceLabel and its URL as sourceRef.';
 
+/** 12-23: sent after the researcher's own prompt: it says when the web is worth a search. */
+export const HUB_OUTSIDE_FACTS_NOTE =
+  'You cannot search the web yourself. Before you submit, ask what this idea depends on outside Ally: ' +
+  'a law, rule or standard, another product, a price, or what an outside tool or service allows. ' +
+  'If there is one and no lookup gave it, name it in outsideFacts and it is searched for you. ' +
+  'When it depends on the country and the idea names none, say India. ' +
+  'If the idea only changes Ally itself, send outsideFacts empty.';
+
 /** Chunk 09: the Strategy fit agent's read of the Strategy Agent's model (research only). */
 export const HUB_STRATEGY_TOOL_DEF = {
   name: HUB_STRATEGY_READ_TOOL,
@@ -420,7 +432,7 @@ export class InterviewGatewayTools implements OnModuleInit {
       {
         name: 'hub_interview_context',
         kind: 'read',
-        run: (_i, c) => this.context(c),
+        run: (i, c) => this.context(c, i.wordsOnly === true),
       },
       {
         name: 'code_knowledge',
@@ -492,6 +504,19 @@ export class InterviewGatewayTools implements OnModuleInit {
             }),
         }),
       ),
+      {
+        name: HUB_KEEP_LOOKING_TOOL,
+        kind: 'write',
+        run: async (_i, c) => {
+          await this.store.keepLooking?.(c.runId);
+          return { ok: true };
+        },
+      },
+      {
+        name: HUB_WEB_PLAN_TOOL,
+        kind: 'write',
+        run: (i, c) => this.planWebSearch(i, c),
+      },
       {
         name: HUB_WEB_RESULTS_TOOL,
         kind: 'write',
@@ -565,7 +590,8 @@ export class InterviewGatewayTools implements OnModuleInit {
 
   async isRunning(runId: string): Promise<boolean> {
     const run = await this.store.run(runId).catch(() => null);
-    if (!run || run.status !== 'running' || !run.startedByUserId) return false;
+    if (!run || !run.startedByUserId) return false;
+    if (run.status !== 'running' && run.status !== 'researching') return false;
     return this.toggles
       .hasToggle(run.startedByUserId, FeatureToggleKey.PRODUCT_HUB)
       .catch(() => false);
@@ -749,9 +775,10 @@ export class InterviewGatewayTools implements OnModuleInit {
 
   // ── Reads ────────────────────────────────────────────────────────────────────
 
-  private async context(ctx: AgentGatewayCallContext) {
+  /** `wordsOnly`: before the first question, which waits for no lookup (12-23). */
+  private async context(ctx: AgentGatewayCallContext, wordsOnly = false) {
     const { run, idea, piece, agent, view } = await this.scope(ctx);
-    await this.sweep(ctx, run, idea);
+    if (!wordsOnly) await this.sweep(ctx, run, idea);
     const lookedUp = await this.lookedUp(run.id);
     const m = await this.material(run, idea, piece, agent);
     const af = await this.answerFirst(view, piece, m, true);
@@ -1051,6 +1078,34 @@ export class InterviewGatewayTools implements OnModuleInit {
   }
 
   /**
+   * 12-23: which of the outside facts research named are worth a web search (`web-need.rules`).
+   * None is a decision too: its step says no search was needed.
+   */
+  private async planWebSearch(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<{ ok: true; facts: WebFact[] }> {
+    const { run, idea, piece } = await this.scope(ctx);
+    const facts = webFacts({
+      named: input.facts,
+      words: await wordsSinceLastRun(this.store, idea, run),
+      criterionKeys: piece.criteria.map((c) => c.key),
+    });
+    this.webPlans.set(run.id, facts);
+    if (this.webPlans.size > HUB_SWEEP.REMEMBER_RUNS) {
+      const oldest = this.webPlans.keys().next().value;
+      if (oldest) this.webPlans.delete(oldest);
+    }
+    this.logger.info(
+      `[PRODUCT_HUB_INTERVIEW] web plan run=${run.id} named=${Array.isArray(input.facts) ? input.facts.length : 0} searched=${facts.length} about=${facts.map((f) => f.about).join(',')}`,
+    );
+    return { ok: true, facts };
+  }
+
+  /** What each run in this process searches for, for its step line. */
+  private readonly webPlans = new Map<string, WebFact[]>();
+
+  /**
    * Chunk 10o: the pages a web search returned, as ally-ai's code read them from the provider's
    * own result blocks (the model never calls this). They become sources a finding may cite, with
    * `web:<url>` refs; nothing else is written. Capped per run.
@@ -1072,7 +1127,12 @@ export class InterviewGatewayTools implements OnModuleInit {
         at: new Date().toISOString(),
       });
     }
-    return { ok: true, recorded: items.length };
+    const searchedFor = factsLine(this.webPlans.get(ctx.runId));
+    return {
+      ok: true,
+      recorded: items.length,
+      ...(searchedFor ? { searchedFor } : {}),
+    };
   }
 
   private async recordResearch(
@@ -1090,7 +1150,11 @@ export class InterviewGatewayTools implements OnModuleInit {
     );
     await this.store.appendResearch(
       run.id,
-      kept.map((f) => ({ ...f, ideaPieceId: piece.id })),
+      kept.map((f) => ({
+        ...f,
+        ideaPieceId: piece.id,
+        at: new Date().toISOString(),
+      })),
     );
     if (dropped) {
       // Why each finding was dropped (never its text): ally-ai puts this in the step's log too.

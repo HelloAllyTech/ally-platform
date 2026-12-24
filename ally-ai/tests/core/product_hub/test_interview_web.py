@@ -19,7 +19,7 @@ def role(model: str = "gemini-2.5-flash") -> RoleSpec:
         prompt_code="p",
         system="sys",
         schema_name="submit_findings",
-        answer_schema={"type": "object", "properties": {}},
+        answer_schema={"type": "object", "properties": {"outsideFacts": {}}},
         model=model,
         max_tokens=1000,
     )
@@ -58,7 +58,14 @@ class Gateway:
         self.calls.append({"tool": tool, "body": body, "call_id": call_id})
         if tool == "hub_record_research":
             return {"ok": True, "recorded": ["run-1:0"]}
+        if tool == "hub_plan_web_search":
+            return {"ok": True, "facts": body["facts"][:2]}
+        if tool == "hub_interview_context":
+            return {"ok": True, **CTX}
         return {"ok": True}
+
+
+FACT = {"criterionKey": "k", "fact": "prices of similar tools", "about": "prices"}
 
 
 CTX = {
@@ -108,7 +115,11 @@ async def test_no_web_role_means_no_web_search(monkeypatch):
 
     monkeypatch.setattr(iv, "research", fake)
     ctx = iv.InterviewContext(request(web=False), guard=None, gateway=Gateway())
-    assert await iv._web_research(ctx, CTX, ["k"]) is None
+
+    class Runtime:
+        context = ctx
+
+    assert await iv.web_node({"outside_facts": [FACT]}, Runtime()) == {}
     assert called == []
 
 
@@ -133,16 +144,21 @@ async def test_pages_are_recorded_before_findings_and_searches_are_capped(monkey
     monkeypatch.setattr(iv, "research", fake)
     gw = Gateway()
     ctx = iv.InterviewContext(request(web=True), guard=None, gateway=gw)
-    out = await iv._web_research(ctx, CTX, ["k"])
-    assert seen["web_searches"] == 3
+    out = await iv._web_research(ctx, [FACT])
+    # One search per fact ally-be let through, never more than the cap.
+    assert seen["web_searches"] == 1
+    assert seen["brief"].questions == ["[k] prices of similar tools"]
+    assert "outsideFacts" not in seen["submit"].input_schema["properties"]
     assert seen["tools"] == [] and seen["call_tool"] is None
     assert "Outside facts only." in seen["brief"].context
     assert [c["tool"] for c in gw.calls] == [
+        "hub_plan_web_search",
+        "hub_interview_context",
         "hub_record_web_results",
         "hub_record_research",
     ]
-    assert gw.calls[0]["call_id"] == "run-1:web:seen"
-    assert gw.calls[1]["call_id"] == "run-1:research:web"
+    assert gw.calls[2]["call_id"] == "run-1:web:seen"
+    assert gw.calls[3]["call_id"] == "run-1:research:web"
     assert out["recorded"] == 1 and out["step"]["name"] == "web_research"
 
 
@@ -159,9 +175,23 @@ async def test_a_search_that_returned_no_pages_records_nothing(monkeypatch):
     monkeypatch.setattr(iv, "research", fake)
     gw = Gateway()
     ctx = iv.InterviewContext(request(web=True), guard=None, gateway=gw)
-    out = await iv._web_research(ctx, CTX, ["k"])
-    assert gw.calls == []
+    out = await iv._web_research(ctx, [FACT])
+    assert "hub_record_research" not in [c["tool"] for c in gw.calls]
     assert out["recorded"] == 0
+
+
+@pytest.mark.asyncio
+async def test_no_outside_fact_named_means_no_search(monkeypatch):
+    async def fake(**kw):
+        raise AssertionError("nothing to search for")
+
+    monkeypatch.setattr(iv, "research", fake)
+    gw = Gateway()
+    ctx = iv.InterviewContext(request(web=True), guard=None, gateway=gw)
+    out = await iv._web_research(ctx, [])
+    # ally-be is still told, so the page can say no search was needed.
+    assert [c["tool"] for c in gw.calls] == ["hub_plan_web_search"]
+    assert out["step"]["status"] == "skipped" and out["recorded"] == 0
 
 
 @pytest.mark.asyncio
@@ -193,3 +223,28 @@ async def test_record_findings_carries_what_ally_be_dropped_and_why():
     )
     assert out["sent"] == 1 and out["recorded"] == [] and out["dropped"] == 1
     assert out["droppedReasons"][0]["reason"] == "source_not_returned"
+
+
+@pytest.mark.asyncio
+async def test_research_leaves_part_of_the_cap_for_the_question(monkeypatch):
+    """12-23, live: 2 of 6 interviews spent the cap on research and asked nothing."""
+
+    class Guard:
+        cap_usd = 0.3
+
+    guard = Guard()
+    seen: List[float] = []
+
+    async def spent(ctx):
+        seen.append(ctx.guard.cap_usd)
+        return {"steps": [], "findings": 0}
+
+    monkeypatch.setattr(iv, "_research_all", spent)
+
+    class Runtime:
+        context = iv.InterviewContext(request(web=True), guard=guard, gateway=Gateway())
+
+    out = await iv.research_node({}, Runtime())
+    assert seen == [pytest.approx(0.225)]
+    assert guard.cap_usd == 0.3
+    assert "status" not in out

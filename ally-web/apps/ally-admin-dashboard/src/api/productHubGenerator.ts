@@ -258,7 +258,14 @@ export const productHubGeneratorApi = baseAPI.injectEndpoints({
       providesTags: all,
     }),
     reactToHubCandidate: builder.mutation<
-      { id: string; reaction: HubCandidateReaction; state: string; drafting: boolean },
+      {
+        id: string;
+        reaction: HubCandidateReaction;
+        state: string;
+        drafting: boolean;
+        /** The drafts waiting on a person are at their limit (older ally-be: absent). */
+        queueFull?: boolean;
+      },
       { id: string; reaction: HubCandidateReaction; reason?: string; note?: string }
     >({
       query: ({ id, ...body }) => ({

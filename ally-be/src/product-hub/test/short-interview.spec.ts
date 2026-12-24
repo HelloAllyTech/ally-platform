@@ -297,6 +297,102 @@ describe('the short interview (12-22)', () => {
     expect(w.ideaPieces.every((p) => p.state === 'locked')).toBe(true);
   });
 
+  it('asks first, keeps looking behind the question, and an answer never waits for it (12-23)', async () => {
+    let finishResearch = () => undefined as void;
+    const looking = new Promise<void>((r) => (finishResearch = () => r()));
+    ai.script = async (req) => {
+      if (req.pass === 'fast') {
+        await grade(['clear_why']);
+        return;
+      }
+      const run = lastRun().id;
+      expect(req.settings.ask_first).toBe(true);
+      await call('hub_interview_context', { wordsOnly: true }, run);
+      await grade(['who_it_affects', 'pain_or_gain']);
+      await call(
+        'hub_ask_question',
+        {
+          criterionKeys: ['clear_why'],
+          text: 'Why does it matter now?',
+          why: 'It is not clear yet.',
+          noOptionsReason: 'Only you know.',
+        },
+        run,
+      );
+      await call('hub_keep_looking', {}, run);
+      await looking;
+    };
+    await service.start(ME, IDEA);
+    await flush();
+    // The question is up and nobody waits, though the run still works.
+    let view = await service.view(ME, IDEA);
+    expect(view).toMatchObject({ working: false, stillLooking: true });
+    expect(view.current?.text).toBe('Why does it matter now?');
+    expect(view.current?.found).toBeNull();
+
+    const card = store.questionRows[0];
+    const finding = {
+      id: 'x',
+      criterionKey: 'clear_why',
+      text: 'Two of five learners left last month.',
+      sourceLabel: 'Analytics: usage',
+      sourceRef: null,
+      outcome: 'answered' as const,
+      confidence: 0.8,
+      ideaPieceId: card.ideaPieceId,
+      at: new Date(Date.now() + 1000).toISOString(),
+    };
+    lastRun().research = [
+      { ...finding, sourceRef: 'web:https://a.example', confidence: 0.9 },
+      finding,
+    ] as never;
+    // Offered beside the card, and the card itself is untouched. Never a web page.
+    view = await service.view(ME, IDEA);
+    expect(view.current?.found).toEqual({
+      text: 'Two of five learners left last month.',
+      sourceLabel: 'Analytics: usage',
+    });
+    expect(view.current?.options).toEqual([]);
+
+    await service.answer(ME, IDEA, card.id, 'Trainers cannot tell who.');
+    await flush();
+    // Its own pass graded the answer at once; research isn't started twice.
+    expect(ai.requests).toHaveLength(2);
+    expect(ai.requests[1].settings.research_under_way).toBe(true);
+    // The draft waits for what research finds, and the page shows it working.
+    expect(calls).toHaveLength(0);
+    expect(await service.view(ME, IDEA)).toMatchObject({
+      working: true,
+      stillLooking: false,
+    });
+    finishResearch();
+    await flush();
+    expect(calls).toHaveLength(1);
+    expect((await service.view(ME, IDEA)).working).toBe(false);
+  });
+
+  it('research that breaks behind a question is not a failed interview', async () => {
+    ai.script = async () => {
+      const run = lastRun().id;
+      await call(
+        'hub_ask_question',
+        {
+          criterionKeys: ['clear_why'],
+          text: 'Why does it matter now?',
+          why: 'It is not clear yet.',
+          noOptionsReason: 'Only you know.',
+        },
+        run,
+      );
+      await call('hub_keep_looking', {}, run);
+      throw new Error('cut by a release');
+    };
+    await service.start(ME, IDEA);
+    await flush();
+    expect(lastRun().status).toBe('finished');
+    expect((await service.view(ME, IDEA)).current).not.toBeNull();
+  });
+
   it('asks only about the three: a card on anything else is refused and never due', async () => {
     let context: Record<string, any> = {};
     let refused: Record<string, any> = {};

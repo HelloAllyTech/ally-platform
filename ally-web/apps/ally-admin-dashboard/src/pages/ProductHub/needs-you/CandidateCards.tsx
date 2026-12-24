@@ -84,7 +84,9 @@ const Card: React.FC<{
         reaction === "up"
           ? out.drafting
             ? c.drafting
-            : c.queued
+            : out.queueFull
+              ? c.queueFull
+              : c.queued
           : reaction === "down"
             ? c.declined
             : c.deferred,

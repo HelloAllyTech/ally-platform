@@ -4,11 +4,11 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
 import { Archive, MoreVertIcon, Refresh, StartSession, UploadIcon } from "@assets";
 import { AppTooltip, Button, ButtonVariant, CustomMenu, PermissionGuard } from "@components";
 import { CallType, Permissions, ROUTES, TooltipLocation } from "@constants";
 import { useScribeNoteCreationEnabled, useUser } from "@hooks";
+import { Tabs } from "@src/design-system-v2/adapters/Tabs";
 import { SessionType } from "@types";
 import { hasPermissions } from "@utils";
 

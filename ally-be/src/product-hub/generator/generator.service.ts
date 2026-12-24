@@ -1655,7 +1655,19 @@ export class HubGeneratorService
         );
         return null;
       }));
-    return { id, reaction, state: row.state, drafting };
+    return {
+      id,
+      reaction,
+      state: row.state,
+      drafting,
+      queueFull: reaction === 'up' && !drafting && (await this.queueFull()),
+    };
+  }
+
+  /** The drafts waiting on a person fill Settings' limit: a 👍 waits for one to be decided. */
+  private async queueFull(): Promise<boolean> {
+    const live = await this.live();
+    return !!live && (await this.store.openDraftCount()) >= live.queueMax;
   }
 
   // ── Questions and moving drafts on ─────────────────────────────────────────

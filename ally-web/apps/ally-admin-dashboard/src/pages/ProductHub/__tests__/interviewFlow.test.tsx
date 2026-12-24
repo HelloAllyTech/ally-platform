@@ -8,6 +8,7 @@ import { InterviewFlow } from "../home/InterviewFlow";
 const api = vi.hoisted(() => ({
   reply: { current: {} as Record<string, unknown> },
   answer: vi.fn(async () => ({})),
+  start: vi.fn(async () => ({})),
   correct: vi.fn(async () => ({})),
   send: vi.fn(async () => ({})),
   decision: { current: {} as Record<string, unknown> },
@@ -17,6 +18,10 @@ vi.mock("@api/productHub", () => ({ hubErrorMessage: (_e: unknown, m: string) =>
 vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: () => [
     (a: unknown) => ({ unwrap: () => api.answer(a as never) }),
+    { isLoading: false },
+  ],
+  useStartHubInterviewMutation: () => [
+    (a: unknown) => ({ unwrap: () => api.start(a as never) }),
     { isLoading: false },
   ],
 }));
@@ -81,10 +86,51 @@ describe("the Full Opportunity interview as a form", () => {
     );
   });
 
+  it("offers what research found since, without touching what was typed", async () => {
+    const found = { text: "Setup takes 12 minutes.", sourceLabel: "Usage" };
+    api.reply.current = {
+      data: { stillLooking: true },
+      status: { kind: "question", card },
+      card: { ...card, found },
+    };
+    render(<InterviewFlow idea={idea} />);
+    expect(screen.getByTestId("still-looking")).toBeTruthy();
+    const box = screen.getByLabelText("Or say it in your own words") as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: "New trainers." } });
+    expect(box.value).toBe("New trainers.");
+    fireEvent.click(screen.getByText("Add to my answer"));
+    expect(box.value).toBe("New trainers. Setup takes 12 minutes.");
+  });
+
   it("says the Hub is working when no question waits", () => {
     api.reply.current = { data: {}, status: { kind: "working" }, card: null };
     render(<InterviewFlow idea={idea} />);
     expect(screen.getByTestId("flow-working")).toBeTruthy();
+  });
+
+  it("says why it stopped and starts again, instead of spinning for ever", async () => {
+    api.reply.current = { data: {}, status: { kind: "stopped", why: "It ran out." }, card: null };
+    render(<InterviewFlow idea={idea} />);
+    expect(screen.queryByTestId("flow-working")).toBeNull();
+    expect(screen.getByText("It ran out.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start again" }));
+    await waitFor(() => expect(api.start).toHaveBeenCalledWith("i-1"));
+  });
+
+  it("sends a pick with its explanation", async () => {
+    const told = {
+      ...card,
+      options: [{ label: "Onboarding", description: "New learners give up in week one" }],
+    };
+    api.reply.current = { data: {}, status: { kind: "question", card: told }, card: told };
+    render(<InterviewFlow idea={idea} />);
+    fireEvent.click(screen.getByTestId("flow-option"));
+    fireEvent.click(screen.getByTestId("flow-next"));
+    await waitFor(() =>
+      expect(api.answer).toHaveBeenCalledWith(
+        expect.objectContaining({ answer: "Onboarding: New learners give up in week one" }),
+      ),
+    );
   });
 
   const part = (over: Record<string, unknown>) => ({

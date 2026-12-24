@@ -35,7 +35,7 @@ export const INTERVIEW_WRITER = Symbol('INTERVIEW_WRITER');
 
 /** Asked beside the parts, so the answer keeps its shape whatever the prompt's text says. */
 const FIT_ASK =
-  'Also add "fit" and "fitWhy" beside "parts": judge the idea against the definitions, from everything the person said, their answers included. A title that names a feature is fine when their words say who it is for and what hurts or is gained. "fit" is "good", "too_big", "too_small" or "not_opportunity"; "fitWhy" is one plain sentence naming what in the idea shows it, or "" when it is good. Say anything but "good" only when the definitions plainly say so: a missing detail is an open question, not a poor fit.';
+  'Also add "fit" and "fitWhy" beside "parts": judge the idea against the definitions, from everything the person said, their answers included. A title that names a feature is fine when their words say who it is for and what hurts or is gained. "fit" is "good", "too_big", "too_small" or "not_opportunity"; "fitWhy" is one plain sentence naming what in the idea shows it, or "" when it is good. Say anything but "good" only when the definitions plainly say so: a missing detail is an open question, not a poor fit. When all they ask for is a different word, colour, size or position of something already on the screen, it is "too_small", however good the reason given for it. A problem people run into is not too small because its fix may be: judge what it costs them.';
 
 /** The registry row (`ai-task-registry.constants.ts`). */
 export const INTERVIEW_WRITER_TASK_ID = 'product-hub-interview-writer';

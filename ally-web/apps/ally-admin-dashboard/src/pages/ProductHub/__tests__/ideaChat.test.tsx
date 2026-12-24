@@ -153,6 +153,18 @@ const view = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/** A draft PRD with no version yet. */
+const prdDoc = (status: "empty" | "writing") => ({
+  status,
+  writing: false,
+  failed: null,
+  version: null,
+  versions: [],
+  latest: null,
+  canEdit: true,
+  beingUpdated: [],
+});
+
 const renderPage = () =>
   render(
     <MemoryRouter initialEntries={["/product-hub/ideas/i1"]}>
@@ -168,6 +180,7 @@ beforeEach(() => {
   api.idea.current = {};
   api.opportunity.current = null;
   api.agentOn.current = false;
+  ownerApi.draft.current = undefined;
   api.startFromChat.mockReturnValue({
     unwrap: () => Promise.resolve({ idea: {}, pickedType: null }),
   });
@@ -176,8 +189,41 @@ beforeEach(() => {
 });
 
 describe("the idea page's interview is one chat (chunk 10f)", () => {
+  it("has no PRD pane until the PRD has something to show, then keeps it and what was typed", () => {
+    api.view.current = view();
+    ownerApi.draft.current = prdDoc("empty");
+    const page = renderPage();
+    expect(screen.queryByTestId("idea-draft-pane")).toBeNull();
+    expect(screen.getByTestId("idea-prd-coming")).toBeTruthy();
+    const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+    box.focus();
+    fireEvent.change(box, { target: { value: "Counsellors in" } });
+
+    const again = () =>
+      page.rerender(
+        <MemoryRouter initialEntries={["/product-hub/ideas/i1"]}>
+          <Routes>
+            <Route path="/product-hub/ideas/:id" element={<IdeaPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+    ownerApi.draft.current = prdDoc("writing");
+    again();
+    expect(screen.getByTestId("idea-draft-pane")).toBeTruthy();
+    expect(screen.queryByTestId("idea-prd-coming")).toBeNull();
+    // The very same box, still focused, with the words in it.
+    expect(screen.getByLabelText("Your reply to the Hub's question")).toBe(box);
+    expect(document.activeElement).toBe(box);
+    expect(box.value).toBe("Counsellors in");
+
+    ownerApi.draft.current = prdDoc("empty");
+    again();
+    expect(screen.getByTestId("idea-draft-pane")).toBeTruthy();
+  });
+
   it("shows the waiting question as the latest message, and answers it from the bottom composer", async () => {
     api.view.current = view();
+    ownerApi.draft.current = prdDoc("writing");
     renderPage();
     const chat = screen.getByTestId("product-hub-interview");
     // The words sent, the earlier exchange, then the question last in the same thread.
@@ -196,7 +242,7 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
     // starts by saying so rather than narrating what was looked up.
     expect(screen.getByTestId("idea-draft-pane")).toBeTruthy();
     expect(screen.queryByText("Problem & evidence so far")).toBeNull();
-    expect(within(chat).getByText(/I've written a draft PRD beside this chat/)).toBeTruthy();
+    expect(within(chat).getByText(/A few things only you can settle/)).toBeTruthy();
     // The conversation scrolls inside itself (a positioned box, so nothing in it escapes to the
     // admin page's scroll); the composer is pinned under it, outside the scroller (12-10).
     const scroll = screen.getByTestId("idea-scroll");

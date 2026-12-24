@@ -738,8 +738,10 @@ export const homeCopy = {
       sending: "Sending…",
       enterHint: "Press Enter to continue",
       failed: "We could not send that. Your answer is still here. Please try again.",
-      working: "The Hub is reading the manual, the Context Library, the code and analytics…",
+      working: "The Hub is reading what you wrote…",
       workingNote: "Your next question appears here when it is ready.",
+      stopped: "The Hub stopped before its next question. Your answers are saved.",
+      startAgain: "Start again",
       writing: "That is all we need from you. The Hub is writing the rest…",
       writingNote: "You can check it and change anything before it goes to the product owner.",
       done: (code: string) =>
@@ -1028,6 +1030,12 @@ export const answerFirstCopy = {
   recommended: "Recommended",
   pickAll: "Pick all that fit. My best guess is already picked.",
   pickOne: "Pick one. My best guess is already picked.",
+  pickAllNone: "Pick all that fit.",
+  pickOneNone: "Pick one.",
+  // 12-23: research carries on behind the question.
+  stillLooking: "I'm still looking things up. You can answer now.",
+  foundSince: "I found this while you were here:",
+  useFound: "Add to my answer",
   ownAnswer: "Your own answer",
   ownPlaceholder: "Something else, or correct this\u2026",
   freeText: "Free text",
@@ -2699,13 +2707,13 @@ export const ownerDecisionCopy = {
     title: "Draft PRD",
     sub: "Written from research · updates with each answer",
     empty: "The draft appears here once research has something to say.",
+    coming: "Your draft PRD will appear here once the first answers are in.",
     writing: "Writing the draft…",
     show: "Draft PRD",
     hide: "Chat",
   },
   chat: {
-    intro:
-      "I've written a draft PRD beside this chat. A few things only you can settle — one at a time.",
+    intro: "A few things only you can settle — one at a time.",
     sending: "Everything is settled. Sending it to the product owner…",
     sent: "Everything is settled. It's gone to the product owner.",
     sentWho: (names: string) =>
@@ -3203,7 +3211,9 @@ export const hubAgentCopy = {
     downGo: "Send",
     cancel: "Cancel",
     drafting: "Liked. The Hub agent is drafting it now; its questions come to you here.",
-    queued: "Liked. The Hub agent drafts it when the run going now finishes.",
+    queued: "Liked. The Hub agent drafts it on its next run.",
+    queueFull:
+      "Liked. The most drafts allowed are already waiting on someone, so this one is drafted once one of those is decided.",
     declined: "Turned down. The Hub agent reads your reason before it proposes anything like it.",
     deferred: "Saved for later. A later run may bring it back.",
     failed: "That didn't go through. Try again.",

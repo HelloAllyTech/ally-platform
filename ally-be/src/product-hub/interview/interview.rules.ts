@@ -1,3 +1,4 @@
+import { isTechnical, plainSource } from '../prd-document/prd-evidence.rules';
 import { normaliseDraftFormat } from 'src/strategy-agent/engine/strategy-formats';
 import type { JudgeSource } from '../pieces/piece-grading.judge';
 import { fenceScrub } from 'src/strategy-agent/util/strategy-fence.util';
@@ -39,6 +40,8 @@ export interface ResearchFinding {
   confidence?: number;
   /** Chunk 09: the idea piece it was researched for (absent on chunk 06 findings). */
   ideaPieceId?: string;
+  /** 12-23: when it was found, so a card asked before it can offer it. */
+  at?: string;
 }
 
 export interface QuestionFacts {
@@ -302,6 +305,14 @@ export function similarity(a: string, b: string): number {
   let shared = 0;
   for (const w of wa) if (wb.has(w)) shared += 1;
   return shared / (wa.size + wb.size - shared);
+}
+
+/** Whether `text` is really in what the person wrote: at least half its content words are theirs. */
+export function saidBy(text: string, theirWords: string): boolean {
+  const mine = words(text);
+  if (!mine.size) return false;
+  const theirs = words(theirWords);
+  return [...mine].filter((w) => theirs.has(w)).length >= mine.size / 2;
 }
 
 export interface CleanQuestion {
@@ -1231,3 +1242,71 @@ export function silentAsks(
 /** The card code writes when a run asked nothing (12-11), in plain words. */
 export const silentQuestion = (label: string): string =>
   `What's your answer for "${label}"?`;
+
+/**
+ * 12-23: what people wrote about the idea since its previous run started: the first run reads the
+ * idea's own words too. A request in them ("search the web for…") is acted on once.
+ */
+export async function wordsSinceLastRun(
+  store: {
+    runs(
+      ideaId: string,
+      limit: number,
+    ): Promise<{ id: string; createdAt: Date }[]>;
+    questions(ideaId: string): Promise<QuestionFacts[]>;
+    composerWords?(
+      ideaId: string,
+      ownerUserId?: number,
+    ): Promise<{ words: string; createdAt: Date }[]>;
+  },
+  idea: { id: string; title: string; words: string; ownerUserId?: number },
+  /** The run asking; absent before it is claimed. */
+  run?: { id: string; createdAt: Date },
+): Promise<string[]> {
+  const [runs, questions, chat] = await Promise.all([
+    store.runs(idea.id, 10),
+    store.questions(idea.id),
+    store.composerWords?.(idea.id, idea.ownerUserId).catch(() => []) ?? [],
+  ]);
+  const before = runs.find(
+    (r) =>
+      r.id !== run?.id &&
+      (!run || new Date(r.createdAt) <= new Date(run.createdAt)),
+  );
+  const since = before ? new Date(before.createdAt) : null;
+  const fresh = (at: Date | null) => !since || (!!at && new Date(at) > since);
+  return [
+    ...(since ? [] : [idea.title, idea.words]),
+    ...questions
+      .filter((q) => !!q.answer && fresh(q.answeredAt))
+      .map((q) => q.answer!),
+    ...chat.filter((c) => fresh(c.createdAt)).map((c) => c.words),
+  ];
+}
+
+/**
+ * 12-23: what research found for a card after it was asked, to offer beside it: the surest finding
+ * on one of its checks, a likely one included, since the person decides. Never a web page: that says nothing about people using Ally.
+ */
+export function foundSince(
+  card: { criterionKeys: string[]; ideaPieceId: string; createdAt: Date },
+  research: ResearchFinding[],
+): { text: string; sourceLabel: string } | null {
+  const [best] = research
+    .filter(
+      (r) =>
+        !!r.at &&
+        new Date(r.at) > new Date(card.createdAt) &&
+        r.ideaPieceId === card.ideaPieceId &&
+        card.criterionKeys.includes(r.criterionKey) &&
+        (r.confidence ?? 0) >= FOUND_CONFIDENCE &&
+        !(r.sourceRef ?? '').startsWith('web:') &&
+        !isTechnical(r.text),
+    )
+    .sort((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0));
+  return best
+    ? { text: best.text, sourceLabel: plainSource(best.sourceLabel).label }
+    : null;
+}
+/** "A likely answer the owner should confirm", as the researcher's own scale puts it. */
+const FOUND_CONFIDENCE = 0.55;
