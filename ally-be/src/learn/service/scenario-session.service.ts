@@ -1323,14 +1323,22 @@ export class ScenarioSessionService {
       );
     const lifespanSecondsPerCredit =
       this.configService.simulationCredits.lifespanSecondsPerCredit ?? 60;
-    if (
-      credits.consumedCredits +
-        DEFAULT_SCENARIO_SESSION_TTL_SECONDS / lifespanSecondsPerCredit >
-      credits.creditLimit
-    ) {
-      throw new BadRequestException(
-        'You have insufficient credits to start a new scenario session',
-      );
+    const creditsNeeded =
+      DEFAULT_SCENARIO_SESSION_TTL_SECONDS / lifespanSecondsPerCredit;
+    if (credits.consumedCredits + creditsNeeded > credits.creditLimit) {
+      // A course roleplay is topped up rather than refused (OPP-1052).
+      const toppedUp =
+        !!startScenarioSessionDto.trackItemProgressId &&
+        (await this.simulationCreditsService.topUpForCourseRoleplay(
+          counselorId,
+          tenantId,
+          creditsNeeded,
+        ));
+      if (!toppedUp) {
+        throw new BadRequestException(
+          'You have insufficient credits to start a new scenario session',
+        );
+      }
     }
   }
 

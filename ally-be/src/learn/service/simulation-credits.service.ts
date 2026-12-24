@@ -22,6 +22,7 @@ import {
 import { userDistinctId } from 'src/posthog/posthog.util';
 import { ExecutionManager } from 'src/common/execution/execution-manager';
 import { LoggerService } from 'src/logger/logger.service';
+import { Tenant } from 'src/tenant/entity/tenant.entity';
 
 @Injectable()
 export class SimulationCreditsService {
@@ -120,6 +121,51 @@ export class SimulationCreditsService {
       );
     }
     return { success: true };
+  }
+
+  /**
+   * A learner never stops mid-course for credits (OPP-1052): when a roleplay
+   * started from a course item would be refused, the learner's limit is raised
+   * just enough to start it, never above the organization's cap
+   * (`tenants.settings.courseRoleplayCreditCap`, else
+   * SIMULATION_COURSE_TOPUP_CAP, else 300). A cap of 0 turns top-ups off.
+   * Answers whether the learner now has the credits; false leaves the usual
+   * "insufficient credits" refusal to the caller.
+   */
+  async topUpForCourseRoleplay(
+    userId: number,
+    tenantId: string,
+    creditsNeeded: number,
+  ): Promise<boolean> {
+    const cap = await this.courseRoleplayCreditCap(tenantId);
+    if (cap <= 0) return false;
+    const existing =
+      await this.simulationCreditsRepository.findByUserId(userId);
+    const creditLimit = existing?.creditLimit ?? 0;
+    const target = Math.ceil((existing?.consumedCredits ?? 0) + creditsNeeded);
+    if (target <= creditLimit) return true;
+    if (target > cap) {
+      this.logger.warn(
+        `[CREDITS] course roleplay top-up refused: user ${userId} would need ${target}, cap ${cap}`,
+      );
+      return false;
+    }
+    await this.simulationCreditsRepository.createOrUpdate(userId, target);
+    this.logger.info(
+      `[CREDITS] course roleplay top-up: user ${userId} ${creditLimit} -> ${target} (cap ${cap})`,
+    );
+    return true;
+  }
+
+  private async courseRoleplayCreditCap(tenantId: string): Promise<number> {
+    const tenant = await this.simulationCreditsRepository.manager
+      .getRepository(Tenant)
+      .findOne({ where: { id: tenantId }, select: ['id', 'settings'] });
+    const raw: unknown = tenant?.settings?.courseRoleplayCreditCap;
+    const own =
+      raw === undefined || raw === null || raw === '' ? NaN : Number(raw);
+    if (Number.isFinite(own)) return own;
+    return this.configService.simulationCredits.courseTopUpCap;
   }
 
   /**
