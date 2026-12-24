@@ -9,6 +9,9 @@ function returningRows<T>(result: any): T[] {
   return (Array.isArray(result?.[0]) ? result[0] : result) as T[];
 }
 
+/** AF3-M: the analysis receipts a bot's thread keeps for the action log. */
+export const ANALYSIS_RECEIPTS_KEPT = 50;
+
 @Injectable()
 export class AssistantCopilotSessionRepository extends Repository<AssistantCopilotSession> {
   constructor(private readonly dataSource: DataSource) {
@@ -37,6 +40,26 @@ export class AssistantCopilotSessionRepository extends Repository<AssistantCopil
           SET metadata = metadata || $2::jsonb, "updatedAt" = now()
         WHERE id = $1`,
       [id, JSON.stringify(patch)],
+    );
+  }
+
+  /**
+   * AF3-M: keep one analysis's receipt with the bot's thread, newest first, the last
+   * `ANALYSIS_RECEIPTS_KEPT` only, in a single statement (no read-modify-write).
+   */
+  async keepAnalysisReceipt(id: string, receipt: Record<string, unknown>) {
+    await this.dataSource.query(
+      `UPDATE assistant_copilot_sessions
+          SET metadata = jsonb_set(metadata, '{analysisReceipts}', (
+                SELECT COALESCE(jsonb_agg(x ORDER BY n), '[]'::jsonb)
+                  FROM jsonb_array_elements(
+                         jsonb_build_array($2::jsonb)
+                         || COALESCE(metadata->'analysisReceipts', '[]'::jsonb)
+                       ) WITH ORDINALITY AS t(x, n)
+                 WHERE n <= $3)),
+              "updatedAt" = now()
+        WHERE id = $1`,
+      [id, JSON.stringify(receipt), ANALYSIS_RECEIPTS_KEPT],
     );
   }
 

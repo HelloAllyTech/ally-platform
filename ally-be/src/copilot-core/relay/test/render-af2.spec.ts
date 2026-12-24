@@ -30,4 +30,24 @@ describe('CopilotRelayService.render: AF2 step 3 lines', () => {
       ),
     ).toBe('Put back Tone as it was on 21 Dec 2026: "professional".');
   });
+  it('says a list item change in its own words, never [object Object]', () => {
+    const item = {
+      id: 'x',
+      on: true,
+      question: 'कैंप कितने बजे खुलता है?',
+      answers: ['9 am'],
+    };
+    const out = relay.render(
+      line('P-2', { label: 'Exact answers', after: item }),
+      'hi',
+    );
+    expect(out).toContain('"कैंप कितने बजे खुलता है?"');
+    expect(out).not.toContain('[object Object]');
+    expect(
+      relay.render(
+        line('P-1', { label: 'Exact answers', after: [item, { label: 'B' }] }),
+        'en',
+      ),
+    ).toBe('Done: Exact answers is now "कैंप कितने बजे खुलता है?, B".');
+  });
 });

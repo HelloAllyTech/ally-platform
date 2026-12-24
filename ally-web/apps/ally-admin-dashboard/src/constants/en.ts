@@ -6494,6 +6494,17 @@ export const en = {
   // differs passes its own through the components' `strings` prop (see `characterInterview`).
   // The assistant copilot (book plan P4). Copy is a first draft for the P0 design sessions.
   assistantCopilot: {
+    // AF3: an answer's chart or table, worked out from the bot's records.
+    analysis: {
+      yourBots: "Your bots",
+      open: "Open",
+      firstRows: "The first {shown} of {total} rows",
+      chartAlt: "Chart: {title}",
+      // SC-6 (TEXTS-AF3, approved)
+      scheduled: "Scheduled",
+      // NY-1 without its count (TEXTS-AF3, approved)
+      needsYou: "Needs you",
+    },
     title: "Copilot",
     region: "Copilot conversation",
     // The box is always there. Its hint names what can be done from here: while a question is

@@ -1126,6 +1126,8 @@ export const ApiEndpoints = {
       `/v1/chatbots/${chatbotId}/mistakes/${encodeURIComponent(key)}/leave`,
     SINCE_LAST_VISIT: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/since-last-visit`,
     HISTORY: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history`,
+    // AF3-M: the Copilot's changes and analyses across the bots this person works on.
+    ACTION_LOG: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/action-log`,
     UNDO: (chatbotId: string, eventId: string) =>
       `/v1/chatbots/${chatbotId}/change-history/${eventId}/undo`,
     // Book plan P8: one knowledge operation by its id (the copilot's change card).

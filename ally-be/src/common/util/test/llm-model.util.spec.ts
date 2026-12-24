@@ -1,4 +1,5 @@
 import {
+  isOpenAiReasoningModel,
   claudeModelAcceptsForcedToolChoice,
   isOpenAiModel,
   isGeminiModel,
@@ -8,6 +9,18 @@ import {
 } from '../llm-model.util';
 
 describe('llm-model.util', () => {
+  describe('isOpenAiReasoningModel', () => {
+    it.each([
+      ['gpt-6-luna', true],
+      ['gpt-6.1-terra', true],
+      ['gpt-5.4-mini', true],
+      ['gpt-5-chat-latest', false],
+      ['gpt-4.1', false],
+    ])('isOpenAiReasoningModel(%s) = %s', (model, expected) => {
+      expect(isOpenAiReasoningModel(model)).toBe(expected);
+    });
+  });
+
   describe('isOpenAiModel', () => {
     it.each([
       ['gpt-4o', true],
@@ -68,6 +81,9 @@ describe('llm-model.util', () => {
       ['gemini-flash-latest', false],
       ['gpt-5', false],
       ['gpt-5-mini', false],
+      // FX21 moved the fast tier to gpt-6-luna; it refuses temperature 0 (23 Dec 2026).
+      ['gpt-6-luna', false],
+      ['gpt-6.1-terra', false],
       ['o1', false],
       ['o4-mini', false],
       [undefined, true],

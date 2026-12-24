@@ -1,4 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  conditionText,
+  waitText,
+  whatText,
+  whenText,
+} from '../reports/report-schedule';
+import {
+  Injectable,
+  NotFoundException,
+  Optional,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { AnalysisChartStore } from '../analyze/analysis-charts';
 import axios from 'axios';
 import { randomUUID } from 'crypto';
 import { configField } from 'src/assistant-copilot/config/config-fields';
@@ -28,6 +40,7 @@ import {
 } from 'src/llm-agent/runtime/agent-question.util';
 import { type CopilotTextLanguage, copilotText } from '../texts/copilot-texts';
 import { closerLanguageOf } from '../language/detect-language';
+import { bindAnalysisLines, analysisOf, isAnalysis } from './analysis-lines';
 import {
   GUIDE_SCREENS,
   type GuideScreen,
@@ -72,6 +85,17 @@ export interface CopilotRunResult {
   error?: string | null;
 }
 
+/** An object or list value in words: an item's question or label, never "[object Object]". */
+export const plainValueOf = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  if (Array.isArray(value))
+    return value.map(plainValueOf).filter(Boolean).join(', ');
+  if (typeof value !== 'object') return String(value);
+  const item = value as Record<string, unknown>;
+  const words = item.question ?? item.label ?? item.name ?? item.title;
+  return typeof words === 'string' ? words : '';
+};
+
 /** A line the detector can place, in another language than the turn's. Names and numbers pass. */
 const wrongLanguage = (text: string, language: CopilotTextLanguage) =>
   !checkTextLanguage(text, languagePickOf(language)).ok;
@@ -108,6 +132,22 @@ const REASON: Record<string, Record<CopilotTextLanguage, string>> = {
     hinglish: 'humari taraf se yeh nahi ho paaya',
     mr: 'आमच्याकडून हे होऊ शकलं नाही',
   },
+  // COPY: needs approval (Part F: a $0 free balance read as "do it on its own screen").
+  credits: {
+    en: 'your free balance is too low for this. Contact Ally to add credits',
+    hi: 'इसके लिए आपका मुफ़्त बैलेंस कम है। क्रेडिट जोड़ने के लिए Ally से संपर्क करें',
+    hinglish:
+      'iske liye aapka free balance kam hai. Credits jodne ke liye Ally se contact karein',
+    mr: 'यासाठी तुमचा मोफत बॅलन्स कमी आहे. क्रेडिट जोडण्यासाठी Ally शी संपर्क साधा',
+  },
+  // COPY: needs approval (Part F: an event the watch couldn't find read as "didn't work on our side").
+  gone: {
+    en: "I couldn't find that in your bot. Check the name as the screen shows it",
+    hi: 'यह मुझे आपके बॉट में नहीं मिला। नाम वैसे ही देखें जैसे स्क्रीन पर है',
+    hinglish:
+      'yeh mujhe aapke bot me nahi mila. Naam waise hi dekhein jaise screen par hai',
+    mr: 'हे मला तुमच्या बॉटमध्ये सापडलं नाही. नाव स्क्रीनवर आहे तसंच तपासा',
+  },
   refused: {
     en: 'that one is for you to do on its own screen',
     hi: 'यह आपको उसकी अपनी स्क्रीन पर करना होगा',
@@ -118,7 +158,98 @@ const REASON: Record<string, Record<CopilotTextLanguage, string>> = {
 
 /** The person's words for who may do a refused action, per language (R-1's {who}). */
 /** The name of a read a fact came from (ally-ai's READ_LABELS), in the person's language. */
+/** AF3-R: the NY items of a turn as one table, each row's Open the item's own screen. */
+export function needsYouTable(
+  lines: CopilotOutwardLine[],
+  language: CopilotTextLanguage,
+): Record<string, unknown> | null {
+  const items = lines.filter(
+    (l) =>
+      /^NY-[2-8]$/.test(l.text_id) &&
+      typeof l.values?.open === 'string' &&
+      /^\/assistants\/[A-Za-z0-9-]+\?[A-Za-z0-9=&_-]*$/.test(
+        String(l.values.open),
+      ),
+  );
+  if (!items.length) return null;
+  return {
+    kind: 'table',
+    name: 'needs_you',
+    title: 'needs_you',
+    columns: ['bot', 'needs_you'],
+    rows: items.map((l) => [
+      String(l.values?.bot ?? ''),
+      copilotText(l.text_id, language, {
+        ...l.values,
+        ...reportWordsOf(l.text_id, l.values ?? {}, language),
+      }),
+    ]),
+    total_rows: items.length,
+    opens: items.map((l) => ({
+      bot: String(l.values?.bot ?? ''),
+      open: String(l.values!.open),
+    })),
+  };
+}
+
+/** AF3-R: NY-3's `{wait}`, SC-7's and WT-4's `{list}`, from the read's own data. */
+export function reportWordsOf(
+  id: string,
+  values: Record<string, any>,
+  language: CopilotTextLanguage,
+): Record<string, string> {
+  if (id === 'NY-3' && values.minutes != null)
+    return { wait: waitText(Number(values.minutes), language) };
+  if (id === 'SC-7' && Array.isArray(values.reports))
+    return {
+      list: values.reports
+        .map(
+          (r: any) =>
+            `${whatText(r.what, language)} (${whenText(r.when, language)})`,
+        )
+        .join(', '),
+    };
+  if (id === 'WT-4' && Array.isArray(values.watches))
+    return {
+      list: values.watches
+        .filter((w: any) => w?.watch)
+        .map((w: any) => conditionText(w.watch, language))
+        .join(', '),
+    };
+  return {};
+}
+
+/** AF3-M: "last N days", for XB-1 (TEXTS-AF3.md §2 `{range}`). */
+export function rangeOf(days: number, language: CopilotTextLanguage): string {
+  if (days === 7)
+    return {
+      en: 'last 7 days',
+      hi: 'पिछले 7 दिनों में',
+      hinglish: 'pichhle 7 din mein',
+      mr: 'मागील 7 दिवसांत',
+    }[language];
+  return {
+    en: `last ${days} days`,
+    hi: `पिछले ${days} दिनों में`,
+    hinglish: `pichhle ${days} din mein`,
+    mr: `मागील ${days} दिवसांत`,
+  }[language];
+}
+
 const SOURCE: Record<string, Record<CopilotTextLanguage, string>> = {
+  // AF3: an analysis, and the numbers across this person's bots.
+  "your bot's records": {
+    en: "your bot's records",
+    hi: 'आपके बॉट के रिकॉर्ड',
+    hinglish: 'aapke bot ke records',
+    mr: 'तुमच्या बॉटच्या नोंदी',
+  },
+  "your bots' numbers": {
+    en: "your bots' numbers",
+    hi: 'आपके बॉट्स की संख्याएँ',
+    hinglish: 'aapke bots ke numbers',
+    mr: 'तुमच्या बॉट्सचे आकडे',
+  },
   "your bot's settings": {
     en: "your bot's settings",
     hi: 'आपके बॉट की सेटिंग्स',
@@ -252,6 +383,7 @@ export class CopilotRelayService {
   constructor(
     private readonly config: AppConfigService,
     private readonly tokens: CopilotRunTokenService,
+    @Optional() private readonly charts?: AnalysisChartStore,
   ) {}
 
   render(lines: CopilotOutwardLine[], language: CopilotTextLanguage): string {
@@ -259,6 +391,12 @@ export class CopilotRelayService {
       .map((line) => {
         const values = { ...(line.values ?? {}) };
         // A question the plan wrote, in the person's language, with its options.
+        // AF3 (browser run): a list item's change (an exact answer) filled `{after}` with an
+        // object, and P-2 read 'Exact answers "[object Object]"'. Its own words instead.
+        for (const key of ['before', 'after'] as const) {
+          if (values[key] !== null && typeof values[key] === 'object')
+            values[key] = plainValueOf(values[key]);
+        }
         if (line.text_id === 'ASK') {
           const options = Array.isArray(values.options) ? values.options : [];
           return [String(values.text ?? ''), ...options.map((o) => `• ${o}`)]
@@ -308,7 +446,11 @@ export class CopilotRelayService {
                                             ? 'Plan'
                                             : target.startsWith('replies:')
                                               ? 'Quick replies'
-                                              : target;
+                                              : target.startsWith('releases:')
+                                                ? 'Releases'
+                                                : target.startsWith('reports:')
+                                                  ? 'Reports'
+                                                  : target;
           values.label = configField(name)?.label ?? name;
           values.reason = (REASON[String(values.reason)] ?? REASON.failed)[
             language
@@ -328,6 +470,11 @@ export class CopilotRelayService {
         if (line.text_id === 'TL-12')
           values.screen = screenOf(values).name.replace(/^the\s+/i, '');
         if (line.text_id === 'TL-13') values.date = dayOf(values.date);
+        // AF3-M: XB-1's range comes from code (the days counted), in the person's language.
+        if (line.text_id === 'XB-1')
+          values.range = rangeOf(Number(values.days) || 30, language);
+        // AF3-R: words from code in the person's language: a wait, a list of reports or watches.
+        Object.assign(values, reportWordsOf(line.text_id, values, language));
         if (line.text_id === 'R-10') {
           values.name =
             WHO[String(values.name)]?.[language] ?? WHO.author[language];
@@ -422,11 +569,24 @@ export class CopilotRelayService {
 
     // A refusal is the panel's own fixed-line notice (as today's Copilot sends it), not reply text.
     // The language hook (§4d): a line the model wrote is in the person's language, or rewritten.
-    const outward = await this.inLanguage(
-      result.outward ?? [],
-      language,
-      usage,
+    // AF3-X: a number from an analysis is filled in by code; a fact with a figure nobody gave
+    // is not said (its figures are checked again after the language hook).
+    const bound = bindAnalysisLines(result.outward ?? [], text);
+    if (bound.dropped)
+      this.logger.warn(
+        `[COPILOT_CORE] analysis fact dropped: ${bound.dropped} with an untraced number`,
+      );
+    const outward = bound.recheck(
+      await this.inLanguage(bound.lines, language, usage),
     );
+    const analyses = await Promise.all(
+      outward
+        .filter(isAnalysis)
+        .map((l) => analysisOf(l, this.charts, chatbotId)),
+    );
+    // AF3-R: each "Needs you" item's Open, as a table the panel shows with a link per item.
+    const needsYou = needsYouTable(outward, language);
+    if (needsYou) analyses.push(needsYou as never);
     // R-13 ("which part do you mean?") is a question, not a no.
     const isRefusal = (l: CopilotOutwardLine) =>
       /^R-\d+$/.test(l.text_id) && l.text_id !== 'R-13';
@@ -434,10 +594,19 @@ export class CopilotRelayService {
     const isAsk = (l: CopilotOutwardLine) => l.text_id === 'ASK';
     // AF2: a screen to open is the panel's own notice with its button, as today's Copilot sends it.
     const isScreen = (l: CopilotOutwardLine) => l.text_id === 'TL-12';
-    const reply = this.render(
-      outward.filter((l) => !isRefusal(l) && !isAsk(l) && !isScreen(l)),
-      language,
-    );
+    const reply =
+      this.render(
+        outward.filter(
+          (l) =>
+            !isRefusal(l) &&
+            !isAsk(l) &&
+            !isScreen(l) &&
+            !isAnalysis(l) &&
+            // AF3-R: a "Needs you" item shows once, in its table with its Open.
+            !(needsYou && /^NY-[2-8]$/.test(l.text_id)),
+        ),
+        language,
+      ) || (bound.dropped ? copilotText('AN-3', language, {}) : '');
     const screens = outward.filter(isScreen).map((l) => {
       const { screen, name } = screenOf(l.values ?? {});
       return {
@@ -465,6 +634,8 @@ export class CopilotRelayService {
     for (const screen of screens) {
       yield { event: 'open_screen', data: screen as never };
     }
+    for (const analysis of analyses)
+      yield { event: 'analysis', data: analysis as never };
     for (const card of confirmations) yield { event: 'confirm', data: card };
     for (const question of questions) {
       yield { event: 'question', data: question as never };
@@ -482,6 +653,7 @@ export class CopilotRelayService {
         ...(confirmations.length ? { confirmations } : {}),
         ...(refusals.length ? { refusals } : {}),
         ...(questions.length ? { questions } : {}),
+        ...(analyses.length ? { analyses } : {}),
       },
     });
     yield {
@@ -663,6 +835,16 @@ export class CopilotRelayService {
         : 'en'
     ) as CopilotTextLanguage;
     const summary = this.render(result.outward ?? [], language);
+    // AF3 (browser run): an accepted card whose write was refused (the owner-text check, a
+    // permission, credits) leaves no receipt. Answered `accepted: false`, the panel still marked
+    // it Confirmed and said nothing: the person thought the bot had changed.
+    if (accept && !(result.receipts ?? []).length) {
+      throw new UnprocessableEntityException({
+        errorCode: 'not_applied',
+        // The core's own P-8 line, in the turn's language; empty, the panel's "couldn't be made".
+        ...(summary ? { message: summary } : {}),
+      });
+    }
     const receipt = (result.receipts ?? []).find((r) => r.diff.length);
     const diff = receipt?.diff[0];
     return receipt && diff

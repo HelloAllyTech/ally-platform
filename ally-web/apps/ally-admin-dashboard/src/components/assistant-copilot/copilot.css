@@ -409,3 +409,46 @@
 .ally-copilot__ai-sides p {
   overflow-wrap: anywhere;
 }
+
+/* AF3: an answer's chart or table, and an Open link per bot it shows. */
+.ally-copilot__analysis {
+  margin: 0;
+}
+.ally-copilot__analysis-title {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.ally-copilot__analysis-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ally-copilot__analysis-scroll {
+  overflow-x: auto;
+}
+.ally-copilot__analysis-table {
+  border-collapse: collapse;
+  font-size: 13px;
+  width: 100%;
+}
+.ally-copilot__analysis-table th,
+.ally-copilot__analysis-table td {
+  border-bottom: 1px solid var(--ally-line);
+  padding: 4px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+.ally-copilot__analysis-note {
+  color: var(--ally-muted);
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+.ally-copilot__analysis-opens {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.ally-copilot__analysis-opens li {
+  font-size: 13px;
+  padding: 2px 0;
+}

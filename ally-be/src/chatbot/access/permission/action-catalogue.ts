@@ -114,6 +114,17 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   remove_shelf_part: 'field.write',
   save_part: 'field.write',
   write_note: 'field.write',
+  // AF3-R: the person's own reports and watches, posted only into their thread: reading is enough.
+  needs_you: 'bot.read',
+  my_reports: 'bot.read',
+  schedule_report: 'bot.read',
+  watch_for: 'bot.read',
+  stop_report: 'bot.read',
+  // AF3-L: the diff, publishing waiting changes and roll back act as Apply does (an editor).
+  check_changes: 'field.write',
+  my_releases: 'bot.read',
+  publish_changes: 'field.write',
+  roll_back: 'field.write',
   edit_checkup: 'field.write',
   mark_checklist: 'field.write',
   set_quick_replies: 'field.write',
@@ -128,10 +139,16 @@ export const COPILOT_TOOL_ACTIONS: Readonly<Record<string, ActionId>> = {
   set_media: 'field.write',
   test_bot: 'field.write',
   read_evidence: 'bot.read',
+  // AF3-X: code over the bot's masked datasets in the sandbox; nothing is written.
+  analyze: 'bot.read',
+  my_bots: 'bot.read',
+  action_log: 'bot.read',
   plan_bot: 'field.write',
   load_skill: 'bot.read',
   read_bot_files: 'bot.read',
   edit_list_rows: 'field.write',
+  // AF3-X step 5: a spreadsheet's rows into a list, on a card.
+  import_rows: 'field.write',
   // Approved 23 Dec: stricter only; loosening stays on the Safety screen.
   set_safety_pack: 'safety.tighten',
   set_safety_rule: 'safety.tighten',

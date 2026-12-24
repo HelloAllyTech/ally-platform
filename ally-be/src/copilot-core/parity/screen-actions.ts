@@ -539,6 +539,8 @@ export const SCREEN_ACTIONS: Readonly<Record<string, ParityEntry>> = {
 
   // --- The Copilot panel itself --------------------------------------------------------------
   'POST /v1/chatbots/:id/copilot/messages/stream': { notBuilder: OLD },
+  // AF3-X step 5: the panel's own spreadsheet input (a file from the person's computer).
+  'POST /v1/chatbots/:id/copilot/uploads': { byHand: UPLOAD },
   'DELETE /v1/chatbots/:id/copilot/messages/:messageId': { notBuilder: OLD },
   'POST /v1/chatbots/:id/copilot/confirmations/:confirmationId': {
     notBuilder: OLD,

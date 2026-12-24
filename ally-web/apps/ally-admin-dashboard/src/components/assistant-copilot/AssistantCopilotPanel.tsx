@@ -45,11 +45,13 @@ import { activityLabel, suggestedReplies } from "./activity";
 import { AiCostCardView } from "./AiCostCardView";
 import { AssistantCopilotCheckCard, AssistantCopilotQuotes } from "./AssistantCopilotCheckCard";
 import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
+import { CopilotAnalysisCard } from "./CopilotAnalysisCard";
 import { CopilotNotices } from "./CopilotNotices";
 import { CreditsLine, sortedCredits } from "./CreditsLine";
 import { CopilotExamplesContext } from "./examples";
 import { settledWarnings } from "./settledWarnings";
 import { firstLink, linkHost, useAddKnowledge } from "./useAddKnowledge";
+import { waitingQuestion } from "./waitingQuestion";
 import { WhyLink } from "./WhyLink";
 import { MESH3_COPY } from "../../pages/AssistantHome/copy/mesh3";
 import { SAFETY_PRIVACY_COPY } from "../../pages/AssistantHome/copy/safetyPrivacy";
@@ -74,7 +76,9 @@ const checkRefusalOf = (error: unknown): string | null => {
     (data.errorCode === "safety_conflict" ||
       data.errorCode === "check_unavailable" ||
       // Good Bots phase 2: a batch card refused as a whole, naming the part and why.
-      data.errorCode === "batch_part_refused")
+      data.errorCode === "batch_part_refused" ||
+      // AF3: the Copilot core refused the write after Confirm (its own line, in the turn's language).
+      data.errorCode === "not_applied")
     ? data.message
     : null;
 };
@@ -405,7 +409,11 @@ export const ConfirmCard: React.FC<{
       {card.answer ? (
         <>
           <p className="ally-copilot__strong">
-            {card.answer === "confirmed" ? S.confirm.confirmed : S.confirm.declined}
+            {card.answer === "confirmed"
+              ? S.confirm.confirmed
+              : card.answer === "not_made"
+                ? S.confirm.failed
+                : S.confirm.declined}
           </p>
           {card.answer === "confirmed" && (messageId ?? card.messageId) && (
             <BeforeAfter
@@ -671,6 +679,14 @@ const AssistantCopilotThreadView: React.FC<
           );
         }
       } catch (error) {
+        // AF3: the core refused the write after Confirm and has dropped the card: it can't be
+        // confirmed again, so it says it wasn't made instead of keeping a Confirm that would fail.
+        const code = (error as { data?: { errorCode?: string } } | null)?.data?.errorCode;
+        if (code === "not_applied") {
+          dispatch(
+            actions.settleConfirmation({ chatbotId, confirmationId: card.id, answer: "not_made" }),
+          );
+        }
         // Good Bots phase 2: the owner-text check refused it, or couldn't run; the card stays open.
         setNotice(checkRefusalOf(error) ?? S.confirm.failed);
       }
@@ -750,8 +766,9 @@ const AssistantCopilotThreadView: React.FC<
   // "I don't know yet" / "Skip for now" as the full-screen card (book plan P5).
   const openInterviewCard = [...messages].reverse().find(m => m.role === "assistant" && m.question);
   // The newest question is still waiting for an answer: the box's hint says it can wait.
+  // AF3 (browser run): a question the person wrote past is no longer waiting (waitingQuestion).
   const openQuestion = Boolean(
-    openInterviewCard && !openInterviewCard.answeredWith && !openInterviewCard.answeredAnswer,
+    openInterviewCard && waitingQuestion(messages) === openInterviewCard,
   );
   // The Copilot asked in plain words (no answer box): the message box below is where to answer.
   const lastMessage = messages[messages.length - 1];
@@ -895,6 +912,14 @@ const AssistantCopilotThreadView: React.FC<
         >
           {S.openStep}: {step.message}
         </Button>
+      ))}
+      {message.scheduled && (
+        <span className="ally-badge" data-testid="copilot-scheduled">
+          {S.analysis.scheduled}
+        </span>
+      )}
+      {(message.analyses ?? []).map((analysis, index) => (
+        <CopilotAnalysisCard key={`${analysis.name}-${index}`} analysis={analysis} />
       ))}
       <CopilotNotices
         refusals={message.refusals}

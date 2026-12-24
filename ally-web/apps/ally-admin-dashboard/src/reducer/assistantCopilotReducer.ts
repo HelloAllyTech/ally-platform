@@ -5,6 +5,7 @@ import type {
   AssistantCopilotChange,
   AssistantCopilotConfirmation,
   AssistantCopilotFeedItem,
+  AssistantCopilotAnalysis,
   AssistantCopilotHeadsUp,
   AiCostCard,
   AssistantCopilotNotice,
@@ -119,6 +120,8 @@ export const mapCopilotRowsToFeed = (
       openScreens: row.openScreens ?? [],
       headsUps: row.headsUps ?? [],
       aiCards: row.aiCards ?? [],
+      analyses: row.analyses ?? [],
+      scheduled: Boolean(row.scheduled),
       quotes: row.quotes ?? [],
       receipt: row.receipt,
       ...(questions[0]
@@ -238,6 +241,14 @@ const slice = createSlice({
       const row = current(thread);
       if (row) row.aiCards = [...(row.aiCards ?? []), card];
     },
+    // AF3: a chart or table from the turn in flight.
+    addAnalysis(
+      state,
+      action: PayloadAction<{ chatbotId: string; analysis: AssistantCopilotAnalysis }>,
+    ) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.analyses = [...(row.analyses ?? []), action.payload.analysis];
+    },
     // Good Bots phase 3: a Heads-up card from the turn in flight.
     addHeadsUp(
       state,
@@ -308,7 +319,7 @@ const slice = createSlice({
       action: PayloadAction<{
         chatbotId: string;
         confirmationId: string;
-        answer: "confirmed" | "declined";
+        answer: "confirmed" | "declined" | "not_made";
         change?: AssistantCopilotChange | null;
       }>,
     ) {

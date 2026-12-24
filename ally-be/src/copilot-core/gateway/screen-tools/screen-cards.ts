@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import { versionOf } from 'src/bot-draft/home/home-fields';
 import type { CopilotRunClaims } from '../copilot-run-token.service';
 import type { CopilotCoreDeps } from '../copilot-deps';
 import { LIST_SCREEN_TOOLS } from './list-tools';
@@ -7,6 +8,8 @@ import { PAGE_SCREEN_TOOLS } from './page-tools';
 import { RULE_SCREEN_TOOLS } from './rule-tools';
 import { SHELF_SCREEN_TOOLS } from './shelf-tools';
 import { NOTE_SCREEN_TOOLS } from './note-tools';
+import { REPORT_SCREEN_TOOLS } from '../../reports/report-tools';
+import { RELEASE_SCREEN_TOOLS } from '../../releases/release-tools';
 import { CHECKLIST_SCREEN_TOOLS } from './checklist-tools';
 import { CHECKUP_SCREEN_TOOLS } from './checkup-tools';
 import { QUICK_REPLY_SCREEN_TOOLS } from './quick-reply-tools';
@@ -43,6 +46,10 @@ export const SCREEN_TOOLS: Readonly<Record<string, ScreenTool>> =
       ...PLAN_SCREEN_TOOLS,
       ...ROW_SCREEN_TOOLS,
       ...SAFETY_SCREEN_TOOLS,
+      // AF3-R: reports and watches in the person's own thread.
+      ...REPORT_SCREEN_TOOLS,
+      // AF3-L: publish a live bot's waiting changes after its diff, and roll back.
+      ...RELEASE_SCREEN_TOOLS,
     ].map((t) => [t.name, t]),
   );
 
@@ -88,8 +95,9 @@ export const screenChangesOf = (
 ): ScreenChangeRow[] =>
   Array.isArray(metadata?.screenChanges) ? metadata!.screenChanges : [];
 
-const same = (a: unknown, b: unknown) =>
-  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** Key order is not compared: a card read back from jsonb has its keys reordered. */
+export const sameShown = (a: unknown, b: unknown) =>
+  versionOf(a ?? null) === versionOf(b ?? null);
 
 /**
  * Write an accepted screen card as the person: refused when the part moved since the card
@@ -112,7 +120,7 @@ export async function writeScreen(
   }
   const written = await tool.write(deps, claims, screen.plan);
   const back = await tool.read(deps, claims, screen.plan);
-  const ok = same(back.shown, card.after);
+  const ok = sameShown(back.shown, card.after);
   const inverse =
     written.inverse !== undefined ? written.inverse : screen.inverse;
   const row: ScreenChangeRow = {

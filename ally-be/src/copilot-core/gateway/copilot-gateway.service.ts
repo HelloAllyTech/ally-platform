@@ -1,3 +1,10 @@
+import { CopilotAcross } from '../across/copilot-across.service';
+import { myBotsTool } from '../across/my-bots-tool';
+import { actionLogTool } from '../across/action-log';
+import { CopilotReports } from '../reports/copilot-reports.service';
+import { myReportsTool, needsYouTool } from '../reports/report-tools';
+import { checkChangesTool, myReleasesTool } from '../releases/release-tools';
+import { CopilotReleases } from '../releases/copilot-releases.service';
 import { runSafetyCheck } from './screen-tools/safety-tools';
 import { VerifyLoopService } from '../verify/verify-loop.service';
 import { readBotFiles } from './screen-tools/bot-files';
@@ -84,6 +91,11 @@ import { listIndexOf } from './screen-tools/list-tools';
 import { checkRules, ruleIndexOf } from './screen-tools/rule-tools';
 import { checkSession } from './screen-tools/session-tools';
 import { findShelfParts } from './screen-tools/shelf-tools';
+import {
+  CopilotAnalyzer,
+  analyzeTool,
+  liveAnalyzeDeps,
+} from '../analyze/analyze-tool';
 
 /** A refusal about who is asking, in the permission check's codes (the graph picks R-1 or R-10). */
 export type CopilotRefusalCode =
@@ -97,6 +109,7 @@ export type CopilotRefusalCode =
   | 'not_newest'
   | 'wrong_shape'
   | 'closer'
+  | 'credits'
   | 'refused';
 
 /** Who closes a go-live item, in words the plan can say (not a role name to copy). */
@@ -109,6 +122,16 @@ const CLOSED_BY = {
 /** Look tools: read only, any number of times. */
 export const COPILOT_LOOK_TOOLS = [
   'read_bot',
+  // AF3-M: every bot of this organisation the person may read, counts only, an Open link each.
+  'my_bots',
+  // AF3-M: what the Copilot changed and worked out across those bots, an Open to each History.
+  'action_log',
+  // AF3-R: what waits on the person across their bots, and their reports and watches.
+  'needs_you',
+  'my_reports',
+  // AF3-L: start the behaviour diff (its card is posted when done) and list the releases.
+  'check_changes',
+  'my_releases',
   'get_allowed_actions',
   'read_history',
   'get_readiness',
@@ -135,6 +158,8 @@ export const COPILOT_LOOK_TOOLS = [
   'load_skill',
   // The crisis check or a rule's try, as the Safety screen runs them.
   'run_safety_check',
+  // AF3-X: Python over the bot's masked datasets in the sandbox; numbers come from its outputs.
+  'analyze',
 ] as const;
 /** Change tools: proposed as a card first, written only from an accepted card. */
 export const COPILOT_CHANGE_TOOLS = [
@@ -245,6 +270,8 @@ const refusalOf = (
       return { code: 'locked', reason, who: 'author' };
     case 'stale_field':
       return { code: 'stale', reason };
+    case 'credits_required':
+      return { code: 'credits', reason };
     default:
       return error instanceof ForbiddenException ||
         error.getStatus() === 403 ||
@@ -314,6 +341,10 @@ export class CopilotGatewayService {
     @Optional() private readonly testScreens?: CopilotLiveTestScreens,
     @Optional() private readonly screens?: CopilotLiveScreens,
     @Optional() private readonly verify?: VerifyLoopService,
+    @Optional() private readonly analyzer?: CopilotAnalyzer,
+    @Optional() private readonly across?: CopilotAcross,
+    @Optional() private readonly reports?: CopilotReports,
+    @Optional() private readonly releases?: CopilotReleases,
   ) {}
 
   /**
@@ -371,6 +402,10 @@ export class CopilotGatewayService {
       bots: this.screens?.bots() ?? null,
       media: this.screens?.media() ?? null,
       listRows: this.screens?.listRows() ?? null,
+      analyze: this.analyzer ? liveAnalyzeDeps(this.analyzer) : null,
+      across: this.across ?? null,
+      reports: this.reports ?? null,
+      releases: this.releases ?? null,
       interview: this.interviews
         ? (this.interviews as unknown as CopilotCoreDeps['interview'])
         : null,
@@ -473,6 +508,9 @@ export class CopilotGatewayService {
         plan: await planForContext(deps, claims),
         // AF2 Part D: the skills this run may load, one `id: when to use it` line each.
         skills: skillIndex(skillsFor({ tryIds: deps.skillTries })),
+        // AF3-M: THE BOTS, the bots a question may cover (this organisation's, that this
+        // person may read), by name; this one first. Names only.
+        bots: await this.botsOf(deps, claims),
       },
       actor: {
         user_id: claims.userId,
@@ -492,6 +530,23 @@ export class CopilotGatewayService {
       // Heads only (§9 "Size"); the rest comes from read_memory.
       memory: await this.memoryHeads(deps, claims),
     });
+  }
+
+  /** AF3-M: the scope's bot names for the plan, this bot marked. A failed read is this bot alone. */
+  private async botsOf(
+    deps: CopilotCoreDeps,
+    claims: CopilotRunClaims,
+  ): Promise<string[]> {
+    if (!deps.across) return [];
+    try {
+      const scope = await deps.across.scope(claims.userId, claims.chatbotId);
+      return scope.bots.map((b) => (b.home ? `${b.name} (this bot)` : b.name));
+    } catch (error) {
+      this.logger.warn(
+        `[COPILOT_CORE] scope failed: ${String(error).slice(0, 200)}`,
+      );
+      return [];
+    }
   }
 
   /** The memory heads at `load`. A memory that fails to read is no memory, never a failed run. */
@@ -731,6 +786,20 @@ export class CopilotGatewayService {
           return copilotFence(await this.getReadiness(deps, claims));
         case 'get_usage':
           return copilotFence(await this.getUsage(deps, claims));
+        case 'analyze':
+          return copilotFence(await analyzeTool(deps, claims, args, callId));
+        case 'my_bots':
+          return copilotFence(await myBotsTool(deps, claims, args));
+        case 'action_log':
+          return copilotFence(await actionLogTool(deps, claims, args));
+        case 'needs_you':
+          return copilotFence(await needsYouTool(deps, claims));
+        case 'my_reports':
+          return copilotFence(await myReportsTool(deps, claims));
+        case 'check_changes':
+          return copilotFence(await checkChangesTool(deps, claims, args));
+        case 'my_releases':
+          return copilotFence(await myReleasesTool(deps, claims, args));
         case 'read_history':
           return copilotFence(await this.readHistory(deps, claims, args));
         case 'read_memory':
@@ -1263,7 +1332,7 @@ export class CopilotGatewayService {
       label: built.label,
       before: built.before,
       after: built.after,
-      reason: null,
+      reason: built.reason ?? null,
       live: false,
       kind: built.kind ?? ('change' as const),
       messageId: claims.messageId ?? '',

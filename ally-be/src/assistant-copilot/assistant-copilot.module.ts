@@ -1,3 +1,13 @@
+import { CopilotAcross } from 'src/copilot-core/across/copilot-across.service';
+import { CopilotReports } from 'src/copilot-core/reports/copilot-reports.service';
+import { CopilotScheduleService } from 'src/copilot-core/reports/copilot-schedule.service';
+import { BehaviourDiffService } from 'src/copilot-core/releases/behaviour-diff.service';
+import { CopilotReleases } from 'src/copilot-core/releases/copilot-releases.service';
+import { DiffCapService } from 'src/copilot-core/releases/diff-cap';
+import { ReleaseGate } from 'src/copilot-core/releases/release-gate';
+import { ReleaseService } from 'src/copilot-core/releases/release.service';
+import { NeedsYouService } from 'src/copilot-core/reports/needs-you';
+import { CrossBotScopeService } from 'src/copilot-core/across/cross-bot-scope';
 import { VERIFY_BINDINGS } from 'src/copilot-core/verify/verify-bindings';
 import { BotPageModule } from 'src/chatbot/bot-page/bot-page.module';
 import { PermissionService } from 'src/chatbot/access/permission/permission.service';
@@ -58,6 +68,10 @@ import { AgentGatewayModule } from 'src/agent-gateway/agent-gateway.module';
 import { CopilotCoreSharedModule } from 'src/copilot-core/copilot-core-shared.module';
 import { CopilotGatewayController } from 'src/copilot-core/gateway/copilot-gateway.controller';
 import { VerifyLoopService } from 'src/copilot-core/verify/verify-loop.service';
+import { AnalyzeService } from 'src/copilot-core/analyze/analyze.service';
+import { AnalyzeDatasetsService } from 'src/copilot-core/analyze/analyze-datasets.service';
+import { CopilotAnalyzer } from 'src/copilot-core/analyze/analyze-tool';
+import { CopilotUploads } from 'src/copilot-core/analyze/uploads';
 import { CopilotGatewayService } from 'src/copilot-core/gateway/copilot-gateway.service';
 import { CopilotLiveTestScreens } from 'src/copilot-core/gateway/screen-tools/live-test-screens.service';
 import { VerifyCapService } from 'src/copilot-core/verify/verify-cap';
@@ -159,6 +173,24 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     ReadinessService,
     // AF1 §9: the Copilot's memory files (NOTES.md, BUILDER.md, ORG.md).
     CopilotMemoryService,
+    // AF3-X: the sandbox (`analyze`): its runtime from the environment, and its datasets.
+    { provide: AnalyzeService, useFactory: () => new AnalyzeService() },
+    AnalyzeDatasetsService,
+    CopilotAnalyzer,
+    CopilotUploads,
+    // AF3-M: one organisation's bots, through AF1's check, and their numbers.
+    CrossBotScopeService,
+    CopilotAcross,
+    // AF3-R: reports, watches and "Needs you".
+    NeedsYouService,
+    CopilotScheduleService,
+    // AF3-L: releases, the behaviour diff and the Publish gate.
+    ReleaseService,
+    DiffCapService,
+    BehaviourDiffService,
+    CopilotReleases,
+    ReleaseGate,
+    CopilotReports,
   ],
   exports: [
     ChangeEventService,

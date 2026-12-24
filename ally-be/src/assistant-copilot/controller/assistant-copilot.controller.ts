@@ -1,3 +1,4 @@
+import { CopilotAcross } from 'src/copilot-core/across/copilot-across.service';
 import {
   Body,
   Controller,
@@ -11,12 +12,20 @@ import {
   Put,
   Query,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  CopilotUploads,
+  UPLOAD_MAX_BYTES,
+} from 'src/copilot-core/analyze/uploads';
 import { explainFor } from '../config/explain';
 import { builderFeatures } from '../config/capability-guide';
 import { MistakesService } from '../mistakes/mistakes.service';
 import {
   ApiBearerAuth,
+  ApiConsumes,
   ApiOperation,
   ApiSecurity,
   ApiTags,
@@ -86,6 +95,9 @@ const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
 const STREAM_FAILED =
   'That turn could not be started. Your messages are all still here; send it again.';
 
+/** AF3-M: the action log screen's length, newest first. */
+const ACTION_LOG_SCREEN_LIMIT = 50;
+
 /**
  * The assistant copilot (book plan P4), on the existing Assistants toggle and role checks (D8):
  * the build capability (Owner, Editor) for everything about the copilot; view for the unified
@@ -119,6 +131,8 @@ export class AssistantCopilotController {
     private readonly readiness: ReadinessService,
     private readonly usage: UsageQueryService,
     @Optional() private readonly interviews?: AssistantCopilotInterviewService,
+    @Optional() private readonly uploads?: CopilotUploads,
+    @Optional() private readonly across?: CopilotAcross,
   ) {}
 
   /** AF1: the live services the core's relay reads and writes through. */
@@ -229,6 +243,37 @@ export class AssistantCopilotController {
     @CurrentUser() user: TokenUser,
   ) {
     return this.thread.deleteMessage(id, messageId, user.id);
+  }
+
+  /**
+   * AF3-X step 5: a spreadsheet for the Copilot (CSV or TSV). It is read and kept for two hours
+   * for this person and bot; the Copilot sees its columns and masked rows only, and anything it
+   * adds to the bot comes as a card to approve.
+   */
+  @Post(':id/copilot/uploads')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Give the Copilot a spreadsheet (CSV or TSV)' })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: UPLOAD_MAX_BYTES + 1, files: 1 },
+    }),
+  )
+  async upload(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @CurrentUser() user: TokenUser,
+  ) {
+    if (!this.uploads) return { ok: false, refused: 'Uploads are off.' };
+    if (!file) return { ok: false, refused: 'Attach the sheet as "file".' };
+    const got = await this.uploads.add(
+      id,
+      user.id,
+      file.originalname,
+      file.buffer,
+    );
+    return 'refused' in got ? { ok: false, ...got } : { ok: true, ...got };
   }
 
   @Post(':id/copilot/confirmations/:confirmationId')
@@ -488,6 +533,31 @@ export class AssistantCopilotController {
     @CurrentUser() user: TokenUser,
   ) {
     return this.access.revoke(id, grantId, user.id);
+  }
+
+  // ── AF3-M: the action log across this organisation's bots ──
+
+  @Get(':id/copilot/action-log')
+  @ChatbotCan(ChatbotCapability.VIEW)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary:
+      "What the copilot changed and worked out across this organisation's bots the reader works on, newest first, an Open link to each bot's History",
+  })
+  async actionLog(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    if (!this.across || !user?.id) return { entries: [] };
+    // The same scope as the Copilot's: one organisation, the bots this person may read. Ally
+    // staff on a logged view of this bot are no member of it, so the scope is empty.
+    const scope = await this.across.scope(user.id, id);
+    const entries = await this.across.actionLog(
+      user.id,
+      scope.bots,
+      ACTION_LOG_SCREEN_LIMIT,
+    );
+    return { entries };
   }
 
   // ── the unified change history (C7, G4) ──

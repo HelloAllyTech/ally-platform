@@ -385,6 +385,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     // Lists (chunk 5a).
     ListRecordsService,
     ListDefinitionsService,
+    // AF3-R: the Copilot's "Needs you" reads the Inbox's own counts.
+    InboxService,
     PeopleService,
     SentencesService,
     SteeringService,

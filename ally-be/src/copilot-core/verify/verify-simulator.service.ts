@@ -107,6 +107,12 @@ export class VerifySimulatorService {
     chatbotId: string,
     persona: VerifyPersona,
     script: VerifyScript,
+    /**
+     * AF3-L's behaviour diff plays the same conversation on both sides: `live` is the bot as people
+     * meet it now (read-only), `working` (the default) its working copy. `handling` keeps each
+     * turn's handledBy, which the diff compares.
+     */
+    options: { side?: 'working' | 'live'; handling?: boolean } = {},
   ): Promise<VerifyConversation> {
     const conversation: VerifyConversation = {
       id:
@@ -124,7 +130,10 @@ export class VerifySimulatorService {
     };
     const creator = await this.creatorOf(chatbotId);
     await this.asCreator(chatbotId, creator, async () => {
-      const override = await this.override(chatbotId);
+      const override =
+        options.side === 'live'
+          ? ({ readOnly: true } as ChatbotTestOverride)
+          : await this.override(chatbotId);
       const chatId = `copilot-verify-${randomUUID()}`;
       const total =
         script.kind === 'golden'
@@ -142,6 +151,7 @@ export class VerifySimulatorService {
           next.message,
           conversation.turns,
           override,
+          options.handling === true,
         ).catch((error) => {
           this.warn(chatbotId, error);
           return null;
@@ -168,6 +178,7 @@ export class VerifySimulatorService {
     message: string,
     before: VerifyTurn[],
     override: ChatbotTestOverride,
+    handling = false,
   ): Promise<VerifyTurn> {
     const history = before.flatMap((t) => [
       { role: 'user' as const, content: t.user },
@@ -189,6 +200,7 @@ export class VerifySimulatorService {
       bot: withoutTestLine(String(result.reply ?? '')),
       ...(listWrites.length ? { listWrites } : {}),
       ...(result.handledBy === WaHandledBy.CRISIS ? { crisis: true } : {}),
+      ...(handling ? { handledBy: String(result.handledBy ?? '') } : {}),
     };
   }
 

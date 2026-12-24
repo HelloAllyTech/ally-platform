@@ -257,7 +257,13 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'A request wants to chase learners to finish an assigned course or set a course deadline. ' +
       'Extend these settings rather than adding another per-course reminder loop.',
     modules: ['ally-be:src/course-reminder'],
-    keywords: ['course reminder', 'due date', 'deadline', 'overdue', 'finish course'],
+    keywords: [
+      'course reminder',
+      'due date',
+      'deadline',
+      'overdue',
+      'finish course',
+    ],
   },
   {
     id: 'product-analytics',

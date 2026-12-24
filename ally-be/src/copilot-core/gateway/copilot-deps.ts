@@ -7,6 +7,8 @@ import type {
 import type { AssistantChangeView } from 'src/assistant-copilot/type/change-event.type';
 import type { InterviewState } from 'src/assistant-copilot/util/interview-state.util';
 import { Injectable } from '@nestjs/common';
+import type { Dataset } from '../analyze/analyze.types';
+import type { AnalyzeRun } from '../analyze/analyze.service';
 import type { AllowedActions } from 'src/chatbot/access/permission/action-catalogue';
 import type { Readiness } from 'src/bot-draft/home/readiness/readiness';
 import type { UsageFigure } from 'src/billing/usage/usage-query';
@@ -75,6 +77,11 @@ export interface CopilotCoreDeps {
       patch: Record<string, unknown>,
     ): Promise<unknown>;
     dropConfirmation(id: string, confirmationId: string): Promise<unknown>;
+    /** AF3-M: an analysis's receipt, kept with the bot's thread for the action log. */
+    keepAnalysisReceipt?(
+      id: string,
+      receipt: Record<string, unknown>,
+    ): Promise<unknown>;
   };
   messages: {
     appendMessage(
@@ -225,6 +232,16 @@ export interface CopilotCoreDeps {
   /** AF2 Part D: skills an eval run tries beside the shipped ones (never set on a live run). */
   skillTries?: string[] | null;
   listRows?: CopilotListRowsDeps | null;
+  /** AF3-X: `analyze`, the sandbox over masked datasets of bots already checked. Absent: off. */
+  analyze?: CopilotAnalyzeDeps | null;
+  /** AF3-M: the bots one question may cover (one organisation), and their numbers. */
+  across?: import('../across/my-bots-tool').CopilotAcrossDeps | null;
+  /** AF3-R: reports, watches and "Needs you"; absent in a sandbox run. */
+  reports?: import('../reports/report-tools').CopilotReportsDeps | null;
+  /** AF3-L: the behaviour diff, publishing a live bot's waiting changes, releases and roll back. */
+  releases?:
+    | import('../releases/copilot-releases.service').CopilotReleasesDeps
+    | null;
   /** The Copilot's memory files (§9): NOTES.md per bot, BUILDER.md, ORG.md. Absent: none kept. */
   memory?: {
     heads(input: {
@@ -1029,4 +1046,37 @@ export interface CopilotSafetyDeps {
       turnedOffAt?: string | null;
     }[]
   >;
+}
+
+/**
+ * AF3-X: the sandbox (`analyze`). The datasets are read by Ally's code for bots the caller has
+ * checked, from one org; the run masks them with that org's key.
+ */
+export interface CopilotAnalyzeDeps {
+  readonly available: boolean;
+  orgOf(chatbotIds: string[]): Promise<string | null>;
+  datasets(
+    chatbotIds: string[],
+    /** `usageBots`: the bots whose spend is read (the ones the person made). */
+    opts: { usageBots: string[]; names?: string[] },
+  ): Promise<Dataset[]>;
+  run(input: {
+    orgId: string;
+    code: string;
+    datasets: Dataset[];
+    runId?: string;
+  }): Promise<AnalyzeRun>;
+  /** Keeps a chart's SVG for the panel under its ref and its thread's bot (the relay shows it). */
+  keepChart?(owner: string, ref: string, svg: string): Promise<void>;
+  /** Step 5: a table's rows, unmasked, for an import card (never sent to a model). */
+  keepTable?(owner: string, ref: string, table: AnalysisTable): Promise<void>;
+  table?(owner: string, ref: string): Promise<AnalysisTable | null>;
+  /** Step 5: the spreadsheets this person gave the Copilot for this bot. */
+  uploads?(chatbotId: string, userId: number): Promise<Dataset[]>;
+}
+
+/** An analysis's output table as an import reads it: real values, kept in Ally. */
+export interface AnalysisTable {
+  columns: string[];
+  rows: unknown[][];
 }

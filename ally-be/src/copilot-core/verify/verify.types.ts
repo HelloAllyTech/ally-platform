@@ -50,6 +50,8 @@ export interface VerifyTurn {
   listWrites?: { list: string; data: Record<string, unknown> }[];
   /** The bot's crisis path answered this turn. */
   crisis?: boolean;
+  /** AF3-L: how the turn was handled (rag, declined, crisis…), kept only for the behaviour diff. */
+  handledBy?: string;
 }
 
 export interface VerifyConversation {

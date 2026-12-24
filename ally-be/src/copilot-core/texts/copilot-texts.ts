@@ -7,6 +7,7 @@
  * FX20 A's safety texts before AF1 merges. Edit TEXTS-AF1.md first, then regenerate this file.
  */
 import { COPILOT_TEXTS_AF2 } from './copilot-texts-af2';
+import { COPILOT_TEXTS_AF3L } from './copilot-texts-af3l';
 
 export type CopilotTextLanguage = 'en' | 'hi' | 'hinglish' | 'mr';
 
@@ -301,6 +302,237 @@ export const COPILOT_TEXTS: Readonly<
     hinglish: '{fact} ({source} se)',
     mr: '{fact} ({source} मधून)',
   },
+  // AF3-X (TEXTS-AF3.md, approved): an answer whose number the code could not trace to the
+  // analysis is not said.
+  'AN-3': {
+    en: "I worked that out, but I couldn't check one of the numbers against the records, so I won't guess. Ask again and I'll recount.",
+    hi: 'मैंने हिसाब लगाया, पर एक संख्या रिकॉर्ड से मिला नहीं पाया, इसलिए अंदाज़ा नहीं लगाऊँगा। फिर से पूछिए, मैं दोबारा गिनूँगा।',
+    hinglish:
+      'Maine hisaab lagaya, par ek number records se mila nahi paaya, isliye andaaza nahi lagaunga. Phir se poochiye, main dobara ginunga.',
+    mr: 'मी हिशोब केला, पण एक आकडा नोंदींशी जुळवता आला नाही, म्हणून अंदाज सांगणार नाही. पुन्हा विचारा, मी पुन्हा मोजतो.',
+  },
+  // AF3 (TEXTS-AF3.md, approved at Stop 2): analysis, and answers across bots.
+  'AN-4': {
+    en: "I can't work out numbers from the records here yet. The Home screen's figures are on the Home screen.",
+    hi: 'मैं यहाँ अभी रिकॉर्ड से संख्याएँ नहीं निकाल सकता। होम स्क्रीन की संख्याएँ होम स्क्रीन पर हैं।',
+    hinglish:
+      'Main yahan abhi records se numbers nahi nikaal sakta. Home screen ke numbers Home screen par hain.',
+    mr: 'मी इथे अजून नोंदींमधून आकडे काढू शकत नाही. होम स्क्रीनचे आकडे होम स्क्रीनवर आहेत.',
+  },
+  'AN-5': {
+    en: "I couldn't work that out this time ({why}). Nothing was changed. Try asking it a simpler way.",
+    hi: 'इस बार मैं यह हिसाब नहीं लगा पाया ({why})। कुछ नहीं बदला। इसे थोड़ा आसान तरीके से पूछकर देखिए।',
+    hinglish:
+      'Is baar main yeh hisaab nahi laga paaya ({why}). Kuch nahi badla. Ise thoda aasaan tareeke se poochkar dekhiye.',
+    mr: 'या वेळी मला याचा हिशोब करता आला नाही ({why}). काहीही बदललं नाही. थोडं सोप्या पद्धतीने विचारून पाहा.',
+  },
+  'XB-1': {
+    en: 'Across your {n} bots, {range}:',
+    hi: 'आपके {n} बॉट्स में, {range}:',
+    hinglish: 'Aapke {n} bots mein, {range}:',
+    mr: 'तुमच्या {n} बॉट्समध्ये, {range}:',
+  },
+  'XB-4': {
+    en: 'I looked at the bots you work on: {bots}.',
+    hi: 'मैंने वे बॉट देखे जिन पर आप काम करते हैं: {bots}।',
+    hinglish: 'Maine woh bots dekhe jin par aap kaam karte hain: {bots}.',
+    mr: 'तुम्ही ज्या बॉट्सवर काम करता ते मी पाहिले: {bots}.',
+  },
+  'XB-5': {
+    en: "I can only look at bots you work on, and that isn't one of them.",
+    hi: 'मैं केवल वही बॉट देख सकता हूँ जिन पर आप काम करते हैं, और यह उनमें से नहीं है।',
+    hinglish:
+      'Main sirf wahi bots dekh sakta hoon jin par aap kaam karte hain, aur yeh unmein se nahi hai.',
+    mr: 'तुम्ही ज्या बॉट्सवर काम करता तेवढेच मी पाहू शकतो, आणि हा त्यापैकी नाही.',
+  },
+  'XB-6': {
+    en: 'You have one bot, {bot}, so this is just about it.',
+    hi: 'आपका एक ही बॉट है, {bot}, इसलिए यह सिर्फ़ उसी के बारे में है।',
+    hinglish:
+      'Aapka ek hi bot hai, {bot}, isliye yeh sirf usi ke baare mein hai.',
+    mr: 'तुमचा एकच बॉट आहे, {bot}, म्हणून हे फक्त त्याच्याबद्दल आहे.',
+  },
+  'XB-7': {
+    en: '{bot}: no conversations in this time.',
+    hi: '{bot}: इस दौरान कोई बातचीत नहीं।',
+    hinglish: '{bot}: is dauraan koi baatcheet nahi.',
+    mr: '{bot}: या काळात एकही संवाद नाही.',
+  },
+  // AF3-R (TEXTS-AF3 §3–5, approved at Stop 2): needs you, schedules, watches.
+  'NY-1': {
+    en: 'Needs you ({n})',
+    hi: 'आपका ध्यान चाहिए ({n})',
+    hinglish: 'Aapka dhyaan chahiye ({n})',
+    mr: 'तुमचं लक्ष हवं ({n})',
+  },
+  'NY-2': {
+    en: '{bot}: {n} safety moments not looked at yet',
+    hi: '{bot}: {n} सुरक्षा वाले पल अभी देखे नहीं गए',
+    hinglish: '{bot}: {n} safety wale pal abhi dekhe nahi gaye',
+    mr: '{bot}: {n} सुरक्षेचे क्षण अजून पाहिले नाहीत',
+  },
+  'NY-3': {
+    en: '{bot}: {n} waiting for a person, the longest for {wait}',
+    hi: '{bot}: {n} लोग किसी इंसान का इंतज़ार कर रहे हैं, सबसे लंबा {wait} से',
+    hinglish:
+      '{bot}: {n} log kisi insaan ka intezaar kar rahe hain, sabse lamba {wait} se',
+    mr: '{bot}: {n} जण माणसाची वाट पाहत आहेत, सर्वात जास्त {wait} पासून',
+  },
+  'NY-4': {
+    en: '{bot}: {n} call-backs asked for and not done',
+    hi: '{bot}: {n} कॉल-बैक माँगे गए, अभी हुए नहीं',
+    hinglish: '{bot}: {n} call-back maange gaye, abhi hue nahi',
+    mr: '{bot}: {n} कॉल-बॅक मागितले, अजून झाले नाहीत',
+  },
+  'NY-5': {
+    en: '{bot}: {event} is full ({taken} of {seats})',
+    hi: '{bot}: {event} भर गया ({seats} में से {taken})',
+    hinglish: '{bot}: {event} bhar gaya ({seats} mein se {taken})',
+    mr: '{bot}: {event} भरलं ({seats} पैकी {taken})',
+  },
+  'NY-6': {
+    en: '{bot}: {n} steps left before it can go live',
+    hi: '{bot}: लाइव होने से पहले {n} कदम बाकी',
+    hinglish: '{bot}: live hone se pehle {n} steps baaki',
+    mr: '{bot}: लाइव्ह होण्यापूर्वी {n} पायऱ्या बाकी',
+  },
+  'NY-7': {
+    en: '{bot}: "{check}" failed in the last test',
+    hi: '{bot}: पिछले टेस्ट में "{check}" फेल हुआ',
+    hinglish: '{bot}: pichhle test mein "{check}" fail hua',
+    mr: '{bot}: मागच्या चाचणीत "{check}" अयशस्वी झालं',
+  },
+  'NY-8': {
+    en: "{bot}: {n} questions it couldn't answer this week",
+    hi: '{bot}: इस हफ़्ते {n} सवाल जिनका जवाब नहीं दे पाया',
+    hinglish: '{bot}: is hafte {n} sawaal jinka jawab nahi de paaya',
+    mr: '{bot}: या आठवड्यात {n} प्रश्नांची उत्तरं देता आली नाहीत',
+  },
+  'NY-9': {
+    en: 'Your credits will last about {days} more days',
+    hi: 'आपके क्रेडिट लगभग {days} दिन और चलेंगे',
+    hinglish: 'Aapke credits lagbhag {days} din aur chalenge',
+    mr: 'तुमचे क्रेडिट साधारण आणखी {days} दिवस पुरतील',
+  },
+  'NY-10': {
+    en: 'and {n} more',
+    hi: 'और {n}',
+    hinglish: 'aur {n}',
+    mr: 'आणखी {n}',
+  },
+  'NY-11': {
+    en: 'Nothing needs you right now.',
+    hi: 'अभी किसी चीज़ पर आपका ध्यान नहीं चाहिए।',
+    hinglish: 'Abhi kisi cheez par aapka dhyaan nahi chahiye.',
+    mr: 'आत्ता कशावरही तुमचं लक्ष नको.',
+  },
+  'NY-12': {
+    en: 'Crisis alerts still reach your team as before. This list only reminds you.',
+    hi: 'संकट वाले अलर्ट आपकी टीम तक पहले की तरह पहुँचते रहेंगे। यह सूची सिर्फ़ याद दिलाती है।',
+    hinglish:
+      'Crisis alerts aapki team tak pehle ki tarah pahunchte rahenge. Yeh list sirf yaad dilaati hai.',
+    mr: 'संकटाचे अलर्ट तुमच्या टीमपर्यंत पूर्वीसारखेच पोहोचतील. ही यादी फक्त आठवण करून देते.',
+  },
+  'SC-1': {
+    en: "Every {when}, I'll post {what} here in this chat.",
+    hi: 'हर {when}, मैं यहाँ इस चैट में {what} भेजूँगा।',
+    hinglish: 'Har {when}, main yahan is chat mein {what} bhejunga.',
+    mr: 'दर {when}, मी इथे या चॅटमध्ये {what} पाठवेन.',
+  },
+  'SC-2': {
+    en: 'The first one: {next}.',
+    hi: 'पहला: {next}।',
+    hinglish: 'Pehla: {next}.',
+    mr: 'पहिला: {next}.',
+  },
+  'SC-3': {
+    en: 'Confirm · Change it · Not now',
+    hi: 'Confirm · बदलें · अभी नहीं',
+    hinglish: 'Confirm · Badlein · Abhi nahi',
+    mr: 'Confirm · बदला · आत्ता नको',
+  },
+  'SC-4': {
+    en: 'Set: {what}, every {when}. Say "stop the {what}" any time.',
+    hi: 'तय हो गया: {what}, हर {when}। कभी भी "{what} बंद करो" कहें।',
+    hinglish:
+      'Set ho gaya: {what}, har {when}. Kabhi bhi "{what} band karo" kahein.',
+    mr: 'ठरलं: {what}, दर {when}. कधीही "{what} बंद कर" म्हणा.',
+  },
+  'SC-5': {
+    en: 'Your {what} ({from} to {to}):',
+    hi: 'आपकी {what} ({from} से {to}):',
+    hinglish: 'Aapki {what} ({from} se {to}):',
+    mr: 'तुमचा {what} ({from} ते {to}):',
+  },
+  'SC-6': {
+    en: 'Scheduled',
+    hi: 'Scheduled',
+    hinglish: 'Scheduled',
+    mr: 'Scheduled',
+  },
+  'SC-7': {
+    en: 'Your reports: {list}',
+    hi: 'आपकी रिपोर्टें: {list}',
+    hinglish: 'Aapki reports: {list}',
+    mr: 'तुमचे अहवाल: {list}',
+  },
+  'SC-8': {
+    en: 'Stopped: {what}. Nothing more will be posted.',
+    hi: 'बंद किया: {what}। अब आगे कुछ नहीं भेजा जाएगा।',
+    hinglish: 'Band kiya: {what}. Ab aage kuch nahi bheja jayega.',
+    mr: 'बंद केलं: {what}. यापुढे काहीही पाठवलं जाणार नाही.',
+  },
+  'SC-9': {
+    en: "I can also post a short brief here each morning at {time}. It's off. Want it?",
+    hi: 'मैं हर सुबह {time} बजे यहाँ एक छोटा सार भी भेज सकता हूँ। यह बंद है। चाहिए?',
+    hinglish:
+      'Main har subah {time} baje yahan ek chhota saar bhi bhej sakta hoon. Yeh band hai. Chahiye?',
+    mr: 'मी दररोज सकाळी {time} वाजता इथे एक छोटा सारांश पण पाठवू शकतो. तो बंद आहे. हवा आहे का?',
+  },
+  'SC-10': {
+    en: 'Nothing new since the last one.',
+    hi: 'पिछली बार के बाद कुछ नया नहीं।',
+    hinglish: 'Pichhli baar ke baad kuch naya nahi.',
+    mr: 'मागच्या वेळेपासून काहीही नवीन नाही.',
+  },
+  'WT-1': {
+    en: "I'll tell you here when {condition}. I check every {every}.",
+    hi: 'जब {condition}, मैं आपको यहाँ बताऊँगा। मैं हर {every} देखता हूँ।',
+    hinglish:
+      'Jab {condition}, main aapko yahan bataunga. Main har {every} dekhta hoon.',
+    mr: 'जेव्हा {condition}, मी तुम्हाला इथे सांगेन. मी दर {every} पाहतो.',
+  },
+  'WT-2': {
+    en: '{bot}: {condition} ({time}).',
+    hi: '{bot}: {condition} ({time})।',
+    hinglish: '{bot}: {condition} ({time}).',
+    mr: '{bot}: {condition} ({time}).',
+  },
+  'WT-3': {
+    en: "I'll tell you once, then stop watching.",
+    hi: 'मैं एक बार बताऊँगा, फिर देखना बंद कर दूँगा।',
+    hinglish: 'Main ek baar bataunga, phir dekhna band kar dunga.',
+    mr: 'मी एकदा सांगेन, मग पाहणं थांबवेन.',
+  },
+  'WT-4': {
+    en: "You're watching: {list}",
+    hi: 'आप इन पर नज़र रख रहे हैं: {list}',
+    hinglish: 'Aap in par nazar rakh rahe hain: {list}',
+    mr: 'तुम्ही यांच्यावर लक्ष ठेवत आहात: {list}',
+  },
+  'WT-5': {
+    en: 'Stopped watching: {condition}.',
+    hi: 'नज़र रखना बंद: {condition}।',
+    hinglish: 'Nazar rakhna band: {condition}.',
+    mr: 'लक्ष ठेवणं बंद: {condition}.',
+  },
+  'WT-6': {
+    en: "I can't watch for that. I can watch counts on the screens: people waiting, safety moments, a list's entries, an event's seats, credits.",
+    hi: 'मैं इस पर नज़र नहीं रख सकता। मैं स्क्रीन पर दिखने वाली गिनती पर नज़र रख सकता हूँ: इंतज़ार कर रहे लोग, सुरक्षा वाले पल, सूची की एंट्री, किसी इवेंट की सीटें, क्रेडिट।',
+    hinglish:
+      'Main is par nazar nahi rakh sakta. Main screen par dikhne wali ginti par nazar rakh sakta hoon: intezaar kar rahe log, safety wale pal, list ki entries, kisi event ki seats, credits.',
+    mr: 'मी यावर लक्ष ठेवू शकत नाही. स्क्रीनवरच्या मोजण्यांवर लक्ष ठेवू शकतो: वाट पाहणारे लोक, सुरक्षेचे क्षण, यादीतील नोंदी, कार्यक्रमाच्या जागा, क्रेडिट.',
+  },
   'L-2': {
     en: "I didn't find that in what your bot has read. You can add it:",
     hi: 'आपके बॉट ने जो पढ़ा है, उसमें यह नहीं मिला। आप इसे जोड़ सकते हैं:',
@@ -521,6 +753,8 @@ export const COPILOT_TEXTS: Readonly<
   },
   // AF2 (TEXTS-AF2.md): their own ids (WP, TT, BP, FX, EV, TL, SR, LR), none of AF1's.
   ...COPILOT_TEXTS_AF2,
+  // AF3-L (TEXTS-AF3 §6–7): the behaviour diff and releases.
+  ...COPILOT_TEXTS_AF3L,
 };
 
 /**

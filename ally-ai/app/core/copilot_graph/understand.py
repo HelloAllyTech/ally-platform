@@ -18,7 +18,16 @@ from typing import Any, Dict, List, Literal, Optional, Protocol, Union
 from langgraph.runtime import get_runtime
 from pydantic import BaseModel, Field
 
+from app.core.copilot_graph.analysis import analysis_lines, analysis_outputs
+from app.core.copilot_graph.analysis import for_plan as _for_plan
+from app.core.copilot_graph.analysis import (
+    my_bots_lines,
+    my_bots_outputs,
+    unknown_slots,
+)
 from app.core.copilot_graph.gateway import CopilotRunContext
+from app.core.copilot_graph.releases import RELEASE_LOOK_TOOLS, release_lines
+from app.core.copilot_graph.reports import my_reports_lines, needs_you_lines
 from app.core.copilot_graph.state import CopilotState, OutwardLine, Step
 from app.core.copilot_graph.tool_catalogue import (
     CARE_TOOLS,
@@ -96,6 +105,13 @@ READ_LABELS = {
     "run_test": "Try it",
     "run_checkup": "the Checkup",
     "check_session": "the guided session's checks",
+    "analyze": "your bot's records",
+    "my_bots": "your bots' numbers",
+    "needs_you": "your bots' numbers",
+    "my_reports": "your reports",
+    "check_changes": "the behaviour check",
+    "my_releases": "your bot's releases",
+    "action_log": "History",
     SEARCH_TOOLS: "the Copilot's tools",
 }
 #: A refusal's reason key → the fixed text that says it (TEXTS-AF1.md §3).
@@ -109,6 +125,8 @@ REFUSAL_TEXTS = {
     "role": "R-1",
     "creator_only": "R-1",
     "not_yet": "R-11",
+    #: AF3-M: a bot outside THE BOTS (never said whose, or whether it exists).
+    "not_theirs": "XB-5",
 }
 
 
@@ -159,6 +177,29 @@ LIST_ARG_KEYS = (
 #: AF2 step 4: Knowledge → Sources (ally-be's SOURCE_TOOLS) and their typed parts.
 SOURCE_TOOLS = ("add_source", "remove_source", "reread_source")
 SOURCE_ARG_KEYS = ("op", "source", "title", "text", "url", "value")
+
+#: AF3-X: analyze's code and the datasets it reads.
+ANALYZE_ARG_KEYS = ("code", "datasets", "bots")
+
+#: AF3-R: the change tools for reports and watches (cards in the person's own thread).
+REPORT_TOOLS = ("schedule_report", "watch_for", "stop_report")
+
+#: AF3-R: a report's or a watch's parts; 0 (Sunday) and false are values too.
+REPORT_ARG_KEYS = (
+    "what",
+    "frequency",
+    "time",
+    "weekday",
+    "month_day",
+    "bot",
+    "event",
+    "minutes",
+    "every",
+    "once",
+)
+
+#: AF3-L: publish a live bot's waiting changes (after its diff) and roll back.
+RELEASE_TOOLS = ("publish_changes", "roll_back")
 
 #: AF2 step 4: a chat page change's typed parts.
 PAGE_ARG_KEYS = ("part", "title", "send", "emails")
@@ -313,6 +354,24 @@ class ToolArgs(BaseModel):
     #: AF2 step 4: a safety rule's words, and the crisis check's languages.
     say: Optional[str] = None
     languages: Optional[List[str]] = None
+    #: AF3-X: analyze's Python, and the datasets it reads (names from analyze {}).
+    code: Optional[str] = None
+    datasets: Optional[List[str]] = None
+    #: AF3-M: the bots a question covers: ["all"], or their names (analyze, my_bots).
+    bots: Optional[List[str]] = None
+    #: AF3-R: schedule_report's what and when, watch_for's bot, event, wait and checks.
+    what: Optional[str] = None
+    frequency: Optional[str] = None
+    time: Optional[str] = None
+    weekday: Optional[int] = None
+    month_day: Optional[int] = None
+    bot: Optional[str] = None
+    event: Optional[str] = None
+    minutes: Optional[int] = None
+    every: Optional[str] = None
+    once: Optional[bool] = None
+    #: AF3-L: roll_back's release number.
+    release: Optional[int] = None
 
     def as_dict(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {}
@@ -325,9 +384,14 @@ class ToolArgs(BaseModel):
         for key in LIST_ARG_KEYS:
             if getattr(self, key) is not None:
                 out[key] = getattr(self, key)
-        for key in PAGE_ARG_KEYS + RULE_ARG_KEYS:
+        for key in PAGE_ARG_KEYS + RULE_ARG_KEYS + ANALYZE_ARG_KEYS:
             if getattr(self, key):
                 out[key] = getattr(self, key)
+        for key in REPORT_ARG_KEYS:
+            if getattr(self, key) is not None:
+                out[key] = getattr(self, key)
+        if self.release is not None:
+            out["release"] = self.release
         if self.value is not None:
             value: Any = self.value
             if isinstance(value, str) and value[:1] in "[{":
@@ -580,6 +644,9 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
     # was asked about or refused before search_tools brought them in).
     if (context.get("bot") or {}).get("lists"):
         active += [t for t in tools if t in LIST_TOOLS and t not in active]
+    # AF3-M: a person with more than one bot is offered my_bots from the start.
+    if len((context.get("bot") or {}).get("bots") or []) > 1 and "my_bots" in tools:
+        active += [t for t in ("my_bots",) if t not in active]
     active += search(message, tools, exclude=active)
     # A turn that looked but planned nothing and said nothing gets one last pass with no
     # look tools: it answers from what it read, proposes, asks or refuses (J07, J46).
@@ -608,7 +675,11 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                             {"tool": st["tool"], "args": st["args"]} for st in steps
                         ],
                         "reads": [
-                            {"read": i, "tool": r["tool"], "result": r["result"]}
+                            {
+                                "read": i,
+                                "tool": r["tool"],
+                                "result": _for_plan(r["result"]),
+                            }
                             for i, r in enumerate(reads)
                         ],
                     },
@@ -680,6 +751,10 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             outward.append(_line(text_id, "plan", who=who, action=""))
             break
         if action.action == "answer":
+            analysed: Dict[int, Dict[str, Any]] = {}
+            #: AF3-M: my_bots reads the facts came from, and each one's first fact.
+            across: Dict[int, Dict[str, Any]] = {}
+            first_fact: Dict[int, int] = {}
             for fact in action.facts:
                 i = fact.read
                 if not isinstance(i, int) or not 0 <= i < len(reads):
@@ -693,18 +768,63 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                         {"hook": "claims", "decision": "fact_from_failed_read"}
                     )
                     continue
+                values = {
+                    "fact": fact.fact,
+                    "source": reads[i]["source"],
+                    # The kind of source, which ally-be names in every language.
+                    "source_kind": READ_LABELS.get(reads[i]["tool"], ""),
+                }
+                if reads[i]["tool"] == "my_bots":
+                    # AF3-M: the same by code: a figure in the fact must be one of the
+                    # bots' own numbers or a total ally-be added up.
+                    values["outputs"] = my_bots_outputs(got)
+                    across.setdefault(i, got)
+                    first_fact.setdefault(i, len(outward))
+                if reads[i]["tool"] == "analyze":
+                    # AF3-X: ally-be fills {{name}} from these and refuses any other
+                    # figure; the model's own copy of a number is never used.
+                    values["outputs"] = analysis_outputs(got)
+                    missing = unknown_slots(fact.fact, got)
+                    if missing:
+                        hooks.append(
+                            {"hook": "claims", "decision": "slot_without_output"}
+                        )
+                    analysed.setdefault(i, got)
                 outward.append(
-                    {
-                        "text_id": "L-1",
-                        "values": {
-                            "fact": fact.fact,
-                            "source": reads[i]["source"],
-                            # The kind of source, which ally-be names in every language.
-                            "source_kind": READ_LABELS.get(reads[i]["tool"], ""),
-                        },
-                        "source": f"read:{i}",
-                    }
+                    {"text_id": "L-1", "values": values, "source": f"read:{i}"}
                 )
+            # Each analysis a fact came from shows its charts and tables once.
+            for i, got in analysed.items():
+                outward.extend(analysis_lines(got, i))
+                if got.get("not_found"):
+                    outward.append(_line("XB-5", f"read:{i}"))
+            # AF3-R: "Needs you" and the reports list are lines by code, once each.
+            for i, r in enumerate(reads):
+                got = r.get("result") or {}
+                if got.get("ok") is not True:
+                    continue
+                if r["tool"] == "needs_you":
+                    outward.extend(needs_you_lines(got, i))
+                elif r["tool"] == "my_reports":
+                    outward.extend(my_reports_lines(got, i))
+                elif r["tool"] in RELEASE_LOOK_TOOLS:
+                    outward.extend(release_lines(got, i))
+            # AF3-M: an answer across bots leads with how many (XB-1), or says there is
+            # one (XB-6); its table has an Open per bot; a bot not theirs is XB-5.
+            for i in sorted(across, key=lambda k: -first_fact[k]):
+                got = across[i]
+                bots = [b for b in got.get("bots") or [] if isinstance(b, dict)]
+                if len(bots) >= 2:
+                    lead = _line("XB-1", f"read:{i}", n=len(bots), days=got.get("days"))
+                elif len(bots) == 1 and not got.get("not_found"):
+                    lead = _line("XB-6", f"read:{i}", bot=bots[0].get("bot") or "")
+                else:
+                    lead = None
+                if lead:
+                    outward.insert(first_fact[i], lead)
+                outward.extend(my_bots_lines(got, i))
+                if got.get("not_found"):
+                    outward.append(_line("XB-5", f"read:{i}"))
             break
         tool = action.tool or ""
         if tool not in offered:
@@ -729,7 +849,22 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
             continue
         if tool in LOOK_TOOLS:
             args = action.args.as_dict()
+            if tool in RELEASE_LOOK_TOOLS:
+                # AF3-L: the diff's card is posted later, in the person's language.
+                args["language"] = language
             result = await gateway.look(tool, args)
+            if tool == "analyze":
+                # Names only: whether it ran, and what it gave (never a value).
+                logger.info(
+                    "[COPILOT_GRAPH] analyze code=%s ok=%s error=%s numbers=%s "
+                    "tables=%s charts=%s",
+                    bool(args.get("code")),
+                    result.get("ok"),
+                    result.get("error") or result.get("refused"),
+                    sorted((result.get("numbers") or {}).keys()),
+                    len(result.get("tables") or []),
+                    len(result.get("charts") or []),
+                )
             label = result.get("label") or READ_LABELS.get(tool, tool)
             reads.append(
                 {"tool": tool, "args": args, "result": result, "source": label}
@@ -817,6 +952,8 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                 "value",
                 "rows",
                 "row",
+                # AF3-X step 5: import_rows's table.
+                "source",
             ) + LIST_ARG_KEYS
             # A detail, rule or switch change needs what it changes (a remove: which).
             given = [k for k in ("value",) + LIST_ARG_KEYS if args.get(k) is not None]
@@ -895,6 +1032,47 @@ async def understand_node(state: CopilotState) -> Dict[str, Any]:
                     "tool": tool,
                     "args": mine,
                     "target": f"page:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in RELEASE_TOOLS:
+            # AF3-L: the gateway checks the diff (publish) or finds the release.
+            args = action.args.as_dict()
+            mine = {k: v for k, v in args.items() if k == "release"}
+            mine["language"] = language
+            if any(st["tool"] == tool and st["args"] == mine for st in steps):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"releases:{tool}:{len(steps) + 1}",
+                    "level": "change_draft",
+                    "status": "planned",
+                }
+            )
+            continue
+        if tool in REPORT_TOOLS:
+            # AF3-R: the gateway checks the when and finds the bot, event or list.
+            args = action.args.as_dict()
+            mine = {
+                k: v
+                for k, v in args.items()
+                if k in REPORT_ARG_KEYS + ("kind", "n", "list")
+            }
+            if any(st["tool"] == tool and st["args"] == mine for st in steps):
+                hooks.append({"hook": "plan", "decision": "repeat", "tool": tool})
+                continue
+            steps.append(
+                {
+                    "step_id": f"{run}:s{len(steps) + 1}",
+                    "tool": tool,
+                    "args": mine,
+                    "target": f"reports:{tool}:{len(steps) + 1}",
                     "level": "change_draft",
                     "status": "planned",
                 }

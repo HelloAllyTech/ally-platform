@@ -169,6 +169,34 @@ describe("assistant copilot thread slice", () => {
     expect(bubble.confirmations?.[0].answer).toBe("confirmed");
   });
 
+  it("marks a confirmed card the Copilot then refused as not made, with no change", () => {
+    let state = slice.reducer(undefined, { type: "init" });
+    state = slice.reducer(state, a.hydrate({ chatbotId: "b1", rows: [] }));
+    state = slice.reducer(state, a.startTurn({ chatbotId: "b1", text: "Add it" }));
+    state = slice.reducer(
+      state,
+      a.addConfirmation({
+        chatbotId: "b1",
+        confirmation: {
+          id: "k2",
+          field: "exactAnswers",
+          label: "Exact answers",
+          before: null,
+          after: "x",
+          reason: null,
+          live: false,
+        },
+      }),
+    );
+    state = slice.reducer(
+      state,
+      a.settleConfirmation({ chatbotId: "b1", confirmationId: "k2", answer: "not_made" }),
+    );
+    const bubble = state.threads.b1.messages.find(m => m.confirmations?.length);
+    expect(bubble?.confirmations?.[0].answer).toBe("not_made");
+    expect(bubble?.changes ?? []).toHaveLength(0);
+  });
+
   it("keeps each assistant's thread apart", () => {
     let state = slice.reducer(undefined, { type: "init" });
     state = slice.reducer(state, a.hydrate({ chatbotId: "b1", rows: [row({ content: "one" })] }));

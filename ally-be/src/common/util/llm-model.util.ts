@@ -109,18 +109,20 @@ const claudeModelAcceptsTemperature = (name: string): boolean =>
 
 /**
  * Whether an OpenAI model reasons before answering and so takes
- * `reasoning_effort`: the o-series and the gpt-5 family, except the
+ * `reasoning_effort`: the o-series and the gpt-5 and gpt-6 families, except the
  * `-chat` variants, which are non-reasoning.
  */
 export const isOpenAiReasoningModel = (model?: string | null): boolean => {
   const name = (model ?? '').trim().toLowerCase();
   if (!name || name.includes('-chat')) return false;
-  return /^(o1|o3|o4|gpt-5)/.test(name);
+  return /^(o1|o3|o4|gpt-5|gpt-6)/.test(name);
 };
 
 /**
  * Whether a model accepts a custom `temperature`. OpenAI reasoning models
- * (o-series, gpt-5 family) only allow the default and 400 on any other value;
+ * (o-series, gpt-5 and gpt-6 families) only allow the default and 400 on any
+ * other value (gpt-6-luna and gpt-6.1-terra, checked 23 Dec 2026: the output
+ * screen's `temperature: 0` was refused on every call);
  * Gemini 3+ deprecated it (see {@link isGemini3OrLater}); Claude models from
  * Opus 4.7 on reject it (see {@link TEMPERATURE_CLAUDE_MODELS}).
  * Other unknown/empty models default to true.
@@ -134,6 +136,7 @@ export const modelSupportsTemperature = (model?: string | null): boolean => {
     name.startsWith('o3') ||
     name.startsWith('o4') ||
     name.startsWith('gpt-5') ||
+    name.startsWith('gpt-6') ||
     isGemini3OrLater(name)
   );
 };

@@ -269,6 +269,38 @@ export const WS = {
     details: "Details",
     // COPY: needs approval
     failed409: "That couldn't be done. It may have changed since.",
+    // AF3-M: the action log, the Copilot's changes and analyses across every bot you work on.
+    allBots: {
+      // COPY: needs approval
+      filter: "Copilot · all your bots",
+      // COPY: needs approval
+      empty: "The Copilot hasn't changed or worked anything out on your bots yet.",
+      // COPY: needs approval
+      failed: "The Copilot's log didn't load.",
+      // COPY: needs approval
+      analysis: (bots: string[]) => `Worked out numbers from ${bots.join(", ")}`,
+      // COPY: needs approval
+      read: (name: string, rows: number) => `${name}: ${rows} ${n(rows, "row", "rows")}`,
+      // COPY: needs approval
+      gave: (numbers: number, tables: number, charts: number) =>
+        [
+          numbers ? `${numbers} ${n(numbers, "number", "numbers")}` : "",
+          tables ? `${tables} ${n(tables, "table", "tables")}` : "",
+          charts ? `${charts} ${n(charts, "chart", "charts")}` : "",
+        ]
+          .filter(Boolean)
+          .join(", "),
+      // COPY: needs approval
+      didNotRun: "It didn't finish.",
+      // COPY: needs approval
+      receipt: "Receipt",
+      // COPY: needs approval
+      code: (sha: string) => `Code fingerprint ${sha}`,
+      // COPY: needs approval
+      undoThere: "Undo is on this change in that bot's History.",
+      // XB-3 (approved)
+      open: "Open",
+    },
   },
   waiting: {
     // stories C7
