@@ -35,10 +35,12 @@ vi.mock("react-calendar", () => ({
   },
 }));
 
+// Presets cover whole days on the user's own calendar, so every time here is local (no "Z"):
+// the suite has to pass in any timezone, not only on a UTC machine like CI.
 describe("DateFilterUI quick presets", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2024-05-15T15:45:30.000Z"));
+    vi.setSystemTime(new Date("2024-05-15T15:45:30.000"));
   });
 
   afterEach(() => {
@@ -46,18 +48,15 @@ describe("DateFilterUI quick presets", () => {
   });
 
   it.each([
-    ["Today", ["2024-05-15T00:00:00.000Z", "2024-05-15T23:59:59.999Z"]],
-    ["This week", ["2024-05-12T00:00:00.000Z", "2024-05-18T23:59:59.999Z"]],
-    ["This month", ["2024-05-01T00:00:00.000Z", "2024-05-31T23:59:59.999Z"]],
-  ])(
-    "applies %s using full calendar-day boundaries",
-    (presetLabel, expectedRange) => {
-      const onApply = vi.fn();
-      render(<DateFilterUI selectedValues={[]} onApply={onApply} />);
+    ["Today", ["2024-05-15T00:00:00.000", "2024-05-15T23:59:59.999"]],
+    ["This week", ["2024-05-12T00:00:00.000", "2024-05-18T23:59:59.999"]],
+    ["This month", ["2024-05-01T00:00:00.000", "2024-05-31T23:59:59.999"]],
+  ])("applies %s using full calendar-day boundaries", (presetLabel, expectedRange) => {
+    const onApply = vi.fn();
+    render(<DateFilterUI selectedValues={[]} onApply={onApply} />);
 
-      fireEvent.click(screen.getByText(presetLabel));
+    fireEvent.click(screen.getByText(presetLabel));
 
-      expect(onApply).toHaveBeenCalledWith(expectedRange);
-    },
-  );
+    expect(onApply).toHaveBeenCalledWith(expectedRange.map(local => new Date(local).toISOString()));
+  });
 });
