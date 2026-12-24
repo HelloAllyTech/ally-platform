@@ -1110,6 +1110,14 @@ export class TrackService {
           delete item.completionCriteria.assessmentPairKey;
         }
         if (
+          item.completionCriteria &&
+          (item.type !== TrackItemType.ROLEPLAY ||
+            item.completionCriteria.assessmentMode)
+        ) {
+          // The way forward is for practice roleplays only.
+          delete item.completionCriteria.minTurnsToCountAttempt;
+        }
+        if (
           item.type !== TrackItemType.ROLEPLAY &&
           item.completionCriteria?.completionLogic !== undefined
         ) {
