@@ -303,6 +303,14 @@ void main() {
       expect(find.byKey(const Key('otp-back-button')), findsOneWidget);
     });
 
+    // OPP-1054: the Google fallback under the code needs Google sign-in set
+    // up, which tests (no GOOGLE_WEB_CLIENT_ID define) never have.
+    testWidgets('no Google fallback on the code step when Google sign-in is not set up', (tester) async {
+      await advanceToOtpStep(tester);
+
+      expect(find.byKey(const Key('otp-google-fallback')), findsNothing);
+    });
+
     testWidgets('the back arrow returns to the email step with an empty field (RN remounts EmailLogin)', (
       tester,
     ) async {

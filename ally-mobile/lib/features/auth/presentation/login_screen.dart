@@ -938,6 +938,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                       ],
                     ),
                   ),
+                  // A partner's strict mail filter can hold the code back
+                  // (OPP-1054, Allen pilot): offer Google right here.
+                  if (_googleInitFuture != null)
+                    Padding(
+                      key: const Key('otp-google-fallback'),
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            ref.t('auth.login.otp.noCode'),
+                            style: _otpSmallSerif.copyWith(color: AppColors.darkSlate, height: 20 / 12),
+                          ),
+                          const SizedBox(height: 12),
+                          _GoogleLoginButton(
+                            label: ref.t('auth.login.google.button'),
+                            isLoading: _isGoogleLoading,
+                            isDisabled: _isLoading || _isVerifying,
+                            onPressed: _signInWithGoogle,
+                            verticalScale: (v) => _vs(size, v),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),

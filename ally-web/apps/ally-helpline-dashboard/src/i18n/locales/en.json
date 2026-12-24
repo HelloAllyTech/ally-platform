@@ -293,7 +293,8 @@
         "resend": "Resend",
         "resendWithCountdown": "Resend ({{seconds}})",
         "verify": "Verify",
-        "signingIn": "Signing in..."
+        "signingIn": "Signing in...",
+        "noCode": "Didn't get the code? Check your spam or junk folder, or sign in with Google instead."
       },
       "google": {
         "button": "Continue with Google",

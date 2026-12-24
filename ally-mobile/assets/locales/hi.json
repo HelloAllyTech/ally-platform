@@ -187,6 +187,7 @@
         "resend": "पुनः भेजें",
         "resendWithCountdown": "पुनः भेजें ({{seconds}})",
         "verify": "सत्यापित करें",
+        "noCode": "कोड नहीं मिला? अपना स्पैम या जंक फ़ोल्डर देखें, या इसके बजाय Google से साइन इन करें।",
         "signingIn": "साइन इन हो रहा है...",
         "emptyCodeError": "कोड दर्ज करें।",
         "useDifferentEmail": "कोई दूसरा ईमेल उपयोग करें"

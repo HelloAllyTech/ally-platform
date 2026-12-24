@@ -187,6 +187,7 @@
         "resend": "Resend",
         "resendWithCountdown": "Resend ({{seconds}})",
         "verify": "Verify",
+        "noCode": "Didn't get the code? Check your spam or junk folder, or sign in with Google instead.",
         "signingIn": "Signing in...",
         "emptyCodeError": "Enter the code.",
         "useDifferentEmail": "Use a different email"
