@@ -2058,6 +2058,14 @@
     }
   },
   "tracks2": {
+    "breathing": {
+      "title": "साँस का अभ्यास",
+      "defaultIntro": "एक पल रुकें और अपनी साँस को स्थिर करें।",
+      "start": "शुरू करें",
+      "cycleProgress": "चक्र {{current}} / {{total}}",
+      "done": "बहुत अच्छे। आप कोर्स जारी रख सकते हैं, या एक बार फिर अभ्यास कर सकते हैं।",
+      "again": "फिर से करें"
+    },
     "breadcrumb": "सीखें",
     "language": {
       "readingIn": "{{language}} में पढ़ना",

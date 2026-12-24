@@ -2058,6 +2058,14 @@
     }
   },
   "tracks2": {
+    "breathing": {
+      "title": "श्वासाचा सराव",
+      "defaultIntro": "क्षणभर थांबा आणि तुमचा श्वास स्थिर करा.",
+      "start": "सुरू करा",
+      "cycleProgress": "चक्र {{current}} / {{total}}",
+      "done": "छान. तुम्ही कोर्स पुढे सुरू ठेवू शकता, किंवा पुन्हा एकदा सराव करू शकता.",
+      "again": "पुन्हा करा"
+    },
     "breadcrumb": "शिका",
     "language": {
       "readingIn": "{{language}} मध्ये वाचन करणे",

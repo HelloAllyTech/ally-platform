@@ -2058,6 +2058,14 @@
     }
   },
   "tracks2": {
+    "breathing": {
+      "title": "Breathing exercise",
+      "defaultIntro": "Take a moment to pause and steady your breathing.",
+      "start": "Start",
+      "cycleProgress": "Cycle {{current}} of {{total}}",
+      "done": "Well done. You can carry on with the course, or breathe through it once more.",
+      "again": "Do it again"
+    },
     "breadcrumb": "Learn",
     "language": {
       "readingIn": "Reading in {{language}}",
