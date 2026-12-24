@@ -3,6 +3,7 @@ import { FC } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatTrackBlocker } from "@components/track-visuals/trackBlocker";
+import { Button } from "@src/design-system-v2/adapters/Button";
 import { TrackBlocker } from "@types";
 
 interface LockedItemNoticeProps {
@@ -38,15 +39,13 @@ export const LockedItemNotice: FC<LockedItemNoticeProps> = ({ blocker, onGoToBlo
         <p className="text-typography-700">{t("tracks2.player.lockedFallback")}</p>
       )}
       {showButton && blocker && (
-        <button
-          type="button"
-          onClick={() => onGoToBlocker(blocker.itemId)}
-          className="mt-1 rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white hover:bg-primary-600 max-md:min-h-11"
-        >
-          {blocker.action === "RETRY"
-            ? t("tracks2.blocker.tryAgain")
-            : t("tracks2.player.lockedGoTo", { title: blocker.title })}
-        </button>
+        <div className="mt-1">
+          <Button kind="primary" size="md" onClick={() => onGoToBlocker(blocker.itemId)}>
+            {blocker.action === "RETRY"
+              ? t("tracks2.blocker.tryAgain")
+              : t("tracks2.player.lockedGoTo", { title: blocker.title })}
+          </Button>
+        </div>
       )}
     </div>
   );
