@@ -48,6 +48,7 @@ import { readTrackContext, resolveFeedbackTabs, trackHomeRoute } from "@utils";
 import { AutoTerminationNotice } from "./AutoTerminationNotice";
 import { StreakMoment } from "./components";
 import { SimulationTranscriptTab } from "../calls/components";
+import { sessionResultsRoute } from "../lab-roleplay/labRoleplay";
 import { containerVariants } from "../learn/constants";
 
 /**
@@ -102,9 +103,16 @@ export const PostSimulationSummary: FC = () => {
     { sessionId: sessionId ?? "", languageCode: i18n.language },
     { skip: !sessionId },
   );
+  // A Roleplay Lab call has no summary here: its results are on the Lab results screen. Every
+  // old link to a session (course progress, notifications, history) lands here, so send it on.
+  useEffect(() => {
+    if (summary?.isLabRoleplay && sessionId) {
+      navigate(sessionResultsRoute(sessionId, true), { replace: true });
+    }
+  }, [summary?.isLabRoleplay, sessionId, navigate]);
   const { summaryData, isShortSession, isTechnicalInterruption } = useSimulationSummaryPolling(
-    // A withheld assessment has no evaluation to wait for: stop polling.
-    summary?.resultsHidden ? undefined : sessionId,
+    // A withheld assessment, or a Lab call, has no evaluation to wait for: stop polling.
+    summary?.resultsHidden || summary?.isLabRoleplay ? undefined : sessionId,
     i18n.language,
   );
   // Neither a too-short session nor a technically-interrupted one has enough

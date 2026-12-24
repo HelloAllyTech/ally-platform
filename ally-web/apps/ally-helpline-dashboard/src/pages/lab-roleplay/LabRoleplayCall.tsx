@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 
 import { RoomAudioRenderer, RoomContext } from "@livekit/components-react";
 import { Room } from "livekit-client";
@@ -19,8 +19,15 @@ import {
 import { LIVEKIT_CONFIG, ROUTES } from "@constants";
 import { useUser } from "@hooks";
 import { Button } from "@src/design-system-v2/adapters/Button";
+import { readTrackContext, trackHomeRoute } from "@utils";
 
-import { briefToRoleplay, LAB_ROLEPLAY_TEXT, labResultsRoute, startRefusal } from "./labRoleplay";
+import {
+  briefToRoleplay,
+  LAB_ROLEPLAY_TEXT,
+  labContainerFromSearch,
+  labResultsRoute,
+  startRefusal,
+} from "./labRoleplay";
 
 /**
  * A released Roleplay Lab roleplay, played from Learn → Simulations (or a course): the shared
@@ -33,23 +40,28 @@ export const LabRoleplayCall: React.FC = () => {
   const { scenarioId: rawId } = useParams<{ scenarioId: string }>();
   const [params] = useSearchParams();
   const scenarioId = Number(rawId);
-  const trackItemProgressId = params.get("trackItemProgressId") ?? undefined;
+  // The course, case or pathway item it is played as: that item admits it, and the call counts
+  // for it. Read once per query string, so the requests below keep one stable argument.
+  const search = params.toString();
+  const container = useMemo(() => labContainerFromSearch(new URLSearchParams(search)), [search]);
   const { user } = useUser();
   const {
     data: brief,
     isLoading,
     isError,
-  } = useGetLabRoleplayBriefQuery(scenarioId, {
-    skip: !Number.isInteger(scenarioId),
-  });
-  const { data: portrait } = useGetLabRoleplayPortraitQuery(scenarioId, {
-    skip: !brief?.portrait,
-  });
+  } = useGetLabRoleplayBriefQuery(
+    { scenarioId, container },
+    { skip: !Number.isInteger(scenarioId) },
+  );
+  const { data: portrait } = useGetLabRoleplayPortraitQuery(
+    { scenarioId, container },
+    { skip: !brief?.portrait },
+  );
   const [startLabSession] = useStartLabRoleplaySessionMutation();
 
   const startSession = useCallback(async () => {
     try {
-      const session = await startLabSession({ scenarioId, trackItemProgressId }).unwrap();
+      const session = await startLabSession({ scenarioId, ...container }).unwrap();
       return {
         token: session.token,
         serverUrl: session.serverUrl,
@@ -59,7 +71,7 @@ export const LabRoleplayCall: React.FC = () => {
       const words = startRefusal(error);
       throw words ? new LabStartError(words) : error;
     }
-  }, [scenarioId, startLabSession, trackItemProgressId]);
+  }, [scenarioId, startLabSession, container]);
   const createRoom = useCallback(() => new Room(LIVEKIT_CONFIG), []);
   const lab = useLabCallSession({ startSession, createRoom });
 
@@ -70,7 +82,10 @@ export const LabRoleplayCall: React.FC = () => {
     }
   }, [lab.phase, lab.sessionId, lab.error, navigate]);
 
-  const back = () => navigate(ROUTES.LEARN);
+  // Leaving before the call: back to the course it was opened from, else Learn.
+  const trackContext = container.trackItemProgressId ? readTrackContext() : null;
+  const back = () => navigate(trackContext ? trackHomeRoute(trackContext) : ROUTES.LEARN);
+  const backLabel = trackContext ? LAB_ROLEPLAY_TEXT.backToCourse : LAB_ROLEPLAY_TEXT.back;
 
   if (isLoading) return null;
   if (isError || !brief) {
@@ -79,7 +94,7 @@ export const LabRoleplayCall: React.FC = () => {
         <ErrorNote>{LAB_ROLEPLAY_TEXT.loadFailed}</ErrorNote>
         <div>
           <Button kind="tertiary" size="md" onClick={back}>
-            {LAB_ROLEPLAY_TEXT.back}
+            {backLabel}
           </Button>
         </div>
       </main>
@@ -103,7 +118,7 @@ export const LabRoleplayCall: React.FC = () => {
           <ErrorNote>{LAB_ROLEPLAY_TEXT.updatingLong}</ErrorNote>
           <div>
             <Button kind="tertiary" size="md" onClick={back}>
-              {LAB_ROLEPLAY_TEXT.back}
+              {backLabel}
             </Button>
           </div>
         </div>

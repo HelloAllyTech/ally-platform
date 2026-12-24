@@ -293,6 +293,8 @@ export interface SimulationSummary {
   endReason?: string | null;
   scenarioPathSessionItemId?: string;
   caseSessionItemId?: string;
+  /** A Roleplay Lab call: its results are on the Lab results screen, not this summary. */
+  isLabRoleplay?: boolean;
   /** Assessment submitted with results withheld: no score, debrief or transcript. */
   resultsHidden?: boolean;
   details: {

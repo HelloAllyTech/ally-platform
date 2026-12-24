@@ -23,6 +23,7 @@ import { resolveFeedbackTabs } from "@utils";
 
 import { SummarySidebarWrapper, SimulationTranscriptTab } from ".";
 import { SimulationSummarySidebarProps } from "./types";
+import { sessionResultsRoute } from "../../lab-roleplay/labRoleplay";
 
 // The learner's own screen puts the transcript beside the debrief from 1024 px;
 // JS rather than CSS so only one transcript is ever mounted.
@@ -74,7 +75,16 @@ const SimulationSummarySidebar: FC<SimulationSummarySidebarProps> = ({
     { sessionId: summaryId, languageCode: i18n.language },
     { skip: !summaryId },
   );
-  const { summaryData, isShortSession } = useSimulationSummaryPolling(summaryId, i18n.language);
+  // A Roleplay Lab call has no summary here: open its Lab results instead (and don't poll).
+  useEffect(() => {
+    if (summary?.isLabRoleplay && summaryId) {
+      navigate(sessionResultsRoute(summaryId, true));
+    }
+  }, [summary?.isLabRoleplay, summaryId, navigate]);
+  const { summaryData, isShortSession } = useSimulationSummaryPolling(
+    summary?.isLabRoleplay ? undefined : summaryId,
+    i18n.language,
+  );
   const [createReview, { isLoading: isCreateReviewLoading }] = useCreateReviewMutation();
   const [updateReview, { isLoading: isUpdateReviewLoading }] = useUpdateReviewMutation();
 

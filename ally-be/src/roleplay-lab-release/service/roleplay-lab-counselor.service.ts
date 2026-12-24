@@ -122,6 +122,9 @@ export interface LabCounselorSession {
 export interface LabCounselorResult {
   scenarioSessionId: string;
   scenarioId: number;
+  trackItemProgressId: string | null;
+  caseSessionItemId: string | null;
+  scenarioPathSessionItemId: string | null;
   title: string;
   /** pending: the call's report has not arrived yet. abandoned: nobody joined. */
   status: 'pending' | 'ready' | 'abandoned';
@@ -357,6 +360,10 @@ export class RoleplayLabCounselorService {
     const base = {
       scenarioSessionId: session.id,
       scenarioId: session.scenarioId,
+      // The course, case or pathway item it was played as, so "Play again" counts for it too.
+      trackItemProgressId: session.trackItemProgressId ?? null,
+      caseSessionItemId: session.caseSessionItemId ?? null,
+      scenarioPathSessionItemId: session.scenarioPathSessionItemId ?? null,
       title: scenario?.title ?? '',
       cap: LAB_SAFETY_CAP,
       debrief: labDebriefOn(scenario?.metadata),

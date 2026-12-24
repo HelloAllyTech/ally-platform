@@ -383,6 +383,9 @@ const ReleaseDetails: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) =>
           >
             {t.withdraw}
           </Button>
+          {/* A roleplay still used in a course, case or pathway can't be withdrawn: the server
+              names them, so say it here rather than leave the button doing nothing. */}
+          {withdrawing.isError ? <ErrorNote>{errorText(withdrawing.error)}</ErrorNote> : null}
         </div>
       ) : null}
       <div>

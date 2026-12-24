@@ -37,11 +37,21 @@ export interface LabRoleplaySession {
   roleplay: LabRoleplayBrief;
 }
 
-export interface LabStartInput {
-  scenarioId: number;
+/** The course, case or pathway item a Lab roleplay is opened as: it admits its own items. */
+export interface LabContainerInput {
   trackItemProgressId?: string;
   caseSessionItemId?: string;
   scenarioPathSessionItemId?: string;
+}
+
+export interface LabStartInput extends LabContainerInput {
+  scenarioId: number;
+}
+
+/** A brief or portrait request: the scenario, and the item it is opened as. */
+export interface LabRoleplayRequest {
+  scenarioId: number;
+  container?: LabContainerInput;
 }
 
 export interface LabSkillResult {
@@ -57,6 +67,12 @@ export interface LabSkillResult {
 export interface LabRoleplayResult {
   scenarioSessionId: string;
   scenarioId: number;
+  /** The course, case or pathway item it was played as (absent from an older server). */
+  trackItemProgressId?: string | null;
+  caseSessionItemId?: string | null;
+  scenarioPathSessionItemId?: string | null;
+  /** A course assessment whose trainer withheld results: no score or evaluation. */
+  resultsHidden?: boolean;
   title: string;
   status: "pending" | "ready" | "abandoned";
   score: number | null;
@@ -78,17 +94,19 @@ export interface LabRoleplayResult {
 
 const labRoleplaysAPI = baseAPI.injectEndpoints({
   endpoints: builder => ({
-    getLabRoleplayBrief: builder.query<LabRoleplayBrief, number>({
-      query: scenarioId => ({
+    getLabRoleplayBrief: builder.query<LabRoleplayBrief, LabRoleplayRequest>({
+      query: ({ scenarioId, container }) => ({
         url: ApiEndpoints.LAB_ROLEPLAYS.BRIEF(scenarioId),
         method: HttpMethod.GET,
+        ...(container && Object.keys(container).length ? { params: container } : {}),
       }),
     }),
     /** The portrait as an object URL (fetched with the counselor's token), freed when unused. */
-    getLabRoleplayPortrait: builder.query<string | null, number>({
-      query: scenarioId => ({
+    getLabRoleplayPortrait: builder.query<string | null, LabRoleplayRequest>({
+      query: ({ scenarioId, container }) => ({
         url: ApiEndpoints.LAB_ROLEPLAYS.PORTRAIT(scenarioId),
         method: HttpMethod.GET,
+        ...(container && Object.keys(container).length ? { params: container } : {}),
         responseHandler: async (response: Response) =>
           response.ok ? URL.createObjectURL(await response.blob()) : null,
       }),
