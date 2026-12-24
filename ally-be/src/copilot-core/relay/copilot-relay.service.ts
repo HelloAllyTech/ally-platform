@@ -140,6 +140,14 @@ const REASON: Record<string, Record<CopilotTextLanguage, string>> = {
       'iske liye aapka free balance kam hai. Credits jodne ke liye Ally se contact karein',
     mr: 'यासाठी तुमचा मोफत बॅलन्स कमी आहे. क्रेडिट जोडण्यासाठी Ally शी संपर्क साधा',
   },
+  // COPY: needs approval (Part F: an event the watch couldn't find read as "didn't work on our side").
+  gone: {
+    en: "I couldn't find that in your bot. Check the name as the screen shows it",
+    hi: 'यह मुझे आपके बॉट में नहीं मिला। नाम वैसे ही देखें जैसे स्क्रीन पर है',
+    hinglish:
+      'yeh mujhe aapke bot me nahi mila. Naam waise hi dekhein jaise screen par hai',
+    mr: 'हे मला तुमच्या बॉटमध्ये सापडलं नाही. नाव स्क्रीनवर आहे तसंच तपासा',
+  },
   refused: {
     en: 'that one is for you to do on its own screen',
     hi: 'यह आपको उसकी अपनी स्क्रीन पर करना होगा',

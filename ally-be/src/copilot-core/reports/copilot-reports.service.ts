@@ -8,6 +8,41 @@ import { NeedsYouService } from './needs-you';
 import type { CopilotReportsDeps, StoredSchedule } from './report-tools';
 
 /** AF3-R: the gateway's reports deps over the scheduler, "Needs you" and the lists' own reads. */
+/** Words that name any event ("camp", "the"), in the languages the Copilot speaks. */
+const GENERIC_EVENT_WORDS = new Set([
+  'the',
+  'a',
+  'an',
+  'camp',
+  'event',
+  'session',
+  'workshop',
+  'कैंप',
+  'कॅम्प',
+  'शिबिर',
+  'शिविर',
+  'वाला',
+  'वाली',
+  'चा',
+  'ची',
+  'का',
+  'की',
+  // "and" as people write it; the title says "&".
+  'and',
+  'आणि',
+  'और',
+  'aur',
+  'ani',
+  'व',
+]);
+
+/** An event name's own words, for a match when the whole name isn't in the title. */
+export const wordsOf = (name: string): string[] =>
+  name
+    .toLowerCase()
+    .split(/[\s,.;:!?'"()&/-]+/u)
+    .filter((w) => w.length > 1 && !GENERIC_EVENT_WORDS.has(w));
+
 @Injectable()
 export class CopilotReports implements CopilotReportsDeps {
   constructor(
@@ -43,7 +78,19 @@ export class CopilotReports implements CopilotReportsDeps {
     const want = name.toLowerCase();
     const exact = records.find((r) => r.title.toLowerCase() === want);
     const partial = records.filter((r) => r.title.toLowerCase().includes(want));
-    const hit = exact ?? (partial.length === 1 ? partial[0] : null);
+    // AF3 (browser run): "the Warje camp" never matched "Warje BP & Sugar Camp" as a whole: its
+    // own words then, without the generic ones, each in the title, and only one such event.
+    const words = wordsOf(want);
+    const byWords = words.length
+      ? records.filter((r) => {
+          const title = r.title.toLowerCase();
+          return words.every((w) => title.includes(w));
+        })
+      : [];
+    const hit =
+      exact ??
+      (partial.length === 1 ? partial[0] : null) ??
+      (byWords.length === 1 ? byWords[0] : null);
     return hit ? { id: hit.id, title: hit.title } : null;
   }
 

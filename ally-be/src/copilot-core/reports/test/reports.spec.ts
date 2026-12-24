@@ -1,3 +1,4 @@
+import { CopilotReports, wordsOf } from '../copilot-reports.service';
 import { sameShown } from '../../gateway/screen-tools/screen-cards';
 import type { ScopedBot } from '../../across/cross-bot-scope';
 import { type NeedsYouReads, needsYouLines, needsYouOf } from '../needs-you';
@@ -270,5 +271,48 @@ describe('AF3-R card read-back', () => {
     expect(
       conditionText({ kind: 'waiting', bot: 'b', minutes: 20, n: 0 }, 'en'),
     ).toBe('anyone waits for a person for over 20 minutes');
+  });
+});
+
+describe('AF3 (browser run) finding an event to watch', () => {
+  const titles = [
+    'Warje BP & Sugar Camp',
+    'Kothrud Eye Camp',
+    'Hadapsar BP & Sugar Camp',
+    'Warje Eye Camp',
+  ];
+  const reports = new CopilotReports(
+    {} as any,
+    {} as any,
+    {} as any,
+    {
+      query: async () => ({
+        records: titles.map((title, i) => ({ id: `e${i}`, title })),
+      }),
+    } as any,
+  );
+
+  it('finds an event by its own words, in any of the languages', async () => {
+    for (const name of [
+      'Warje BP and Sugar camp',
+      'Warje BP आणि Sugar कॅम्प',
+      'warje bp & sugar',
+    ]) {
+      expect(await reports.findEvent('b1', name, 1)).toEqual({
+        id: 'e0',
+        title: 'Warje BP & Sugar Camp',
+      });
+    }
+  });
+
+  it('never guesses between two events, or from generic words alone', async () => {
+    expect(await reports.findEvent('b1', 'BP Sugar camp', 1)).toBeNull();
+    expect(await reports.findEvent('b1', 'the camp', 1)).toBeNull();
+    // Two Warje camps: "the Warje camp" is either, so it isn't guessed.
+    expect(await reports.findEvent('b1', 'the Warje camp', 1)).toBeNull();
+  });
+
+  it('keeps only the words that name this event', () => {
+    expect(wordsOf('The Warje camp!')).toEqual(['warje']);
   });
 });
