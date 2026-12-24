@@ -2159,7 +2159,8 @@
     },
     "status": {
       "completed": "ಪೂರ್ಣಗೊಂಡಿದೆ",
-      "inProgress": "ಪ್ರಗತಿಯಲ್ಲಿದೆ"
+      "inProgress": "ಪ್ರಗತಿಯಲ್ಲಿದೆ",
+      "markedIncomplete": "ಅಪೂರ್ಣ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ"
     },
     "meta": {
       "quiz": "ಕ್ವಿಜ್",

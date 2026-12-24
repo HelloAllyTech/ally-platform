@@ -2159,7 +2159,8 @@
     },
     "status": {
       "completed": "पूर्ण",
-      "inProgress": "जारी है"
+      "inProgress": "जारी है",
+      "markedIncomplete": "अधूरा चिह्नित"
     },
     "meta": {
       "quiz": "क्विज़",

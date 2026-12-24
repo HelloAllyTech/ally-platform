@@ -2159,7 +2159,8 @@
     },
     "status": {
       "completed": "Completed",
-      "inProgress": "In progress"
+      "inProgress": "In progress",
+      "markedIncomplete": "Marked incomplete"
     },
     "meta": {
       "quiz": "Quiz",

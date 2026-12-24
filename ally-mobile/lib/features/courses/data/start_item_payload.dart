@@ -574,6 +574,7 @@ class StartItemPayload {
     this.roleplayAssessmentMode = false,
     this.roleplayGate,
     this.lastRoleplayAttempt,
+    this.wayForward,
     this.assessmentSubmittedAt,
     this.assessment,
     this.caseId,
@@ -713,6 +714,7 @@ class StartItemPayload {
       lastRoleplayAttempt: type == 'ROLEPLAY'
           ? LastRoleplayAttempt.tryParse(json['lastRoleplayAttempt'])
           : null,
+      wayForward: type == 'ROLEPLAY' ? RoleplayWayForward.tryParse(json['wayForward']) : null,
       assessmentSubmittedAt: type == 'ROLEPLAY' ? json['assessmentSubmittedAt'] as String? : null,
       assessment: type == 'ROLEPLAY' ? RoleplayAssessment.tryParse(json['assessment']) : null,
       caseId: type == 'CASE' ? json['caseId'] as String? : null,
@@ -733,6 +735,9 @@ class StartItemPayload {
 
   /// Latest attempt that missed a gate; null once completed.
   final LastRoleplayAttempt? lastRoleplayAttempt;
+
+  /// Practice roleplay way forward (OPP-1050); null otherwise.
+  final RoleplayWayForward? wayForward;
 
   /// Assessment roleplay: when the one attempt was submitted; null while open.
   final String? assessmentSubmittedAt;

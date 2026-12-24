@@ -767,7 +767,8 @@
     },
     "status": {
       "completed": "Completed",
-      "inProgress": "In progress"
+      "inProgress": "In progress",
+      "markedIncomplete": "Marked incomplete"
     },
     "meta": {
       "quiz": "Quiz",
@@ -917,7 +918,20 @@
       "assessmentIntroTurns": "This is an assessment. You get one attempt, and it counts once you've taken at least {{n}} turns.",
       "shortAttempt": "That attempt was too short to count ({{taken}} of {{n}} turns). Start again when you're ready.",
       "postLocked": "Complete the pre-assessment, {{title}}, first.",
-      "assessmentSubmittedHidden": "Submitted. Your trainer will review your results."
+      "assessmentSubmittedHidden": "Submitted. Your trainer will review your results.",
+      "wayForward": {
+        "beforeRetry": "Before you try again, work on this",
+        "trySaying": "Try saying: \"{{text}}\"",
+        "fullDebrief": "Read the full debrief of your last attempt",
+        "attempts": "Attempts that counted: {{count}} of {{needed}}",
+        "attemptRule": "An attempt counts once you take at least {{turns}} turns. After {{needed}} counted attempts you can mark this roleplay incomplete and go on.",
+        "moveOn": "Mark incomplete and continue",
+        "confirm": "The next item will open. This roleplay stays incomplete, and your trainer will see that. You can come back and pass it any time.",
+        "confirmYes": "Yes, continue",
+        "cancel": "Cancel",
+        "failed": "Couldn't do that. Please try again.",
+        "movedOn": "You marked this roleplay incomplete. Come back and pass it any time; your trainer will see it once you do."
+      }
     },
     "quiz": {
       "intro": {

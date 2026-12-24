@@ -202,6 +202,11 @@ class _CourseItemPlayerScreenState
   bool _isItemCompleted(TrackDetailItem item) =>
       item.status == TrackItemStatus.completed || _justCompleted.contains(item.id);
 
+  /// Next is open on a completed item, and on a practice roleplay the learner
+  /// marked incomplete (OPP-1050) — which still never counts as completed.
+  bool _canAdvancePast(TrackDetailItem item) =>
+      _isItemCompleted(item) || item.wayForward?.movedOnAt != null;
+
   void _goToItem(String itemId) {
     setState(() => _currentItemId = itemId);
     _loadItem();
@@ -241,7 +246,7 @@ class _CourseItemPlayerScreenState
     final current = currentIndex == -1 ? null : flat[currentIndex];
     final hasPrev = currentIndex > 0;
     final hasNext = currentIndex != -1 && currentIndex < flat.length - 1;
-    final canAdvance = current != null && _isItemCompleted(current.item);
+    final canAdvance = current != null && _canAdvancePast(current.item);
     final sectionItems = current == null
         ? const <_FlatTrackItem>[]
         : flat.where((f) => f.sectionId == current.sectionId).toList();
@@ -517,6 +522,7 @@ class _CourseItemPlayerScreenState
           alreadyCompleted: alreadyCompleted,
           onLaunched: () => _refetchTrackOnReturn = true,
           trackId: widget.trackId,
+          onMovedOn: _goNextOrOverview,
         );
       default:
         return _UnsupportedItemCard(onBackToCourse: _exitToOverview);

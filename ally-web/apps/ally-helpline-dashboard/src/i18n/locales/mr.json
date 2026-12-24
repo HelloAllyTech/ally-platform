@@ -2159,7 +2159,8 @@
     },
     "status": {
       "completed": "पूर्ण",
-      "inProgress": "सुरू आहे"
+      "inProgress": "सुरू आहे",
+      "markedIncomplete": "अपूर्ण चिन्हांकित"
     },
     "meta": {
       "quiz": "क्विझ",

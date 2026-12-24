@@ -2171,7 +2171,8 @@
     },
     "status": {
       "completed": "நிறைவு",
-      "inProgress": "நடைபெறுகிறது"
+      "inProgress": "நடைபெறுகிறது",
+      "markedIncomplete": "முடிக்கப்படாதது எனக் குறிக்கப்பட்டது"
     },
     "meta": {
       "quiz": "வினாடி வினா",

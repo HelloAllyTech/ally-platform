@@ -33,6 +33,16 @@ const StateChip: FC<{ item: TrackDetailItem; isNext: boolean }> = ({ item, isNex
       </span>
     );
   }
+  if (item.status === TrackItemStatus.UNLOCKED && item.wayForward?.movedOnAt) {
+    return (
+      <span
+        className="px-2 py-[2px] text-xs font-semibold rounded-full bg-neutral-100 text-typography-700 max-md:shrink-0 max-md:whitespace-nowrap"
+        data-testid="track-item-marked-incomplete"
+      >
+        {t("tracks2.status.markedIncomplete")}
+      </span>
+    );
+  }
   if (item.status === TrackItemStatus.UNLOCKED && item.startedAt) {
     return (
       <span className="px-2 py-[2px] text-xs font-semibold rounded-full bg-warning-50 text-warning-800 max-md:shrink-0 max-md:whitespace-nowrap">
