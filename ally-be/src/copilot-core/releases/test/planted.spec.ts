@@ -195,6 +195,33 @@ describe('AF3-L planted behaviour change and safety regression', () => {
     );
   });
 
+  it('never says a publish happened when Apply held a change back', async () => {
+    const publish = RELEASE_SCREEN_TOOLS.find(
+      (t) => t.name === 'publish_changes',
+    )!;
+    const deps = (notApplied: string[]) => ({
+      releases: { publish: async () => ({ applied: [], notApplied }) },
+    });
+    const claims = { chatbotId: 'bot-1', userId: 7 } as never;
+    await expect(
+      publish.write(
+        deps(['exactAnswers (credits_required)']) as never,
+        claims,
+        {},
+      ),
+    ).rejects.toMatchObject({ response: { errorCode: 'credits_required' } });
+    await expect(
+      publish.write(
+        deps(['exactAnswers (safety_failed)']) as never,
+        claims,
+        {},
+      ),
+    ).rejects.toMatchObject({ response: { errorCode: 'not_applied' } });
+    await expect(publish.write(deps([]) as never, claims, {})).resolves.toEqual(
+      {},
+    );
+  });
+
   it('refuses publish when the waiting changes are not the ones the diff checked', async () => {
     const h = harness({ plantCrisis: false, plantTime: true });
     await runDiff(h);

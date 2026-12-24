@@ -1,4 +1,9 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { versionOf } from 'src/bot-draft/home/home-fields';
+import {
+  CREDITS_REQUIRED,
+  creditsRequired,
+} from 'src/bot-draft/working-copy/credits-gate';
 import type { CopilotRunClaims } from '../gateway/copilot-run-token.service';
 import type { CopilotCoreDeps } from '../gateway/copilot-deps';
 import type {
@@ -200,7 +205,16 @@ const publishChanges: ScreenTool = {
     };
   },
   async write(deps, claims) {
-    await deps.releases!.publish(claims.chatbotId);
+    const out = await deps.releases!.publish(claims.chatbotId);
+    // Part F: a change Apply held back is not published. The card must not say it is.
+    if (out.notApplied.length) {
+      if (out.notApplied.some((n) => n.includes(`(${CREDITS_REQUIRED})`)))
+        throw creditsRequired({ notApplied: out.notApplied });
+      throw new HttpException(
+        { errorCode: 'not_applied', message: out.notApplied.join(', ') },
+        HttpStatus.CONFLICT,
+      );
+    }
     return {};
   },
   read: (deps, claims) => readLive(deps, claims),

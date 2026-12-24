@@ -109,6 +109,7 @@ export type CopilotRefusalCode =
   | 'not_newest'
   | 'wrong_shape'
   | 'closer'
+  | 'credits'
   | 'refused';
 
 /** Who closes a go-live item, in words the plan can say (not a role name to copy). */
@@ -269,6 +270,8 @@ const refusalOf = (
       return { code: 'locked', reason, who: 'author' };
     case 'stale_field':
       return { code: 'stale', reason };
+    case 'credits_required':
+      return { code: 'credits', reason };
     default:
       return error instanceof ForbiddenException ||
         error.getStatus() === 403 ||

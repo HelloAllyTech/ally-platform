@@ -116,6 +116,14 @@ const REASON: Record<string, Record<CopilotTextLanguage, string>> = {
     hinglish: 'humari taraf se yeh nahi ho paaya',
     mr: 'आमच्याकडून हे होऊ शकलं नाही',
   },
+  // COPY: needs approval (Part F: a $0 free balance read as "do it on its own screen").
+  credits: {
+    en: 'your free balance is too low for this. Contact Ally to add credits',
+    hi: 'इसके लिए आपका मुफ़्त बैलेंस कम है। क्रेडिट जोड़ने के लिए Ally से संपर्क करें',
+    hinglish:
+      'iske liye aapka free balance kam hai. Credits jodne ke liye Ally se contact karein',
+    mr: 'यासाठी तुमचा मोफत बॅलन्स कमी आहे. क्रेडिट जोडण्यासाठी Ally शी संपर्क साधा',
+  },
   refused: {
     en: 'that one is for you to do on its own screen',
     hi: 'यह आपको उसकी अपनी स्क्रीन पर करना होगा',
