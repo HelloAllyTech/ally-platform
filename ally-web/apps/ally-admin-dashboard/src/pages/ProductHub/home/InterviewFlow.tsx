@@ -107,7 +107,7 @@ const QuestionStep: React.FC<{
         >
           {busy ? c.sending : c.next}
         </Button>
-        <span className="text-xs text-typography-700">{c.enterHint}</span>
+        <span className="text-xs text-typography-700 max-md:hidden">{c.enterHint}</span>
       </div>
       {looking && <StillLooking />}
       {/* Under the button: arriving must never move what the person is about to press. */}

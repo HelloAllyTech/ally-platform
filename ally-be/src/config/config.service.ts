@@ -790,6 +790,10 @@ export class AppConfigService {
       lifespanSecondsPerCredit: this.configService.get<number>(
         'SIMULATION_SESSION_SECONDS_PER_CREDIT',
       ),
+      /** Highest limit a course roleplay top-up may raise a learner to (OPP-1052). */
+      courseTopUpCap: Number(
+        this.configService.get<string>('SIMULATION_COURSE_TOPUP_CAP') ?? 300,
+      ),
     };
   }
 

@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import type { DraftQuestion } from '../generator/generator.store';
 import { GeneratorStore } from '../generator/generator.store';
+import { LearningStore } from '../generator/learning.store';
 import type { GateDraft } from '../generator/generator.rules';
 
 /**
@@ -233,6 +234,34 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
       });
 
       expect((await store.likedToDraft(50)).map((d) => d.id)).toContain(up);
+
+      // 12-24 (one decision): the agent picks the best score itself; it is nobody's 👍.
+      const learning = new LearningStore(ds);
+      const since = new Date(Date.now() - 60_000);
+      const decided = await learning.decisionsSince(since);
+      const [picked] = (
+        await store.transaction((m) =>
+          store.insertCandidates(
+            m,
+            run!.id,
+            // Far above any real card, so the pick below can only be this one.
+            [{ ...cand('pg-top'), score: 1e9 }],
+            new Map([[note, user]]),
+          ),
+        )
+      ).map((w) => w.draftId);
+      draftIds.push(picked);
+      expect(await store.pickStrongest(0)).toBe(0);
+      expect(await store.pickStrongest(1)).toBe(1);
+      expect(await store.draft(picked)).toMatchObject({
+        state: 'candidate',
+        reaction: 'up',
+        reactedBy: null,
+      });
+      expect(await learning.decisionsSince(since)).toBe(decided);
+      expect(
+        (await learning.decided(since)).map((d) => d.themeKey),
+      ).not.toContain('pg-top');
       expect(await store.takeForRun([up, down], run!.id)).toEqual([up]);
       expect(await store.takeForRun([up], run!.id)).toEqual([]);
       const d = draft('pg-up');
@@ -458,6 +487,8 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
       draft_answers: 1,
     });
     expect((await store.askingDrafts()).map((d) => d.id)).toContain(id);
+    // Real SQL for "a question is still open", whoever the draft waits on.
+    expect(Array.isArray(await store.draftsWithOpenQuestions())).toBe(true);
 
     // Questions change under the draft's lock.
     const answered = await store.withQuestions(id, async (d) => ({

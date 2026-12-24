@@ -126,6 +126,22 @@ async def test_planted_week_themes_many_to_many_and_no_single_note_drafts(usage)
 
 
 @pytest.mark.asyncio
+async def test_each_topic_says_which_notes_it_held_and_what_came_of_it(usage):
+    # 12-24: a note's page reads this. People's notes only, never the writer's words.
+    _, gw, _ = await run_week(InMemoryStore(), week())
+    p = submitted(gw)
+    topics = {t.theme_key: t for t in p.note_topics}
+    assert topics["offline"].outcome == "proposed"
+    assert "n-both" in topics["offline"].note_ids
+    assert "n-both" in topics["supervise"].note_ids
+    dark = topics["darkmode"]
+    assert dark.outcome == "evidence" and len(dark.note_ids) == 1
+    assert dark.need_notes + dark.need_signals >= 1
+    people = {n["id"] for n in week()["notes"] if n.get("person", True)}
+    assert {i for t in p.note_topics for i in t.note_ids} <= people
+
+
+@pytest.mark.asyncio
 async def test_drafts_the_agent_left_unreviewed_are_reviewed_in_code(usage):
     # 12-18, prod: the agent named only some drafts to the reviewer; the rest were
     # dropped "not reviewed". Code now reviews whatever has no verdict.

@@ -474,6 +474,18 @@ export const Login: FunctionComponent = () => {
             t("auth.login.otp.verify")
           )}
         </Button>
+        {import.meta.env.VITE_GOOGLE_AUTH_CLIENT_ID ? (
+          // Strict mail filters can hold the code back (OPP-1054, Allen pilot):
+          // offer Google sign-in right where a learner waits for it.
+          <div className="flex flex-col gap-3" data-testid="otp-google-fallback">
+            <p className="text-sm text-typography-700">{t("auth.login.otp.noCode")}</p>
+            <GoogleSignInButton
+              onSuccess={handleGoogleSuccess}
+              onError={handleGoogleError}
+              text={t("auth.login.google.button")}
+            />
+          </div>
+        ) : null}
       </motion.div>
     );
   };

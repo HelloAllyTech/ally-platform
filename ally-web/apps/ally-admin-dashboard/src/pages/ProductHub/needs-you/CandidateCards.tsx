@@ -58,6 +58,15 @@ export const useCandidateCards = (): {
   };
 };
 
+const words = (s: string | null | undefined) =>
+  (s ?? "")
+    .toLowerCase()
+    .replace(/,|\band\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+const sameWords = (a: string | null | undefined, b: string | null | undefined) =>
+  words(a) === words(b);
+
 const Card: React.FC<{
   candidate: HubCandidate;
   reasons: { key: string; label: string }[];
@@ -69,6 +78,9 @@ const Card: React.FC<{
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  // The agent often sizes an idea by its evidence: the same words are shown once.
+  const size = sameWords(x.size, x.evidence) ? null : x.size;
 
   const send = async (reaction: HubCandidateReaction) => {
     setError(null);
@@ -109,12 +121,12 @@ const Card: React.FC<{
           <p className="m-0 text-sm text-typography-700">{x.why}</p>
         </div>
       )}
-      {(x.size || x.evidence) && (
+      {(size || x.evidence) && (
         <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {x.size && (
+          {size && (
             <div className="flex flex-col gap-0.5">
               <dt className="text-xs text-typography-700">{c.size}</dt>
-              <dd className="m-0 text-sm text-typography-900">{x.size}</dd>
+              <dd className="m-0 text-sm text-typography-900">{size}</dd>
             </div>
           )}
           {x.evidence && (

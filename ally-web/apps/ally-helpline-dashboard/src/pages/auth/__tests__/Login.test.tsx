@@ -648,6 +648,29 @@ describe("Login Component", () => {
       // click — back to the email step, where the email field reappears.
       expect(screen.getByTestId("textfield-input")).not.toBeNull();
     });
+
+    // OPP-1054: a partner's mail filter can hold the code back.
+    it("offers Google sign-in on the code step when Google sign-in is set up", () => {
+      vi.stubEnv("VITE_GOOGLE_AUTH_CLIENT_ID", "client-id");
+      try {
+        renderAtOtpStep();
+        const fallback = screen.getByTestId("otp-google-fallback");
+        expect(fallback.textContent).toContain("Didn't get the code?");
+        expect(fallback.textContent).toContain("Continue with Google");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it("shows no Google fallback on the code step without Google sign-in", () => {
+      vi.stubEnv("VITE_GOOGLE_AUTH_CLIENT_ID", "");
+      try {
+        renderAtOtpStep();
+        expect(screen.queryByTestId("otp-google-fallback")).toBeNull();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
   });
 });
 

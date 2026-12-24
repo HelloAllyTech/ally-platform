@@ -10,6 +10,7 @@ import {
   hubAgentSettings,
   patchHubAgentSettings,
 } from '../generator/generator.rules';
+import type { HubAgentSettings } from '../generator/generator.constants';
 import { byPerson } from '../pieces/agent-written.rules';
 import { ProductHubAccessService } from '../service/product-hub-access.service';
 import { ProductHubRuleError } from '../service/product-hub-settings.rules';
@@ -360,7 +361,15 @@ export class DecisionRulesService {
     const [row] = await m.query(
       `SELECT "hubAgent" FROM "product_hub_settings" WHERE "id" = 1`,
     );
-    return this.limitsOf(hubAgentSettings(row?.hubAgent));
+    return this.limitsOfAgent(hubAgentSettings(row?.hubAgent));
+  }
+
+  /** 12-24: "Show a short card first" is off while the agent drafts its own pick (`autoDraft`). */
+  private limitsOfAgent(s: HubAgentSettings): DecisionLimits {
+    return this.limitsOf({
+      ...s,
+      candidateCards: s.candidateCards && !s.autoDraft,
+    });
   }
 
   private limitsOf(s: DecisionLimits): DecisionLimits {
@@ -380,15 +389,20 @@ export class DecisionRulesService {
     const before = hubAgentSettings(row?.hubAgent);
     let after: typeof before;
     try {
-      after = patchHubAgentSettings(before, { ...this.limitsOf(limits) });
+      // The one switch: cards first, or the agent picks and drafts by itself.
+      after = patchHubAgentSettings(before, {
+        ...this.limitsOf(limits),
+        candidateCards: true,
+        autoDraft: !limits.candidateCards,
+      });
     } catch (e) {
       if (e instanceof HubAgentRuleError)
         throw new BadRequestException(e.message);
       throw e;
     }
-    const next = this.limitsOf(after);
+    const next = this.limitsOfAgent(after);
     const changed =
-      JSON.stringify(next) !== JSON.stringify(this.limitsOf(before));
+      JSON.stringify(next) !== JSON.stringify(this.limitsOfAgent(before));
     if (changed)
       await m.query(
         `UPDATE "product_hub_settings"

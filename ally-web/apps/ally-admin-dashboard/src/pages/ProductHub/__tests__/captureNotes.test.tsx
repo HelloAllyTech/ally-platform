@@ -114,20 +114,17 @@ describe("a note opened", () => {
     api.withdraw.mockReset();
   });
 
-  it("offers no Withdraw on someone else's note, and goes back to the feed", () => {
+  it("offers no Withdraw on someone else's note, and goes back to Home", () => {
     api.note.current = note({ mine: false, authorName: "Asha" });
     renderAt();
     expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
-    expect(screen.getByRole("link", { name: "‹ Notes" }).getAttribute("href")).toBe(
-      "/product-hub/notes",
-    );
+    expect(screen.getByRole("link", { name: "‹ Home" }).getAttribute("href")).toBe("/product-hub");
   });
 
   it("shows the words, who and when, read-only: no Edit, no box", () => {
     renderAt();
-    expect(
-      screen.getByRole("heading", { name: "Learners skip the debrief on mobile" }),
-    ).toBeTruthy();
+    // Its words, once: no title repeating them.
+    expect(screen.getAllByText(/Learners skip the debrief on mobile/)).toHaveLength(1);
     expect(screen.getByText(/Two trainers said so\./)).toBeTruthy();
     expect(screen.getByText(/^Gopi · .* · typed$/)).toBeTruthy();
     expect(
@@ -156,6 +153,92 @@ describe("a note opened", () => {
       screen.getByText("You withdrew this note. It's hidden, and its words weren't changed."),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
+  });
+
+  it("offers no Withdraw once the agent has read it", () => {
+    api.note.current = note({ mine: true, canWithdraw: false });
+    renderAt();
+    expect(screen.getByText(/^You · /)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
+  });
+
+  const at = "2026-12-16T09:00:00Z";
+  const journey = (status: string, steps: object[], reads = "daily") => ({
+    status,
+    reads,
+    steps: steps.map(s => ({ at, ...s })),
+  });
+
+  it("tells what happened to it, where it stands and what comes next", () => {
+    api.note.current = note({
+      mine: true,
+      journey: journey("watching", [
+        { kind: "posted" },
+        { kind: "read" },
+        {
+          kind: "grouped",
+          topic: "Debrief on phones",
+          others: [{ id: "n2", authorName: "Asha", body: "Same here", createdAt: at }],
+        },
+        { kind: "not_enough", needNotes: 1, needSignals: 0 },
+        { kind: "something_newer" },
+      ]),
+    });
+    renderAt();
+    const box = screen.getByTestId("note-journey");
+    expect(screen.getByTestId("note-status").textContent).toBe("Watching for more");
+    expect(box.querySelectorAll("time")).toHaveLength(4);
+    expect(box.textContent).toMatch(/You posted this note/);
+    expect(box.textContent).toMatch(/Grouped with 1 similar note: Debrief on phones/);
+    expect(box.textContent).toMatch(/It needs 1 more note, from another person\./);
+    expect(screen.getByRole("link", { name: "Same here", hidden: true }).getAttribute("href")).toBe(
+      "/product-hub/notes/n2",
+    );
+    expect(screen.getByTestId("note-next").textContent).toMatch(/looks again when one comes in/);
+  });
+
+  it("follows it to release, with a link to the Opportunity and nothing left to come", () => {
+    api.note.current = note({
+      mine: false,
+      authorName: "Asha",
+      journey: journey("released", [
+        { kind: "posted" },
+        { kind: "proposed", title: "A proposal", draftId: null, sources: 4 },
+        { kind: "accepted", by: "Meera", title: "A proposal", code: "OPP-0001" },
+        { kind: "building", leader: "Ravi" },
+        { kind: "released" },
+      ]),
+    });
+    renderAt();
+    const text = screen.getByTestId("note-journey").textContent;
+    expect(text).toMatch(/Asha posted this note/);
+    expect(text).toMatch(/This note is 1 of the 4 sources/);
+    expect(screen.queryByRole("link", { name: "A proposal" })).toBeNull();
+    expect(screen.getByRole("link", { name: "OPP-0001" }).getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0001",
+    );
+    expect(text).toMatch(/Led by Ravi/);
+    expect(screen.queryByTestId("note-next")).toBeNull();
+  });
+
+  it("shows the reason it was turned down only when it was sent one", () => {
+    const declined = (reason: string | null) =>
+      note({
+        mine: true,
+        journey: journey("declined", [{ kind: "declined", by: "Meera", reason }]),
+      });
+    api.note.current = declined("Not this quarter");
+    const { unmount } = renderAt();
+    expect(screen.getByText("Not this quarter")).toBeTruthy();
+    expect(screen.getByText("Only you and the product owners see this reason.")).toBeTruthy();
+    expect(screen.getByTestId("note-next").textContent).toMatch(
+      /Talk to Meera about it, or post a new note/,
+    );
+    unmount();
+    api.note.current = declined(null);
+    renderAt();
+    expect(screen.getByText("Meera decided not to take it forward")).toBeTruthy();
+    expect(screen.queryByText(/see this reason/)).toBeNull();
   });
 
   it("someone else's note, or a missing one, is not found", () => {

@@ -254,7 +254,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
           generatedDraftId: r.generatedDraftId,
           title: r.title,
           // 12-22: what the draft is about, for its Decisions card.
-          summary: r.origin === 'agent' ? (r.draftSummary ?? null) : null,
+          summary:
+            (r.origin === 'agent' ? r.draftSummary : r.ideaWords) ?? null,
           round: r.round,
           since: r.submittedAt,
           from:

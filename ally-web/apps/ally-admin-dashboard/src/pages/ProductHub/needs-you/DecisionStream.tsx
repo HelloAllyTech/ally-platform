@@ -101,12 +101,13 @@ const StreamCard: React.FC<{
   return (
     <DecisionCard
       kind="decision"
+      kindLabel={c.kind(sourceName(card.source))}
       compact
       id={`decision-card-${card.id}`}
       testId="product-hub-stream-card"
       context={
         <>
-          {c.position(position, total, sourceName(card.source))}
+          {c.position(position, total)}
           {card.priority === "blocking" ? ` · ${c.blocking}` : ""}
         </>
       }
@@ -288,7 +289,10 @@ export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenE
 
   if (!data.card)
     return (
-      <div data-testid="product-hub-stream-empty" className="flex flex-col">
+      <div
+        data-testid="product-hub-stream-empty"
+        className="flex min-h-full flex-col bg-background-secondary"
+      >
         {lines.length > 0 && <div className="flex flex-col gap-2 px-4 pt-4 md:px-6">{lines}</div>}
         {whenEmpty}
         <div className="px-4 pb-6 md:px-6">
@@ -300,7 +304,7 @@ export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenE
   return (
     <div
       data-testid="product-hub-stream"
-      className="flex flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5"
+      className="flex min-h-full flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5"
     >
       {lines}
       <StreamCard

@@ -293,7 +293,8 @@
         "resend": "Resend",
         "resendWithCountdown": "Resend ({{seconds}})",
         "verify": "Verify",
-        "signingIn": "Signing in..."
+        "signingIn": "Signing in...",
+        "noCode": "Didn't get the code? Check your spam or junk folder, or sign in with Google instead."
       },
       "google": {
         "button": "Continue with Google",
@@ -849,6 +850,13 @@
     ]
   },
   "postSim": {
+    "autoTerminated": {
+      "title": "Why the call ended",
+      "GOAL": "The call ended because you reached this roleplay's goal. Nice work.",
+      "TIME": "The call ended because this roleplay's time limit was reached.",
+      "CLIENT": "The client ended the call because the conversation wasn't helping them. Your feedback below shows what to try differently.",
+      "RULE": "The call ended because the conversation met one of this roleplay's ending rules. Your feedback below shows what happened."
+    },
     "titlePrefix": "Role play",
     "assessmentSubmitted": {
       "title": "Your assessment is submitted",
@@ -2057,6 +2065,14 @@
     }
   },
   "tracks2": {
+    "breathing": {
+      "title": "Breathing exercise",
+      "defaultIntro": "Take a moment to pause and steady your breathing.",
+      "start": "Start",
+      "cycleProgress": "Cycle {{current}} of {{total}}",
+      "done": "Well done. You can carry on with the course, or breathe through it once more.",
+      "again": "Do it again"
+    },
     "breadcrumb": "Learn",
     "language": {
       "readingIn": "Reading in {{language}}",
@@ -2161,6 +2177,9 @@
       "finish": "Finish",
       "overallProgress": "{{pct}}% complete",
       "loadFailed": "Could not load this item. Please try again.",
+      "lockedTitle": "This part isn't open yet",
+      "lockedFallback": "Finish the earlier parts of the course to unlock it.",
+      "lockedGoTo": "Go to “{{title}}”",
       "trackLoadFailed": "Could not load this course",
       "trackLoadFailedDescription": "Something went wrong while loading this course. Please try again.",
       "retry": "Retry",

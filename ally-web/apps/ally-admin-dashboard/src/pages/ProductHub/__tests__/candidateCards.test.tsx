@@ -67,6 +67,19 @@ describe("Candidate cards (pieces 8-9)", () => {
     expect(c.textContent).not.toMatch(/wildcard|emerging/i);
   });
 
+  it("shows the size once when it only repeats the evidence (12-24)", () => {
+    const same = {
+      ...card,
+      size: "3 notes and 2 issue reports",
+      evidence: "3 notes, 2 issue reports",
+    };
+    generatorApi.candidates.current = { candidates: [same], declineReasons: reasons };
+    render(<CandidateCards />);
+    const c = screen.getByTestId("hub-candidate");
+    expect(within(c).queryByText("Size")).toBeNull();
+    expect(within(c).getByText(same.evidence)).toBeTruthy();
+  });
+
   it("Draft it drafts it and says so", async () => {
     generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
     generatorApi.react.mockReturnValue({

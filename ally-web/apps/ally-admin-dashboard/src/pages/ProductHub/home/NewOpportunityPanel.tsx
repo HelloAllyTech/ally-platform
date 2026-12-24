@@ -133,7 +133,7 @@ export const NewOpportunityPanel: React.FC<{ onClose: () => void }> = ({ onClose
               >
                 {busy ? c.starting : c.flow.next}
               </Button>
-              <span className="text-xs text-typography-700">{c.flow.enterHint}</span>
+              <span className="text-xs text-typography-700 max-md:hidden">{c.flow.enterHint}</span>
             </div>
           </div>
         )}

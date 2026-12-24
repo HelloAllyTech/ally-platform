@@ -38,7 +38,7 @@ export const captureCopy = {
   open: "Open",
   note: {
     tag: "Note",
-    back: "Notes",
+    back: "Home",
     by: (name: string | null, at: string, source: "typed" | "spoken") =>
       `${name ?? "Someone"} · ${at} · ${source === "spoken" ? "spoken" : "typed"}`,
     immutable: "Notes can't be changed. To add to this thought, post a new note.",

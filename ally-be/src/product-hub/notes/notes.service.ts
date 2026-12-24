@@ -9,6 +9,12 @@ import {
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { cleanWords } from '../capture/capture.rules';
+import { hubAgentSettings } from '../generator/generator.rules';
+import {
+  noteJourney,
+  type NoteJourney,
+  type NoteStatus,
+} from './note-journey.rules';
 import { NOTE_LIMITS, noteInput, noteTitle } from './notes.rules';
 import {
   NOTES_STORE,
@@ -38,7 +44,20 @@ export interface NoteView {
 }
 
 /** A row of the team's feed, as the admin shows it. */
-export type FeedItemView = FeedRow & { mine: boolean; canWithdraw: boolean };
+export type FeedItemView = FeedRow & {
+  mine: boolean;
+  canWithdraw: boolean;
+  /** 12-24: where the note stands; null on an interview. */
+  status: NoteStatus | null;
+};
+
+/** 12-24: one note with what happened to it. */
+export interface NotePageView extends NoteView {
+  journey: NoteJourney & {
+    /** How often the Hub agent reads new notes, for "what comes next". */
+    reads: 'daily' | 'weekly' | 'off';
+  };
+}
 
 export interface FeedView {
   items: FeedItemView[];
@@ -135,6 +154,7 @@ export class NotesService {
     ]);
     const page = rows.slice(0, NOTE_LIMITS.FEED_PAGE);
     const last = page[page.length - 1];
+    const status = await this.statuses(page.filter((r) => r.kind === 'note'));
     return {
       items: page.map((row) => {
         const mine = row.authorUserId === userId;
@@ -142,6 +162,7 @@ export class NotesService {
           ...row,
           mine,
           canWithdraw: mine && row.kind === 'note' && !row.readByAgentAt,
+          status: status.get(row.id) ?? null,
         };
       }),
       people,
@@ -154,15 +175,57 @@ export class NotesService {
 
   /**
    * One person's note, read-only, for anyone with the Hub. A withdrawn one opens for its author
-   * only, marked withdrawn. The PM Agent's notes have no page.
+   * only, marked withdrawn. The PM Agent's notes have no page. 12-24: with what happened to it.
    */
-  async get(userId: number, id: string): Promise<NoteView> {
+  async get(userId: number, id: string): Promise<NotePageView> {
     await this.assertHub(userId);
     const row = await this.store.note(id);
     const mine = row?.authorUserId === userId;
     if (!row || row.source !== 'person' || (row.withdrawnAt && !mine))
       throw new NotFoundException(NOT_FOUND);
-    return view(row, userId);
+    const [topics, drafts, settings] = await Promise.all([
+      this.store.topicsOf([id]),
+      this.store.draftsOf([id]),
+      this.store.hubSettings(),
+    ]);
+    const owner = settings.ownerIds.includes(userId);
+    const agent = hubAgentSettings(settings.hubAgent);
+    return {
+      ...view(row, userId),
+      journey: {
+        ...noteJourney(row, topics, drafts, {
+          seesReason: mine || owner,
+          opensDraft: owner,
+        }),
+        reads:
+          !agent.enabled || !agent.sources.notes
+            ? 'off'
+            : agent.dailyNotes
+              ? 'daily'
+              : 'weekly',
+      },
+    };
+  }
+
+  /** Where each of these notes stands. Nothing private is in a status, so it is the same for all. */
+  private async statuses(notes: FeedRow[]): Promise<Map<string, NoteStatus>> {
+    const ids = notes.map((n) => n.id);
+    const [topics, drafts] = await Promise.all([
+      this.store.topicsOf(ids),
+      this.store.draftsOf(ids),
+    ]);
+    const viewer = { seesReason: false, opensDraft: false };
+    return new Map(
+      notes.map((n) => [
+        n.id,
+        noteJourney(
+          { createdAt: n.at, readByAgentAt: n.readByAgentAt ?? null },
+          topics.filter((t) => t.noteId === n.id),
+          drafts.filter((d) => d.noteId === n.id),
+          viewer,
+        ).status,
+      ]),
+    );
   }
 
   /** Withdraw my note: hidden from everyone; its words stay as they were. Idempotent for its author. */

@@ -105,6 +105,7 @@ class FakeStore {
   });
   addToolSpend = jest.fn(async () => undefined);
   transaction = jest.fn(async (fn: (m: unknown) => unknown) => fn({}));
+  insertNoteTopics = jest.fn(async () => undefined);
   insertDrafts = jest.fn(
     async (
       _m: unknown,
@@ -135,6 +136,13 @@ class FakeStore {
   signals = jest.fn(async (id: string) => this.sigs.get(id) ?? []);
   askingDrafts = jest.fn(async () =>
     this.drafts.filter((d) => d.state === 'asking'),
+  );
+  draftsWithOpenQuestions = jest.fn(async () =>
+    this.drafts.filter(
+      (d) =>
+        ['asking', 'with_owner'].includes(d.state) &&
+        d.questions.some((q) => q.status === 'asked'),
+    ),
   );
   withQuestions = jest.fn(
     async (id: string, fn: (d: GeneratedDraftRow) => Promise<any>) => {
@@ -265,6 +273,16 @@ class FakeStore {
       )
       .slice(0, n),
   );
+  pickStrongest = jest.fn(async (n: number) => {
+    const best = this.drafts
+      .filter((d) => d.state === 'candidate' && !d.reaction)
+      .sort(
+        (a, b) => ((b.card as any)?.score ?? 0) - ((a.card as any)?.score ?? 0),
+      )
+      .slice(0, n);
+    for (const d of best) Object.assign(d, { reaction: 'up', reactedBy: null });
+    return best.length;
+  });
   takeForRun = jest.fn(async (ids: string[], runId: string) =>
     this.drafts
       .filter((d) => ids.includes(d.id) && !d.draftRunId)
@@ -309,6 +327,7 @@ function world(
     models?: HubModelsService;
     connectors?: SignalConnector[];
     candidates?: boolean;
+    autoDraft?: boolean;
   } = {},
 ) {
   const store = new FakeStore();
@@ -317,7 +336,11 @@ function world(
   store.raw =
     opts.on === false
       ? {}
-      : { enabled: true, candidateCards: opts.candidates === true };
+      : {
+          enabled: true,
+          autoDraft: opts.autoDraft === true,
+          candidateCards: opts.candidates === true,
+        };
   const hub = new Set(opts.hub ?? [OWNER, AUTHOR]);
   const posted: GenerationRunRequest[] = [];
   const ai = {
@@ -631,6 +654,7 @@ describe('Hub agent generator (chunk 13g)', () => {
       const w = world();
       w.store.raw = {
         enabled: true,
+        autoDraft: false,
         candidateCards: false,
         sources: { pm_agent: false, web: false },
       };
@@ -682,6 +706,7 @@ describe('Hub agent generator (chunk 13g)', () => {
 
       w.store.raw = {
         enabled: true,
+        autoDraft: false,
         candidateCards: false,
         sources: { roadmap_ideas: true },
       };
@@ -1782,6 +1807,76 @@ describe('Hub agent run report size (12-17)', () => {
       w.store.runs.pop();
       await w.service.tick(new Date('2026-12-21T06:00:00Z'));
       expect(w.posted[w.posted.length - 1].mode).toBe('draft_candidates');
+    });
+
+    describe('12-24: one decision (the agent picks and drafts by itself)', () => {
+      const auto = async () => {
+        const w = await withCandidate();
+        w.store.raw = { ...w.store.raw, autoDraft: true };
+        return w;
+      };
+      const TICK = new Date('2026-12-16T06:00:00Z');
+
+      it('shows nobody a card, and drafts its own pick on the next tick', async () => {
+        const w = await auto();
+        expect(await w.service.candidatesFor(OWNER)).toEqual([]);
+        expect(await w.service.candidateCount(OWNER)).toBe(0);
+        await w.service.tick(TICK);
+        const body = w.posted[w.posted.length - 1];
+        expect(body.mode).toBe('draft_candidates');
+        expect(body.ownerChosen).toBe(false);
+        expect(body.candidates!.map((c) => c.draftId)).toEqual([w.id]);
+        // Nobody's 👍: it must never read as a person's.
+        expect(w.store.drafts.find((d) => d.id === w.id)!.reactedBy).toBeNull();
+      });
+
+      it('picks the best score first, only as many as there is room for', async () => {
+        const w = await auto();
+        const first = w.store.drafts.find((d) => d.id === w.id)!;
+        const better = {
+          ...first,
+          id: randomUUID(),
+          themeKey: 'better',
+          card: { ...(first.card as any), score: 99 },
+        };
+        w.store.drafts.push(better as any);
+        w.store.raw = { ...w.store.raw, queueMax: 1 };
+        await w.service.tick(TICK);
+        expect(
+          w.posted[w.posted.length - 1].candidates!.map((c) => c.draftId),
+        ).toEqual([better.id]);
+        expect(first.reaction ?? null).toBeNull();
+      });
+
+      it('sends a draft to the product owner with its question still open, and the person can still answer', async () => {
+        const w = await auto();
+        const d = w.store.drafts.find((x) => x.id === w.id)!;
+        Object.assign(d, {
+          state: 'asking',
+          reaction: 'up',
+          questions: [
+            {
+              id: 'q1',
+              text: 'Which step is slow?',
+              proposedAnswers: [],
+              status: 'asked',
+              answer: null,
+              askedAt: new Date().toISOString(),
+              holders: [AUTHOR],
+              recipients: [{ userId: AUTHOR, why: 'note' }],
+            },
+          ],
+        });
+        await w.service.advanceDrafts(TICK);
+        expect(d.state).toBe('with_owner');
+        expect(await w.service.questionsFor(AUTHOR)).toHaveLength(1);
+        // The owner reads it on the draft they decide, not as a second card.
+        d.questions[0].holders = [AUTHOR, OWNER];
+        expect(await w.service.questionsFor(OWNER)).toHaveLength(0);
+        await w.service.answer(AUTHOR, d.id, 'q1', { text: 'The mic step' });
+        expect(d.questions[0].status).toBe('answered');
+        expect(d.state).toBe('with_owner');
+      });
     });
 
     it('later keeps the card out of the list without a reason', async () => {

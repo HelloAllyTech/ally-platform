@@ -15,16 +15,23 @@ from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.debrief_graph.gateway import is_transient
+from app.core.product_hub.generator.decisions import BUG_HELD
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.schemas import (
     CandidateOut,
     DraftOut,
     DroppedOut,
+    NoteTopicOut,
     ReportOut,
     SubmitDrafts,
     WatchingOut,
 )
-from app.core.product_hub.generator.signals import exploration_slots, source_of
+from app.core.product_hub.generator.signals import (
+    PERSON,
+    bar_needs,
+    exploration_slots,
+    source_of,
+)
 from app.core.strategy_agent.gateway import GatewayError
 
 SUBMIT_TOOL = "submit_drafts"
@@ -212,9 +219,48 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
         drafts=kept,
         candidates=candidates,
         watching=watching[:WATCHING_CAP],
+        # The owner's picks were grouped by the run that proposed them.
+        note_topics=[] if owner_chosen else note_topics(run, themes, kept_keys),
         report=report,
     )
     return payload, kept_raw
+
+
+def note_topics(
+    run: HubRun, themes: Dict[str, Any], kept_keys: set
+) -> List[NoteTopicOut]:
+    """12-24: every theme that holds a person's note, and what came of it."""
+    out: List[NoteTopicOut] = []
+    for key, t in themes.items():
+        signals = list((t.get("signals") or {}).values())
+        note_ids = [
+            s["noteId"]
+            for s in signals
+            if s.get("noteId") and s.get("source") == PERSON
+        ]
+        if not note_ids:
+            continue
+        needs = bar_needs(signals, run.request.evidence_bar)
+        if key in kept_keys:
+            outcome = "proposed"
+        elif t.get("missing") == BUG_HELD:
+            outcome = "bug"
+        elif any(needs.values()):
+            outcome = "evidence"
+        else:
+            outcome = "other"
+        short = outcome == "evidence"
+        out.append(
+            NoteTopicOut(
+                theme_key=key,
+                title=t["title"],
+                outcome=outcome,
+                need_notes=needs["notes"] if short else 0,
+                need_signals=needs["signals"] if short else 0,
+                note_ids=list(dict.fromkeys(note_ids)),
+            )
+        )
+    return out
 
 
 def unfit_themes(state: Dict[str, Any]) -> Dict[str, str]:

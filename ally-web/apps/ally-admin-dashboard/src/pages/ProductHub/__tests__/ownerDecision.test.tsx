@@ -82,7 +82,15 @@ describe("the product owner decides (HP11)", () => {
     expect(screen.getByTestId("owner-decision-status").textContent).toBe(
       "Waiting for your decision",
     );
+    // 12-24: the heading is the PRD's.
+    expect(screen.getByTestId("hub-decision-heading").textContent).toBe(
+      "Trainers see who hasn't started",
+    );
+    // Accept and Reject are outside the part that scrolls.
     const actions = screen.getByTestId("owner-decision-actions");
+    // (On a phone the page is one column, so they stick to its top instead.)
+    expect(actions.closest("[class~='md:overflow-y-auto']")).toBeNull();
+    expect(actions.className).toContain("sticky top-0");
     expect(within(actions).getByRole("button", { name: "Accept…" })).toBeTruthy();
     expect(within(actions).getByRole("button", { name: "Reject…" })).toBeTruthy();
   });

@@ -87,6 +87,7 @@ import {
   gateCandidates,
   gateDrafts,
   hubAgentSettings,
+  noteTopicsOf,
   istMonthStart,
   pmFilingNote,
   runBudget,
@@ -110,6 +111,10 @@ const OFF = 'The Product Hub is not available for your account.';
 const NOT_FOUND = 'That draft does not exist.';
 const day = 24 * 60 * 60_000;
 const CANDIDATE_GONE = 'That candidate is no longer waiting for you.';
+
+/** 12-24: a question can be answered until the draft is decided, not only before it is sent. */
+const takesAnswers = (state: string) =>
+  state === 'asking' || state === 'with_owner';
 
 type RunMode = 'drafts' | 'candidates' | 'draft_candidates';
 
@@ -448,7 +453,7 @@ export class HubGeneratorService
     const mode: RunMode =
       trigger === 'candidate'
         ? 'draft_candidates'
-        : s.candidateCards
+        : s.autoDraft || s.candidateCards
           ? 'candidates'
           : 'drafts';
     const base = {
@@ -634,7 +639,12 @@ export class HubGeneratorService
             }
           : {}),
         ...(mode === 'draft_candidates'
-          ? { candidates: await this.candidatesIn(chosen) }
+          ? {
+              candidates: await this.candidatesIn(chosen),
+              // 12-24: the agent's own pick is dropped when it doesn't fit; a person's is kept
+              // with a remark saying why.
+              ownerChosen: chosen.some((c) => c.reactedBy !== null),
+            }
           : {}),
         ...(await this.roleModels()),
       });
@@ -670,7 +680,15 @@ export class HubGeneratorService
       live.queueMax - (await this.store.openDraftCount()),
     );
     if (room <= 0) return null;
-    const liked = await this.store.likedToDraft(room);
+    let liked = await this.store.likedToDraft(room);
+    if (live.autoDraft && liked.length < room) {
+      // Nothing is picked that this month can't pay for: it would wait marked, and every tick
+      // would log a skipped run.
+      const spent = await this.store.spentSince(istMonthStart(now));
+      if ('skip' in runBudget(live, spent)) return null;
+      if (await this.store.pickStrongest(room - liked.length))
+        liked = await this.store.likedToDraft(room);
+    }
     if (!liked.length) return null;
     return this.start(
       'candidate',
@@ -1371,6 +1389,15 @@ export class HubGeneratorService
         m,
       );
       if (!done) throw new AgentGatewayRefusal('run_not_running');
+      await this.store.insertNoteTopics(
+        m,
+        run.id,
+        noteTopicsOf(
+          input.noteTopics,
+          ctx.notes,
+          new Set(out.map((w) => w.themeKey)),
+        ),
+      );
       return out;
     });
     this.webSearches.delete(run.id);
@@ -1379,10 +1406,12 @@ export class HubGeneratorService
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted written=${written.length} dropped=${gate.dropped.length}`,
     );
-    // A draft with no question to ask goes to the product owners at once.
+    // A draft with no question to ask goes to the product owners at once; 12-24 (one decision):
+    // so does one with open questions. The page shows them, and people can still answer.
     for (const w of written) {
       const d = withQuestions.find((x) => x.draft.themeKey === w.themeKey);
-      if (d && !d.questions.length) await this.store.sendToOwners(w.draftId);
+      if (d && (s.autoDraft || !d.questions.length))
+        await this.store.sendToOwners(w.draftId);
     }
     return {
       ok: true,
@@ -1482,6 +1511,15 @@ export class HubGeneratorService
         m,
       );
       if (!done) throw new AgentGatewayRefusal('run_not_running');
+      await this.store.insertNoteTopics(
+        m,
+        run.id,
+        noteTopicsOf(
+          input.noteTopics,
+          ctx.notes,
+          new Set(out.map((w) => w.themeKey)),
+        ),
+      );
       return out;
     });
     this.webSearches.delete(run.id);
@@ -1571,6 +1609,7 @@ export class HubGeneratorService
   async candidatesFor(userId: number) {
     if (!(await this.hasHub(userId))) return [];
     if (!(await this.ownersWithHub()).includes(userId)) return [];
+    if ((await this.settings()).autoDraft) return [];
     const out = [];
     for (const c of await this.store.openCandidates(L.CANDIDATES_LIST_MAX)) {
       const signals = await this.store.signals(c.id);
@@ -1598,6 +1637,7 @@ export class HubGeneratorService
   async candidateCount(userId: number): Promise<number> {
     if (!(await this.hasHub(userId))) return 0;
     if (!(await this.ownersWithHub()).includes(userId)) return 0;
+    if ((await this.settings()).autoDraft) return 0;
     return (await this.store.openCandidates(L.CANDIDATES_LIST_MAX)).length;
   }
 
@@ -1678,6 +1718,11 @@ export class HubGeneratorService
     const before = now.getTime() - settings.questionDays * day;
     let moved = 0;
     for (const d of await this.store.askingDrafts()) {
+      // 12-24 (one decision): it goes now, its open questions still open.
+      if (settings.autoDraft) {
+        if (await this.store.sendToOwners(d.id)) moved += 1;
+        continue;
+      }
       const open = d.questions.filter((q) => q.status === 'asked');
       if (open.length && new Date(d.createdAt).getTime() > before) continue;
       if (open.length)
@@ -1705,8 +1750,10 @@ export class HubGeneratorService
       why: string | null;
       since: string;
     }[] = [];
-    for (const d of await this.store.askingDrafts())
-      for (const q of d.questions)
+    // A product owner reads an open question on the draft they decide, not as a second card.
+    const owner = (await this.ownersWithHub()).includes(userId);
+    for (const d of await this.store.draftsWithOpenQuestions())
+      for (const q of owner && d.state === 'with_owner' ? [] : d.questions)
         if (q.status === 'asked' && q.holders.includes(userId))
           out.push({
             draftId: d.id,
@@ -1740,7 +1787,7 @@ export class HubGeneratorService
     const name = (await this.store.names([userId])).get(userId) ?? null;
     const result = await this.store.withQuestions(draftId, async (d) => {
       const q = d.questions.find((x) => x.id === questionId);
-      if (!q || d.state !== 'asking' || !q.holders.includes(userId))
+      if (!q || !takesAnswers(d.state) || !q.holders.includes(userId))
         throw new NotFoundException('That question is not waiting on you.');
       if (q.status !== 'asked')
         throw new ConflictException('That question was already answered.');
@@ -1810,7 +1857,7 @@ export class HubGeneratorService
       const q = d.questions.find((x) => x.id === questionId);
       if (
         !q ||
-        d.state !== 'asking' ||
+        !takesAnswers(d.state) ||
         !q.holders.includes(userId) ||
         q.status !== 'asked'
       )
@@ -1989,7 +2036,10 @@ export class HubGeneratorService
           name: names.get(r.userId) ?? null,
           why: r.why,
         })),
-        mine: q.status === 'asked' && q.holders.includes(userId),
+        mine:
+          takesAnswers(d.state) &&
+          q.status === 'asked' &&
+          q.holders.includes(userId),
         criterionKey: q.criterionKey ?? null,
       })),
     };

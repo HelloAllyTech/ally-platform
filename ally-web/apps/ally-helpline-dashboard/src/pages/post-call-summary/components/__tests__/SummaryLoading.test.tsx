@@ -26,8 +26,9 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   ),
 }));
 
-// Mock lucide-react
-vi.mock("lucide-react", () => ({
+// Mock lucide-react's icons this component shows; the design system loads others of its own.
+vi.mock("lucide-react", async importOriginal => ({
+  ...(await importOriginal<object>()),
   Check: (props: any) => <svg data-testid="check-icon" {...props} />,
   Info: (props: any) => <svg data-testid="info-icon" {...props} />,
   CircleX: (props: any) => <svg data-testid="circle-x-icon" {...props} />,
