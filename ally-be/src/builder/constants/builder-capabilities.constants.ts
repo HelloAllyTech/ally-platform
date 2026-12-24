@@ -247,6 +247,19 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     keywords: ['reminder', 'nudge', 'inactive', 're-engage', 'streak reminder'],
   },
   {
+    id: 'course-reminders',
+    name: 'Course reminders',
+    whatItIs:
+      'Per-course reminders an org admin turns on, with an optional due date: learners who ' +
+      'started the course and stalled get an in-app note, email and push every two days, and ' +
+      'can stop them for that course.',
+    reuseWhen:
+      'A request wants to chase learners to finish an assigned course or set a course deadline. ' +
+      'Extend these settings rather than adding another per-course reminder loop.',
+    modules: ['ally-be:src/course-reminder'],
+    keywords: ['course reminder', 'due date', 'deadline', 'overdue', 'finish course'],
+  },
+  {
     id: 'product-analytics',
     name: 'Product analytics (PostHog)',
     whatItIs:

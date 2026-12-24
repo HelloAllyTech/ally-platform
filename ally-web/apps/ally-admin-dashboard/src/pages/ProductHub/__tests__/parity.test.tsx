@@ -67,6 +67,8 @@ vi.mock("@api/productHub", () => ({
     e?.data?.message ?? fallback,
 }));
 vi.mock("@api/productHubRoadmap", () => ({
+  useGetHubRoadmapQuery: () => ({ data: undefined }),
+  useOrderHubOpportunityMutation: () => [vi.fn(), { isLoading: false }],
   useGetHubOpportunityQuery: () => ({
     data: api.opportunity.current,
     currentData: api.opportunity.current,

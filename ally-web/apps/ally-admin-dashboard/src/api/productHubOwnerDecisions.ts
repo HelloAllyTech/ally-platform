@@ -69,6 +69,11 @@ export interface HubOwnerDecisionDetail extends HubOwnerDecisionRound {
   parts?: HubDraftPart[];
 }
 
+/** 12-24: one Opportunity I accepted or rejected, for the Decided list. */
+export interface HubOwnerDecided extends HubOwnerDecisionRound {
+  title: string | null;
+}
+
 export interface HubMyDecisions {
   /** Chunk 13g: `agent` rows are drafts the Hub agent wrote: no idea, no creator. */
   owner: {
@@ -116,6 +121,10 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getHubMyDecisions: builder.query<HubMyDecisions, null>({
       query: () => ({ url: P.OWNER_DECISIONS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    getHubOwnerDecided: builder.query<HubOwnerDecided[], void>({
+      query: () => ({ url: P.OWNER_DECISIONS_DECIDED, method: HttpMethod.GET }),
       providesTags: all,
     }),
     getHubOwnerDecision: builder.query<HubOwnerDecisionDetail, string>({
@@ -193,6 +202,7 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
 
 export const {
   useGetHubMyDecisionsQuery,
+  useGetHubOwnerDecidedQuery,
   useGetHubOwnerDecisionQuery,
   useAcceptHubOwnerDecisionMutation,
   useRejectHubOwnerDecisionMutation,

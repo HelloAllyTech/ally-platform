@@ -128,7 +128,7 @@ export const FixedCosts: React.FC = () => {
                 <span className="tabular-nums">{formatUsd(microsToUsd(cost.amountMicros))}</span>
                 <button
                   type="button"
-                  className="underline text-primary-600 min-h-[32px]"
+                  className="underline text-primary-600 min-h-[32px] min-w-[32px]"
                   onClick={() => {
                     setError(null);
                     setDraft({
@@ -142,7 +142,7 @@ export const FixedCosts: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  className="underline text-destructive-500 min-h-[32px]"
+                  className="underline text-destructive-500 min-h-[32px] min-w-[32px]"
                   onClick={() => remove(cost)}
                 >
                   {F.delete}

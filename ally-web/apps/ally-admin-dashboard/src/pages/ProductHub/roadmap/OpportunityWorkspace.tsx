@@ -40,7 +40,7 @@ export const prdHeaderLine = (o: HubOpportunity) =>
  * the box to ask or tell the Hub what to change. The PRD has its leader and build on its header line; a change can come from the chat (it waits highlighted in
  * its section, with Accept edit / Reject there) or from editing a section in place. Its stage,
  * leader, build, comments and activity follow the PRD. 12-15 (owner): on a narrow screen the two
- * stacked read badly (the box mid-page, the PRD hanging under it), so below `lg` a Chat | PRD switch
+ * stacked read badly (the box mid-page, the PRD hanging under it), so below `lg` a PRD | Chat switch
  * under the title shows one at a time, the box docked at the bottom of the chat. "Show it" on a
  * suggestion switches to the PRD (`SHOW_PRD_EVENT`).
  *
@@ -70,7 +70,8 @@ export const OpportunityWorkspace: React.FC<{
   // Chunk 13g: or one accepted from the Hub agent's draft, with a written PRD and no interview.
   const asDocument = showsAsDocument(o, !!o.prd?.sections.some(s => s.needed));
   const { hash } = useLocation();
-  const [pane, setPane] = React.useState<"chat" | "prd">(hash === "#prd" ? "prd" : "chat");
+  // 12-24: a narrow screen opens on the PRD, with the chat one tap away.
+  const [pane, setPane] = React.useState<"chat" | "prd">("prd");
   // A link to the PRD from this same page only changes the hash.
   React.useEffect(() => {
     if (hash === "#prd") setPane("prd");
@@ -116,7 +117,7 @@ export const OpportunityWorkspace: React.FC<{
         data-testid="workspace-pane-switch"
         className="flex border-0 border-b border-solid border-border-light bg-white px-4 lg:hidden"
       >
-        {(["chat", "prd"] as const).map(k => (
+        {(["prd", "chat"] as const).map(k => (
           <button
             key={k}
             type="button"

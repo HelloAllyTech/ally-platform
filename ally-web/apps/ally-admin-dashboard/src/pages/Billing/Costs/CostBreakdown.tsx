@@ -185,7 +185,7 @@ export const CostBreakdown: React.FC<{
                     {clickable ? (
                       <button
                         type="button"
-                        className="text-left underline text-primary-600"
+                        className="text-left underline text-primary-600 min-h-[32px]"
                         onClick={() => setOpenId(row.key)}
                       >
                         {name}

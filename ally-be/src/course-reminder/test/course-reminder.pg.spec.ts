@@ -4,7 +4,7 @@ import {
   describePg,
   openTestDataSource,
 } from '../../whatsapp/shared-store/test/shared-store.pg';
-import { CreateCourseReminders1996580000000 } from '../../database/migrations/1996580000000-CreateCourseReminders';
+import { CreateCourseReminders1996600000000 } from '../../database/migrations/1996600000000-CreateCourseReminders';
 import { CourseReminderEvaluatorService } from '../service/course-reminder-evaluator.service';
 import { COURSE_REMINDER_TYPE } from '../constant/course-reminder.constant';
 
@@ -24,7 +24,7 @@ describePg('Course reminder candidates (Postgres)', () => {
 
   beforeAll(async () => {
     dataSource = await openTestDataSource();
-    await new CreateCourseReminders1996580000000().up(
+    await new CreateCourseReminders1996600000000().up(
       dataSource.createQueryRunner(),
     );
     evaluator = new CourseReminderEvaluatorService(

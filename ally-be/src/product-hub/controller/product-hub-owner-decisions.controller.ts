@@ -49,6 +49,15 @@ export class ProductHubOwnerDecisionsController {
     return this.decisions.decisionsFor(req.user.id);
   }
 
+  // Before `:id`, which takes only a UUID.
+  @Get('owner-decisions/decided')
+  @ApiOperation({
+    summary: 'What I accepted or rejected as a product owner, newest first',
+  })
+  decided(@Req() req: AuthedRequest) {
+    return this.decisions.decidedFor(req.user.id);
+  }
+
   @Get('owner-decisions/:id')
   @ApiOperation({ summary: 'One decision, for the product owner’s page' })
   one(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {

@@ -6,6 +6,8 @@ import { CardLabelled } from "../components/DecisionCard";
 import { needsHeadCopy as c, ownerDecisionCopy } from "../copy";
 import { Button } from "../HubButton";
 import { ACTION, cardTag, DECISIONS_TAG_PARAM, type DecisionRow } from "./decisionRows";
+import { DecidedButton, DecisionsBar } from "./DecisionsBar";
+import { WhereFrom } from "./DraftSources";
 import { DraftWithQuestions } from "./DraftWithQuestions";
 import { DraftAcceptDialog, DraftRejectDialog } from "./GeneratedDraftPage";
 import { OwnerAcceptDialog, OwnerRejectDialog } from "./OwnerDecisionPage";
@@ -41,7 +43,7 @@ const DecideHere: React.FC<{ to: string; decide: NonNullable<DecisionRow["decide
         (agent ? (
           <DraftAcceptDialog id={decide.id} onClose={close} stay />
         ) : (
-          <OwnerAcceptDialog id={decide.id} onClose={close} stay />
+          <OwnerAcceptDialog id={decide.id} raisedBy={decide.fromId} onClose={close} stay />
         ))}
       {dialog === "reject" &&
         (agent ? (
@@ -61,51 +63,61 @@ const OpenCard: React.FC<{ row: DecisionRow; markSeen: (id: string) => void }> =
   <section
     data-testid="hub-decision-row"
     data-kind={row.kind}
-    className="flex flex-col gap-3 border border-solid border-border-light bg-white p-4 sm:p-6"
+    className="flex flex-col border border-solid border-border-light bg-white lg:flex-row"
   >
-    <h2 data-testid="hub-decision-title" className="m-0 text-lg font-semibold text-typography-900">
-      {row.title}
-    </h2>
-    {row.meta && <p className="m-0 text-sm text-typography-700">{row.meta}</p>}
-    {row.context && (
-      <p data-testid="hub-decision-context" className="m-0 text-base text-typography-900">
-        {row.context}
-      </p>
-    )}
-    {row.why && <p className="m-0 text-sm text-warning-600">{row.why}</p>}
-    {row.hint && (
-      <p data-testid="hub-decision-hint" className="m-0 text-sm text-typography-700">
-        {row.hint}
-      </p>
-    )}
-    {!!row.suggested?.length && (
-      <div data-testid="hub-decision-suggested" className="flex flex-col gap-1.5">
-        <p className="m-0 text-xs text-typography-700">{c.suggested}</p>
-        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-          {row.suggested.map(s => (
-            <li
-              key={s}
-              className="border border-solid border-border-light bg-gray-50 px-2.5 py-1 text-sm text-typography-900"
-            >
-              {s}
-            </li>
-          ))}
-        </ul>
-      </div>
-    )}
-    <div className="border-0 border-t border-solid border-border-light pt-4">
-      {row.decide ? (
-        <DecideHere to={row.to} decide={row.decide} />
-      ) : (
-        <Link
-          to={row.to}
-          onClick={row.seenId ? () => markSeen(row.seenId!) : undefined}
-          className="inline-flex min-h-10 items-center bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
+    <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-6">
+      <Tag row={row} />
+      <h2
+        data-testid="hub-decision-title"
+        className="m-0 text-xl font-semibold text-typography-900"
+      >
+        {row.title}
+      </h2>
+      {row.meta && <p className="m-0 text-sm text-typography-700">{row.meta}</p>}
+      {row.context && (
+        <p
+          data-testid="hub-decision-context"
+          className="m-0 max-w-[760px] text-base text-typography-900"
         >
-          {ACTION[row.kind]}
-        </Link>
+          {row.context}
+        </p>
       )}
+      {row.why && <p className="m-0 text-sm text-warning-600">{row.why}</p>}
+      {row.hint && (
+        <p data-testid="hub-decision-hint" className="m-0 text-sm text-typography-700">
+          {row.hint}
+        </p>
+      )}
+      {!!row.suggested?.length && (
+        <div data-testid="hub-decision-suggested" className="flex flex-col gap-1.5">
+          <p className="m-0 text-xs text-typography-700">{c.suggested}</p>
+          <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+            {row.suggested.map(s => (
+              <li
+                key={s}
+                className="border border-solid border-border-light bg-gray-50 px-2.5 py-1 text-sm text-typography-900"
+              >
+                {s}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="mt-auto border-0 border-t border-solid border-border-light pt-4">
+        {row.decide ? (
+          <DecideHere to={row.to} decide={row.decide} />
+        ) : (
+          <Link
+            to={row.to}
+            onClick={row.seenId ? () => markSeen(row.seenId!) : undefined}
+            className="inline-flex min-h-10 items-center bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
+          >
+            {ACTION[row.kind]}
+          </Link>
+        )}
+      </div>
     </div>
+    {row.sourcesOf && <WhereFrom draftId={row.sourcesOf} />}
   </section>
 );
 
@@ -122,7 +134,7 @@ const Tag: React.FC<{ row: DecisionRow }> = ({ row }) => {
 /**
  * Decisions, for what existed before decision cards: what waits on me, one card at a time, never a
  * list (owner, 2026-12-19). 12-22 redesign (canvas "Product Hub: Decisions redesign"): the card
- * sits centred with its buttons under it; "Card 2 of 19" and its bar move with Previous and Next
+ * sits centred with its buttons in it; "Card 2 of 19" and its bar move with Previous and Next
  * (Next only skips: nothing is sent); every card carries a tag. 12-24 (owner): the tag is a label
  * only, there are no filters, so the queue is one line of cards. A draft's questions are one card with the draft beside them. A question, an "outside the bets"
  * decision, a leader choice, an idea or a suggestion is answered right here on its own card; every
@@ -140,7 +152,12 @@ export const NeedsHead: React.FC<{
   const [moved, setAt] = useState<number | null>(null);
   const tag = params.get(DECISIONS_TAG_PARAM);
   const at = moved ?? Math.max(0, tag ? rows.findIndex(r => cardTag(r).tag === tag) : 0);
-  if (!rows.length) return null;
+  if (!rows.length)
+    return (
+      <div className="flex justify-end">
+        <DecidedButton />
+      </div>
+    );
   // A card answered here leaves the list, so the same place shows the next one.
   const i = Math.min(at, rows.length - 1);
   const head = rows[i];
@@ -149,37 +166,20 @@ export const NeedsHead: React.FC<{
   const wide = head.kind === "draftQuestion" && !!head.draftId;
 
   return (
-    <div
-      data-testid="needs-head"
-      className={`mx-auto flex w-full flex-col gap-4 ${wide ? "max-w-[1240px]" : "max-w-[880px]"}`}
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex min-w-[200px] flex-1 flex-col gap-2">
-          <p className="m-0 text-sm text-typography-700" data-testid="needs-head-position">
-            <span className="font-semibold text-typography-900">{c.position(i + 1, n)}</span>{" "}
-            {c.waiting}
-          </p>
-          <div aria-hidden className="h-1 w-full bg-gray-100">
-            <div className="h-1 bg-primary-500" style={{ width: `${((i + 1) / n) * 100}%` }} />
-          </div>
-        </div>
-        {n > 1 && (
-          <div className="flex gap-2">
-            <Button kind="tertiary" size="sm" disabled={i === 0} onClick={() => setAt(i - 1)}>
-              {c.previous}
-            </Button>
-            <Button kind="tertiary" size="sm" onClick={() => setAt(i + 1 < n ? i + 1 : 0)}>
-              {c.next}
-            </Button>
-          </div>
-        )}
-      </div>
+    <div data-testid="needs-head" className="mx-auto flex w-full max-w-[1240px] flex-col gap-4">
+      <DecisionsBar
+        position={i + 1}
+        total={n}
+        onPrevious={n > 1 ? () => setAt(i - 1) : undefined}
+        onNext={n > 1 ? () => setAt(i + 1 < n ? i + 1 : 0) : undefined}
+      />
       <div className="flex flex-col gap-2" key={head.id}>
-        <Tag row={head} />
         {wide ? (
-          <DraftWithQuestions draftId={head.draftId!} />
+          <DraftWithQuestions draftId={head.draftId!} tag={<Tag row={head} />} />
         ) : card ? (
-          <CardLabelled.Provider value>{card.node(false)}</CardLabelled.Provider>
+          <CardLabelled.Provider value={<Tag row={head} />}>
+            {card.node(false)}
+          </CardLabelled.Provider>
         ) : (
           <OpenCard row={head} markSeen={markSeen} />
         )}

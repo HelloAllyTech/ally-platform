@@ -68,7 +68,7 @@ export const LeaderDecisionCard: React.FC<{
   const [answered, setAnswered] = useState<string | null>(null);
   const navigate = useNavigate();
   const people = useMemo(() => (data?.people ?? []).filter(p => !p.current), [data]);
-  const labelOf = pickerLabeller(people, p => p.name ?? rc.leader.someoneElse);
+  const labelOf = pickerLabeller(people);
   const suggested = people.find(p => p.suggested) ?? null;
   const [draft, setDraft] = useState<DecisionDraft | null>(null);
   const d: DecisionDraft = draft ?? {

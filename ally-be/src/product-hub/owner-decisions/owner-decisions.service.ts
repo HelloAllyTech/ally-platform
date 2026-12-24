@@ -276,6 +276,16 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     };
   }
 
+  /** 12-24: what I accepted or rejected, newest first, for Decisions' "Decided" list. */
+  async decidedFor(userId: number) {
+    await this.assertHub(userId);
+    const rows = await this.store.decidedBy(
+      userId,
+      OWNER_DECISION_LIMITS.LIST_MAX,
+    );
+    return rows.map((r) => ({ ...this.view(r, userId), title: r.title }));
+  }
+
   async countFor(userId: number) {
     const d = await this.decisionsFor(userId);
     return { owner: d.owner.length, assigned: d.assigned.length };

@@ -757,12 +757,15 @@ describe('ProductHubSettingsService', () => {
 });
 
 describe('ProductHubSettingsService.peopleOptions', () => {
-  it('lists platform-tier admins by id and name only, sorted by name', async () => {
+  it('lists platform-tier admins by id and name, with an email only for one with no name', async () => {
     const query = jest.fn(async () => [
       { id: '7', name: ' Zoe ', email: 'z@example.com' },
       { id: 3, name: 'Asha' },
       { id: 9, name: null },
     ]);
+    const emailsOf = jest
+      .spyOn(ProductHubSettingsService.prototype, 'emailsOf')
+      .mockResolvedValue(new Map([[9, 'nine@example.com']]));
     const service = new ProductHubSettingsService(
       { manager: { query } } as never,
       {} as never,
@@ -771,8 +774,10 @@ describe('ProductHubSettingsService.peopleOptions', () => {
     expect(options).toEqual([
       { userId: 3, name: 'Asha' },
       { userId: 7, name: 'Zoe' },
-      { userId: 9, name: null },
+      { userId: 9, name: null, email: 'nine@example.com' },
     ]);
+    expect(emailsOf).toHaveBeenCalledWith([9]);
+    emailsOf.mockRestore();
     const [sql, params] = query.mock.calls[0] as unknown as [string, unknown[]];
     expect(sql).not.toMatch(/email|phone/i);
     expect(params).toEqual([PLATFORM_TIER_ROLES]);

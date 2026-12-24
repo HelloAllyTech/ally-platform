@@ -8,8 +8,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Settings live in their own table, not on `track_tenants`: `syncGlobalTenants` deletes and
  * re-inserts those rows, which would wipe an admin's choice.
  */
-export class CreateCourseReminders1996580000000 implements MigrationInterface {
-  name = 'CreateCourseReminders1996580000000';
+export class CreateCourseReminders1996600000000 implements MigrationInterface {
+  name = 'CreateCourseReminders1996600000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

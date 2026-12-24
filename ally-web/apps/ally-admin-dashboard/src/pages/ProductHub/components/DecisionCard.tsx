@@ -180,8 +180,11 @@ export const AnsweredLine: React.FC<{
   </div>
 );
 
-/** 12-24: Decisions labels each card itself, so the card's own "Decision" chip is left out there. */
-export const CardLabelled = createContext(false);
+/**
+ * 12-24: Decisions labels each card itself: what it passes here stands in place of the card's own
+ * "Decision" chip (`true`: the page says what it is, so the card shows no chip).
+ */
+export const CardLabelled = createContext<React.ReactNode>(false);
 
 export interface DecisionCardProps {
   kind: DecisionCardKind;
@@ -304,7 +307,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       } ${highlight ? "border-l-[3px] border-l-primary-500" : ""} ${className}`}
     >
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        {!labelled && (
+        {labelled || (
           <span
             className={`whitespace-nowrap px-1.5 py-px text-xs font-semibold ${KIND_TONE[kind]}`}
             data-testid="decision-kind"

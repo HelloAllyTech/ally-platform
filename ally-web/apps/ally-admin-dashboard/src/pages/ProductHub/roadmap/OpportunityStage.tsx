@@ -8,7 +8,7 @@ import { SaveState, useHeldValue } from "../hubLive";
 export const card = "border border-solid border-border-light bg-white";
 export const cardHead = "m-0 text-base font-semibold uppercase text-typography-700";
 
-/** The old Roadmap's stage, as the Hub shows it: Rough idea to Planned are all still To build. */
+/** The old Roadmap's stage, as the Hub shows it: Rough idea to Planned are all still Opportunity. */
 export const hubStageOfIdea = (stage: string | undefined | null): HubStage => {
   if (stage === "building" || stage === "released") return stage;
   if (stage === "not_pursuing" || stage === "archived") return stage;
@@ -16,7 +16,7 @@ export const hubStageOfIdea = (stage: string | undefined | null): HubStage => {
 };
 
 const tagTone: Record<HubStage, string> = {
-  to_build: "bg-background-secondary text-gray-700",
+  to_build: "bg-primary-50 text-primary-600",
   accepted: "bg-purple-50 text-purple-700",
   building: "bg-primary-50 text-primary-600",
   // Grey, as in the list: a released Opportunity needs nothing more (chunk 10d).
@@ -38,7 +38,7 @@ export const StageTag: React.FC<{ stage: HubStage }> = ({ stage }) => (
 const STEPS: HubStage[] = ["to_build", "accepted", "building", "released"];
 
 /**
- * To build → Building → Released, the current step filled. Not pursuing and Archived sit off the
+ * Opportunity → Accepted → Building → Released, the current step filled. Not pursuing and Archived sit off the
  * strip: it greys out and the tag says which.
  */
 export const StageStrip: React.FC<{ stage: HubStage }> = ({ stage }) => {
@@ -107,10 +107,12 @@ export const DetailSelect: React.FC<{
   disabled?: boolean;
   readOnly?: boolean;
   onChange: (value: string) => unknown;
-}> = ({ id, label, value, options, disabled, readOnly, onChange }) => {
+  /** Words after the control ("of 10 open"): the row then reads as one line from the left. */
+  after?: string;
+}> = ({ id, label, value, options, disabled, readOnly, onChange, after }) => {
   const held = useHeldValue(value);
   return (
-    <div className="flex items-center justify-between gap-3 py-1.5 text-base">
+    <div className={`flex items-center gap-3 py-1.5 text-base ${after ? "" : "justify-between"}`}>
       <label htmlFor={id} className="text-typography-700">
         {label}
       </label>
@@ -139,6 +141,7 @@ export const DetailSelect: React.FC<{
           </select>
         </span>
       )}
+      {after && <span className="text-typography-900">{after}</span>}
     </div>
   );
 };

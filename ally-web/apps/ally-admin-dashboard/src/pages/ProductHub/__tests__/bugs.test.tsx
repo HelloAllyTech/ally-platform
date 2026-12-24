@@ -3,7 +3,7 @@ import React from "react";
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Permissions } from "@constants";
 import { type BugFinding, BugFindingSource, BugFindingStatus } from "@types";
@@ -195,6 +195,37 @@ const listAt = (path = "/product-hub/bugs") =>
       <Where />
     </MemoryRouter>,
   );
+
+describe("Bugs with none picked (12-24)", () => {
+  const phone = window.matchMedia;
+  const desktop = () => {
+    window.matchMedia = ((query: string) => ({
+      ...phone(query),
+      matches: query === "(min-width: 1024px)",
+    })) as typeof window.matchMedia;
+  };
+  afterEach(() => {
+    window.matchMedia = phone;
+  });
+
+  it("opens the first bug in the list on a desktop, and stays on the list on a phone", () => {
+    s.detail = detail("v2-1");
+    const { unmount } = renderAt("/product-hub/bugs");
+    expect(screen.getByTestId("where").textContent).toBe("/product-hub/bugs");
+    unmount();
+    desktop();
+    renderAt("/product-hub/bugs");
+    expect(screen.getByTestId("where").textContent).toMatch(/^\/product-hub\/bugs\/v2-/);
+  });
+
+  it("says there are none when there are none", () => {
+    s.findings = [];
+    desktop();
+    renderAt("/product-hub/bugs");
+    expect(screen.getByTestId("where").textContent).toBe("/product-hub/bugs");
+    expect(screen.queryByText("Pick a bug to read it here.")).toBeNull();
+  });
+});
 
 describe("Hub tabs: Bugs", () => {
   const panelAt = (path: string) =>

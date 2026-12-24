@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -600,6 +600,8 @@ const SimilarLine: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({ idea
  */
 const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
   const { data: o } = useGetHubOpportunityQuery(code);
+  // 12-24: on the Opportunity's own page there is nothing to open.
+  const here = useParams().code === code;
   const l = o?.leader;
   const who = !l
     ? null
@@ -630,15 +632,17 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
           testId="closing-leader-card"
         />
       )}
-      <div className="mt-1 flex flex-wrap items-center gap-3">
-        <Link
-          to={hubPath.opportunity(code)}
-          className="flex min-h-10 items-center bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
-        >
-          {c.openOpportunity(code)}
-        </Link>
-        <span className="text-sm text-typography-700">{c.rowNowOpens}</span>
-      </div>
+      {!here && (
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          <Link
+            to={hubPath.opportunity(code)}
+            className="flex min-h-10 items-center bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
+          >
+            {c.openOpportunity(code)}
+          </Link>
+          <span className="text-sm text-typography-700">{c.rowNowOpens}</span>
+        </div>
+      )}
     </section>
   );
 };

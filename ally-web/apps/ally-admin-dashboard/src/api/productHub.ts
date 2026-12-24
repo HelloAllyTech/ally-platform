@@ -46,6 +46,8 @@ export const HUB_REQUIREMENTS: HubRequirement[] = [
 export interface HubPersonRef {
   userId: number;
   name: string | null;
+  /** 12-24: sent only for an account with no name, so a picker can say who it is. */
+  email?: string | null;
 }
 
 export interface HubHolder {

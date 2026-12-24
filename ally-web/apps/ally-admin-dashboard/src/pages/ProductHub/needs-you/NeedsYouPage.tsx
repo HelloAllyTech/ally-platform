@@ -8,6 +8,7 @@ import { needsYouCopy as c } from "../copy";
 import { Button } from "../HubButton";
 import { hubWatch } from "../hubLive";
 import { useOtherWaitingCount } from "./decisionRows";
+import { DecidedButton } from "./DecisionsBar";
 import { NEEDS_DECISION_PARAM, splitNeeds } from "./needsModel";
 import { NeedsOverview } from "./NeedsOverview";
 import { isNeedsShow, NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
@@ -91,7 +92,7 @@ export const NeedsYouPage: React.FC = () => {
             }
           />
         ) : (
-          <div className="flex flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5">
+          <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6 md:pt-5">
             {staleDecision && (
               <p
                 role="status"
@@ -101,6 +102,9 @@ export const NeedsYouPage: React.FC = () => {
                 {c.decision.gone}
               </p>
             )}
+            <div className="flex justify-end empty:hidden">
+              <DecidedButton />
+            </div>
             <AllClear />
           </div>
         )}

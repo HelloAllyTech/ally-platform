@@ -49,14 +49,14 @@ const pairCls = (on: boolean) =>
 
 /**
  * Settings' tabs (12-15, owner: canvas "Product Hub · design", Settings & tools). The Hub's own
- * sections first, then each tool the person can open: Manual, Strategy, Interviews, Updates, and the
- * Old Roadmap import. The separate Tools menu is gone; each tool keeps the gate it had there, and
+ * sections first, then each tool the person can open: Manual and Strategy, and under More the PM
+ * Agent, Interviews, Updates and the Old Roadmap import. The separate Tools menu is gone; each tool keeps the gate it had there, and
  * keeps its own address, so old links still open it. The Manual's settings are a switch away at the
  * right end of its tab. The old Roadmap itself is linked from its import's page, as before.
  */
 export const SettingsTabs: React.FC = () => {
   const { pathname } = useLocation();
-  const row = React.useRef<HTMLElement>(null);
+  const row = React.useRef<HTMLSpanElement>(null);
   useLitTabInView(row, pathname);
   const on = settingsTabFor(pathname);
   const tools = useToolLinks();
@@ -121,29 +121,92 @@ export const SettingsTabs: React.FC = () => {
   );
   const phone = usePhone();
   if (phone) return <PhoneSettingsPicker own={own} tools={tools} on={on} />;
-  const toolTabs = [
-    manual,
-    toolTab(tool("strategy")),
-    toolTab(tool("pm-agent")),
-    toolTab(tool("interviews")),
-    toolTab(tool("updates")),
-  ];
+  // 12-24: what is opened now and then sits under More.
+  const more = [tool("pm-agent"), tool("interviews"), tool("updates")].filter(
+    (t): t is HubToolLink => !!t,
+  );
   return (
     <nav
-      ref={row}
       aria-label={s.nav}
       data-testid="hub-settings-tabs"
-      className="flex shrink-0 items-center overflow-x-auto whitespace-nowrap border-0 border-b border-solid border-border-light bg-white px-3"
+      className="flex shrink-0 items-center whitespace-nowrap border-0 border-b border-solid border-border-light bg-white px-3"
     >
-      {own.map(x => tab(x.key, x.label, hubPath.settings(x.key)))}
-      {toolTabs.some(Boolean) && (
-        <span aria-hidden className="mx-2 h-5 w-px shrink-0 bg-border-light" />
-      )}
-      {toolTabs}
-      {tab("old-roadmap", s.sections.oldRoadmap, hubPath.settings("old-roadmap"))}
+      <span ref={row} className="flex min-w-0 items-center overflow-x-auto">
+        {own.map(x => tab(x.key, x.label, hubPath.settings(x.key)))}
+        {manual}
+        {toolTab(tool("strategy"))}
+      </span>
+      {/* Outside the scrolling part, so its menu isn't cut off. */}
+      <MoreTabs
+        tools={more}
+        on={on}
+        oldRoadmap={{ label: s.sections.oldRoadmap, to: hubPath.settings("old-roadmap") }}
+      />
       <span className="min-w-4 flex-1" />
       {pair && <span className="flex shrink-0 items-center py-1.5">{pair}</span>}
     </nav>
+  );
+};
+
+/**
+ * "More ▾" (12-24, drawing 4): the tools opened now and then and the Old Roadmap import. With one of
+ * them open, the tab carries its name and is lit, so the row still says where you are.
+ */
+const MoreTabs: React.FC<{
+  tools: HubToolLink[];
+  on: TabKey | null;
+  oldRoadmap: { label: string; to: string };
+}> = ({ tools, on, oldRoadmap }) => {
+  const ref = React.useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const down = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      ref.current?.querySelector("summary")?.focus();
+    };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  const item = (key: string, label: string, to: string) => (
+    <Link
+      key={key}
+      to={to}
+      aria-current={on === key ? "page" : undefined}
+      data-testid={`hub-settings-tab-${key}`}
+      onClick={() => setOpen(false)}
+      className={`block px-4 py-3 text-base text-typography-900 no-underline hover:bg-background-secondary ${
+        on === key ? "bg-primary-50 font-medium" : ""
+      }`}
+    >
+      {label}
+    </Link>
+  );
+  const lit = [...tools, { key: "old-roadmap", ...oldRoadmap }].find(t => t.key === on);
+  return (
+    <details ref={ref} open={open} className="relative shrink-0" data-testid="hub-settings-more">
+      <summary
+        onClick={e => {
+          e.preventDefault();
+          setOpen(!open);
+        }}
+        className={`cursor-pointer list-none [&::-webkit-details-marker]:hidden ${tabCls(!!lit)}`}
+      >
+        {lit?.label ?? s.more} <span aria-hidden>▾</span>
+      </summary>
+      <div className="absolute right-0 top-full z-30 min-w-[220px] border border-solid border-border-medium bg-white shadow-lg md:left-0 md:right-auto">
+        {tools.map(t => withToolGate(t, item(t.key, t.label, t.to)))}
+        {item("old-roadmap", oldRoadmap.label, oldRoadmap.to)}
+      </div>
+    </details>
   );
 };
 

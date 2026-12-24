@@ -26,6 +26,7 @@ import {
 import { Button } from "../HubButton";
 import { HubQueryState, hubWatch } from "../hubLive";
 import { pickerLabeller } from "../pickerLabels";
+import { OpportunityOrder } from "./OpportunityOrder";
 import {
   FoldedCard,
   LeaderChoice,
@@ -114,7 +115,7 @@ const ReleaseLine: React.FC<{ o: HubOpportunity }> = ({ o }) => {
 };
 
 /**
- * The next step's buttons (12-15): To build, Accept for building or Not pursuing…; accepted and
+ * The next step's buttons (12-15): as an Opportunity, Accept for building or Not pursuing…; accepted and
  * not in Builder yet, Send to Builder (Mark released stays for work built elsewhere); in Builder,
  * Mark released, leading once its pull requests have merged. In the stage card, and on the title
  * row of the Opportunity's chat-and-PRD page (`inline`).
@@ -266,6 +267,7 @@ export const HubBornStageCard: React.FC<{
         </div>
       )}
       {actions ? <StageActions o={o} /> : <ReleaseLine o={o} />}
+      <OpportunityOrder code={o.code} />
     </section>
   );
 };
@@ -281,7 +283,7 @@ export const HandOverDialog: React.FC<{
   const people = (data?.people ?? []).filter(x => x.userId !== o.leader.current?.userId);
   const [picked, setPicked] = useState<number | null>(null);
   const person = people.find(x => x.userId === picked) ?? null;
-  const labelOf = pickerLabeller(people, x => x.name ?? `#${x.userId}`);
+  const labelOf = pickerLabeller(people);
   return (
     <Modal
       open={open}

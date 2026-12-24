@@ -28,6 +28,7 @@ import { MarkReleasedButton } from "../../Roadmap/triage/ReviewActions";
 import { statusLine } from "../../Roadmap/utils/copy";
 import { decisionCardCopy as dc, liveCopy, parityCopy as p, shortDate } from "../copy";
 import { NotPursuingDialog, OpportunityMenu, copyLink } from "./OpportunityHubBorn";
+import { OpportunityOrder } from "./OpportunityOrder";
 import { FoldedCard } from "./OpportunityParts";
 import {
   DetailSelect,
@@ -68,7 +69,10 @@ export const useRefreshHubOnChange = (item: RoadmapItemDetail | undefined) => {
   }, [key, seen, dispatch]);
 };
 
-export const ImportedStageCard: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => (
+export const ImportedStageCard: React.FC<{ item: RoadmapItemDetail; code: string }> = ({
+  item,
+  code,
+}) => (
   <section className={`${card} flex flex-col gap-3 px-5 py-4`} data-testid="opportunity-stage">
     <div className="flex items-center justify-between gap-2">
       <h2 className={cardHead}>{p.stage.title}</h2>
@@ -79,6 +83,7 @@ export const ImportedStageCard: React.FC<{ item: RoadmapItemDetail }> = ({ item 
       {statusLine(item)}
     </p>
     {item.can?.markReleased && <MarkReleasedButton item={item} />}
+    <OpportunityOrder code={code} />
   </section>
 );
 

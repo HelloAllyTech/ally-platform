@@ -137,6 +137,8 @@ export const hubCopy = {
     manualSettings: "Manual settings",
     /** 12-15: the Manual tab's switch between the Manual and its settings. */
     manualPair: "The Manual or its settings",
+    /** 12-24: the tab holding the tools opened now and then. */
+    more: "More",
     readOnly:
       "You can look at these Settings but not change them. Ask the product owner for Settings access.",
     loadFailed: "Settings didn't load.",
@@ -1391,7 +1393,7 @@ export const workCopy = {
   makeFailed: "Couldn't make it an Opportunity. Try again.",
   stuckTitle: "Stuck",
   stuckAbout:
-    "Opportunities you lead, or own with no leader yet, that have waited in To build for two weeks or more.",
+    "Opportunities you lead, or own with no leader yet, that have waited in Opportunity for two weeks or more.",
   noStuck: "Nothing you lead is stuck.",
   stuckLine: (days: number) => `In Opportunity for ${days} days. Still the plan?`,
   acceptForBuilding: "Accept for building",
@@ -1815,7 +1817,7 @@ export const roadmapCopy = {
 /** The left panel's one list under "Roadmap": a view-and-search field, then rows of one style. */
 /** Chunk 10d: the Hub's five stages. */
 export const stageLabel: Record<string, string> = {
-  to_build: "To build",
+  to_build: "Opportunity",
   accepted: "Accepted for building",
   building: "Building",
   released: "Released",
@@ -1827,7 +1829,7 @@ export const stageLabel: Record<string, string> = {
 export const parityCopy = {
   stage: {
     title: "Stage",
-    steps: ["To build", "Accepted", "Building", "Released"],
+    steps: ["Opportunity", "Accepted", "Building", "Released"],
     change: "Change",
     markReleased: "Mark released",
     confirmRelease: "Click again to mark it released",
@@ -1894,7 +1896,7 @@ export const parityCopy = {
     open: "New Opportunity",
     title: "New Opportunity",
     intro:
-      "For work that's already decided: it skips the interview and starts at To build. Its page opens next, to choose who leads it and accept it.",
+      "For work that's already decided: it skips the interview and starts as an Opportunity. Its page opens next, to choose who leads it and accept it.",
     titleLabel: "Title",
     problem: "The problem, and for whom",
     problemHint: "Programme managers rebuild quiz results by hand every month…",
@@ -2055,15 +2057,12 @@ export const boardCopy = {
   order: {
     label: "Order",
     place: (n: number) => `Number ${n} in order`,
-    of: (n: number, all: number) => `${n} of ${all} open`,
-    byAgent: "Placed by the Hub agent",
+    ofOpen: (all: number) => `of ${all} open`,
+    byAgent: (why: string) => `Placed by the Hub agent: ${why}`,
     byPerson: (who: string) =>
       who === "You" ? "You put it here, so it stays" : `${who} put it here, so it stays`,
     notYet: "Waiting for the Hub agent to place it.",
-    first: "Make it first",
-    up: "Move up",
-    down: "Move down",
-    release: "Let the agent place it",
+    release: "Let the Hub agent place it",
     moved: "Moved. It stays there.",
     released: "The Hub agent places it at its next look.",
     failed: "Couldn't move it. Try again.",
@@ -3074,6 +3073,10 @@ export const hubAgentCopy = {
       openQuestions: "Open questions",
     } as Record<string, string>,
     sources: (n: number) => (n === 1 ? "1 source" : `${n} sources`),
+    sourcesOf: (n: number, section: string) =>
+      `${n === 1 ? "1 source" : `${n} sources`} for ${section}`,
+    whereFrom: "Where this came from",
+    moreSources: (n: number) => `${n} more`,
     noSource: "No source yet",
     notAnswered: "Not answered yet",
     /** 12-23: what the product owner reads before deciding. */
@@ -3087,8 +3090,9 @@ export const hubAgentCopy = {
     notMet: (why: string) => `The agent's own check: not met yet.${why ? ` ${why}` : ""}`,
     trying: "Trying something new",
     why: "Why the Hub agent wrote it",
-    answers: "Answers",
-    noAnswers: "No answers yet.",
+    answers: "Questions the Hub agent asked",
+    noWait: "You can accept or reject without waiting for these.",
+    answered: "Answered",
     expired: "Not answered in time",
     waitingOn: (names: string) => `Waiting on ${names}`,
     states: {
@@ -3449,9 +3453,7 @@ export const decisionStreamCopy = {
   undoFailed: "Couldn't undo that. It may already be on its way.",
   reopened: "Reopened. It is back in your queue.",
   historyTitle: "Decided",
-  historyShow: (n: number) => (n === 0 ? "Decided" : `Decided (${n})`),
   historyEmpty: "Nothing decided yet.",
-  historyHide: "Hide",
   reopen: "Reopen",
   yourNote: "Your note:",
 };
@@ -3479,6 +3481,20 @@ export const decisionFormatCopy = {
 };
 
 /** Decisions shows what waits on me one at a time, whichever kind it is (owner, 2026-12-19). */
+/** 12-24: what I decided, in place of the card. */
+export const decidedCopy = {
+  back: (n: number) => (n > 0 ? `‹ Back to the ${n} waiting on you` : "‹ Back to Decisions"),
+  today: "Today",
+  accepted: "Accepted",
+  rejected: "Rejected",
+  /** ally-be sends "You" for the reader. */
+  ledBy: (name: string | null) => (name === "You" ? "led by you" : name ? `led by ${name}` : null),
+  toBuilder: "sent to Builder",
+  picked: (answer: string) => `You picked: ${answer}`,
+  open: (code: string) => `Open ${code}`,
+  failed: "Couldn't load everything you decided.",
+};
+
 export const needsHeadCopy = {
   /** 12-22: a draft question's suggested answers, shown on its card before Answer. */
   suggested: "Suggested answers (pick one or write your own after Answer)",
