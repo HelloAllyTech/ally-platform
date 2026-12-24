@@ -433,6 +433,8 @@ class SimulationSummary {
     this.errorMessage,
     this.sessionFeedback,
     this.resultsHidden = false,
+    this.endReason,
+    this.terminationOutcome,
   });
 
   factory SimulationSummary.fromJson(Map<String, dynamic> json) {
@@ -461,6 +463,8 @@ class SimulationSummary {
       supervisorNote: feedback?['supervisorNote'] as String?,
       errorMessage: summary?['errorMessage'] as String?,
       resultsHidden: json['resultsHidden'] == true,
+      endReason: json['endReason'] as String?,
+      terminationOutcome: (json['metadata'] as Map<String, dynamic>?)?['terminationOutcome'] as String?,
       sessionFeedback: sessionFeedback == null
           ? null
           : (
@@ -517,6 +521,24 @@ class SimulationSummary {
   /// A submitted assessment whose results are withheld from the learner: no
   /// score, debrief or transcript, and nothing left to poll for.
   final bool resultsHidden;
+
+  /// `endReason`: `AUTO_TERMINATED` when one of the roleplay's ending rules
+  /// ended the call (OPP-1051); `TECHNICAL_INTERRUPTION`, or null for a
+  /// normal end.
+  final String? endReason;
+
+  /// `metadata.terminationOutcome` with an `AUTO_TERMINATED` end: `GOAL`,
+  /// `TIME`, `CLIENT` or `RULE`.
+  final String? terminationOutcome;
+
+  /// The `postSim.autoTerminated.*` key saying why the call ended, or null
+  /// when no ending rule ended it. An unknown outcome reads as `RULE`.
+  String? get autoTerminationKey {
+    if (endReason != 'AUTO_TERMINATED') return null;
+    const known = {'GOAL', 'TIME', 'CLIENT', 'RULE'};
+    final outcome = known.contains(terminationOutcome) ? terminationOutcome : 'RULE';
+    return 'postSim.autoTerminated.$outcome';
+  }
 
   /// RN `isShortSession`: 30s or less; unknown length is not short.
   bool get isShortSession => callDuration != null && callDuration! <= 30;

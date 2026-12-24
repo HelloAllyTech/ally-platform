@@ -32,6 +32,9 @@ export const hubPath = {
   /** 12-15 (HP11): a product owner's decision on a manual Opportunity, under Decisions. */
   ownerDecision: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/decide/${encodeURIComponent(id)}`,
+  /** 12-24: who leads an Opportunity, with its PRD beside the question. */
+  leaderDecision: (code: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/leader/${encodeURIComponent(code)}`,
   /** Chunk 13g: a draft the Hub agent wrote: its questions, and the product owners' decision. */
   generatedDraft: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}/drafts/${encodeURIComponent(id)}`,
@@ -39,20 +42,15 @@ export const hubPath = {
   /** An Opportunity's full page (chunk 08). */
   opportunity: (code: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}`,
-  /** An Opportunity's PRD on its own page (to share or deep-link); `section` scrolls to one. */
-  opportunityPrd: (code: string, section?: string): string =>
-    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/prd${
-      section ? `#prd-${encodeURIComponent(section)}` : ""
-    }`,
+  /** An Opportunity's page with its PRD showing (a narrow screen shows the PRD or the chat). */
+  opportunityPrd: (code: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}#prd`,
   /** One of an Opportunity's documents (older links: it opens the PRD at that section). */
   opportunityDocument: (code: string, pieceKey: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
   /** 12-15: a question chat (a question asked on Home, until it becomes an idea). */
   chat: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.chats}/${encodeURIComponent(id)}`,
-  /** 12-22: the team's notes feed; `from` keeps one person's (a user id). */
-  notes: (from?: string): string =>
-    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.notes}${from ? `?from=${encodeURIComponent(from)}` : ""}`,
   /** 12-15: a note (read-only; its author may withdraw it). */
   note: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.notes}/${encodeURIComponent(id)}`,
@@ -98,7 +96,6 @@ export const hubPath = {
 /** Which header tab a Hub address is on. Settings is not a tab: the gear lights up instead. */
 export type HubTab =
   | "home"
-  | "notes"
   | "needsYou"
   | "interviews"
   | "bugs"
@@ -112,7 +109,6 @@ export type HubTab =
 export const hubTabFor = (pathname: string): HubTab => {
   const rest = pathname.slice(ROUTES.PRODUCT_HUB.length).replace(/^\/+/, "");
   const first = rest.split("/")[0];
-  if (first === HUB_SEGMENTS.notes) return "notes";
   if (first === HUB_SEGMENTS.needsYou) return "needsYou";
   if (first === HUB_SEGMENTS.interviews) return "interviews";
   if (first === HUB_SEGMENTS.bugs) return "bugs";

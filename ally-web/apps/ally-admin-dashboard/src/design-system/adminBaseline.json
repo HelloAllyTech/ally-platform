@@ -1672,9 +1672,6 @@
   "pages/ProductHub/home/KindChooser.tsx": {
     "raw-<button>": 1
   },
-  "pages/ProductHub/home/NotePage.tsx": {
-    "raw-<button>": 2
-  },
   "pages/ProductHub/home/OpportunityChat.tsx": {
     "raw-<button>": 2
   },
@@ -1743,9 +1740,6 @@
   },
   "pages/ProductHub/RecentChats.tsx": {
     "raw-<button>": 2
-  },
-  "pages/ProductHub/roadmap/DocumentPage.tsx": {
-    "custom-shadow": 1
   },
   "pages/ProductHub/roadmap/OpportunityHubBorn.tsx": {
     "raw-<button>": 6,

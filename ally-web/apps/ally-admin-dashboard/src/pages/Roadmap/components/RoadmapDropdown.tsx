@@ -7,6 +7,10 @@ export interface RoadmapDropdownOption {
   label: string;
 }
 
+/** On a phone the closed field is 44px tall: its box grows with it, or the text sits on the line. */
+const PHONE_FIELD =
+  "max-md:[&_.cds--list-box]:!h-11 max-md:[&_.cds--list-box]:!max-h-11 max-md:[&.cds--list-box]:!h-11 max-md:[&.cds--list-box]:!max-h-11";
+
 interface RoadmapDropdownProps {
   id: string;
   /** The visible field label (or the accessible name when `hideLabel`). */
@@ -62,7 +66,7 @@ export const RoadmapDropdown: React.FC<RoadmapDropdownProps> = ({
       selectedItem={selected}
       size={size}
       disabled={disabled}
-      className={className}
+      className={[className, PHONE_FIELD].filter(Boolean).join(" ")}
       autoAlign={autoAlign}
       onChange={({ selectedItem }: { selectedItem: RoadmapDropdownOption | null }) => {
         if (selectedItem) onChange(selectedItem.value);

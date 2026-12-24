@@ -1,5 +1,6 @@
 import React from "react";
 
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -24,7 +25,6 @@ import { PrdRow } from "./Prd";
 import { PrdDocument, PrdSectionsCard, showsAsDocument } from "./PrdDocument";
 import { IdeaInterview, useInterview } from "../home/IdeaInterview";
 import { OpportunityChat, OpportunityChatComposer, SHOW_PRD_EVENT } from "../home/OpportunityChat";
-import { hubPath } from "../hubRoutes";
 
 /** The PRD header's line: who leads it and where its build is. */
 export const prdHeaderLine = (o: HubOpportunity) =>
@@ -69,7 +69,12 @@ export const OpportunityWorkspace: React.FC<{
   // Chunk 10p: an Opportunity whose PRD was interviewed reads as a written document.
   // Chunk 13g: or one accepted from the Hub agent's draft, with a written PRD and no interview.
   const asDocument = showsAsDocument(o, !!o.prd?.sections.some(s => s.needed));
-  const [pane, setPane] = React.useState<"chat" | "prd">("chat");
+  const { hash } = useLocation();
+  const [pane, setPane] = React.useState<"chat" | "prd">(hash === "#prd" ? "prd" : "chat");
+  // A link to the PRD from this same page only changes the hash.
+  React.useEffect(() => {
+    if (hash === "#prd") setPane("prd");
+  }, [hash]);
   React.useEffect(() => {
     const show = () => setPane("prd");
     window.addEventListener(SHOW_PRD_EVENT, show);
@@ -77,7 +82,10 @@ export const OpportunityWorkspace: React.FC<{
   }, []);
 
   return (
-    <div className="flex w-full flex-col lg:h-full" data-testid="opportunity-workspace">
+    <div
+      className="flex w-full flex-1 flex-col lg:h-full lg:flex-none"
+      data-testid="opportunity-workspace"
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-0 border-b border-solid border-border-light px-4 py-3 md:px-6">
         {/* 12-15: on a phone the ⋯ sits beside the title and the stage and its buttons take the
             next line. 12-18: there the buttons share a full-width row under the stage (nothing
@@ -161,7 +169,11 @@ export const OpportunityWorkspace: React.FC<{
             <HubBornStageCard o={o} actions={false} />
             <HubBornDetailsCard o={o} />
             {asDocument && <PrdSectionsCard o={o} />}
-            <HowDecided o={o} href={asDocument ? hubPath.opportunityPrd(o.code) : interviewHref} />
+            <HowDecided
+              o={o}
+              href={o.generatedDraftId ? null : interviewHref}
+              checks={asDocument}
+            />
             <HubBornBuildCard o={o} />
             <HubBornComments o={o} />
             <OpportunityActivity code={o.code} className={`${card} px-5 py-4`} />
@@ -172,12 +184,13 @@ export const OpportunityWorkspace: React.FC<{
           className={`${pane === "chat" ? "flex" : "hidden"} min-w-0 flex-1 flex-col border-0 border-solid border-border-light bg-background-secondary lg:flex lg:min-h-0 lg:w-[min(460px,42%)] lg:flex-none lg:border-l`}
           data-testid="workspace-chat"
         >
-          <div className="flex flex-col gap-4 px-4 py-4 md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <div className="flex flex-1 flex-col gap-4 px-4 py-4 md:px-6 lg:min-h-0 lg:overflow-y-auto">
             <OpportunityChat
               code={o.code}
               interview={interview.data}
               earlier={
-                raiser ? (
+                // 12-24: the Hub agent wrote it, so nobody was interviewed.
+                raiser && !o.generatedDraftId ? (
                   <IdeaInterview
                     ideaId={ideaId}
                     idea={ideaRead?.idea}

@@ -26,6 +26,7 @@ describe('Hub agent rules (chunk 13g)', () => {
     it('pieces 8-10: candidate cards on, 60/30/10, hypotheses counted; a split must add to 100', () => {
       const s = hubAgentSettings({});
       expect(s).toMatchObject({
+        autoDraft: true,
         candidateCards: true,
         candidatesPerRun: 15,
         bucketLane: 60,

@@ -98,4 +98,10 @@ export enum ScenarioSessionEndReason {
    * requires a migration to keep being recognised.
    */
   TECHNICAL_INTERRUPTION = 'TECHNICAL_INTERRUPTION',
+  /**
+   * One of the scenario's auto-termination events fired and ended the call
+   * (OPP-1051). The learner-facing why is `metadata.terminationOutcome`
+   * (`TerminationOutcome`), worked out from the event's rule.
+   */
+  AUTO_TERMINATED = 'AUTO_TERMINATED',
 }

@@ -113,6 +113,7 @@ class ArticlePlayer extends ConsumerStatefulWidget {
     this.onExit,
     this.onRequestNext,
     this.isLastItem = false,
+    this.hasDiscussion = false,
   });
 
   final StartItemPayload payload;
@@ -135,6 +136,12 @@ class ArticlePlayer extends ConsumerStatefulWidget {
   /// Cards' Next / Finish once read: Cards replaces the host's bottom nav.
   final VoidCallback? onRequestNext;
   final bool isLastItem;
+
+  /// The item has a discussion under it. The thread takes the lower part of
+  /// the screen, which leaves the article a strip about as tall as its cover,
+  /// so reading is not gated on scrolling that strip to its end (learners in
+  /// the Allen pilot could not find how to unlock Next, OPP-1047).
+  final bool hasDiscussion;
 
   @override
   ConsumerState<ArticlePlayer> createState() => _ArticlePlayerState();
@@ -257,7 +264,8 @@ class _ArticlePlayerState extends ConsumerState<ArticlePlayer> {
     await ExternalResourceSheet.show(context, resource);
   }
 
-  bool get _canMark => (_reachedEnd || _scrollPct >= _readScrollThreshold * 100) && _unansweredCount == 0;
+  bool get _canMark =>
+      (widget.hasDiscussion || _reachedEnd || _scrollPct >= _readScrollThreshold * 100) && _unansweredCount == 0;
 
   Future<void> _handleMarkRead() async {
     if (_marked || _isMarking) return;

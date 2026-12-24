@@ -49,48 +49,53 @@ export interface DecisionRow {
   suggested?: string[];
   /** 12-22 (Decisions redesign): a draft's card, its questions beside it. */
   draftId?: string;
+  /** A leader choice: the OPP code whose leader is picked. */
+  leader?: string | null;
+  /** 12-24: decided on the card itself (Accept, Reject), by this product owner decision. */
+  decide?: { id: string; by: "agent" | "person"; from: string };
 }
 
 /**
  * 12-22 (Decisions redesign): the tag each card carries, a word and a tone, never colour alone.
- * The same words filter the queue. `sub` says which of a shared tag it is.
+ * `sub` says which of a shared tag it is.
  */
 export interface CardTag {
   tag: string;
   tone: string;
-  sub?: string;
 }
 
-/** Decisions opens filtered to one tag (`?tag=Idea`), as Home's rows link to it. */
+/** Decisions opens on the first card with a label (`?tag=Bug`). */
 export const DECISIONS_TAG_PARAM = "tag";
 
-export const cardTag = (kind: DecisionKind): CardTag => {
+/** 12-24 (owner): the label says what the item is and who it is from, never "Decision". */
+export const cardTag = (row: Pick<DecisionRow, "kind" | "leader">): CardTag => {
   const t = d.tags;
-  switch (kind) {
+  switch (row.kind) {
     case "candidate":
-      return { tag: t.idea, tone: "bg-primary-50 text-primary-600", sub: t.fromHubAgent };
+      return { tag: t.candidate, tone: "bg-primary-50 text-primary-600" };
     case "draftQuestion":
-      return { tag: t.draft, tone: "bg-success-50 text-success-600", sub: t.needsAnswers };
+      return { tag: t.draftQuestion, tone: "bg-warning-50 text-warning-600" };
     case "generated":
-      return { tag: t.draft, tone: "bg-success-50 text-success-600", sub: t.readyToDecide };
+      return { tag: t.generated, tone: "bg-primary-50 text-primary-600" };
     case "proposal":
-      return { tag: t.suggestion, tone: "bg-gray-100 text-typography-900", sub: t.fromHubAgent };
+      return { tag: t.proposal, tone: "bg-gray-100 text-typography-900" };
     case "owner":
-      return { tag: t.owner, tone: "bg-primary-500 text-white" };
+      return { tag: t.owner, tone: "bg-success-50 text-success-600" };
     case "assigned":
       return { tag: t.assigned, tone: "bg-success-50 text-success-600" };
     case "question":
       return { tag: t.question, tone: "bg-warning-50 text-warning-600" };
     case "decision":
-      return { tag: t.decision, tone: "bg-gray-900 text-white" };
+      return row.leader
+        ? { tag: t.leader, tone: "bg-warning-50 text-warning-600" }
+        : { tag: t.bet, tone: "bg-warning-50 text-warning-600" };
     case "bug":
       return { tag: t.bug, tone: "bg-destructive-50 text-destructive-600" };
     default:
-      // edit, reply, ready, stuck: something on an idea I own.
+      // edit, reply, ready, stuck.
       return {
-        tag: t.yourIdea,
+        tag: t[row.kind],
         tone: "border border-solid border-border-light bg-white text-typography-900",
-        sub: d.kinds[kind],
       };
   }
 };
@@ -167,7 +172,7 @@ export const useDecisionRows = (
               title: r.title,
               meta: hubAgentCopy.decisions.generatedLine(shortDate(r.since) ?? ""),
               context: r.summary || null,
-              hint: hubAgentCopy.decisions.generatedAsk,
+              decide: { id: r.id, by: "agent", from: "" },
               at: r.since,
               to: hubPath.generatedDraft(r.generatedDraftId),
               action: ACTION.generated,
@@ -183,7 +188,10 @@ export const useDecisionRows = (
               // 12-22: sent again, the card says what was asked last time.
               context: r.earlierFeedback
                 ? hubAgentCopy.decisions.earlierFeedback(r.earlierFeedback)
-                : null,
+                : r.summary && r.summary.trim() !== r.title.trim()
+                  ? r.summary
+                  : null,
+              decide: { id: r.id, by: "person", from: r.from?.name ?? "" },
               at: r.since,
               to: hubPath.ownerDecision(r.id),
               action: ACTION.owner,
@@ -228,6 +236,7 @@ export const useDecisionRows = (
         title: n.kind === "ready" ? n.meta : (detail?.get(n.id)?.title ?? n.title),
         meta: n.kind === "ready" ? "" : (detail?.get(n.id)?.meta ?? n.meta),
         why: detail?.get(n.id)?.why ?? null,
+        leader: n.leader,
         at: n.at,
         to: n.kind === "ready" && n.readyIdea ? hubPath.idea(n.readyIdea) : n.to,
         action: ACTION[n.kind],

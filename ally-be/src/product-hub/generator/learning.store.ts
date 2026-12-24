@@ -72,17 +72,18 @@ const SOURCES = `
 export class LearningStore implements LearningStorePort {
   constructor(private readonly db: DataSource) {}
 
+  // A 👍 by nobody is the agent's own pick (12-24), so it never counts as a person's.
   async decided(since: Date): Promise<DecidedItem[]> {
     const rows = await this.db.query(
       `SELECT g."themeKey", g."bucket", g."laneId", g."reactionReason" AS "reason",
               (g."state" = 'accepted'
-                OR (g."reaction" = 'up' AND g."state" NOT IN ('rejected', 'dropped'))) AS "liked",
+                OR (g."reaction" = 'up' AND g."reactedBy" IS NOT NULL AND g."state" NOT IN ('rejected', 'dropped'))) AS "liked",
               (SELECT count(DISTINCT s."sourceRef")::int
                  FROM "product_hub_draft_signals" s
                 WHERE s."draftId" = g."id" AND s."source" <> 'codebase') AS "signalCount",
               ${SOURCES} AS "sources"
          FROM "product_hub_generated_drafts" g
-        WHERE (g."reaction" IN ('up', 'down') OR g."state" IN ('accepted', 'rejected'))
+        WHERE (g."reaction" = 'down' OR (g."reaction" = 'up' AND g."reactedBy" IS NOT NULL) OR g."state" IN ('accepted', 'rejected'))
           AND COALESCE(g."decidedAt", g."reactedAt") >= $1`,
       [since],
     );
@@ -97,7 +98,7 @@ export class LearningStore implements LearningStorePort {
   async decisionsSince(since: Date): Promise<number> {
     const [row] = await this.db.query(
       `SELECT count(*)::int AS "n" FROM "product_hub_generated_drafts" g
-        WHERE (g."reaction" IN ('up', 'down') OR g."state" IN ('accepted', 'rejected'))
+        WHERE (g."reaction" = 'down' OR (g."reaction" = 'up' AND g."reactedBy" IS NOT NULL) OR g."state" IN ('accepted', 'rejected'))
           AND COALESCE(g."decidedAt", g."reactedAt") >= $1`,
       [since],
     );

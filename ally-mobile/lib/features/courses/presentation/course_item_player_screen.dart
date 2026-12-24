@@ -134,6 +134,11 @@ class _CourseItemPlayerScreenState
   /// endings carry their own Continue / Try again).
   bool _storyImmersive = false;
 
+  /// A quiz is on its questions: its own Back / Next carry the learner, so
+  /// the course nav steps aside rather than stacking a second, greyed-out
+  /// Previous / Next under them (OPP-1048).
+  bool _quizAnswering = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -162,6 +167,7 @@ class _CourseItemPlayerScreenState
       _loadError = false;
       _payload = null;
       _storyImmersive = false;
+      _quizAnswering = false;
     });
     try {
       final payload = await ref.read(coursesRepositoryProvider).startTrackItem(itemId);
@@ -265,7 +271,8 @@ class _CourseItemPlayerScreenState
         : null;
     final immersive = storyImmersive || articleLayout == ArticleLayout.magazineImmersive;
     final showTopBar = !immersive && articleLayout != ArticleLayout.cards;
-    final showBottomNav = !storyImmersive && articleLayout != ArticleLayout.cards;
+    final quizAnswering = _quizAnswering && !isTrackError && !_loadError && !_isLoadingItem && _payload?.type == 'QUIZ';
+    final showBottomNav = !storyImmersive && !quizAnswering && articleLayout != ArticleLayout.cards;
     final topBar = _PlayerTopBar(
       sectionTitle: current?.sectionTitle ?? '',
       itemTitle: current?.item.title ?? '',
@@ -421,6 +428,7 @@ class _CourseItemPlayerScreenState
           onExit: _exitToOverview,
           onRequestNext: _goNextOrOverview,
           isLastItem: isLastItem,
+          hasDiscussion: item.hasDiscussion,
         );
       case 'VIDEO':
         return VideoItemPlayer(
@@ -449,6 +457,9 @@ class _CourseItemPlayerScreenState
           onCompleted: _handleCompletion,
           onRequestNext: _goNextOrOverview,
           languageCode: languageCode,
+          onAnsweringChanged: (answering) {
+            if (mounted && answering != _quizAnswering) setState(() => _quizAnswering = answering);
+          },
         );
       case 'GAME':
         if (payload.gameKey == 'BREATHING_EXERCISE' && payload.breathingExercise != null) {

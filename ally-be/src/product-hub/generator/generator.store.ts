@@ -30,6 +30,7 @@ import {
   type GateCandidate,
   type GateDraft,
   type GateSignal,
+  type NoteTopic,
 } from './generator.rules';
 
 import {
@@ -271,6 +272,12 @@ export interface GeneratorStorePort {
     dropped: { themeKey: string; title: string | null; reason: string }[],
     authors?: Map<string, number | null>,
   ): Promise<{ themeKey: string; draftId: string }[]>;
+  /** 12-24: which notes each topic of the run held, and what came of it, in `m`. */
+  insertNoteTopics(
+    m: EntityManager,
+    runId: string,
+    topics: NoteTopic[],
+  ): Promise<void>;
   transaction<T>(fn: (m: EntityManager) => Promise<T>): Promise<T>;
   draft(id: string): Promise<GeneratedDraftRow | null>;
   /** Piece 9: a weekly run's candidates (state `candidate`), with their signals. */
@@ -299,6 +306,11 @@ export interface GeneratorStorePort {
   ): Promise<GeneratedDraftRow | null>;
   /** Piece 9: 👍 candidates no run has taken yet, oldest first. */
   likedToDraft(limit: number): Promise<GeneratedDraftRow[]>;
+  /**
+   * 12-24 (one decision): the agent's own pick, best score first. Marked as a 👍 by nobody
+   * (`reactedBy` null), so it is drafted like any other and never counts as a person's.
+   */
+  pickStrongest(limit: number): Promise<number>;
   /** Piece 9: marks them as taken by a run (only those still untaken). */
   takeForRun(ids: string[], runId: string): Promise<string[]>;
   /** Piece 9: a candidate's draft, written in place of its card. */
@@ -338,6 +350,8 @@ export interface GeneratorStorePort {
   signals(draftId: string): Promise<DraftSignalRow[]>;
   /** Drafts asking a question that waits on one of `userIds`. */
   askingDrafts(): Promise<GeneratedDraftRow[]>;
+  /** Drafts with a question still open: asking, or already with the product owners (12-24). */
+  draftsWithOpenQuestions(): Promise<GeneratedDraftRow[]>;
   /** Runs `fn` on a draft's questions under its lock; the new list is written when fn returns one. */
   withQuestions<T>(
     draftId: string,
@@ -643,6 +657,27 @@ export class GeneratorStore implements GeneratorStorePort {
     return written;
   }
 
+  async insertNoteTopics(m: EntityManager, runId: string, topics: NoteTopic[]) {
+    for (const t of topics)
+      // From the notes table, so one deleted since the run started is left out, not an error.
+      await m.query(
+        `INSERT INTO "product_hub_note_topics"
+           ("runId", "noteId", "themeKey", "title", "outcome", "needNotes", "needSignals")
+         SELECT $1, n."id", $3, $4, $5, $6, $7
+           FROM "product_hub_notes" n WHERE n."id" = ANY($2::uuid[])
+         ON CONFLICT DO NOTHING`,
+        [
+          runId,
+          t.noteIds,
+          t.themeKey,
+          t.title,
+          t.outcome,
+          t.needNotes,
+          t.needSignals,
+        ],
+      );
+  }
+
   private async insertSignals(
     m: EntityManager,
     draftId: string,
@@ -767,6 +802,22 @@ export class GeneratorStore implements GeneratorStorePort {
         ORDER BY g."reactedAt" ASC LIMIT $1`,
       [limit],
     );
+  }
+
+  async pickStrongest(limit: number): Promise<number> {
+    if (limit <= 0) return 0;
+    const out = await this.db.query(
+      `UPDATE "product_hub_generated_drafts"
+          SET "reaction" = 'up', "reactedBy" = NULL, "reactedAt" = now(), "updatedAt" = now()
+        WHERE "reaction" IS NULL AND "id" IN (
+          SELECT g."id" FROM "product_hub_generated_drafts" g
+           WHERE g."state" = 'candidate' AND g."reaction" IS NULL
+           ORDER BY COALESCE((g."card"->>'score')::float, 0) DESC, g."createdAt" DESC
+           LIMIT $1)
+        RETURNING "id"`,
+      [limit],
+    );
+    return returnedRows(out).length;
   }
 
   async takeForRun(ids: string[], runId: string): Promise<string[]> {
@@ -940,6 +991,14 @@ export class GeneratorStore implements GeneratorStorePort {
   askingDrafts(): Promise<GeneratedDraftRow[]> {
     return this.db.query(
       `${DRAFT_SELECT} WHERE g."state" = 'asking' ORDER BY g."createdAt" ASC LIMIT 200`,
+    );
+  }
+
+  draftsWithOpenQuestions(): Promise<GeneratedDraftRow[]> {
+    return this.db.query(
+      `${DRAFT_SELECT} WHERE g."state" IN ('asking', 'with_owner')
+          AND g."questions" @> '[{"status": "asked"}]'::jsonb
+        ORDER BY g."createdAt" ASC LIMIT 200`,
     );
   }
 

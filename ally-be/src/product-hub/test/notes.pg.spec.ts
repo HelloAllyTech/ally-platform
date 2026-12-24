@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { DataSource, type QueryRunner } from 'typeorm';
+import { GeneratorStore } from '../generator/generator.store';
 import { NotesStore } from '../notes/notes.store';
 import { PlanImportStore } from '../plans/plan-import.store';
 
@@ -44,10 +45,11 @@ describePg('Notes, in Postgres (12-15)', () => {
     await q.release();
   });
 
-  /** A start time after every real note, so only this test's rows are read. */
+  /** A start time after every real note and finished interview, so only this test's rows are read. */
   const fresh = async () => {
     const [{ at }] = await q.query(
-      `SELECT (coalesce(max("createdAt"), now()) + interval '1 hour') AS at FROM "product_hub_notes"`,
+      `SELECT (greatest(now(), (SELECT max("createdAt") FROM "product_hub_notes"),
+                (SELECT max("submittedAt") FROM "product_hub_owner_decisions")) + interval '1 hour') AS at`,
     );
     return new Date(at);
   };
@@ -228,5 +230,75 @@ describePg('Notes, in Postgres (12-15)', () => {
     expect(await store.withdraw(mine.id, author, new Date())).toBe(true);
     // Withdrawn, it is still never copied in a second time.
     expect(await plans.insert(row)).toBe(false);
+  });
+
+  it('reads a note’s topics and drafts: who else was grouped, and never a withdrawn note (12-24)', async () => {
+    const at = await fresh();
+    const [a, b, gone] = [
+      (await post('a', at))[0].id,
+      (await post('b', at))[0].id,
+      (await post('gone', at))[0].id,
+    ];
+    const [{ id: runId }] = await q.query(
+      `INSERT INTO "product_hub_generation_runs" ("trigger", "status") VALUES ('manual', 'finished') RETURNING "id"`,
+    );
+    const gen = new GeneratorStore({} as never);
+    await gen.insertNoteTopics(q.manager, runId, [
+      {
+        themeKey: 'offline',
+        title: 'Working offline',
+        outcome: 'evidence',
+        needNotes: 1,
+        needSignals: 0,
+        noteIds: [a, b, gone, '00000000-0000-4000-8000-00000000dead'],
+      },
+    ]);
+    await q.query(
+      `UPDATE "product_hub_notes" SET "withdrawnAt" = now() WHERE "id" = $1`,
+      [gone],
+    );
+    const [t] = await store.topicsOf([a]);
+    expect(t).toMatchObject({
+      noteId: a,
+      title: 'Working offline',
+      outcome: 'evidence',
+      needNotes: 1,
+      needSignals: 0,
+    });
+    expect(t.at).toBeInstanceOf(Date);
+    expect(t.others.map((o) => o.id)).toEqual([b]);
+
+    const [{ id: draftId }] = await q.query(
+      `INSERT INTO "product_hub_generated_drafts" ("runId", "themeKey", "title", "summary", "state")
+       VALUES ($1, 'offline', 'Work offline', 's', 'rejected') RETURNING "id"`,
+      [runId],
+    );
+    for (const [ref, noteId] of [
+      ['s1', a],
+      ['s2', b],
+    ])
+      await q.query(
+        `INSERT INTO "product_hub_draft_signals" ("draftId", "ref", "source", "sourceRef", "noteId")
+         VALUES ($1, $2, 'notes', 'note:' || $3::text, $3::uuid)`,
+        [draftId, ref, noteId],
+      );
+    await q.query(
+      `INSERT INTO "product_hub_owner_decisions"
+         ("origin", "generatedDraftId", "round", "status", "decidedBy", "decidedAt", "feedback")
+       VALUES ('agent', $1, 1, 'rejected', $2, now(), 'Not now')`,
+      [draftId, author],
+    );
+    const drafts = await store.draftsOf([a]);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]).toMatchObject({
+      draftId,
+      state: 'rejected',
+      sources: 2,
+      feedback: 'Not now',
+      code: null,
+    });
+    expect(drafts[0].decidedAt).toBeInstanceOf(Date);
+    expect(await store.topicsOf([])).toEqual([]);
+    expect((await store.hubSettings()).ownerIds).toBeInstanceOf(Array);
   });
 });

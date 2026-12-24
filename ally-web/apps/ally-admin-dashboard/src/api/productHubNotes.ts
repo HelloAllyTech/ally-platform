@@ -27,6 +27,46 @@ export interface HubNote {
   mine?: boolean;
   /** The reader wrote it and the agent has not read it yet (12-22). */
   canWithdraw?: boolean;
+  /** 12-24: what happened to it. Missing from an older ally-be. */
+  journey?: HubNoteJourney;
+}
+
+/** Where a note stands (12-24). ally-be `notes/note-journey.rules.ts` works it out. */
+export type HubNoteStatus =
+  | "unread"
+  | "read"
+  | "watching"
+  | "bug"
+  | "shortlisted"
+  | "with_owner"
+  | "declined"
+  | "roadmap"
+  | "building"
+  | "released";
+
+/** One thing the system, or a product owner, did with a note. */
+export type HubNoteStep = { at: string } & (
+  | { kind: "posted" | "read" | "bug" | "passed" | "released" | "stopped" }
+  | {
+      kind: "grouped";
+      topic: string;
+      others: { id: string; authorName: string | null; body: string; createdAt: string }[];
+    }
+  | { kind: "not_enough"; needNotes: number; needSignals: number }
+  | { kind: "shortlisted"; title: string }
+  /** `draftId` only for a product owner, who may open it. */
+  | { kind: "proposed"; title: string; draftId: string | null; sources: number }
+  /** `reason` only for the note's author and the product owners. */
+  | { kind: "declined"; by: string | null; reason: string | null }
+  | { kind: "accepted"; by: string | null; title: string; code: string | null }
+  | { kind: "building"; leader: string | null }
+);
+
+export interface HubNoteJourney {
+  status: HubNoteStatus;
+  steps: HubNoteStep[];
+  /** How often the Hub agent reads new notes. */
+  reads: "daily" | "weekly" | "off";
 }
 
 /** A row of the team's feed: a note, or an Opportunity whose interview is finished. */
@@ -42,6 +82,8 @@ export interface HubFeedItem {
   mine: boolean;
   /** A note of the reader's that the agent has not read yet. */
   canWithdraw: boolean;
+  /** 12-24: where a note stands; null on an interview, missing from an older ally-be. */
+  status?: HubNoteStatus | null;
 }
 
 export interface HubFeedPerson {

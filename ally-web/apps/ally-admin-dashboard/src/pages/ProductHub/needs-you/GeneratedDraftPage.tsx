@@ -72,38 +72,49 @@ export const GeneratedDraftPage: React.FC = () => {
         {draft && (
           <>
             <DraftDocument draft={draft} />
-            <aside className="flex w-full flex-col gap-4 md:min-h-0 md:overflow-y-auto border-0 border-solid border-border-light bg-white px-4 py-4 md:w-[min(480px,44%)] md:flex-none md:border-l">
-              <div className="flex flex-col gap-1">
-                <AgentTag />
-                <h2 className="m-0 font-serif text-xl font-normal text-typography-900">
-                  {draft.title}
-                </h2>
-                <span className="text-xs text-typography-700" data-testid="hub-generated-state">
-                  {c.draft.states[draft.state] ?? draft.state}
-                  {draft.exploration ? ` · ${c.draft.trying}` : ""}
-                </span>
-                {draft.code && (
-                  <Link to={hubPath.opportunity(draft.code)} className="text-sm text-primary-500">
-                    {c.draft.openCode(draft.code)}
-                  </Link>
-                )}
+            <aside className="contents md:flex md:min-h-0 md:flex-col border-0 border-solid border-border-light bg-white md:w-[min(480px,44%)] md:flex-none md:border-l">
+              {/* 12-24: Accept and Reject stay put; an open question never holds it up. */}
+              <div className="contents shrink-0 flex-col gap-3 border-0 border-b border-solid border-border-light px-4 py-4 md:flex">
+                <div className="order-1 flex flex-col gap-1 px-4 pb-1 pt-4 md:order-none md:p-0">
+                  <AgentTag />
+                  {/* The heading is the PRD's; a phone has it here, with the PRD under it. */}
+                  <h2 className="m-0 font-serif text-xl font-normal text-typography-900 md:hidden">
+                    {draft.title}
+                  </h2>
+                  <span className="text-xs text-typography-700" data-testid="hub-generated-state">
+                    {c.draft.states[draft.state] ?? draft.state}
+                    {draft.exploration ? ` · ${c.draft.trying}` : ""}
+                  </span>
+                  {draft.code && (
+                    <Link to={hubPath.opportunity(draft.code)} className="text-sm text-primary-500">
+                      {c.draft.openCode(draft.code)}
+                    </Link>
+                  )}
+                </div>
+                {draft.waitingDecisionId && <Decide decisionId={draft.waitingDecisionId} />}
               </div>
-              {draft.reviewer?.remark && (
-                <p
-                  className="m-0 border border-l-4 border-solid border-border-light border-l-warning-600 px-4 py-3 text-sm"
-                  data-testid="hub-draft-remark"
-                >
-                  {draft.reviewer.remark}
-                </p>
-              )}
-              {draft.questions
-                .filter(q => q.mine)
-                .map(q => (
-                  <QuestionCard key={q.id} draftId={draft.id} question={q} />
-                ))}
-              {!draft.case && <Evidence draft={draft} />}
-              <Answers draft={draft} />
-              {draft.waitingDecisionId && <Decide decisionId={draft.waitingDecisionId} />}
+              {/* On a phone: the questions first while it asks them, the PRD first once it can be decided. */}
+              <div
+                className={`flex flex-col gap-4 px-4 py-4 md:order-none md:min-h-0 md:flex-1 md:overflow-y-auto ${
+                  draft.waitingDecisionId ? "order-4" : "order-2"
+                }`}
+              >
+                {draft.reviewer?.remark && (
+                  <p
+                    className="m-0 border border-l-4 border-solid border-border-light border-l-warning-600 px-4 py-3 text-sm"
+                    data-testid="hub-draft-remark"
+                  >
+                    {draft.reviewer.remark}
+                  </p>
+                )}
+                {draft.questions
+                  .filter(q => q.mine)
+                  .map(q => (
+                    <QuestionCard key={q.id} draftId={draft.id} question={q} />
+                  ))}
+                {!draft.case && <Evidence draft={draft} />}
+                <Answers draft={draft} />
+              </div>
             </aside>
           </>
         )}
@@ -153,9 +164,11 @@ const CaseDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
   const byRef = new Map(draft.signals.map(s => [s.ref, s]));
   const criteria = draft.case?.criteria ?? [];
   return (
-    <div className="flex min-h-0 min-w-0 flex-col bg-background-secondary px-3 py-3 md:flex-1 md:overflow-y-auto md:px-6 md:py-4">
+    <div className="order-3 flex min-w-0 flex-col bg-background-secondary px-3 py-3 md:order-none md:min-h-0 md:flex-1 md:overflow-y-auto md:px-6 md:py-4">
       <article className="flex flex-col border border-solid border-border-light bg-white px-4 py-3 md:px-6 md:py-4">
-        <h2 className="m-0 text-base font-semibold">{draft.title}</h2>
+        <h1 className="m-0 hidden break-words md:block font-serif text-xl font-normal leading-[1.3] text-typography-900">
+          {draft.title}
+        </h1>
         <p className="m-0 py-2 text-xs text-typography-700" data-testid="hub-case-proposed">
           {c.draft.proposedBy(shortDate(draft.createdAt) ?? "", draft.case?.typeName ?? null)}
         </p>
@@ -272,12 +285,11 @@ const SectionDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
     ...Object.keys(draft.prd).filter(k => !SECTIONS.includes(k)),
   ];
   return (
-    <div className="hidden min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-background-secondary px-4 py-4 md:flex md:px-6">
-      <article className="flex flex-col border border-solid border-border-light bg-white px-6 py-4">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-0 border-b border-solid border-border-light pb-3">
-          <h2 className="m-0 min-w-[200px] flex-1 text-base font-semibold">{draft.title}</h2>
-          <AgentTag />
-        </div>
+    <div className="order-3 flex min-w-0 flex-col bg-background-secondary px-3 py-3 md:order-none md:min-h-0 md:flex-1 md:overflow-y-auto md:px-6 md:py-4">
+      <article className="flex flex-col border border-solid border-border-light bg-white px-4 py-3 md:px-6 md:py-4">
+        <h1 className="m-0 hidden break-words md:block font-serif text-xl font-normal leading-[1.3] text-typography-900">
+          {draft.title}
+        </h1>
         <p className="m-0 py-2 text-xs text-typography-700">
           {c.draft.proposed(shortDate(draft.createdAt) ?? "")}
         </p>
@@ -467,8 +479,10 @@ const webLink = (sourceRef: string): { href: string; host: string } | null => {
 const Evidence: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
   if (!draft.signals.length) return null;
   return (
-    <section className="flex flex-col gap-1">
-      <h3 className="m-0 text-sm font-semibold">{c.draft.why}</h3>
+    <details data-testid="hub-draft-evidence">
+      <summary className="cursor-pointer text-sm text-primary-500">
+        {c.draft.why} ({draft.signals.length})
+      </summary>
       <ul className="m-0 flex list-none flex-col border-0 border-t border-solid border-border-light p-0">
         {draft.signals.map(s => {
           const line = s.note?.body ?? s.quote ?? "";
@@ -500,7 +514,7 @@ const Evidence: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
           );
         })}
       </ul>
-    </section>
+    </details>
   );
 };
 
@@ -531,11 +545,8 @@ const Decide: React.FC<{ decisionId: string }> = ({ decisionId }) => {
   const [dialog, setDialog] = useState<"accept" | "reject" | null>(null);
   if (!data?.canDecide) return null;
   return (
-    <section className="flex flex-col gap-2" data-testid="hub-generated-decide">
-      <p className="m-0 border border-solid border-border-light px-4 py-3 text-sm">
-        {c.decide.intro}
-      </p>
-      <div className="flex flex-wrap gap-2">
+    <section className="contents flex-col gap-2 md:flex" data-testid="hub-generated-decide">
+      <div className="order-1 sticky top-0 z-10 flex flex-wrap gap-2 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:static md:order-none md:border-b-0 md:p-0">
         <Button kind="primary" size="sm" onClick={() => setDialog("accept")}>
           {c.decide.accept}
         </Button>
@@ -543,14 +554,18 @@ const Decide: React.FC<{ decisionId: string }> = ({ decisionId }) => {
           {c.decide.reject}
         </Button>
       </div>
-      <p className="m-0 text-xs text-typography-700">{c.decide.firstWins}</p>
-      {dialog === "accept" && <AcceptDialog id={decisionId} onClose={() => setDialog(null)} />}
-      {dialog === "reject" && <RejectDialog id={decisionId} onClose={() => setDialog(null)} />}
+      {dialog === "accept" && <DraftAcceptDialog id={decisionId} onClose={() => setDialog(null)} />}
+      {dialog === "reject" && <DraftRejectDialog id={decisionId} onClose={() => setDialog(null)} />}
     </section>
   );
 };
 
-const AcceptDialog: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
+/** `stay`: opened from the card in Decisions, which moves on to the next one by itself. */
+export const DraftAcceptDialog: React.FC<{ id: string; onClose: () => void; stay?: boolean }> = ({
+  id,
+  onClose,
+  stay,
+}) => {
   const [person, setPerson] = useState("");
   const { data: people } = useGetHubPeopleOptionsQuery();
   const [accept, accepting] = useAcceptHubOwnerDecisionMutation();
@@ -560,7 +575,8 @@ const AcceptDialog: React.FC<{ id: string; onClose: () => void }> = ({ id, onClo
     try {
       const out = await accept({ id, assignee: "person", assigneeUserId: Number(person) }).unwrap();
       toast.success(c.decide.acceptedTo(out.code));
-      navigate(hubPath.opportunity(out.code));
+      if (stay) onClose();
+      else navigate(hubPath.opportunity(out.code));
     } catch (e) {
       toast.error(hubErrorMessage(e, c.question.failed));
       onClose();
@@ -596,7 +612,10 @@ const AcceptDialog: React.FC<{ id: string; onClose: () => void }> = ({ id, onClo
   );
 };
 
-const RejectDialog: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
+export const DraftRejectDialog: React.FC<{ id: string; onClose: () => void }> = ({
+  id,
+  onClose,
+}) => {
   const [feedback, setFeedback] = useState("");
   const [reject, rejecting] = useRejectHubOwnerDecisionMutation();
   const navigate = useNavigate();

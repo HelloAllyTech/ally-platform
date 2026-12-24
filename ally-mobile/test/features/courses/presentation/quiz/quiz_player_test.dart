@@ -217,4 +217,40 @@ void main() {
     });
     expect(formatQuizCorrectAnswer(q, QuizCorrectAnswer(orderedItemIds: ['y', 'gone', 'x']), (k) => k), 'Y → X');
   });
+
+  testWidgets('QuizPlayer tells the host when the learner is on the questions (OPP-1048)', (tester) async {
+    final repository = MockCoursesRepository();
+    when(() => repository.submitQuizAttempt(itemId: 'item-1', answers: any(named: 'answers')))
+        .thenAnswer((_) async => QuizAttemptResult.fromJson(_attempt(passed: false)));
+    final reports = <bool>[];
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: QuizPlayer(
+          itemId: 'item-1',
+          quiz: SanitizedQuiz.fromJson(_quizJson()),
+          attemptsUsed: 0,
+          maxAttempts: 3,
+          onCompleted: (_) {},
+          onAnsweringChanged: reports.add,
+        ),
+      ),
+      overrides: [coursesRepositoryProvider.overrideWithValue(repository)],
+    );
+    expect(reports, isEmpty);
+
+    await tester.tap(find.byKey(const Key('quiz-start')));
+    await tester.pumpAndSettle();
+    expect(reports, [true]);
+
+    await tester.tap(find.byKey(const Key('mcq-option-a')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quiz-next-question')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('true-false-true')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quiz-submit')));
+    await tester.pumpAndSettle();
+    expect(reports, [true, false]);
+  });
 }

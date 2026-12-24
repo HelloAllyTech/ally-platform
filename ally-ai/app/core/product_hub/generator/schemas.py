@@ -246,6 +246,9 @@ class GeneratorRunRequest(_Camel):
     #: `drafts` (the weekly run writes drafts), `candidates` (it proposes one-card
     #: candidates instead) or `draft_candidates` (it drafts the 👍 ones it is sent).
     mode: Literal["drafts", "candidates", "draft_candidates"] = "drafts"
+    #: 12-24 (additive): in `draft_candidates`, whether a person chose them. False: the
+    #: agent picked its own strongest, so one that isn't a good opportunity is dropped.
+    owner_chosen: bool = True
     goal_spec: GoalSpecIn = Field(default_factory=GoalSpecIn)
     max_candidates: int = 15
     bucket_shares: BucketShares = Field(default_factory=BucketShares)
@@ -363,6 +366,20 @@ class WatchingOut(_Camel):
     missing: str
 
 
+class NoteTopicOut(_Camel):
+    """12-24: the people's notes one theme held, and what came of it in this run, so a
+    note's page can say what happened to it. Counts only: ally-be writes the words."""
+
+    theme_key: str
+    title: str
+    #: `evidence` (under the bar), `bug` (reads as one), `proposed`, or `other`.
+    outcome: Literal["evidence", "bug", "proposed", "other"]
+    #: What the bar still asks for (0 = met).
+    need_notes: int = 0
+    need_signals: int = 0
+    note_ids: List[str]
+
+
 class DroppedOut(_Camel):
     theme_key: str
     reason: str
@@ -382,6 +399,8 @@ class SubmitDrafts(_Camel):
     #: Piece 9: the weekly run's candidates (mode `candidates`).
     candidates: List[CandidateOut] = Field(default_factory=list)
     watching: List[WatchingOut] = Field(default_factory=list)
+    #: 12-24 (additive): an older ally-be ignores it.
+    note_topics: List[NoteTopicOut] = Field(default_factory=list)
     report: ReportOut = Field(default_factory=ReportOut)
 
     def wire(self) -> Dict[str, Any]:

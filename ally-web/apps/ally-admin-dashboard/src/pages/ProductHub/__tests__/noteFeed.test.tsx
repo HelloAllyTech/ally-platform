@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as renderBare, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -65,6 +65,8 @@ vi.mock("../HubControls", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
+const render = (ui: React.ReactElement) => renderBare(<MemoryRouter>{ui}</MemoryRouter>);
+
 const note = (id: string, over: Record<string, unknown> = {}) => ({
   id,
   title: id,
@@ -102,11 +104,22 @@ describe("NoteFeed", () => {
     expect(state.withdraw).toHaveBeenCalledWith("a");
   });
 
-  it("says the agent has read my note, with no Withdraw, once it cannot be withdrawn", () => {
-    state.data = [note("a", { mine: true, canWithdraw: false })];
+  it("says where each note stands, and opens its page from anywhere on the card (12-24)", () => {
+    state.data = [
+      note("a", { mine: true, canWithdraw: true, status: "unread" }),
+      note("b", { status: "released" }),
+      note("c", { kind: "interview", status: null }),
+      note("d"),
+    ];
     render(<NoteFeed />);
-    expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
-    expect(screen.getByText("Read by the agent")).toBeTruthy();
+    expect(screen.getAllByTestId("note-status").map(t => t.textContent)).toEqual([
+      "Not read yet",
+      "Released",
+    ]);
+    const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+    expect(href("body a")).toMatch(/\/notes\/a$/);
+    expect(href("body c")).toMatch(/\/ideas\/c$/);
+    expect(screen.getAllByText(/^You · /)).toHaveLength(1);
   });
 
   it("marks a plan saved from Claude Code, shows its title and opens its summary (12-23)", () => {
@@ -118,11 +131,7 @@ describe("NoteFeed", () => {
       }),
       note("b"),
     ];
-    render(
-      <MemoryRouter>
-        <NoteFeed />
-      </MemoryRouter>,
-    );
+    render(<NoteFeed />);
     const link = screen.getByRole("link", { name: "Pause a roleplay" });
     expect(link.getAttribute("href")).toBe("/product-hub/notes/p");
     const rows = screen.getAllByRole("listitem").map(li => li.textContent ?? "");

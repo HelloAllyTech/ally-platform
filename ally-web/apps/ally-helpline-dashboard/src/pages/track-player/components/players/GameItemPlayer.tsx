@@ -7,6 +7,8 @@ import { NoResults } from "@assets";
 import { FallbackUI } from "@components";
 import { StartGameItemPayload, TrackItemCompletionResult, TrackGameKey } from "@types";
 
+import { BreathingExercisePlayer } from "./BreathingExercisePlayer";
+
 interface GameItemPlayerProps {
   payload: StartGameItemPayload;
   itemId: string;
@@ -212,6 +214,11 @@ export const GameItemPlayer: FC<GameItemPlayerProps> = ({ payload, itemId, onCom
   }, [frameStrings, handleRunFinished]);
 
   const heightClass = FRAME_HEIGHT[payload.gameKey];
+
+  // Played natively, as in the app: there is no bundle for it (OPP-1046).
+  if (payload.gameKey === TrackGameKey.BREATHING_EXERCISE && payload.breathingExercise) {
+    return <BreathingExercisePlayer config={payload.breathingExercise} intro={payload.intro} />;
+  }
 
   if (!heightClass) {
     return (

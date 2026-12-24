@@ -38,7 +38,7 @@ export const captureCopy = {
   open: "Open",
   note: {
     tag: "Note",
-    back: "Notes",
+    back: "Home",
     /** A plan saved from Claude Code (12-23), copied in from the private repository. */
     planTag: "Plan",
     by: (name: string | null, at: string, source: "typed" | "spoken" | "plan") =>

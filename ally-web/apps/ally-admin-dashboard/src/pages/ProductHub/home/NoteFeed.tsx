@@ -21,6 +21,7 @@ import {
   planTitle,
   viewNotes,
 } from "./noteFeedView";
+import { NoteStatusTag } from "./NoteStatusTag";
 
 const c = homeCopy.noteFeed;
 
@@ -135,38 +136,43 @@ export const NoteFeed = () => {
       ) : (
         <ul data-testid="note-feed" className="m-0 flex list-none flex-col gap-2 p-0">
           {shown.map(note => (
-            <li key={note.id} className="border border-border-200 bg-white px-4 py-3">
+            <li
+              key={note.id}
+              className="relative border border-border-200 bg-white px-4 py-3 hover:bg-gray-50"
+            >
               <p className="m-0 whitespace-pre-wrap break-words text-sm text-typography-900">
-                {note.kind === "interview" ? (
-                  <Link to={hubPath.idea(note.id)} className="text-primary-500 hover:underline">
-                    {note.body}
-                  </Link>
-                ) : isPlan(note) ? (
-                  <Link to={hubPath.note(note.id)} className="text-primary-500 hover:underline">
-                    {planTitle(note.body)}
-                  </Link>
-                ) : (
-                  note.body
-                )}
+                {/* The link covers the card, so all of it opens the note; Withdraw sits above it. */}
+                <Link
+                  to={note.kind === "interview" ? hubPath.idea(note.id) : hubPath.note(note.id)}
+                  className={`no-underline after:absolute after:inset-0 after:content-[''] hover:underline ${
+                    note.kind === "interview" ? "text-primary-500" : "text-typography-900"
+                  }`}
+                >
+                  {/* A saved plan shows its title; its summary is on its page. */}
+                  {isPlan(note) ? planTitle(note.body) : note.body}
+                </Link>
               </p>
               <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-typography-700">
                 <span>
-                  {note.authorName ?? c.someone} · {when(note.at)}
+                  {note.mine ? c.you : (note.authorName ?? c.someone)} · {when(note.at)}
                   {note.kind === "interview" && ` · ${c.detailed}`}
                   {isPlan(note) && ` · ${c.plan}`}
                 </span>
-                {note.canWithdraw ? (
-                  <Button
-                    kind="ghost"
-                    size="sm"
-                    disabled={withdrawing}
-                    onClick={() => void onWithdraw(note.id)}
-                  >
-                    {c.withdraw}
-                  </Button>
-                ) : (
-                  note.mine && <span>{c.read}</span>
-                )}
+                <span className="flex items-center gap-2">
+                  {note.canWithdraw && (
+                    <span className="relative z-10">
+                      <Button
+                        kind="ghost"
+                        size="sm"
+                        disabled={withdrawing}
+                        onClick={() => void onWithdraw(note.id)}
+                      >
+                        {c.withdraw}
+                      </Button>
+                    </span>
+                  )}
+                  {note.status && <NoteStatusTag status={note.status} />}
+                </span>
               </div>
             </li>
           ))}

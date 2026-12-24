@@ -45,6 +45,7 @@ import {
 } from "@types";
 import { readTrackContext, resolveFeedbackTabs, trackHomeRoute } from "@utils";
 
+import { AutoTerminationNotice } from "./AutoTerminationNotice";
 import { StreakMoment } from "./components";
 import { SimulationTranscriptTab } from "../calls/components";
 import { containerVariants } from "../learn/constants";
@@ -514,6 +515,10 @@ export const PostSimulationSummary: FC = () => {
           <ShortSessionUI className="flex-1" summaryData={summaryData} />
         ) : (
           <>
+            <AutoTerminationNotice
+              endReason={summaryData?.endReason}
+              outcome={summaryData?.metadata?.terminationOutcome}
+            />
             <ShareForReview
               isOpen={shareForReview}
               onClose={() => {

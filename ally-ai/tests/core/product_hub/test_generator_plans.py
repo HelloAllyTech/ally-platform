@@ -16,6 +16,7 @@ from app.core.product_hub.generator import runtime as runtime_module
 from app.core.product_hub.generator.schemas import EvidenceBar, NoteIn
 from app.core.product_hub.generator.signals import (
     bar_counts,
+    bar_needs,
     is_plan,
     meets_bar,
     note_signal,
@@ -85,6 +86,13 @@ def test_a_saved_plan_meets_the_bar_alone_and_a_note_does_not():
     assert meets_bar([plan, other], BAR) is None
     assert not rests_on_a_plan([plan, other], BAR)
     assert not rests_on_a_plan([note, other], BAR)
+
+
+def test_a_saved_plan_is_never_told_it_waits_for_more_evidence():
+    # 12-24: a note's page says what the bar still asks for. A plan asks for nothing.
+    plan, note = note_signal(_note(plan=True)), note_signal(_note())
+    assert bar_needs([note], BAR) == {"notes": 0, "signals": 1}
+    assert bar_needs([plan], BAR) == {"notes": 0, "signals": 0}
 
 
 def test_only_a_persons_note_can_be_a_plan_and_the_mark_is_never_sent_back():

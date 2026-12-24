@@ -1,4 +1,12 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { decisionCardCopy as dc } from "../copy";
 import { Button } from "../HubButton";
@@ -172,8 +180,13 @@ export const AnsweredLine: React.FC<{
   </div>
 );
 
+/** 12-24: Decisions labels each card itself, so the card's own "Decision" chip is left out there. */
+export const CardLabelled = createContext(false);
+
 export interface DecisionCardProps {
   kind: DecisionCardKind;
+  /** What the item is, in place of the kind's own word. */
+  kindLabel?: string;
   /** The context line after the kind: what it belongs to, who passed it, what it settles. */
   context?: React.ReactNode;
   /** How long it has waited ("2 h"). */
@@ -221,6 +234,7 @@ const kindOf = (k: DecisionCardKind) => dc.kind[k];
 
 export const DecisionCard: React.FC<DecisionCardProps> = ({
   kind,
+  kindLabel,
   context,
   age,
   question,
@@ -246,6 +260,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   className = "",
 }) => {
   const uid = useId();
+  const labelled = useContext(CardLabelled);
   const [own, setOwn] = useState<DecisionDraft>(() => firstDraft(options, multi));
   const draft = controlled ?? own;
   const setDraft = (d: DecisionDraft) => (onDraft ? onDraft(d) : setOwn(d));
@@ -289,12 +304,14 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       } ${highlight ? "border-l-[3px] border-l-primary-500" : ""} ${className}`}
     >
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span
-          className={`whitespace-nowrap px-1.5 py-px text-xs font-semibold ${KIND_TONE[kind]}`}
-          data-testid="decision-kind"
-        >
-          {kindOf(kind)}
-        </span>
+        {!labelled && (
+          <span
+            className={`whitespace-nowrap px-1.5 py-px text-xs font-semibold ${KIND_TONE[kind]}`}
+            data-testid="decision-kind"
+          >
+            {kindLabel ?? kindOf(kind)}
+          </span>
+        )}
         {context && (
           <span className="min-w-0 flex-1 break-words text-sm text-typography-700">{context}</span>
         )}

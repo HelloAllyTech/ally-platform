@@ -1,0 +1,98 @@
+import type { HubNoteJourney, HubNoteStatus, HubNoteStep } from "@api/productHubNotes";
+
+/** What happened to a note (12-24): every word of it, for its label on Home and for its page. */
+const some = (name: string | null) => name ?? "Someone";
+
+export const noteJourneyCopy = {
+  title: "What happened to this note",
+  /** Where the note stands. */
+  status: {
+    unread: "Not read yet",
+    read: "Read, not used yet",
+    watching: "Watching for more",
+    bug: "Looks like a bug",
+    shortlisted: "Possible opportunity",
+    with_owner: "Waiting for a decision",
+    declined: "Not taken forward",
+    roadmap: "On the Roadmap",
+    building: "Being built",
+    released: "Released",
+  } satisfies Record<HubNoteStatus, string>,
+  posted: (who: string) => `${who} posted this note`,
+  read: "The Hub agent read it",
+  grouped: (others: number) =>
+    others === 0
+      ? "Put under a topic: "
+      : `Grouped with ${others} similar ${others === 1 ? "note" : "notes"}: `,
+  others: (n: number) => (n === 1 ? "The other note" : `The other ${n} notes`),
+  notEnough: "Not enough yet to suggest an opportunity",
+  needs: ({ needNotes, needSignals }: { needNotes: number; needSignals: number }) => {
+    if (needNotes >= needSignals && needNotes > 0)
+      return needNotes === 1
+        ? "It needs 1 more note, from another person."
+        : `It needs ${needNotes} more notes, from other people.`;
+    const total = `It needs ${needSignals} more ${needSignals === 1 ? "source" : "sources"}`;
+    return needNotes > 0
+      ? `${total}, at least ${needNotes} of them a note from another person.`
+      : `${total}, such as another person's note.`;
+  },
+  bug: "It reads like a bug, not an opportunity",
+  passed: "Looked at, but not suggested as an opportunity this time",
+  shortlisted: "Picked as a possible opportunity: ",
+  proposed: "Used in a proposed opportunity: ",
+  sources: (mine: boolean, n: number) => {
+    const note = mine ? "Your note" : "This note";
+    return n <= 1
+      ? `${note} is the source it's based on.`
+      : `${note} is 1 of the ${n} sources it's based on.`;
+  },
+  accepted: (by: string | null) => `${some(by)} accepted it.`,
+  onRoadmap: " It's on the Roadmap as ",
+  building: "Building started",
+  ledBy: (name: string) => `Led by ${name}`,
+  released: "Released",
+  declined: (by: string | null) => `${some(by)} decided not to take it forward`,
+  reasonPrivate: (mine: boolean) =>
+    mine
+      ? "Only you and the product owners see this reason."
+      : "Only the note's author and the product owners see this reason.",
+  stopped: "Taken off the Roadmap",
+  next: "Next",
+  /** What to expect now; nothing once it is released. */
+  comes: ({ status, reads, steps }: HubNoteJourney, mine: boolean): string | null => {
+    switch (status) {
+      case "unread":
+        return reads === "off"
+          ? "The Hub agent isn't reading notes right now. It will read this one when it's switched back on."
+          : reads === "daily"
+            ? "The Hub agent reads new notes every day. It will read this one on its next run."
+            : "The Hub agent reads new notes once a week. It will read this one on its next run.";
+      case "read":
+      case "watching":
+        return reads === "off"
+          ? "New notes about this count towards it once the Hub agent is switched back on."
+          : "New notes about this count towards it. The Hub agent looks again when one comes in.";
+      case "bug":
+        return "Notes don't become bug reports. To get it fixed, report it as a bug from Home.";
+      case "shortlisted":
+        return "If it's chosen, the Hub agent writes it up as a proposal.";
+      case "with_owner":
+        return "A product owner decides whether to take it forward.";
+      case "roadmap":
+        return "You'll see it here when building starts.";
+      case "building":
+        return "You'll see it here when it's released.";
+      case "declined": {
+        // 12-24 (owner): its writer can take it up with whoever decided, or post a corrected note.
+        const last = steps[steps.length - 1];
+        if (mine && last?.kind === "declined")
+          return `Talk to ${last.by ?? "the product owner"} about it, or post a new note that answers the reason. This one is kept, and new evidence can bring it back.`;
+        return "The note is kept. If new evidence comes up, the Hub agent can suggest it again.";
+      }
+      default:
+        return null;
+    }
+  },
+};
+
+export type StepOf<K extends HubNoteStep["kind"]> = Extract<HubNoteStep, { kind: K }>;

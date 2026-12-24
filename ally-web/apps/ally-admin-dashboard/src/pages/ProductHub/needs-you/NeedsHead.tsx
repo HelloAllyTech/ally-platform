@@ -1,16 +1,57 @@
 import React, { useState } from "react";
 
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { needsHeadCopy as c } from "../copy";
+import { CardLabelled } from "../components/DecisionCard";
+import { needsHeadCopy as c, ownerDecisionCopy } from "../copy";
 import { Button } from "../HubButton";
 import { ACTION, cardTag, DECISIONS_TAG_PARAM, type DecisionRow } from "./decisionRows";
 import { DraftWithQuestions } from "./DraftWithQuestions";
+import { DraftAcceptDialog, DraftRejectDialog } from "./GeneratedDraftPage";
+import { OwnerAcceptDialog, OwnerRejectDialog } from "./OwnerDecisionPage";
 
 import type { WaitingCard } from "./useWaitingCards";
 
 /** A card that is answered right on the head card. */
 export type InlineCard = Pick<WaitingCard, "id" | "node">;
+
+const d = ownerDecisionCopy.decisions;
+
+/** 12-24 (owner): an Opportunity is decided on its card; Context opens the full page. */
+const DecideHere: React.FC<{ to: string; decide: NonNullable<DecisionRow["decide"]> }> = ({
+  to,
+  decide,
+}) => {
+  const [dialog, setDialog] = useState<"accept" | "reject" | null>(null);
+  const navigate = useNavigate();
+  const close = () => setDialog(null);
+  const agent = decide.by === "agent";
+  return (
+    <div className="flex flex-wrap gap-2" data-testid="hub-decide-here">
+      <Button kind="primary" size="sm" onClick={() => setDialog("accept")}>
+        {d.accept}
+      </Button>
+      <Button kind="tertiary" size="sm" onClick={() => setDialog("reject")}>
+        {d.reject}
+      </Button>
+      <Button kind="ghost" size="sm" onClick={() => navigate(to)}>
+        {d.contextButton}
+      </Button>
+      {dialog === "accept" &&
+        (agent ? (
+          <DraftAcceptDialog id={decide.id} onClose={close} stay />
+        ) : (
+          <OwnerAcceptDialog id={decide.id} onClose={close} stay />
+        ))}
+      {dialog === "reject" &&
+        (agent ? (
+          <DraftRejectDialog id={decide.id} onClose={close} />
+        ) : (
+          <OwnerRejectDialog id={decide.id} creator={decide.from} onClose={close} />
+        ))}
+    </div>
+  );
+};
 
 /** A kind that has no card of its own: it opens where the work is done (its page). */
 const OpenCard: React.FC<{ row: DecisionRow; markSeen: (id: string) => void }> = ({
@@ -53,24 +94,27 @@ const OpenCard: React.FC<{ row: DecisionRow; markSeen: (id: string) => void }> =
       </div>
     )}
     <div className="border-0 border-t border-solid border-border-light pt-4">
-      <Link
-        to={row.to}
-        onClick={row.seenId ? () => markSeen(row.seenId!) : undefined}
-        className="inline-flex min-h-10 items-center bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
-      >
-        {ACTION[row.kind]}
-      </Link>
+      {row.decide ? (
+        <DecideHere to={row.to} decide={row.decide} />
+      ) : (
+        <Link
+          to={row.to}
+          onClick={row.seenId ? () => markSeen(row.seenId!) : undefined}
+          className="inline-flex min-h-10 items-center bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
+        >
+          {ACTION[row.kind]}
+        </Link>
+      )}
     </div>
   </section>
 );
 
-/** The card's tag: a word (never colour alone) and, for a shared tag, which one it is. */
+/** The card's label: what the item is, in words (never colour alone). */
 const Tag: React.FC<{ row: DecisionRow }> = ({ row }) => {
-  const t = cardTag(row.kind);
+  const t = cardTag(row);
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="hub-decision-tag">
       <span className={`px-2 py-0.5 text-xs font-semibold ${t.tone}`}>{t.tag}</span>
-      {t.sub && <span className="text-xs text-typography-700">{t.sub}</span>}
     </div>
   );
 };
@@ -79,8 +123,8 @@ const Tag: React.FC<{ row: DecisionRow }> = ({ row }) => {
  * Decisions, for what existed before decision cards: what waits on me, one card at a time, never a
  * list (owner, 2026-12-19). 12-22 redesign (canvas "Product Hub: Decisions redesign"): the card
  * sits centred with its buttons under it; "Card 2 of 19" and its bar move with Previous and Next
- * (Next only skips: nothing is sent); every card carries a tag, and the tags filter the queue. A
- * draft's questions are one card with the draft beside them. A question, an "outside the bets"
+ * (Next only skips: nothing is sent); every card carries a tag. 12-24 (owner): the tag is a label
+ * only, there are no filters, so the queue is one line of cards. A draft's questions are one card with the draft beside them. A question, an "outside the bets"
  * decision, a leader choice, an idea or a suggestion is answered right here on its own card; every
  * other kind shows what it is and opens where its work is done.
  */
@@ -90,24 +134,19 @@ export const NeedsHead: React.FC<{
   inline: InlineCard[];
   markSeen: (id: string) => void;
 }> = ({ rows, inline, markSeen }) => {
-  // Home's rows open Decisions on their tag (`?tag=Idea`).
+  // Home's rows open Decisions on the first card with their tag (`?tag=Bug`), until I move. Worked
+  // out each time, not once: some kinds of card load after the others.
   const [params] = useSearchParams();
-  const [filter, setFilter] = useState<string | null>(() => params.get(DECISIONS_TAG_PARAM));
-  const [at, setAt] = useState(0);
-  const tags = [...new Set(rows.map(r => cardTag(r.kind).tag))];
-  const active = filter && tags.includes(filter) ? filter : null;
-  const shown = active ? rows.filter(r => cardTag(r.kind).tag === active) : rows;
-  if (!shown.length) return null;
+  const [moved, setAt] = useState<number | null>(null);
+  const tag = params.get(DECISIONS_TAG_PARAM);
+  const at = moved ?? Math.max(0, tag ? rows.findIndex(r => cardTag(r).tag === tag) : 0);
+  if (!rows.length) return null;
   // A card answered here leaves the list, so the same place shows the next one.
-  const i = Math.min(at, shown.length - 1);
-  const head = shown[i];
-  const n = shown.length;
+  const i = Math.min(at, rows.length - 1);
+  const head = rows[i];
+  const n = rows.length;
   const card = inline.find(x => x.id === head.id);
   const wide = head.kind === "draftQuestion" && !!head.draftId;
-  const pick = (tag: string | null) => {
-    setFilter(tag);
-    setAt(0);
-  };
 
   return (
     <div
@@ -135,40 +174,12 @@ export const NeedsHead: React.FC<{
           </div>
         )}
       </div>
-      {tags.length > 1 && (
-        <div
-          role="group"
-          aria-label={c.filterLabel}
-          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
-          data-testid="needs-head-filters"
-        >
-          <Button
-            kind={active === null ? "primary" : "ghost"}
-            size="sm"
-            aria-pressed={active === null}
-            onClick={() => pick(null)}
-          >
-            {c.all(rows.length)}
-          </Button>
-          {tags.map(t => (
-            <Button
-              key={t}
-              kind={active === t ? "primary" : "ghost"}
-              size="sm"
-              aria-pressed={active === t}
-              onClick={() => pick(t)}
-            >
-              {c.filtered(t, rows.filter(r => cardTag(r.kind).tag === t).length)}
-            </Button>
-          ))}
-        </div>
-      )}
       <div className="flex flex-col gap-2" key={head.id}>
         <Tag row={head} />
         {wide ? (
           <DraftWithQuestions draftId={head.draftId!} />
         ) : card ? (
-          card.node(false)
+          <CardLabelled.Provider value>{card.node(false)}</CardLabelled.Provider>
         ) : (
           <OpenCard row={head} markSeen={markSeen} />
         )}

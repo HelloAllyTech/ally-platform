@@ -6,8 +6,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * repository's `plans` branch as its author's note, with `sourceRef = 'plan:<path>'` (the column
  * and its unique index are chunk 13g's). No new table, column or index.
  */
-export class AddProductHubPlanNotes1996580000000 implements MigrationInterface {
-  name = 'AddProductHubPlanNotes1996580000000';
+export class AddProductHubPlanNotes1996590000000 implements MigrationInterface {
+  name = 'AddProductHubPlanNotes1996590000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

@@ -99,13 +99,14 @@ describe("Decisions, one card at a time", () => {
     api.others.current = 4;
     show();
     renderIt();
-    expect(screen.getByText(/Card 1 of 7 · PM Agent/)).toBeTruthy();
+    expect(screen.getByText(/Card 1 of 7/)).toBeTruthy();
   });
 
   it("shows one card with where it stands, who asked, and what it looked at", () => {
     renderIt();
     expect(screen.getAllByTestId("product-hub-stream-card")).toHaveLength(1);
-    expect(screen.getByText(/Card 1 of 3 · PM Agent/)).toBeTruthy();
+    expect(screen.getByText(/Card 1 of 3/)).toBeTruthy();
+    expect(screen.getByTestId("decision-kind").textContent).toBe("Question from the PM Agent");
     expect(screen.getByText(/An agent is waiting on this/)).toBeTruthy();
     expect(screen.getByText("Run log").closest("a")?.getAttribute("target")).toBe("_blank");
     expect(screen.getByText("Strategy statement").closest("a")?.getAttribute("href")).toBe(

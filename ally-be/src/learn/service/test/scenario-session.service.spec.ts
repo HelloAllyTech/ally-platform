@@ -3637,6 +3637,60 @@ describe('ScenarioSessionService', () => {
       );
     });
 
+    describe('out of credits (OPP-1052)', () => {
+      const arrange = (toppedUp: boolean) => {
+        livekitService.listRooms.mockResolvedValue([] as any);
+        scenarioSessionRepository.getScenarioSessions.mockResolvedValue([]);
+        simulationCreditsService.getSimulationCredits.mockResolvedValue({
+          consumedCredits: 55,
+          creditLimit: 60,
+        } as any);
+        (simulationCreditsService as any).topUpForCourseRoleplay = jest
+          .fn()
+          .mockResolvedValue(toppedUp);
+      };
+
+      it('tops up a roleplay started from a course item instead of refusing it', async () => {
+        arrange(true);
+        await expect(
+          service.validateLabRoleplayStart(mockCounselorId, mockScenarioId, {
+            scenarioId: mockScenarioId,
+            trackItemProgressId: 'tip-1',
+          } as any),
+        ).resolves.toBeUndefined();
+        expect(
+          (simulationCreditsService as any).topUpForCourseRoleplay,
+        ).toHaveBeenCalledWith(mockCounselorId, mockTenantId, 20);
+      });
+
+      it('still refuses when the top-up is over the cap', async () => {
+        arrange(false);
+        await expect(
+          service.validateLabRoleplayStart(mockCounselorId, mockScenarioId, {
+            scenarioId: mockScenarioId,
+            trackItemProgressId: 'tip-1',
+          } as any),
+        ).rejects.toThrow('insufficient credits');
+      });
+
+      it('never tops up a roleplay started outside a course', async () => {
+        arrange(true);
+        scenarioTenantService.getScenarioTenant.mockResolvedValue({
+          id: 1,
+          scenarioId: mockScenarioId,
+          tenantId: mockTenantId,
+        } as any);
+        await expect(
+          service.validateLabRoleplayStart(mockCounselorId, mockScenarioId, {
+            scenarioId: mockScenarioId,
+          } as any),
+        ).rejects.toThrow('insufficient credits');
+        expect(
+          (simulationCreditsService as any).topUpForCourseRoleplay,
+        ).not.toHaveBeenCalled();
+      });
+    });
+
     it('should throw SimulationCapacityException when at max concurrent simulations', async () => {
       const startDto = {
         scenarioId: mockScenarioId,
@@ -3655,6 +3709,80 @@ describe('ScenarioSessionService', () => {
       ).rejects.toThrow(SimulationCapacityException);
 
       mockConfigService.simulationConcurrency.maxConcurrentSimulations = 100;
+    });
+  });
+
+  describe('auto-termination (OPP-1051)', () => {
+    it('records why a termination event ended the call, then ends it', async () => {
+      const dataSource = (service as any).dataSource;
+      dataSource.transaction.mockImplementation(async (fn: any) =>
+        fn({
+          getRepository: () => ({
+            create: (x: any) => x,
+            save: async (x: any) => x,
+          }),
+        }),
+      );
+      sessionEventSharedService.findByIds.mockResolvedValue([
+        {
+          id: 'ev-1',
+          detectionType: 'SCORE',
+          detectionData: { score: -60, condition: 'LTE' },
+        },
+      ] as any);
+      const endSpy = jest
+        .spyOn(service, 'endScenarioSession')
+        .mockResolvedValue(undefined as any);
+
+      await service.addScenarioSessionEvent(
+        {
+          id: 's-1',
+          counselorId: 7,
+          tenantId: 't',
+          metadata: { languageId: 1 },
+        } as any,
+        {
+          timestamp: new Date(),
+          event_data: { id: 'ev-1', autoTerminationStatus: true },
+        } as any,
+      );
+
+      expect(scenarioSessionRepository.update).toHaveBeenCalledWith(
+        { id: 's-1' },
+        {
+          endReason: 'AUTO_TERMINATED',
+          metadata: { languageId: 1, terminationOutcome: 'CLIENT' },
+        },
+      );
+      expect(endSpy).toHaveBeenCalledWith('s-1', 7);
+    });
+
+    it('still ends the call when the reason cannot be worked out', async () => {
+      const dataSource = (service as any).dataSource;
+      dataSource.transaction.mockImplementation(async (fn: any) =>
+        fn({
+          getRepository: () => ({
+            create: (x: any) => x,
+            save: async (x: any) => x,
+          }),
+        }),
+      );
+      sessionEventSharedService.findByIds.mockRejectedValue(
+        new Error('db down'),
+      );
+      const endSpy = jest
+        .spyOn(service, 'endScenarioSession')
+        .mockResolvedValue(undefined as any);
+
+      await service.addScenarioSessionEvent(
+        { id: 's-1', counselorId: 7, tenantId: 't' } as any,
+        {
+          timestamp: new Date(),
+          event_data: { id: 'ev-1', autoTerminationStatus: true },
+        } as any,
+      );
+
+      expect(endSpy).toHaveBeenCalledWith('s-1', 7);
     });
   });
 

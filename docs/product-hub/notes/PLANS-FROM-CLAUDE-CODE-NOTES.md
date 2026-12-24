@@ -48,7 +48,7 @@ the branch, and no screen shows anything new.
 | `ally-be/src/product-hub/plans/plan-import.service.ts` | The copy: list, skip what is already in, check, insert |
 | `ally-be/src/product-hub/generator/generator.service.ts` | Calls the copy on the tick and before Run now; packs `plan: true` |
 | `ally-be/src/product-hub/generator/generator.rules.ts` | `draftProblem`: a draft that cites a person's saved plan passes the evidence bar |
-| `ally-be/src/database/migrations/1996580000000-AddProductHubPlanNotes.ts` | Lets `product_hub_notes.input` hold `plan` |
+| `ally-be/src/database/migrations/1996590000000-AddProductHubPlanNotes.ts` | Lets `product_hub_notes.input` hold `plan` |
 | `ally-ai/app/core/product_hub/generator/signals.py` | `meets_bar`: a theme holding a plan passes; `rests_on_a_plan` |
 | `ally-ai/app/core/product_hub/generator/candidates.py` | The "From one saved plan" label and the evidence line |
 | `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/home/NoteFeed.tsx` | The feed row for a plan |
@@ -95,6 +95,11 @@ and `ally-be/src/product-hub/test/notes.pg.spec.ts` (Postgres);
   already makes, so the AI task registry is unchanged.
 - **Plan text never enters this repository.** The script refuses a plan file that sits inside a
   checkout, and the skill says where a plan may and may not be written.
+- **A plan is never told it waits for more evidence (12-24).** A note's page now says what happened
+  to it and what the evidence bar still asks for. The count of what is missing comes from one place
+  in the AI service (`bar_needs`), and it is zero for a topic that holds a saved plan, so the page
+  and the bar cannot disagree. On that page a plan shows its title as the heading and its summary
+  under it; a note shows its words alone.
 
 ## How to test
 

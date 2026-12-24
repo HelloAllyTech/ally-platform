@@ -104,6 +104,10 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
         };
   return {
     enabled: r.enabled === true,
+    autoDraft:
+      r.autoDraft === undefined
+        ? HUB_AGENT_DEFAULTS.autoDraft
+        : r.autoDraft === true,
     candidateCards:
       r.candidateCards === undefined
         ? HUB_AGENT_DEFAULTS.candidateCards
@@ -176,6 +180,7 @@ export function patchHubAgentSettings(
     if (key === 'enabled') {
       next.enabled = value === true;
     } else if (
+      key === 'autoDraft' ||
       key === 'candidateCards' ||
       key === 'laneHypotheses' ||
       key === 'dailyNotes'
@@ -312,6 +317,71 @@ export function runBudget(
   const left = Math.max(0, s.monthlyUsd - Math.max(0, spentThisMonth));
   const budgetUsd = Math.round(Math.min(capUsd, left) * 1e4) / 1e4;
   return budgetUsd < L.MIN_RUN_USD ? { skip: 'budget_spent' } : { budgetUsd };
+}
+
+// ── What happened to a note ───────────────────────────────────────────────────
+
+export const NOTE_TOPIC_OUTCOMES = [
+  'evidence',
+  'bug',
+  'proposed',
+  'other',
+] as const;
+export type NoteTopicOutcome = (typeof NOTE_TOPIC_OUTCOMES)[number];
+
+export interface NoteTopic {
+  themeKey: string;
+  title: string;
+  outcome: NoteTopicOutcome;
+  needNotes: number;
+  needSignals: number;
+  noteIds: string[];
+}
+
+/**
+ * 12-24: the run's topics that held a person's note, checked. Only notes the run was given, by a
+ * person, are kept, and "proposed" stands only where something was really written.
+ */
+export function noteTopicsOf(
+  raw: unknown,
+  notes: GateContext['notes'],
+  written: Set<string>,
+): NoteTopic[] {
+  if (!Array.isArray(raw)) return [];
+  const need = (v: unknown) =>
+    Number.isInteger(v) ? Math.min(99, Math.max(0, v as number)) : 0;
+  const out = new Map<string, NoteTopic>();
+  for (const t of raw.slice(0, L.NOTE_TOPICS_MAX) as Record<
+    string,
+    unknown
+  >[]) {
+    const themeKey = String(t?.themeKey ?? '')
+      .trim()
+      .slice(0, L.THEME_KEY_MAX);
+    const title = String(t?.title ?? '')
+      .trim()
+      .slice(0, L.TITLE_MAX);
+    const noteIds = [
+      ...new Set(Array.isArray(t?.noteIds) ? t.noteIds.map(String) : []),
+    ].filter((id) => notes.get(id)?.person && !notes.get(id)?.idea);
+    if (!themeKey || !title || !noteIds.length || out.has(themeKey)) continue;
+    const said = NOTE_TOPIC_OUTCOMES.find((o) => o === t.outcome) ?? 'other';
+    const outcome = written.has(themeKey)
+      ? 'proposed'
+      : said === 'proposed'
+        ? 'other'
+        : said;
+    const short = outcome === 'evidence';
+    out.set(themeKey, {
+      themeKey,
+      title,
+      outcome,
+      needNotes: short ? need(t.needNotes) : 0,
+      needSignals: short ? need(t.needSignals) : 0,
+      noteIds,
+    });
+  }
+  return [...out.values()];
 }
 
 // ── The gate ──────────────────────────────────────────────────────────────────

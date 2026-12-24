@@ -179,33 +179,43 @@ def bar_counts(signals: Sequence[Dict[str, Any]]) -> Dict[str, int]:
     }
 
 
-def meets_bar(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Optional[str]:
-    """None when the theme meets the bar, else what is missing. A saved plan meets it
-    by itself (12-23; ally-be's gate holds the same rule): it is already thought
-    through, and a product owner still decides on what comes of it."""
+def _counted_needs(
+    signals: Sequence[Dict[str, Any]], bar: EvidenceBar
+) -> Dict[str, int]:
+    """How far the counts alone fall short of the bar's two numbers."""
+    c = bar_counts(signals)
+    return {
+        "notes": max(0, bar.min_person_notes - c["personNotes"]),
+        "signals": max(0, bar.min_signals - c["signals"]),
+    }
+
+
+def bar_needs(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Dict[str, int]:
+    """How many more notes and signals the bar still asks for (0 = met). A saved plan
+    meets it by itself (12-23; ally-be's gate holds the same rule): it is already
+    thought through, and a product owner still decides on what comes of it."""
     if any(is_plan(s) for s in signals):
-        return None
-    return _missing_for_bar(signals, bar)
+        return {"notes": 0, "signals": 0}
+    return _counted_needs(signals, bar)
 
 
 def rests_on_a_plan(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> bool:
     """Whether the theme meets the bar only because it holds a saved plan: said on
     its card, so the product owner knows how much is behind it."""
-    return (
-        any(is_plan(s) for s in signals) and _missing_for_bar(signals, bar) is not None
+    return any(is_plan(s) for s in signals) and any(
+        _counted_needs(signals, bar).values()
     )
 
 
-def _missing_for_bar(
-    signals: Sequence[Dict[str, Any]], bar: EvidenceBar
-) -> Optional[str]:
-    c = bar_counts(signals)
+def meets_bar(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Optional[str]:
+    """None when the theme meets the bar, else what is missing."""
+    needs = bar_needs(signals, bar)
     missing = []
-    if c["personNotes"] < bar.min_person_notes:
-        need = bar.min_person_notes - c["personNotes"]
+    if needs["notes"]:
+        need = needs["notes"]
         missing.append(f"{need} more note{'s' if need > 1 else ''} from a person")
-    if c["signals"] < bar.min_signals:
-        need = bar.min_signals - c["signals"]
+    if needs["signals"]:
+        need = needs["signals"]
         missing.append(
             f"{need} more signal{'s' if need > 1 else ''} from another person or source"
         )

@@ -510,9 +510,7 @@ describe("the last piece locks and the idea becomes an Opportunity", () => {
       expect(screen.getByTestId("idea-meta").textContent).toBe(
         "Idea · Improvement · became OPP-0999",
       );
-      expect(
-        screen.getByPlaceholderText("Ask about this Opportunity, or tell the Hub what changed"),
-      ).toBeTruthy();
+      expect(screen.getByPlaceholderText("Ask, or say what changed")).toBeTruthy();
     });
   });
 

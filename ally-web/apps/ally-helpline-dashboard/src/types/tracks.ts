@@ -859,10 +859,25 @@ export interface StartGameItemPayload extends StartTrackItemBase {
   type: TrackItemType.GAME;
   gameKey: TrackGameKey;
   intro: string | null;
+  /** BREATHING_EXERCISE only: the author's timings and words (played natively, no bundle). */
+  breathingExercise?: BreathingExerciseConfig;
   /** Personal best across every run so far, or null before the first. */
   bestScore: number | null;
   playCount: number;
   completion: TrackItemCompletionResult;
+}
+
+/** A BREATHING_EXERCISE game's settings, as the server sends them. Seconds per phase. */
+export interface BreathingExerciseConfig {
+  inhale: number;
+  holdIn: number;
+  exhale: number;
+  holdOut: number;
+  cycles: number;
+  inhaleText: string;
+  holdInText: string;
+  exhaleText: string;
+  holdOutText: string;
 }
 
 export type BranchingOutcomeTone = "POSITIVE" | "MIXED" | "NEGATIVE";

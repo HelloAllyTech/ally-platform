@@ -296,6 +296,12 @@ export const SOURCE_REF_PREFIX = {
 export const HUB_AGENT_DEFAULTS = {
   enabled: false,
   /**
+   * 12-24 (owner): one decision. The agent drafts its own strongest candidates, best score first,
+   * as many as `queueMax` has room for, and each draft goes straight to the product owners. Nobody
+   * sees a candidate card. Off = the cards come first (`candidateCards`).
+   */
+  autoDraft: true,
+  /**
    * Piece 9 (design, 12-18): each weekly run proposes one-card candidates; only the ones a product
    * owner gives a 👍 are drafted. Off = the run writes drafts directly, as before.
    */
@@ -482,6 +488,8 @@ export const GENERATOR_LIMITS = {
   ANSWER_OPTION_MAX: 300,
   RECIPIENTS_MAX: 6,
   WATCHING_MAX: 30,
+  /** 12-24: the most topics one run may file its notes under. */
+  NOTE_TOPICS_MAX: 400,
   REPORT_TEXT_MAX: 600,
   /** A person's own answer, and a pass's note. */
   ANSWER_MAX: 2000,
