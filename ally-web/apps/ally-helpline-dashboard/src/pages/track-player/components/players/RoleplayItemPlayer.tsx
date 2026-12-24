@@ -198,6 +198,8 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
     await startSimulation({
       params: {
         scenarioId: payload.scenarioId,
+        // Not loaded yet (an early click): the hook looks the engine up rather than guessing.
+        engine: scenario ? (scenario.engine ?? null) : undefined,
         trackItemProgressId: payload.trackItemProgressId,
         languageId: selectedLanguage?.language_id,
         ...(textChatAvailable && { interactionMode: preferredMode }),

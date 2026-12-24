@@ -62,6 +62,7 @@ import {
   validateTrackStructure,
 } from './track-structure.validator';
 import { sanitizeDeep } from '../util/sanitize-structure.util';
+import { placeholderOrders } from '../util/structure-placeholder-orders.util';
 import {
   normaliseTrackCompetencyIds,
   resolveTrackCompetencyIds,
@@ -622,15 +623,12 @@ export class TrackService {
         // collide with another row that still holds its old value. Detach existing
         // rows to negative placeholder orders first so no intermediate state can
         // clash, then apply the real target orders below.
-        const existingSectionUpdates = dto.sections.filter((s) => s.id);
-        for (const [idx, section] of existingSectionUpdates.entries()) {
-          await sectionRepo.update(section.id!, { order: -(idx + 1) });
+        const placeholders = placeholderOrders(dto.sections);
+        for (const section of placeholders.sections) {
+          await sectionRepo.update(section.id, { order: section.order });
         }
-        for (const section of dto.sections) {
-          const existingItemUpdates = section.items.filter((i) => i.id);
-          for (const [idx, item] of existingItemUpdates.entries()) {
-            await itemRepo.update(item.id!, { order: -(idx + 1) });
-          }
+        for (const item of placeholders.items) {
+          await itemRepo.update(item.id, { order: item.order });
         }
 
         for (const section of dto.sections) {

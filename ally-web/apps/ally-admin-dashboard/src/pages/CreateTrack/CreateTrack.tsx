@@ -4,7 +4,7 @@ import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { ANALYTICS_EVENTS, useAnalytics } from "@ally-ui-mono/ui-shared";
+import { ANALYTICS_EVENTS, SelectItem, useAnalytics } from "@ally-ui-mono/ui-shared";
 import {
   useCreateTrackMutation,
   useGetTrackTranslationsQuery,
@@ -15,7 +15,7 @@ import {
 } from "@api";
 import { WandStars, WarningAlt } from "@assets";
 import { ActionConfirmationPopup, Button, Header } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { CourseImageContext, CourseImageContextValue } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";
 import { DEFAULT_TRACK_FORM_VALUES, ROUTES, TRACK_ENTITY_LABEL, en } from "@constants";
@@ -50,6 +50,8 @@ import {
   extractTrackMetadata,
   getLiveAttemptLimitChanges,
   hasAssessmentRuleChanges,
+  ItemPosition,
+  moveTrackItem,
   serializeTrackForm,
   validateTrackForPublish,
 } from "./trackFormUtils";
@@ -238,13 +240,35 @@ export const CreateTrack: FC = () => {
     sectionArray.move(from, to);
   };
 
-  const handleReorderItems = (sectionIndex: number, from: number, to: number) => {
-    const section = getValues(`sections.${sectionIndex}`);
-    const items = [...(section.items ?? [])];
-    const [moved] = items.splice(from, 1);
-    items.splice(to, 0, moved);
-    formMethods.setValue(`sections.${sectionIndex}.items`, items, { shouldDirty: true });
+  /**
+   * Moves a component within its section or into another (OPP-0697). The editor follows the
+   * component that was open, wherever it now sits, so the trainer keeps editing the same one.
+   */
+  const handleMoveItem = (from: ItemPosition, to: ItemPosition) => {
+    const current = getValues("sections");
+    const next = moveTrackItem(current, from, to);
+    if (next === current) return;
+    const openId =
+      typeof selection === "string"
+        ? undefined
+        : current[selection.sectionIndex]?.items?.[selection.itemIndex]?.localId;
+    for (const sectionIndex of new Set([from.sectionIndex, to.sectionIndex])) {
+      formMethods.setValue(`sections.${sectionIndex}.items`, next[sectionIndex].items, {
+        shouldDirty: true,
+      });
+    }
+    if (!openId) return;
+    for (const [sectionIndex, section] of next.entries()) {
+      const itemIndex = section.items.findIndex(item => item.localId === openId);
+      if (itemIndex !== -1) {
+        setSelection({ sectionIndex, itemIndex });
+        return;
+      }
+    }
   };
+
+  const sectionName = (sectionIndex: number) =>
+    sections[sectionIndex]?.title?.trim() || `Section ${sectionIndex + 1}`;
 
   /* ------------------------------- Persist ------------------------------- */
 
@@ -470,7 +494,45 @@ export const CreateTrack: FC = () => {
     return (
       <>
         {!isViewOnly && (
-          <div className="flex justify-end px-4 pt-2">
+          <div className="flex items-center justify-end gap-4 px-4 pt-2">
+            {sections.length > 1 && (
+              <div className="flex items-center gap-1.5" data-testid="move-item-section">
+                <Tooltip
+                  label="Moves this component to the end of the section you pick. You can also drag it in the outline onto a spot in any section."
+                  align="top"
+                >
+                  <span
+                    tabIndex={0}
+                    className="whitespace-nowrap text-xs text-typography-600 underline decoration-dotted cursor-help"
+                  >
+                    Move to section
+                  </span>
+                </Tooltip>
+                <Select
+                  id={`move-item-${item.localId}`}
+                  labelText="Move this component to another section"
+                  hideLabel
+                  value={String(sectionIndex)}
+                  onChange={(event: React.ChangeEvent<HTMLSelectElement>) => {
+                    const target = Number(event.target.value);
+                    if (Number.isNaN(target) || target === sectionIndex) return;
+                    handleMoveItem(
+                      { sectionIndex, itemIndex },
+                      { sectionIndex: target, itemIndex: sections[target]?.items?.length ?? 0 },
+                    );
+                    toast(`Moved to the end of "${sectionName(target)}"`);
+                  }}
+                >
+                  {sections.map((_, index) => (
+                    <SelectItem
+                      key={sections[index].localId}
+                      value={String(index)}
+                      text={`${index + 1}. ${sectionName(index)}`}
+                    />
+                  ))}
+                </Select>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => handleDuplicateItem(sectionIndex, itemIndex)}
@@ -598,7 +660,7 @@ export const CreateTrack: FC = () => {
               onDuplicateSection={handleDuplicateSection}
               onRenameSection={handleRenameSection}
               onReorderSections={isViewOnly ? () => undefined : handleReorderSections}
-              onReorderItems={isViewOnly ? () => undefined : handleReorderItems}
+              onMoveItem={isViewOnly ? () => undefined : handleMoveItem}
             />
             <div className="flex-1 min-w-0 lg:overflow-y-auto custom-scrollbar py-4 lg:p-6">
               {renderCanvas()}

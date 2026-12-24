@@ -197,6 +197,11 @@ export class ScenarioSharedService {
     }
     const result = new Map<number, unknown[] | null>();
     for (const scenario of scenarios) {
+      // A Lab roleplay has no states: its score comes from the Lab's skill report.
+      if ((scenario.metadata as any)?.labRoleplay) {
+        result.set(scenario.id, null);
+        continue;
+      }
       const states = (scenario.metadata as any)?.states;
       const stored = Array.isArray(states) && states.length ? states : null;
       result.set(

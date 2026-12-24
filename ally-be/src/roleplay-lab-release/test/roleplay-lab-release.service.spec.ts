@@ -11,6 +11,7 @@ import { ScenarioCohortRestriction } from 'src/cohort/entity/scenario-cohort-res
 import {
   RoleplayLabReleaseService,
   audienceOf,
+  withdrawBlockedMessage,
 } from '../service/roleplay-lab-release.service';
 import type { LabRoleplayDigest } from '../type/roleplay-lab-release.types';
 
@@ -71,6 +72,7 @@ const build = () => {
   const dataSource = {
     transaction: jest.fn(async (fn: (m: unknown) => unknown) => fn(manager)),
     getRepository: jest.fn(() => repo()),
+    query: jest.fn().mockResolvedValue([]),
   };
   const availability = { digests: jest.fn() };
   const releases = repo();
@@ -101,6 +103,7 @@ const build = () => {
     service,
     tx,
     manager,
+    dataSource,
     availability,
     covers,
     releases,
@@ -429,6 +432,30 @@ describe('RoleplayLabReleaseService', () => {
       expect(tx[RoleplayLabReleaseEvent.name].insert).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'withdrawn' }),
       );
+    });
+
+    it('is refused while courses, cases or pathways use it, naming them', async () => {
+      const { service, tx, releases, dataSource } = build();
+      releases.findOne.mockResolvedValue(releaseRow);
+      dataSource.query.mockResolvedValue([
+        { title: 'Suicide first response' },
+        { title: 'Active listening basics' },
+      ]);
+      const error = await service.withdraw(9, 42).catch((e: Error) => e);
+      expect(error).toBeInstanceOf(ConflictException);
+      expect((error as Error).message).toContain(
+        '"Active listening basics", "Suicide first response"',
+      );
+      expect(dataSource.query.mock.calls[0][1]).toEqual([42]);
+      expect(tx[RoleplayLabRelease.name].update).not.toHaveBeenCalled();
+      expect(tx[Scenarios.name].update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('withdrawBlockedMessage', () => {
+    it('names up to five places and counts the rest', () => {
+      const msg = withdrawBlockedMessage(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+      expect(msg).toContain('"A", "B", "C", "D", "E" and 2 more');
     });
   });
 });

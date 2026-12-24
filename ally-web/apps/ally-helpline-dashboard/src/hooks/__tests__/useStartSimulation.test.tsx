@@ -24,11 +24,16 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
 }));
 
 const mockGetUser = vi.fn();
+// The engine lookup a start makes when the caller didn't say: a Simulation unless a test says so.
+const mockGetScenario = vi.fn((_args?: unknown, _cache?: boolean) => ({
+  unwrap: () => Promise.resolve({ engine: "SIMULATION" }),
+}));
 const mockGetPermissions = vi.fn();
 
 vi.mock("@api", () => ({
   useStartSimulationMutation: vi.fn(),
   useEndSimulationMutation: vi.fn(),
+  useLazyGetScenarioQuery: () => [mockGetScenario],
   useLazyGetUserQuery: () => [mockGetUser, { isLoading: false }],
   useLazyGetPermissionsQuery: () => [mockGetPermissions, { isLoading: false }],
   useLazyGetUserPreferencesQuery: () => [
@@ -229,6 +234,53 @@ describe("useStartSimulation", () => {
         await start(params);
         expect(sessionStorage.getItem("activeTrackContext")).toBe(context);
       }
+    });
+  });
+
+  describe("a Roleplay Lab roleplay", () => {
+    it("opens the Lab call screen as the case item, without starting a Simulation", async () => {
+      const { result } = renderHook(() => useStartSimulation({ onSuccess: mockOnSuccess }), {
+        wrapper,
+      });
+      await act(async () => {
+        await result.current.startSimulation({
+          params: { scenarioId: 15, engine: "ROLEPLAY_LAB", caseSessionItemId: "csi-1" },
+        });
+      });
+      expect(mockNavigate).toHaveBeenCalledWith("/lab-roleplay/15?caseSessionItemId=csi-1", {
+        replace: false,
+      });
+      expect(mockStartSimulationMutation).not.toHaveBeenCalled();
+      expect(mockGetScenario).not.toHaveBeenCalled();
+      expect(result.current.isStarting).toBe(false);
+    });
+
+    it("is found by looking the engine up when the caller didn't say (a pathway start)", async () => {
+      mockGetScenario.mockReturnValueOnce({
+        unwrap: () => Promise.resolve({ engine: "ROLEPLAY_LAB" }),
+      });
+      const { result } = renderHook(() => useStartSimulation(), { wrapper });
+      await act(async () => {
+        await result.current.startSimulation({
+          params: { scenarioId: 15, scenarioPathSessionItemId: "psi-1" },
+        });
+      });
+      expect(mockGetScenario).toHaveBeenCalledWith({ scenarioId: 15, isPrivate: true }, true);
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "/lab-roleplay/15?scenarioPathSessionItemId=psi-1",
+        { replace: false },
+      );
+      expect(mockStartSimulationMutation).not.toHaveBeenCalled();
+    });
+
+    it("starts as usual when the lookup fails, leaving the server to decide", async () => {
+      mockGetScenario.mockReturnValueOnce({ unwrap: () => Promise.reject(new Error("down")) });
+      mockStartSimulationMutation.mockResolvedValue({ data: null, error: { status: 500 } });
+      const { result } = renderHook(() => useStartSimulation(), { wrapper });
+      await act(async () => {
+        await result.current.startSimulation({ params: { scenarioId: 7 } });
+      });
+      expect(mockStartSimulationMutation).toHaveBeenCalledTimes(1);
     });
   });
 

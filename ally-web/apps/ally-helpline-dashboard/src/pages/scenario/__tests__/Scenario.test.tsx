@@ -552,6 +552,24 @@ describe("Scenario Component", () => {
    * Verifies navigation functionality
    */
   describe("Navigation Functionality", () => {
+    it("sends a Roleplay Lab roleplay to its own call screen", async () => {
+      mockUseGetScenarioQuery.mockReturnValue({
+        data: { ...mockScenario, engine: "ROLEPLAY_LAB" },
+        isSuccess: true,
+        isLoading: false,
+      });
+
+      render(
+        <TestWrapper>
+          <Scenario />
+        </TestWrapper>,
+      );
+
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenCalledWith("/lab-roleplay/123", { replace: true }),
+      );
+    });
+
     it("should navigate to learn page when back button is clicked", () => {
       render(
         <TestWrapper>
@@ -618,7 +636,7 @@ describe("Scenario Component", () => {
 
       await waitFor(() => {
         expect(mockStartSimulation).toHaveBeenCalledWith({
-          params: { scenarioId: 123, languageId: undefined },
+          params: { scenarioId: 123, languageId: undefined, engine: null },
           metadata: {
             title: mockScenario.title,
             coverImageUrl: mockScenario.coverImageUrl,
@@ -647,7 +665,7 @@ describe("Scenario Component", () => {
 
       await waitFor(() => {
         expect(mockStartSimulation).toHaveBeenCalledWith({
-          params: { scenarioId: 123, languageId: undefined },
+          params: { scenarioId: 123, languageId: undefined, engine: null },
           metadata: {
             title: mockScenario.title,
             coverImageUrl: mockScenario.coverImageUrl,
@@ -670,7 +688,7 @@ describe("Scenario Component", () => {
 
       await waitFor(() => {
         expect(mockStartSimulation).toHaveBeenCalledWith({
-          params: { scenarioId: 123, languageId: undefined },
+          params: { scenarioId: 123, languageId: undefined, engine: null },
           metadata: {
             title: mockScenario.title,
             coverImageUrl: mockScenario.coverImageUrl,
@@ -693,7 +711,7 @@ describe("Scenario Component", () => {
 
       await waitFor(() => {
         expect(mockStartSimulation).toHaveBeenCalledWith({
-          params: { scenarioId: 123, languageId: undefined },
+          params: { scenarioId: 123, languageId: undefined, engine: null },
           metadata: {
             title: mockScenario.title,
             coverImageUrl: mockScenario.coverImageUrl,
@@ -722,7 +740,7 @@ describe("Scenario Component", () => {
 
       await waitFor(() => {
         expect(mockStartSimulation).toHaveBeenCalledWith({
-          params: { scenarioId: 123, languageId: undefined },
+          params: { scenarioId: 123, languageId: undefined, engine: null },
           metadata: {
             title: mockScenario.title,
             coverImageUrl: mockScenario.coverImageUrl,
@@ -745,7 +763,7 @@ describe("Scenario Component", () => {
 
       await waitFor(() => {
         expect(mockStartSimulation).toHaveBeenCalledWith({
-          params: { scenarioId: 123, languageId: undefined },
+          params: { scenarioId: 123, languageId: undefined, engine: null },
           metadata: {
             title: mockScenario.title,
             coverImageUrl: mockScenario.coverImageUrl,
@@ -916,7 +934,7 @@ describe("Scenario Component", () => {
 
       await waitFor(() => {
         expect(mockStartSimulation).toHaveBeenCalledWith({
-          params: { scenarioId: 123 },
+          params: { scenarioId: 123, engine: null },
           metadata: {
             title: mockScenario.title,
             coverImageUrl: mockScenario.coverImageUrl,
@@ -1004,7 +1022,7 @@ describe("Scenario Component", () => {
 
       await waitFor(() => {
         expect(mockStartSimulation).toHaveBeenCalledWith({
-          params: { scenarioId: 123, languageId: HINDI.language_id },
+          params: { scenarioId: 123, languageId: HINDI.language_id, engine: null },
           metadata: {
             title: mockScenario.title,
             coverImageUrl: mockScenario.coverImageUrl,
@@ -1040,7 +1058,7 @@ describe("Scenario Component", () => {
       await waitFor(() => {
         expect(mockStartSimulation).toHaveBeenCalledWith(
           expect.objectContaining({
-            params: { scenarioId: 123, languageId: HINDI.language_id },
+            params: { scenarioId: 123, languageId: HINDI.language_id, engine: null },
           }),
         );
       });

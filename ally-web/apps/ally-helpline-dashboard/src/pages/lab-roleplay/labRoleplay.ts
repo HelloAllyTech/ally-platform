@@ -24,6 +24,9 @@ export const LAB_ROLEPLAY_TEXT = {
   transcript: "Conversation",
   coachNote: "Coach",
   playAgain: "Play again",
+  continueCourse: "Continue",
+  openResults: "Open the results of this call",
+  backToCourse: "Back to the course",
   length: (time: string) => `Call length ${time}`,
 } as const;
 
@@ -56,11 +59,63 @@ export const startRefusal = (error: unknown): string | null => {
 export const labResultsRoute = (sessionId: string) =>
   `/lab-roleplay-results/${encodeURIComponent(sessionId)}`;
 
-/** The Lab call screen for a scenario; `trackItemProgressId` when played in a course. */
-export const labRoleplayRoute = (scenarioId: number, trackItemProgressId?: string) =>
-  trackItemProgressId
-    ? `/lab-roleplay/${scenarioId}?trackItemProgressId=${encodeURIComponent(trackItemProgressId)}`
-    : `/lab-roleplay/${scenarioId}`;
+/** The course, case or pathway item a Lab roleplay is played as, if any. */
+export interface LabContainer {
+  trackItemProgressId?: string;
+  caseSessionItemId?: string;
+  scenarioPathSessionItemId?: string;
+}
+
+const CONTAINER_KEYS = [
+  "trackItemProgressId",
+  "caseSessionItemId",
+  "scenarioPathSessionItemId",
+] as const;
+
+/** The container ids that are set, and only those (a request never sends an empty one). */
+export const labContainerOf = (from: {
+  trackItemProgressId?: string | null;
+  caseSessionItemId?: string | null;
+  scenarioPathSessionItemId?: string | null;
+}): LabContainer => {
+  const out: LabContainer = {};
+  for (const key of CONTAINER_KEYS) {
+    const value = from[key];
+    if (typeof value === "string" && value.length > 0) out[key] = value;
+  }
+  return out;
+};
+
+/** The container ids carried in a Lab page's query string. */
+export const labContainerFromSearch = (params: URLSearchParams): LabContainer =>
+  labContainerOf({
+    trackItemProgressId: params.get("trackItemProgressId"),
+    caseSessionItemId: params.get("caseSessionItemId"),
+    scenarioPathSessionItemId: params.get("scenarioPathSessionItemId"),
+  });
+
+/**
+ * The Lab call screen for a scenario, played as the course, case or pathway item it was opened
+ * from (a bare `trackItemProgressId` string is a course item, as before).
+ */
+export const labRoleplayRoute = (scenarioId: number, container?: string | LabContainer) => {
+  const ids = labContainerOf(
+    typeof container === "string" ? { trackItemProgressId: container } : (container ?? {}),
+  );
+  const query = new URLSearchParams(ids as Record<string, string>).toString();
+  return query ? `/lab-roleplay/${scenarioId}?${query}` : `/lab-roleplay/${scenarioId}`;
+};
+
+/** A scenario that plays on the Lab call screen, not the Simulation one. */
+export const isLabEngine = (engine?: string | null) => engine === "ROLEPLAY_LAB";
+
+/**
+ * Where a finished session's results are: the Lab results screen for a Lab call, the session
+ * summary otherwise. Every link to a past session goes through this (the summary page also
+ * sends a Lab session on, for links that can't know).
+ */
+export const sessionResultsRoute = (sessionId: string, isLabRoleplay?: boolean) =>
+  isLabRoleplay ? labResultsRoute(sessionId) : `/simulation-summary/${sessionId}`;
 
 /**
  * Coach notes placed after the line they came after, for the results conversation: every line,

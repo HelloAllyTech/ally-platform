@@ -147,6 +147,7 @@ export class RoleplaySessionLogsRepository {
   private static readonly OUTCOME_EXPR = `
     CASE
       WHEN ss."status" = 'ACTIVE' THEN 'IN_PROGRESS'
+      WHEN ss."status" = 'ENDED' AND ss."metadata" ? 'labResult' THEN 'COMPLETED'
       WHEN EXISTS (
         SELECT 1 FROM scenario_session_messages ssm
         WHERE ssm."scenarioSessionId" = ss.id
@@ -717,8 +718,41 @@ export class RoleplaySessionLogsRepository {
     };
   }
 
-  /** Transcript turns for a session, ordered by playback position then time. */
+  /**
+   * Transcript turns for a session, ordered by playback position then time. A
+   * Roleplay Lab call stores no messages: its turns come from the Lab run's
+   * transcript, the learner's lines as the counselor and the character's as -1.
+   */
   async findTranscript(id: string): Promise<
+    Array<{
+      id: number;
+      senderId: number;
+      content: string;
+      startSeconds: number | null;
+      endSeconds: number | null;
+      createdAt: Date;
+    }>
+  > {
+    const messages = await this.findMessageTranscript(id);
+    if (messages.length > 0) return messages;
+    return this.dataSource.query(
+      `SELECT (l->>'seq')::int AS "id",
+              CASE WHEN l->>'speaker' = 'player' THEN ss."counselorId" ELSE -1 END AS "senderId",
+              l->>'text' AS "content",
+              (l->>'t')::float AS "startSeconds",
+              NULL::float AS "endSeconds",
+              r."started_at" AS "createdAt"
+         FROM roleplay_lab_runs r
+         JOIN scenario_sessions ss ON ss.id = r."scenario_session_id"
+         CROSS JOIN LATERAL jsonb_array_elements(COALESCE(r."transcript", '[]'::jsonb)) l
+        WHERE r."scenario_session_id" = $1::uuid
+          AND COALESCE(l->>'text', '') <> ''
+        ORDER BY (l->>'seq')::int ASC`,
+      [id],
+    );
+  }
+
+  private async findMessageTranscript(id: string): Promise<
     Array<{
       id: number;
       senderId: number;

@@ -42,6 +42,7 @@ import { LanguageOption } from "@types";
 import { hasPermissions } from "@utils";
 
 import i18n from "../../i18n";
+import { isLabEngine, labRoleplayRoute } from "../lab-roleplay/labRoleplay";
 import { learnPageExpandedVariants } from "../learn/constants";
 import PeerSessionsDrawer from "./components/PeerSessionsDrawer";
 
@@ -84,6 +85,14 @@ export const Scenario: FC = () => {
     isPrivate: isAuthenticated(),
     languageCode: i18n.language,
   });
+
+  // A Roleplay Lab roleplay has its own call screen (reached here from "Next challenge", the
+  // streak button or a shared link): go straight there.
+  useEffect(() => {
+    if (isLabEngine(scenario?.engine)) {
+      navigate(labRoleplayRoute(id), { replace: true });
+    }
+  }, [scenario?.engine, id, navigate]);
 
   // Read availableLanguages from the already-cached scenarios list (v2 endpoint returns it)
   const { availableLanguages } = useGetScenariosQuery(
@@ -212,6 +221,8 @@ export const Scenario: FC = () => {
     await startSimulation({
       params: {
         scenarioId: id,
+        // Known once the roleplay has loaded; before that the hook looks it up.
+        engine: scenario ? (scenario.engine ?? null) : undefined,
         languageId: selectedLanguage?.language_id,
         // Only where the learner had the choice; otherwise the start request
         // is the voice one it has always been.

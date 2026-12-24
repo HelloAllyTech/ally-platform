@@ -316,6 +316,23 @@ describe("PostSimulationSummary Component", () => {
    * TEST GROUP: URL Parameter Handling
    * Verifies the component handles URL parameters correctly
    */
+  describe("A Roleplay Lab session", () => {
+    it("opens the Lab results instead, for an old summary link", () => {
+      vi.mocked(useGetSimulationSummaryQuery).mockReturnValue({
+        data: { isLabRoleplay: true },
+        isLoading: false,
+      } as unknown as ReturnType<typeof useGetSimulationSummaryQuery>);
+
+      render(
+        <TestWrapper>
+          <PostSimulationSummary />
+        </TestWrapper>,
+      );
+
+      expect(mockNavigate).toHaveBeenCalledWith("/lab-roleplay-results/123", { replace: true });
+    });
+  });
+
   describe("URL Parameter Handling", () => {
     it("should handle sessionId parameter", () => {
       mockUseParams.mockReturnValue({ sessionId: "456" });

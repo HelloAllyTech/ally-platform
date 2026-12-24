@@ -20,11 +20,16 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
 }));
 
 const mockGetUser = vi.fn();
+// The engine lookup a start makes when the caller didn't say: a Simulation unless a test says so.
+const mockGetScenario = vi.fn((_args?: unknown, _cache?: boolean) => ({
+  unwrap: () => Promise.resolve({ engine: "SIMULATION" }),
+}));
 const mockGetPermissions = vi.fn();
 
 vi.mock("@api", () => ({
   useStartSimulationMutation: vi.fn(),
   useEndSimulationMutation: vi.fn(),
+  useLazyGetScenarioQuery: () => [mockGetScenario],
   useLazyGetUserQuery: () => [mockGetUser, { isLoading: false }],
   useLazyGetPermissionsQuery: () => [mockGetPermissions, { isLoading: false }],
   useLazyGetUserPreferencesQuery: () => [
@@ -84,31 +89,28 @@ describe("useStartSimulation reserved title characters", () => {
     ["common slash in the middle", "Escalation/De-escalation", "Escalation%2FDe-escalation"],
     ["query marker inside the title", "Triage?Next steps", "Triage%3FNext%20steps"],
     ["fragment marker at the end", "Wrap-up#", "Wrap-up%23"],
-  ])(
-    "encodes %s before navigating",
-    async (_label, title, encodedTitle) => {
-      mockStartSimulationMutation.mockResolvedValue({
-        data: {
-          scenarioSession: { id: "session-123", startedAt: "2024-01-01T00:00:00Z" },
-          accessToken: { token: "token-123", serverUrl: "https://server.example.com" },
+  ])("encodes %s before navigating", async (_label, title, encodedTitle) => {
+    mockStartSimulationMutation.mockResolvedValue({
+      data: {
+        scenarioSession: { id: "session-123", startedAt: "2024-01-01T00:00:00Z" },
+        accessToken: { token: "token-123", serverUrl: "https://server.example.com" },
+      },
+      error: null,
+    });
+
+    const { result } = renderHook(() => useStartSimulation(), { wrapper });
+
+    await act(async () => {
+      await result.current.startSimulation({
+        params: {
+          scenarioId: 1,
         },
-        error: null,
+        metadata: { title },
       });
+    });
 
-      const { result } = renderHook(() => useStartSimulation(), { wrapper });
-
-      await act(async () => {
-        await result.current.startSimulation({
-          params: {
-            scenarioId: 1,
-          },
-          metadata: { title },
-        });
-      });
-
-      expect(mockNavigate).toHaveBeenCalledWith(`/simulation/session-123/${encodedTitle}`, {
-        replace: false,
-      });
-    },
-  );
+    expect(mockNavigate).toHaveBeenCalledWith(`/simulation/session-123/${encodedTitle}`, {
+      replace: false,
+    });
+  });
 });

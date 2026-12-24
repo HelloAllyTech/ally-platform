@@ -408,6 +408,7 @@ export const {
   useLazyGetUpComingSimulationQuery,
   useEndSimulationMutation,
   useGetScenarioQuery,
+  useLazyGetScenarioQuery,
   useGetScenariosQuery,
   useGetScenarioPathwaysQuery,
   useGetScenarioCasesQuery,

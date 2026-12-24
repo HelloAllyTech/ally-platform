@@ -14,6 +14,7 @@ const repo = () => ({
   find: jest.fn().mockResolvedValue([]),
   findOne: jest.fn().mockResolvedValue(null),
   count: jest.fn().mockResolvedValue(0),
+  query: jest.fn().mockResolvedValue([]),
 });
 
 const digest = (ok = true): LabRoleplayDigest => ({
@@ -63,6 +64,7 @@ const build = () => {
     createLabRoleplaySession: jest.fn().mockResolvedValue({ id: 'ss-1' }),
     discardLabRoleplaySession: jest.fn().mockResolvedValue(undefined),
     finishLabRoleplaySession: jest.fn().mockResolvedValue(true),
+    isAssessmentResultHidden: jest.fn().mockResolvedValue(false),
   };
   const runService = {
     begin: jest.fn().mockResolvedValue({ id: 'run-1' }),
@@ -302,10 +304,11 @@ describe('RoleplayLabCounselorService', () => {
     });
 
     it('refuses a standalone start before groups are picked, but a course admits its own items', async () => {
-      const { service, sessions } = build();
+      const { service, sessions, scenarioSessions } = build();
       await expect(service.start(7, 42, {})).rejects.toBeInstanceOf(
         NotFoundException,
       );
+      scenarioSessions.query.mockResolvedValue([{ '?column?': 1 }]);
       await service.start(7, 42, {
         trackItemProgressId: '8a4c2a4e-6c41-4bd6-9d3a-1b0f5f7d2a11',
       });
@@ -316,6 +319,46 @@ describe('RoleplayLabCounselorService', () => {
           trackItemProgressId: '8a4c2a4e-6c41-4bd6-9d3a-1b0f5f7d2a11',
         }),
       );
+    });
+
+    it('lets a course, path or case in without the organization being offered the roleplay', async () => {
+      const { service, sessions, scenarioSessions, scenarioTenants } = build();
+      scenarioTenants.findOne.mockResolvedValue(null);
+      await expect(service.start(7, 42, {})).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      scenarioSessions.query.mockResolvedValue([{ '?column?': 1 }]);
+      for (const container of [
+        { trackItemProgressId: '8a4c2a4e-6c41-4bd6-9d3a-1b0f5f7d2a11' },
+        { caseSessionItemId: '8a4c2a4e-6c41-4bd6-9d3a-1b0f5f7d2a12' },
+        { scenarioPathSessionItemId: '8a4c2a4e-6c41-4bd6-9d3a-1b0f5f7d2a13' },
+      ]) {
+        await expect(service.start(7, 42, container)).resolves.toMatchObject({
+          scenarioSessionId: 'ss-1',
+        });
+      }
+      const [sql, params] = scenarioSessions.query.mock.calls[0];
+      expect(sql).toContain('track_item_progress');
+      expect(params).toEqual(['8a4c2a4e-6c41-4bd6-9d3a-1b0f5f7d2a11', 7, 42]);
+      expect(scenarioSessions.query.mock.calls[1][0]).toContain('case_items');
+      expect(scenarioSessions.query.mock.calls[2][0]).toContain(
+        'scenario_path_items',
+      );
+      expect(sessions.createLabRoleplaySession).toHaveBeenCalledTimes(3);
+    });
+
+    it("refuses a course item that is someone else's or holds another roleplay", async () => {
+      const { service, sessions, scenarioSessions } = build();
+      scenarioSessions.query.mockResolvedValue([]);
+      await expect(
+        service.start(7, 42, {
+          trackItemProgressId: '8a4c2a4e-6c41-4bd6-9d3a-1b0f5f7d2a11',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        service.start(7, 42, { caseSessionItemId: 'not-a-uuid' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(sessions.createLabRoleplaySession).not.toHaveBeenCalled();
     });
 
     it('cleans up the run and session when the room fails to open', async () => {
@@ -340,6 +383,34 @@ describe('RoleplayLabCounselorService', () => {
         contentType: 'image/webp',
       });
       expect(lab.portrait).toHaveBeenCalledWith('exam_stress');
+    });
+
+    it('is relayed to a learner opening it from their course', async () => {
+      const { service, lab, scenarioSessions, scenarioTenants } = build();
+      scenarioTenants.findOne.mockResolvedValue(null);
+      scenarioSessions.query.mockResolvedValue([{ '?column?': 1 }]);
+      await expect(
+        service.portrait(7, 42, {
+          trackItemProgressId: '8a4c2a4e-6c41-4bd6-9d3a-1b0f5f7d2a11',
+        }),
+      ).resolves.toMatchObject({ contentType: 'image/webp' });
+      expect(lab.portrait).toHaveBeenCalledWith('exam_stress');
+    });
+  });
+
+  describe('brief', () => {
+    it('is given inside a course the organization got, and 404 outside it', async () => {
+      const { service, scenarioSessions, scenarioTenants } = build();
+      scenarioTenants.findOne.mockResolvedValue(null);
+      await expect(service.brief(7, 42)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      scenarioSessions.query.mockResolvedValue([{ '?column?': 1 }]);
+      await expect(
+        service.brief(7, 42, {
+          caseSessionItemId: '8a4c2a4e-6c41-4bd6-9d3a-1b0f5f7d2a12',
+        }),
+      ).resolves.toMatchObject({ scenarioId: 42 });
     });
   });
 
@@ -396,6 +467,37 @@ describe('RoleplayLabCounselorService', () => {
       );
       expect(scenarioSessions.findOne).toHaveBeenCalledWith({
         where: { id: 'ss-1', counselorId: 7, tenantId: 't-1' },
+      });
+    });
+
+    it('withholds the score and evaluation on an assessment whose trainer hid results', async () => {
+      const { service, scenarioSessions, runs, sessions } = build();
+      scenarioSessions.findOne.mockResolvedValue({
+        id: 'ss-1',
+        scenarioId: 42,
+        counselorId: 7,
+        trackItemProgressId: 'tip-1',
+        score: 80,
+        status: ScenarioSessionStatus.ENDED,
+        metadata: { labRoleplay: { roleplayId: 'exam_stress' } },
+      });
+      runs.findOne.mockResolvedValue(run);
+      sessions.isAssessmentResultHidden.mockResolvedValue(true);
+      const result = await service.result(7, 'ss-1');
+      expect(sessions.isAssessmentResultHidden).toHaveBeenCalledWith(
+        'ss-1',
+        7,
+        7,
+        'tip-1',
+      );
+      expect(result).toMatchObject({
+        resultsHidden: true,
+        score: null,
+        skills: [],
+        coachNotes: [],
+        debrief: false,
+        capReason: null,
+        transcript: [{ speaker: 'you', text: 'Hi' }, { speaker: 'character' }],
       });
     });
 
@@ -483,6 +585,32 @@ describe('RoleplayLabCounselorService', () => {
           }),
         }),
       );
+    });
+
+    it("counts the learner's turns from the run transcript (a Lab call stores no messages)", async () => {
+      const { service, runs, sessions } = build();
+      runs.findOne.mockResolvedValue({
+        id: 'run-1',
+        audience: 'counselor',
+        scenarioSessionId: 'ss-1',
+        tenantId: 't-1',
+        durationS: 120,
+        report: { focus: [{ skill: 'MS-02', level: 3 }], safetyAsked: true },
+        activity: [],
+        transcript: [
+          { seq: 1, t: 1, speaker: 'character', text: 'Hello?' },
+          { seq: 2, t: 2, speaker: 'player', text: 'Hi, I am here.' },
+          { seq: 3, t: 3, speaker: 'player', text: 'Take your time.' },
+          { seq: 4, t: 4, speaker: 'character', text: 'Thanks.' },
+          { seq: 5, t: 5, speaker: 'player', text: ' ' },
+          { seq: 6, t: 6, speaker: 'character', text: 'Are you there?' },
+          { seq: 7, t: 7, speaker: 'player', text: 'Yes.' },
+        ],
+      });
+      await service.onRunLogged({ runId: 'run-1' });
+      expect(sessions.finishLabRoleplaySession.mock.calls[0][0]).toMatchObject({
+        learnerTurns: 2,
+      });
     });
 
     it('caps a missed safety step at 49', async () => {

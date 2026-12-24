@@ -185,6 +185,8 @@ import { TerminationEventsDto } from '../dto/termination-events.dto';
 import isDuplicateKeyException from 'src/exception/custom.exception';
 import {
   BRANCHING_INSTRUCTION_DYNAMIC_SHORTCUTS,
+  LAB_ROLEPLAY_DELETE_MESSAGE,
+  LAB_ROLEPLAY_DUPLICATE_MESSAGE,
   LOWER_MAX_TIMER_VALUE,
   SCENARIO_FIELDS,
   UPPER_MAX_TIMER_VALUE,
@@ -2164,6 +2166,11 @@ export class ScenarioService {
     );
     // Checks the source is in the caller's view, as well as that it exists.
     const scenario = await this.getAdminScenario(id, currentUser);
+    // A Lab roleplay plays from the Lab's code, which a copy can't take along:
+    // the copy would be an empty normal roleplay still marked as Lab.
+    if (scenario.engine === ScenarioEngine.ROLEPLAY_LAB) {
+      throw new ConflictException(LAB_ROLEPLAY_DUPLICATE_MESSAGE);
+    }
 
     const scenarioEvents = await this.scenarioEventsRepository.find({
       where: { scenarioId: id },
@@ -2528,7 +2535,12 @@ export class ScenarioService {
       currentUser?.id,
     );
     // To check if the scenario exists, and is in the caller's view
-    await this.getAdminScenario(id, currentUser);
+    const existing = await this.getAdminScenario(id, currentUser);
+    // A Lab roleplay is taken away from learners by withdrawing it in the Lab,
+    // which keeps its release record in step and checks the courses using it.
+    if (existing.engine === ScenarioEngine.ROLEPLAY_LAB) {
+      throw new ConflictException(LAB_ROLEPLAY_DELETE_MESSAGE);
+    }
 
     const scenarioPathItem =
       await this.scenarioPathSharedService.getScenarioPathItemByScenarioId(id);

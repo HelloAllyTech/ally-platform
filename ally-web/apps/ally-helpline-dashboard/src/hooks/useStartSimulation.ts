@@ -5,10 +5,15 @@ import { toast } from "sonner";
 
 import { logger } from "@ally-ui-mono/ui-shared";
 import type { InteractionMode } from "@ally-ui-mono/ui-shared";
-import { useEndSimulationMutation, useStartSimulationMutation } from "@api";
+import {
+  useEndSimulationMutation,
+  useLazyGetScenarioQuery,
+  useStartSimulationMutation,
+} from "@api";
 import { useUser } from "@hooks";
 import { ACTIVE_TRACK_CONTEXT_KEY } from "@types";
 
+import { isLabEngine, labContainerOf, labRoleplayRoute } from "../pages/lab-roleplay/labRoleplay";
 import { saveRoomData } from "../utils/roomDataStore";
 
 interface StartSimulationParams {
@@ -20,6 +25,12 @@ interface StartSimulationParams {
   languageId?: number;
   /** TEXT opens a text-chat roleplay. Omitted (or VOICE) is a voice call. */
   interactionMode?: InteractionMode;
+  /**
+   * The scenario's engine, when the caller has it. A Roleplay Lab roleplay plays on the Lab call
+   * screen; when this is omitted the hook looks it up (cached), so no caller can start a Lab
+   * roleplay as a Simulation by forgetting to check.
+   */
+  engine?: string | null;
 }
 
 interface SimulationMetadata {
@@ -59,6 +70,7 @@ export const useStartSimulation = (
   const navigate = useNavigate();
   const [isStarting, setIsStarting] = useState(false);
   const [startSimulationMutation] = useStartSimulationMutation();
+  const [getScenario] = useLazyGetScenarioQuery();
   const [endSimulation] = useEndSimulationMutation();
   const { user } = useUser();
 
@@ -133,6 +145,30 @@ export const useStartSimulation = (
         } catch {
           // sessionStorage unavailable: nothing stored to clear.
         }
+      }
+
+      // A Roleplay Lab roleplay is played on its own call screen, still as the course, case or
+      // pathway item it was opened from. Unknown engine: ask (one cached request); if that fails,
+      // start as usual and let the server say no, as before.
+      let engine = params.engine;
+      if (engine === undefined) {
+        try {
+          engine = (await getScenario({ scenarioId, isPrivate: true }, true).unwrap())?.engine;
+        } catch {
+          engine = undefined;
+        }
+      }
+      if (isLabEngine(engine)) {
+        navigate(
+          labRoleplayRoute(
+            scenarioId,
+            labContainerOf({ trackItemProgressId, caseSessionItemId, scenarioPathSessionItemId }),
+          ),
+          { replace: isReplaceScreen },
+        );
+        onSuccess?.();
+        setIsStarting(false);
+        return;
       }
 
       let { data, error } = await startSimulationMutation(dataParams);
