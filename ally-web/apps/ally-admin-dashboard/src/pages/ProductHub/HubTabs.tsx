@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { Tag, TabNav, type TabNavItem } from "@ally-ui-mono/design-system";
 import type { HubNeedsYouCount } from "@api/productHubNeedsYou";
-import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy, shellCopy } from "./copy";
@@ -44,13 +43,6 @@ const Count: React.FC<{ n: number; red?: boolean; label: string; testId?: string
     </span>
   ) : null;
 
-const tabCls = (on: boolean) =>
-  `inline-flex h-11 shrink-0 items-center whitespace-nowrap border-0 border-b-2 border-solid px-4 text-sm no-underline ${
-    on
-      ? "border-primary-500 font-semibold text-typography-900"
-      : "border-transparent font-normal text-typography-700 hover:bg-gray-100 hover:text-typography-900"
-  }`;
-
 /**
  * The Hub's sections as a tab bar under the page title (12-15, owner: canvas "Layout ideas",
  * like the admin's Ally Learning tabs): Home · Notes (12-22) · Roadmap · Needs you · Bugs, and Settings at the
@@ -81,27 +73,6 @@ export const HubTabs: React.FC<{
   const row = React.useRef<HTMLElement>(null);
   useLitTabInView(row, lit);
   const phone = usePhone();
-  const v2 = useDesignSystemV2();
-
-  const tabLink = (key: HubTab, label: string, to: string, extra?: React.ReactNode) => (
-    <Link
-      key={key}
-      to={to}
-      onClick={e => {
-        // Home always opens a clean Home, not the last conversation (owner, 12-10).
-        if (key === "home" && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
-          e.preventDefault();
-          navigate(to, { state: { freshHome: Date.now() } });
-        }
-      }}
-      aria-current={lit === key ? "page" : undefined}
-      data-testid={`hub-nav-${key}`}
-      className={tabCls(lit === key)}
-    >
-      {label}
-      {extra}
-    </Link>
-  );
 
   const sub = (key: NeedsShow | null, label: string, to: string, n: number) => {
     const on = shown === key;
@@ -227,51 +198,8 @@ export const HubTabs: React.FC<{
   );
 
   return (
-    <div data-testid="hub-tabs" className={`shrink-0 ${v2 ? "bg-ds-paper" : "bg-white"}`}>
-      {v2 && v2Row}
-      {!v2 && (
-        <nav
-          ref={row}
-          aria-label={p.label}
-          className="flex items-center overflow-x-auto border-0 border-b border-solid border-border-light px-2 lg:px-4"
-        >
-          {tabLink(
-            "home",
-            p.home,
-            hubPath.home(),
-            <Count
-              n={updatesMissed}
-              label={shellCopy.bell.label(updatesMissed)}
-              testId="hub-home-updates-count"
-            />,
-          )}
-          {tabLink(
-            "needsYou",
-            p.needsYou,
-            hubPath.needsYou(),
-            <Count
-              n={needsYouCount}
-              red
-              label={hubCopy.header.needsYouCount(needsYouCount)}
-              testId="hub-needs-count"
-            />,
-          )}
-          {tabLink("roadmap", p.roadmap, hubPath.roadmap())}
-          {bugs &&
-            tabLink(
-              "bugs",
-              p.bugs,
-              hubPath.bugs(),
-              <Count
-                n={bugsWaiting}
-                label={p.bugsWaiting(bugsWaiting)}
-                testId="hub-bugs-waiting"
-              />,
-            )}
-          <span className="min-w-4 flex-1" />
-          {tabLink("settings", p.settings, hubPath.settings())}
-        </nav>
-      )}
+    <div data-testid="hub-tabs" className="shrink-0 bg-ds-paper">
+      {v2Row}
       {/* HP11: Decisions is one list with a kind filter; the sub-row stays only on a list it opened. */}
       {lit === "needsYou" && shown && (
         <nav

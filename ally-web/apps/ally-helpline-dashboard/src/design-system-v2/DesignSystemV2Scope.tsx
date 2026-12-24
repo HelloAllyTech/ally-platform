@@ -4,7 +4,7 @@ import React, { lazy, Suspense } from "react";
 // downloads them while the new look is off.
 const Styles = lazy(() => import("./v2Styles"));
 
-/** Wraps a library component. Render it only when `useDesignSystemV2()` is true. */
+/** Wraps a library component. */
 export const DesignSystemV2Scope: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="contents ds-v2-scope">
     <Suspense fallback={null}>
