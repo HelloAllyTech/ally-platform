@@ -29,9 +29,12 @@ export class ProductHubNote {
   @Column({ type: 'text' })
   body!: string;
 
-  /** How the words came in. */
+  /**
+   * How the words came in: typed or spoken into Home's box, or (12-23) `plan`: a plan saved from
+   * a Claude Code session, copied in from the private repository's `plans` branch.
+   */
   @Column({ type: 'varchar', length: 10, default: 'typed' })
-  input!: 'typed' | 'spoken';
+  input!: 'typed' | 'spoken' | 'plan';
 
   @CreateDateColumn({ type: 'timestamptz', precision: 3 })
   createdAt!: Date;
@@ -47,8 +50,9 @@ export class ProductHubNote {
   readByAgentAt?: Date | null;
 
   /**
-   * Chunk 13g: what a copied note came from (`pm_card:<id>` for a PM Agent filing), unique when
-   * set, so a filing is copied in once. Null on a person's note.
+   * Chunk 13g: what a copied note came from (`pm_card:<id>` for a PM Agent filing, and since 12-23
+   * `plan:<path>` for a saved plan's file), unique when set, so each is copied in once. Null on a
+   * note written in Home.
    */
   @Column({ type: 'varchar', length: 200, nullable: true })
   sourceRef?: string | null;

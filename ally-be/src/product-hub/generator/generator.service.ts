@@ -33,6 +33,7 @@ import {
 } from '../interview/strategy-link.service';
 import { HubResearchSources } from '../interview/research-sources.service';
 import { NotesService } from '../notes/notes.service';
+import { PlanImportService } from '../plans/plan-import.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
 import {
   HUB_SIGNAL_CONNECTORS,
@@ -286,6 +287,8 @@ export class HubGeneratorService
     @Optional() private readonly analyticsAgent?: AnalyticsAgentService,
     /** 12-23: what the Hub's words mean and what makes an opportunity good. */
     @Optional() private readonly definitions?: HubDefinitionsService,
+    /** 12-23: plans saved from Claude Code, copied in as notes (absent in older specs). */
+    @Optional() private readonly plans?: PlanImportService,
   ) {}
 
   onModuleInit(): void {
@@ -353,6 +356,7 @@ export class HubGeneratorService
           `[PRODUCT_HUB_GENERATOR] PM Agent copy failed: ${(e as Error)?.message}`,
         ),
       );
+    await this.copySavedPlans();
     await this.advanceDrafts(now, s).catch((e) =>
       this.logger.warn(
         `[PRODUCT_HUB_GENERATOR] drafts not moved on: ${(e as Error)?.message}`,
@@ -412,6 +416,21 @@ export class HubGeneratorService
     }
   }
 
+  /**
+   * 12-23: plans saved from Claude Code, copied in as their author's notes, once each, before the
+   * run checks decide whether there is anything new to read. A failure (GitHub unreachable) costs
+   * this tick's copy only: the next tick reads the branch again.
+   */
+  private async copySavedPlans(): Promise<void> {
+    await this.plans
+      ?.importNew()
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] saved plans not copied in: ${(e as Error)?.message}`,
+        ),
+      );
+  }
+
   /** PM Agent filings (filed recommendations) copied in as notes, once each. */
   async copyPmFilings(): Promise<number> {
     let n = 0;
@@ -437,6 +456,8 @@ export class HubGeneratorService
       );
     if (await this.store.runningRun())
       throw new ConflictException('A run is going. Wait for it to finish.');
+    // A plan saved a minute ago is read by this run, not the next one.
+    await this.copySavedPlans();
     const run = await this.start('manual', null, userId, s, new Date());
     return run ? this.runView(run, []) : null;
   }
@@ -764,14 +785,7 @@ export class HubGeneratorService
   /** The run's inputs, and the refs its gate checks against. */
   async pack(s: HubAgentSettings) {
     const now = Date.now();
-    const notes: {
-      id: string;
-      source: string;
-      authorUserId: number | null;
-      authorName: string | null;
-      body: string;
-      createdAt: string;
-    }[] = [];
+    const notes: GenerationRunRequest['notes'] = [];
     let cursor: { at: Date; id?: string } | null = {
       at: new Date(now - L.NOTES_LOOKBACK_DAYS * day),
     };
@@ -788,6 +802,8 @@ export class HubGeneratorService
           authorName: n.authorName,
           body: n.body.slice(0, L.NOTE_BODY_MAX),
           createdAt: new Date(n.createdAt).toISOString(),
+          // 12-23: a saved plan, which meets the evidence bar by itself.
+          ...(n.plan ? { plan: true as const } : {}),
         });
       }
       cursor = page.next;
@@ -888,6 +904,7 @@ export class HubGeneratorService
         person: n.source === 'person' || ideaIds.has(n.id),
         authorUserId: n.authorUserId,
         ...(ideaIds.has(n.id) ? { idea: true } : {}),
+        ...(n.plan ? { plan: true } : {}),
       })),
       decisionIds: feedback.map((f) => f.decisionId),
       opportunityCodes: opportunities
@@ -1291,7 +1308,12 @@ export class HubGeneratorService
       notes: new Map(
         (refs.notes ?? []).map((n) => [
           n.id,
-          { person: n.person, authorUserId: n.authorUserId, idea: n.idea },
+          {
+            person: n.person,
+            authorUserId: n.authorUserId,
+            idea: n.idea,
+            plan: n.plan,
+          },
         ]),
       ),
       decisionIds: new Set(refs.decisionIds ?? []),

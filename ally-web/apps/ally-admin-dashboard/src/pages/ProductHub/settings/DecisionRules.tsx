@@ -258,6 +258,9 @@ const Page: React.FC<{ rules: Rules; readOnly: boolean; reload: () => void }> = 
                 />
               ))}
             </div>
+            <p data-testid="hub-decision-plans" className="m-0 text-sm text-typography-700">
+              {c.whenPlans}
+            </p>
             <Checkbox
               id="hub-decision-candidateCards"
               labelText={c.cards}

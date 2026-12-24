@@ -22,6 +22,9 @@ import { ProductHubDraftNotesController } from './controller/product-hub-draft-n
 import { ProductHubNotesController } from './controller/product-hub-notes.controller';
 import { NotesService } from './notes/notes.service';
 import { NOTES_STORE, NotesStore } from './notes/notes.store';
+import { PlanImportService } from './plans/plan-import.service';
+import { PLAN_IMPORT_STORE, PlanImportStore } from './plans/plan-import.store';
+import { GithubPlanSource, PLAN_SOURCE_PORT } from './plans/plan-source';
 import { ProductHubOpportunityChatController } from './controller/product-hub-opportunity-chat.controller';
 import { OpportunityChatService } from './opportunity-chat/opportunity-chat.service';
 import {
@@ -333,6 +336,10 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     DraftNotesService,
     { provide: NOTES_STORE, useClass: NotesStore },
     NotesService,
+    // 12-23: plans saved from Claude Code, copied in from the private repository as notes.
+    { provide: PLAN_SOURCE_PORT, useClass: GithubPlanSource },
+    { provide: PLAN_IMPORT_STORE, useClass: PlanImportStore },
+    PlanImportService,
     { provide: OPPORTUNITY_CHAT_STORE, useClass: OpportunityChatStore },
     { provide: CHAT_SUGGESTER, useClass: GeminiChatSuggester },
     OpportunityChatService,

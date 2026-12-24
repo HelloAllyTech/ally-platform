@@ -16,7 +16,9 @@ import {
   FILTER_MINE,
   type NoteSort,
   authorsOf,
+  isPlan,
   personFilter,
+  planTitle,
   viewNotes,
 } from "./noteFeedView";
 import { NoteStatusTag } from "./NoteStatusTag";
@@ -41,7 +43,8 @@ const SORTS: { value: NoteSort; label: string }[] = [
  * The shared feed under Home's box: every note anyone with the Hub has posted. Search (words or
  * person), a filter (everyone, mine, or one person) and a sort (newest, oldest, person A to Z)
  * work on what was loaded. Notes are rough raw material for Opportunities; they are never edited,
- * and their author may withdraw one only until the agent has read it.
+ * and their author may withdraw one only until the agent has read it. A plan saved from Claude Code
+ * (12-23) is a note too: its row shows the plan's title, marked as a plan, and opens its summary.
  */
 export const NoteFeed = () => {
   const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
@@ -145,13 +148,15 @@ export const NoteFeed = () => {
                     note.kind === "interview" ? "text-primary-500" : "text-typography-900"
                   }`}
                 >
-                  {note.body}
+                  {/* A saved plan shows its title; its summary is on its page. */}
+                  {isPlan(note) ? planTitle(note.body) : note.body}
                 </Link>
               </p>
               <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-typography-700">
                 <span>
                   {note.mine ? c.you : (note.authorName ?? c.someone)} · {when(note.at)}
                   {note.kind === "interview" && ` · ${c.detailed}`}
+                  {isPlan(note) && ` · ${c.plan}`}
                 </span>
                 <span className="flex items-center gap-2">
                   {note.canWithdraw && (

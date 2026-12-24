@@ -15,6 +15,19 @@ export const authorsOf = (notes: HubNote[]): string[] =>
     a.localeCompare(b),
   );
 
+/** 12-23: a plan saved from Claude Code, copied in as its author's note. */
+export const isPlan = (n: Pick<HubNote, "kind" | "input">): boolean =>
+  n.kind === "note" && n.input === "plan";
+
+/** A plan's note is its title, a blank line, then its summary: the feed shows the title. */
+export const planTitle = (body: string): string => body.split("\n", 1)[0].trim() || body;
+
+/** The same note without its title line, for the page that already shows the title above. */
+export const planSummary = (body: string): string => {
+  const rest = body.slice(body.split("\n", 1)[0].length).trim();
+  return rest || body;
+};
+
 const stamp = (n: HubNote) => new Date(n.at).getTime();
 
 /** Search (words or author, any case), then the filter, then the sort. Never changes the notes. */

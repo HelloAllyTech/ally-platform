@@ -83,6 +83,8 @@ def note_signal(n: NoteIn) -> Dict[str, Any]:
         "text": n.body.strip(),
         "authorUserId": n.author_user_id,
         "authorName": n.author_name,
+        # 12-23: a person's saved plan (never sent: ally-be knows its own notes).
+        **({"plan": True} if n.plan and source == PERSON else {}),
     }
 
 
@@ -149,6 +151,11 @@ def is_person_note(sig: Dict[str, Any]) -> bool:
     return sig.get("source") in PERSON_SOURCES and bool(sig.get("noteId"))
 
 
+def is_plan(sig: Dict[str, Any]) -> bool:
+    """A plan a person saved from Claude Code (12-23): one of their notes, marked."""
+    return is_person_note(sig) and bool(sig.get("plan"))
+
+
 def bar_counts(signals: Sequence[Dict[str, Any]]) -> Dict[str, int]:
     """Signals for the bar: one person repeating themselves counts once, so two notes
     by the same author are one signal; every other source counts each distinct ref."""
@@ -172,13 +179,32 @@ def bar_counts(signals: Sequence[Dict[str, Any]]) -> Dict[str, int]:
     }
 
 
-def bar_needs(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Dict[str, int]:
-    """How many more notes and signals the bar still asks for (0 = met)."""
+def _counted_needs(
+    signals: Sequence[Dict[str, Any]], bar: EvidenceBar
+) -> Dict[str, int]:
+    """How far the counts alone fall short of the bar's two numbers."""
     c = bar_counts(signals)
     return {
         "notes": max(0, bar.min_person_notes - c["personNotes"]),
         "signals": max(0, bar.min_signals - c["signals"]),
     }
+
+
+def bar_needs(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Dict[str, int]:
+    """How many more notes and signals the bar still asks for (0 = met). A saved plan
+    meets it by itself (12-23; ally-be's gate holds the same rule): it is already
+    thought through, and a product owner still decides on what comes of it."""
+    if any(is_plan(s) for s in signals):
+        return {"notes": 0, "signals": 0}
+    return _counted_needs(signals, bar)
+
+
+def rests_on_a_plan(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> bool:
+    """Whether the theme meets the bar only because it holds a saved plan: said on
+    its card, so the product owner knows how much is behind it."""
+    return any(is_plan(s) for s in signals) and any(
+        _counted_needs(signals, bar).values()
+    )
 
 
 def meets_bar(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Optional[str]:
