@@ -229,6 +229,19 @@ export interface LearnerEnrollment {
    * enrolment is the only reason it is in their list.
    */
   accessDenial: LearnerEnrollmentAccessDenial | null;
+  /**
+   * Practice roleplays the learner marked incomplete and moved on from
+   * (absent from older servers). `passedAt` is set once they passed it later.
+   */
+  movedOnItems?: LearnerMovedOnItem[];
+}
+
+export interface LearnerMovedOnItem {
+  trackItemId: string;
+  title: string;
+  movedOnAt: string;
+  countedFailedAttempts: number;
+  passedAt: string | null;
 }
 
 export interface RemoveLearnerEnrollmentRequest {

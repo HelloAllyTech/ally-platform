@@ -23,6 +23,9 @@ const serializeTrackItemForTest = (completionCriteria: CompletionCriteria) =>
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  TextInput: ({ labelText: _label, hideLabel: _hide, ...props }: Record<string, unknown>) => (
+    <input {...props} />
+  ),
 }));
 
 const compatState: { data?: { comparable: boolean; onlyInPre: string[]; onlyInPost: string[] } } =
@@ -108,7 +111,12 @@ describe("CompletionRuleFields — roleplay completion requirement", () => {
       <Harness criteria={{ completionLogic: "SCORE", minScore: 140, passFromStates: true }} />,
     );
     expect(score()?.textContent).toContain("Reach the roleplay's last state (score 140)");
-    expect(screen.queryByRole("spinbutton")).toBeNull();
+    // No score box: the only number field is the counted-attempt turns (OPP-1050).
+    expect(
+      screen
+        .queryAllByRole("spinbutton")
+        .filter(el => !el.closest('[data-testid="roleplay-min-turns-to-count"]')),
+    ).toHaveLength(0);
     unmount();
     render(<Harness criteria={{ completionLogic: "SCORE", minScore: 0, passFromStates: true }} />);
     expect(score()?.textContent).toContain("No pass score");
@@ -220,6 +228,23 @@ describe("CompletionRuleFields — roleplay type", () => {
     expect(select().value).toBe("SCORE_AND_DURATION");
     expect(score()).not.toBeNull();
     expect(minutes()).not.toBeNull();
+  });
+
+  it("Practice asks for the turns an attempt needs to count, and stores them", () => {
+    render(<Harness criteria={{ completionLogic: "SCORE", minScore: 60 }} />);
+    const field = screen
+      .getByTestId("roleplay-min-turns-to-count")
+      .querySelector("input") as HTMLInputElement;
+    expect(field.placeholder).toBe("10");
+    fireEvent.change(field, { target: { value: "6" } });
+    expect(criteria().minTurnsToCountAttempt).toBe(6);
+  });
+
+  it("Trial and Assessment don't show the counted-attempt turns", () => {
+    render(<Harness criteria={{ completionLogic: "PARTICIPATION" }} />);
+    expect(screen.queryByTestId("roleplay-min-turns-to-count")).toBeNull();
+    pickType("Assessment");
+    expect(screen.queryByTestId("roleplay-min-turns-to-count")).toBeNull();
   });
 
   it("Assessment writes the turn default, results on, SCORE logic, and hides duration", () => {

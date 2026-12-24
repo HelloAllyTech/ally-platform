@@ -29,6 +29,7 @@ import {
 import { getFormattedDateTime } from "@utils";
 
 import { RoleplaySessionLogPanel } from "./RoleplaySessionLogPanel";
+import { RoleplayWayForward } from "./RoleplayWayForward";
 
 interface RoleplayItemPlayerProps {
   payload: StartRoleplayItemPayload | StartCaseItemPayload;
@@ -42,6 +43,8 @@ interface RoleplayItemPlayerProps {
   trackContextExtras?: Partial<ActiveTrackContext>;
   /** Called just before the simulation or case opens. Optional. */
   onBeforeLaunch?: () => void;
+  /** Called after the learner marks a practice roleplay incomplete (go to the next item). */
+  onMovedOn?: () => void;
 }
 
 /**
@@ -68,6 +71,7 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
   alreadyCompleted,
   trackContextExtras,
   onBeforeLaunch,
+  onMovedOn,
 }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -109,6 +113,10 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
     payload.type === "ROLEPLAY" && !alreadyCompleted ? (payload.lastRoleplayAttempt ?? null) : null;
   const failureLines = lastAttempt ? getRoleplayFailureLines(lastAttempt, t) : [];
   const shortAttemptLine = lastAttempt ? getRoleplayShortAttemptLine(lastAttempt, t) : null;
+  // Practice roleplays only: what to work on before a retry, and a way on
+  // after repeated misses (OPP-1050).
+  const wayForward =
+    payload.type === "ROLEPLAY" && !alreadyCompleted ? (payload.wayForward ?? null) : null;
 
   const { data: scenario } = useGetScenarioQuery({ scenarioId, isPrivate: true }, { skip: isCase });
   const { data: caseDetails } = useGetScenarioCaseDetailsQuery(
@@ -251,6 +259,16 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
             </ul>
             {!assessmentLocked && <p className="mt-1">{t("tracks2.roleplay.lastAttempt.retry")}</p>}
           </div>
+        )}
+
+        {wayForward && (
+          <RoleplayWayForward
+            itemId={item.id}
+            scenarioId={scenarioId}
+            wayForward={wayForward}
+            hasMissedAttempt={failureLines.length > 0}
+            onMovedOn={() => onMovedOn?.()}
+          />
         )}
 
         {shortAttemptLine && !assessmentLocked && (
