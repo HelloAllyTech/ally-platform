@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   useGetCompetencyMapQuery,
@@ -122,6 +122,10 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
   const [offset, setOffset] = useState(0);
   const [openLearner, setOpenLearner] = useState<number | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOffset(0);
+  }, [tenantId]);
 
   const growth = useGetSkillGrowthQuery(tenantOnly);
   // All-time like the curve, and for the same reason: a competency total is a
