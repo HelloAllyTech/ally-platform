@@ -151,6 +151,7 @@ vi.mock("../../agent-chat", () => ({
 }));
 
 // eslint-disable-next-line import/first
+import { pickOption } from "../../design-system-v2/adapters/__tests__/dsPick";
 import { RoleplayInterviewPanel } from "../RoleplayInterviewPanel";
 
 const plan = {
@@ -279,11 +280,12 @@ describe("RoleplayInterviewPanel languages and voices", () => {
       render(<RoleplayInterviewPanel onApproved={onApproved} />);
     });
     fireEvent.click(screen.getByRole("tab", { name: /Brief/ }));
-    expect((screen.getByLabelText("English (India)") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByLabelText("English (India)").getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByLabelText("Hindi (India)"));
-    fireEvent.change(screen.getByLabelText(en.roleplayInterview.voices.voiceFor("Hindi (India)")), {
-      target: { value: "v-hi" },
-    });
+    await pickOption(
+      screen.getByLabelText(en.roleplayInterview.voices.voiceFor("Hindi (India)")),
+      /Raju/,
+    );
     fireEvent.click(screen.getByText(en.roleplayInterview.voices.play));
     expect(mocks.play).toHaveBeenCalledWith("v-hi");
     await act(async () => {
@@ -318,10 +320,11 @@ describe("RoleplayInterviewPanel: the agent asks for languages and voices", () =
     });
     const card = screen.getByTestId("language-voice-question");
     // The recommended language starts ticked.
-    expect((screen.getByLabelText("Hindi (India)") as HTMLInputElement).checked).toBe(true);
-    fireEvent.change(screen.getByLabelText(en.roleplayInterview.voices.voiceFor("Hindi (India)")), {
-      target: { value: "v-hi" },
-    });
+    expect(screen.getByLabelText("Hindi (India)").getAttribute("aria-checked")).toBe("true");
+    await pickOption(
+      screen.getByLabelText(en.roleplayInterview.voices.voiceFor("Hindi (India)")),
+      /Raju/,
+    );
     fireEvent.click(screen.getByText(en.roleplayInterview.voices.confirm));
     expect(card).toBeTruthy();
     expect(mocks.send).toHaveBeenCalledWith("Hindi (India)", {
@@ -331,12 +334,9 @@ describe("RoleplayInterviewPanel: the agent asks for languages and voices", () =
     // The voice is kept for the build: the Brief tab shows the same choice.
     fireEvent.click(screen.getByRole("tab", { name: /Brief/ }));
     expect(
-      (
-        screen
-          .getAllByLabelText(en.roleplayInterview.voices.voiceFor("Hindi (India)"))
-          .at(-1) as HTMLSelectElement
-      ).value,
-    ).toBe("v-hi");
+      screen.getAllByLabelText(en.roleplayInterview.voices.voiceFor("Hindi (India)")).at(-1)
+        ?.textContent,
+    ).toContain("Raju");
   });
 });
 

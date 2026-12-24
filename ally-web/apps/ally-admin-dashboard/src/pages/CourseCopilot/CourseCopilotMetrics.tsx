@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button, Checkbox } from "@ally-ui-mono/design-system";
 import { useGetCourseCopilotMetricsQuery } from "@api";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
@@ -96,31 +97,24 @@ export const CourseCopilotMetrics: React.FC = () => {
       <p className="mt-1 max-w-2xl text-sm text-typography-600">{strings.subtitle}</p>
 
       <div className="mt-4 flex flex-wrap items-center gap-4">
-        <div className="inline-flex overflow-hidden rounded-md border border-neutral-300">
+        <div className="inline-flex gap-ds-1">
           {WINDOWS.map(option => (
-            <button
+            <Button
               key={option}
-              type="button"
+              size="sm"
+              variant={days === option ? "primary" : "secondary"}
               aria-pressed={days === option}
               onClick={() => setDays(option)}
-              className={`px-3 py-1.5 text-sm ${
-                days === option
-                  ? "bg-primary-600 text-white"
-                  : "bg-white text-typography-700 hover:bg-neutral-100"
-              }`}
             >
               {strings.window(option)}
-            </button>
+            </Button>
           ))}
         </div>
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-typography-700">
-          <input
-            type="checkbox"
-            checked={includeTestOrgs}
-            onChange={event => setIncludeTestOrgs(event.target.checked)}
-          />
-          {strings.includeTest}
-        </label>
+        <Checkbox
+          label={strings.includeTest}
+          checked={includeTestOrgs}
+          onCheckedChange={setIncludeTestOrgs}
+        />
       </div>
 
       {isLoading ? (

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Field, Input, Select } from "@ally-ui-mono/design-system";
 import {
   useCreateCustomLoginMutation,
   useGetFeatureToggleRegistryQuery,
@@ -18,6 +19,8 @@ import type { PlatformAdmin } from "@types";
 import { FeatureToggleKey } from "../../constants/featureToggles";
 
 const t = () => en.customLogins;
+/** Radix Select cannot hold an empty-string item, so "Choose an organisation" is keyed by this. */
+const NO_TENANT = "__none__";
 const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
 
@@ -134,44 +137,39 @@ export const CustomLoginPanel: React.FC<{
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
           {!edit && (
             <>
-              <label className="flex flex-col gap-1 text-sm">
-                {t().name}
-                <input
-                  className="border border-border-dark px-3 py-2 outline-none"
+              <Field label={t().name}>
+                <Input
                   value={name}
                   onChange={e => setName(e.target.value)}
                   data-testid="custom-login-name"
                 />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                {t().email}
-                <input
+              </Field>
+              <Field label={t().email}>
+                <Input
                   type="email"
-                  className="border border-border-dark px-3 py-2 outline-none"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   data-testid="custom-login-email"
                 />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                {t().organisation}
-                <select
-                  className="border border-border-dark px-3 py-2 outline-none"
-                  value={tenantId}
-                  onChange={e => setTenantId(e.target.value)}
-                  data-testid="custom-login-organisation"
-                >
-                  <option value="">{t().choose}</option>
-                  {/* No organisation (6b): Ally's own, where the Ally admins already are. */}
-                  {allyTenant && <option value={allyTenant.id}>{t().noOrganisation}</option>}
-                  {(tenants?.data ?? []).map(tenant => (
-                    <option key={tenant.id} value={tenant.id}>
-                      {tenant.name}
-                    </option>
-                  ))}
-                </select>
+              </Field>
+              <div className="flex flex-col gap-1 text-sm">
+                <label htmlFor="custom-login-organisation">{t().organisation}</label>
+                <Select
+                  id="custom-login-organisation"
+                  value={tenantId === "" ? NO_TENANT : tenantId}
+                  onValueChange={value => setTenantId(value === NO_TENANT ? "" : value)}
+                  options={[
+                    { value: NO_TENANT, label: t().choose },
+                    // No organisation (6b): Ally's own, where the Ally admins already are.
+                    ...(allyTenant ? [{ value: allyTenant.id, label: t().noOrganisation }] : []),
+                    ...(tenants?.data ?? []).map(tenant => ({
+                      value: tenant.id,
+                      label: tenant.name,
+                    })),
+                  ]}
+                />
                 <span className="text-xs text-typography-600">{t().organisationHint}</span>
-              </label>
+              </div>
             </>
           )}
           <fieldset className="flex flex-col gap-2" data-testid="custom-login-features">

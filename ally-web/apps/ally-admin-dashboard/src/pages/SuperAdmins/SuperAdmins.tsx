@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input, RadioGroup } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableHead,
@@ -186,9 +187,13 @@ export const SuperAdmins: React.FC = () => {
                 <span className="inline-flex items-center gap-1">
                   {en.roadmapV2Tools.roles.column}
                   <Tooltip label={en.roadmapV2Tools.roles.columnHelp} align="top">
-                    <button type="button" className="cursor-pointer inline-flex items-center">
-                      <TooltipIcon />
-                    </button>
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label={en.roadmapV2Tools.roles.columnHelp}
+                      icon={<TooltipIcon />}
+                    />
                   </Tooltip>
                 </span>
               </TableHeader>
@@ -200,9 +205,13 @@ export const SuperAdmins: React.FC = () => {
               <span className="inline-flex items-center gap-1">
                 {strings.addedOn}
                 <Tooltip label={strings.addedOnTooltip} align="top">
-                  <button type="button" className="cursor-pointer inline-flex items-center">
-                    <TooltipIcon />
-                  </button>
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label={strings.addedOnTooltip}
+                    icon={<TooltipIcon />}
+                  />
                 </Tooltip>
               </span>
             </TableHeader>
@@ -280,14 +289,15 @@ export const SuperAdmins: React.FC = () => {
           <h2 className="text-xl text-typography-900 font-secondary mb-4">
             {strings.addPlatformAdmin}
           </h2>
-          <input
-            type="search"
-            enterKeyHint="search"
-            value={candidateSearch}
-            onChange={event => setCandidateSearch(event.target.value)}
-            placeholder={strings.searchPlaceholder}
-            className="border border-border-dark px-3 py-2 mb-4 text-sm outline-none shrink-0"
-          />
+          <div className="mb-4 shrink-0">
+            <Input
+              type="search"
+              enterKeyHint="search"
+              value={candidateSearch}
+              onChange={event => setCandidateSearch(event.target.value)}
+              placeholder={strings.searchPlaceholder}
+            />
+          </div>
           {/* min-h-0 lets this flex child shrink below its content height —
               without it the list grows past max-h-[80vh] and never scrolls. */}
           <div className="flex-1 min-h-0 overflow-y-auto">
@@ -301,25 +311,21 @@ export const SuperAdmins: React.FC = () => {
                 className="!py-8"
               />
             ) : (
-              candidates.map(user => (
-                <label
-                  key={user.id}
-                  className="flex items-center gap-3 py-2 px-1 cursor-pointer hover:bg-neutral-50"
-                >
-                  <input
-                    type="radio"
-                    name="add-platform-admin-target"
-                    checked={addTarget?.id === user.id}
-                    onChange={() => setAddTarget(user)}
-                  />
-                  <span className="flex flex-col">
-                    {/* Bulk-created accounts can have a blank name — fall back
-                        to the email as the primary line. */}
-                    <span className="text-sm text-typography-900">{user.name || user.email}</span>
-                    {user.name && <span className="text-xs text-typography-600">{user.email}</span>}
-                  </span>
-                </label>
-              ))
+              <RadioGroup
+                label={strings.addPlatformAdmin}
+                value={addTarget ? String(addTarget.id) : ""}
+                onValueChange={id => {
+                  const picked = candidates.find(user => String(user.id) === id);
+                  if (picked) setAddTarget(picked);
+                }}
+                options={candidates.map(user => ({
+                  value: String(user.id),
+                  // Bulk-created accounts can have a blank name — fall back to the email as the
+                  // primary line.
+                  label: user.name || user.email,
+                  description: user.name ? user.email : undefined,
+                }))}
+              />
             )}
           </div>
           <div className="flex flex-wrap justify-end gap-2 mt-4">

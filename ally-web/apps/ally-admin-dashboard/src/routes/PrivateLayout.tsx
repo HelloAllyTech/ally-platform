@@ -4,6 +4,7 @@ import { Menu } from "@icons";
 import { useDispatch } from "react-redux";
 import { useLocation } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetUserQuery,
   useGetPermissionsQuery,
@@ -329,14 +330,9 @@ export const PrivateLayout: React.FC<PrivateLayoutProps> = ({
         showBackButton={false}
       />
       <div className="flex justify-center">
-        <button
-          type="button"
-          onClick={retryEntitlements}
-          data-testid="entitlements-retry"
-          className="inline-flex items-center rounded-lg bg-primary-500 px-6 py-3 text-base font-medium text-white shadow-sm transition-colors hover:bg-primary-600"
-        >
+        <Button size="lg" onClick={retryEntitlements} data-testid="entitlements-retry">
           {en.accessCheck.retry}
-        </button>
+        </Button>
       </div>
     </div>
   ) : hasAccess ? (
@@ -370,17 +366,16 @@ export const PrivateLayout: React.FC<PrivateLayoutProps> = ({
               so no second bar is drawn. */}
           <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border-light bg-white px-2 md:hidden">
             {/* 44px target. */}
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              iconOnly
               onClick={() => setIsMobileNavOpen(true)}
               aria-label={en.common.openMenu}
               aria-expanded={isMobileNavOpen}
               aria-controls="admin-nav-sidebar"
               data-testid="admin-mobile-menu-button"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-background-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-            >
-              <Menu size={24} aria-hidden="true" />
-            </button>
+              icon={<Menu size={24} aria-hidden="true" />}
+            />
             <div className="ml-auto">
               <NotificationBell placement="below" />
             </div>

@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetTooltipsQuery, useCreateTooltipMutation, useUpdateTooltipMutation } from "@api";
 import { NotionTable, ListToolbar, TooltipSidePanel } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -158,12 +159,9 @@ export const TooltipManagement: React.FC = () => {
       {isFetching ? (
         en.common.loading
       ) : hasMore ? (
-        <button
-          onClick={() => setOffset(prev => prev + LIMIT)}
-          className="text-primary-600 hover:underline"
-        >
+        <DsButton variant="link" size="sm" onClick={() => setOffset(prev => prev + LIMIT)}>
           {en.common.loadMore}
-        </button>
+        </DsButton>
       ) : (
         en.common.noMoreData
       )}

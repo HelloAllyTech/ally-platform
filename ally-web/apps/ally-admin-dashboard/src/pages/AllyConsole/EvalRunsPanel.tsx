@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   SidePanel,
   Table,
@@ -300,9 +301,9 @@ export const EvalRunsPanel: React.FC = () => {
                     data-testid="eval-run-row"
                   >
                     <TableCell className="py-3 pr-4">
-                      <button
-                        type="button"
-                        className="font-medium text-primary-500 hover:underline"
+                      <DsButton
+                        variant="link"
+                        size="sm"
                         aria-label={strings.open(label, kind)}
                         onClick={event => {
                           event.stopPropagation();
@@ -310,7 +311,7 @@ export const EvalRunsPanel: React.FC = () => {
                         }}
                       >
                         {label}
-                      </button>
+                      </DsButton>
                     </TableCell>
                     <TableCell className="py-3 pr-4">{kind}</TableCell>
                     <TableCell className="py-3 pr-4">

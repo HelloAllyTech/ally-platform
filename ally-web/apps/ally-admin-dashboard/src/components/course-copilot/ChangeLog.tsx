@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { CourseChangeLogEntry } from "@types";
 import { asAgentText, formatDateTime, formatRelativeTime } from "@utils";
@@ -64,13 +65,11 @@ export const ChangeLog: React.FC<ChangeLogProps> = ({ entries }) => {
         ))}
       </ol>
       {sorted.length > VISIBLE_ENTRIES && (
-        <button
-          type="button"
-          onClick={() => setShowAll(open => !open)}
-          className="text-xs font-medium text-primary-600 hover:underline"
-        >
-          {showAll ? strings.showLess : strings.showMore(sorted.length - VISIBLE_ENTRIES)}
-        </button>
+        <div>
+          <Button variant="link" size="sm" onClick={() => setShowAll(open => !open)}>
+            {showAll ? strings.showLess : strings.showMore(sorted.length - VISIBLE_ENTRIES)}
+          </Button>
+        </div>
       )}
     </section>
   );

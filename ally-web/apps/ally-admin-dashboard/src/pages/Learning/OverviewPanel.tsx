@@ -92,7 +92,7 @@ export const OverviewPanel: React.FC = () => {
           <h2 id="learning-ov-attn" className="m-0 text-xl font-normal">
             {O.attentionTitle}
           </h2>
-          <p className="mb-4 mt-1 text-[13px] text-[color:var(--cds-text-secondary,#525252)]">
+          <p className="mb-4 mt-1 ds-type-body-compact text-[color:var(--cds-text-secondary,#525252)]">
             {O.attentionHint}
           </p>
           {sessions.isLoading ? (
@@ -121,7 +121,7 @@ export const OverviewPanel: React.FC = () => {
                   <p className="m-0 text-xs text-[color:var(--cds-text-secondary,#525252)]">
                     {card.hint}
                   </p>
-                  <span className="mt-auto text-[13px] text-[color:var(--cds-link-primary,#0f62fe)]">
+                  <span className="mt-auto ds-type-body-compact text-[color:var(--cds-link-primary,#0f62fe)]">
                     {O.open} →
                   </span>
                 </ClickableTile>
@@ -136,7 +136,7 @@ export const OverviewPanel: React.FC = () => {
           <h2 id="learning-ov-tasks" className="m-0 text-xl font-normal">
             {O.tasksTitle}
           </h2>
-          <p className="mb-4 mt-1 text-[13px] text-[color:var(--cds-text-secondary,#525252)]">
+          <p className="mb-4 mt-1 ds-type-body-compact text-[color:var(--cds-text-secondary,#525252)]">
             {O.tasksHint}
           </p>
           <ul className="m-0 grid list-none gap-px border border-[color:var(--cds-border-subtle,#e0e0e0)] bg-[var(--cds-border-subtle,#e0e0e0)] p-0 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">

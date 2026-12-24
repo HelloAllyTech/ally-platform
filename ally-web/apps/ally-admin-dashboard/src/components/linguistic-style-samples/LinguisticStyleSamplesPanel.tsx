@@ -2,6 +2,7 @@ import { FC, useCallback, useMemo, useState } from "react";
 
 import { useWatch } from "react-hook-form";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { ENHANCE_TYPE } from "@constants";
 
 import { EnhanceButton } from "../enhance-button";
@@ -121,14 +122,14 @@ export const LinguisticStyleSamplesPanel: FC<LinguisticStyleSamplesPanelProps> =
             return (
               <div className="p-4 flex flex-col gap-2">
                 {Array.from({ length: rowCount }, (_, i) => (
-                  <input
+                  <Input
                     key={i}
                     type="text"
                     value={samples[i] ?? ""}
                     onChange={e => handleSampleChange(activeLanguageId, i, e.target.value)}
                     placeholder={readOnly ? "" : `Sample ${i + 1}`}
                     readOnly={readOnly}
-                    className="w-full px-3 py-2 text-sm text-typography-800 bg-transparent border-b border-border-light focus:outline-none focus:border-primary-500 last:border-b-0"
+                    aria-label={`Sample ${i + 1}`}
                   />
                 ))}
               </div>

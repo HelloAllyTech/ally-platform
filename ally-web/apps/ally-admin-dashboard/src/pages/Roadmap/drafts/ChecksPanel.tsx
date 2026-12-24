@@ -110,13 +110,13 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
             {checking ? copy.checking : copy.checkMyIdea}
           </Button>
           <Tooltip label={copy.checkMyIdeaHelp} align="bottom">
-            <button
-              type="button"
-              className="inline-flex cursor-pointer items-center"
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
               aria-label={copy.checkMyIdeaHelp}
-            >
-              <TooltipIcon />
-            </button>
+            />
           </Tooltip>
         </div>
       )}

@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { PmReasonChip } from "@types";
 
 import { copy } from "./copy";
@@ -27,26 +28,21 @@ export const ReasonToast: React.FC<ReasonToastProps> = ({ title, onPick, onClose
   >
     <div className="flex items-start justify-between gap-2">
       <p className="text-sm font-medium text-typography-900">{copy.rejectedToast(title)}</p>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
         aria-label="Dismiss"
         onClick={onClose}
-        className="min-h-11 min-w-11 cursor-pointer text-typography-600 md:min-h-0 md:min-w-0"
-      >
-        ×
-      </button>
+        icon={<span aria-hidden="true">×</span>}
+      />
     </div>
     <p className="text-xs text-typography-600">{copy.reasonPrompt}</p>
     <div className="flex flex-wrap gap-2">
       {CHIPS.map(chip => (
-        <button
-          key={chip}
-          type="button"
-          onClick={() => onPick(chip)}
-          className="min-h-11 cursor-pointer rounded-full border border-neutral-500 px-3 text-sm text-typography-800 hover:border-primary-600 md:min-h-8"
-        >
+        <Button key={chip} variant="secondary" size="sm" onClick={() => onPick(chip)}>
           {copy.reasons[chip]}
-        </button>
+        </Button>
       ))}
     </div>
   </div>

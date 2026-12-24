@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CustomImage, htmlToPlainText } from "@ally-ui-mono/ui-shared";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { Simulation, ScenarioPath } from "@types";
@@ -85,14 +86,18 @@ export function DataList<T extends DataListItem>({
 
           return (
             <Tooltip key={index} label={tooltipText} align="top">
-              <button
-                type="button"
-                aria-label={tooltipText}
-                onClick={() => !isDisabled && action.onClick(item)}
-                className={`max-md:inline-flex max-md:h-10 max-md:w-10 max-md:items-center max-md:justify-center ${isDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+              <span
+                className={isDisabled ? "inline-flex cursor-not-allowed opacity-50" : "inline-flex"}
               >
-                {action.icon}
-              </button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  aria-label={tooltipText}
+                  onClick={() => !isDisabled && action.onClick(item)}
+                  icon={action.icon}
+                />
+              </span>
             </Tooltip>
           );
         })}

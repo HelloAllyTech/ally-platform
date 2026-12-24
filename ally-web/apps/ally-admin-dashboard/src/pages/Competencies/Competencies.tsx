@@ -2,6 +2,7 @@ import { FC, Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableHead,
@@ -497,12 +498,11 @@ export const Competencies: FC<EmbeddedProps> = ({ embedded = false }) => {
 
             <div className="flex flex-col gap-2">
               <FormLabel isMandatory>Name</FormLabel>
-              <input
+              <Input
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
                 placeholder="e.g. Active Listening"
-                className="w-full rounded border border-border-light px-3 py-2 bg-white text-base focus-within:ring-1 focus-within:ring-primary"
               />
             </div>
 
@@ -543,12 +543,9 @@ export const Competencies: FC<EmbeddedProps> = ({ embedded = false }) => {
                 </p>
 
                 <div className="flex justify-between items-center mt-auto">
-                  <button
-                    className="text-destructive-500 hover:underline text-sm"
-                    onClick={() => setShowDeleteConfirm(true)}
-                  >
+                  <DsButton variant="danger" size="sm" onClick={() => setShowDeleteConfirm(true)}>
                     Delete
-                  </button>
+                  </DsButton>
                   <Button
                     variant={ButtonVariant.PRIMARY}
                     onClick={closePanel}

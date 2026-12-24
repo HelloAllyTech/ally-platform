@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect, useMemo, useRef } from "react"
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Checkbox, Input } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useGetAvailableLanguageVoicesQuery,
@@ -76,20 +77,11 @@ const PanelHeader: React.FC<{
   hasVoice: boolean;
 }> = ({ onClose, hasVoice }) => (
   <div className="flex items-center justify-between p-4 md:p-6">
-    <button
-      onClick={onClose}
-      className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800 max-md:min-h-10"
-    >
-      <DoubleArrowRight width={14} height={14} />
-      <span className="text-base font-tertiary font-[500]">
-        {hasVoice ? "Edit Voice" : "Create Voice"}
-      </span>
-    </button>
+    <DsButton variant="ghost" onClick={onClose} icon={<DoubleArrowRight width={14} height={14} />}>
+      {hasVoice ? "Edit Voice" : "Create Voice"}
+    </DsButton>
   </div>
 );
-
-const textInputClass =
-  "border-b border-border-light focus:outline-none focus:border-primary-500 text-base w-full py-1 bg-transparent";
 
 /**
  * The genders this studio can actually represent. Only one of these is allowed
@@ -775,12 +767,10 @@ export const ScenarioVoiceSidePanel: React.FC<ScenarioVoiceSidePanelProps> = ({
 
     if (field.type === "boolean") {
       return (
-        <input
-          type="checkbox"
+        <Checkbox
+          label={<span className="sr-only">{field.label}</span>}
           checked={value === true}
-          onChange={event => setConfigValue(field, event.target.checked)}
-          className="w-4 h-4 mt-2 accent-primary-600"
-          aria-label={field.label}
+          onCheckedChange={checked => setConfigValue(field, checked)}
         />
       );
     }
@@ -814,12 +804,11 @@ export const ScenarioVoiceSidePanel: React.FC<ScenarioVoiceSidePanelProps> = ({
     }
 
     return (
-      <input
+      <Input
         type="text"
         value={value ?? ""}
         onChange={event => setConfigValue(field, event.target.value)}
         placeholder={field.placeholder ?? ""}
-        className={textInputClass}
         aria-label={field.label}
       />
     );
@@ -839,12 +828,12 @@ export const ScenarioVoiceSidePanel: React.FC<ScenarioVoiceSidePanelProps> = ({
 
         <div className="h-[calc(100dvh-72px)] md:h-[calc(100vh-100px)] px-4 md:px-10 md:pl-[46px] pt-2 overflow-y-auto custom-scrollbar">
           <div className="mb-4">
-            <input
+            <Input
               type="text"
               value={formData.name || ""}
               onChange={event => handleFieldChange("name", event.target.value)}
               placeholder="New Voice"
-              className="border-none focus:outline-none text-2xl font-light w-full"
+              aria-label="Name"
             />
           </div>
 
@@ -942,26 +931,24 @@ export const ScenarioVoiceSidePanel: React.FC<ScenarioVoiceSidePanelProps> = ({
             have changed since — not the everyday path anymore.
           */}
           {selectedVoice?.id && String(formData.provider ?? "").toUpperCase() === "ELEVENLABS" && (
-            <button
-              type="button"
-              onClick={handleSyncElevenLabs}
-              disabled={isSyncing}
-              className="mt-2 text-sm text-primary-600 hover:text-primary-700 disabled:opacity-50"
-            >
-              {isSyncing ? "Checking…" : "Re-check with ElevenLabs"}
-            </button>
+            <div className="mt-2 w-fit">
+              <DsButton
+                variant="link"
+                size="sm"
+                onClick={handleSyncElevenLabs}
+                disabled={isSyncing}
+              >
+                {isSyncing ? "Checking…" : "Re-check with ElevenLabs"}
+              </DsButton>
+            </div>
           )}
 
           <div className="mt-8">
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-base font-[500] text-typography-900">Configuration</h2>
-              <button
-                type="button"
-                onClick={toggleJsonMode}
-                className="text-sm text-primary-600 hover:text-primary-700"
-              >
+              <DsButton variant="link" size="sm" onClick={toggleJsonMode}>
                 {isJsonMode ? "Back to fields" : "Edit as JSON"}
-              </button>
+              </DsButton>
             </div>
 
             {isJsonMode ? (
@@ -1012,25 +999,26 @@ export const ScenarioVoiceSidePanel: React.FC<ScenarioVoiceSidePanelProps> = ({
                       {unknownKeys.map(key => (
                         <Field key={key} label={key}>
                           <div className="flex items-center gap-2 w-full">
-                            <input
-                              type="text"
-                              value={
-                                typeof config[key] === "object"
-                                  ? JSON.stringify(config[key])
-                                  : String(config[key] ?? "")
-                              }
-                              onChange={event => setUnknownKeyValue(key, event.target.value)}
-                              disabled={typeof config[key] === "object"}
-                              className={textInputClass}
-                              aria-label={key}
-                            />
-                            <button
-                              type="button"
+                            <div className="min-w-0 flex-1">
+                              <Input
+                                type="text"
+                                value={
+                                  typeof config[key] === "object"
+                                    ? JSON.stringify(config[key])
+                                    : String(config[key] ?? "")
+                                }
+                                onChange={event => setUnknownKeyValue(key, event.target.value)}
+                                disabled={typeof config[key] === "object"}
+                                aria-label={key}
+                              />
+                            </div>
+                            <DsButton
+                              variant="danger"
+                              size="sm"
                               onClick={() => removeConfigKey(key)}
-                              className="text-sm text-destructive-500 hover:text-destructive-700 whitespace-nowrap"
                             >
                               Remove
-                            </button>
+                            </DsButton>
                           </div>
                         </Field>
                       ))}
@@ -1039,22 +1027,23 @@ export const ScenarioVoiceSidePanel: React.FC<ScenarioVoiceSidePanelProps> = ({
 
                   {isAddingCustomKey ? (
                     <div className="flex items-start gap-2 mt-2">
-                      <input
-                        type="text"
-                        value={customKeyName}
-                        onChange={event => setCustomKeyName(event.target.value)}
-                        onKeyDown={event => {
-                          if (event.key === "Enter") {
-                            event.preventDefault();
-                            commitCustomKey();
-                          }
-                          if (event.key === "Escape") cancelCustomKey();
-                        }}
-                        placeholder="Key name, e.g. speed"
-                        className={textInputClass}
-                        aria-label="New config key"
-                        autoFocus
-                      />
+                      <div className="min-w-0 flex-1">
+                        <Input
+                          type="text"
+                          value={customKeyName}
+                          onChange={event => setCustomKeyName(event.target.value)}
+                          onKeyDown={event => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              commitCustomKey();
+                            }
+                            if (event.key === "Escape") cancelCustomKey();
+                          }}
+                          placeholder="Key name, e.g. speed"
+                          aria-label="New config key"
+                          autoFocus
+                        />
+                      </div>
                       <Button variant={ButtonVariant.SECONDARY} onClick={commitCustomKey}>
                         Add
                       </Button>
@@ -1063,13 +1052,11 @@ export const ScenarioVoiceSidePanel: React.FC<ScenarioVoiceSidePanelProps> = ({
                       </Button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setIsAddingCustomKey(true)}
-                      className="text-sm text-primary-600 hover:text-primary-700 mt-1"
-                    >
-                      + Add custom key
-                    </button>
+                    <div className="mt-1 w-fit">
+                      <DsButton variant="link" size="sm" onClick={() => setIsAddingCustomKey(true)}>
+                        + Add custom key
+                      </DsButton>
+                    </div>
                   )}
 
                   {customKeyError && (

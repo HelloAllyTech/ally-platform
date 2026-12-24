@@ -20,6 +20,7 @@ vi.mock("@constants", () => ({
   en: {
     common: {
       uploading: "Uploading...",
+      delete: "Delete",
     },
     errors: {
       fileMustBeJPEGOrPNG: "File must be JPEG or PNG.",

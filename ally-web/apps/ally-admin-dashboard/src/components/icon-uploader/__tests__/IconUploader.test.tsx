@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // Mock constants
 vi.mock("@constants", () => ({
   en: {
+    common: { edit: "Edit" },
     badge: {
       icon: "Icon",
       uploadIcon: "Upload Icon",

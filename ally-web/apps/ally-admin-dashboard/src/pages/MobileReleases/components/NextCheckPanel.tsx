@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { Timer } from "@icons";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { InlineLoading, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { formatDateTime } from "@utils";
@@ -34,12 +35,13 @@ export const NextCheckPanel: FC<NextCheckPanelProps> = ({
           label="A daily job that bumps the version and ships a build automatically — but only if there are new commits since the last release and tests are green. It never runs a second time before both platforms have finished the previous run."
           align="top"
         >
-          <button
-            type="button"
-            className="-m-1 cursor-pointer inline-flex items-center p-1 md:m-0 md:p-0"
-          >
-            <TooltipIcon />
-          </button>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label="About the next check"
+            icon={<TooltipIcon />}
+          />
         </Tooltip>
       </div>
 

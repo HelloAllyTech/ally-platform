@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Add, Edit, Eye, Delete, Unpublish, Copy, BookWhite } from "@assets";
 import {
   DataList,
@@ -73,13 +74,11 @@ export const PathwayList: React.FC<PathwayListProps> = ({
             {en.simulation.newPathwayDescription}
           </p>
           {onCreatePathway && (
-            <button
-              onClick={onCreatePathway}
-              className="bg-primary-500 hover:bg-primary-600 text-base text-white px-6 py-3 rounded-none flex items-center gap-2 mx-auto font-primary transition-colors"
-            >
-              <Add />
-              {en.simulation.createPathway}
-            </button>
+            <div className="flex justify-center">
+              <Button onClick={onCreatePathway} icon={<Add />}>
+                {en.simulation.createPathway}
+              </Button>
+            </div>
           )}
         </div>
       </div>

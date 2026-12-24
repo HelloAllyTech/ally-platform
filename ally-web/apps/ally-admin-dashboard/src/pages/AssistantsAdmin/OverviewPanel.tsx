@@ -121,10 +121,10 @@ export const OverviewPanel: React.FC = () => {
     <div className="aa-ov" data-testid="aa-overview">
       {cards.length > 0 || loading ? (
         <section aria-labelledby="aa-ov-attn">
-          <h2 id="aa-ov-attn" className="aa-ov__h">
+          <h2 id="aa-ov-attn" className="aa-ov__h ds-type-h3">
             {O.attentionTitle}
           </h2>
-          <p className="aa-ov__sub">{O.attentionHint}</p>
+          <p className="aa-ov__sub ds-type-caption">{O.attentionHint}</p>
           {loading && cards.length === 0 ? (
             <SkeletonText paragraph lineCount={3} />
           ) : (
@@ -147,9 +147,9 @@ export const OverviewPanel: React.FC = () => {
                   <Tag type={card.tone} size="sm">
                     {card.status}
                   </Tag>
-                  <p className="aa-ov__headline">{card.headline}</p>
-                  <p className="aa-ov__hint">{card.hint}</p>
-                  <span className="aa-ov__open">{O.open} →</span>
+                  <p className="aa-ov__headline ds-type-h4">{card.headline}</p>
+                  <p className="aa-ov__hint ds-type-caption">{card.hint}</p>
+                  <span className="aa-ov__open ds-type-caption">{O.open} →</span>
                 </ClickableTile>
               ))}
             </div>
@@ -159,38 +159,38 @@ export const OverviewPanel: React.FC = () => {
 
       {access.costs && costs.data && (
         <section aria-labelledby="aa-ov-nums">
-          <h2 id="aa-ov-nums" className="aa-ov__h">
+          <h2 id="aa-ov-nums" className="aa-ov__h ds-type-h3">
             {O.numbersTitle}
           </h2>
           <div className="aa-ov__stats">
             <Tile className="aa-ov__stat">
-              <p className="aa-ov__stat-label">{O.spendMonth}</p>
-              <p className="aa-ov__stat-value">{usd(costs.data.monthWithFixed)}</p>
+              <p className="aa-ov__stat-label ds-type-caption">{O.spendMonth}</p>
+              <p className="aa-ov__stat-value ds-type-h2">{usd(costs.data.monthWithFixed)}</p>
             </Tile>
             <Tile className="aa-ov__stat">
-              <p className="aa-ov__stat-label">{O.spendToday}</p>
-              <p className="aa-ov__stat-value">{usd(costs.data.today)}</p>
+              <p className="aa-ov__stat-label ds-type-caption">{O.spendToday}</p>
+              <p className="aa-ov__stat-value ds-type-h2">{usd(costs.data.today)}</p>
             </Tile>
             <Tile className="aa-ov__stat">
-              <p className="aa-ov__stat-label">{O.builders}</p>
-              <p className="aa-ov__stat-value">{accounts.data?.length ?? "—"}</p>
+              <p className="aa-ov__stat-label ds-type-caption">{O.builders}</p>
+              <p className="aa-ov__stat-value ds-type-h2">{accounts.data?.length ?? "—"}</p>
             </Tile>
           </div>
         </section>
       )}
 
       <section aria-labelledby="aa-ov-tasks">
-        <h2 id="aa-ov-tasks" className="aa-ov__h">
+        <h2 id="aa-ov-tasks" className="aa-ov__h ds-type-h3">
           {O.tasksTitle}
         </h2>
-        <p className="aa-ov__sub">{O.tasksHint}</p>
+        <p className="aa-ov__sub ds-type-caption">{O.tasksHint}</p>
         <ul className="aa-ov__tasks">
           {tasks.map(t => (
             <li key={t.id}>
               <Link
                 to={link(t.section as SectionId, t.view)}
                 data-testid={`aa-task-${t.id}`}
-                className="aa-ov__task"
+                className="aa-ov__task ds-type-body-compact"
               >
                 {t.label}
                 <span aria-hidden>→</span>

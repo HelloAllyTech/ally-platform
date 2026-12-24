@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   useGetScenarioVersionsQuery,
   useCreateScenarioVersionMutation,
@@ -56,15 +57,6 @@ const StatusPill: React.FC<{ status: ScenarioVersionStatus }> = ({ status }) => 
     {t.statusLabel[status] ?? t.statusLabel.DRAFT}
   </span>
 );
-
-const nameInputClass =
-  "flex-1 min-w-0 border border-border-light px-2 py-1 text-sm text-typography-900 focus:border-border-blue outline-none rounded";
-const iconBtnClass =
-  "shrink-0 p-1 text-typography-600 hover:text-typography-900 disabled:opacity-50";
-// Per-row action icons (rename / branch / delete) — uniform icon buttons so the
-// row actions read consistently instead of mixing a pencil icon with text links.
-const rowActionBtnClass =
-  "shrink-0 p-1 max-md:p-2.5 rounded text-typography-500 hover:text-typography-900 hover:bg-secondary-100 disabled:opacity-50";
 
 /**
  * Compact version switcher — a dropdown anchored under the header version
@@ -190,13 +182,14 @@ export const ScenarioVersionPanel: React.FC<ScenarioVersionPanelProps> = ({
       <div className="absolute right-0 top-[calc(100%+6px)] max-md:fixed max-md:inset-x-4 max-md:top-20 max-md:w-auto max-md:max-h-[calc(100dvh-6rem)] z-50 w-[360px] max-h-[70vh] overflow-y-auto custom-scrollbar bg-white border border-border-light rounded shadow-lg">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-light sticky top-0 bg-white">
           <span className="text-sm font-medium text-typography-900">{t.title}</span>
-          <button
-            className="text-sm text-primary-500 hover:underline disabled:opacity-50"
+          <DsButton
+            variant="link"
+            size="sm"
             onClick={() => startCreate({ empty: true })}
             disabled={isCreating}
           >
             {t.newVersion}
-          </button>
+          </DsButton>
         </div>
 
         {/* Inline create row (blank or branch) — no modal. */}
@@ -208,30 +201,40 @@ export const ScenarioVersionPanel: React.FC<ScenarioVersionPanelProps> = ({
                 : t.branchingFrom(branchFrom ? formatVersionLabel(branchFrom) : "")}
             </p>
             <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                autoFocus
-                value={draftName}
-                maxLength={120}
-                onChange={e => setDraftName(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === "Enter") handleCreateVersion();
-                  if (e.key === "Escape") cancelCreate();
-                }}
-                placeholder={t.namePlaceholder}
-                className={nameInputClass}
-              />
-              <button
-                className={iconBtnClass}
+              <div className="min-w-0 flex-1">
+                <Input
+                  type="text"
+                  autoFocus
+                  aria-label={t.namePlaceholder}
+                  value={draftName}
+                  maxLength={120}
+                  onChange={e => setDraftName(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === "Enter") handleCreateVersion();
+                    if (e.key === "Escape") cancelCreate();
+                  }}
+                  placeholder={t.namePlaceholder}
+                />
+              </div>
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
                 onClick={handleCreateVersion}
                 disabled={isCreating}
                 title={t.create}
-              >
-                <Tick />
-              </button>
-              <button className={iconBtnClass} onClick={cancelCreate} title={t.cancel}>
-                <Close />
-              </button>
+                aria-label={t.create}
+                icon={<Tick />}
+              />
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                onClick={cancelCreate}
+                title={t.cancel}
+                aria-label={t.cancel}
+                icon={<Close />}
+              />
             </div>
           </div>
         )}
@@ -256,30 +259,40 @@ export const ScenarioVersionPanel: React.FC<ScenarioVersionPanelProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     {isRenamingThis ? (
                       <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                        <input
-                          type="text"
-                          autoFocus
-                          value={renameValue}
-                          maxLength={120}
-                          onChange={e => setRenameValue(e.target.value)}
-                          onKeyDown={e => {
-                            if (e.key === "Enter") handleRename(version);
-                            if (e.key === "Escape") cancelRename();
-                          }}
-                          placeholder={t.namePlaceholder}
-                          className={nameInputClass}
-                        />
-                        <button
-                          className={iconBtnClass}
+                        <div className="min-w-0 flex-1">
+                          <Input
+                            type="text"
+                            autoFocus
+                            aria-label={t.namePlaceholder}
+                            value={renameValue}
+                            maxLength={120}
+                            onChange={e => setRenameValue(e.target.value)}
+                            onKeyDown={e => {
+                              if (e.key === "Enter") handleRename(version);
+                              if (e.key === "Escape") cancelRename();
+                            }}
+                            placeholder={t.namePlaceholder}
+                          />
+                        </div>
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
                           onClick={() => handleRename(version)}
                           disabled={isRenaming}
                           title={t.save}
-                        >
-                          <Tick />
-                        </button>
-                        <button className={iconBtnClass} onClick={cancelRename} title={t.cancel}>
-                          <Close />
-                        </button>
+                          aria-label={t.save}
+                          icon={<Tick />}
+                        />
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          onClick={cancelRename}
+                          title={t.cancel}
+                          aria-label={t.cancel}
+                          icon={<Close />}
+                        />
                       </div>
                     ) : (
                       <button
@@ -309,34 +322,37 @@ export const ScenarioVersionPanel: React.FC<ScenarioVersionPanelProps> = ({
                   </div>
                   {!isRenamingThis && (
                     <div className="flex items-center gap-1 mt-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-                      <button
-                        className={rowActionBtnClass}
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
                         onClick={() => startRename(version)}
                         title={t.rename}
                         aria-label={t.rename}
-                      >
-                        <Edit className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        className={rowActionBtnClass}
+                        icon={<Edit className="w-3.5 h-3.5" />}
+                      />
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
                         onClick={() => startCreate({ fromVersionId: version.id })}
                         title={t.branch}
                         aria-label={t.branch}
-                      >
-                        <Branch className="w-3.5 h-3.5" />
-                      </button>
+                        icon={<Branch className="w-3.5 h-3.5" />}
+                      />
                       {/* The live-mirroring version is the editor's handle on
                           the live scenario; deleting it would strand that
                           content (the server refuses it too). */}
                       {!isPublished && !version.isLive && (
-                        <button
-                          className={`${rowActionBtnClass} hover:text-destructive-500`}
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
                           onClick={() => setDeleteTarget(version)}
                           title={t.delete}
                           aria-label={t.delete}
-                        >
-                          <Trash className="w-3.5 h-3.5" />
-                        </button>
+                          icon={<Trash className="w-3.5 h-3.5" />}
+                        />
                       )}
                     </div>
                   )}

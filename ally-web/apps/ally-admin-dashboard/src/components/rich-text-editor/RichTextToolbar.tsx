@@ -18,6 +18,8 @@ import {
 } from "@icons";
 import { type Editor } from "@tiptap/react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { CalloutMenu } from "./CalloutMenu";
 
 interface ToolbarButtonProps {
@@ -35,19 +37,16 @@ const ToolbarButton: FC<ToolbarButtonProps> = ({
   title,
   children,
 }) => (
-  <button
-    type="button"
+  <Button
+    variant={isActive ? "secondary" : "ghost"}
+    size="sm"
+    iconOnly
     onClick={onClick}
     disabled={disabled}
     title={title}
-    className={`p-1.5 rounded transition-colors ${
-      isActive
-        ? "bg-primary-100 text-primary-600"
-        : "text-typography-600 hover:bg-gray-100 hover:text-typography-800"
-    } disabled:opacity-40 disabled:cursor-not-allowed`}
-  >
-    {children}
-  </button>
+    aria-label={title}
+    icon={children}
+  />
 );
 
 const ToolbarDivider: FC = () => <div className="w-px h-5 bg-border-light mx-1 self-center" />;

@@ -2,6 +2,7 @@ import { FC, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   AutoExpandableTextarea,
   Table,
@@ -226,18 +227,16 @@ export const AgentTestCases: FC = () => {
                   <TableCell className="py-3 pr-4">{renderDetails(testCase)}</TableCell>
                   <TableCell className="py-3 pr-4">
                     <div className="flex gap-3">
-                      <button
-                        className="text-primary-500 hover:underline max-md:py-2"
-                        onClick={() => openEdit(testCase)}
-                      >
+                      <DsButton variant="link" size="sm" onClick={() => openEdit(testCase)}>
                         Edit
-                      </button>
-                      <button
-                        className="text-destructive-500 hover:underline max-md:py-2"
+                      </DsButton>
+                      <DsButton
+                        variant="danger"
+                        size="sm"
                         onClick={() => setTestCasePendingDelete(testCase)}
                       >
                         Delete
-                      </button>
+                      </DsButton>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -268,12 +267,11 @@ export const AgentTestCases: FC = () => {
 
             <div className="flex flex-col gap-2">
               <FormLabel isMandatory>Title</FormLabel>
-              <input
+              <Input
                 type="text"
                 value={form.title}
                 onChange={e => setForm(prev => ({ ...prev, title: e.target.value }))}
                 placeholder="e.g. Build rapport with the user"
-                className="w-full rounded border border-border-light px-3 py-2 bg-white text-base focus-within:ring-1 focus-within:ring-primary"
               />
             </div>
 

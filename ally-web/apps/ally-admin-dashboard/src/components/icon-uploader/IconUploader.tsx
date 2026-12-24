@@ -3,6 +3,7 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { UploadImage, Edit } from "@assets";
 import { en } from "@constants";
@@ -177,15 +178,17 @@ export const IconUploader: React.FC<IconUploaderProps> = ({
             <CustomImage src={previewUrl} alt="Badge icon" className="w-full h-full object-cover" />
             {/* Hover overlay with edit button */}
             <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
+                iconOnly
+                aria-label={en.common.edit}
                 onClick={e => {
                   e.stopPropagation();
                   handleClick();
                 }}
-                className="p-2 bg-white rounded-full shadow-md hover:bg-primary-50 transition-colors"
-              >
-                <Edit width={16} height={16} className="text-primary-600" />
-              </button>
+                icon={<Edit width={16} height={16} />}
+              />
             </div>
           </div>
         ) : (
@@ -209,18 +212,15 @@ export const IconUploader: React.FC<IconUploaderProps> = ({
           <span className="text-red-600">*</span>
         </div>
         <p className="text-sm text-typography-500">{en.badge.iconUploadHint}</p>
-        <button
-          type="button"
-          onClick={handleClick}
-          disabled={isUploading}
-          className="text-primary-600 font-medium text-base hover:text-primary-700 text-left disabled:text-typography-disabled disabled:cursor-not-allowed"
-        >
-          {isUploading
-            ? en.badge.uploading
-            : previewUrl
-              ? en.badge.changeIcon
-              : en.badge.uploadIcon}
-        </button>
+        <div className="w-fit">
+          <Button variant="link" onClick={handleClick} disabled={isUploading}>
+            {isUploading
+              ? en.badge.uploading
+              : previewUrl
+                ? en.badge.changeIcon
+                : en.badge.uploadIcon}
+          </Button>
+        </div>
       </div>
     </div>
   );

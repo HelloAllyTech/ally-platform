@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetRoleplayLabBuildPreviewQuery, type BuildPreview } from "@api";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -7,9 +8,7 @@ import { en } from "@constants";
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center" aria-label={label}>
-      <TooltipIcon />
-    </button>
+    <DsButton variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
   </Tooltip>
 );
 

@@ -101,15 +101,13 @@ export const StyleGallery: FC<StyleGalleryProps> = ({
                   {style.name}
                 </span>
                 {courseStyleId === style.id && (
-                  <span className="text-[11px] leading-tight text-primary-600">
-                    {copy.courseStyleBadge}
-                  </span>
+                  <span className="ds-type-caption text-primary-600">{copy.courseStyleBadge}</span>
                 )}
               </span>
               {checked && (
                 <span
                   aria-hidden="true"
-                  className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary-500 text-[11px] text-white"
+                  className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary-500 ds-type-caption text-white"
                 >
                   ✓
                 </span>

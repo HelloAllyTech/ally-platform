@@ -1,5 +1,6 @@
 import { FC, useMemo, useRef, useState } from "react";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { Close } from "@assets";
 import { FormLabel } from "@components";
 import { useClickOutside } from "@hooks";
@@ -68,21 +69,21 @@ export const ClusterField: FC<ClusterFieldProps> = ({ values, onChange, options 
               className="flex items-center gap-1 rounded-full bg-primary-50 text-primary px-3 py-1 text-sm"
             >
               {value}
-              <button
-                type="button"
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
                 onClick={() => remove(value)}
                 aria-label={`Remove from ${value}`}
-                className="text-primary hover:text-destructive-500"
-              >
-                <Close />
-              </button>
+                icon={<Close />}
+              />
             </span>
           ))}
         </div>
       )}
 
       <div ref={containerRef} className="relative">
-        <input
+        <Input
           type="text"
           value={draft}
           onFocus={() => setIsOpen(true)}
@@ -100,7 +101,6 @@ export const ClusterField: FC<ClusterFieldProps> = ({ values, onChange, options 
             if (e.key === "Escape") setIsOpen(false);
           }}
           placeholder="Add to a cluster…"
-          className="w-full rounded border border-border-light px-3 py-2 bg-white text-base focus-within:ring-1 focus-within:ring-primary"
         />
 
         {isOpen && (suggestions.length > 0 || canCreate) && (

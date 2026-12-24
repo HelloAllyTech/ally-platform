@@ -97,8 +97,8 @@ export const AdminHub: React.FC<AdminHubProps> = ({
   if (!reachable.length) {
     return (
       <div className="hub" data-testid={`${testId}-no-access`}>
-        <h1 className="hub__title">{copy.noAccessTitle}</h1>
-        {copy.noAccessBody && <p className="hub__lede">{copy.noAccessBody}</p>}
+        <h1 className="hub__title ds-type-h2">{copy.noAccessTitle}</h1>
+        {copy.noAccessBody && <p className="hub__lede ds-type-body-compact">{copy.noAccessBody}</p>}
       </div>
     );
   }
@@ -115,8 +115,8 @@ export const AdminHub: React.FC<AdminHubProps> = ({
   return (
     <div className="hub" data-testid={testId}>
       <header className="hub__head">
-        <h1 className="hub__title">{copy.title}</h1>
-        <p className="hub__lede">{copy.subtitle}</p>
+        <h1 className="hub__title ds-type-h2">{copy.title}</h1>
+        <p className="hub__lede ds-type-body-compact">{copy.subtitle}</p>
       </header>
 
       <Tabs
@@ -152,7 +152,7 @@ export const AdminHub: React.FC<AdminHubProps> = ({
                 ))}
               </ContentSwitcher>
             </div>
-            {view.hint && <p className="hub__hint">{view.hint}</p>}
+            {view.hint && <p className="hub__hint ds-type-body-compact">{view.hint}</p>}
           </div>
         )}
 
@@ -177,17 +177,19 @@ const SectionHeader: React.FC<{
   const target = section.note && sections.find(s => s.id === section.note?.to.section);
   return (
     <div className="hub__section-head">
-      <h2 className="hub__section-title">{section.label}</h2>
-      <p className="hub__purpose">{section.purpose}</p>
+      <h2 className="hub__section-title ds-type-h3">{section.label}</h2>
+      <p className="hub__purpose ds-type-body-compact">{section.purpose}</p>
       {section.tasks && section.tasks.length > 0 && (
         <ul className="hub__tasks" aria-label="Jobs in this section">
           {section.tasks.map(t => (
-            <li key={t}>{t}</li>
+            <li key={t} className="ds-type-caption">
+              {t}
+            </li>
           ))}
         </ul>
       )}
       {section.note && target && (
-        <p className="hub__note">
+        <p className="hub__note ds-type-body-compact">
           {section.note.text}{" "}
           <Link to={hubPath(base, section.note.to.section, section.note.to.view)}>
             {section.note.linkLabel}

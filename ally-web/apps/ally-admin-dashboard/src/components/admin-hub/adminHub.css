@@ -3,23 +3,18 @@
    supporting text. */
 .hub {
   min-width: 0;
-  color: var(--cds-text-primary, #161616);
+  color: var(--ds-ink);
 }
 .hub__head {
   padding-bottom: 16px;
 }
 .hub__title {
   margin: 0;
-  font-size: 28px;
-  line-height: 36px;
-  font-weight: 400;
 }
 .hub__lede {
   margin: 8px 0 0;
   max-width: 720px;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--cds-text-secondary, #525252);
+  color: var(--ds-muted);
 }
 .hub__body {
   padding-top: 24px;
@@ -36,15 +31,10 @@
 }
 .hub__section-title {
   margin: 0;
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 400;
 }
 .hub__purpose {
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--cds-text-secondary, #525252);
+  color: var(--ds-muted);
 }
 .hub__tasks {
   margin: 4px 0 0;
@@ -56,19 +46,15 @@
 }
 .hub__tasks li {
   padding: 2px 10px;
-  border-radius: 24px;
-  background: var(--cds-layer-accent-01, #e0e0e0);
-  font-size: 12px;
-  line-height: 18px;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-sunken);
 }
 .hub__note {
   margin: 0;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--cds-text-secondary, #525252);
+  color: var(--ds-muted);
 }
 .hub__note a {
-  color: var(--cds-link-primary, #0f62fe);
+  color: var(--ds-accent);
 }
 .hub__views {
   display: flex;
@@ -95,9 +81,7 @@
 .hub__hint {
   max-width: 760px;
   margin: 0;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--cds-text-secondary, #525252);
+  color: var(--ds-muted);
 }
 .hub__panel {
   min-width: 0;

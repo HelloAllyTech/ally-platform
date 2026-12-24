@@ -1,5 +1,6 @@
 import React, { FC } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import type { ScoringV2, ScoringV2Behaviour } from "@types";
@@ -69,13 +70,13 @@ export const ScoringV2Panel: FC<{
       <div className="mb-2 flex items-center gap-1">
         <h2 className="text-lg font-secondary text-typography-900">Scoring v2 (trial)</h2>
         <Tooltip label={help} align="top">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
             aria-label="About scoring v2"
-          >
-            <TooltipIcon />
-          </button>
+            icon={<TooltipIcon />}
+          />
         </Tooltip>
       </div>
       {!scoringV2 ? (

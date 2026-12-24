@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea, NumberInput } from "@ally-ui-mono/ui-shared";
 import { useGetChatbotSettingsQuery, useUpdateChatbotSettingsMutation } from "@api";
 import { Button } from "@components";
@@ -223,14 +224,16 @@ export const ChatbotSettingsTab: React.FC<{
       </Card>
 
       <section className="flex flex-col gap-3">
-        <button
-          type="button"
-          className="self-start text-sm text-primary-600 hover:underline"
-          onClick={() => setShowAdvanced(open => !open)}
-          aria-expanded={showAdvanced}
-        >
-          {showAdvanced ? "▾" : "▸"} {t.groupAdvanced}
-        </button>
+        <div className="self-start">
+          <DsButton
+            variant="link"
+            size="sm"
+            onClick={() => setShowAdvanced(open => !open)}
+            aria-expanded={showAdvanced}
+          >
+            {showAdvanced ? "▾" : "▸"} {t.groupAdvanced}
+          </DsButton>
+        </div>
         {showAdvanced && (
           <Card subtitle={t.advancedHint}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -345,13 +348,9 @@ const InheritedText: React.FC<{
           <StateLabel customised={customised} />
         </span>
         {canEdit && (
-          <button
-            type="button"
-            className="text-sm text-primary-600 hover:underline shrink-0"
-            onClick={customised ? onReset : onCustomise}
-          >
+          <DsButton variant="link" size="sm" onClick={customised ? onReset : onCustomise}>
             {customised ? t.reset : t.customise}
-          </button>
+          </DsButton>
         )}
       </div>
       {customised && canEdit ? (

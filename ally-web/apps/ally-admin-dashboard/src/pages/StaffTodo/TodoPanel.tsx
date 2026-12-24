@@ -3,6 +3,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 import { Link2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   StaffTodo,
   StaffTodoBody,
@@ -204,13 +205,13 @@ export const TodoPanel: FC<TodoPanelProps> = ({ todoId, knownTags, onClose }) =>
                 label={t.owner}
                 labelAddon={
                   <Tooltip label={t.ownerHelp} align="top">
-                    <button
-                      type="button"
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
                       aria-label={t.ownerHelp}
-                      className="cursor-pointer inline-flex items-center"
-                    >
-                      <TooltipIcon />
-                    </button>
+                      icon={<TooltipIcon />}
+                    />
                   </Tooltip>
                 }
                 size={size}
@@ -237,13 +238,13 @@ export const TodoPanel: FC<TodoPanelProps> = ({ todoId, knownTags, onClose }) =>
                 label={t.tags}
                 labelAddon={
                   <Tooltip label={t.tagsHelp} align="top">
-                    <button
-                      type="button"
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
                       aria-label={t.tagsHelp}
-                      className="cursor-pointer inline-flex items-center"
-                    >
-                      <TooltipIcon />
-                    </button>
+                      icon={<TooltipIcon />}
+                    />
                   </Tooltip>
                 }
                 placeholder={t.tagsPlaceholder}

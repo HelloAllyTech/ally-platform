@@ -2,6 +2,7 @@ import React from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -67,13 +68,13 @@ export const BuildModeControl: React.FC<{ item: RoadmapItemDetail }> = ({ item }
         }}
       />
       <Tooltip label={copy.buildModeHelp} align="bottom">
-        <button
-          type="button"
-          className="inline-flex cursor-pointer items-center"
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon={<TooltipIcon />}
           aria-label={copy.buildModeHelp}
-        >
-          <TooltipIcon />
-        </button>
+        />
       </Tooltip>
     </span>
   );

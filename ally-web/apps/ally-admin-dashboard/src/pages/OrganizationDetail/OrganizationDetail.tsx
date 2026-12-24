@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Tabs } from "@ally-ui-mono/ui-shared";
 import {
   useDisablePathMutation,
@@ -390,13 +391,9 @@ export const OrganizationDetail: FC = () => {
         {/* Breadcrumbs */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2 text-base min-w-0">
-            <button
-              type="button"
-              onClick={() => handleNavigate()}
-              className="shrink-0 min-h-[40px] md:min-h-0 text-typography-800 hover:text-typography-900"
-            >
+            <DsButton variant="ghost" size="sm" onClick={() => handleNavigate()}>
               {en.userManagement.organization}
-            </button>
+            </DsButton>
             <span className="-rotate-90">
               <ArrowDown />
             </span>

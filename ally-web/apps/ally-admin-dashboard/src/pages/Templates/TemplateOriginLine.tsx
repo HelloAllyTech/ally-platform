@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetTemplateOriginQuery } from "@api";
 
 import { TEMPLATE_COPY as C, fillIn } from "./copy";
@@ -27,14 +28,14 @@ export const TemplateOriginLine: React.FC<{
           <p key={list.key} style={{ margin: "4px 0 0" }}>
             {fillIn(C.examplesLeft, { n: list.count, list: list.name })}{" "}
             {onReplace && (
-              <button
-                type="button"
-                className="ally-link"
+              <Button
+                variant="link"
+                size="sm"
                 onClick={() => onReplace(list.key)}
                 data-testid={`replace-examples-${list.key}`}
               >
                 {C.replaceExamples}
-              </button>
+              </Button>
             )}
           </p>
         ))}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -134,13 +135,13 @@ export const ClosePlanDialog: React.FC<{
                   {copy.runChecks}
                 </Button>
                 <Tooltip label={copy.runChecksHelp} align="top">
-                  <button
-                    type="button"
-                    className="inline-flex cursor-pointer items-center"
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
                     aria-label={copy.runChecksHelp}
-                  >
-                    <TooltipIcon />
-                  </button>
+                  />
                 </Tooltip>
               </span>
             )}
@@ -156,13 +157,13 @@ export const ClosePlanDialog: React.FC<{
                 {copy.reasonLabel}
               </label>
               <Tooltip label={copy.reasonHelp} align="top">
-                <button
-                  type="button"
-                  className="inline-flex cursor-pointer items-center"
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
                   aria-label={copy.reasonHelp}
-                >
-                  <TooltipIcon />
-                </button>
+                />
               </Tooltip>
             </div>
             <TextArea

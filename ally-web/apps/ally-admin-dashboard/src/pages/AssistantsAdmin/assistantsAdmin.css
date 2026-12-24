@@ -8,15 +8,10 @@
 }
 .aa-ov__h {
   margin: 0;
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 400;
 }
 .aa-ov__sub {
   margin: 4px 0 16px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--cds-text-secondary, #525252);
+  color: var(--ds-muted);
 }
 .aa-ov__cards {
   display: grid;
@@ -32,19 +27,14 @@
 }
 .aa-ov__headline {
   margin: 4px 0 0;
-  font-size: 16px;
-  line-height: 24px;
 }
 .aa-ov__hint {
   margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--cds-text-secondary, #525252);
+  color: var(--ds-muted);
 }
 .aa-ov__open {
   margin-top: auto;
-  font-size: 13px;
-  color: var(--cds-link-primary, #0f62fe);
+  color: var(--ds-accent);
 }
 .aa-ov__stats {
   display: grid;
@@ -54,14 +44,10 @@
 }
 .aa-ov__stat-label {
   margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--cds-text-secondary, #525252);
+  color: var(--ds-muted);
 }
 .aa-ov__stat-value {
   margin: 8px 0 0;
-  font-size: 28px;
-  line-height: 36px;
 }
 .aa-ov__tasks {
   margin: 0;
@@ -70,8 +56,8 @@
   display: grid;
   gap: 1px;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  background: var(--cds-border-subtle, #e0e0e0);
-  border: 1px solid var(--cds-border-subtle, #e0e0e0);
+  background: var(--ds-line);
+  border: 1px solid var(--ds-line);
 }
 .aa-ov__task {
   display: flex;
@@ -79,17 +65,15 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  background: var(--cds-layer, #fff);
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--cds-text-primary, #161616);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
   text-decoration: none;
 }
 .aa-ov__task:hover {
-  background: var(--cds-layer-hover, #e8e8e8);
+  background: var(--ds-sunken);
 }
 .aa-ov__task:focus-visible {
-  outline: 2px solid var(--cds-focus, #0f62fe);
+  outline: 2px solid var(--ds-accent);
   outline-offset: -2px;
 }
 
@@ -103,59 +87,44 @@
 .aa-launch__lede {
   margin: 0;
   max-width: 760px;
-  font-size: 14px;
-  line-height: 22px;
 }
 .aa-launch__h {
   margin: 0;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
 }
 .aa-launch__sub {
   margin: 4px 0 12px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--cds-text-secondary, #525252);
+  color: var(--ds-muted);
 }
 .aa-code {
   padding: 1px 6px;
-  background: var(--cds-layer-accent-01, #e0e0e0);
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
-  font-size: 12px;
+  background: var(--ds-sunken);
   word-break: break-word;
 }
 .aa-pre {
   margin: 0;
   padding: 12px 16px;
   overflow-x: auto;
-  background: var(--cds-layer-accent-01, #e0e0e0);
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
-  font-size: 12px;
-  line-height: 18px;
+  background: var(--ds-sunken);
   white-space: pre-wrap;
   word-break: break-word;
 }
 .aa-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--cds-border-subtle, #e0e0e0);
+  border: 1px solid var(--ds-line);
 }
 .aa-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
-  line-height: 18px;
 }
 .aa-table th {
   padding: 10px 16px;
   text-align: left;
-  font-weight: 600;
-  background: var(--cds-layer-accent-01, #f4f4f4);
+  background: var(--ds-sunken);
 }
 .aa-table td {
   padding: 12px 16px;
   vertical-align: top;
-  border-top: 1px solid var(--cds-border-subtle, #e0e0e0);
+  border-top: 1px solid var(--ds-line);
 }
 .aa-table td:first-child {
   width: 32%;
@@ -166,7 +135,7 @@
 .aa-table__note {
   display: block;
   margin-top: 4px;
-  color: var(--cds-text-secondary, #525252);
+  color: var(--ds-muted);
 }
 .aa-steps {
   margin: 0;
@@ -179,7 +148,7 @@
   display: flex;
   gap: 16px;
   padding: 20px 0;
-  border-top: 1px solid var(--cds-border-subtle, #e0e0e0);
+  border-top: 1px solid var(--ds-line);
 }
 .aa-steps__item:first-child {
   border-top: 0;
@@ -191,8 +160,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--cds-layer-accent-01, #e0e0e0);
-  font-size: 14px;
+  background: var(--ds-sunken);
 }
 .aa-steps__main {
   display: flex;
@@ -203,14 +171,10 @@
 .aa-steps__body {
   margin: 0;
   max-width: 760px;
-  font-size: 14px;
-  line-height: 22px;
 }
 .aa-steps__meta {
   margin: 0;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--cds-text-secondary, #525252);
+  color: var(--ds-muted);
 }
 .aa-jobs {
   display: grid;
@@ -230,24 +194,20 @@
 }
 .aa-job__what {
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
 }
 .aa-job__needs {
   margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--cds-text-secondary, #525252);
+  color: var(--ds-muted);
 }
 
 /* The app pins Carbon's interactive colour to brand navy; the switcher's selected segment follows
    it instead of Carbon's default near-black, so it matches the tab underline above it. */
 .aa .cds--content-switcher-btn.cds--content-switcher--selected {
-  background-color: var(--cds-button-primary, #0f62fe);
-  color: var(--cds-text-on-color, #fff);
+  background-color: var(--ds-accent);
+  color: var(--ds-on-accent);
 }
 .aa .cds--content-switcher-btn.cds--content-switcher--selected::after {
-  background-color: var(--cds-button-primary, #0f62fe);
+  background-color: var(--ds-accent);
 }
 
 /* UX3 Part 2: How setup goes. */
@@ -261,16 +221,6 @@
   display: flex;
   gap: 4px;
 }
-.aa-onboarding__day {
-  border: 1px solid #c6c6c6;
-  background: #fff;
-  padding: 6px 12px;
-  cursor: pointer;
-}
-.aa-onboarding__day[aria-pressed="true"] {
-  background: #161616;
-  color: #fff;
-}
 .aa-onboarding__figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -278,18 +228,16 @@
   margin: 16px 0;
 }
 .aa-onboarding__figure {
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--ds-line);
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 .aa-onboarding__value {
-  font-size: 24px;
 }
 .aa-onboarding__label {
-  font-size: 13px;
-  color: #525252;
+  color: var(--ds-muted);
 }
 .aa-onboarding__table {
   border-collapse: collapse;
@@ -299,6 +247,5 @@
 .aa-onboarding__table td {
   text-align: left;
   padding: 6px 12px 6px 0;
-  border-bottom: 1px solid #e0e0e0;
-  font-weight: 400;
+  border-bottom: 1px solid var(--ds-line);
 }

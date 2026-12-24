@@ -2,6 +2,7 @@ import React, { useId, useState } from "react";
 
 import { Link, useParams } from "react-router-dom";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
@@ -72,9 +73,8 @@ export const ChatbotSupportSearch: React.FC<{ embedded?: boolean }> = ({ embedde
         <label htmlFor={inputId} className="ally-sr-only">
           {c.searchLabel}
         </label>
-        <input
+        <Input
           id={inputId}
-          className="ally-input"
           type="search"
           value={text}
           maxLength={100}

@@ -2,6 +2,7 @@ import React from "react";
 
 import { Navigate, useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { clearEvaluatorSession, evaluatorAPI } from "@api";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 import { store } from "@store";
@@ -36,12 +37,9 @@ export const EvaluateLayout: React.FC<{ children: React.ReactNode }> = ({ childr
           <span className="text-xl font-secondary text-typography-900">{en.evaluate.title}</span>
           <div className="flex items-center gap-4 text-sm min-w-0">
             <span className="text-typography-600 min-w-0 truncate">{email}</span>
-            <button
-              onClick={handleSignOut}
-              className="text-primary-600 hover:underline shrink-0 max-md:min-h-10"
-            >
+            <Button variant="link" size="sm" onClick={handleSignOut}>
               {en.evaluate.signOut}
-            </button>
+            </Button>
           </div>
         </div>
       </header>

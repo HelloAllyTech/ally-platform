@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from "react";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { DoubleArrowRight, TooltipIcon, Trash } from "@assets";
 import {
@@ -72,22 +73,17 @@ const PanelHeader: React.FC<{
   canDelete: boolean;
 }> = ({ eventId, onClose, onDelete, hasEvent, isReadOnly, canDelete }) => (
   <div className="flex items-center justify-between p-4 md:p-6">
-    <button
-      onClick={onClose}
-      className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800 max-md:min-h-10"
-    >
-      <DoubleArrowRight width={14} height={14} />
-      <span className="text-base font-tertiary font-[500]">
-        {isReadOnly ? en.simulation.viewEvent : en.simulation.editEvent}
-      </span>
-    </button>
+    <DsButton variant="ghost" onClick={onClose} icon={<DoubleArrowRight width={14} height={14} />}>
+      {isReadOnly ? en.simulation.viewEvent : en.simulation.editEvent}
+    </DsButton>
     {hasEvent && !isReadOnly && canDelete && (
-      <button onClick={() => onDelete(eventId)} className="flex items-center gap-2 max-md:min-h-10">
-        <Trash width={14} height={14} />
-        <span className="text-base font-tertiary font-medium text-typography-900">
-          {en.simulation.deleteEvent}
-        </span>
-      </button>
+      <DsButton
+        variant="ghost"
+        onClick={() => onDelete(eventId)}
+        icon={<Trash width={14} height={14} />}
+      >
+        {en.simulation.deleteEvent}
+      </DsButton>
     )}
   </div>
 );
@@ -247,12 +243,11 @@ export const EventSidePanel: React.FC<EventSidePanelProps> = ({
             </div>
           )}
           <div className="mb-4">
-            <input
+            <Input
               type="text"
               value={formData.name}
               onChange={event => handleFieldChange("name", event.target.value)}
               placeholder="New Event"
-              className="border-none focus:outline-none text-2xl font-light w-full"
               disabled={isReadOnly}
             />
           </div>

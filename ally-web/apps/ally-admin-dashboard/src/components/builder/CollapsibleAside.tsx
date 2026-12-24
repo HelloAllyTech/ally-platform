@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
+
 interface CollapsibleAsideProps {
   /** Shown on the collapsed rail, and on the control that collapses it. */
   label: string;
@@ -82,15 +84,16 @@ export const CollapsibleAside: React.FC<CollapsibleAsideProps> = ({
     <aside className={`hidden flex-col border-l border-neutral-200 lg:flex ${widthClassName}`}>
       <div className="flex items-center justify-between px-4 pt-3">
         <span className="text-xs font-semibold tracking-wide text-typography-500">{label}</span>
-        <button
-          type="button"
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
           onClick={() => toggle(false)}
           aria-expanded
+          aria-label={`Hide ${label}`}
           title={`Hide ${label}`}
-          className="cursor-pointer px-1 text-typography-400 hover:text-typography-700"
-        >
-          ›
-        </button>
+          icon={<span aria-hidden>›</span>}
+        />
       </div>
       {children}
     </aside>

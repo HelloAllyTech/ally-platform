@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
 import {
   useAbandonCharacterInterviewSessionMutation,
@@ -251,13 +252,9 @@ export const CharacterInterview: React.FC = () => {
               ))}
               {draftCharacter && !isReviewOpen && (
                 <div className="flex justify-start">
-                  <button
-                    type="button"
-                    onClick={() => setIsReviewOpen(true)}
-                    className="text-sm font-medium text-primary-600 hover:text-primary-700 underline"
-                  >
+                  <DsButton variant="link" size="sm" onClick={() => setIsReviewOpen(true)}>
                     {strings.reviewCharacter}
-                  </button>
+                  </DsButton>
                 </div>
               )}
             </div>
@@ -305,13 +302,9 @@ export const CharacterInterview: React.FC = () => {
 
       {draftCharacter && !isReviewOpen && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2">
-          <button
-            type="button"
-            onClick={handleStartOver}
-            className="text-xs text-typography-500 hover:text-typography-700 underline"
-          >
+          <DsButton variant="link" size="sm" onClick={handleStartOver}>
             {strings.startOver}
-          </button>
+          </DsButton>
         </div>
       )}
     </div>

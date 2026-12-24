@@ -695,16 +695,15 @@ describe("TextDropdown", () => {
       expect(mockOnLoadMore).toHaveBeenCalledTimes(1);
     });
 
-    it("Load More button has correct styling", () => {
+    it("Load More is a design-system button", () => {
       const mockOnLoadMore = vi.fn();
-      const { container } = render(<TextDropdown {...defaultProps} onLoadMore={mockOnLoadMore} />);
+      render(<TextDropdown {...defaultProps} onLoadMore={mockOnLoadMore} />);
 
       const button = screen.getByRole("button");
       fireEvent.mouseDown(button);
 
-      const loadMoreButton = screen.getByText("Load More");
-      expect(loadMoreButton).toHaveClass("text-typography-500");
-      expect(loadMoreButton).toHaveClass("hover:text-typography-700");
+      const loadMoreButton = screen.getByRole("button", { name: "Load More" });
+      expect(loadMoreButton).toHaveAttribute("data-variant", "ghost");
     });
 
     it("Load More button is separated by border", () => {

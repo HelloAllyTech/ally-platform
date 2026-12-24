@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { BlogPost, useLazyGetBlogQuery } from "@api";
 import { BlogShareReviewButton } from "@components/blog-share-review";
@@ -75,14 +76,9 @@ const RefreshControl: React.FC<{
   const seconds = loadedAt === null ? 0 : Math.max(0, Math.round((now - loadedAt) / 1000));
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="blog-preview-refresh">
-      <button
-        type="button"
-        className={btnClass}
-        disabled={isFetching}
-        onClick={() => void refresh()}
-      >
+      <Button variant="secondary" size="sm" disabled={isFetching} onClick={() => void refresh()}>
         {isFetching ? strings.refreshing : strings.refresh}
-      </button>
+      </Button>
       {isFetching && (
         <span
           role="status"
@@ -188,9 +184,6 @@ export const BlogPostPreview: React.FC<BlogPostPreviewProps> = ({
     };
   }, [handleKeyDown]);
 
-  const btn =
-    "inline-flex min-h-[32px] items-center px-3 text-sm border focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500";
-
   return (
     <div
       ref={dialogRef}
@@ -213,19 +206,15 @@ export const BlogPostPreview: React.FC<BlogPostPreviewProps> = ({
         </span>
         <div role="group" aria-label={strings.deviceGroup} className="ml-auto flex">
           {(["desktop", "mobile"] as Device[]).map(d => (
-            <button
+            <Button
               key={d}
-              type="button"
+              variant={device === d ? "primary" : "secondary"}
+              size="sm"
               aria-pressed={device === d}
               onClick={() => setDevice(d)}
-              className={`${btn} ${
-                device === d
-                  ? "bg-primary-500 text-white border-primary-500"
-                  : "bg-white text-typography-700 border-border-light hover:bg-neutral-100"
-              }`}
             >
               {d === "desktop" ? strings.desktop : strings.mobile}
-            </button>
+            </Button>
           ))}
         </div>
         {saved && (
@@ -241,13 +230,9 @@ export const BlogPostPreview: React.FC<BlogPostPreviewProps> = ({
             />
           </>
         )}
-        <button
-          type="button"
-          onClick={onClose}
-          className={`${btn} bg-white text-typography-700 border-border-light hover:bg-neutral-100`}
-        >
+        <Button variant="secondary" size="sm" onClick={onClose}>
           {strings.close}
-        </button>
+        </Button>
       </div>
       {isDraft && (
         <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-sm text-amber-900">
@@ -263,15 +248,15 @@ export const BlogPostPreview: React.FC<BlogPostPreviewProps> = ({
         >
           <article>
             <header>
-              <p className="text-sm text-[#928b7c]">{formatDate(post.date)}</p>
+              <p className="text-sm text-ds-muted">{formatDate(post.date)}</p>
               <h1 className="mt-4 text-4xl leading-[1.15]">{post.title || strings.untitled}</h1>
-              {post.tldr && <p className="mt-6 text-xl leading-8 text-[#565045]">{post.tldr}</p>}
+              {post.tldr && <p className="mt-6 text-xl leading-8 text-ds-ink-2">{post.tldr}</p>}
               {post.authorName && (
-                <p className="mt-6 text-sm text-[#928b7c]">
+                <p className="mt-6 text-sm text-ds-muted">
                   {strings.by} {post.authorName}
                 </p>
               )}
-              <div className="mt-8 border-t border-[#29261f]/10" />
+              <div className="mt-8 border-t border-ds-line" />
             </header>
 
             {post.headerImageUrl ? (
@@ -292,11 +277,11 @@ export const BlogPostPreview: React.FC<BlogPostPreviewProps> = ({
             <RichTextRenderer content={post.body ?? ""} allowImages className="bpp-body" />
 
             {post.tags.length > 0 && (
-              <div className="mt-12 flex flex-wrap gap-2 border-t border-[#29261f]/10 pt-6">
+              <div className="mt-12 flex flex-wrap gap-2 border-t border-ds-line pt-6">
                 {post.tags.map(tag => (
                   <span
                     key={tag}
-                    className="inline-flex items-center rounded-full border border-[#29261f]/10 bg-white px-3 py-1 text-sm text-[#565045]"
+                    className="inline-flex items-center rounded-full border border-ds-line bg-white px-3 py-1 text-sm text-ds-ink-2"
                   >
                     #{tag}
                   </span>

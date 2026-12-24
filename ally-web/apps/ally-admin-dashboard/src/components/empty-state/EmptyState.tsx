@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Plus } from "@assets";
 
 export interface EmptyStateProps {
@@ -34,15 +35,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       )}
       {illustration && <div className="mt-2 mb-4">{illustration}</div>}
       {actionLabel && !hideActionButton && (
-        <button
-          onClick={onAction}
-          className="inline-flex items-center bg-primary-500 hover:bg-primary-700 text-white text-base font-medium px-6 sm:px-8 py-3 rounded-full shadow-sm"
-        >
-          <span className="mr-3">
-            <Plus />
-          </span>
+        <Button onClick={onAction} icon={<Plus />}>
           {actionLabel}
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   StaffTodoView,
   useCreateStaffTodoMutation,
@@ -159,19 +160,20 @@ export const StaffTodo: FC = () => {
         <label htmlFor="todo-add" className="sr-only">
           {t.add.label}
         </label>
-        <input
-          id="todo-add"
-          ref={addInputRef}
-          type="text"
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          placeholder={t.add.placeholder}
-          maxLength={300}
-          enterKeyHint="enter"
-          autoComplete="off"
-          className="h-12 md:h-10 min-w-0 flex-1 border-b border-border-dark bg-background-secondary px-3 text-base md:text-sm outline-none focus:outline focus:outline-2 focus:outline-primary-500"
-          data-testid="todo-add-input"
-        />
+        <div className="min-w-0 flex-1">
+          <Input
+            id="todo-add"
+            ref={addInputRef}
+            type="text"
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            placeholder={t.add.placeholder}
+            maxLength={300}
+            enterKeyHint="enter"
+            autoComplete="off"
+            data-testid="todo-add-input"
+          />
+        </div>
         <Button
           type="submit"
           disabled={!draft.trim() || isAdding}
@@ -185,40 +187,30 @@ export const StaffTodo: FC = () => {
       <p className="mt-1 text-xs text-typography-700 shrink-0">{t.add.hint}</p>
 
       <div className="mt-4 flex flex-col md:flex-row md:items-end gap-2 md:gap-3 shrink-0">
-        <div
-          role="group"
-          aria-label={t.views.label}
-          className="grid grid-cols-2 border border-border-dark md:w-48 shrink-0"
-        >
+        <div role="group" aria-label={t.views.label} className="flex gap-2 shrink-0">
           {(["open", "done"] as const).map(v => (
-            <button
+            <DsButton
               key={v}
-              type="button"
+              variant={view === v ? "primary" : "secondary"}
               aria-pressed={view === v}
               onClick={() => setView(v)}
-              className={`h-11 md:h-10 text-sm ${
-                view === v
-                  ? "bg-primary-500 text-white"
-                  : "bg-white text-typography-900 hover:bg-background-secondary"
-              }`}
               data-testid={`todo-view-${v}`}
             >
               {t.views[v]}
-            </button>
+            </DsButton>
           ))}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <label htmlFor="todo-search" className="sr-only">
             {t.searchLabel}
           </label>
-          <input
+          <Input
             id="todo-search"
             type="search"
             enterKeyHint="search"
             value={searchInput}
             onChange={e => setSearchInput(e.target.value)}
             placeholder={t.searchPlaceholder}
-            className="w-full h-11 md:h-10 rounded border border-border-light px-3 bg-white text-base md:text-sm outline-none focus:border-primary-500"
             data-testid="todo-search"
           />
         </div>

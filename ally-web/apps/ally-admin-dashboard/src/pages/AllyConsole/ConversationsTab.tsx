@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Close, Refresh } from "@icons";
 import { useSearchParams } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -186,14 +187,14 @@ export const ConversationsTab: React.FC = () => {
       >
         <span className="mr-1 text-xs">{label}:</span>
         <span className="mr-1 text-xs font-medium">{values.join(", ")}</span>
-        <button
-          type="button"
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
           onClick={onClear}
           aria-label={`${en.common.removeFilter}: ${label}`}
-          className="inline-flex h-8 w-8 items-center justify-center text-typography-800 hover:text-typography-900 md:h-auto md:w-auto"
-        >
-          <Close size={14} aria-hidden="true" />
-        </button>
+          icon={<Close size={14} aria-hidden="true" />}
+        />
       </div>
     );
 
@@ -344,9 +345,9 @@ export const ConversationsTab: React.FC = () => {
                     >
                       <TableCell className="py-3 pr-4">
                         {/* A real button, so the row opens from the keyboard; the row's own click is a convenience. */}
-                        <button
-                          type="button"
-                          className="text-left font-medium text-primary-500 hover:underline"
+                        <DsButton
+                          variant="link"
+                          size="sm"
                           aria-label={strings.open(title)}
                           onClick={event => {
                             event.stopPropagation();
@@ -354,7 +355,7 @@ export const ConversationsTab: React.FC = () => {
                           }}
                         >
                           {title}
-                        </button>
+                        </DsButton>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-xs text-typography-700">
                             {row.id.slice(0, 8)}

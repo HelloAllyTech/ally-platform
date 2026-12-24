@@ -3,6 +3,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import { Notification } from "@icons";
 import { useNavigate } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetNotificationsQuery,
   useGetUnreadNotificationCountQuery,
@@ -76,23 +77,27 @@ export const NotificationBell: FC<{ placement?: "above" | "below" }> = ({
 
   return (
     <div ref={containerRef} className="relative" data-testid="notification-bell">
-      <button
-        type="button"
+      <DsButton
+        variant="ghost"
+        size="sm"
+        iconOnly
         aria-label={unread ? strings.titleUnread(unread) : strings.title}
         aria-expanded={isOpen}
         onClick={() => setIsOpen(o => !o)}
-        className="relative flex cursor-pointer items-center justify-center rounded p-1.5 text-typography-700 hover:bg-neutral-100"
-      >
-        <Notification className="h-5 w-5" />
-        {unread > 0 && (
-          <span
-            data-testid="notification-unread"
-            className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-600 px-1 text-xs font-semibold text-white"
-          >
-            {unread > 99 ? "99+" : unread}
-          </span>
-        )}
-      </button>
+        icon={
+          <>
+            <Notification className="h-5 w-5" />
+            {unread > 0 && (
+              <span
+                data-testid="notification-unread"
+                className="absolute right-0 top-0 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ds-accent px-1 text-xs font-semibold text-ds-on-accent"
+              >
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
+          </>
+        }
+      />
       {isOpen && (
         <div
           role="dialog"

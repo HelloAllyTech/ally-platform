@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Checkbox, Field, Input } from "@ally-ui-mono/design-system";
 import {
   type BenchCandidate,
   type BenchConfig,
@@ -202,12 +203,12 @@ const BenchForm: React.FC<{ onClose: () => void; onStarted: (id: string) => void
         <p className="mt-1">{C.confirm.cost(cost)}</p>
         {cost.upToUsd > 10 && <p className="font-semibold text-support-error">{C.confirm.big}</p>}
         <div className="mt-3 flex gap-2">
-          <button type="button" className="aa-onboarding__day" disabled={starting} onClick={go}>
+          <DsButton size="sm" variant="secondary" type="button" disabled={starting} onClick={go}>
             {C.confirm.start}
-          </button>
-          <button type="button" className="aa-onboarding__day" onClick={() => setCost(null)}>
+          </DsButton>
+          <DsButton size="sm" variant="secondary" type="button" onClick={() => setCost(null)}>
             {C.confirm.back}
-          </button>
+          </DsButton>
         </div>
       </div>
     );
@@ -222,32 +223,22 @@ const BenchForm: React.FC<{ onClose: () => void; onStarted: (id: string) => void
         void check();
       }}
     >
-      <label className="flex flex-col gap-1">
-        <span className="font-semibold">{C.form.bot}</span>
-        <input
-          className="min-h-[44px] rounded border border-border-light px-2"
-          value={bot || options.lastChatbotId || ""}
-          onChange={e => setBot(e.target.value)}
-          aria-describedby="mb-bot-hint"
-        />
-        <span id="mb-bot-hint" className="text-xs text-typography-500">
-          {bot && !chatbotId ? C.form.botBad : C.form.botHint}
-        </span>
-      </label>
+      <Field label={C.form.bot} hint={bot && !chatbotId ? C.form.botBad : C.form.botHint}>
+        <Input value={bot || options.lastChatbotId || ""} onChange={e => setBot(e.target.value)} />
+      </Field>
       <fieldset>
         <legend className="font-semibold">{C.form.jobs}</legend>
         <p className="text-xs text-typography-500">{C.form.jobsHint}</p>
         {Object.entries(byStage).map(([stage, list]) => (
           <div key={stage} className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
             {list.map(job => (
-              <label key={job.id} className="flex min-h-[32px] items-center gap-1">
-                <input
-                  type="checkbox"
+              <div key={job.id} className="flex min-h-[32px] items-center">
+                <Checkbox
+                  label={job.id}
                   checked={chosenJobs.includes(job.id)}
-                  onChange={() => setJobs(toggle(chosenJobs, job.id))}
+                  onCheckedChange={() => setJobs(toggle(chosenJobs, job.id))}
                 />
-                {job.id}
-              </label>
+              </div>
             ))}
           </div>
         ))}
@@ -258,15 +249,14 @@ const BenchForm: React.FC<{ onClose: () => void; onStarted: (id: string) => void
           {options.candidates.map(c => {
             const locked = c.needsKey && !options.keySet;
             return (
-              <label key={c.id} className="flex min-h-[32px] items-center gap-1">
-                <input
-                  type="checkbox"
+              <div key={c.id} className="flex min-h-[32px] items-center">
+                <Checkbox
+                  label={routeName(c.id)}
                   disabled={locked}
                   checked={candidates.includes(c.id) && !locked}
-                  onChange={() => setCandidates(toggle(candidates, c.id))}
+                  onCheckedChange={() => setCandidates(toggle(candidates, c.id))}
                 />
-                {routeName(c.id)}
-              </label>
+              </div>
             );
           })}
         </div>
@@ -278,15 +268,14 @@ const BenchForm: React.FC<{ onClose: () => void; onStarted: (id: string) => void
           <p className="text-xs text-typography-500">{C.form.modelsHint}</p>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {options.models.map(model => (
-              <label key={model} className="flex min-h-[32px] items-center gap-1">
-                <input
-                  type="checkbox"
+              <div key={model} className="flex min-h-[32px] items-center">
+                <Checkbox
+                  label={model}
                   checked={models.includes(model)}
                   disabled={!models.includes(model) && models.length >= (options.maxModels ?? 4)}
-                  onChange={() => setModels(toggle(models, model))}
+                  onCheckedChange={() => setModels(toggle(models, model))}
                 />
-                {model}
-              </label>
+              </div>
             ))}
           </div>
         </fieldset>
@@ -295,24 +284,23 @@ const BenchForm: React.FC<{ onClose: () => void; onStarted: (id: string) => void
         <legend className="font-semibold">{C.form.sets}</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {options.sets.map(set => (
-            <label key={set} className="flex min-h-[32px] items-center gap-1">
-              <input
-                type="checkbox"
+            <div key={set} className="flex min-h-[32px] items-center">
+              <Checkbox
+                label={C.sets[set]}
                 checked={sets.includes(set)}
-                onChange={() => setSets(toggle(sets, set))}
+                onCheckedChange={() => setSets(toggle(sets, set))}
               />
-              {C.sets[set]}
-            </label>
+            </div>
           ))}
         </div>
       </fieldset>
       <div className="flex gap-2">
-        <button type="submit" className="aa-onboarding__day" disabled={!config || estimating}>
+        <DsButton size="sm" variant="secondary" type="submit" disabled={!config || estimating}>
           {C.form.estimate}
-        </button>
-        <button type="button" className="aa-onboarding__day" onClick={onClose}>
+        </DsButton>
+        <DsButton size="sm" variant="secondary" type="button" onClick={onClose}>
           {C.form.cancel}
-        </button>
+        </DsButton>
       </div>
     </form>
   );
@@ -548,9 +536,9 @@ const RunView: React.FC<{ id: string }> = ({ id }) => {
               {step &&
                 `: ${routeName(step.candidate)} · ${C.sets[step.set]}${step.language ? ` · ${step.language}` : ""}`}
             </span>
-            <button type="button" className="aa-onboarding__day" onClick={() => void cancel(id)}>
+            <DsButton size="sm" variant="secondary" type="button" onClick={() => void cancel(id)}>
               {C.running.stop}
-            </button>
+            </DsButton>
           </div>
         </div>
       )}
@@ -578,9 +566,9 @@ export const ModelBenchPanel: React.FC = () => {
     <section data-testid="mb-panel">
       <p className="aa__lede">{C.lede}</p>
       {!formOpen && (
-        <button type="button" className="aa-onboarding__day mb-3" onClick={() => setFormOpen(true)}>
+        <DsButton size="sm" variant="secondary" type="button" onClick={() => setFormOpen(true)}>
           {C.open}
-        </button>
+        </DsButton>
       )}
       {formOpen && (
         <BenchForm
@@ -624,22 +612,24 @@ export const ModelBenchPanel: React.FC = () => {
                   {r.progress.done ?? 0}/{r.progress.total ?? 0}
                 </td>
                 <td className="flex gap-2 pr-3">
-                  <button
+                  <DsButton
+                    size="sm"
+                    variant="secondary"
                     type="button"
-                    className="aa-onboarding__day"
                     onClick={() => setOpenId(r.id)}
                   >
                     {C.runs.open}
-                  </button>
+                  </DsButton>
                   {r.id !== shown && (
-                    <button
+                    <DsButton
+                      size="sm"
+                      variant={compareId === r.id ? "primary" : "secondary"}
                       type="button"
-                      className="aa-onboarding__day"
                       aria-pressed={compareId === r.id}
                       onClick={() => setCompareId(compareId === r.id ? null : r.id)}
                     >
                       {compareId === r.id ? C.runs.closeCompare : C.runs.compare}
-                    </button>
+                    </DsButton>
                   )}
                 </td>
               </tr>

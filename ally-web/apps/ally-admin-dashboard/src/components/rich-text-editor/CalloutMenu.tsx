@@ -2,6 +2,8 @@ import { FC, useEffect, useRef, useState } from "react";
 
 import { type Editor, useEditorState } from "@tiptap/react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import {
   CALLOUT_KINDS,
   CALLOUT_NODE,
@@ -14,7 +16,7 @@ import {
 export const CalloutIcon: FC<{ kind: CalloutKind }> = ({ kind }) => (
   <span
     aria-hidden="true"
-    className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold leading-none text-white"
+    className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ds-type-caption font-bold leading-none text-white"
     style={{ backgroundColor: CALLOUT_STYLES[kind].iconBackground }}
   >
     {CALLOUT_STYLES[kind].glyph}
@@ -69,22 +71,18 @@ export const CalloutMenu: FC<{ editor: Editor }> = ({ editor }) => {
 
   return (
     <div ref={rootRef} className="relative">
-      <button
-        type="button"
+      <Button
+        variant={activeKind ? "secondary" : "ghost"}
+        size="sm"
         onClick={() => setOpen(value => !value)}
         aria-haspopup="menu"
         aria-expanded={open}
         title="Highlight box"
-        className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors ${
-          activeKind
-            ? "bg-primary-100 text-primary-600"
-            : "text-typography-600 hover:bg-gray-100 hover:text-typography-800"
-        }`}
+        icon={activeKind ? <CalloutIcon kind={activeKind} /> : undefined}
       >
-        {activeKind && <CalloutIcon kind={activeKind} />}
         Highlight box
         <span aria-hidden="true">▾</span>
-      </button>
+      </Button>
       {open && (
         <div
           role="menu"
@@ -92,34 +90,31 @@ export const CalloutMenu: FC<{ editor: Editor }> = ({ editor }) => {
           className="absolute left-0 top-full z-20 mt-1 flex min-w-[210px] flex-col rounded-md border border-border-light bg-white py-1 shadow-lg"
         >
           {CALLOUT_KINDS.map(kind => (
-            <button
+            <Button
               key={kind}
-              type="button"
+              variant="ghost"
+              size="sm"
               role="menuitemradio"
               aria-checked={activeKind === kind}
               onClick={() => choose(kind)}
-              className="flex items-center gap-2 px-3 py-1.5 text-left text-sm text-typography-800 hover:bg-secondary-50"
             >
-              <CalloutIcon kind={kind} />
-              <span className="flex-1">{CALLOUT_STYLES[kind].title}</span>
-              {activeKind === kind && (
-                <span aria-hidden="true" className="text-primary-500">
-                  ✓
-                </span>
-              )}
-            </button>
+              <span className="flex w-full items-center gap-ds-2 text-left">
+                <CalloutIcon kind={kind} />
+                <span className="flex-1">{CALLOUT_STYLES[kind].title}</span>
+                {activeKind === kind && (
+                  <span aria-hidden="true" className="text-ds-accent">
+                    ✓
+                  </span>
+                )}
+              </span>
+            </Button>
           ))}
           {activeKind && (
             <>
               <div className="my-1 h-px bg-border-light" />
-              <button
-                type="button"
-                role="menuitem"
-                onClick={remove}
-                className="whitespace-nowrap px-3 py-1.5 text-left text-sm text-destructive-500 hover:bg-secondary-50"
-              >
-                Remove box (keep the text)
-              </button>
+              <Button variant="ghost" size="sm" role="menuitem" onClick={remove}>
+                <span className="w-full text-left text-ds-danger">Remove box (keep the text)</span>
+              </Button>
             </>
           )}
         </div>

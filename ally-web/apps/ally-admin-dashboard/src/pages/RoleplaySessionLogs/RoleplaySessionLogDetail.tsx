@@ -1,5 +1,4 @@
 import {
-  ChangeEvent,
   FC,
   ReactNode,
   forwardRef,
@@ -12,6 +11,7 @@ import {
 
 import { useNavigate, useParams } from "react-router-dom";
 
+import { Select } from "@ally-ui-mono/design-system";
 import { useGetRoleplaySessionLogQuery } from "@api";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -136,8 +136,8 @@ const RecordingPlayer = forwardRef<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleRateChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    const rate = Number(event.target.value);
+  const handleRateChange = (value: string) => {
+    const rate = Number(value);
     if (!isPlaybackRate(rate)) return;
     setPlaybackRate(rate);
     if (audioRef.current) audioRef.current.playbackRate = rate;
@@ -159,18 +159,14 @@ const RecordingPlayer = forwardRef<
           if (audioRef.current) onTimeUpdate?.(audioRef.current.currentTime);
         }}
       />
-      <select
-        value={playbackRate}
-        onChange={handleRateChange}
-        aria-label="Playback speed"
-        className="shrink-0 rounded border border-border-light bg-white px-1.5 py-1 text-xs text-typography-700"
-      >
-        {PLAYBACK_RATES.map(rate => (
-          <option key={rate} value={rate}>
-            {rate}x
-          </option>
-        ))}
-      </select>
+      <div className="w-24 shrink-0">
+        <Select
+          value={String(playbackRate)}
+          onValueChange={handleRateChange}
+          aria-label="Playback speed"
+          options={PLAYBACK_RATES.map(rate => ({ value: String(rate), label: `${rate}x` }))}
+        />
+      </div>
     </div>
   );
 });
@@ -233,10 +229,10 @@ const COHERENCE_CLASS: Record<string, string> = {
 };
 
 /** Score-to-colour scale, matching the scenario-report metric bars. */
-const scoreColor = (value: number): string => {
-  if (value < 33) return "#FE6F64";
-  if (value < 66) return "#FFB74D";
-  return "#81C784";
+const scoreFill = (value: number): string => {
+  if (value < 33) return "bg-ds-danger";
+  if (value < 66) return "bg-ds-warning";
+  return "bg-ds-success";
 };
 
 /** A labelled 0-100 metric bar (per agent test case). */
@@ -249,10 +245,7 @@ const MetricBar: FC<{ label: string; score: number }> = ({ label, score }) => {
         <span className="font-medium">{Math.round(clamped)}</span>
       </div>
       <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-        <div
-          className="h-2 rounded-full"
-          style={{ width: `${clamped}%`, backgroundColor: scoreColor(score) }}
-        />
+        <div className={`h-2 rounded-full ${scoreFill(score)}`} style={{ width: `${clamped}%` }} />
       </div>
     </div>
   );

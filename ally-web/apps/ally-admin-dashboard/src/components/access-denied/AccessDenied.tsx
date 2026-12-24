@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 export interface AccessDeniedProps {
@@ -49,12 +50,7 @@ export const AccessDenied: React.FC<AccessDeniedProps> = ({
       {/* Action Buttons */}
       {showBackButton && (
         <div className="flex gap-3">
-          <button
-            onClick={handleGoBack}
-            className="inline-flex items-center bg-primary-500 hover:bg-primary-600 text-white text-base font-medium px-6 py-3 rounded-lg shadow-sm transition-colors"
-          >
-            {en.common.goBack}
-          </button>
+          <Button onClick={handleGoBack}>{en.common.goBack}</Button>
         </div>
       )}
     </div>

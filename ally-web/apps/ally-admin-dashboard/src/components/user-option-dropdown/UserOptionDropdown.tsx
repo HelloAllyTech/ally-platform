@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useMemo } from "react";
 
 import { createPortal } from "react-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { UserMenuOptions, UserRole, userEditMenu, userStatus } from "@constants";
 import { UserListUser } from "@types";
 
@@ -111,23 +112,29 @@ export const UserOptionDropdown: React.FC<UserOptionDropdownProps> = ({
 
       <div
         ref={dropdownRef}
-        className="fixed font-primary w-[220px] bg-white border border-border-light shadow-[0_4px_12px_rgba(0,0,0,0.08)] rounded-xl py-2 z-50 text-sm"
+        className="fixed font-primary w-[220px] bg-white border border-border-light shadow-ds-float rounded-xl py-2 z-50 text-sm"
         style={{
           top: `${position.top}px`,
           left: `${position.left}px`,
         }}
       >
         {filteredOptionList?.map((filteredOption, index) => (
-          <button
-            type="button"
+          <div
             key={filteredOption}
-            className={`block w-full text-left px-4 py-3 md:py-2 cursor-pointer hover:bg-background-secondary transition-colors ${
+            className={`flex flex-col ${
               index !== filteredOptionList.length - 1 ? "border-b border-neutral-100" : ""
-            } ${filteredOption === UserMenuOptions.SUSPEND_USER ? "text-destructive-500" : "text-black"}`}
-            onClick={() => handleOptionClick(filteredOption)}
+            }`}
           >
-            {filteredOption}
-          </button>
+            <Button variant="ghost" onClick={() => handleOptionClick(filteredOption)}>
+              <span
+                className={`w-full text-left ${
+                  filteredOption === UserMenuOptions.SUSPEND_USER ? "text-ds-danger" : ""
+                }`}
+              >
+                {filteredOption}
+              </span>
+            </Button>
+          </div>
         ))}
       </div>
     </>

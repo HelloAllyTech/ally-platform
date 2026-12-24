@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Checkbox, Select, Tag, type TagTone } from "@ally-ui-mono/design-system";
 import {
   useGetLanguagesQuery,
   useGetLlmModelsQuery,
@@ -35,13 +36,16 @@ const STUCK_MS = 3 * 60 * 1000;
 /** UI view state, incl. the synthetic "timedout" (not a stored status). */
 type RowView = PromptTranslationStatus | "timedout";
 
-const VIEW_STYLES: Record<RowView, string> = {
-  ready: "bg-green-100 text-green-800",
-  translating: "bg-blue-100 text-blue-800",
-  pending: "bg-neutral-100 text-neutral-700",
-  failed: "bg-red-100 text-red-800",
-  timedout: "bg-amber-100 text-amber-800",
+const VIEW_TONE: Record<RowView, TagTone> = {
+  ready: "success",
+  translating: "accent",
+  pending: "neutral",
+  failed: "danger",
+  timedout: "warning",
 };
+
+/** Radix Select cannot take an empty-string item, so "inherit" travels under this stand-in. */
+const INHERIT = "__inherit__";
 
 const VIEW_LABEL: Record<RowView, string> = {
   ready: "Ready",
@@ -178,15 +182,11 @@ const PromptTranslationsSection: React.FC<Props> = ({
   return (
     <div className="w-full space-y-3 pt-2">
       {/* Opt-in toggle */}
-      <label className="flex items-center gap-2 text-sm text-typography-800">
-        <input
-          type="checkbox"
-          checked={translationEnabled}
-          onChange={e => onToggleEnabled(e.target.checked)}
-          className="h-4 w-4 accent-primary-500"
-        />
-        Auto-translate this prompt into the supported Indian languages
-      </label>
+      <Checkbox
+        label="Auto-translate this prompt into the supported Indian languages"
+        checked={translationEnabled}
+        onCheckedChange={onToggleEnabled}
+      />
 
       {!translationEnabled && (
         <p className="text-sm leading-5 text-typography-600">
@@ -201,13 +201,14 @@ const PromptTranslationsSection: React.FC<Props> = ({
             <span className="text-sm text-typography-700">
               Read-only — kept aligned with the English source.
             </span>
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleRetranslateAll}
               disabled={isRetranslatingAll}
-              className="inline-flex px-2 py-1 rounded text-sm bg-neutral-100 text-typography-800 hover:bg-neutral-200 disabled:opacity-50 transition-colors border border-border-light"
             >
               {isRetranslatingAll ? "Starting…" : "Re-translate all"}
-            </button>
+            </Button>
           </div>
 
           {isFetching && !sortedRows.length ? (
@@ -226,11 +227,12 @@ const PromptTranslationsSection: React.FC<Props> = ({
                     className="rounded-md border border-border-light bg-neutral-50 px-3 py-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => row.translatedPrompt && toggleExpanded(row.id)}
                         disabled={!row.translatedPrompt}
-                        className="flex items-center gap-2 text-left disabled:cursor-default"
+                        aria-expanded={expandedIds.has(row.id)}
                       >
                         <span
                           className={`text-typography-500 transition-transform ${
@@ -243,19 +245,16 @@ const PromptTranslationsSection: React.FC<Props> = ({
                         <span className="text-sm font-medium text-typography-900">
                           {languageLabel(row.languageId)}
                         </span>
-                        <span
-                          className={`inline-flex px-2 py-0.5 rounded text-xs ${VIEW_STYLES[view]}`}
-                        >
-                          {VIEW_LABEL[view]}
-                        </span>
-                      </button>
-                      <button
+                        <Tag tone={VIEW_TONE[view]}>{VIEW_LABEL[view]}</Tag>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => handleRetranslateLanguage(row)}
                         disabled={busyLanguageId === row.languageId}
-                        className="inline-flex px-2 py-0.5 rounded text-xs bg-neutral-100 text-typography-800 hover:bg-neutral-200 disabled:opacity-50 transition-colors border border-border-light"
                       >
                         {busyLanguageId === row.languageId ? "Retrying…" : "Retry"}
-                      </button>
+                      </Button>
                     </div>
 
                     {view === "failed" && row.error && (
@@ -271,20 +270,25 @@ const PromptTranslationsSection: React.FC<Props> = ({
 
                     {view === "ready" && (
                       <div className="mt-2 flex items-center gap-2">
-                        <label className="text-xs text-typography-600">Run agent with:</label>
-                        <select
-                          value={row.runtimeModel ?? ""}
-                          onChange={e => handleRuntimeModelChange(row, e.target.value)}
-                          className="rounded border border-border-light bg-white px-2 py-0.5 text-xs text-typography-800"
-                          title="Which model runs the main agent when this translated prompt is used for this language"
+                        <label
+                          htmlFor={`prompt-translation-model-${row.id}`}
+                          className="text-xs text-typography-600"
                         >
-                          <option value="">Inherit (prompt default)</option>
-                          {modelOptions.map(m => (
-                            <option key={m.value} value={m.value}>
-                              {m.label}
-                            </option>
-                          ))}
-                        </select>
+                          Run agent with:
+                        </label>
+                        <div title="Which model runs the main agent when this translated prompt is used for this language">
+                          <Select
+                            id={`prompt-translation-model-${row.id}`}
+                            value={row.runtimeModel || INHERIT}
+                            onValueChange={value =>
+                              handleRuntimeModelChange(row, value === INHERIT ? "" : value)
+                            }
+                            options={[
+                              { value: INHERIT, label: "Inherit (prompt default)" },
+                              ...modelOptions,
+                            ]}
+                          />
+                        </div>
                       </div>
                     )}
 

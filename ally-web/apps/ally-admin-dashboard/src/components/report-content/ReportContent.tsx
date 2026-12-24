@@ -94,9 +94,9 @@ const ReportContent: FC<ReportContentProps> = ({
   }, [reportData.metrics]);
 
   const getColorFromRange = (value: number) => {
-    if (value < 33) return "#FE6F64";
-    if (value < 66) return "#FFB74D";
-    return "#81C784";
+    if (value < 33) return "var(--ds-danger)";
+    if (value < 66) return "var(--ds-warning)";
+    return "var(--ds-success)";
   };
 
   const hasMetrics = reportData.metrics && Object.keys(reportData.metrics).length > 0;

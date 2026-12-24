@@ -85,7 +85,7 @@ describe("AccessDenied", () => {
       render(<AccessDenied showBackButton={true} />);
 
       const backButton = screen.getByText("Go Back");
-      expect(backButton).toHaveClass("rounded-lg");
+      expect(backButton.closest("button")).toHaveClass("rounded-ds-control");
     });
   });
 

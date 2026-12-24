@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -38,9 +39,13 @@ export const PrdPrincipleMarks: React.FC<{
       <div className="flex items-center gap-1.5">
         <h3 className="text-sm font-semibold text-typography-900">{strings.heading}</h3>
         <Tooltip label={strings.tooltip} align="bottom">
-          <button type="button" className="inline-flex cursor-pointer items-center">
-            <TooltipIcon />
-          </button>
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={strings.tooltip}
+            icon={<TooltipIcon />}
+          />
         </Tooltip>
       </div>
       {summary && !summary.enabled ? (
