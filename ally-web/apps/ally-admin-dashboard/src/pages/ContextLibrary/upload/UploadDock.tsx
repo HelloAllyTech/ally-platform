@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import {
   useContextSourceActionMutation,
   useGetContextCollectionsQuery,
@@ -291,23 +292,21 @@ export const UploadDock: React.FC = () => {
           )}
         </div>
         {settled && !collapsed && (
-          <button
-            type="button"
-            onClick={clearSettled}
-            className="rounded px-2 py-1 text-xs text-typography-600 hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
+          <Button variant="ghost" size="sm" onClick={clearSettled}>
             {strings.dismissAll}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           onClick={() => setCollapsed(!collapsed)}
           aria-expanded={!collapsed}
           aria-label={collapsed ? strings.expand : strings.collapse}
-          className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-        >
-          {collapsed ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
-        </button>
+          icon={
+            collapsed ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />
+          }
+        />
       </div>
       {!collapsed && (
         <ul className="max-h-[50vh] divide-y divide-border-light overflow-y-auto">
@@ -352,12 +351,7 @@ const DockRowView: React.FC<DockRowViewProps> = ({ row, stage, collectionName, o
       {row.collections.length > 0 && (
         <div className="mt-1 flex flex-wrap gap-1">
           {row.collections.map(id => (
-            <span
-              key={id}
-              className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-typography-600"
-            >
-              {collectionName(id)}
-            </span>
+            <Tag key={id}>{collectionName(id)}</Tag>
           ))}
         </div>
       )}
@@ -387,15 +381,15 @@ const DockRowView: React.FC<DockRowViewProps> = ({ row, stage, collectionName, o
       {stage.actions.length > 0 && (
         <div className="mt-1 flex flex-wrap gap-1">
           {stage.actions.map(action => (
-            <button
+            <Button
               key={action}
-              type="button"
+              variant="link"
+              size="sm"
               onClick={() => onAction(action)}
               aria-label={`${strings.actions[action]}: ${row.title}`}
-              className="rounded px-2 py-0.5 text-xs font-medium text-primary-600 hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
             >
               {strings.actions[action]}
-            </button>
+            </Button>
           ))}
         </div>
       )}

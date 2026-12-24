@@ -627,4 +627,13 @@ void main() {
       expect(find.byKey(const Key('simulation-feedback-auto-termination')), findsNothing);
     });
   });
+  // Every link to a session summary (history, notifications, course
+  // progress, case and pathway pages) lands here: a Lab call goes on to the
+  // Lab results screen.
+  testWidgets('a Lab roleplay session opens the Lab results instead', (tester) async {
+    h.stubSummary({...summaryJson(), 'isLabRoleplay': true});
+    await h.pump(tester, fromLogs: true);
+    expect(find.text('LAB_RESULTS:session-1'), findsOneWidget);
+    expect(find.byKey(const Key('simulation-feedback-assessment-submitted')), findsNothing);
+  });
 }

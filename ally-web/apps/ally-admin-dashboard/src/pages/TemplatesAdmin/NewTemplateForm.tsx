@@ -1,17 +1,10 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { TextInput as CarbonTextInput } from "@components/design-system-v2/adapters/Controls";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
-import {
-  buttonClass,
-  errorCode,
-  Field,
-  keyFromName,
-  secondaryClass,
-  Select,
-  TextInput,
-} from "./fields";
+import { errorCode, Field, keyFromName, Select, TextInput } from "./fields";
 import { useCreateTemplateDraftMutation } from "./templatesAdminApi";
 
 import type { TemplateRow } from "./templatesAdminApi";
@@ -125,17 +118,17 @@ export const NewTemplateForm: React.FC<{
         </p>
       )}
       <div className="flex gap-2">
-        <button
+        <Button
           type="submit"
-          className={buttonClass}
+          variant="primary"
           disabled={isLoading || !name.trim() || !key || (fromBot && !botId)}
           data-testid="new-template-start"
         >
           {N.start}
-        </button>
-        <button type="button" className={secondaryClass} onClick={onCancel}>
+        </Button>
+        <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
           {N.cancel}
-        </button>
+        </Button>
       </div>
     </form>
   );

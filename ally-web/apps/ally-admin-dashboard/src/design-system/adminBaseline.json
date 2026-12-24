@@ -415,87 +415,8 @@
   "components/options-popup/OptionsPopup.tsx": {
     "raw-<button>": 1
   },
-  "components/organization-access-details/AccessFilter.tsx": {
-    "raw-<button>": 1
-  },
   "components/organization-access-details/BrandingSettings.tsx": {
-    "pixel-text-size": 1,
-    "raw-<button>": 6,
-    "raw-<input>": 5,
-    "raw-<textarea>": 1
-  },
-  "components/organization-access-details/BulkAccessBar.tsx": {
-    "raw-<select>": 1
-  },
-  "components/organization-access-details/CasesTab.tsx": {
-    "raw-<button>": 1
-  },
-  "components/organization-access-details/CohortRestrictionCell.tsx": {
-    "raw-<button>": 2,
-    "raw-<input>": 1
-  },
-  "components/organization-access-details/CoursesTab.tsx": {
-    "raw-<button>": 1
-  },
-  "components/organization-access-details/CustomFieldDefinitionsSection.tsx": {
-    "raw-<button>": 3,
-    "raw-<input>": 2
-  },
-  "components/organization-access-details/GroupsTab.tsx": {
-    "raw-<button>": 2,
-    "raw-<select>": 1
-  },
-  "components/organization-access-details/LabAudienceControl.tsx": {
-    "raw-<button>": 1,
-    "raw-<input>": 1
-  },
-  "components/organization-access-details/PartnerSsoSettings.tsx": {
-    "raw-<button>": 4,
-    "raw-<input>": 1,
-    "raw-<textarea>": 1
-  },
-  "components/organization-access-details/PathTab.tsx": {
-    "raw-<button>": 1
-  },
-  "components/organization-access-details/ScribeSettings.tsx": {
-    "raw-<button>": 2,
-    "raw-<input>": 1
-  },
-  "components/organization-access-details/SimulationsSettings.tsx": {
-    "raw-<button>": 4
-  },
-  "components/organization-access-details/SimulationsTab.tsx": {
-    "raw-<button>": 1
-  },
-  "components/organization-access-details/text-helpline/AvailabilitySection.tsx": {
-    "raw-<input>": 2
-  },
-  "components/organization-access-details/text-helpline/ChecklistEditor.tsx": {
-    "raw-<button>": 4,
-    "raw-<textarea>": 1
-  },
-  "components/organization-access-details/text-helpline/formControls.tsx": {
-    "raw-<button>": 1,
-    "raw-<input>": 3,
-    "raw-<textarea>": 1
-  },
-  "components/organization-access-details/text-helpline/HoursEditor.tsx": {
-    "raw-<input>": 3,
-    "raw-<select>": 1
-  },
-  "components/organization-access-details/text-helpline/LanguagesSection.tsx": {
-    "raw-<input>": 1
-  },
-  "components/organization-access-details/text-helpline/PublicLinkRow.tsx": {
-    "raw-<button>": 1,
-    "raw-<input>": 1
-  },
-  "components/organization-access-details/text-helpline/SummaryFieldsSection.tsx": {
-    "raw-<button>": 2,
     "raw-<input>": 3
-  },
-  "components/organization-access-details/TextHelplineSettings.tsx": {
-    "raw-<button>": 3
   },
   "components/pathway-list/PathwayList.tsx": {
     "raw-<button>": 1
@@ -693,59 +614,6 @@
     "raw-<button>": 1,
     "raw-<input>": 1
   },
-  "pages/AILab/AssignRunDrawer.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/AILab/AutoEvalDrawer.tsx": {
-    "raw-<button>": 1,
-    "raw-<select>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/AILab/BulkAssignEvaluatorsDrawer.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/AILab/ComparisonDrawer.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/AILab/CreateRunDrawer.tsx": {
-    "raw-<input>": 2
-  },
-  "pages/AILab/EvaluatorsTab.tsx": {
-    "raw-<button>": 3,
-    "raw-<input>": 1
-  },
-  "pages/AILab/QuestionBuilderFields.tsx": {
-    "raw-<button>": 2,
-    "raw-<input>": 1
-  },
-  "pages/AILab/QuestionSetDrawer.tsx": {
-    "raw-<button>": 4,
-    "raw-<input>": 2,
-    "raw-<textarea>": 1
-  },
-  "pages/AILab/QuestionSetsTab.tsx": {
-    "raw-<button>": 3
-  },
-  "pages/AILab/RunDetailDrawer.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/AILab/RunResultsDrawer.tsx": {
-    "raw-<button>": 3
-  },
-  "pages/AILab/RunsTab.tsx": {
-    "raw-<button>": 7,
-    "raw-<input>": 2
-  },
-  "pages/AILab/SkillsTab.tsx": {
-    "raw-<input>": 3,
-    "raw-<textarea>": 1
-  },
-  "pages/AILab/ValuesTab.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/AILab/VariablesTab.tsx": {
-    "raw-<input>": 1
-  },
   "pages/AllyConsole/AllyConsole.tsx": {
     "raw-<button>": 1
   },
@@ -853,58 +721,11 @@
   "pages/AssistantsAdmin/panels/WisdomAdmin.tsx": {
     "raw-<input>": 1
   },
-  "pages/Billing/Costs/CostBreakdown.tsx": {
-    "raw-<button>": 1,
-    "raw-<select>": 2
-  },
-  "pages/Billing/Costs/CostSettingsForm.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/Billing/Costs/FixedCosts.tsx": {
-    "raw-<button>": 2,
-    "raw-<input>": 3
-  },
-  "pages/Billing/Costs/ModelCalls.tsx": {
-    "raw-<select>": 1
-  },
-  "pages/Billing/Models/ModelPanels.tsx": {
-    "raw-<input>": 6,
-    "raw-<select>": 2
-  },
-  "pages/Billing/Models/ModelsTab.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/Billing/Models/PriceFields.tsx": {
-    "raw-<input>": 2,
-    "raw-<select>": 1
-  },
-  "pages/Billing/Models/WhatsAppRatesTab.tsx": {
-    "raw-<input>": 3,
-    "raw-<select>": 1
-  },
-  "pages/Billing/NoteConfirm.tsx": {
-    "raw-<textarea>": 1
-  },
-  "pages/Billing/SidePanel.tsx": {
-    "raw-<button>": 1
-  },
   "pages/Blog/Blog.tsx": {
     "raw-<button>": 6
   },
-  "pages/BugHunter/AgentProfileCard.tsx": {
-    "raw-<button>": 1,
-    "raw-<select>": 1
-  },
-  "pages/BugHunter/BugFindingDrawer.tsx": {
-    "raw-<button>": 1
-  },
   "pages/BugHunter/BugFindingsTable.tsx": {
-    "custom-shadow": 1,
-    "raw-<button>": 10,
-    "raw-<input>": 1,
-    "raw-<select>": 1
-  },
-  "pages/BugHunter/DeclineReasonPicker.tsx": {
+    "raw-<button>": 3,
     "raw-<input>": 1
   },
   "pages/BugHunter/DrawerSection.tsx": {
@@ -913,33 +734,16 @@
   "pages/BugHunter/FindingConfidence.tsx": {
     "raw-<button>": 1
   },
-  "pages/BugHunter/FindingsFilterBar.tsx": {
-    "raw-<button>": 3,
-    "raw-<input>": 3
-  },
   "pages/BugHunter/FindingsTabs.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/BugHunter/FindingStudy.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/BugHunter/KeyboardShortcutSheet.tsx": {
     "raw-<button>": 1
   },
   "pages/BugHunterV2/VerdictForm.tsx": {
     "raw-<button>": 1
   },
-  "pages/Builder/Builder.tsx": {
+  "pages/Builder/BuilderDecisions.tsx": {
     "raw-<button>": 1
   },
-  "pages/Builder/BuilderDecisions.tsx": {
-    "raw-<button>": 2
-  },
   "pages/Builder/BuilderRoom.tsx": {
-    "pixel-text-size": 4,
-    "raw-<button>": 21
-  },
-  "pages/Builder/BuilderScoreboard.tsx": {
     "raw-<button>": 1
   },
   "pages/Builder/BuilderSettings.tsx": {
@@ -948,55 +752,20 @@
   "pages/Builder/eval/ChecklistEditor.tsx": {
     "raw-<button>": 1
   },
-  "pages/Builder/eval/FixturesTable.tsx": {
+  "pages/Builder/room/CommandPalette.tsx": {
     "raw-<button>": 1
   },
-  "pages/Builder/PrinciplesInPlay.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/Builder/room/CommandPalette.tsx": {
-    "custom-shadow": 1,
-    "hex-colour": 1,
-    "raw-<button>": 2,
-    "raw-<input>": 1
-  },
-  "pages/Builder/room/Composer.tsx": {
-    "pixel-text-size": 1,
-    "raw-<button>": 3,
-    "raw-<select>": 1,
-    "raw-<textarea>": 1
-  },
   "pages/Builder/room/HistoryTab.tsx": {
-    "pixel-text-size": 2,
-    "raw-<button>": 6,
-    "raw-<input>": 1,
-    "raw-<select>": 2
+    "raw-<button>": 1
   },
   "pages/Builder/room/InProgressList.tsx": {
-    "raw-<button>": 4
+    "raw-<button>": 1
   },
   "pages/Builder/room/NowCard.tsx": {
-    "pixel-text-size": 7,
-    "raw-<button>": 12,
-    "raw-<textarea>": 2
-  },
-  "pages/Builder/room/RuleEditor.tsx": {
-    "pixel-text-size": 2,
-    "raw-<button>": 7,
-    "raw-<input>": 2,
-    "raw-<select>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/Builder/room/RulesTab.tsx": {
-    "pixel-text-size": 1,
-    "raw-<button>": 10
-  },
-  "pages/Builder/room/SessionPanel.tsx": {
-    "pixel-text-size": 2,
-    "raw-<button>": 5
+    "raw-<button>": 1
   },
   "pages/Builder/room/Sheet.tsx": {
-    "raw-<button>": 2
+    "raw-<button>": 1
   },
   "pages/CharacterLibrary/CharacterInterview.tsx": {
     "raw-<button>": 2
@@ -1040,54 +809,19 @@
     "raw-<input>": 1
   },
   "pages/ContextLibrary/AddDocuments.tsx": {
-    "raw-<button>": 6,
-    "raw-<input>": 5
-  },
-  "pages/ContextLibrary/AudiencePicker.tsx": {
-    "raw-<button>": 4,
-    "raw-<input>": 4
-  },
-  "pages/ContextLibrary/BulkUpload.tsx": {
-    "raw-<button>": 4,
-    "raw-<input>": 1,
-    "raw-<select>": 1
-  },
-  "pages/ContextLibrary/ChunkSheet.tsx": {
-    "raw-<button>": 4
-  },
-  "pages/ContextLibrary/ContextLibrary.tsx": {
-    "raw-<button>": 2,
-    "raw-<input>": 1,
-    "raw-<select>": 3
-  },
-  "pages/ContextLibrary/ContextLibraryUi.tsx": {
-    "raw-<button>": 3
-  },
-  "pages/ContextLibrary/DocumentsView.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/ContextLibrary/EntryForm.tsx": {
-    "raw-<button>": 3
-  },
-  "pages/ContextLibrary/InsightsView.tsx": {
-    "raw-<button>": 8
-  },
-  "pages/ContextLibrary/LibraryView.tsx": {
-    "pixel-text-size": 1,
-    "raw-<button>": 5,
-    "raw-<input>": 1,
-    "raw-<select>": 1
-  },
-  "pages/ContextLibrary/LoopSettings.tsx": {
-    "raw-<button>": 4,
     "raw-<input>": 1
   },
-  "pages/ContextLibrary/SettingsView.tsx": {
+  "pages/ContextLibrary/BulkUpload.tsx": {
+    "raw-<input>": 1
+  },
+  "pages/ContextLibrary/ContextLibrary.tsx": {
+    "raw-<input>": 1
+  },
+  "pages/ContextLibrary/LibraryView.tsx": {
     "raw-<button>": 1
   },
-  "pages/ContextLibrary/upload/UploadDock.tsx": {
-    "pixel-text-size": 1,
-    "raw-<button>": 3
+  "pages/ContextLibrary/LoopSettings.tsx": {
+    "raw-<input>": 1
   },
   "pages/CourseCopilot/CourseCopilotMetrics.tsx": {
     "raw-<button>": 1,
@@ -1100,344 +834,62 @@
     "raw-<button>": 4
   },
   "pages/CreateTrack/components/CompletionRuleFields.tsx": {
-    "raw-<button>": 3,
-    "raw-<input>": 7,
-    "raw-<select>": 3
-  },
-  "pages/CreateTrack/components/ComponentTypePicker.tsx": {
-    "raw-<button>": 5
-  },
-  "pages/CreateTrack/components/CourseShareLink.tsx": {
     "raw-<input>": 1
   },
-  "pages/CreateTrack/components/discussion/DiscussionModerationPanel.tsx": {
-    "raw-<button>": 9,
-    "raw-<select>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/CreateTrack/components/editors/annotation/AnnotationItemEditor.tsx": {
-    "raw-<button>": 3,
-    "raw-<input>": 4
+  "pages/CreateTrack/components/ComponentTypePicker.tsx": {
+    "raw-<button>": 2
   },
   "pages/CreateTrack/components/editors/annotation/AnnotationLabelsEditor.tsx": {
-    "raw-<button>": 3,
-    "raw-<input>": 2
-  },
-  "pages/CreateTrack/components/editors/ArticleItemEditor.tsx": {
-    "raw-<button>": 6,
-    "raw-<input>": 2
+    "raw-<button>": 1
   },
   "pages/CreateTrack/components/editors/ArticlePresentationFields.tsx": {
-    "pixel-text-size": 1,
-    "raw-<button>": 4,
-    "raw-<input>": 4
+    "raw-<input>": 1
   },
   "pages/CreateTrack/components/editors/AttemptLimitField.tsx": {
-    "raw-<input>": 2
+    "raw-<input>": 1
   },
   "pages/CreateTrack/components/editors/branching/BranchingFlowCanvas.tsx": {
     "raw-<button>": 1
   },
-  "pages/CreateTrack/components/editors/branching/BranchingImageTools.tsx": {
-    "pixel-text-size": 2,
-    "raw-<button>": 3
-  },
   "pages/CreateTrack/components/editors/branching/BranchingPreviewModal.tsx": {
-    "raw-<button>": 4
-  },
-  "pages/CreateTrack/components/editors/branching/BranchingScenarioItemEditor.tsx": {
-    "raw-<button>": 10,
-    "raw-<input>": 9,
-    "raw-<select>": 1
-  },
-  "pages/CreateTrack/components/editors/BreathingExerciseEditor.tsx": {
     "raw-<button>": 2
   },
-  "pages/CreateTrack/components/editors/BucketSortItemEditor.tsx": {
-    "raw-<button>": 5,
-    "raw-<input>": 3,
-    "raw-<select>": 1,
-    "raw-<textarea>": 2
-  },
-  "pages/CreateTrack/components/editors/CaseItemEditor.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/CreateTrack/components/editors/GameItemEditor.tsx": {
-    "raw-<button>": 3
-  },
-  "pages/CreateTrack/components/editors/ItemEditorFrame.tsx": {
-    "raw-<button>": 4,
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/editors/JournalItemEditor.tsx": {
-    "raw-<button>": 4,
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/editors/quiz/FillBlankEditor.tsx": {
-    "raw-<button>": 5,
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/editors/quiz/LikertScaleEditor.tsx": {
-    "raw-<button>": 6,
-    "raw-<input>": 2
-  },
-  "pages/CreateTrack/components/editors/quiz/MatchingEditor.tsx": {
-    "raw-<button>": 5,
-    "raw-<input>": 3
-  },
-  "pages/CreateTrack/components/editors/quiz/McqEditor.tsx": {
-    "raw-<button>": 3,
-    "raw-<input>": 2
-  },
-  "pages/CreateTrack/components/editors/quiz/OpenEndedEditor.tsx": {
-    "raw-<button>": 4,
-    "raw-<input>": 3
-  },
-  "pages/CreateTrack/components/editors/quiz/OrderingEditor.tsx": {
-    "raw-<button>": 5,
+  "pages/CreateTrack/components/editors/branching/BranchingScenarioItemEditor.tsx": {
+    "raw-<button>": 1,
     "raw-<input>": 1
   },
   "pages/CreateTrack/components/editors/quiz/QuestionMediaField.tsx": {
-    "raw-<button>": 3,
-    "raw-<input>": 3
+    "raw-<input>": 1
   },
   "pages/CreateTrack/components/editors/quiz/QuizItemEditor.tsx": {
-    "raw-<button>": 6,
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/editors/quiz/QuizSettingsFields.tsx": {
-    "raw-<button>": 5,
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/editors/quiz/TrueFalseEditor.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/editors/ReferencePicker.tsx": {
     "raw-<button>": 1
-  },
-  "pages/CreateTrack/components/editors/RoleplayItemEditor.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/CreateTrack/components/editors/RoleplaySpotFields.tsx": {
-    "raw-<button>": 1,
-    "raw-<textarea>": 2
   },
   "pages/CreateTrack/components/editors/VideoItemEditor.tsx": {
-    "raw-<button>": 5,
-    "raw-<input>": 4
-  },
-  "pages/CreateTrack/components/ItemNode.tsx": {
-    "raw-<button>": 1
+    "raw-<input>": 1
   },
   "pages/CreateTrack/components/landing/CharacterPicker.tsx": {
-    "raw-<button>": 1,
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/landing/FirstMoveBlock.tsx": {
     "raw-<button>": 1
   },
-  "pages/CreateTrack/components/landing/HowItPlaysBlock.tsx": {
-    "raw-<select>": 1
-  },
   "pages/CreateTrack/components/landing/LandingBlockList.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/CreateTrack/components/landing/LandingFields.tsx": {
-    "raw-<button>": 1,
-    "raw-<input>": 1,
-    "raw-<textarea>": 1
+    "raw-<button>": 1
   },
   "pages/CreateTrack/components/landing/PersonaImageField.tsx": {
-    "raw-<button>": 2,
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/landing/StoryArcBlock.tsx": {
-    "raw-<button>": 1,
-    "raw-<input>": 1,
-    "raw-<select>": 1
-  },
-  "pages/CreateTrack/components/SectionNode.tsx": {
-    "raw-<button>": 5,
     "raw-<input>": 1
   },
   "pages/CreateTrack/components/TemplatePickerModal.tsx": {
-    "raw-<button>": 3
-  },
-  "pages/CreateTrack/components/TrackCompetenciesField.tsx": {
     "raw-<button>": 1
-  },
-  "pages/CreateTrack/components/TrackOutlineRail.tsx": {
-    "raw-<button>": 5
   },
   "pages/CreateTrack/components/TrackSettingsEditor.tsx": {
-    "raw-<button>": 5,
-    "raw-<input>": 3
-  },
-  "pages/CreateTrack/components/TrackTranslationsEditor.tsx": {
-    "raw-<button>": 2,
-    "raw-<input>": 2,
-    "raw-<select>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/CreateTrack/CreateTrack.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/Credits/credits.css": {
-    "pixel-text-size": 1
-  },
-  "pages/Credits/CreditTools.tsx": {
-    "raw-<button>": 6,
-    "raw-<input>": 6
-  },
-  "pages/Credits/StaffCredits.tsx": {
-    "raw-<button>": 7,
-    "raw-<input>": 8,
-    "raw-<select>": 2
-  },
-  "pages/Debriefs/consoleRows.tsx": {
-    "pixel-text-size": 2,
-    "raw-<button>": 3
-  },
-  "pages/Debriefs/consoleUi.tsx": {
-    "hex-colour": 1,
-    "raw-<button>": 2
-  },
-  "pages/Debriefs/home/DebriefsHome.tsx": {
-    "hex-colour": 1,
-    "pixel-text-size": 2,
-    "raw-<button>": 3
-  },
-  "pages/Debriefs/home/NeedsYouList.tsx": {
-    "hex-colour": 2,
-    "pixel-text-size": 1
-  },
-  "pages/Debriefs/home/SessionCard.tsx": {
-    "hex-colour": 1,
-    "pixel-text-size": 5
-  },
-  "pages/Debriefs/metrics/GuidanceSection.tsx": {
-    "hex-colour": 2,
-    "raw-<button>": 1
-  },
-  "pages/Debriefs/metrics/ImprovementSection.tsx": {
-    "hex-colour": 22,
-    "pixel-text-size": 2
-  },
-  "pages/Debriefs/metrics/metricsCharts.tsx": {
-    "pixel-text-size": 1,
-    "raw-<button>": 1
-  },
-  "pages/Debriefs/pm/ChangesView.tsx": {
-    "hex-colour": 4,
-    "pixel-text-size": 4,
-    "raw-<button>": 2
-  },
-  "pages/Debriefs/pm/LearnerCommentsView.tsx": {
-    "pixel-text-size": 2,
-    "raw-<button>": 1
-  },
-  "pages/Debriefs/pm/PmAgentPage.tsx": {
-    "pixel-text-size": 3,
-    "raw-<button>": 1
-  },
-  "pages/Debriefs/pm/PmConversation.tsx": {
-    "hex-colour": 1,
-    "pixel-text-size": 2,
-    "raw-<button>": 3
-  },
-  "pages/Debriefs/pm/ReportsView.tsx": {
-    "pixel-text-size": 11,
-    "raw-<button>": 4,
-    "raw-<select>": 1
-  },
-  "pages/Debriefs/session/AgentLogFindings.tsx": {
-    "hex-colour": 12,
-    "pixel-text-size": 27,
-    "raw-<button>": 1
-  },
-  "pages/Debriefs/session/AgentLogsPage.tsx": {
-    "hex-colour": 9,
-    "pixel-text-size": 17,
-    "raw-<button>": 3
-  },
-  "pages/Debriefs/session/commentParts.tsx": {
-    "pixel-text-size": 1,
-    "raw-<button>": 1
-  },
-  "pages/Debriefs/session/CommentPopup.tsx": {
-    "custom-shadow": 1,
-    "pixel-text-size": 2,
-    "raw-<button>": 2,
     "raw-<input>": 1
   },
-  "pages/Debriefs/session/CorrectInPlace.tsx": {
-    "hex-colour": 1,
-    "pixel-text-size": 1
-  },
-  "pages/Debriefs/session/DebriefColumn.tsx": {
-    "hex-colour": 4,
-    "pixel-text-size": 6,
-    "raw-<button>": 1
-  },
-  "pages/Debriefs/session/DebriefSessionPage.tsx": {
-    "pixel-text-size": 1,
-    "raw-<button>": 2
-  },
-  "pages/Debriefs/session/ProgressPanel.tsx": {
-    "hex-colour": 2,
-    "pixel-text-size": 10,
-    "raw-<button>": 1
-  },
-  "pages/Debriefs/session/ReviewPanel.tsx": {
-    "custom-shadow": 1,
-    "hex-colour": 3,
-    "pixel-text-size": 8,
-    "raw-<button>": 2
-  },
-  "pages/Debriefs/session/RoleplayColumn.tsx": {
-    "pixel-text-size": 2,
-    "raw-<button>": 1
-  },
-  "pages/Debriefs/session/WaitingBar.tsx": {
-    "hex-colour": 1,
-    "pixel-text-size": 1,
+  "pages/Debriefs/pm/ChangesView.tsx": {
     "raw-<button>": 1
   },
   "pages/Debriefs/settings/AgentDataAccess.tsx": {
-    "pixel-text-size": 9,
-    "raw-<button>": 1,
-    "raw-<input>": 1
+    "raw-<button>": 1
   },
   "pages/Debriefs/settings/AgentsSection.tsx": {
-    "pixel-text-size": 9,
     "raw-<button>": 1
-  },
-  "pages/Debriefs/settings/ClinicalListsSection.tsx": {
-    "pixel-text-size": 2,
-    "raw-<button>": 3
-  },
-  "pages/Debriefs/settings/DebriefSettingsPage.tsx": {
-    "pixel-text-size": 4,
-    "raw-<button>": 1
-  },
-  "pages/Debriefs/settings/LearnerFeaturesSection.tsx": {
-    "raw-<button>": 3,
-    "raw-<input>": 1
-  },
-  "pages/Debriefs/settings/OrganisationsSection.tsx": {
-    "hex-colour": 2,
-    "pixel-text-size": 3,
-    "raw-<button>": 2
-  },
-  "pages/Debriefs/settings/PinnedRulesSection.tsx": {
-    "pixel-text-size": 1
-  },
-  "pages/Debriefs/settings/SchedulesSection.tsx": {
-    "pixel-text-size": 3,
-    "raw-<button>": 1
-  },
-  "pages/Debriefs/settings/V2Sections.tsx": {
-    "hex-colour": 1
   },
   "pages/Demos/demos.css": {
     "custom-radius": 1,
@@ -1452,35 +904,7 @@
     "hex-colour": 2
   },
   "pages/Directory/CollectionDetail.tsx": {
-    "hex-colour": 1,
-    "raw-<button>": 2,
-    "raw-<input>": 9,
-    "raw-<select>": 1,
-    "raw-<textarea>": 2
-  },
-  "pages/Directory/Directory.tsx": {
-    "raw-<button>": 1,
-    "raw-<input>": 2,
-    "raw-<select>": 1
-  },
-  "pages/Directory/DirectoryHeader.tsx": {
-    "hex-colour": 1,
-    "raw-<button>": 1
-  },
-  "pages/Directory/EntryDialog.tsx": {
-    "raw-<input>": 3,
-    "raw-<textarea>": 1
-  },
-  "pages/Directory/PublicDirectory.tsx": {
-    "hex-colour": 12,
-    "raw-<input>": 1,
-    "raw-<select>": 1
-  },
-  "pages/Directory/SaveToCollection.tsx": {
-    "raw-<input>": 2
-  },
-  "pages/Directory/ui.tsx": {
-    "hex-colour": 2
+    "raw-<input>": 1
   },
   "pages/Evaluate/EvaluateLayout.tsx": {
     "raw-<button>": 1
@@ -1551,31 +975,15 @@
     "raw-<input>": 4,
     "raw-<select>": 1
   },
-  "pages/Login/Drawer.tsx": {
-    "hex-colour": 5,
-    "raw-<button>": 1
-  },
   "pages/Login/ExampleChats.tsx": {
-    "raw-<button>": 3
-  },
-  "pages/Login/Login.tsx": {
-    "hex-colour": 19,
-    "pixel-text-size": 1,
-    "raw-<button>": 7,
-    "raw-<input>": 1
+    "raw-<button>": 1
   },
   "pages/Login/Motifs.tsx": {
     "hex-colour": 13,
     "rgb-hsl-colour": 2
   },
-  "pages/Login/RequestAccountForm.tsx": {
-    "hex-colour": 8,
-    "raw-<button>": 1,
-    "raw-<input>": 1
-  },
   "pages/Login/TemplateGallery.tsx": {
-    "raw-<button>": 3,
-    "raw-<input>": 1
+    "raw-<button>": 1
   },
   "pages/Logs/Logs.tsx": {
     "raw-<input>": 1
@@ -1607,194 +1015,26 @@
   "pages/PmAgent/RecommendationCard.tsx": {
     "raw-<button>": 1
   },
-  "pages/ProductHub/bugs/BugsList.tsx": {
-    "custom-radius": 1,
-    "raw-<button>": 2,
-    "raw-<input>": 3
-  },
   "pages/ProductHub/components/DecisionCard.tsx": {
-    "raw-<button>": 2,
-    "raw-<input>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/ProductHub/components/InfoDetails.tsx": {
     "raw-<button>": 1
-  },
-  "pages/ProductHub/home/BugReply.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/ProductHub/home/CaptureKinds.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/ProductHub/home/ChecksChip.tsx": {
-    "custom-shadow": 1,
-    "raw-<button>": 1
-  },
-  "pages/ProductHub/home/DraftMargin.tsx": {
-    "raw-<textarea>": 2
-  },
-  "pages/ProductHub/home/DraftPanel.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/ProductHub/home/FirstReply.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/ProductHub/home/HomeNeeds.tsx": {
-    "raw-<button>": 5
-  },
-  "pages/ProductHub/home/HubComposerBox.tsx": {
-    "raw-<button>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/ProductHub/home/HubHome.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/ProductHub/home/IdeaDraft.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/ProductHub/home/IdeaInterview.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/ProductHub/home/IdeaPage.tsx": {
-    "raw-<button>": 3
-  },
-  "pages/ProductHub/home/IdeaParts.tsx": {
-    "raw-<button>": 2,
-    "raw-<input>": 1,
-    "raw-<select>": 1
   },
   "pages/ProductHub/home/IdeaPieces.tsx": {
-    "raw-<button>": 1,
-    "raw-<input>": 7,
-    "raw-<select>": 2,
-    "raw-<textarea>": 2
-  },
-  "pages/ProductHub/home/KindChooser.tsx": {
     "raw-<button>": 1
-  },
-  "pages/ProductHub/home/OpportunityChat.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/ProductHub/home/OwnerDecision.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/ProductHub/home/ResearchLive.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/ProductHub/home/SinceAway.tsx": {
-    "custom-radius": 1
-  },
-  "pages/ProductHub/HubHeader.tsx": {
-    "custom-radius": 1,
-    "raw-<button>": 2
   },
   "pages/ProductHub/HubPanel.tsx": {
-    "custom-shadow": 1,
-    "raw-<button>": 2
-  },
-  "pages/ProductHub/HubSearch.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/ProductHub/HubTabs.tsx": {
-    "custom-radius": 1,
-    "raw-<select>": 1
-  },
-  "pages/ProductHub/HubUpdateToast.tsx": {
-    "custom-shadow": 1,
     "raw-<button>": 1
-  },
-  "pages/ProductHub/interviews/InterviewsList.tsx": {
-    "raw-<select>": 1
-  },
-  "pages/ProductHub/interviews/InterviewsPages.tsx": {
-    "custom-shadow": 1,
-    "raw-<button>": 2,
-    "raw-<input>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/ProductHub/manual/HubManualPage.tsx": {
-    "raw-<textarea>": 1
-  },
-  "pages/ProductHub/manual/ManualPane.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/ProductHub/needs-you/CandidateCards.tsx": {
-    "raw-<select>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/ProductHub/needs-you/GeneratedDraftPage.tsx": {
-    "raw-<input>": 1,
-    "raw-<select>": 2,
-    "raw-<textarea>": 3
-  },
-  "pages/ProductHub/needs-you/needsModel.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/ProductHub/needs-you/NeedsWork.tsx": {
-    "raw-<textarea>": 1
-  },
-  "pages/ProductHub/needs-you/OwnerDecisionPage.tsx": {
-    "raw-<input>": 1,
-    "raw-<select>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/ProductHub/RecentChats.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/ProductHub/roadmap/OpportunityHubBorn.tsx": {
-    "raw-<button>": 6,
-    "raw-<input>": 1,
-    "raw-<select>": 1,
-    "raw-<textarea>": 2
   },
   "pages/ProductHub/roadmap/OpportunityParts.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/ProductHub/roadmap/OpportunityStage.tsx": {
-    "raw-<select>": 1
-  },
-  "pages/ProductHub/roadmap/OpportunityWorkspace.tsx": {
     "raw-<button>": 1
   },
   "pages/ProductHub/roadmap/Prd.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/ProductHub/roadmap/PrdDocument.tsx": {
-    "custom-shadow": 1,
-    "raw-<button>": 5,
-    "raw-<input>": 1,
-    "raw-<select>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/ProductHub/roadmap/RoadmapBoard.tsx": {
-    "custom-radius": 1,
-    "raw-<button>": 3,
-    "raw-<input>": 1,
-    "raw-<select>": 3
-  },
-  "pages/ProductHub/settings/OldRoadmap.tsx": {
-    "custom-shadow": 1,
-    "raw-<button>": 8,
-    "raw-<select>": 1
-  },
-  "pages/ProductHub/settings/PeopleSettings.tsx": {
-    "raw-<button>": 1,
-    "raw-<select>": 1
-  },
-  "pages/ProductHub/settings/SaveNotice.tsx": {
     "raw-<button>": 1
   },
-  "pages/ProductHub/settings/SettingsTabs.tsx": {
-    "custom-shadow": 1,
-    "raw-<select>": 1
-  },
-  "pages/ProductHub/strategy/StrategyPane.tsx": {
-    "custom-radius": 1
+  "pages/ProductHub/settings/OldRoadmap.tsx": {
+    "raw-<button>": 1
   },
   "pages/ProductHub/updates/UpdatesList.tsx": {
-    "custom-shadow": 2,
-    "raw-<button>": 1,
-    "raw-<input>": 2
+    "raw-<input>": 1
   },
   "pages/ProductUpdates/DigestRecipients.tsx": {
     "raw-<button>": 1,
@@ -1806,33 +1046,8 @@
   "pages/ProductUpdates/ProductUpdates.tsx": {
     "raw-<input>": 1
   },
-  "pages/PromptManagement/experiments/ExperimentSettingsForm.tsx": {
-    "raw-<input>": 1,
-    "raw-<select>": 1
-  },
   "pages/PromptManagement/experiments/FieldHelp.tsx": {
     "raw-<button>": 1
-  },
-  "pages/PromptManagement/experiments/RubricEditor.tsx": {
-    "raw-<button>": 2,
-    "raw-<input>": 1,
-    "raw-<select>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/PromptManagement/experiments/SkillExperimentsTab.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/PromptManagement/experiments/VariantList.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/PromptManagement/experiments/VariantOutputs.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/PromptManagement/PromptManagement.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/PromptManagement/SkillsStoreKeysTab.tsx": {
-    "raw-<input>": 3
   },
   "pages/Roadmap/components/BuildMenu.tsx": {
     "raw-<button>": 1
@@ -1840,25 +1055,14 @@
   "pages/Roadmap/components/BuildModeControl.tsx": {
     "raw-<button>": 1
   },
-  "pages/Roadmap/components/ComposerDock.tsx": {
-    "custom-shadow": 1
-  },
-  "pages/Roadmap/components/DictationButton.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/Roadmap/components/FilterControls.tsx": {
-    "custom-radius": 1,
-    "raw-<button>": 2
-  },
   "pages/Roadmap/components/IdeaControls.tsx": {
-    "raw-<button>": 1,
     "raw-<textarea>": 1
   },
   "pages/Roadmap/components/IdeaPanels.tsx": {
     "raw-<textarea>": 1
   },
   "pages/Roadmap/components/IdeaView.tsx": {
-    "raw-<button>": 3
+    "raw-<button>": 2
   },
   "pages/Roadmap/components/PlanInterviewBar.tsx": {
     "raw-<button>": 1
@@ -1872,31 +1076,17 @@
   "pages/Roadmap/components/RoadmapBottomBar.tsx": {
     "raw-<button>": 1
   },
-  "pages/Roadmap/components/RoadmapListBar.tsx": {
-    "raw-<button>": 1,
-    "raw-<input>": 1
-  },
   "pages/Roadmap/components/Tracker.tsx": {
     "raw-<button>": 1
   },
-  "pages/Roadmap/components/ViewBar.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/Roadmap/drafts/AllowanceNotice.tsx": {
-    "raw-<input>": 1
-  },
   "pages/Roadmap/drafts/ChecksPanel.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/Roadmap/drafts/DraftConversation.tsx": {
     "raw-<button>": 1
   },
   "pages/Roadmap/drafts/DraftList.tsx": {
     "raw-<button>": 1
   },
   "pages/Roadmap/drafts/DraftView.tsx": {
-    "raw-<button>": 3,
-    "raw-<input>": 1
+    "raw-<button>": 1
   },
   "pages/Roadmap/drafts/HighlightedTextBox.tsx": {
     "raw-<textarea>": 1
@@ -1904,49 +1094,24 @@
   "pages/Roadmap/drafts/IdeaAgentFindings.tsx": {
     "raw-<button>": 1
   },
-  "pages/Roadmap/drafts/QualityPanel.tsx": {
-    "raw-<button>": 1
-  },
   "pages/Roadmap/drafts/SimilarIdeas.tsx": {
     "raw-<button>": 1
-  },
-  "pages/Roadmap/drafts/SubmitChoice.tsx": {
-    "raw-<input>": 1,
-    "raw-<textarea>": 1
   },
   "pages/Roadmap/manual/components/AdminDrawer.tsx": {
     "raw-<input>": 1
   },
-  "pages/Roadmap/manual/components/ChatMessage.tsx": {
-    "raw-<button>": 2
-  },
   "pages/Roadmap/manual/components/ChatPanel.tsx": {
-    "raw-<button>": 6,
+    "raw-<button>": 1,
     "raw-<textarea>": 1
   },
   "pages/Roadmap/manual/components/DraftsTray.tsx": {
     "raw-<button>": 1
   },
-  "pages/Roadmap/manual/components/ManualHome.tsx": {
-    "pixel-text-size": 1
-  },
-  "pages/Roadmap/manual/components/MapView.tsx": {
-    "hex-colour": 1
-  },
-  "pages/Roadmap/manual/components/PageView.tsx": {
-    "pixel-text-size": 1
-  },
-  "pages/Roadmap/manual/components/SearchPalette.tsx": {
-    "raw-<input>": 1
-  },
   "pages/Roadmap/manual/components/SelectionMenu.tsx": {
     "raw-<button>": 2
   },
-  "pages/Roadmap/manual/components/StateBanner.tsx": {
-    "raw-<button>": 1
-  },
   "pages/Roadmap/manual/components/TreeRail.tsx": {
-    "raw-<button>": 4
+    "raw-<button>": 1
   },
   "pages/Roadmap/manual/manual.css": {
     "custom-shadow": 1,
@@ -1956,15 +1121,6 @@
     "rgb-hsl-colour": 1
   },
   "pages/Roadmap/manual/ManualShell.tsx": {
-    "raw-<button>": 6
-  },
-  "pages/Roadmap/RoadmapQueuePage.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/Roadmap/RoadmapSettingsPage.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/Roadmap/RoadmapVotingPage.tsx": {
     "raw-<button>": 1
   },
   "pages/Roadmap/session/CommentBox.tsx": {
@@ -1974,19 +1130,12 @@
     "raw-<button>": 2
   },
   "pages/Roadmap/session/PlanPanel.tsx": {
-    "raw-<button>": 1,
-    "raw-<input>": 1
+    "raw-<button>": 1
   },
   "pages/Roadmap/session/QuestionCard.tsx": {
-    "raw-<button>": 2
+    "raw-<button>": 1
   },
   "pages/Roadmap/settings/RoadmapBuildersManager.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/Roadmap/strategy/components/EvidenceChip.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/Roadmap/strategy/components/QuestionInsight.tsx": {
     "raw-<button>": 1
   },
   "pages/Roadmap/strategy/components/StrategyQuestionCard.tsx": {
@@ -1998,14 +1147,8 @@
   "pages/Roadmap/triage/ClosePlanDialog.tsx": {
     "raw-<button>": 2
   },
-  "pages/Roadmap/triage/DeclineDialog.tsx": {
-    "raw-<button>": 1
-  },
   "pages/Roadmap/triage/ReviewActions.tsx": {
     "raw-<button>": 3
-  },
-  "pages/Roadmap/triage/TriageReviewMode.tsx": {
-    "raw-<button>": 1
   },
   "pages/Roadmap/triage/TriageView.tsx": {
     "raw-<button>": 1
@@ -2121,48 +1264,6 @@
     "raw-<button>": 3,
     "raw-<input>": 3,
     "raw-<textarea>": 1
-  },
-  "pages/TemplatesAdmin/AboutForm.tsx": {
-    "raw-<button>": 4
-  },
-  "pages/TemplatesAdmin/CheckupsForm.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/TemplatesAdmin/DocumentsForm.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/TemplatesAdmin/fields.tsx": {
-    "raw-<button>": 1,
-    "raw-<input>": 2,
-    "raw-<select>": 1,
-    "raw-<textarea>": 1
-  },
-  "pages/TemplatesAdmin/HistoryPanel.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/TemplatesAdmin/LeversForm.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/TemplatesAdmin/ListsForm.tsx": {
-    "raw-<button>": 3
-  },
-  "pages/TemplatesAdmin/NewTemplateForm.tsx": {
-    "raw-<button>": 2
-  },
-  "pages/TemplatesAdmin/SafetyCheck.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/TemplatesAdmin/SafetyFixPanel.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/TemplatesAdmin/SetupForm.tsx": {
-    "raw-<button>": 4
-  },
-  "pages/TemplatesAdmin/TemplateEditor.tsx": {
-    "raw-<button>": 9
-  },
-  "pages/TemplatesAdmin/TemplatesAdminPanel.tsx": {
-    "raw-<button>": 3
   },
   "pages/Tooltips/Tooltips.tsx": {
     "raw-<button>": 1

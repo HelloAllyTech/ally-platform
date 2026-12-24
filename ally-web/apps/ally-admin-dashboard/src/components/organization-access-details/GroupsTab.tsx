@@ -2,6 +2,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Select, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useGetCohortsQuery,
   useCreateCohortMutation,
@@ -12,7 +13,6 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button, DeletePopup, Input, ListToolbar } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { Cohort, UNASSIGNED_COHORT_ID } from "@types";
 import { getErrorMessage } from "@utils";
@@ -141,14 +141,17 @@ export const GroupsTab: FC<GroupsTabProps> = ({ organizationId }) => {
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
               <h3 className="text-base font-medium text-typography-900">Groups</h3>
-              <Tooltip
-                label="Groups let this organization give different people different content. A simulation, course or case with no group limit stays visible to everyone in the org — limiting one is always an extra, reversible step."
-                align="top"
-              >
-                <button type="button" className="cursor-pointer inline-flex items-center">
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label="Groups let this organization give different people different content. A simulation, course or case with no group limit stays visible to everyone in the org — limiting one is always an extra, reversible step.">
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label="About Groups"
+                  />
+                </Tooltip>
+              </TooltipProvider>
             </div>
             <p className="text-sm text-typography-600">
               Each person belongs to one group or none. Limit content to groups from the
@@ -263,31 +266,29 @@ export const GroupsTab: FC<GroupsTabProps> = ({ organizationId }) => {
                   empty control would read as "not set yet" when it is in fact a
                   definite, targetable state.
                 */}
-                <select
-                  value={member.cohortId ?? UNASSIGNED_COHORT_ID}
-                  onChange={e => handleMove(member.userId, e.target.value)}
-                  disabled={movingUserId === member.userId}
-                  aria-label={`Group for ${member.name || member.email}`}
-                  className="flex-shrink-0 rounded border border-border-light px-3 py-2 text-sm disabled:opacity-50"
-                >
-                  {cohortOptions.map(option => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="w-48 flex-shrink-0">
+                  <Select
+                    options={cohortOptions}
+                    value={member.cohortId ?? UNASSIGNED_COHORT_ID}
+                    onValueChange={value => handleMove(member.userId, value)}
+                    disabled={movingUserId === member.userId}
+                    aria-label={`Group for ${member.name || member.email}`}
+                  />
+                </div>
               </div>
             ))}
 
             {hasMore && (
-              <button
-                type="button"
-                onClick={() => setOffset(prev => prev + PAGE_SIZE)}
-                disabled={membersFetching}
-                className="mt-1 self-center text-sm font-medium text-primary-500 disabled:opacity-50"
-              >
-                {membersFetching ? "Loading..." : "+ Load more"}
-              </button>
+              <div className="mt-1 self-center">
+                <DsButton
+                  variant="link"
+                  size="sm"
+                  onClick={() => setOffset(prev => prev + PAGE_SIZE)}
+                  disabled={membersFetching}
+                >
+                  {membersFetching ? "Loading..." : "+ Load more"}
+                </DsButton>
+              </div>
             )}
           </div>
         )}

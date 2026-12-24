@@ -8,6 +8,7 @@ import { SessionEngagementRepository } from '../../progress/repository/session-e
 import { RoleplaySessionLogsRepository } from '../../roleplay-session-logs/repository/roleplay-session-logs.repository';
 import { RoleplayLabCounselorService } from '../service/roleplay-lab-counselor.service';
 import { RoleplayLabReleaseService } from '../service/roleplay-lab-release.service';
+import { TrackProgressDashboardRepository } from '../../track/repository/track-progress-dashboard.repository';
 
 /**
  * A Lab roleplay used like any roleplay (in a course, a case, a pathway), against a migrated
@@ -83,7 +84,12 @@ describePg('Lab roleplays everywhere: raw SQL (Postgres)', () => {
        VALUES ($1, $2, $3) RETURNING id`,
       [item.id, enrollment.id, LEARNER],
     );
-    return { trackId: track.id, itemId: item.id, progressId: progress.id };
+    return {
+      trackId: track.id,
+      itemId: item.id,
+      progressId: progress.id,
+      enrollmentId: enrollment.id,
+    };
   };
 
   const caseWith = async (db: Db, scenarioId: number, title: string) => {
@@ -298,6 +304,93 @@ describePg('Lab roleplays everywhere: raw SQL (Postgres)', () => {
         'Grief support',
         'Path A',
       ]);
+    });
+  });
+
+  it('lists a finished Lab call on the course progress page with its skill levels, without either where results are hidden', async () => {
+    await inRollback(async (db) => {
+      const shown = await course(db, SCENARIO, 'Practice course');
+      const session = await labSession(db, 4);
+      await db.query(
+        `UPDATE scenario_sessions
+            SET "eventStatus" = 'COMPLETED', score = 75, "trackItemProgressId" = $1
+          WHERE id = $2`,
+        [shown.progressId, session.id],
+      );
+      // A Simulation attempt in the same item: never a Lab row.
+      await db.query(
+        `INSERT INTO scenario_sessions (tenant_id, "roomId", "scenarioId", "counselorId", status, "eventStatus", score, "trackItemProgressId")
+         VALUES ($1, 'sim-room', $2, $3, 'ENDED', 'COMPLETED', 50, $4)`,
+        [TENANT, SCENARIO, LEARNER, shown.progressId],
+      );
+      // The run it was scored from: its report names the skills.
+      const run = await one(
+        db,
+        `INSERT INTO roleplay_lab_runs (roleplay_id, roleplay_version, roleplay_title, language, room_name,
+                                        audience, tenant_id, scenario_session_id, report)
+         VALUES ('exam_stress', '1.0.0', 'Exam stress', 'en', 'lab-test-room', 'counselor', $1, $2, $3::jsonb)
+         RETURNING id`,
+        [
+          TENANT,
+          session.id,
+          JSON.stringify({
+            focus: [
+              {
+                skill: 'MS-12',
+                name: 'Realistic hope',
+                level: 3,
+                levelName: 'All basic skills',
+              },
+            ],
+          }),
+        ],
+      );
+      await db.query(
+        `UPDATE scenario_sessions SET metadata = jsonb_set(metadata, '{labResult}', $1::jsonb)
+          WHERE id = $2`,
+        [
+          JSON.stringify({
+            runId: run.id,
+            score: 75,
+            levels: [
+              { skill: 'MS-12', level: 3 },
+              { skill: 'MS-02', level: 2 },
+            ],
+          }),
+          session.id,
+        ],
+      );
+      const repo = new TrackProgressDashboardRepository(db as never);
+
+      const rows = await repo.getLabRoleplayFeedback(shown.enrollmentId);
+      expect(rows).toEqual([
+        expect.objectContaining({
+          scenarioSessionId: session.id,
+          trackItemTitle: 'Call',
+          sessionScore: 75,
+          isLabRoleplay: true,
+          skillCoverage: null,
+          // The session's levels, named from the run's report where it names them.
+          labSkills: [
+            {
+              skill: 'MS-12',
+              name: 'Realistic hope',
+              level: 3,
+              levelName: 'All basic skills',
+            },
+            { skill: 'MS-02', name: null, level: 2, levelName: null },
+          ],
+        }),
+      ]);
+
+      await db.query(
+        `UPDATE track_items SET "completionCriteria" = '{"assessmentMode":true,"showResultsToLearner":false}'::jsonb
+          WHERE id = $1`,
+        [shown.itemId],
+      );
+      const [hidden] = await repo.getLabRoleplayFeedback(shown.enrollmentId);
+      expect(hidden.sessionScore).toBeNull();
+      expect(hidden.labSkills).toBeNull();
     });
   });
 });

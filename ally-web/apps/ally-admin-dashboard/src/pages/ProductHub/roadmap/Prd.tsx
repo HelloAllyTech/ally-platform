@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDocEvidence,
@@ -305,9 +306,15 @@ export const AddSection: React.FC<{ ideaId: string; section: HubPrdSection }> = 
         {adding.isLoading ? c.prd.adding : s.addLabel}
       </Button>
       <Tooltip label={c.prd.addHint} align="top">
-        <button type="button" className="inline-flex cursor-pointer items-center">
-          <TooltipIcon />
-        </button>
+        <span className="inline-flex">
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={c.prd.addHint}
+            icon={<TooltipIcon />}
+          />
+        </span>
       </Tooltip>
     </span>
   );

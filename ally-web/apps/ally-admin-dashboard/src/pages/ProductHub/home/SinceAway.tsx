@@ -130,7 +130,7 @@ export const WaitingLine: React.FC = () => {
     >
       <span
         aria-hidden
-        className="rounded-[10px] bg-destructive-500 px-[7px] py-px text-xs font-semibold text-white"
+        className="rounded-ds-full bg-destructive-500 px-ds-2 py-px text-xs font-semibold text-white"
       >
         {n}
       </span>

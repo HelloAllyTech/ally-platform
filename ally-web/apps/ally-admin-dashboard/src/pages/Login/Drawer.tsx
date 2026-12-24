@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from "react";
 
 import { AnimatePresence, motion } from "framer-motion";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 interface DrawerProps {
   /** Closed when `false`. */
   open: boolean;
@@ -50,7 +52,7 @@ export const Drawer: React.FC<DrawerProps> = ({
       {open && (
         <div className="fixed inset-0 z-50" data-testid={testId}>
           <motion.div
-            className="absolute inset-0 bg-[#2B2520]/40"
+            className="absolute inset-0 bg-ds-ink/40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -64,8 +66,8 @@ export const Drawer: React.FC<DrawerProps> = ({
             aria-label={title}
             className={
               centered
-                ? "absolute inset-x-4 top-[10dvh] mx-auto flex max-h-[80dvh] max-w-md flex-col bg-[#FFFFFF] font-primary text-[#2B2520] shadow-2xl"
-                : "absolute inset-y-0 right-0 flex w-full max-w-xl flex-col bg-[#FFFFFF] font-primary text-[#2B2520] shadow-2xl"
+                ? "absolute inset-x-4 top-[10dvh] mx-auto flex max-h-[80dvh] max-w-md flex-col bg-ds-surface font-primary text-ds-ink shadow-2xl"
+                : "absolute inset-y-0 right-0 flex w-full max-w-xl flex-col bg-ds-surface font-primary text-ds-ink shadow-2xl"
             }
             initial={centered ? { opacity: 0, y: 16 } : { x: "100%" }}
             animate={centered ? { opacity: 1, y: 0 } : { x: 0 }}
@@ -74,20 +76,23 @@ export const Drawer: React.FC<DrawerProps> = ({
           >
             <div
               className={`flex items-center justify-between gap-4 px-6 py-5 ${
-                tone ? "" : "border-b border-[#2B2520]/15"
+                tone ? "" : "border-b border-ds-line"
               }`}
               style={tone ? { background: tone.bg, color: tone.fg } : undefined}
             >
               <h2 className="font-secondary text-2xl font-semibold tracking-[-0.02em]">{title}</h2>
-              <button
+              <Button
                 ref={closeRef}
-                type="button"
+                variant="ghost"
+                iconOnly
                 onClick={onClose}
                 aria-label="Close"
-                className={`cursor-pointer px-2 text-3xl leading-none ${tone ? "hover:opacity-70" : "hover:text-[#C4532D]"}`}
-              >
-                ×
-              </button>
+                icon={
+                  <span aria-hidden="true" className="ds-type-h2">
+                    ×
+                  </span>
+                }
+              />
             </div>
             <div className="flex-1 overflow-y-auto">{children}</div>
           </motion.div>

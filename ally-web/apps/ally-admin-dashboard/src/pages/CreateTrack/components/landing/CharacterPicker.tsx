@@ -1,5 +1,6 @@
 import { FC, useEffect, useRef, useState } from "react";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { useGetCharactersQuery } from "@api";
 import { Button } from "@components";
@@ -9,7 +10,7 @@ import { useClickOutside, useUser } from "@hooks";
 import { CharacterData } from "@types";
 import { hasPermissions } from "@utils";
 
-import { hintClass, inputClass } from "./LandingFields";
+import { hintClass } from "./LandingFields";
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -72,13 +73,12 @@ export const CharacterPicker: FC<CharacterPickerProps> = ({ onPick, openLabel, h
 
       {isOpen && (
         <div className="border border-border-light rounded-md p-2 flex flex-col gap-2 bg-white">
-          <input
+          <Input
             type="search"
             value={search}
             onChange={event => setSearch(event.target.value)}
             placeholder={copy.searchPlaceholder}
             aria-label={copy.searchLabel}
-            className={inputClass}
           />
           <div className="max-h-56 overflow-y-auto custom-scrollbar">
             {isLoading ? (

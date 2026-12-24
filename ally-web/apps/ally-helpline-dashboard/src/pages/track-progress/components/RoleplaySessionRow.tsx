@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight } from "@assets";
 import { TrackRoleplaySessionFeedback } from "@types";
 
+import { sessionResultsRoute } from "../../lab-roleplay/labRoleplay";
+
 interface RoleplaySessionRowProps {
   session: TrackRoleplaySessionFeedback;
 }
@@ -29,7 +31,9 @@ export const RoleplaySessionRow: FC<RoleplaySessionRowProps> = ({ session }) => 
 
   return (
     <button
-      onClick={() => navigate(`/simulation-summary/${session.scenarioSessionId}`)}
+      onClick={() =>
+        navigate(sessionResultsRoute(session.scenarioSessionId, !!session.isLabRoleplay))
+      }
       className="flex w-full items-center justify-between gap-3 rounded-xl border border-border-light p-3 text-left transition-colors hover:bg-background-secondary"
     >
       <div className="min-w-0">
@@ -39,7 +43,10 @@ export const RoleplaySessionRow: FC<RoleplaySessionRowProps> = ({ session }) => 
         <p className="text-xs text-typography-700">
           {session.compositeScore !== null
             ? t("tracks2.progressDashboard.sessionScore", { score: session.compositeScore })
-            : t("tracks2.progressDashboard.sessionPending")}
+            : session.isLabRoleplay
+              ? // A Lab call has no later evaluation: no score means the assessment hides it.
+                t("postSim.assessmentSubmitted.title")
+              : t("tracks2.progressDashboard.sessionPending")}
           {formattedDate ? ` · ${formattedDate}` : ""}
         </p>
       </div>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@api", () => ({
@@ -49,6 +49,7 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
 }));
 
 import * as api from "@api";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { BugFinding, BugFindingStatus, BugHunterMode } from "@types";
 
 import { AgentProfileCard } from "../AgentProfileCard";
@@ -75,17 +76,17 @@ const mockFindings = (items: Partial<BugFinding>[] = []) => {
 };
 
 const mount = () =>
-  render(
-    <AgentProfileCard
-      onShowInProgress={onShowInProgress}
-      onShowHelp={onShowHelp}
-    />,
-  );
+  render(<AgentProfileCard onShowInProgress={onShowInProgress} onShowHelp={onShowHelp} />);
 
 const statusLine = () => screen.getByTestId("bug-hunter-status-line");
-const modeSelect = () => screen.getByTestId("bug-hunter-mode-select") as HTMLSelectElement;
-const pickMode = (mode: BugHunterMode) =>
-  fireEvent.change(modeSelect(), { target: { value: mode } });
+// The mode picker is a design-system (Radix) select: the wrapper carries the test id.
+const MODE_LABELS: Record<BugHunterMode, string> = {
+  [BugHunterMode.OFF]: "Off",
+  [BugHunterMode.MANUAL]: "Manual",
+  [BugHunterMode.AI]: "Autonomous",
+};
+const modeSelect = () => within(screen.getByTestId("bug-hunter-mode-select")).getByRole("combobox");
+const pickMode = (mode: BugHunterMode) => pickOption(modeSelect(), MODE_LABELS[mode]);
 
 describe("AgentProfileCard", () => {
   beforeEach(() => {
@@ -162,29 +163,30 @@ describe("AgentProfileCard", () => {
       mockSettings(BugHunterMode.MANUAL);
       mount();
 
-      expect(modeSelect()).toHaveValue(BugHunterMode.MANUAL);
-      expect([...modeSelect().options].map(option => option.textContent)).toEqual([
+      expect(modeSelect()).toHaveTextContent("Manual");
+      fireEvent.click(modeSelect());
+      expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual([
         "Off",
         "Manual",
         "Autonomous",
       ]);
     });
 
-    it("asks before changing, and changes nothing until confirmed", () => {
+    it("asks before changing, and changes nothing until confirmed", async () => {
       mount();
-      pickMode(BugHunterMode.MANUAL);
+      await pickMode(BugHunterMode.MANUAL);
 
       expect(screen.getByTestId("confirm-popup")).toHaveTextContent(
         "Ask Bug Hunter to check with you first?",
       );
       expect(updateSettings).not.toHaveBeenCalled();
       // Still the saved mode underneath the dialog.
-      expect(modeSelect()).toHaveValue(BugHunterMode.AI);
+      expect(modeSelect()).toHaveTextContent("Autonomous");
     });
 
     it("sends the new working style once confirmed", async () => {
       mount();
-      pickMode(BugHunterMode.MANUAL);
+      await pickMode(BugHunterMode.MANUAL);
       fireEvent.click(screen.getByText("Confirm"));
 
       await waitFor(() =>
@@ -192,27 +194,27 @@ describe("AgentProfileCard", () => {
       );
     });
 
-    it("cancelling leaves the working style alone", () => {
+    it("cancelling leaves the working style alone", async () => {
       mount();
-      pickMode(BugHunterMode.OFF);
+      await pickMode(BugHunterMode.OFF);
       fireEvent.click(screen.getByText("Cancel"));
 
       expect(screen.queryByTestId("confirm-popup")).not.toBeInTheDocument();
       expect(updateSettings).not.toHaveBeenCalled();
-      expect(modeSelect()).toHaveValue(BugHunterMode.AI);
+      expect(modeSelect()).toHaveTextContent("Autonomous");
     });
 
     // Each mode has its own consequence, so each gets its own sentence.
-    it("explains each working style in its own words", () => {
+    it("explains each working style in its own words", async () => {
       mockSettings(BugHunterMode.MANUAL);
       mount();
 
-      pickMode(BugHunterMode.AI);
+      await pickMode(BugHunterMode.AI);
       expect(screen.getByTestId("confirm-popup")).toHaveTextContent("Let Bug Hunter work solo?");
       expect(screen.getByTestId("confirm-popup")).toHaveTextContent("This is AI mode.");
 
       fireEvent.click(screen.getByText("Cancel"));
-      pickMode(BugHunterMode.OFF);
+      await pickMode(BugHunterMode.OFF);
       expect(screen.getByTestId("confirm-popup")).toHaveTextContent("Send Bug Hunter off duty?");
     });
 

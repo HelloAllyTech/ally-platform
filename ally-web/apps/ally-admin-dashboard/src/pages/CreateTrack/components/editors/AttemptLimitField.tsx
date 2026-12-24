@@ -1,5 +1,7 @@
 import { FC, useState } from "react";
 
+import { Input } from "@ally-ui-mono/design-system";
+
 interface AttemptLimitFieldProps {
   /** The form's current limit; `null` = unlimited. */
   value: number | null | undefined;
@@ -15,9 +17,6 @@ interface AttemptLimitFieldProps {
   /** The caller may author courses (Create Courses). */
   canEdit: boolean;
 }
-
-const numberInput =
-  "w-24 border border-border-light rounded-md px-2 py-1 text-sm outline-none focus:border-primary-400 disabled:opacity-50";
 
 /**
  * An attempt limit: an Unlimited checkbox beside a number box. Shared by every
@@ -54,30 +53,31 @@ export const AttemptLimitField: FC<AttemptLimitFieldProps> = ({
         />
         Unlimited
       </label>
-      <input
-        type="number"
-        min={min}
-        disabled={unlimited || locked}
-        className={numberInput}
-        value={draft ?? value ?? ""}
-        onChange={event => {
-          const text = event.target.value;
-          if (text === "") {
-            setDraft("");
-            return;
-          }
-          setDraft(null);
-          onChange(Number(text));
-        }}
-        onBlur={() => {
-          setDraft(null);
-          // `min` only constrains the spinner and validity, not typing.
-          if (isLive && value != null && value < min) {
-            onChange(saved);
-          }
-        }}
-        onWheel={event => event.currentTarget.blur()}
-      />
+      <div className="w-24">
+        <Input
+          type="number"
+          min={min}
+          disabled={unlimited || locked}
+          value={draft ?? value ?? ""}
+          onChange={event => {
+            const text = event.target.value;
+            if (text === "") {
+              setDraft("");
+              return;
+            }
+            setDraft(null);
+            onChange(Number(text));
+          }}
+          onBlur={() => {
+            setDraft(null);
+            // `min` only constrains the spinner and validity, not typing.
+            if (isLive && value != null && value < min) {
+              onChange(saved);
+            }
+          }}
+          onWheel={event => event.currentTarget.blur()}
+        />
+      </div>
     </div>
   );
 };

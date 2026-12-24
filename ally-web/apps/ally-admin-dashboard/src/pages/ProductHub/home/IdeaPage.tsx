@@ -3,6 +3,7 @@ import React, { useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   useDeleteHubIdeaMutation,
@@ -305,43 +306,35 @@ export const IdeaPage: React.FC = () => {
           </Link>
         ) : (
           (drafting ? split : draft) && (
-            <button
-              type="button"
-              aria-pressed={panelOpen}
-              onClick={() => setPanel(!panelOpen)}
-              data-testid="idea-open-draft"
-              className={`${split ? "lg:hidden " : ""}flex min-h-9 shrink-0 cursor-pointer items-center gap-2 border border-solid px-3.5 text-sm ${
-                panelOpen
-                  ? "border-primary-500 bg-primary-50 text-primary-600"
-                  : "border-border-light bg-white text-typography-900 hover:bg-background-secondary"
-              }`}
-            >
-              {draftCopy.panel.button}
-              {interview.data?.checks?.total ? (
-                <span
-                  className={`px-1.5 text-xs ${
-                    draftReady(interview.data)
-                      ? "bg-success-50 text-success-700"
-                      : "bg-gray-100 text-typography-700"
-                  }`}
-                >
-                  {draftReady(interview.data)
-                    ? "✓"
-                    : draftCopy.panel.buttonProgress(
-                        interview.data.checks.settled,
-                        interview.data.checks.total,
-                      )}
-                </span>
-              ) : null}
-            </button>
+            <span className={split ? "flex shrink-0 lg:hidden" : "flex shrink-0"}>
+              <DsButton
+                variant={panelOpen ? "primary" : "secondary"}
+                aria-pressed={panelOpen}
+                onClick={() => setPanel(!panelOpen)}
+                data-testid="idea-open-draft"
+              >
+                {draftCopy.panel.button}
+                {interview.data?.checks?.total ? (
+                  <span
+                    className={`px-1.5 text-xs ${
+                      draftReady(interview.data)
+                        ? "bg-success-50 text-success-700"
+                        : "bg-gray-100 text-typography-700"
+                    }`}
+                  >
+                    {draftReady(interview.data)
+                      ? "✓"
+                      : draftCopy.panel.buttonProgress(
+                          interview.data.checks.settled,
+                          interview.data.checks.total,
+                        )}
+                  </span>
+                ) : null}
+              </DsButton>
+            </span>
           )
         )}
-        <button
-          type="button"
-          aria-expanded={details}
-          onClick={() => setDetails(v => !v)}
-          className="min-h-9 shrink-0 border border-border-light bg-white px-3.5 text-sm text-typography-900 hover:bg-background-secondary"
-        >
+        <DsButton variant="secondary" aria-expanded={details} onClick={() => setDetails(v => !v)}>
           {details ? (
             c.hideDetails
           ) : (
@@ -354,7 +347,7 @@ export const IdeaPage: React.FC = () => {
               )}
             </>
           )}
-        </button>
+        </DsButton>
         {menu.length > 0 && (
           <div className="shrink-0" data-testid="idea-menu">
             {/* The Opportunity page's ⋯ menu, reused: Close or Reopen, and Delete. */}
@@ -495,13 +488,9 @@ export const IdeaPage: React.FC = () => {
             <div className="flex flex-col gap-3 px-4 py-4 md:px-6">
               <div className="flex items-center justify-between lg:hidden">
                 <span className="text-base font-semibold">{od.draft.title}</span>
-                <button
-                  type="button"
-                  onClick={() => setPanel(false)}
-                  className="min-h-9 border border-solid border-border-light bg-white px-3.5 text-sm"
-                >
+                <DsButton variant="secondary" onClick={() => setPanel(false)}>
                   {od.draft.hide}
-                </button>
+                </DsButton>
               </div>
               <IdeaDraftDocument ideaId={idea.id} title={idea.title} />
             </div>

@@ -1,5 +1,6 @@
 import { FC, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Close } from "@assets";
 import { BranchingOutcomeTone, BranchingScenarioContent } from "@types";
 
@@ -61,14 +62,14 @@ export const BranchingPreviewModal: FC<BranchingPreviewModalProps> = ({ content,
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-light">
           <span className="text-sm font-semibold text-typography-900">Preview</span>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<Close className="w-4 h-4" />}
             onClick={onClose}
             aria-label="Close"
-            className="text-typography-500 hover:text-typography-700"
-          >
-            <Close className="w-4 h-4" />
-          </button>
+          />
         </div>
 
         <div
@@ -137,13 +138,11 @@ export const BranchingPreviewModal: FC<BranchingPreviewModalProps> = ({ content,
                         {node.takeaway}
                       </p>
                     )}
-                    <button
-                      type="button"
-                      onClick={restart}
-                      className="w-fit rounded-md border border-border-light px-3 py-1.5 text-sm text-typography-800 hover:bg-secondary-50"
-                    >
-                      Start again
-                    </button>
+                    <div>
+                      <Button variant="secondary" size="sm" onClick={restart}>
+                        Start again
+                      </Button>
+                    </div>
                   </div>
                 ) : sceneMode(node) === "oneButton" ? (
                   (node.choices ?? []).slice(0, 1).map(choice => {

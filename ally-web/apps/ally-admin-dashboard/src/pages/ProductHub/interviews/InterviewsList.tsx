@@ -2,6 +2,7 @@ import React, { useId } from "react";
 
 import { Link, useLocation } from "react-router-dom";
 
+import { Select } from "@ally-ui-mono/design-system";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 
 import { shortDate } from "../copy";
@@ -22,18 +23,6 @@ export const useCanSeeInterviews = (): boolean => {
   const { permissions, features } = useRoadmapAccess();
   return canSeeInterviews(permissions, features);
 };
-
-const chevron = (
-  <svg
-    width="12"
-    height="12"
-    viewBox="0 0 12 12"
-    aria-hidden
-    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
-  >
-    <path d="M2 4l4 4 4-4" fill="currentColor" className="text-typography-700" />
-  </svg>
-);
 
 /**
  * The left panel's middle on Interviews (board HubInterviewNote): "Interviews" and "+ New note",
@@ -137,21 +126,13 @@ export const InterviewsList: React.FC<{ onNavigate?: () => void; phone?: boolean
           <label htmlFor={selectId} className="sr-only">
             {c.viewLabel}
           </label>
-          <select
+          <Select
             id={selectId}
-            data-testid="hub-interviews-view"
+            aria-label={c.viewLabel}
             value={view}
-            onChange={e => setView(e.target.value as NotesView)}
-            className={`w-full cursor-pointer appearance-none border border-solid border-border-medium bg-background-secondary pl-2.5 pr-14 text-sm font-medium text-typography-900 ${
-              phone ? "h-10" : "h-9"
-            }`}
-          >
-            {NOTES_VIEWS.map(v => (
-              <option key={v} value={v}>
-                {c.views[v]}
-              </option>
-            ))}
-          </select>
+            onValueChange={v => setView(v as NotesView)}
+            options={NOTES_VIEWS.map(v => ({ value: v, label: c.views[v] }))}
+          />
           {loaded && (
             <span
               className="pointer-events-none absolute right-7 top-1/2 -translate-y-1/2 text-xs text-typography-500"
@@ -160,7 +141,6 @@ export const InterviewsList: React.FC<{ onNavigate?: () => void; phone?: boolean
               {rows.length}
             </span>
           )}
-          {chevron}
         </div>
       </div>
       <div className="relative min-h-0 flex-1 overflow-y-auto">{body}</div>

@@ -3,6 +3,7 @@ import React from "react";
 import { BackArrowIcon, CheckCircle, Refresh, User, WarningAlt } from "@icons";
 import { Link } from "react-router-dom";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { useGetBuilderThreadQuery } from "@api";
 import { ROUTES, en } from "@constants";
 import { BuilderDecision, BuilderNowSession, BuilderWaitingOn } from "@types";
@@ -78,15 +79,17 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
 
   return (
     <section aria-labelledby="session-panel-title" className="flex flex-col gap-5">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex w-fit items-center gap-1.5 py-1 text-sm text-typography-600 hover:text-typography-900"
-      >
-        <BackArrowIcon className="h-4 w-4" aria-hidden />
-        {strings.back}
-        {showKeys && <kbd className="ml-1 font-mono text-[11px]">Esc</kbd>}
-      </button>
+      <div className="w-fit">
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<BackArrowIcon className="h-4 w-4" aria-hidden />}
+          onClick={onBack}
+        >
+          {strings.back}
+          {showKeys && <kbd className="ds-type-code">Esc</kbd>}
+        </Button>
+      </div>
 
       <div>
         <p className="font-mono text-xs text-typography-500">{code}</p>
@@ -150,13 +153,9 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
                 className="flex items-center justify-between gap-3 border border-border-light bg-white px-3 py-2.5"
               >
                 <span className="min-w-0 text-sm">{decision.prompt}</span>
-                <button
-                  type="button"
-                  className="min-h-[36px] shrink-0 border border-typography-900 px-3 text-sm"
-                  onClick={() => onAnswer(decision.id)}
-                >
+                <Button variant="secondary" size="sm" onClick={() => onAnswer(decision.id)}>
                   {strings.answer}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -186,15 +185,10 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
                     </span>{" "}
                     {entry.prompt}
                     {entry.entryType === "tell" && entry.tellStatus && (
-                      <span
-                        className={[
-                          "ml-2 whitespace-nowrap rounded-full border px-2 py-px text-[11px]",
-                          entry.tellStatus === "applied"
-                            ? "border-green-700 text-green-700"
-                            : "border-neutral-500 text-typography-600",
-                        ].join(" ")}
-                      >
-                        {strings.tellStatus[entry.tellStatus]}
+                      <span className="ml-2">
+                        <Tag tone={entry.tellStatus === "applied" ? "success" : "neutral"}>
+                          {strings.tellStatus[entry.tellStatus]}
+                        </Tag>
                       </span>
                     )}
                   </p>
@@ -205,20 +199,16 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
                   )}
                   {entry.entryType === "ask" && entry.chosenLabel && (
                     <p className="mt-2 flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        className="min-h-[32px] border border-typography-900 px-3 text-sm"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => onTellThis(entry.chosenLabel ?? "")}
                       >
                         {strings.tellThis(code)}
-                      </button>
-                      <button
-                        type="button"
-                        className="text-sm underline underline-offset-2"
-                        onClick={() => onMakeRule(entry.id)}
-                      >
+                      </Button>
+                      <Button variant="link" size="sm" onClick={() => onMakeRule(entry.id)}>
                         {strings.makeRule}
-                      </button>
+                      </Button>
                     </p>
                   )}
                 </div>
@@ -263,9 +253,9 @@ export const SessionPanel: React.FC<SessionPanelProps> = ({
             </a>
           ))}
           {session.putBackEligible && (
-            <button type="button" className="underline underline-offset-2" onClick={onPutBack}>
+            <Button variant="link" size="sm" onClick={onPutBack}>
               {strings.putBack}
-            </button>
+            </Button>
           )}
         </p>
       </div>

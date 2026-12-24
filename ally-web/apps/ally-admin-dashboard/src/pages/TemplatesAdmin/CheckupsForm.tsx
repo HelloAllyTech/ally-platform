@@ -1,5 +1,7 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import {
   Card,
@@ -11,7 +13,6 @@ import {
   Problems,
   removeAt,
   replaceAt,
-  secondaryClass,
   Select,
   TextArea,
   TextInput,
@@ -52,13 +53,14 @@ export const CheckupsForm: React.FC<FormProps> = ({ value: t, onChange, issues, 
             title={c.send || `Question ${i + 1}`}
             problems={issuesAt(issues, at).filter(x => x.severity === "error").length}
             actions={
-              <button
+              <Button
                 type="button"
-                className={secondaryClass}
+                variant="secondary"
+                size="sm"
                 onClick={() => setCheckups(removeAt(t.checkups, i))}
               >
                 {K.remove}
-              </button>
+              </Button>
             }
           >
             <Field label={K.send} issues={issuesOn(issues, `${at}.send`)}>
@@ -119,15 +121,16 @@ export const CheckupsForm: React.FC<FormProps> = ({ value: t, onChange, issues, 
         );
       })}
 
-      <button
+      <Button
         type="button"
-        className={secondaryClass}
+        variant="secondary"
+        size="sm"
         onClick={add}
         disabled={t.checkups.length >= MAX_CHECKUPS}
         data-testid="checkup-add"
       >
         {K.add}
-      </button>
+      </Button>
     </div>
   );
 };

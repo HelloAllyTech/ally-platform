@@ -1,5 +1,6 @@
 import { FC, useEffect, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { ArrowSolid } from "@assets";
 import {
   CHOOSE_FROM_LIBRARY_LABEL,
@@ -96,28 +97,22 @@ export const ComponentTypePicker: FC<ComponentTypePickerProps> = ({
         {TYPE_ORDER.map(type =>
           subChoiceType === type ? (
             <div key={type} className="flex flex-col rounded-md px-2 py-1.5 gap-1 bg-secondary-50">
-              <button
-                type="button"
-                onClick={() => setSubChoiceType(null)}
-                className="inline-flex items-center gap-1 text-xs text-typography-500 hover:text-typography-700 w-fit mb-1"
-              >
-                <ArrowSolid className="w-3 h-3 rotate-90" />
-                Back
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelect(type)}
-                className="text-left rounded-md px-2 py-2 text-sm font-medium text-typography-900 hover:bg-white"
-              >
+              <div className="w-fit">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<ArrowSolid className="w-3 h-3 rotate-90" />}
+                  onClick={() => setSubChoiceType(null)}
+                >
+                  Back
+                </Button>
+              </div>
+              <Button variant="ghost" onClick={() => onSelect(type)}>
                 {START_BLANK_LABEL}
-              </button>
-              <button
-                type="button"
-                onClick={() => setTemplateModalType(type)}
-                className="text-left rounded-md px-2 py-2 text-sm font-medium text-typography-900 hover:bg-white"
-              >
+              </Button>
+              <Button variant="ghost" onClick={() => setTemplateModalType(type)}>
                 {CHOOSE_FROM_LIBRARY_LABEL}
-              </button>
+              </Button>
             </div>
           ) : (
             <button

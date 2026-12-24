@@ -2,6 +2,8 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 /**
  * Small pieces the Debriefs pages share. Colours are Carbon's (White theme) through the admin's
  * Tailwind tokens; Carbon orange has no Tailwind token, so it is written as the hex.
@@ -67,7 +69,7 @@ const TAG: Record<TagTone, string> = {
   neutral: "bg-neutral-100 text-neutral-900",
   info: "bg-primary-50 text-primary-700",
   success: "bg-success-50 text-success-600",
-  warning: "bg-[#FFF2E8] text-[#8A3800]",
+  warning: "bg-ds-warning-bg text-ds-warning",
   danger: "bg-destructive-100 text-destructive-600",
   urgent: "bg-destructive-500 text-white",
   flag: "bg-destructive-100 text-destructive-600",
@@ -107,27 +109,22 @@ export function Segmented<T extends string>({
     <div
       role={role}
       aria-label={label}
-      className="inline-flex flex-wrap gap-1 rounded-sm bg-neutral-100 p-1"
+      className="inline-flex flex-wrap gap-1 rounded-sm bg-ds-sunken p-1"
     >
       {items.map(item => {
         const on = item.id === value;
         return (
-          <button
+          <Button
             key={item.id}
-            type="button"
+            variant={on ? "primary" : "ghost"}
+            size="sm"
             role={role === "tablist" ? "tab" : undefined}
             aria-selected={role === "tablist" ? on : undefined}
             aria-pressed={role === "group" ? on : undefined}
             onClick={() => onChange(item.id)}
-            className={[
-              "inline-flex h-9 items-center gap-2 rounded-sm px-3.5 text-sm",
-              on
-                ? "bg-neutral-900 font-semibold text-white"
-                : "bg-transparent font-medium text-neutral-700",
-            ].join(" ")}
           >
             {item.label}
-          </button>
+          </Button>
         );
       })}
     </div>
@@ -155,22 +152,23 @@ export const Disclosure: React.FC<{
   openLabel?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
-  buttonClassName?: string;
   buttonTestId?: string;
   testId?: string;
-}> = ({ label, openLabel, children, className, buttonClassName, buttonTestId, testId }) => {
+}> = ({ label, openLabel, children, className, buttonTestId, testId }) => {
   const [open, setOpen] = useState(false);
   return (
     <div className={className} data-testid={testId}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
-        className={buttonClassName}
-        data-testid={buttonTestId}
-      >
-        {open ? (openLabel ?? label) : label}
-      </button>
+      <div className="self-start">
+        <Button
+          variant="link"
+          size="sm"
+          aria-expanded={open}
+          onClick={() => setOpen(o => !o)}
+          data-testid={buttonTestId}
+        >
+          {open ? (openLabel ?? label) : label}
+        </Button>
+      </div>
       {open && children}
     </div>
   );

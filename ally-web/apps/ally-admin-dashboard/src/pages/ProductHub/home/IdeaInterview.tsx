@@ -3,6 +3,7 @@ import React, { useId, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerResult,
@@ -1469,9 +1470,8 @@ export const InterviewComposer: React.FC<{
           {idea.fromOldRoadmap ? c.closedBarOld : c.closedBar(shortDate(idea.updatedAt) ?? "")}
         </span>
         {!idea.fromOldRoadmap && (
-          <button
-            type="button"
-            className="min-h-9 border border-solid border-primary-500 bg-transparent px-4 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50"
+          <DsButton
+            variant="secondary"
             disabled={reopening.isLoading}
             onClick={() =>
               act({ id: idea.id, action: "reopen" })
@@ -1480,7 +1480,7 @@ export const InterviewComposer: React.FC<{
             }
           >
             {c.reopen}
-          </button>
+          </DsButton>
         )}
       </div>
     );

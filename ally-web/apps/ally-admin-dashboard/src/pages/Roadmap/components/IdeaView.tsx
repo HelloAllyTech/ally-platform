@@ -4,6 +4,7 @@ import { Chat, Close, DockToRight, Maximize } from "@icons";
 import { AnimatePresence, PanInfo, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   Accordion,
   AccordionItem,
@@ -683,14 +684,14 @@ const PhoneCommentButton: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => 
   if (!session.enabled && item.sessionId) return null;
   return (
     <>
-      <button
-        type="button"
+      <DsButton
+        variant="secondary"
+        size="lg"
+        iconOnly
         onClick={() => setOpen(true)}
         aria-label={copy.commentOpen}
-        className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border-light"
-      >
-        <Chat size={20} aria-hidden />
-      </button>
+        icon={<Chat size={20} aria-hidden />}
+      />
       <BottomSheet
         open={open}
         onClose={() => setOpen(false)}

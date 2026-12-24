@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
+import { Button as DsButton, Checkbox, Select } from "@ally-ui-mono/design-system";
 import {
   type HubOpportunityRow,
   type HubRoadmap,
@@ -181,47 +182,43 @@ export const RoadmapBoard: React.FC = () => {
     <>
       <label className="flex items-center gap-1.5 text-typography-700 max-md:justify-between max-md:gap-3">
         {c.leader}
-        <select
-          value={leader}
-          onChange={e => set(LEADER_PARAM, e.target.value === "anyone" ? null : e.target.value)}
-          className="border border-solid border-border-medium bg-white px-1.5 py-1 text-sm text-typography-900"
-        >
-          <option value="anyone">{c.anyone}</option>
-          {me !== null && <option value="me">{c.you}</option>}
-          <option value="none">{c.noLeader}</option>
-          {people.map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
+        <span className="w-44 min-w-0 max-md:w-auto max-md:flex-1">
+          <Select
+            aria-label={c.leader}
+            value={leader}
+            onValueChange={v => set(LEADER_PARAM, v === "anyone" ? null : v)}
+            options={[
+              { value: "anyone", label: c.anyone },
+              ...(me !== null ? [{ value: "me", label: c.you }] : []),
+              { value: "none", label: c.noLeader },
+              ...people.map(([id, name]) => ({ value: String(id), label: name })),
+            ]}
+          />
+        </span>
       </label>
       {!!goals?.goals.length && (
         <label className="flex items-center gap-1.5 text-typography-700 max-md:justify-between max-md:gap-3">
           {c.goal}
-          <select
-            value={goal}
-            onChange={e => set(GOAL_PARAM, e.target.value === "all" ? null : e.target.value)}
-            className="max-w-[180px] border border-solid border-border-medium bg-white px-1.5 py-1 text-sm text-typography-900"
-          >
-            <option value="all">{c.allGoals}</option>
-            {goals.goals.map(g => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
+          <span className="w-44 min-w-0 max-md:w-auto max-md:flex-1">
+            <Select
+              aria-label={c.goal}
+              value={goal}
+              onValueChange={v => set(GOAL_PARAM, v === "all" ? null : v)}
+              options={[
+                { value: "all", label: c.allGoals },
+                ...goals.goals.map(g => ({ value: g.id, label: g.name })),
+              ]}
+            />
+          </span>
         </label>
       )}
-      <label className="flex items-center gap-1.5 text-typography-700 max-md:min-h-11 max-md:gap-3">
-        <input
-          className="max-md:size-5"
-          type="checkbox"
+      <div className="flex items-center gap-1.5 text-typography-700 max-md:min-h-11 max-md:gap-3">
+        <Checkbox
+          label={c.showClosed}
           checked={showClosed}
-          onChange={e => set(CLOSED_PARAM, e.target.checked ? "1" : null)}
+          onCheckedChange={checked => set(CLOSED_PARAM, checked ? "1" : null)}
         />
-        {c.showClosed}
-      </label>
+      </div>
     </>
   );
   return (
@@ -233,35 +230,33 @@ export const RoadmapBoard: React.FC = () => {
           className="flex border border-solid border-border-medium"
         >
           {(["board", "list"] as const).map(v => (
-            <button
+            <DsButton
               key={v}
-              type="button"
+              variant={view === v ? "primary" : "ghost"}
+              size="sm"
               aria-pressed={view === v}
               onClick={() => set(VIEW_PARAM, v === "list" ? "list" : null)}
-              className={`cursor-pointer border-0 px-3.5 py-1.5 text-sm ${
-                view === v ? "bg-gray-900 text-white" : "bg-white text-typography-900"
-              }`}
             >
               {c.view[v]}
-            </button>
+            </DsButton>
           ))}
         </div>
         {phone ? (
-          <button
-            type="button"
+          <DsButton
+            variant="secondary"
+            size="sm"
             aria-expanded={filtersOpen}
             aria-controls="hub-roadmap-filters"
             data-testid="hub-roadmap-filters-button"
             onClick={() => setFiltersOpen(v => !v)}
-            className="flex cursor-pointer items-center gap-2 border border-solid border-border-medium bg-white px-3 text-sm text-typography-900"
           >
             {c.filters}
             {filterCount > 0 && (
-              <span className="rounded-[10px] bg-gray-900 px-[7px] text-xs font-semibold text-white">
+              <span className="rounded-ds-full bg-gray-900 px-ds-2 text-xs font-semibold text-white">
                 {filterCount}
               </span>
             )}
-          </button>
+          </DsButton>
         ) : (
           filters
         )}
@@ -450,18 +445,17 @@ const PhoneColumns: React.FC<{
         <div className="px-4 pb-2" data-testid="hub-board-phone-tabs">
           <label className="flex items-center gap-3 text-sm text-typography-700">
             {c.columnLabel}
-            <select
-              value={picked}
-              onChange={e => setInView(e.target.value as Column)}
-              data-testid="hub-board-column-select"
-              className="min-w-0 flex-1 border border-solid border-border-medium bg-white px-3 font-semibold text-typography-900"
-            >
-              {columns.map(col => (
-                <option key={col} value={col}>
-                  {`${c.column[col].name} (${counts[col] ?? 0})`}
-                </option>
-              ))}
-            </select>
+            <span className="min-w-0 flex-1" data-testid="hub-board-column-select">
+              <Select
+                aria-label={c.columnLabel}
+                value={picked}
+                onValueChange={v => setInView(v as Column)}
+                options={columns.map(col => ({
+                  value: col,
+                  label: `${c.column[col].name} (${counts[col] ?? 0})`,
+                }))}
+              />
+            </span>
           </label>
         </div>
         <div data-testid="hub-board-columns" className="flex flex-col px-4 pb-6">
@@ -481,21 +475,17 @@ const PhoneColumns: React.FC<{
           className="flex gap-1.5 overflow-x-auto whitespace-nowrap px-4 pb-2"
         >
           {columns.map(col => (
-            <button
+            <DsButton
               key={col}
-              type="button"
+              variant={inView === col ? "primary" : "secondary"}
+              size="sm"
               role="tab"
               aria-selected={inView === col}
               onClick={() => go(col)}
-              className={`shrink-0 cursor-pointer border border-solid px-3 py-1.5 text-sm ${
-                inView === col
-                  ? "border-gray-900 bg-gray-900 text-white"
-                  : "border-border-medium bg-white text-typography-900"
-              }`}
             >
               {c.column[col].name}
-              <span className="ml-1.5 text-xs opacity-80">{counts[col] ?? 0}</span>
-            </button>
+              <span className="text-xs opacity-80">{counts[col] ?? 0}</span>
+            </DsButton>
           ))}
         </div>
       </div>

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useDeletePromptMutation,
   useDuplicatePromptMutation,
@@ -242,8 +243,11 @@ export const PromptManagement: React.FC<PromptManagementProps> = ({ header }) =>
   // the panel can flip to its "couldn't save — retry" state.
   const handlePromptAutoSave = async (promptData: Prompt) => {
     if (!promptData.id) return;
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { id, createdAt, updatedAt, ...rest } = promptData;
+
+    // The server owns the id and the timestamps; everything else is the edit.
+    const rest: Omit<Prompt, "id" | "createdAt" | "updatedAt"> = Object.fromEntries(
+      Object.entries(promptData).filter(([k]) => !["id", "createdAt", "updatedAt"].includes(k)),
+    ) as Omit<Prompt, "id" | "createdAt" | "updatedAt">;
     await updatePrompt({
       id: promptData.id,
       prompt: rest,
@@ -304,17 +308,14 @@ export const PromptManagement: React.FC<PromptManagementProps> = ({ header }) =>
 
   const tableFooter =
     filters.categories.length > 0 ? null : (
-      <button
-        type="button"
-        onClick={handleLoadMore}
-        className="flex justify-start items-center py-4 text-typography-700 hover:text-typography-900 disabled:opacity-50 w-[200px]"
-        disabled={isFetching || !hasMore}
-      >
-        <span>+</span>
-        <span className="text-base ml-[5px] font-primary">
-          {isFetching ? en.common.loading : hasMore ? en.common.loadMore : en.common.noMoreData}
-        </span>
-      </button>
+      <div className="flex justify-start py-4">
+        <Button variant="ghost" onClick={handleLoadMore} disabled={isFetching || !hasMore}>
+          <span>+</span>
+          <span>
+            {isFetching ? en.common.loading : hasMore ? en.common.loadMore : en.common.noMoreData}
+          </span>
+        </Button>
+      </div>
     );
 
   return (

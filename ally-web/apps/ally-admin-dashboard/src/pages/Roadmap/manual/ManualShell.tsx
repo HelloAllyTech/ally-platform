@@ -5,6 +5,7 @@ import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { ReactReduxContext } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   productManualAPI,
@@ -256,15 +257,16 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
           className="flex h-11 shrink-0 items-center gap-1 border-b border-border-light px-3"
         >
           {compact && (
-            <button
-              type="button"
-              className={toolbarButton}
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly={phone}
               onClick={() => setDrawerOpen(true)}
               aria-label={copy.openContents}
+              icon={<Menu size={16} aria-hidden />}
             >
-              <Menu size={16} aria-hidden />
-              {!phone && copy.openContents}
-            </button>
+              {copy.openContents}
+            </Button>
           )}
           <button
             type="button"
@@ -279,22 +281,22 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
           </button>
           <span className="flex-1" />
           <div role="group" aria-label={copy.modeLabel} className="flex">
-            <button
-              type="button"
-              className={toolbarButton}
+            <Button
+              variant={view === "reader" ? "secondary" : "ghost"}
+              size="sm"
               aria-pressed={view === "reader"}
               onClick={() => setView("reader")}
             >
               {copy.reader}
-            </button>
-            <button
-              type="button"
-              className={toolbarButton}
+            </Button>
+            <Button
+              variant={view === "map" ? "secondary" : "ghost"}
+              size="sm"
               aria-pressed={view === "map"}
               onClick={() => setView("map")}
             >
               {copy.map}
-            </button>
+            </Button>
           </div>
           {/* Core concepts is the Developer Wiki's page, so it opens in a new tab. */}
           <a
@@ -308,27 +310,27 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
             <Launch size={16} aria-hidden />
             {!compact && en.roadmapV2Tools.concepts.button}
           </a>
-          <button
-            type="button"
-            className={toolbarButton}
+          <Button
+            variant={split ? "secondary" : "ghost"}
+            size="sm"
             aria-pressed={split}
             aria-label={copy.askAria}
             title={copy.askAria}
             onClick={() => (split ? closeSplit() : openSplit())}
+            icon={split ? <Close size={16} aria-hidden /> : <Chat size={16} aria-hidden />}
           >
-            {split ? <Close size={16} aria-hidden /> : <Chat size={16} aria-hidden />}
             {copy.ask}
-          </button>
+          </Button>
           {manualState?.canAdminister && (
-            <button
-              type="button"
-              className={toolbarButton}
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
               aria-label={copy.settings}
               title={copy.settings}
               onClick={() => setAdminOpen(true)}
-            >
-              <Settings size={16} aria-hidden />
-            </button>
+              icon={<Settings size={16} aria-hidden />}
+            />
           )}
         </div>
 

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/localization/translate_ref.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../lab_roleplay/data/lab_roleplay_models.dart';
 import '../../../simulations/data/simulation_models.dart';
 import '../../../simulations/data/simulations_repository.dart';
 import '../../../simulations/presentation/start_simulation/start_simulation_controller.dart';
@@ -100,13 +101,14 @@ class _RoleplayCasePlayerState extends ConsumerState<RoleplayCasePlayer> {
     if (scenarioId == null) return;
     widget.onLaunched();
     // A released Roleplay Lab roleplay plays on the Lab call screen, still as
-    // this course item.
+    // this course item. While the scenario is still loading the start below
+    // looks the engine up itself, so a quick tap never starts a Simulation.
     if (scenario?.isLabRoleplay ?? false) {
       context.push(
-        Uri(
-          path: '/lab-roleplay/$scenarioId',
-          queryParameters: {'trackItemProgressId': payload.trackItemProgressId},
-        ).toString(),
+        labRoleplayLocation(
+          scenarioId,
+          LabContainer(trackItemProgressId: payload.trackItemProgressId),
+        ),
       );
       return;
     }

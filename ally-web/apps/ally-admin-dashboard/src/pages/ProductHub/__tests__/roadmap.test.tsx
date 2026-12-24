@@ -1,8 +1,10 @@
 import React from "react";
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 /** Chunk 08: the Roadmap feed, its preview, an Opportunity's page and a document. */
 const api = vi.hoisted(() => ({
@@ -559,14 +561,14 @@ describe("Roadmap feed", () => {
     expect(screen.queryByTestId("hub-new-opportunity")).toBeNull();
   });
 
-  it("filters by leader, and lists them as a table", () => {
+  it("filters by leader, and lists them as a table", async () => {
     board();
     renderAt("/product-hub/roadmap?view=list");
     expect(screen.getAllByTestId("hub-roadmap-row")).toHaveLength(5);
     expect(screen.getByText("5 of 6 · Closed hidden")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Leader"), { target: { value: "me" } });
+    await pickOption(screen.getByRole("combobox", { name: "Leader" }), "You");
+    await waitFor(() => expect(screen.getAllByTestId("hub-roadmap-row")).toHaveLength(1));
     const rows = screen.getAllByTestId("hub-roadmap-row");
-    expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toMatch(/Faster session notes.*OPP-0142.*Opportunity.*You/);
   });
 
@@ -821,10 +823,11 @@ describe("The Roadmap in order (12-23)", () => {
     const row = screen.getByTestId("opportunity-order");
     expect(row.textContent).toContain("of 3 open");
     expect(row.textContent).toContain("Placed by the Hub agent: Reason 3.");
-    const pick = within(row).getByLabelText("Order") as HTMLSelectElement;
-    expect(pick.value).toBe("2");
-    expect([...pick.options].map(o => o.value)).toEqual(["1", "2", "3"]);
-    fireEvent.change(pick, { target: { value: "1" } });
+    const pick = within(row).getByRole("combobox", { name: "Order" });
+    expect(pick.textContent).toBe("2");
+    await userEvent.click(pick);
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual(["1", "2", "3"]);
+    await userEvent.click(screen.getByRole("option", { name: "1" }));
     await waitFor(() => expect(api.order).toHaveBeenCalledWith({ code: "OPP-0003", position: 1 }));
     unmount();
     show("", false).unmount();
@@ -1089,7 +1092,7 @@ describe("The PRD's old page (12-24)", () => {
 describe("The PRD document (chunk 10p)", () => {
   it("shows each written section, readable sources, the bet line, the bars and the footer", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     renderAt("/product-hub/roadmap/OPP-0142");
     const doc = screen.getByTestId("prd-document");
     expect(
@@ -1138,14 +1141,15 @@ describe("The PRD document (chunk 10p)", () => {
     expect(writeText.mock.calls[0][0]).toContain("Version 2");
   });
 
-  it("reads another version from the Version menu", () => {
+  it("reads another version from the Version menu", async () => {
     renderAt("/product-hub/roadmap/OPP-0142");
-    const menu = screen.getByTestId("prd-version-menu") as HTMLSelectElement;
-    expect([...menu.options].map(o => o.textContent)).toEqual([
+    const menu = within(screen.getByTestId("prd-version-menu")).getByRole("combobox");
+    await userEvent.click(menu);
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
       "2 · 10 Dec, the Hub: all sections locked",
       "1 · 9 Dec, the Hub: Problem & evidence locked",
     ]);
-    fireEvent.change(menu, { target: { value: "1" } });
+    await userEvent.click(screen.getByRole("option", { name: /^1 · 9 Dec/ }));
     expect(api.prdDocArgs.current.at(-1)).toEqual({ code: "OPP-0142", version: 1 });
   });
 
@@ -1582,11 +1586,11 @@ describe("Editing a PRD section (12-10)", () => {
     expect(screen.queryByTestId("prd-edit-summary")).toBeNull();
   });
 
-  it("shows who wrote each version in the Version menu", () => {
+  it("shows who wrote each version in the Version menu", async () => {
     api.prdDoc.current = edited();
     renderAt("/product-hub/roadmap/OPP-0142");
-    const menu = screen.getByTestId("prd-version-menu") as HTMLSelectElement;
-    expect([...menu.options].map(o => o.textContent)).toEqual([
+    await userEvent.click(within(screen.getByTestId("prd-version-menu")).getByRole("combobox"));
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
       "3 · 10 Dec, Asha Rao: Shorter summary",
       "2 · 10 Dec, the Hub: all sections locked",
       "1 · 9 Dec, the Hub: Problem & evidence locked",

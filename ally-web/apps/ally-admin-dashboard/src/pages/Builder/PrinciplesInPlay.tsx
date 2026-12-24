@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle2, CircleDashed, Quote, Scale, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button, Switch } from "@ally-ui-mono/design-system";
 import { useGetBuilderPrinciplesQuery, useSetBuilderPrinciplesOffMutation } from "@api";
 import { en } from "@constants";
 import { BuilderPrincipleStatus } from "@types";
@@ -28,8 +29,6 @@ const STATUS_TONE: Record<BuilderPrincipleStatus, "good" | "warning" | "info" | 
   cited: "info",
   open: "muted",
 };
-
-const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500";
 
 /**
  * Principles in play for one Builder session: what the interview is being guided by, each with
@@ -76,13 +75,9 @@ export const PrinciplesInPlay: React.FC<{ sessionId: string; live: boolean }> = 
       return (
         <p className="flex flex-wrap items-center gap-2 text-xs text-red-700" role="alert">
           {strings.loadFailed}
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className={`rounded underline ${focusRing}`}
-          >
+          <Button variant="link" size="sm" onClick={() => void refetch()}>
             {strings.retry}
-          </button>
+          </Button>
         </p>
       );
     }
@@ -171,30 +166,12 @@ export const PrinciplesInPlay: React.FC<{ sessionId: string; live: boolean }> = 
       </summary>
       <div className="max-h-72 space-y-3 overflow-y-auto px-4 pb-3">
         {data && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={!off}
-            aria-label={strings.switchLabel}
+          <Switch
+            label={strings.switchLabel}
+            checked={!off}
             disabled={switching}
-            onClick={() => void flip()}
-            className={`inline-flex items-center gap-2 rounded py-1 text-xs text-typography-700 disabled:opacity-60 ${focusRing}`}
-            data-testid="principles-switch"
-          >
-            <span
-              aria-hidden
-              className={`relative inline-block h-4 w-7 rounded-full transition-colors motion-reduce:transition-none ${
-                off ? "bg-neutral-300" : "bg-green-600"
-              }`}
-            >
-              <span
-                className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all motion-reduce:transition-none ${
-                  off ? "left-0.5" : "left-3.5"
-                }`}
-              />
-            </span>
-            {strings.switchLabel}: {off ? strings.offWord : strings.on}
-          </button>
+            onCheckedChange={() => void flip()}
+          />
         )}
         {body()}
       </div>

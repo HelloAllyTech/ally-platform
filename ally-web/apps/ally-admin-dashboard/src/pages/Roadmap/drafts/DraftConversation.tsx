@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { AnimatePresence, motion } from "framer-motion";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -216,13 +217,13 @@ export const DraftConversation: React.FC<DraftConversationProps> = ({
                 {item.state === "failed" && (
                   <>
                     {copy.assistantUnavailable}
-                    <button
-                      type="button"
-                      className="text-primary-700 hover:underline"
+                    <DsButton
+                      variant="link"
+                      size="sm"
                       onClick={() => onRetrySend(item.idempotencyKey)}
                     >
                       {copy.retry}
-                    </button>
+                    </DsButton>
                   </>
                 )}
               </span>

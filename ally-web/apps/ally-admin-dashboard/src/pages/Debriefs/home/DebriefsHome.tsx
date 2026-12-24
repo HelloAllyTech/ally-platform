@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetDebriefHomeQuery,
   useGetDebriefSessionsQuery,
@@ -112,7 +113,7 @@ const Headline: React.FC<{ home: DebriefHomeV2; margin: number }> = ({ home, mar
   const head = homeHeadline(home.headline, home.thisWeek.undone, margin);
   return (
     <p
-      className="m-0 max-w-[980px] text-[22px] font-light leading-snug text-typography-900"
+      className="m-0 max-w-[980px] text-ds-h3 font-light leading-snug text-typography-900"
       data-testid="home-headline"
     >
       {head.score ? (
@@ -335,7 +336,7 @@ export const DebriefsHome: React.FC<EmbeddedProps> = ({ embedded = false }) => {
     <div className="flex flex-col gap-5 font-primary" data-testid="debriefs-home">
       <header className="flex flex-col gap-1.5">
         {!embedded && (
-          <h1 className="font-secondary text-[32px] font-normal leading-tight text-typography-900">
+          <h1 className="font-secondary text-ds-h1 font-normal leading-tight text-typography-900">
             {en.debriefs.title}
           </h1>
         )}
@@ -344,13 +345,9 @@ export const DebriefsHome: React.FC<EmbeddedProps> = ({ embedded = false }) => {
         ) : home.isError ? (
           <p className="m-0 text-sm text-neutral-700" data-testid="home-summary-error">
             {t.loadFailed}{" "}
-            <button
-              type="button"
-              className="text-primary-500 underline"
-              onClick={() => void home.refetch()}
-            >
+            <Button variant="link" size="sm" onClick={() => void home.refetch()}>
               {en.debriefs.v2.conversation.retry}
-            </button>
+            </Button>
           </p>
         ) : home.data ? null : (
           <LoadingBlock lines={1} />
@@ -371,45 +368,39 @@ export const DebriefsHome: React.FC<EmbeddedProps> = ({ embedded = false }) => {
       >
         <div className="hidden min-w-0 flex-1 lg:block" />
         <div className="flex flex-nowrap items-center gap-3" data-testid="home-actions">
-          <div
-            role="group"
-            aria-label={h.layoutLabel}
-            className="flex shrink-0 overflow-hidden rounded-sm border border-neutral-400"
-          >
-            {(["cards", "list"] as const).map((v, i) => (
-              <button
+          <div role="group" aria-label={h.layoutLabel} className="flex shrink-0">
+            {(["cards", "list"] as const).map(v => (
+              <Button
                 key={v}
-                type="button"
+                variant={list === (v === "list") ? "secondary" : "ghost"}
+                size="sm"
+                iconOnly
                 aria-label={h.layout[v]}
                 aria-pressed={list === (v === "list")}
                 onClick={() => set({ view: v === "list" ? "list" : null })}
-                className={[
-                  "flex h-[34px] w-10 items-center justify-center",
-                  i ? "border-l border-neutral-400" : "",
-                  list === (v === "list") ? "bg-neutral-100" : "bg-white",
-                ].join(" ")}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="#393939"
-                  strokeWidth="1.5"
-                  aria-hidden="true"
-                >
-                  {v === "cards" ? (
-                    <>
-                      <rect x="2" y="2" width="5" height="5" rx="1" />
-                      <rect x="9" y="2" width="5" height="5" rx="1" />
-                      <rect x="2" y="9" width="5" height="5" rx="1" />
-                      <rect x="9" y="9" width="5" height="5" rx="1" />
-                    </>
-                  ) : (
-                    <path d="M2 4h12M2 8h12M2 12h12" />
-                  )}
-                </svg>
-              </button>
+                icon={
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    aria-hidden="true"
+                  >
+                    {v === "cards" ? (
+                      <>
+                        <rect x="2" y="2" width="5" height="5" rx="1" />
+                        <rect x="9" y="2" width="5" height="5" rx="1" />
+                        <rect x="2" y="9" width="5" height="5" rx="1" />
+                        <rect x="9" y="9" width="5" height="5" rx="1" />
+                      </>
+                    ) : (
+                      <path d="M2 4h12M2 8h12M2 12h12" />
+                    )}
+                  </svg>
+                }
+              />
             ))}
           </div>
           {team && (
@@ -525,14 +516,14 @@ export const DebriefsHome: React.FC<EmbeddedProps> = ({ embedded = false }) => {
           <span className="shrink-0">{h.showing(shown.length, page.counts.all)}</span>
           {shown.length < page.counts.all &&
             (limit < MAX_LIMIT ? (
-              <button
-                type="button"
-                className="shrink-0 font-semibold text-primary-500"
+              <Button
+                variant="link"
+                size="sm"
                 disabled={sessions.isFetching}
                 onClick={() => setLimit(l => Math.min(l + PAGE_SIZE, MAX_LIMIT))}
               >
                 {h.showMore(Math.min(PAGE_SIZE, page.counts.all - shown.length))}
-              </button>
+              </Button>
             ) : (
               <span className="min-w-0 truncate">{h.narrowFilters}</span>
             ))}

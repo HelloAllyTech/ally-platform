@@ -1,21 +1,9 @@
 import { FC, ReactNode, useId } from "react";
 
+import { Button, Checkbox, Input, Textarea } from "@ally-ui-mono/design-system";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TooltipIcon } from "@src/assets";
 import { en } from "@src/constants";
-
-export const inputClass =
-  "w-full border border-border-light rounded-md h-10 px-3 text-base text-typography-900 bg-transparent focus:outline-none focus-visible:border-border-blue";
-export const textareaClass =
-  "w-full border border-border-light rounded-md px-3 py-2 text-base text-typography-900 bg-transparent focus:outline-none focus-visible:border-border-blue";
-const invalidClass = "!border-destructive-500";
-
-export const primaryButtonClass =
-  "h-10 px-4 text-base text-white bg-primary-500 hover:bg-primary-600 active:bg-primary-700 disabled:bg-neutral-300 disabled:text-neutral-500 disabled:cursor-not-allowed focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500";
-export const secondaryButtonClass =
-  "h-10 px-4 text-base text-primary-500 border border-primary-500 hover:bg-secondary-50 disabled:text-neutral-500 disabled:border-neutral-300 disabled:cursor-not-allowed focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500";
-export const linkButtonClass =
-  "text-sm text-primary-500 hover:underline disabled:text-neutral-500 disabled:no-underline disabled:cursor-not-allowed";
 
 /**
  * The help marker, as in the rest of the admin console (see ally-web's CLAUDE.md), with one
@@ -28,13 +16,13 @@ export const linkButtonClass =
  */
 export const HelpTip: FC<{ label: string; subject: string }> = ({ label, subject }) => (
   <Tooltip description={label} align="top">
-    <button
-      type="button"
-      className="cursor-pointer inline-flex items-center"
+    <Button
+      variant="ghost"
+      size="sm"
+      iconOnly
+      icon={<TooltipIcon />}
       aria-label={en.textHelpline.moreInfoAbout(subject)}
-    >
-      <TooltipIcon />
-    </button>
+    />
   </Tooltip>
 );
 
@@ -99,7 +87,7 @@ export const TextField: FC<{
   const id = useId();
   return (
     <Field id={id} label={label} tooltip={tooltip} error={error}>
-      <input
+      <Input
         id={id}
         type="text"
         value={value}
@@ -108,7 +96,6 @@ export const TextField: FC<{
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy(id, error)}
         onChange={event => onChange(event.target.value)}
-        className={`${inputClass} ${error ? invalidClass : ""}`}
       />
     </Field>
   );
@@ -126,7 +113,7 @@ export const TextAreaField: FC<{
   const id = useId();
   return (
     <Field id={id} label={label} tooltip={tooltip} error={error}>
-      <textarea
+      <Textarea
         id={id}
         rows={rows}
         value={value}
@@ -134,7 +121,6 @@ export const TextAreaField: FC<{
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy(id, error)}
         onChange={event => onChange(event.target.value)}
-        className={`${textareaClass} ${error ? invalidClass : ""}`}
       />
     </Field>
   );
@@ -158,19 +144,20 @@ export const NumberField: FC<{
   const id = useId();
   return (
     <Field id={id} label={label} tooltip={tooltip} error={error} help={help}>
-      <input
-        id={id}
-        type="number"
-        inputMode={step < 1 ? "decimal" : "numeric"}
-        value={Number.isFinite(value) ? value : ""}
-        min={min}
-        max={max}
-        step={step}
-        aria-invalid={Boolean(error)}
-        aria-describedby={describedBy(id, error)}
-        onChange={event => onChange(event.target.value === "" ? NaN : Number(event.target.value))}
-        className={`${inputClass} !w-40 ${error ? invalidClass : ""}`}
-      />
+      <div className="w-40">
+        <Input
+          id={id}
+          type="number"
+          inputMode={step < 1 ? "decimal" : "numeric"}
+          value={Number.isFinite(value) ? value : ""}
+          min={min}
+          max={max}
+          step={step}
+          aria-invalid={Boolean(error)}
+          aria-describedby={describedBy(id, error)}
+          onChange={event => onChange(event.target.value === "" ? NaN : Number(event.target.value))}
+        />
+      </div>
     </Field>
   );
 };
@@ -182,15 +169,7 @@ export const CheckboxField: FC<{
   onChange: (checked: boolean) => void;
 }> = ({ label, tooltip, checked, onChange }) => (
   <div className="flex items-center gap-2">
-    <label className="flex items-center gap-2 text-sm text-typography-900 cursor-pointer">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={event => onChange(event.target.checked)}
-        className="h-4 w-4 cursor-pointer accent-primary-500"
-      />
-      {label}
-    </label>
+    <Checkbox label={label} checked={checked} onCheckedChange={onChange} />
     {tooltip && <HelpTip label={tooltip} subject={label} />}
   </div>
 );

@@ -1,5 +1,6 @@
 import React, { useCallback, useRef } from "react";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { useHubDictateMutation } from "@api/productHubIdeas";
 import { DictationButton } from "@pages/Roadmap/components/DictationButton";
 
@@ -77,22 +78,23 @@ export const HubComposerBox: React.FC<{
         <label htmlFor={id} className="sr-only">
           {label}
         </label>
-        <textarea
-          id={id}
-          ref={boxRef}
-          rows={2}
-          value={value}
-          disabled={off}
-          placeholder={placeholder}
-          onChange={event => onChange(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              onSend();
-            }
-          }}
-          className="min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent p-2 text-md text-typography-900 outline-none disabled:cursor-not-allowed"
-        />
+        <div className="min-w-0 flex-1">
+          <Textarea
+            id={id}
+            ref={boxRef}
+            rows={2}
+            value={value}
+            disabled={off}
+            placeholder={placeholder}
+            onChange={event => onChange(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                onSend();
+              }
+            }}
+          />
+        </div>
         <DictationButton
           onText={onFinal}
           onLive={onLive}
@@ -102,24 +104,25 @@ export const HubComposerBox: React.FC<{
           large={false}
           boxLabel={label}
         />
-        <button
+        <Button
           type="submit"
+          iconOnly
           aria-label={sendLabel}
           disabled={off || !value.trim()}
-          className="flex h-11 w-11 shrink-0 items-center justify-center border-0 bg-primary-500 text-white disabled:opacity-50"
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            aria-hidden
-          >
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
-        </button>
+          icon={
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden
+            >
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          }
+        />
       </form>
       {busy && busyNote ? (
         <p role="status" className="m-0 text-sm text-typography-700">

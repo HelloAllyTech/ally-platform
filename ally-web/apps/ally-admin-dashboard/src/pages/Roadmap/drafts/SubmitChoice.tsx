@@ -1,5 +1,6 @@
 import React, { useId } from "react";
 
+import { RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import type { RoadmapDraftProposal, RoadmapSubmitChoice } from "../../../types/roadmapV2Flow";
@@ -46,9 +47,6 @@ interface SubmitChoiceProps {
   onChange: (next: SubmitChoiceState) => void;
 }
 
-const inputClass =
-  "w-full rounded border border-border-light bg-white px-2 py-1.5 text-sm text-typography-primary focus:border-primary-600 focus:outline-none";
-
 /**
  * "What will be submitted" (audit rec. 6), with every check met: the idea agent's statement, editable, or the
  * author's own words, as the summary beneath the title. The checks always grade the author's words;
@@ -63,7 +61,6 @@ export const SubmitChoice: React.FC<SubmitChoiceProps> = ({
 }) => {
   const copy = en.roadmapV2.draft;
   const words = copy.submitChoice;
-  const name = useId();
   const statementId = useId();
   const countId = useId();
 
@@ -78,35 +75,20 @@ export const SubmitChoice: React.FC<SubmitChoiceProps> = ({
 
   const length = agentLength(value);
   const problem = submitChoiceProblem(value, max);
-  const option = (use: SubmitChoiceState["use"], label: string, help: string) => (
-    <label
-      className={`flex cursor-pointer items-start gap-2 rounded border p-2 text-sm ${
-        value.use === use ? "border-primary-600 bg-primary-50" : "border-border-light"
-      }`}
-    >
-      <input
-        type="radio"
-        name={name}
-        value={use}
-        checked={value.use === use}
-        onChange={() => onChange({ ...value, use })}
-        className="mt-0.5"
-      />
-      <span className="flex flex-col">
-        <span className="font-semibold text-typography-primary">{label}</span>
-        <span className="text-xs text-typography-secondary">{help}</span>
-      </span>
-    </label>
-  );
-
   return (
     <section aria-label={words.title} className="flex flex-col gap-2">
       <h2 className="m-0 text-sm font-semibold text-typography-primary">{words.title}</h2>
       <p className="m-0 text-xs text-typography-secondary">{words.help}</p>
-      <div role="radiogroup" aria-label={words.title} className="grid gap-2 sm:grid-cols-2">
-        {option("agent", words.useThis, words.useThisHelp)}
-        {option("mine", words.useMine, words.useMineHelp)}
-      </div>
+      <RadioGroup
+        label={words.title}
+        display="cards"
+        value={value.use}
+        onValueChange={use => onChange({ ...value, use: use as SubmitChoiceState["use"] })}
+        options={[
+          { value: "agent", label: words.useThis, description: words.useThisHelp },
+          { value: "mine", label: words.useMine, description: words.useMineHelp },
+        ]}
+      />
       {value.use === "agent" ? (
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-0.5">
@@ -116,9 +98,8 @@ export const SubmitChoice: React.FC<SubmitChoiceProps> = ({
             >
               {words.statementLabel}
             </label>
-            <textarea
+            <Textarea
               id={statementId}
-              className={`${inputClass} min-h-24`}
               value={value.statement}
               onChange={event => onChange({ ...value, statement: event.target.value })}
               aria-describedby={countId}

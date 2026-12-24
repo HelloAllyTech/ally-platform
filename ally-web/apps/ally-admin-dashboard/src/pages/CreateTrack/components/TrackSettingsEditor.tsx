@@ -3,6 +3,7 @@ import { FC, useRef } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon, Trash } from "@assets";
 import { Button, ToggleSwitch } from "@components";
@@ -22,8 +23,6 @@ import { CourseShareLink, CourseShareLinkState } from "./CourseShareLink";
 import { TrackCompetenciesField } from "./TrackCompetenciesField";
 
 const labelClass = "text-sm font-medium text-typography-800";
-const inputClass =
-  "w-full border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400";
 
 interface TrackSettingsEditorProps {
   /** Null until a brand-new course is first saved. */
@@ -88,13 +87,13 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
       <h2 className="text-lg font-semibold text-typography-900">Track settings</h2>
 
       <div className="flex flex-col gap-1.5">
-        <label className={labelClass}>Title</label>
+        <label htmlFor="track-title" className={labelClass}>
+          Title
+        </label>
         <Controller
           control={control}
           name="title"
-          render={({ field }) => (
-            <input {...field} placeholder="Track title" className={inputClass} />
-          )}
+          render={({ field }) => <Input {...field} id="track-title" placeholder="Track title" />}
         />
       </div>
 
@@ -150,25 +149,27 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
                 >
                   {isUploading ? "Uploading…" : "Replace"}
                 </Button>
-                <button
-                  type="button"
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  icon={<Trash className="w-3.5 h-3.5" />}
                   onClick={() => setValue("coverImageUrl", "", { shouldDirty: true })}
-                  className="inline-flex items-center gap-1 text-xs text-destructive-500 hover:text-destructive-600"
                 >
-                  <Trash className="w-3.5 h-3.5" />
                   Remove
-                </button>
+                </DsButton>
               </div>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading}
-              className="w-full border border-dashed border-border-dark rounded-md py-8 text-sm text-typography-600 hover:bg-secondary-50 disabled:opacity-50"
-            >
-              {isUploading ? "Uploading…" : "+ Upload cover image"}
-            </button>
+            <div className="flex flex-col">
+              <DsButton
+                variant="secondary"
+                size="lg"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+              >
+                {isUploading ? "Uploading…" : "+ Upload cover image"}
+              </DsButton>
+            </div>
           )}
         </ImageSourceField>
       </div>
@@ -188,9 +189,13 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
               label="Makes this course available to every organization on the platform, not just yours. Only super admins can turn this on."
               align="top"
             >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="About global track"
+              />
             </Tooltip>
           </span>
           <span className="text-xs text-typography-500">
@@ -215,9 +220,13 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
                 label="Gives the course a link anyone can open to see its outline, without logging in. They log in when they press Start, and only learners the course is assigned to can take it."
                 align="top"
               >
-                <button type="button" className="cursor-pointer inline-flex items-center">
-                  <TooltipIcon />
-                </button>
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="About public view"
+                />
               </Tooltip>
             </span>
             <span className="text-xs text-typography-500">
@@ -245,30 +254,38 @@ export const TrackSettingsEditor: FC<TrackSettingsEditorProps> = ({
 
       <div className="flex flex-col gap-1.5">
         <span className="inline-flex items-center gap-1">
-          <label className={labelClass}>Estimated duration (minutes, optional)</label>
+          <label htmlFor="track-estimated-duration" className={labelClass}>
+            Estimated duration (minutes, optional)
+          </label>
           <Tooltip
             label="Shown to learners as a time estimate on the course card. It's informational only — it doesn't gate progress or completion."
             align="top"
           >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label="About estimated duration"
+            />
           </Tooltip>
         </span>
         <Controller
           control={control}
           name="estimatedDurationMinutes"
           render={({ field }) => (
-            <input
-              type="number"
-              min={0}
-              className="w-32 border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400"
-              value={field.value ?? ""}
-              onChange={event =>
-                field.onChange(event.target.value === "" ? null : Number(event.target.value))
-              }
-              onWheel={event => event.currentTarget.blur()}
-            />
+            <div className="w-32">
+              <Input
+                id="track-estimated-duration"
+                type="number"
+                min={0}
+                value={field.value ?? ""}
+                onChange={event =>
+                  field.onChange(event.target.value === "" ? null : Number(event.target.value))
+                }
+                onWheel={event => event.currentTarget.blur()}
+              />
+            </div>
           )}
         />
       </div>

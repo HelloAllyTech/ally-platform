@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Input, Switch } from "@ally-ui-mono/design-system";
 import {
   useGetDebriefLearnerFeatureQuery,
   useGrantDebriefLearnerFeatureMutation,
@@ -84,29 +85,28 @@ export const LearnerFeaturesSection: React.FC<{ canEdit: boolean }> = ({ canEdit
       {canEdit ? (
         <div className="flex flex-col gap-1">
           <div className="flex max-w-xl gap-2">
-            <input
-              aria-label={s.emailLabel}
-              placeholder={s.emailPlaceholder}
-              value={email}
-              onChange={e => {
-                setEmail(e.target.value);
-                setProblem(null);
-              }}
-              onKeyDown={e => {
-                if (e.key === "Enter") void give();
-              }}
-              className="h-9 min-w-0 flex-1 rounded-sm border border-neutral-200 bg-white px-3 text-sm"
-              data-testid="learner-feature-email"
-            />
-            <button
-              type="button"
+            <div className="min-w-0 flex-1">
+              <Input
+                aria-label={s.emailLabel}
+                placeholder={s.emailPlaceholder}
+                value={email}
+                onChange={e => {
+                  setEmail(e.target.value);
+                  setProblem(null);
+                }}
+                onKeyDown={e => {
+                  if (e.key === "Enter") void give();
+                }}
+                data-testid="learner-feature-email"
+              />
+            </div>
+            <Button
               disabled={granting}
               onClick={() => void give()}
-              className="h-9 rounded-sm bg-primary-500 px-4 text-sm text-white disabled:opacity-50"
               data-testid="learner-feature-give"
             >
               {s.give}
-            </button>
+            </Button>
           </div>
           {problem && (
             <p
@@ -140,40 +140,35 @@ export const LearnerFeaturesSection: React.FC<{ canEdit: boolean }> = ({ canEdit
               {s.hasAccess}
             </span>
             {canEdit && (
-              <button
-                type="button"
+              <Button
+                variant="link"
+                size="sm"
                 disabled={revoking}
                 onClick={() => void take(p.userId)}
-                className="text-xs text-neutral-700 underline"
                 data-testid={`learner-feature-remove-${p.userId}`}
               >
                 {s.remove}
-              </button>
+              </Button>
             )}
           </div>
         ))}
       </div>
       <div className="flex items-center gap-3 text-sm">
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">{s.everyoneTitle}</span>
-          <span className="block text-xs text-neutral-600">
-            {view.everyone ? s.everyoneOn : s.everyoneOff}
-          </span>
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={view.everyone}
-          aria-label={s.everyoneLabel}
-          disabled={!canEdit || switching}
-          onClick={() => void flip()}
-          className={`relative h-5 w-9 rounded-full ${view.everyone ? "bg-primary-500" : "bg-neutral-300"} disabled:opacity-50`}
-          data-testid="learner-feature-everyone"
-        >
-          <span
-            className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${view.everyone ? "left-[18px]" : "left-0.5"}`}
+        <div data-testid="learner-feature-everyone">
+          <Switch
+            label={
+              <span className="block">
+                <span className="block font-medium">{s.everyoneTitle}</span>
+                <span className="block text-xs text-neutral-600">
+                  {view.everyone ? s.everyoneOn : s.everyoneOff}
+                </span>
+              </span>
+            }
+            checked={view.everyone}
+            disabled={!canEdit || switching}
+            onCheckedChange={() => void flip()}
           />
-        </button>
+        </div>
       </div>
     </div>
   );

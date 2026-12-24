@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { HubInterview, HubResearchLine } from "@api/productHubInterview";
 
 import { researchLiveCopy as r } from "../copy";
@@ -316,14 +317,9 @@ const FreshBox: React.FC<{
     )}
     {onNotAnIdea && (
       <div>
-        <button
-          type="button"
-          onClick={onNotAnIdea}
-          data-testid="research-not-idea"
-          className="h-8 cursor-pointer border border-solid border-border-medium bg-white px-3 text-sm text-typography-900 hover:bg-background-secondary"
-        >
+        <Button variant="secondary" size="sm" onClick={onNotAnIdea} data-testid="research-not-idea">
           {r.notAnIdea}
-        </button>
+        </Button>
       </div>
     )}
     <div className="sr-only" aria-live="polite" data-testid="research-announce">

@@ -1,5 +1,6 @@
-import React, { useId, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 
+import { Button, Checkbox, Input, RadioGroup } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -43,7 +44,6 @@ export const AudiencePicker: React.FC<{
   disabled?: boolean;
 }> = ({ value, onChange, orgNames, help, note, disabled }) => {
   const strings = en.contextLibrary.audience;
-  const name = useId();
   const [filter, setFilter] = useState("");
   const options = useMemo(() => {
     const known = Object.entries(orgNames);
@@ -69,45 +69,37 @@ export const AudiencePicker: React.FC<{
       <legend className="mb-1 flex items-center gap-1 text-xs text-typography-700">
         <span>{strings.pickerLabel}</span>
         <Tooltip label={help ?? strings.pickerHelp} align="top">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
             aria-label={help ?? strings.pickerHelp}
-          >
-            <TooltipIcon />
-          </button>
+            icon={<TooltipIcon />}
+          />
         </Tooltip>
       </legend>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="radio"
-          name={name}
-          checked={value.isGlobal}
-          onChange={() => onChange(GLOBAL_AUDIENCE)}
-          data-testid="cl-audience-global"
-        />
-        {strings.everyOrganisation}
-      </label>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="radio"
-          name={name}
-          checked={!value.isGlobal}
-          onChange={() => onChange({ isGlobal: false, tenantIds: value.tenantIds })}
-          data-testid="cl-audience-targeted"
-        />
-        {strings.onlyThese}
-      </label>
+      <RadioGroup
+        label={strings.pickerLabel}
+        value={value.isGlobal ? "global" : "targeted"}
+        onValueChange={choice =>
+          onChange(
+            choice === "global" ? GLOBAL_AUDIENCE : { isGlobal: false, tenantIds: value.tenantIds },
+          )
+        }
+        options={[
+          { value: "global", label: strings.everyOrganisation, disabled },
+          { value: "targeted", label: strings.onlyThese, disabled },
+        ]}
+      />
       {!value.isGlobal && (
         <div className="ml-6 space-y-2">
           {options.length > FILTER_FROM && (
-            <input
+            <Input
               type="search"
               value={filter}
               onChange={event => setFilter(event.target.value)}
               placeholder={strings.filterOrganisations}
               aria-label={strings.filterOrganisations}
-              className="h-8 w-full rounded border border-border-light px-2 text-sm"
             />
           )}
           {options.length ? (
@@ -117,14 +109,12 @@ export const AudiencePicker: React.FC<{
             >
               {shown.map(([id, label]) => (
                 <li key={id}>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={value.tenantIds.includes(id)}
-                      onChange={event => toggle(id, event.target.checked)}
-                    />
-                    {label}
-                  </label>
+                  <Checkbox
+                    label={label}
+                    checked={value.tenantIds.includes(id)}
+                    disabled={disabled}
+                    onCheckedChange={checked => toggle(id, checked)}
+                  />
                 </li>
               ))}
               {!shown.length && (
@@ -174,14 +164,14 @@ export const AudienceEditor: React.FC<{
         <div className="flex flex-wrap items-center gap-3">
           {badge}
           {canEdit && !locked && (
-            <button
-              type="button"
+            <Button
+              variant="link"
+              size="sm"
               onClick={() => setDraft(value)}
-              className="text-sm text-primary-600 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
               data-testid="cl-audience-change"
             >
               {strings.change}
-            </button>
+            </Button>
           )}
         </div>
         {locked && <p className="mt-1 text-xs text-typography-600">{locked}</p>}
@@ -205,22 +195,17 @@ export const AudienceEditor: React.FC<{
     >
       <AudiencePicker value={draft} onChange={setDraft} orgNames={orgNames} help={help} />
       <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => setDraft(null)}
-          className="rounded px-3 py-1.5 text-sm hover:bg-neutral-100"
-        >
+        <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>
           {strings.cancel}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          size="sm"
           onClick={() => void save()}
           disabled={saving || !audienceValid(draft)}
-          className="rounded bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
           data-testid="cl-audience-save"
         >
           {saving ? strings.saving : strings.save}
-        </button>
+        </Button>
       </div>
     </section>
   );

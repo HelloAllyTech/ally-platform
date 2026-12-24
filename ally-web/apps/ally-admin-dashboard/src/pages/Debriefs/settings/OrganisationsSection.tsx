@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useEmergencyStopDebriefTenantMutation,
   useGetDebriefTenantsQuery,
@@ -141,11 +142,11 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
               className="grid min-w-[860px] grid-cols-[minmax(200px,1.6fr)_minmax(140px,1fr)_minmax(170px,1fr)_minmax(170px,1fr)_150px] items-center gap-3 border-b border-neutral-100 px-5 py-3.5"
             >
               <div>
-                <div className="flex items-center gap-2 text-[15px] font-semibold">
+                <div className="flex items-center gap-2 text-ds-body-compact font-semibold">
                   {t.name}
                   {t.isTest && <ConsoleTag>{s.test}</ConsoleTag>}
                 </div>
-                <div className={`text-xs ${blocked(t) ? "text-[#8A3800]" : "text-neutral-600"}`}>
+                <div className={`text-xs ${blocked(t) ? "text-ds-warning" : "text-neutral-600"}`}>
                   {note(t)}
                 </div>
               </div>
@@ -154,14 +155,14 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
                 {access.switchOn && (
                   <>
                     {" · "}
-                    <button
-                      type="button"
-                      className="text-[13px] text-primary-500 underline"
+                    <DsButton
+                      variant="link"
+                      size="sm"
                       disabled={savingRegion}
                       onClick={() => setRegionTarget(t)}
                     >
                       {t2.change}
-                    </button>
+                    </DsButton>
                   </>
                 )}
               </div>
@@ -172,14 +173,14 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
                   {access.switchOn && (
                     <>
                       {" · "}
-                      <button
-                        type="button"
-                        className="text-[13px] text-primary-500 underline"
+                      <DsButton
+                        variant="link"
+                        size="sm"
                         disabled={savingProviders}
                         onClick={() => openProviders(t)}
                       >
                         {t2.change}
-                      </button>
+                      </DsButton>
                     </>
                   )}
                 </span>
@@ -257,7 +258,7 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
           ))}
         </fieldset>
         {picked.length === 0 && (
-          <p className="mt-2 text-xs text-[#8A3800]">{s.providersAtLeastOne}</p>
+          <p className="mt-2 text-xs text-ds-warning">{s.providersAtLeastOne}</p>
         )}
       </ConfirmDialog>
       <ConfirmDialog

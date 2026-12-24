@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { ManualState } from "@types";
@@ -50,13 +51,11 @@ export const StateFooter: React.FC<{
         </p>
       )}
       {state?.canAdminister && state.openGaps > 0 && onOpenGaps && (
-        <button
-          type="button"
-          onClick={onOpenGaps}
-          className="self-start text-left text-xs text-primary-700 hover:underline"
-        >
-          {copy.gaps(state.openGaps)}
-        </button>
+        <span className="self-start">
+          <Button variant="link" size="sm" onClick={onOpenGaps}>
+            {copy.gaps(state.openGaps)}
+          </Button>
+        </span>
       )}
     </>
   );

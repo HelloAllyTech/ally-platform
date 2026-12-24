@@ -2,6 +2,7 @@ import { FC, useMemo, useState } from "react";
 
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { useGetSessionEventsQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { CustomDropdownField, ToggleSwitch } from "@components";
@@ -10,16 +11,17 @@ import { TrackFormValues } from "@types";
 
 import { findEarlierRoleplaySpot } from "../../trackFormUtils";
 
-const inputClass =
-  "w-full border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400";
-
 const EVENT_SEARCH_LIMIT = 100;
 
 const Hint: FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center">
-      <TooltipIcon />
-    </button>
+    <Button
+      variant="ghost"
+      size="sm"
+      iconOnly
+      icon={<TooltipIcon />}
+      aria-label="More information"
+    />
   </Tooltip>
 );
 
@@ -98,13 +100,12 @@ export const RoleplaySpotFields: FC<RoleplaySpotFieldsProps> = ({ sectionIndex, 
           control={control}
           name={`${base}.roleplaySpot.openingLine`}
           render={({ field }) => (
-            <textarea
+            <Textarea
               {...field}
               value={field.value ?? ""}
               rows={2}
               maxLength={500}
               placeholder="e.g. Hi again. I thought about what you said last week…"
-              className={inputClass}
             />
           )}
         />
@@ -139,13 +140,12 @@ export const RoleplaySpotFields: FC<RoleplaySpotFieldsProps> = ({ sectionIndex, 
             control={control}
             name={`${base}.roleplaySpot.endMessage`}
             render={({ field }) => (
-              <textarea
+              <Textarea
                 {...field}
                 value={field.value ?? ""}
                 rows={2}
                 maxLength={500}
                 placeholder="e.g. Let's pick this up next week."
-                className={inputClass}
               />
             )}
           />

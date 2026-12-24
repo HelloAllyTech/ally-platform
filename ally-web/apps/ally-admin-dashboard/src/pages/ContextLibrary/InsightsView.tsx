@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useDismissContextGapMutation,
   useGetContextChangesQuery,
@@ -84,9 +85,6 @@ const ACTION_ICON: Record<string, LucideIcon> = {
   retire: CircleOff,
 };
 
-const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500";
-const quietButton = `inline-flex min-h-[32px] items-center gap-1.5 rounded border border-border-light bg-white px-3 text-sm hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
-
 const SectionHeading: React.FC<{ id: string; title: string; intro?: string }> = ({
   id,
   title,
@@ -116,9 +114,9 @@ export const InsightsView: React.FC<InsightsViewProps> = props => {
         <ul className="flex flex-wrap gap-2">
           {collections.map(c => (
             <li key={c.id}>
-              <button type="button" className={quietButton} onClick={() => onPickCollection(c.id)}>
+              <Button variant="secondary" size="sm" onClick={() => onPickCollection(c.id)}>
                 {c.name}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -383,25 +381,35 @@ const MissingSection: React.FC<{
                 {canEdit && (
                   <div className="flex shrink-0 items-center gap-2">
                     {action === "upload" && (
-                      <button type="button" className={quietButton} onClick={onUpload}>
-                        <FilePlus2 size={14} aria-hidden /> {strings.upload}
-                      </button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={<FilePlus2 size={14} aria-hidden />}
+                        onClick={onUpload}
+                      >
+                        {strings.upload}
+                      </Button>
                     )}
                     {action === "entry" && (
-                      <button type="button" className={quietButton} onClick={onNewEntry}>
-                        <PenLine size={14} aria-hidden />{" "}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={<PenLine size={14} aria-hidden />}
+                        onClick={onNewEntry}
+                      >
                         {capitalise(strings.addEntries(collection.nounPlural))}
-                      </button>
+                      </Button>
                     )}
                     {canDismiss && (
-                      <button
-                        type="button"
-                        className={quietButton}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={<X size={14} aria-hidden />}
                         aria-label={strings.dismissLabel(gap.label)}
                         onClick={() => void dismiss(gap)}
                       >
-                        <X size={14} aria-hidden /> {strings.dismiss}
-                      </button>
+                        {strings.dismiss}
+                      </Button>
                     )}
                   </div>
                 )}
@@ -497,17 +505,19 @@ type RowProps = {
 };
 
 const ShowMore: React.FC<{ onClick: () => void; loading?: boolean }> = ({ onClick, loading }) => (
-  <button
-    type="button"
-    className={`${quietButton} mt-3`}
-    onClick={onClick}
-    disabled={loading}
-    data-testid="cl-changes-more"
-  >
-    {loading
-      ? en.contextLibrary.insights.changes.loadingMore
-      : en.contextLibrary.insights.changes.showMore}
-  </button>
+  <div className="mt-3">
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={onClick}
+      disabled={loading}
+      data-testid="cl-changes-more"
+    >
+      {loading
+        ? en.contextLibrary.insights.changes.loadingMore
+        : en.contextLibrary.insights.changes.showMore}
+    </Button>
+  </div>
 );
 
 /** One older page of the feed, fetched with `before`. Rendered inside the feed's list. */
@@ -579,13 +589,9 @@ const ChangeRow: React.FC<RowProps & { change: ContextLoopChange }> = ({
           {change.code ? (
             <>
               {headline.split(change.code)[0]}
-              <button
-                type="button"
-                onClick={() => onOpenChunk(change.code as string)}
-                className={`font-mono text-primary-700 underline-offset-2 hover:underline ${focusRing}`}
-              >
+              <Button variant="link" size="sm" onClick={() => onOpenChunk(change.code as string)}>
                 {change.code}
-              </button>
+              </Button>
               {headline.split(change.code).slice(1).join(change.code)}
             </>
           ) : (
@@ -603,9 +609,10 @@ const ChangeRow: React.FC<RowProps & { change: ContextLoopChange }> = ({
         ) : (
           canEdit &&
           change.canUndo && (
-            <button
-              type="button"
-              className={quietButton}
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Undo2 size={14} aria-hidden />}
               aria-label={strings.undoLabel(headline)}
               onClick={() => {
                 // The button is about to go: keep focus on its row, not the page.
@@ -614,8 +621,8 @@ const ChangeRow: React.FC<RowProps & { change: ContextLoopChange }> = ({
               }}
               data-testid="cl-change-undo"
             >
-              <Undo2 size={14} aria-hidden /> {strings.undo}
-            </button>
+              {strings.undo}
+            </Button>
           )
         )}
       </div>
@@ -644,13 +651,9 @@ const OwnersSection: React.FC<{
         <ul className="divide-y divide-border-light border-y border-border-light">
           {entries.map(entry => (
             <li key={entry.code} className="py-3" data-testid="cl-owner-entry">
-              <button
-                type="button"
-                onClick={() => onOpenChunk(entry.code)}
-                className={`block w-full rounded text-left text-sm text-typography-900 hover:underline ${focusRing}`}
-              >
+              <Button variant="link" size="sm" onClick={() => onOpenChunk(entry.code)}>
                 {entry.statement}
-              </button>
+              </Button>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-typography-600">
                 <span className="font-mono">{entry.code}</span>
                 <OriginBadge origin={entry.origin} />

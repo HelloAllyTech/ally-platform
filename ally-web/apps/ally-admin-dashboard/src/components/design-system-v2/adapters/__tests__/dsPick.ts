@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 /**
@@ -12,4 +12,9 @@ export const pickOption = async (trigger: HTMLElement | string, name: string | R
   const user = userEvent.setup();
   await user.click(box);
   await user.click(await screen.findByRole("option", { name }));
+  // Let the list close and the change settle, so a test reads the result of the pick, not the
+  // render before it.
+  await waitFor(() => {
+    if (screen.queryByRole("listbox")) throw new Error("The select is still open");
+  });
 };

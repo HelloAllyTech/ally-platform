@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Tabs } from "@ally-ui-mono/design-system";
 import { useGetDebriefClinicalListsQuery, useUpdateDebriefClinicalListMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextInput } from "@components/design-system-v2/adapters/Controls";
@@ -52,114 +53,112 @@ export const ClinicalListsSection: React.FC<{ canEdit: boolean }> = ({ canEdit }
     }
   };
 
+  const panel = (
+    <div className="flex flex-col gap-3">
+      {words.length === 0 ? (
+        <p className="text-sm text-neutral-600">{s.empty}</p>
+      ) : (
+        <ul className="flex flex-col" data-testid="clinical-words">
+          {words.map(w => (
+            <li
+              key={w}
+              className="flex flex-nowrap items-center justify-between gap-2 border-b border-neutral-100 py-1.5 text-sm"
+            >
+              <span className="truncate" title={w}>
+                {w}
+              </span>
+              {canEdit && (
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  aria-label={s.remove(w)}
+                  title={s.remove(w)}
+                  icon="×"
+                  onClick={() => setDraft(words.filter(x => x !== w))}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canEdit && (
+        <div className="flex flex-nowrap items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <TextInput
+              id="clinical-add"
+              labelText={s.addLabel}
+              value={adding}
+              maxLength={80}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAdding(e.target.value)}
+              onKeyDown={(e: React.KeyboardEvent) => {
+                if (e.key === "Enter") add();
+              }}
+            />
+          </div>
+          <Button kind="tertiary" size="md" onClick={add} disabled={!adding.trim()}>
+            {s.add}
+          </Button>
+          <Button
+            kind="primary"
+            size="md"
+            onClick={() => void submit(words)}
+            disabled={!changed || saving.isLoading}
+          >
+            {s.save}
+          </Button>
+          <Button
+            kind="ghost"
+            size="md"
+            onClick={() => void submit(null)}
+            disabled={saving.isLoading}
+          >
+            {s.restore}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-2">
-      {!canEdit && <p className="text-[13px] text-neutral-600">{s.viewOnly}</p>}
+      {!canEdit && <p className="text-ds-caption text-neutral-600">{s.viewOnly}</p>}
       <div
         className="grid grid-cols-[minmax(180px,240px)_minmax(0,1fr)] gap-4"
         data-testid="clinical-lists"
       >
-        <nav aria-label={s.lists} className="flex flex-col rounded-sm bg-neutral-50">
+        <nav aria-label={s.lists} className="flex flex-col rounded-sm bg-ds-sunken">
           {q.data.kinds.map(k => (
-            <button
-              key={k.kind}
-              type="button"
-              aria-current={k.kind === kind ? "true" : undefined}
-              onClick={() => setKind(k.kind)}
-              data-testid={`clinical-kind-${k.kind}`}
-              className={`flex flex-nowrap items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3 text-left text-sm ${k.kind === kind ? "bg-white font-semibold" : ""}`}
-            >
-              <span className="truncate" title={k.label}>
-                {k.label}
-              </span>
-              <span className="shrink-0 text-[13px] text-neutral-600">
-                {s.count((q.data?.lists[k.kind]?.[language] ?? []).length)}
-              </span>
-            </button>
+            <div key={k.kind} className="grid border-b border-ds-line">
+              <DsButton
+                variant={k.kind === kind ? "secondary" : "ghost"}
+                aria-current={k.kind === kind ? "true" : undefined}
+                onClick={() => setKind(k.kind)}
+                data-testid={`clinical-kind-${k.kind}`}
+              >
+                <span className="flex w-full flex-nowrap items-center justify-between gap-2">
+                  <span className="truncate" title={k.label}>
+                    {k.label}
+                  </span>
+                  <span className="shrink-0 text-ds-caption text-ds-muted">
+                    {s.count((q.data?.lists[k.kind]?.[language] ?? []).length)}
+                  </span>
+                </span>
+              </DsButton>
+            </div>
           ))}
         </nav>
         <div className="flex min-w-0 flex-col gap-3">
-          <div
-            role="tablist"
-            aria-label={s.language}
-            className="flex flex-nowrap gap-4 overflow-x-auto border-b border-neutral-100 text-sm"
-          >
-            {q.data.languages.map(l => (
-              <button
-                key={l}
-                type="button"
-                role="tab"
-                aria-selected={l === language}
-                onClick={() => setLanguage(l)}
-                data-testid={`clinical-lang-${l}`}
-                className={`whitespace-nowrap py-2 ${l === language ? "border-b-2 border-primary-500 font-semibold" : "text-neutral-600"}`}
-              >
-                {s.languages[l] ?? l}
-              </button>
-            ))}
-          </div>
-          {words.length === 0 ? (
-            <p className="text-sm text-neutral-600">{s.empty}</p>
-          ) : (
-            <ul className="flex flex-col" data-testid="clinical-words">
-              {words.map(w => (
-                <li
-                  key={w}
-                  className="flex flex-nowrap items-center justify-between gap-2 border-b border-neutral-100 py-1.5 text-sm"
-                >
-                  <span className="truncate" title={w}>
-                    {w}
-                  </span>
-                  {canEdit && (
-                    <button
-                      type="button"
-                      aria-label={s.remove(w)}
-                      title={s.remove(w)}
-                      className="shrink-0 text-neutral-600 hover:text-typography-900"
-                      onClick={() => setDraft(words.filter(x => x !== w))}
-                    >
-                      ×
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {canEdit && (
-            <div className="flex flex-nowrap items-end gap-2">
-              <div className="min-w-0 flex-1">
-                <TextInput
-                  id="clinical-add"
-                  labelText={s.addLabel}
-                  value={adding}
-                  maxLength={80}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAdding(e.target.value)}
-                  onKeyDown={(e: React.KeyboardEvent) => {
-                    if (e.key === "Enter") add();
-                  }}
-                />
-              </div>
-              <Button kind="tertiary" size="md" onClick={add} disabled={!adding.trim()}>
-                {s.add}
-              </Button>
-              <Button
-                kind="primary"
-                size="md"
-                onClick={() => void submit(words)}
-                disabled={!changed || saving.isLoading}
-              >
-                {s.save}
-              </Button>
-              <Button
-                kind="ghost"
-                size="md"
-                onClick={() => void submit(null)}
-                disabled={saving.isLoading}
-              >
-                {s.restore}
-              </Button>
-            </div>
-          )}
+          <Tabs
+            label={s.language}
+            value={language}
+            onValueChange={setLanguage}
+            items={q.data.languages.map(l => ({
+              value: l,
+              label: s.languages[l] ?? l,
+              content: panel,
+            }))}
+          />
         </div>
       </div>
     </div>

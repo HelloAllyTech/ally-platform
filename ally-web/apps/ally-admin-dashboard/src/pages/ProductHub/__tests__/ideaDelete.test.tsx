@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IdeaPage } from "../home/IdeaPage";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 /**
  * Chunk 10i: the owner deletes a note for good from the ⋯ beside Details. The item shows only when
@@ -133,7 +134,7 @@ describe("deleting an idea (chunk 10i)", () => {
     expect(screen.getByRole("button", { name: /Details/ })).toBeTruthy();
     openMenu();
     const item = screen.getByRole("menuitem", { name: "Delete idea" });
-    expect(item.className).toContain("text-destructive-600");
+    expect(item.getAttribute("data-variant")).toBe("danger");
   });
 
   it.each([false, undefined])("shows no ⋯ when canDelete is %s", value => {

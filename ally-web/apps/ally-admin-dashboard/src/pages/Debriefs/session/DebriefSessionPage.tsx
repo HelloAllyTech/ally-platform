@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import {
   useEscalateDebriefMutation,
   useGetDebriefModelsQuery,
@@ -351,7 +352,7 @@ export const DebriefSessionPage: React.FC = () => {
             as="h1"
             text={title}
             testId="session-title"
-            className="font-secondary text-[28px] font-normal leading-tight"
+            className="font-secondary text-ds-h2 font-normal leading-tight"
           />
         </div>
         <div
@@ -382,55 +383,52 @@ export const DebriefSessionPage: React.FC = () => {
             </Link>
           )}
           {reviewedWhat ? (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               aria-expanded={paneOpen}
               data-testid="review-button"
               data-reviewed="true"
               onClick={() => setPaneOpen(o => !o)}
               title={s.reviewedButton(reviewedWhat)}
-              className={`flex h-10 items-center gap-2 whitespace-nowrap rounded-sm border border-success-400 bg-success-50 px-4 text-sm font-semibold text-success-600 ${COMPACT_PAD}`}
+              icon={
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M3 8.5l3 3 7-7" />
+                </svg>
+              }
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                aria-hidden="true"
-              >
-                <path d="M3 8.5l3 3 7-7" />
-              </svg>
               <span className={COMPACT_LABEL}>{s.reviewedButton(reviewedWhat)}</span>
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
+            <Button
               aria-expanded={paneOpen}
               data-testid="review-button"
               onClick={() => setPaneOpen(o => !o)}
               title={s.review}
-              className="flex h-10 items-center gap-2 whitespace-nowrap rounded-sm bg-primary-500 px-4 text-sm font-semibold text-white min-[1056px]:max-[1311px]:px-3"
+              icon={
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  aria-hidden="true"
+                >
+                  <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
+                </svg>
+              }
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                aria-hidden="true"
-              >
-                <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
-              </svg>
               <span className={COMPACT_LABEL}>{s.review}</span>
-              {pending.length > 0 && (
-                <span className="rounded-full bg-white px-[7px] py-px text-xs font-semibold text-primary-500">
-                  {pending.length}
-                </span>
-              )}
-            </button>
+              {pending.length > 0 && <Tag tone="accent">{pending.length}</Tag>}
+            </Button>
           )}
         </div>
         {paneOpen && (

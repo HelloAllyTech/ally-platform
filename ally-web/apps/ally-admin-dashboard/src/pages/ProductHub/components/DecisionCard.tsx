@@ -8,6 +8,8 @@ import React, {
   useState,
 } from "react";
 
+import { Button as DsButton, Input, Textarea } from "@ally-ui-mono/design-system";
+
 import { decisionCardCopy as dc } from "../copy";
 import { Button } from "../HubButton";
 
@@ -68,11 +70,6 @@ const KIND_TONE: Record<DecisionCardKind, string> = {
   review: "bg-primary-100 text-primary-600",
   pass: "bg-background-tertiary text-gray-700",
 };
-
-export const moveLink =
-  "cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
-export const moveQuiet =
-  "cursor-pointer border-0 bg-transparent p-0 text-sm text-typography-700 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
 
 export const SourceChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span className="inline-flex items-center whitespace-nowrap border border-solid border-border-light bg-background-secondary px-1.5 text-xs leading-[18px] text-gray-700">
@@ -364,7 +361,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
             <label htmlFor={`${uid}-box`} className="sr-only">
               {box}
             </label>
-            <textarea
+            <Textarea
               id={`${uid}-box`}
               rows={3}
               maxLength={4000}
@@ -372,7 +369,6 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
               disabled={busy}
               placeholder={box}
               onChange={e => setDraft({ ...draft, own: e.target.value })}
-              className="w-full border border-dashed border-border-dark bg-white p-2 font-[inherit] text-sm leading-normal"
             />
           </>
         ) : (
@@ -380,21 +376,22 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
             <label htmlFor={`${uid}-box`} className="sr-only">
               {box}
             </label>
-            <input
-              id={`${uid}-box`}
-              value={draft.own}
-              maxLength={4000}
-              disabled={busy}
-              placeholder={box}
-              onChange={e => setDraft({ ...draft, own: e.target.value })}
-              onKeyDown={e => {
-                if (e.key === "Enter" && primary && ready(draft) && !busy) {
-                  e.preventDefault();
-                  primary.onConfirm(draft);
-                }
-              }}
-              className="min-w-0 flex-1 border-0 bg-transparent py-[7px] font-[inherit] text-sm text-typography-900 outline-none"
-            />
+            <span className="min-w-0 flex-1">
+              <Input
+                id={`${uid}-box`}
+                value={draft.own}
+                maxLength={4000}
+                disabled={busy}
+                placeholder={box}
+                onChange={e => setDraft({ ...draft, own: e.target.value })}
+                onKeyDown={e => {
+                  if (e.key === "Enter" && primary && ready(draft) && !busy) {
+                    e.preventDefault();
+                    primary.onConfirm(draft);
+                  }
+                }}
+              />
+            </span>
           </div>
         ))}
       {after}
@@ -411,15 +408,15 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
             </Button>
           )}
           {shownMoves.map(m => (
-            <button
+            <DsButton
               key={m.label}
-              type="button"
-              className={m.tone === "link" ? moveLink : moveQuiet}
+              variant={m.tone === "link" ? "link" : "ghost"}
+              size="sm"
               disabled={busy || m.disabled}
               onClick={m.onSelect}
             >
               {m.label}
-            </button>
+            </DsButton>
           ))}
           {trailing && (
             <>

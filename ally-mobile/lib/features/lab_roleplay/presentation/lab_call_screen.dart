@@ -31,12 +31,13 @@ enum _Phase { join, connecting, live, ending }
 /// coach notes, pause/resume, the report): the character's inner state never
 /// reaches the phone, so there is nothing to hide here.
 class LabCallScreen extends ConsumerStatefulWidget {
-  const LabCallScreen({super.key, required this.scenarioId, this.trackItemProgressId});
+  const LabCallScreen({super.key, required this.scenarioId, this.container = const LabContainer()});
 
   final int scenarioId;
 
-  /// Set when the roleplay is played inside a course.
-  final String? trackItemProgressId;
+  /// The course item, case or pathway step it is played as; empty when
+  /// standalone.
+  final LabContainer container;
 
   @override
   ConsumerState<LabCallScreen> createState() => _LabCallScreenState();
@@ -116,7 +117,12 @@ class _LabCallScreenState extends ConsumerState<LabCallScreen> {
     try {
       final session = await ref
           .read(labRoleplayRepositoryProvider)
-          .start(widget.scenarioId, trackItemProgressId: widget.trackItemProgressId);
+          .start(
+            widget.scenarioId,
+            trackItemProgressId: widget.container.trackItemProgressId,
+            caseSessionItemId: widget.container.caseSessionItemId,
+            scenarioPathSessionItemId: widget.container.scenarioPathSessionItemId,
+          );
       if (!mounted) return;
       _session = session;
       await _connect(session);
@@ -286,9 +292,10 @@ class _LabCallScreenState extends ConsumerState<LabCallScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final briefAsync = ref.watch(labRoleplayBriefProvider(widget.scenarioId));
+    final request = (scenarioId: widget.scenarioId, container: widget.container);
+    final briefAsync = ref.watch(labRoleplayBriefProvider(request));
     final hasPortrait = _session?.brief.hasPortrait ?? briefAsync.value?.hasPortrait ?? false;
-    _portrait = hasPortrait ? ref.watch(labRoleplayPortraitProvider(widget.scenarioId)).value : null;
+    _portrait = hasPortrait ? ref.watch(labRoleplayPortraitProvider(request)).value : null;
     if (_phase == _Phase.live || _phase == _Phase.ending) return _buildCall(context);
     return Scaffold(
       appBar: AppBar(title: const Text(LabStrings.labBadge)),
@@ -296,7 +303,7 @@ class _LabCallScreenState extends ConsumerState<LabCallScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(
           child: TextButton(
-            onPressed: () => ref.invalidate(labRoleplayBriefProvider(widget.scenarioId)),
+            onPressed: () => ref.invalidate(labRoleplayBriefProvider(request)),
             child: const Text(LabStrings.refresh),
           ),
         ),

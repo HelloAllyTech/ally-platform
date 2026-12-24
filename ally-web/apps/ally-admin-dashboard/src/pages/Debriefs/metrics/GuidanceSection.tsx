@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetDebriefGuidanceMetricsQuery } from "@api";
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
@@ -11,14 +12,15 @@ import { GuidanceMetrics, GuidanceMetricsMode } from "@types";
 
 import { NumbersTable } from "./metricsCharts";
 import { ChartCard, KpiTile, lineOpts } from "../../Analytics/chartKit";
+import { PALETTE } from "../../Analytics/chartScales";
 
 const DAY_CHOICES = [7, 30, 90];
 const MODES: GuidanceMetricsMode[] = ["all", "live", "shadow"];
 
 /** Categorical slots 1 and 2 of the dataviz reference palette, validated per mode. */
 const SERIES = {
-  light: { blue: "#2a78d6", orange: "#eb6834" },
-  dark: { blue: "#3987e5", orange: "#d95926" },
+  light: { blue: PALETTE.blue, orange: PALETTE.orange },
+  dark: { blue: PALETTE.lightBlue, orange: PALETTE.orange },
 };
 
 const num = (n: number | null | undefined, digits = 0) =>
@@ -82,13 +84,9 @@ export const GuidanceSection: React.FC = () => {
       {q.isError && !d ? (
         <p className="text-sm text-typography-700" data-testid="guidance-error">
           {s.loadFailed}{" "}
-          <button
-            type="button"
-            className="text-blue-700 underline"
-            onClick={() => void q.refetch()}
-          >
+          <Button variant="link" size="sm" onClick={() => void q.refetch()}>
             {s.retry}
-          </button>
+          </Button>
         </p>
       ) : q.isLoading || !d ? (
         <p className="text-sm text-typography-500" data-testid="guidance-loading">

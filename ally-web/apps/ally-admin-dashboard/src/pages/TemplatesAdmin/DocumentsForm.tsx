@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { TemplateDocument } from "@types";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
@@ -11,7 +12,6 @@ import {
   Problems,
   removeAt,
   replaceAt,
-  secondaryClass,
   TextArea,
   TextInput,
 } from "./fields";
@@ -50,13 +50,14 @@ export const DocumentsForm: React.FC<FormProps> = ({ value: t, onChange, issues,
             title={doc.title || D.untitled(i + 1)}
             problems={issuesAt(issues, at).filter(x => x.severity === "error").length}
             actions={
-              <button
+              <Button
                 type="button"
-                className={secondaryClass}
+                variant="secondary"
+                size="sm"
                 onClick={() => setDocuments(removeAt(documents, i))}
               >
                 {D.remove}
-              </button>
+              </Button>
             }
           >
             <Problems issues={issuesOn(issues, at)} />
@@ -87,15 +88,16 @@ export const DocumentsForm: React.FC<FormProps> = ({ value: t, onChange, issues,
         );
       })}
 
-      <button
+      <Button
         type="button"
-        className={secondaryClass}
+        variant="secondary"
+        size="sm"
         onClick={() => setDocuments([...documents, { title: "", text: "" }])}
         disabled={documents.length >= MAX_DOCUMENTS}
         data-testid="document-add"
       >
         {D.add}
-      </button>
+      </Button>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
 import { TEMPLATE_EVIDENCE, type TemplateEvidence, type TemplateSource } from "@types";
 
@@ -13,7 +14,6 @@ import {
   Problems,
   removeAt,
   replaceAt,
-  secondaryClass,
   TextArea,
   TextInput,
 } from "./fields";
@@ -78,14 +78,15 @@ export const AboutForm: React.FC<FormProps> = ({ value: t, onChange, issues, met
         <p className="text-sm text-typography-600">{A.intro}</p>
         <Problems issues={on("about")} />
         <p className="text-sm">{A.none}</p>
-        <button
+        <Button
           type="button"
-          className={secondaryClass}
+          variant="secondary"
+          size="sm"
           onClick={() => setAbout({ ...EMPTY })}
           data-testid="about-write"
         >
           {A.write}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -120,14 +121,15 @@ export const AboutForm: React.FC<FormProps> = ({ value: t, onChange, issues, met
     <div className="space-y-4 max-w-3xl" data-testid="template-about">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="text-sm text-typography-600">{A.intro}</p>
-        <button
+        <Button
           type="button"
-          className={secondaryClass}
+          variant="secondary"
+          size="sm"
           onClick={() => window.confirm(A.removeConfirm) && setAbout(undefined)}
           data-testid="about-remove"
         >
           {A.remove}
-        </button>
+        </Button>
       </div>
       <Problems issues={on("about")} />
 
@@ -181,25 +183,29 @@ export const AboutForm: React.FC<FormProps> = ({ value: t, onChange, issues, met
                   onChange={v => update({ url: v.trim() })}
                 />
               </Field>
-              <button
-                type="button"
-                className={`${secondaryClass} sm:mt-6`}
-                onClick={() => setSources(removeAt(sources, i))}
-              >
-                {A.removeSource}
-              </button>
+              <div className="sm:mt-6">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSources(removeAt(sources, i))}
+                >
+                  {A.removeSource}
+                </Button>
+              </div>
             </div>
           );
         })}
-        <button
+        <Button
           type="button"
-          className={secondaryClass}
+          variant="secondary"
+          size="sm"
           onClick={() => setSources([...sources, { title: "", url: "" }])}
           disabled={sources.length >= MAX_SOURCES}
           data-testid="about-add-source"
         >
           {A.addSource}
-        </button>
+        </Button>
       </Card>
 
       {PARTS.slice(4).map(part)}

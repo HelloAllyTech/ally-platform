@@ -4,6 +4,7 @@ import { Search } from "@carbon/icons-react";
 import { ReactReduxContext } from "react-redux";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import { productManualAPI, useGetManualPageQuery, useGetManualStateQuery } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette";
@@ -32,6 +33,7 @@ import type { ManualPageDetail, ManualState } from "@types";
 
 import "../../../components/v2/core/tokens.css";
 import "../../Roadmap/manual/manual.css";
+
 import { shortDate } from "../copy";
 import { Button } from "../HubButton";
 import { hubPath } from "../hubRoutes";
@@ -191,22 +193,22 @@ const AskBar: React.FC<{
         <label className="sr-only" htmlFor="hub-manual-ask">
           {c.ask.label}
         </label>
-        <textarea
-          id="hub-manual-ask"
-          rows={1}
-          value={draft}
-          maxLength={4000}
-          placeholder={slug ? c.ask.placeholder : c.ask.placeholderHome}
-          onChange={event => setDraft(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              submit();
-            }
-          }}
-          className="max-h-40 min-h-11 flex-1 resize-none border-0 border-b border-solid border-border-dark bg-background-secondary px-3.5 py-3 text-md text-typography-900 outline-none focus:border-primary-500"
-          style={{ fieldSizing: "content" } as React.CSSProperties}
-        />
+        <div className="min-w-0 flex-1">
+          <Textarea
+            id="hub-manual-ask"
+            rows={1}
+            value={draft}
+            maxLength={4000}
+            placeholder={slug ? c.ask.placeholder : c.ask.placeholderHome}
+            onChange={event => setDraft(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                submit();
+              }
+            }}
+          />
+        </div>
         <Button kind="primary" size="md" type="submit" disabled={!draft.trim()}>
           {c.ask.send}
         </Button>

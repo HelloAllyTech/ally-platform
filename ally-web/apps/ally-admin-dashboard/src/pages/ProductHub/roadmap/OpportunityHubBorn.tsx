@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunity,
@@ -27,13 +28,7 @@ import { Button } from "../HubButton";
 import { HubQueryState, hubWatch } from "../hubLive";
 import { pickerLabeller } from "../pickerLabels";
 import { OpportunityOrder } from "./OpportunityOrder";
-import {
-  FoldedCard,
-  LeaderChoice,
-  linkButton,
-  primaryButton,
-  secondaryButton,
-} from "./OpportunityParts";
+import { FoldedCard, LeaderChoice } from "./OpportunityParts";
 import {
   DetailSelect,
   SIZES,
@@ -52,6 +47,9 @@ import { Modal } from "../HubControls";
  * (Mark released is a person's click, Not pursuing needs a reason). An imported Opportunity uses
  * the old Roadmap's own controls instead (OpportunityImported).
  */
+
+/** Radix Select cannot hold an empty value: "nothing picked yet" is this stand-in. */
+const NONE = "__none";
 
 const stageOf = (o: HubOpportunity): HubStage => o.stage ?? "to_build";
 const settled = (s: HubStage) => s === "released" || s === "not_pursuing" || s === "archived";
@@ -166,34 +164,33 @@ export const StageActions: React.FC<{ o: HubOpportunity; inline?: boolean }> = (
         </div>
       )}
       {canEdit && open && !o.build && (stage === "accepted" || stage === "building") && (
-        <button
-          type="button"
-          disabled={busy || toBuilder.busy}
-          data-testid="stage-send-to-builder"
-          className={`${primaryButton} cursor-pointer ${self}`}
-          onClick={() => void toBuilder.send()}
-        >
-          {p.toBuilder.send}
-        </button>
+        <span className={`flex ${self}`}>
+          <DsButton
+            disabled={busy || toBuilder.busy}
+            data-testid="stage-send-to-builder"
+            onClick={() => void toBuilder.send()}
+          >
+            {p.toBuilder.send}
+          </DsButton>
+        </span>
       )}
       {!inline && <ReleaseLine o={o} />}
       {mayRelease(o) && open && stage !== "released" && stage !== "to_build" && (
-        <button
-          type="button"
-          disabled={busy}
-          data-testid="stage-mark-released"
-          title={inline && o.build?.releaseReady ? p.buildCard.releaseReady : undefined}
-          className={`${
-            o.build?.releaseReady ? primaryButton : o.build || inline ? secondaryButton : linkButton
-          } cursor-pointer ${self}`}
-          onClick={async () => {
-            if (!confirming) return setConfirming(true);
-            setConfirming(false);
-            await act("mark-released", undefined, p.stage.released(null));
-          }}
-        >
-          {confirming ? p.stage.confirmRelease : p.stage.markReleased}
-        </button>
+        <span className={`flex ${self}`}>
+          <DsButton
+            variant={o.build?.releaseReady ? "primary" : o.build || inline ? "secondary" : "link"}
+            disabled={busy}
+            data-testid="stage-mark-released"
+            title={inline && o.build?.releaseReady ? p.buildCard.releaseReady : undefined}
+            onClick={async () => {
+              if (!confirming) return setConfirming(true);
+              setConfirming(false);
+              await act("mark-released", undefined, p.stage.released(null));
+            }}
+          >
+            {confirming ? p.stage.confirmRelease : p.stage.markReleased}
+          </DsButton>
+        </span>
       )}
       {dialog === "notPursuing" && (
         <NotPursuingDialog
@@ -317,18 +314,15 @@ export const HandOverDialog: React.FC<{
         </HubQueryState>
         <label className="flex flex-col gap-1 text-sm text-typography-700">
           {p.handOver.pick}
-          <select
-            value={picked ?? ""}
-            onChange={e => setPicked(Number(e.target.value) || null)}
-            className="min-h-9 border border-solid border-border-medium bg-white px-2 text-base text-typography-900"
-          >
-            <option value="">—</option>
-            {people.map(x => (
-              <option key={x.userId} value={x.userId}>
-                {labelOf(x)}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label={p.handOver.pick}
+            value={picked === null ? NONE : String(picked)}
+            onValueChange={v => setPicked(v === NONE ? null : Number(v))}
+            options={[
+              { value: NONE, label: "—" },
+              ...people.map(x => ({ value: String(x.userId), label: labelOf(x) })),
+            ]}
+          />
         </label>
       </div>
     </Modal>
@@ -484,24 +478,18 @@ export const NotPursuingDialog: React.FC<{
         <p className="m-0 text-base text-typography-700">{p.notPursuing.intro}</p>
         <div className="flex flex-wrap gap-2">
           {p.notPursuing.templates.map(t => (
-            <button
-              key={t}
-              type="button"
-              className="cursor-pointer rounded-full border border-solid border-border-medium bg-white px-3 py-1 text-xs text-typography-900 hover:bg-background-secondary"
-              onClick={() => setReason(t)}
-            >
+            <DsButton key={t} variant="secondary" size="sm" onClick={() => setReason(t)}>
               {t}
-            </button>
+            </DsButton>
           ))}
         </div>
         <label className="flex flex-col gap-1 text-sm text-typography-700">
           {p.notPursuing.reason}
-          <textarea
+          <Textarea
             value={reason}
             maxLength={300}
             rows={3}
             onChange={e => setReason(e.target.value)}
-            className="border border-solid border-border-medium p-2 text-base text-typography-900"
           />
         </label>
       </div>
@@ -537,18 +525,18 @@ export const OpportunityMenu: React.FC<{
           {busy}
         </span>
       )}
-      <button
-        type="button"
+      <DsButton
+        variant="secondary"
+        size="sm"
+        iconOnly
         disabled={!!busy}
         aria-label={p.menu.label}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="min-h-8 min-w-8 cursor-pointer border border-solid border-border-light bg-white px-2 text-lg leading-none text-typography-900 hover:bg-background-secondary"
         onClick={() => setOpen(v => !v)}
         data-testid="opportunity-menu"
-      >
-        ⋯
-      </button>
+        icon={<span aria-hidden>⋯</span>}
+      />
       {open && (
         <ul
           role="menu"
@@ -559,19 +547,19 @@ export const OpportunityMenu: React.FC<{
               <li key={`d${i}`} role="separator" className="my-1 h-px bg-background-tertiary" />
             ) : (
               <li key={it.label} role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={`block w-full cursor-pointer border-0 bg-transparent px-3 py-2 text-left text-base hover:bg-background-secondary ${
-                    it.danger ? "text-destructive-600" : "text-typography-900"
-                  }`}
-                  onClick={() => {
-                    setOpen(false);
-                    it.onSelect();
-                  }}
-                >
-                  {it.label}
-                </button>
+                <span className="flex px-ds-1 py-ds-1">
+                  <DsButton
+                    variant={it.danger ? "danger" : "ghost"}
+                    size="sm"
+                    role="menuitem"
+                    onClick={() => {
+                      setOpen(false);
+                      it.onSelect();
+                    }}
+                  >
+                    {it.label}
+                  </DsButton>
+                </span>
               </li>
             ),
           )}
@@ -705,7 +693,7 @@ export const HubBornComments: React.FC<{ o: HubOpportunity }> = ({ o }) => {
         </ul>
       )}
       <div className="flex flex-col gap-2">
-        <textarea
+        <Textarea
           aria-label={p.comments.placeholder}
           placeholder={p.comments.placeholder}
           value={text}
@@ -715,7 +703,6 @@ export const HubBornComments: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           onKeyDown={e => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
           }}
-          className="border border-solid border-border-medium p-2 text-base text-typography-900"
         />
         <Button
           kind="primary"
@@ -743,15 +730,15 @@ export const TitleEdit: React.FC<{
   useEffect(() => setValue(title), [title]);
   if (!editing) {
     return (
-      <button
-        type="button"
+      <DsButton
+        variant="ghost"
+        size="sm"
+        iconOnly
         aria-label={p.menu.editTitle}
-        className="cursor-pointer border-0 bg-transparent p-1 text-lg text-typography-700 hover:text-primary-500"
         onClick={() => setEditing(true)}
         data-testid="opportunity-title-edit"
-      >
-        ✎
-      </button>
+        icon={<span aria-hidden>✎</span>}
+      />
     );
   }
   const save = async () => {
@@ -764,18 +751,19 @@ export const TitleEdit: React.FC<{
   };
   return (
     <span className="flex w-full flex-wrap items-center gap-2">
-      <input
-        aria-label={p.title.label}
-        value={value}
-        maxLength={max}
-        autoFocus
-        onChange={e => setValue(e.target.value)}
-        onKeyDown={e => {
-          if (e.key === "Enter") void save();
-          if (e.key === "Escape") setEditing(false);
-        }}
-        className="min-h-9 flex-1 border border-solid border-primary-500 px-2 text-xl text-typography-900"
-      />
+      <span className="min-w-0 flex-1">
+        <Input
+          aria-label={p.title.label}
+          value={value}
+          maxLength={max}
+          autoFocus
+          onChange={e => setValue(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === "Enter") void save();
+            if (e.key === "Escape") setEditing(false);
+          }}
+        />
+      </span>
       <Button kind="primary" size="sm" disabled={busy} onClick={() => void save()}>
         {p.title.save}
       </Button>

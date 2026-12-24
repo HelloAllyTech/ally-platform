@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useConfirm } from "@components/confirm-dialog";
 
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
-import { buttonClass, Hint } from "./fields";
+import { Hint } from "./fields";
 import {
   useGetTemplateSafetyFixQuery,
   usePushTemplateSafetyFixMutation,
@@ -78,15 +79,15 @@ export const SafetyFixPanel: React.FC<{ templateKey: string }> = ({ templateKey 
             ))}
           </ul>
           {data.counts.push > 0 && (
-            <button
+            <Button
               type="button"
-              className={buttonClass}
+              variant="primary"
               disabled={pushing}
               onClick={send}
               data-testid="safety-fix-push"
             >
               {F.push}
-            </button>
+            </Button>
           )}
         </>
       )}

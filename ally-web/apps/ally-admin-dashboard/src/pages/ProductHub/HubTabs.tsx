@@ -2,7 +2,7 @@ import React from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { Tag, TabNav, type TabNavItem } from "@ally-ui-mono/design-system";
+import { Select, TabNav, Tag, type TabNavItem } from "@ally-ui-mono/design-system";
 import type { HubNeedsYouCount } from "@api/productHubNeedsYou";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
@@ -21,6 +21,9 @@ import { usePhone } from "./usePhone";
 
 const p = hubCopy.panel;
 
+/** Radix Select cannot hold an empty value: the Questions list (no filter) is this stand-in. */
+const NEEDS_ALL = "__questions";
+
 /** The tools that are Settings tabs (12-15): their pages light Settings. */
 const SETTINGS_TOOLS: HubTab[] = ["interviews", "manual", "updates", "strategy", "pmAgent"];
 
@@ -35,7 +38,7 @@ const Count: React.FC<{ n: number; red?: boolean; label: string; testId?: string
     <span
       aria-label={label}
       data-testid={testId}
-      className={`ml-1.5 shrink-0 rounded-[10px] px-[7px] py-px text-xs font-semibold ${
+      className={`ml-1.5 shrink-0 rounded-ds-full px-ds-2 py-px text-xs font-semibold ${
         red ? "bg-destructive-500 text-white" : "bg-background-tertiary text-typography-900"
       }`}
     >
@@ -115,21 +118,20 @@ export const HubTabs: React.FC<{
       >
         <label className="flex items-center gap-3 text-sm text-typography-700">
           {p.show}
-          <select
-            value={shown ?? ""}
-            onChange={e => {
-              const key = e.target.value as NeedsShow | "";
-              navigate(key ? needsShowHref(key) : hubPath.needsYou());
-            }}
-            data-testid="hub-needs-select"
-            className="min-w-0 flex-1 border border-solid border-border-medium bg-white px-3 text-typography-900"
-          >
-            {options.map(o => (
-              <option key={o.key ?? "questions"} value={o.key ?? ""}>
-                {o.n > 0 ? `${o.label} (${o.n})` : o.label}
-              </option>
-            ))}
-          </select>
+          <span className="min-w-0 flex-1" data-testid="hub-needs-select">
+            <Select
+              aria-label={p.show}
+              value={shown ?? NEEDS_ALL}
+              onValueChange={v => {
+                const key = (v === NEEDS_ALL ? "" : v) as NeedsShow | "";
+                navigate(key ? needsShowHref(key) : hubPath.needsYou());
+              }}
+              options={options.map(o => ({
+                value: o.key ?? NEEDS_ALL,
+                label: o.n > 0 ? `${o.label} (${o.n})` : o.label,
+              }))}
+            />
+          </span>
         </label>
       </div>
     );

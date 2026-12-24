@@ -6,6 +6,7 @@ import { useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import { roadmapV2API, useGetRoadmapProductGoalsQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -707,13 +708,11 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           {copy.submit}
         </Button>
       ) : (
-        <button
-          type="button"
-          onClick={() => setChecksSheet(true)}
-          className="min-h-12 flex-1 rounded border border-border-light text-sm"
-        >
-          {submitBlockedReason}
-        </button>
+        <div className="flex flex-1">
+          <DsButton variant="secondary" size="lg" onClick={() => setChecksSheet(true)}>
+            {submitBlockedReason}
+          </DsButton>
+        </div>
       )}
     </div>
   ) : null;
@@ -741,14 +740,14 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
     <>
       {savedLine}
       {isPhone && draft && (
-        <button
-          type="button"
+        <DsButton
+          variant="secondary"
+          size="lg"
           onClick={() => setChecksSheet(true)}
-          className="inline-flex min-h-11 items-center rounded-full border border-border-light px-3 text-sm tabular-nums"
           aria-label={`${copy.showChecks}: ${copy.checksCountLong(met, total)}`}
         >
           {copy.checksCount(met, total)}
-        </button>
+        </DsButton>
       )}
       {/* The author hands it to someone in the team at once; nobody else sees this. */}
       {code && draft && (
@@ -921,19 +920,20 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         >
           {copy.titleLabel}
         </label>
-        <input
-          id="draft-title"
-          value={title}
-          maxLength={200}
-          required
-          disabled={submitting}
-          placeholder={copy.titlePlaceholder}
-          onChange={e => {
-            titleEdited.current = true;
-            setTitle(e.target.value.replace(/\n/g, " "));
-          }}
-          className="mb-1 w-full rounded border border-border-light bg-transparent px-3 py-2 text-sm text-typography-primary"
-        />
+        <div className="mb-1">
+          <Input
+            id="draft-title"
+            value={title}
+            maxLength={200}
+            required
+            disabled={submitting}
+            placeholder={copy.titlePlaceholder}
+            onChange={e => {
+              titleEdited.current = true;
+              setTitle(e.target.value.replace(/\n/g, " "));
+            }}
+          />
+        </div>
         <p className="mb-3 mt-0 text-xs text-typography-secondary">
           {titleReady ? copy.titleHint : copy.titleRequired}
         </p>

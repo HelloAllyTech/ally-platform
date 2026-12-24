@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { HubComposerKind } from "@api/productHubFrontDoor";
 
 import { captureCopy as c } from "./captureCopy";
@@ -74,12 +75,12 @@ export const CaptureKinds: React.FC<{
       {CAPTURE_KINDS.map((kind, i) => {
         const on = kind === value;
         return (
-          <button
+          <Button
             key={kind}
             ref={el => {
               refs.current[i] = el;
             }}
-            type="button"
+            variant={on ? "primary" : "secondary"}
             role="radio"
             aria-checked={on}
             tabIndex={on ? 0 : -1}
@@ -95,13 +96,10 @@ export const CaptureKinds: React.FC<{
                 move(i, -1);
               }
             }}
-            className={`flex h-10 shrink-0 cursor-pointer items-center gap-2 border-0 px-4 text-sm disabled:cursor-not-allowed md:px-5 ${
-              i > 0 ? "border-l border-solid border-gray-500" : ""
-            } ${on ? "bg-gray-900 text-white" : "bg-white text-typography-900 hover:bg-gray-100"}`}
+            icon={ICONS[kind]}
           >
-            {ICONS[kind]}
             {c.kinds[kind]}
-          </button>
+          </Button>
         );
       })}
     </div>

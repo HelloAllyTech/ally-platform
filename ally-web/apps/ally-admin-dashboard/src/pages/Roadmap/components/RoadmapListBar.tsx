@@ -1,8 +1,9 @@
 import React, { useId, useRef, useState } from "react";
 
-import { Filter, Search } from "@icons";
+import { Filter } from "@icons";
 import { useNavigate } from "react-router-dom";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { FilterDropdown } from "@components/filters";
 import type { FilterSectionConfig } from "@components/types";
 import { ROUTES, en } from "@constants";
@@ -13,10 +14,6 @@ import { RoadmapDropdown } from "./RoadmapDropdown";
 import { SearchButton } from "./ViewBar";
 import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { DEFAULT_VIEW_IDS } from "../utils/queueState";
-
-/** The look every Filter / Sort / Search control on the row shares, so the row reads the same everywhere. */
-export const LIST_BAR_CONTROL =
-  "inline-flex min-h-8 items-center gap-1.5 rounded border border-border-light px-3 text-sm";
 
 /**
  * The row under the tabs: Filter, Sort and Search, in that order, on every tab (Drafts, Prioritize
@@ -58,24 +55,20 @@ export const ListBarFilter: React.FC<{
   const hintId = useId();
   return (
     <>
-      <button
+      <Button
         ref={ref}
-        type="button"
+        variant="secondary"
+        size="sm"
+        icon={<Filter size={16} aria-hidden />}
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={!!disabledHint}
         title={disabledHint}
         aria-describedby={disabledHint ? hintId : undefined}
         onClick={() => setOpen(o => !o)}
-        className={`${LIST_BAR_CONTROL} ${
-          disabledHint
-            ? "cursor-not-allowed text-typography-secondary opacity-60"
-            : "text-typography-primary hover:bg-neutral-50"
-        }`}
       >
-        <Filter size={16} aria-hidden />
         {count ? f.buttonCount(count) : f.button}
-      </button>
+      </Button>
       {/* Why it is greyed, for touch and screen readers: a title shows for neither. */}
       {disabledHint && (
         <span id={hintId} className="sr-only">
@@ -137,19 +130,15 @@ export const ListBarSearchField: React.FC<{
   label: string;
   placeholder: string;
 }> = ({ value, onChange, label, placeholder }) => (
-  <label
-    className={`${LIST_BAR_CONTROL} text-typography-secondary focus-within:border-primary-500 hover:bg-neutral-50`}
-  >
-    <Search size={16} aria-hidden />
-    <input
+  <div className="w-56">
+    <Input
       type="search"
       value={value}
       aria-label={label}
       placeholder={placeholder}
       onChange={event => onChange(event.target.value)}
-      className="w-40 bg-transparent text-sm text-typography-primary outline-none placeholder:text-typography-secondary"
     />
-  </label>
+  </div>
 );
 
 /**

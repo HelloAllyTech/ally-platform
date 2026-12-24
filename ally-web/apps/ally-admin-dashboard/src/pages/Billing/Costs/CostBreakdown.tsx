@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button, Select } from "@ally-ui-mono/design-system";
 import {
   CostDimension,
   CostPeriod,
@@ -12,7 +13,7 @@ import { ROUTES } from "@constants";
 
 import { BILLING, labelOf } from "../copy";
 import { formatCost, formatCount } from "../money";
-import { inputClass, SidePanel } from "../SidePanel";
+import { SidePanel } from "../SidePanel";
 import { PERIOD_PRESETS, PeriodPreset } from "./period";
 
 const B = BILLING.costs.breakdown;
@@ -121,34 +122,24 @@ export const CostBreakdown: React.FC<{
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <h2 className="text-lg font-medium">{B.title}</h2>
         <div className="grid grid-cols-2 gap-3 sm:flex">
-          <label className="text-sm text-typography-700">
-            {B.by}
-            <select
-              className={`${inputClass} mt-1`}
+          <div className="flex flex-col gap-ds-1">
+            <span className="ds-type-label text-ds-ink">{B.by}</span>
+            <Select
+              aria-label={B.by}
               value={by}
-              onChange={event => setBy(event.target.value as CostDimension)}
-            >
-              {DIMENSIONS.map(d => (
-                <option key={d} value={d}>
-                  {B.dimensions[d]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm text-typography-700">
-            {B.period}
-            <select
-              className={`${inputClass} mt-1`}
+              options={DIMENSIONS.map(d => ({ value: d, label: B.dimensions[d] }))}
+              onValueChange={value => setBy(value as CostDimension)}
+            />
+          </div>
+          <div className="flex flex-col gap-ds-1">
+            <span className="ds-type-label text-ds-ink">{B.period}</span>
+            <Select
+              aria-label={B.period}
               value={preset}
-              onChange={event => onPresetChange(event.target.value as PeriodPreset)}
-            >
-              {PERIOD_PRESETS.map(p => (
-                <option key={p} value={p}>
-                  {B.periods[p]}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={PERIOD_PRESETS.map(p => ({ value: p, label: B.periods[p] }))}
+              onValueChange={value => onPresetChange(value as PeriodPreset)}
+            />
+          </div>
         </div>
       </div>
       {by === "assistant" && rows.length > 0 && (
@@ -183,13 +174,9 @@ export const CostBreakdown: React.FC<{
                 >
                   <td className="px-3 py-2 min-w-[160px] break-words">
                     {clickable ? (
-                      <button
-                        type="button"
-                        className="text-left underline text-primary-600 min-h-[32px]"
-                        onClick={() => setOpenId(row.key)}
-                      >
+                      <Button variant="link" size="sm" onClick={() => setOpenId(row.key)}>
                         {name}
-                      </button>
+                      </Button>
                     ) : (
                       name
                     )}

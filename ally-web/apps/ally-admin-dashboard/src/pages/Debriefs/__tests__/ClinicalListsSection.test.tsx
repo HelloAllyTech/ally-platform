@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -47,15 +48,15 @@ describe("Settings › Clinical lists", () => {
     h.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
   });
 
-  it("shows the lists and one list's words for one language, rows never wrapping", () => {
+  it("shows the lists and one list's words for one language, rows never wrapping", async () => {
     render(<ClinicalListsSection canEdit />);
-    expect(screen.getByTestId("clinical-kind-jargon")).toHaveClass("flex-nowrap");
+    expect(screen.getByTestId("clinical-kind-jargon").firstElementChild).toHaveClass("flex-nowrap");
     const words = screen.getByTestId("clinical-words");
     expect(within(words).getByText("transference")).toHaveClass("truncate");
     expect(within(words).getByText("psychoeducation")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("clinical-kind-diagnosis"));
     expect(screen.getByText("you are anxious")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("clinical-lang-hi"));
+    await userEvent.click(screen.getByRole("tab", { name: "Hindi" }));
     expect(screen.getByText("No words for this language yet.")).toBeInTheDocument();
   });
 
@@ -74,9 +75,9 @@ describe("Settings › Clinical lists", () => {
     });
   });
 
-  it("restores a list's defaults", () => {
+  it("restores a list's defaults", async () => {
     render(<ClinicalListsSection canEdit />);
-    fireEvent.click(screen.getByTestId("clinical-lang-hi"));
+    await userEvent.click(screen.getByRole("tab", { name: "Hindi" }));
     fireEvent.click(screen.getByRole("button", { name: "Restore defaults" }));
     expect(h.save).toHaveBeenCalledWith({ kind: "jargon", language: "hi", entries: null });
   });

@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { generatorApi } from "./generatorMock";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 
@@ -123,7 +124,7 @@ describe("Candidate cards (pieces 8-9)", () => {
     fireEvent.click(screen.getByText("Not this"));
     const send = screen.getByText("Send") as HTMLButtonElement;
     expect(send.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "too_small" } });
+    await pickOption(screen.getByRole("combobox", { name: "Reason" }), "Too small");
     expect(send.disabled).toBe(false);
     fireEvent.click(send);
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/Turned down/));

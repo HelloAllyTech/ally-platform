@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Add, Close, Send, StopFilledAlt, TrashCan } from "@carbon/icons-react";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import {
   useDeleteManualConversationMutation,
@@ -26,9 +27,6 @@ export const starterPrompts = (analyticsAvailable: boolean): string[] => {
   const copy = en.productManual.chat;
   return analyticsAvailable ? [...copy.starters, copy.usageStarter] : [...copy.starters];
 };
-
-const iconButton =
-  "flex h-8 w-8 items-center justify-center text-typography-700 hover:bg-neutral-100 disabled:opacity-40";
 
 export interface ChatPanelProps {
   stream: ManualChatStream;
@@ -156,9 +154,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               ))
           )}
         </OverflowMenu>
-        <button
-          type="button"
-          className={iconButton}
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           aria-label={copy.newChat}
           title={copy.newChat}
           onClick={() => {
@@ -166,28 +165,27 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             setDraft("");
             inputRef.current?.focus();
           }}
-        >
-          <Add size={16} aria-hidden />
-        </button>
-        <button
-          type="button"
-          className={iconButton}
+          icon={<Add size={16} aria-hidden />}
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           aria-label={copy.deleteChat}
           title={copy.deleteChat}
           disabled={!state.conversationId || state.streaming}
           onClick={() => setConfirmDelete(true)}
-        >
-          <TrashCan size={16} aria-hidden />
-        </button>
-        <button
-          type="button"
-          className={iconButton}
+          icon={<TrashCan size={16} aria-hidden />}
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           aria-label={en.productManual.closeAsk}
           title={en.productManual.closeAsk}
           onClick={onClose}
-        >
-          <Close size={16} aria-hidden />
-        </button>
+          icon={<Close size={16} aria-hidden />}
+        />
       </header>
 
       <div className="manual-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
@@ -262,25 +260,23 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           style={{ fieldSizing: "content" } as React.CSSProperties}
         />
         {state.streaming ? (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            iconOnly
             onClick={stop}
             aria-label={copy.stop}
             title={copy.stop}
-            className="flex h-10 w-10 shrink-0 items-center justify-center bg-neutral-900 text-white"
-          >
-            <StopFilledAlt size={16} aria-hidden />
-          </button>
+            icon={<StopFilledAlt size={16} aria-hidden />}
+          />
         ) : (
-          <button
+          <Button
             type="submit"
+            iconOnly
             aria-label={copy.send}
             title={copy.send}
             disabled={!draft.trim()}
-            className="flex h-10 w-10 shrink-0 items-center justify-center bg-primary-600 text-white disabled:bg-neutral-200 disabled:text-typography-500"
-          >
-            <Send size={16} aria-hidden />
-          </button>
+            icon={<Send size={16} aria-hidden />}
+          />
         )}
       </form>
 

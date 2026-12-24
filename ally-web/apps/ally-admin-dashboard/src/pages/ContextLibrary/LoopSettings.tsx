@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Check, Pause, Play, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetContextLoopSettingsQuery,
   useRunContextLoopsMutation,
@@ -28,14 +29,9 @@ import {
 /** Wait this long after the last move of the sample-rate slider before saving it. */
 const SAMPLE_RATE_SAVE_MS = 600;
 
-const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500";
-const quietButton = `inline-flex min-h-[32px] items-center gap-1.5 rounded border border-border-light bg-white px-3 text-sm hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
-
 const Help: React.FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button type="button" className="inline-flex cursor-pointer items-center" aria-label={label}>
-      <TooltipIcon />
-    </button>
+    <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
   </Tooltip>
 );
 
@@ -175,29 +171,18 @@ const CollectionLoops: React.FC<{ collection: ContextCollection; canEdit: boolea
                 <p className="text-xs text-typography-600">{strings.help[loop] ?? ""}</p>
               </div>
               {canEdit ? (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   role="switch"
                   aria-checked={on}
                   aria-label={strings.switchLabel(name)}
+                  icon={on ? <Check aria-hidden size={14} /> : <Pause aria-hidden size={14} />}
                   onClick={() => void flip(loop, !on, true)}
-                  className={`inline-flex items-center gap-2 rounded px-1 py-1 text-xs ${focusRing}`}
                   data-testid="cl-loop-switch"
                 >
-                  <span
-                    aria-hidden
-                    className={`relative inline-block h-4 w-7 rounded-full transition-colors motion-reduce:transition-none ${
-                      on ? "bg-green-600" : "bg-neutral-300"
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all motion-reduce:transition-none ${
-                        on ? "left-3.5" : "left-0.5"
-                      }`}
-                    />
-                  </span>
                   {on ? strings.on : strings.paused}
-                </button>
+                </Button>
               ) : (
                 <StatusWord
                   icon={on ? Check : Pause}
@@ -278,24 +263,26 @@ const CollectionLoops: React.FC<{ collection: ContextCollection; canEdit: boolea
 
       {canEdit && (
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Play size={14} aria-hidden />}
             disabled={running}
             onClick={() => void runNow("nightly")}
             data-testid="cl-run-nightly"
           >
-            <Play size={14} aria-hidden /> {strings.run.nightly}
-          </button>
-          <button
-            type="button"
-            className={quietButton}
+            {strings.run.nightly}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Play size={14} aria-hidden />}
             disabled={running}
             onClick={() => void runNow("tuning")}
             data-testid="cl-run-tuning"
           >
-            <Play size={14} aria-hidden /> {strings.run.tuning}
-          </button>
+            {strings.run.tuning}
+          </Button>
         </div>
       )}
     </section>

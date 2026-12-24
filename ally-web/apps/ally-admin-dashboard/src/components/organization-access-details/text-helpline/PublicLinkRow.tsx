@@ -2,9 +2,8 @@ import { FC } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { en } from "@src/constants";
-
-import { inputClass, secondaryButtonClass } from "./formControls";
 
 /** The talker-facing URL, with Copy and Open. The link only works while the helpline is enabled. */
 export const PublicLinkRow: FC<{ url: string }> = ({ url }) => {
@@ -24,22 +23,23 @@ export const PublicLinkRow: FC<{ url: string }> = ({ url }) => {
     <div className="flex flex-col gap-2" data-testid="text-helpline-public-link">
       <span className="text-sm text-typography-700 font-normal">{text.publicLinkLabel}</span>
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          readOnly
-          value={url}
-          aria-label={text.publicLinkLabel}
-          onFocus={event => event.currentTarget.select()}
-          className={`${inputClass} flex-1 min-w-[16rem] font-mono text-sm`}
-        />
-        <button type="button" className={secondaryButtonClass} onClick={() => void handleCopy()}>
+        <div className="min-w-[16rem] flex-1">
+          <Input
+            type="text"
+            readOnly
+            value={url}
+            aria-label={text.publicLinkLabel}
+            onFocus={event => event.currentTarget.select()}
+          />
+        </div>
+        <Button variant="secondary" onClick={() => void handleCopy()}>
           {text.copyLink}
-        </button>
+        </Button>
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${secondaryButtonClass} inline-flex items-center`}
+          className="ds-type-label inline-flex h-ds-control items-center rounded-ds-control border border-ds-line-strong bg-ds-surface px-ds-4 text-ds-ink hover:bg-ds-sunken"
         >
           {text.openLink}
         </a>

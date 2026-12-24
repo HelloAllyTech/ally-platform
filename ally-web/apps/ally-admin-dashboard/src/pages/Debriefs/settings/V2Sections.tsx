@@ -360,7 +360,7 @@ export const ScoreSettingsV2: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
             WEIGHTS.reduce((sum, k) => sum + Number(values[k] ?? 0), 0) * 100,
           );
           return total === 100 ? null : (
-            <p className="m-0 text-sm text-[#8A3800]" data-testid="score-weights-off">
+            <p className="m-0 text-sm text-ds-warning" data-testid="score-weights-off">
               {t.weightsOff(total)}
             </p>
           );

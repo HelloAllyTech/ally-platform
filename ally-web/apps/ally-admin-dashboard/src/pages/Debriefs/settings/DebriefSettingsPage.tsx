@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { NumberInput, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetDebriefMeQuery,
@@ -147,21 +148,23 @@ const Budgets: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
         {tiles.map(t => (
           <Tile key={t.k} className="flex flex-col gap-1.5 px-5 py-4" testId={`budget-${t.k}`}>
             <div className="text-sm font-semibold">{t.name}</div>
-            <div className="text-[26px] font-semibold">{shown(t.k, t.value)}</div>
-            <div className="text-[13px] text-neutral-600">{t.sub}</div>
+            <div className="text-ds-h2 font-semibold">{shown(t.k, t.value)}</div>
+            <div className="text-ds-caption text-neutral-600">{t.sub}</div>
             {canEdit && spec(t.k) && (
-              <button
-                type="button"
-                className="self-start text-sm text-primary-500 underline"
-                onClick={() =>
-                  setEditing({
-                    key: t.k,
-                    value: asInput(spec(t.k) as DebriefOwnerSettingSpec, Number(t.value ?? 0)),
-                  })
-                }
-              >
-                {s.change}
-              </button>
+              <div className="self-start">
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() =>
+                    setEditing({
+                      key: t.k,
+                      value: asInput(spec(t.k) as DebriefOwnerSettingSpec, Number(t.value ?? 0)),
+                    })
+                  }
+                >
+                  {s.change}
+                </Button>
+              </div>
             )}
           </Tile>
         ))}
@@ -253,13 +256,13 @@ export const DebriefSettingsPage: React.FC = () => {
         <div className="shrink-0">
           <BackLink to={ROUTES.DEBRIEFS}>{en.debriefs.title}</BackLink>
         </div>
-        <h1 className="shrink-0 whitespace-nowrap font-secondary text-[28px] font-normal">
+        <h1 className="shrink-0 whitespace-nowrap font-secondary text-ds-h2 font-normal">
           {s.title}
         </h1>
         {!access.settings && <ConsoleTag>{s.readOnly}</ConsoleTag>}
         <TruncatedTitle
           text={s.ownerOnly}
-          className="text-[13px] text-neutral-600"
+          className="text-ds-caption text-neutral-600"
           testId="settings-owner-note"
         />
       </div>

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { useHubIdeaActionMutation } from "@api/productHubIdeas";
 import {
@@ -41,9 +42,6 @@ const agentBubble =
   "max-w-[85%] self-start whitespace-pre-wrap border border-border-light bg-white px-4 py-3 text-md leading-normal text-typography-900";
 const ownBubble =
   "max-w-[85%] self-end whitespace-pre-wrap bg-primary-500 px-4 py-3 text-md leading-normal text-white";
-const secondary =
-  "inline-flex min-h-10 cursor-pointer items-center border border-solid border-primary-500 bg-transparent px-4 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50";
-
 /** The draft PRD of an idea still being interviewed (or waiting on a product owner). */
 export const IdeaDraftDocument: React.FC<{
   ideaId: string;
@@ -228,9 +226,8 @@ export const OwnerDecisionTrail: React.FC<{ ideaId: string; closed: boolean }> =
         <div className="flex flex-col gap-2 self-start" data-testid="owner-rejected-next">
           <p className="m-0 text-sm text-typography-700">{o.chat.rejectedNext}</p>
           <div>
-            <button
-              type="button"
-              className={secondary}
+            <DsButton
+              variant="secondary"
               disabled={reopening.isLoading}
               onClick={() =>
                 act({ id: ideaId, action: "reopen" })
@@ -239,7 +236,7 @@ export const OwnerDecisionTrail: React.FC<{ ideaId: string; closed: boolean }> =
               }
             >
               {o.chat.reopen}
-            </button>
+            </DsButton>
           </div>
         </div>
       )}

@@ -1,8 +1,9 @@
-import React, { useId, useState } from "react";
+import React, { useState } from "react";
 
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { RadioGroup, Select, Textarea } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubGeneratedDraft,
@@ -27,7 +28,8 @@ import { SourcesButton, webLink } from "./DraftSources";
 import { useAcceptPerson } from "./useAcceptPerson";
 
 const c = hubAgentCopy;
-const field = "min-h-10 border border-solid border-border-light bg-white px-2 text-sm";
+/** Radix Select cannot hold an empty value: "nobody picked yet" is this stand-in. */
+const NONE = "__none";
 
 /** The section order the Hub agent writes (ally-be GENERATOR_PRD_SECTIONS). */
 export const SECTIONS = [
@@ -332,7 +334,6 @@ export const QuestionCard: React.FC<{
   draftId: string;
   question: HubGeneratedDraft["questions"][number];
 }> = ({ draftId, question: q }) => {
-  const id = useId();
   const [chosen, setChosen] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [passing, setPassing] = useState(false);
@@ -363,30 +364,24 @@ export const QuestionCard: React.FC<{
       {q.proposedAnswers.length > 0 && (
         <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
           <legend className="pb-1 text-xs text-typography-700">{c.question.pick}</legend>
-          {q.proposedAnswers.map((a, i) => (
-            <label key={a} className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name={`${id}-answer`}
-                checked={chosen === i}
-                onChange={() => setChosen(i)}
-              />
-              {a}
-            </label>
-          ))}
+          <RadioGroup
+            label={c.question.pick}
+            value={chosen === null ? "" : String(chosen)}
+            onValueChange={v => setChosen(Number(v))}
+            options={q.proposedAnswers.map((a, i) => ({ value: String(i), label: a }))}
+          />
         </fieldset>
       )}
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-xs text-typography-700">
           {q.proposedAnswers.length ? c.question.own : c.question.ownOnly}
         </span>
-        <textarea
+        <Textarea
           data-testid="hub-draft-answer-text"
           value={text}
           maxLength={2000}
           rows={3}
           onChange={e => setText(e.target.value)}
-          className="border border-solid border-border-light p-2 text-sm"
         />
       </label>
       <div className="flex flex-wrap gap-2">
@@ -447,24 +442,22 @@ const PassDialog: React.FC<{ draftId: string; questionId: string; onClose: () =>
       <div className="flex flex-col gap-3" data-testid="hub-draft-pass-dialog">
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-typography-700">{c.question.passWho}</span>
-          <select value={to} onChange={e => setTo(e.target.value)} className={field}>
-            <option value="">{c.question.passPick}</option>
-            {(people ?? []).map(p => (
-              <option key={p.userId} value={String(p.userId)}>
-                {p.name ?? `#${p.userId}`}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label={c.question.passWho}
+            value={to || NONE}
+            onValueChange={v => setTo(v === NONE ? "" : v)}
+            options={[
+              { value: NONE, label: c.question.passPick },
+              ...(people ?? []).map(p => ({
+                value: String(p.userId),
+                label: p.name ?? `#${p.userId}`,
+              })),
+            ]}
+          />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-typography-700">{c.question.passNote}</span>
-          <textarea
-            value={note}
-            maxLength={500}
-            rows={2}
-            onChange={e => setNote(e.target.value)}
-            className="border border-solid border-border-light p-2 text-sm"
-          />
+          <Textarea value={note} maxLength={500} rows={2} onChange={e => setNote(e.target.value)} />
         </label>
       </div>
     </Modal>
@@ -573,14 +566,15 @@ export const DraftAcceptDialog: React.FC<{ id: string; onClose: () => void; stay
         <p className="m-0 text-sm text-typography-900">{c.decide.acceptWho}</p>
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-typography-700">{c.decide.personPick}</span>
-          <select value={person} onChange={e => setPerson(e.target.value)} className={field}>
-            <option value="">{c.decide.personPlaceholder}</option>
-            {people.map(p => (
-              <option key={p.userId} value={String(p.userId)}>
-                {labelOf(p)}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label={c.decide.personPick}
+            value={person || NONE}
+            onValueChange={v => setPerson(v === NONE ? "" : v)}
+            options={[
+              { value: NONE, label: c.decide.personPlaceholder },
+              ...people.map(p => ({ value: String(p.userId), label: labelOf(p) })),
+            ]}
+          />
         </label>
         <p className="m-0 text-xs text-typography-700">{c.decide.firstWins}</p>
       </div>
@@ -623,12 +617,11 @@ export const DraftRejectDialog: React.FC<{ id: string; onClose: () => void }> = 
         <p className="m-0 text-sm text-typography-900">{c.decide.rejectBody}</p>
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-semibold">{c.decide.feedback}</span>
-          <textarea
+          <Textarea
             value={feedback}
             maxLength={2000}
             rows={4}
             onChange={e => setFeedback(e.target.value)}
-            className="border border-solid border-border-light p-2 text-sm"
           />
         </label>
       </div>

@@ -4,6 +4,7 @@ import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { ANALYTICS_EVENTS, SelectItem, useAnalytics } from "@ally-ui-mono/ui-shared";
 import {
   useCreateTrackMutation,
@@ -533,13 +534,13 @@ export const CreateTrack: FC = () => {
                 </Select>
               </div>
             )}
-            <button
-              type="button"
+            <DsButton
+              variant="link"
+              size="sm"
               onClick={() => handleDuplicateItem(sectionIndex, itemIndex)}
-              className="text-xs text-typography-600 underline hover:text-typography-900"
             >
               Duplicate component
-            </button>
+            </DsButton>
           </div>
         )}
         <ItemEditorCanvas
@@ -581,14 +582,14 @@ export const CreateTrack: FC = () => {
   // sit on top of the buttons it is about.
   const publishIssues = canPublish ? undefined : (
     <div className="relative">
-      <button
-        type="button"
+      <DsButton
+        variant="ghost"
+        size="sm"
+        icon={<WarningAlt className="w-4 h-4" />}
         onClick={() => setShowErrorPopover(prev => !prev)}
-        className="inline-flex items-center gap-1 text-sm lg:text-xs text-destructive-500 hover:text-destructive-600 max-md:min-h-10"
       >
-        <WarningAlt className="w-4 h-4" />
         {publishErrors.length} issue{publishErrors.length === 1 ? "" : "s"} to fix before publishing
-      </button>
+      </DsButton>
       {showErrorPopover && (
         <div className="absolute left-0 md:left-auto md:right-0 mt-1 w-80 max-w-[calc(100vw-2rem)] max-h-72 overflow-y-auto bg-white border border-border-light rounded-md shadow-lg p-3 z-30">
           <ul className="flex flex-col gap-1.5">

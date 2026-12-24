@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 import { BarChart3, Building2, Library, Settings2 } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
+import { Button, Combobox, Select, Tabs } from "@ally-ui-mono/design-system";
 import { useGetContextCollectionsQuery, useGetPermissionsQuery, useGetTenantsQuery } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
 import { Permissions, en } from "@constants";
@@ -56,6 +57,8 @@ export const parseView = (value: string | null): ContextLibraryView =>
  * Ally's global ones to read, Library and Insights only. Every request goes to the organisation
  * routes, which the server scopes again; hiding things here is for the admin, not for safety.
  */
+const ALL_COLLECTIONS = "__all__";
+
 export const ContextLibrary: React.FC = () => {
   const strings = en.contextLibrary;
   const [params, setParams] = useSearchParams();
@@ -229,13 +232,11 @@ export const ContextLibrary: React.FC = () => {
             <Building2 size={16} aria-hidden className="shrink-0 text-typography-600" />
             <span className="text-typography-800">{strings.org.emptyOwn}</span>
             {canEdit && current && takesEntries(current) && (
-              <button
-                type="button"
-                onClick={() => pushOverlay({ sheet: "new" })}
-                className="ml-auto inline-flex h-9 items-center rounded border border-border-light bg-white px-3 hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-              >
-                {strings.add.entry}
-              </button>
+              <span className="ml-auto">
+                <Button variant="secondary" size="sm" onClick={() => pushOverlay({ sheet: "new" })}>
+                  {strings.add.entry}
+                </Button>
+              </span>
             )}
           </div>
         )}
@@ -273,38 +274,29 @@ export const ContextLibrary: React.FC = () => {
             </p>
           </div>
           {orgMode && orgChoices.length > 1 && (
-            <label className="flex items-center gap-2 text-sm">
-              <span className="sr-only">{strings.org.pickerLabel}</span>
-              <select
+            <div className="w-56" data-testid="cl-org-switcher">
+              <Combobox
+                aria-label={strings.org.pickerLabel}
                 value={tenantId ?? ""}
-                onChange={event => setOrg(event.target.value)}
-                className="h-10 rounded border border-border-light bg-white px-2 text-sm"
-                data-testid="cl-org-switcher"
-              >
-                {orgChoices.map(o => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={orgChoices.map(o => ({ value: o.id, label: o.name }))}
+                onValueChange={setOrg}
+              />
+            </div>
           )}
-          <label className="flex items-center gap-2 text-sm">
-            <span className="sr-only">{strings.switcher.label}</span>
-            <select
-              value={collectionId ?? ""}
-              onChange={event => setCollection(event.target.value)}
-              className="h-10 rounded border border-border-light bg-white px-2 text-sm"
-              data-testid="cl-collection-switcher"
-            >
-              {!orgMode && <option value="">{strings.switcher.all}</option>}
-              {collections.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.counts?.active ?? 0})
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="w-64" data-testid="cl-collection-switcher">
+            <Select
+              aria-label={strings.switcher.label}
+              value={collectionId || ALL_COLLECTIONS}
+              options={[
+                ...(orgMode ? [] : [{ value: ALL_COLLECTIONS, label: strings.switcher.all }]),
+                ...collections.map(c => ({
+                  value: c.id,
+                  label: `${c.name} (${c.counts?.active ?? 0})`,
+                })),
+              ]}
+              onValueChange={value => setCollection(value === ALL_COLLECTIONS ? "" : value)}
+            />
+          </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {!orgMode && <ConnectClaudeCodeMoved />}
             {canEdit && (
@@ -331,54 +323,46 @@ export const ContextLibrary: React.FC = () => {
           />
         </header>
 
-        <div
-          role="tablist"
-          aria-label={strings.viewsLabel}
-          className="flex gap-1 border-b border-border-light"
-        >
-          {views.map(id => {
+        <Tabs
+          label={strings.viewsLabel}
+          value={view}
+          onValueChange={id => setView(id as typeof view)}
+          items={views.map(id => {
             const Icon = VIEW_ICON[id];
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`cl-tab-${id}`}
-                aria-selected={view === id}
-                aria-controls={`cl-panel-${id}`}
-                onClick={() => setView(id)}
-                className={[
-                  "-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm",
-                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500",
-                  view === id
-                    ? "border-primary-600 font-medium text-typography-900"
-                    : "border-transparent text-typography-600 hover:text-typography-900",
-                ].join(" ")}
-              >
-                <Icon size={14} aria-hidden />
-                {strings.views[id]}
-              </button>
-            );
+            return {
+              value: id,
+              label: (
+                <span className="inline-flex items-center gap-ds-2">
+                  <Icon size={14} aria-hidden />
+                  {strings.views[id]}
+                </span>
+              ),
+              content: (
+                <>
+                  {id === "library" && renderLibrary()}
+                  {id === "insights" && (
+                    <InsightsView
+                      collection={current}
+                      collections={collections}
+                      canEdit={canEdit}
+                      onPickCollection={setCollection}
+                      onUpload={() => fileInputRef.current?.click()}
+                      onNewEntry={() => pushOverlay({ sheet: "new" })}
+                      onOpenChunk={code => pushOverlay({ chunk: code })}
+                    />
+                  )}
+                  {id === "settings" && !orgMode && (
+                    <SettingsView
+                      collections={collections}
+                      collection={current}
+                      canEdit={canEdit}
+                    />
+                  )}
+                </>
+              ),
+            };
           })}
-        </div>
-
-        <div role="tabpanel" id={`cl-panel-${view}`} aria-labelledby={`cl-tab-${view}`}>
-          {view === "library" && renderLibrary()}
-          {view === "insights" && (
-            <InsightsView
-              collection={current}
-              collections={collections}
-              canEdit={canEdit}
-              onPickCollection={setCollection}
-              onUpload={() => fileInputRef.current?.click()}
-              onNewEntry={() => pushOverlay({ sheet: "new" })}
-              onOpenChunk={code => pushOverlay({ chunk: code })}
-            />
-          )}
-          {view === "settings" && !orgMode && (
-            <SettingsView collections={collections} collection={current} canEdit={canEdit} />
-          )}
-        </div>
+        />
 
         {dragging && <DropOverlay count={dragCount} collections={collections} targets={targets} />}
 
@@ -459,20 +443,15 @@ const NewEntrySheet: React.FC<{
       ) : (
         <div className="space-y-5">
           {!current && (
-            <label className="block text-sm">
-              <span className="mb-1 block text-xs text-typography-700">{strings.collection}</span>
-              <select
+            <div className="flex flex-col gap-ds-1">
+              <span className="ds-type-label text-ds-ink">{strings.collection}</span>
+              <Select
+                aria-label={strings.collection}
                 value={chosenId}
-                onChange={event => setChosenId(event.target.value)}
-                className="h-10 w-full rounded border border-border-light bg-white px-2 text-sm"
-              >
-                {collections.map(c => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={collections.map(c => ({ value: c.id, label: c.name }))}
+                onValueChange={setChosenId}
+              />
+            </div>
           )}
           {chosen && (
             <EntryForm

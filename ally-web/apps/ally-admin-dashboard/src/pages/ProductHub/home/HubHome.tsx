@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerContext,
@@ -455,16 +456,16 @@ export const HubHome: React.FC = () => {
   // "New Opportunity": an explicit button (owner, 12-18), never guessed from the words.
   const newOpportunity = showKinds ? (
     <div className="-mt-1.5 flex items-center justify-end gap-3 text-xs text-typography-700">
-      <button
-        type="button"
+      <DsButton
+        variant="secondary"
+        size="sm"
         disabled={isLoading || !text.trim()}
         onClick={() => void sendNew()}
         title={captureCopy.auto.newOpportunityHelp}
         data-testid="new-opportunity"
-        className="min-h-8 shrink-0 border border-primary-500 bg-white px-3 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50"
       >
         {captureCopy.auto.newOpportunity}
-      </button>
+      </DsButton>
     </div>
   ) : null;
 
@@ -515,14 +516,9 @@ export const HubHome: React.FC = () => {
               {c.replyInstead}
             </Button>
           ) : (
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={startNew}
-              className="min-h-8 border border-primary-500 bg-white px-3 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50"
-            >
+            <DsButton variant="secondary" size="sm" disabled={isLoading} onClick={startNew}>
               {c.newIdeaInstead}
-            </button>
+            </DsButton>
           )}
         </div>
       )}

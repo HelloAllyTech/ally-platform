@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link, useLocation } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { type HubQuestionChat, useGetHubQuestionChatsQuery } from "@api/productHubFrontDoor";
 import { type HubIdea, useGetHubIdeasQuery } from "@api/productHubIdeas";
 import { type HubOpportunityRow, useGetHubRoadmapQuery } from "@api/productHubRoadmap";
@@ -113,17 +114,16 @@ export const RecentChatsRail: React.FC = () => {
         data-open="false"
         className="hidden w-10 shrink-0 flex-col items-center border-0 border-l border-solid border-border-light bg-white pt-2 lg:flex"
       >
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          iconOnly
           aria-label={r.show}
           title={r.show}
           aria-expanded={false}
           onClick={() => setOpen(true)}
           data-testid="hub-recent-toggle"
-          className="flex size-9 cursor-pointer items-center justify-center border-0 bg-transparent text-lg text-typography-700 hover:bg-gray-100"
-        >
-          «
-        </button>
+          icon={<span aria-hidden>«</span>}
+        />
       </div>
     );
   return (
@@ -155,17 +155,19 @@ export const RecentChats: React.FC<{
   const chats = recentChats(ideas ?? [], roadmap?.items ?? [], questions ?? []);
   const r = shellCopy.recent;
   const hide = onHide && (
-    <button
-      type="button"
-      aria-label={r.hide}
-      title={r.hide}
-      aria-expanded
-      onClick={onHide}
-      data-testid="hub-recent-toggle"
-      className="ml-auto flex size-8 cursor-pointer items-center justify-center border-0 bg-transparent text-lg text-typography-700 hover:bg-gray-100"
-    >
-      »
-    </button>
+    <span className="ml-auto flex">
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        aria-label={r.hide}
+        title={r.hide}
+        aria-expanded
+        onClick={onHide}
+        data-testid="hub-recent-toggle"
+        icon={<span aria-hidden>»</span>}
+      />
+    </span>
   );
   // In the drawer, no ideas is no section at all; the rail keeps its heading and » to fold it.
   if (!chats.length && !onHide) return <div className="flex-1" />;

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { AnimatePresence, motion } from "framer-motion";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -216,15 +217,17 @@ const CheckItem: React.FC<{
         )}
       </div>
       {check.met && !readOnly && (
-        <button
-          type="button"
-          onClick={onNotQuite}
-          title={copy.notQuiteHelp}
-          aria-describedby={`roadmap-not-quite-help-${check.id}`}
-          className="min-h-6 shrink-0 rounded px-1.5 py-0.5 text-xs text-primary-700 hover:bg-neutral-100"
-        >
-          {copy.notQuite}
-        </button>
+        <span className="shrink-0">
+          <DsButton
+            variant="ghost"
+            size="sm"
+            onClick={onNotQuite}
+            title={copy.notQuiteHelp}
+            aria-describedby={`roadmap-not-quite-help-${check.id}`}
+          >
+            {copy.notQuite}
+          </DsButton>
+        </span>
       )}
       {check.met && !readOnly && (
         <span id={`roadmap-not-quite-help-${check.id}`} className="sr-only">

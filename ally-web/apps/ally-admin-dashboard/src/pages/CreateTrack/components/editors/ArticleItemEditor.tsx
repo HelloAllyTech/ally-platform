@@ -3,6 +3,7 @@ import { FC, useMemo, useState } from "react";
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { Button, Field, Input } from "@ally-ui-mono/design-system";
 import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon, Trash } from "@assets";
 import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -273,9 +274,13 @@ export const ArticleItemEditor: FC<ArticleItemEditorProps> = ({
               label="A multiple choice question the reader answers where it sits in the article. Their answer is final and they're told straight away whether it was right, so an article with questions is finished by answering them, not by marking it read."
               align="top"
             >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
             </Tooltip>
           </span>
 
@@ -296,14 +301,14 @@ export const ArticleItemEditor: FC<ArticleItemEditorProps> = ({
                   <span className="text-sm font-medium text-typography-800">
                     {placed ? `Question ${position + 1}` : "Not in the article"}
                   </span>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<Trash className="w-4 h-4" />}
                     onClick={() => handleRemoveQuestion(index, question.id)}
-                    className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                     aria-label={`Delete question ${position + 1}`}
-                  >
-                    <Trash className="w-4 h-4" />
-                  </button>
+                  />
                 </div>
 
                 {!placed && (
@@ -352,9 +357,13 @@ export const ArticleItemEditor: FC<ArticleItemEditorProps> = ({
                       label="Shown to the reader once they answer, right or wrong. Being told only which answer was correct leaves them nothing to correct — a line on why the wrong ones are wrong is what turns the question into teaching."
                       align="top"
                     >
-                      <button type="button" className="cursor-pointer inline-flex items-center">
-                        <TooltipIcon />
-                      </button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        icon={<TooltipIcon />}
+                        aria-label="More information"
+                      />
                     </Tooltip>
                   </span>
                   <Controller
@@ -389,9 +398,13 @@ export const ArticleItemEditor: FC<ArticleItemEditorProps> = ({
             label="Learners see these as links alongside the article — they open in place, without leaving the course."
             align="top"
           >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label="More information"
+            />
           </Tooltip>
         </span>
 
@@ -408,77 +421,54 @@ export const ArticleItemEditor: FC<ArticleItemEditorProps> = ({
                 <span className="text-sm font-medium text-typography-800">
                   Resource {index + 1}
                 </span>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<Trash className="w-4 h-4" />}
                   onClick={() => removeResource(index)}
-                  className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                   aria-label={`Delete resource ${index + 1}`}
-                >
-                  <Trash className="w-4 h-4" />
-                </button>
+                />
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor={`${resourcesName}.${index}.title`}
-                  className="text-sm font-medium text-typography-800"
-                >
-                  Title
-                </label>
-                <Controller
-                  control={control}
-                  name={`${resourcesName}.${index}.title`}
-                  render={({ field: titleField }) => (
-                    <input
-                      id={`${resourcesName}.${index}.title`}
+              <Controller
+                control={control}
+                name={`${resourcesName}.${index}.title`}
+                render={({ field: titleField }) => (
+                  <Field label="Title">
+                    <Input
                       type="text"
                       {...titleField}
                       value={titleField.value ?? ""}
                       placeholder="e.g. Mental Health First Aid Guide"
-                      className="w-full border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400"
                     />
-                  )}
-                />
-              </div>
+                  </Field>
+                )}
+              />
 
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor={`${resourcesName}.${index}.url`}
-                  className="text-sm font-medium text-typography-800"
-                >
-                  URL
-                </label>
-                <Controller
-                  control={control}
-                  name={`${resourcesName}.${index}.url`}
-                  render={({ field: urlField }) => (
-                    <input
-                      id={`${resourcesName}.${index}.url`}
+              <Controller
+                control={control}
+                name={`${resourcesName}.${index}.url`}
+                render={({ field: urlField }) => (
+                  <Field label="URL" error={urlValid ? undefined : "Enter a valid http(s) link."}>
+                    <Input
                       type="text"
                       {...urlField}
                       value={urlField.value ?? ""}
                       placeholder="https://example.com/article"
-                      className={`w-full border rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400 ${
-                        urlValid ? "border-border-light" : "border-destructive-400"
-                      }`}
                     />
-                  )}
-                />
-                {!urlValid && (
-                  <p className="text-xs text-destructive-500">Enter a valid http(s) link.</p>
+                  </Field>
                 )}
-              </div>
+              />
             </div>
           );
         })}
 
-        <button
-          type="button"
-          onClick={handleAddResource}
-          className="self-start text-sm font-medium text-primary-500 hover:text-primary-600"
-        >
-          + Add resource
-        </button>
+        <div className="self-start">
+          <Button variant="link" size="sm" onClick={handleAddResource}>
+            + Add resource
+          </Button>
+        </div>
       </div>
     </ItemEditorFrame>
   );

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { RadioGroup } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import {
@@ -446,26 +447,15 @@ export const SuccessMeasureEditor: React.FC<{ code: string; state: RoadmapPlanSt
           />
           <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
             <legend className="text-xs text-typography-secondary">{copy.method}</legend>
-            <div className="flex gap-3 text-sm">
-              {(["manual", "analytics_question"] as const).map(kind => (
-                <label
-                  key={kind}
-                  htmlFor={`measure-method-${code}-${kind}`}
-                  className="inline-flex items-center gap-1"
-                >
-                  <input
-                    id={`measure-method-${code}-${kind}`}
-                    type="radio"
-                    name={`measure-method-${code}`}
-                    value={kind}
-                    aria-label={copy.methodKinds[kind]}
-                    checked={form.methodKind === kind}
-                    onChange={() => set("methodKind", kind)}
-                  />
-                  {copy.methodKinds[kind]}
-                </label>
-              ))}
-            </div>
+            <RadioGroup
+              label={copy.method}
+              value={form.methodKind}
+              onValueChange={kind => set("methodKind", kind as typeof form.methodKind)}
+              options={(["manual", "analytics_question"] as const).map(kind => ({
+                value: kind,
+                label: copy.methodKinds[kind],
+              }))}
+            />
             <TextInput
               id={`measure-method-${code}`}
               labelText={copy.method}

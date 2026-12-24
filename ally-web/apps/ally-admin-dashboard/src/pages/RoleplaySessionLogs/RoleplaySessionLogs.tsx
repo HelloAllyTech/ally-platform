@@ -334,7 +334,16 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
                       : `${row.v2Percent}%`}
                   </TableCell>
                   <TableCell className="py-3 pr-4">
-                    <IntegrityBadge flag={row.integrityFlag} />
+                    {row.isLabRoleplay ? (
+                      <span
+                        className="text-xs text-typography-700"
+                        title="Scored by the Roleplay Lab; the integrity check doesn't run on Lab calls."
+                      >
+                        Lab call
+                      </span>
+                    ) : (
+                      <IntegrityBadge flag={row.integrityFlag} />
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

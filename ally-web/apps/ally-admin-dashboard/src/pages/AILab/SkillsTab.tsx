@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Input, Textarea } from "@ally-ui-mono/design-system";
 import { SelectItem, SelectItemGroup } from "@ally-ui-mono/ui-shared";
 import {
   useGetLabSkillsQuery,
@@ -217,12 +218,11 @@ export const SkillsTab: React.FC = () => {
         onSave={handleSave}
       >
         <LabField label={en.aiLab.skills.nameLabel} required>
-          <input
+          <Input
             type="text"
             value={form.name}
             onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
             placeholder={en.aiLab.skills.namePlaceholder}
-            className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
           />
         </LabField>
         <LabField label={en.aiLab.skills.descriptionLabel}>
@@ -263,7 +263,7 @@ export const SkillsTab: React.FC = () => {
         </LabField>
         <div className="flex flex-col gap-3 sm:flex-row">
           <LabField label={en.aiLab.skills.temperatureLabel} help={en.aiLab.skills.temperatureHelp}>
-            <input
+            <Input
               type="number"
               inputMode="decimal"
               step="0.1"
@@ -272,11 +272,10 @@ export const SkillsTab: React.FC = () => {
               value={form.temperature}
               onChange={e => setForm(f => ({ ...f, temperature: e.target.value }))}
               placeholder={en.aiLab.skills.temperaturePlaceholder}
-              className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
             />
           </LabField>
           <LabField label={en.aiLab.skills.maxTokensLabel} help={en.aiLab.skills.maxTokensHelp}>
-            <input
+            <Input
               type="number"
               inputMode="numeric"
               step="1"
@@ -284,17 +283,15 @@ export const SkillsTab: React.FC = () => {
               value={form.maxTokens}
               onChange={e => setForm(f => ({ ...f, maxTokens: e.target.value }))}
               placeholder={en.aiLab.skills.maxTokensPlaceholder}
-              className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-base"
             />
           </LabField>
         </div>
         <LabField label={en.aiLab.skills.systemPromptLabel} help={en.aiLab.skills.systemPromptHelp}>
-          <textarea
+          <Textarea
             value={form.systemPrompt}
             onChange={e => setForm(f => ({ ...f, systemPrompt: e.target.value }))}
             placeholder={en.aiLab.skills.systemPromptPlaceholder}
             rows={3}
-            className="border border-border-light rounded-md px-3 py-2 w-full outline-none text-sm font-mono resize-y"
           />
         </LabField>
         <LabField label={en.aiLab.skills.contentLabel} required>

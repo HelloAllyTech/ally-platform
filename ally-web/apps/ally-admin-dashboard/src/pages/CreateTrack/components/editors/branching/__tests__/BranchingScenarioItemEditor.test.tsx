@@ -132,7 +132,7 @@ describe("BranchingScenarioItemEditor — this scene", () => {
     expect(oneButton).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText(/^Button text/)).toHaveValue("Listen");
     expect(screen.getByText(/Short and in the learner's voice/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Leads to/)).toHaveValue("b");
+    expect(screen.getByLabelText(/^Leads to/)).toHaveValue("Good (ending)");
     expect(screen.queryByRole("button", { name: "Add choice" })).toBeNull();
     expect(screen.queryByLabelText(/Choice 1 text/)).toBeNull();
   });
