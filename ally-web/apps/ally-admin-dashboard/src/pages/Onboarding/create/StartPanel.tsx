@@ -17,7 +17,7 @@ import type { TemplateAnswers, TemplateCard } from "@types";
 import { BUILD_COPY } from "./copy";
 import { useReportStage } from "./CreateProgress";
 import { TemplateCatalog } from "./TemplateCatalog";
-import { SOURCE_ACCEPT, filesOk } from "./useSources";
+import { SOURCE_ACCEPT, filesOk, readableFiles } from "./useSources";
 import { TF1_COPY } from "../../AssistantHome/copy/tf1";
 import { TemplateSetup } from "../../Templates/TemplateSetup";
 import { fill } from "../copy";
@@ -101,13 +101,14 @@ export const StartPanel: React.FC<{
     </p>
   );
 
-  const addFiles = (picked: File[]) => {
+  const addFiles = (chosen: File[]) => {
+    const { files: picked, leftOut } = readableFiles(chosen);
     const next = [...files, ...picked];
     if (!filesOk(next)) {
       setFileProblem(S.fileLimits);
       return;
     }
-    setFileProblem(null);
+    setFileProblem(leftOut.length ? fill(S.leftOut, { names: leftOut.join(", ") }) : null);
     setFiles(next);
   };
 
