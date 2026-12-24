@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as api from "@api";
@@ -219,21 +220,18 @@ describe("TranslationManagement", () => {
     expect(screen.getByText("common.greeting")).toBeInTheDocument();
   });
 
-  it("filters rows by selecting a section in the dropdown", () => {
+  it("filters rows by selecting a section in the dropdown", async () => {
     render(<TranslationManagement />);
 
-    const sectionSelect = screen
-      .getAllByRole("combobox")
-      .find(el => el.querySelector('option[value=""]')?.textContent === "All sections");
-    expect(sectionSelect).toBeDefined();
+    const sectionSelect = screen.getByRole("combobox", { name: "Section" });
 
     // Both rows are in "common" namespace, so selecting "common" keeps both visible
-    fireEvent.change(sectionSelect!, { target: { value: "common" } });
+    await pickOption(sectionSelect, "common");
     expect(screen.getByText("common.app.title")).toBeInTheDocument();
     expect(screen.getByText("common.greeting")).toBeInTheDocument();
 
     // Selecting back to "All sections" still shows both
-    fireEvent.change(sectionSelect!, { target: { value: "" } });
+    await pickOption(sectionSelect, "All sections");
     expect(screen.getByText("common.app.title")).toBeInTheDocument();
     expect(screen.getByText("common.greeting")).toBeInTheDocument();
   });
@@ -324,11 +322,7 @@ describe("TranslationManagement", () => {
     expect(screen.getByRole("dialog", { name: "Publish translations?" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "confirm:Publish" }));
 
-    const rollbackSelect = screen
-      .getAllByRole("combobox")
-      .find(el => el.querySelector('option[value=""]')?.textContent === "Versions");
-    expect(rollbackSelect).toBeDefined();
-    fireEvent.change(rollbackSelect!, { target: { value: "1" } });
+    await pickOption(screen.getByRole("combobox", { name: "Version" }), "v1");
     fireEvent.click(screen.getByRole("button", { name: /^Rollback/i }));
     expect(rollbackI18n).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "confirm:Roll back" }));
@@ -341,13 +335,12 @@ describe("TranslationManagement", () => {
     expect(toast.success).toHaveBeenCalledWith("Rolled back to v1");
   });
 
-  it("filters to keys missing a translation", () => {
+  it("filters to keys missing a translation", async () => {
     render(<TranslationManagement />);
-    const select = screen
-      .getAllByRole("combobox")
-      .find(el => el.querySelector('option[value="__any"]'));
-    expect(select).toBeDefined();
-    fireEvent.change(select!, { target: { value: "hi" } });
+    await pickOption(
+      screen.getByRole("combobox", { name: "Missing translations" }),
+      /^Missing (?!a translation)/,
+    );
     expect(screen.getByText(/Showing \d+ of \d+ keys/)).toBeInTheDocument();
   });
 });

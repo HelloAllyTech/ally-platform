@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { flag, run, sampleOutline, versionRow, type FakeEngine } from "./fakeEngine";
@@ -152,7 +153,8 @@ describe("Handbook tab: outline and chapter", () => {
     open("/book/ai?tab=handbook&chapter=ch-1");
     const preview = await screen.findByTestId("handbook-chapter-preview");
     expect(preview).toHaveAttribute("data-theme", "light");
-    fireEvent.click(screen.getByRole("tab", { name: "Dark" }));
+    // A segmented tab switches on press (mouse down), as a person's click does.
+    await userEvent.click(screen.getByRole("tab", { name: "Dark" }));
     await waitFor(() =>
       expect(screen.getByTestId("handbook-chapter-preview")).toHaveAttribute("data-theme", "dark"),
     );
@@ -253,11 +255,11 @@ describe("Reader flags inbox", () => {
   it("filters by seen and resolved, with a calm empty line", async () => {
     open("/book/ai?tab=handbook&view=flags");
     await screen.findAllByTestId("handbook-flag");
-    fireEvent.click(screen.getByRole("tab", { name: "Seen" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Seen" }));
     expect(await screen.findByTestId("handbook-flags-empty")).toHaveTextContent(
       "Nothing marked seen.",
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Resolved" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Resolved" }));
     await waitFor(() => expect(screen.getAllByTestId("handbook-flag")).toHaveLength(1));
     expect(screen.getByTestId("handbook-flag")).toHaveTextContent("Helpful");
   });

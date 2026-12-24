@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,6 +35,7 @@ import {
   runSummary,
   stepOptions,
 } from "../session/agentLogParts";
+import { entryName } from "../session/agentLogText";
 import { ok } from "./consoleFixtures";
 /* eslint-enable import/first */
 
@@ -623,20 +625,20 @@ describe("Agent logs page", () => {
     expect(within(writer).getByTestId("log-exact")).toHaveTextContent(WRITER_PROMPT);
   });
 
-  it("filters by source, step and only problems; Expand all opens what each card was given", () => {
+  it("filters by source, step and only problems; Expand all opens what each card was given", async () => {
     renderPage();
-    fireEvent.change(screen.getByLabelText("Source"), { target: { value: "planned" } });
+    await pickOption(screen.getByRole("combobox", { name: "Source" }), "Planned");
     expect(screen.getAllByTestId("log-entry")).toHaveLength(2);
-    fireEvent.change(screen.getByLabelText("Source"), { target: { value: "all" } });
-    fireEvent.change(screen.getByLabelText("Step"), { target: { value: "judge" } });
+    await pickOption(screen.getByRole("combobox", { name: "Source" }), /^All( steps)?$/);
+    await pickOption(screen.getByRole("combobox", { name: "Step" }), entryName("judge"));
     expect(screen.getAllByTestId("log-entry")).toHaveLength(1);
-    fireEvent.change(screen.getByLabelText("Step"), { target: { value: "all" } });
+    await pickOption(screen.getByRole("combobox", { name: "Step" }), /^All( steps)?$/);
     fireEvent.click(screen.getByLabelText("Only problems"));
     expect(screen.getAllByTestId("log-entry")).toHaveLength(1);
     fireEvent.click(screen.getByLabelText("Only problems"));
-    fireEvent.change(screen.getByLabelText("Source"), { target: { value: "top_up" } });
+    await pickOption(screen.getByRole("combobox", { name: "Source" }), "Top-up");
     expect(screen.getByText("No entry matches these filters")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Source"), { target: { value: "all" } });
+    await pickOption(screen.getByRole("combobox", { name: "Source" }), /^All( steps)?$/);
     fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
     expect(screen.getAllByTestId("given-transcript").length).toBeGreaterThan(1);
     expect(screen.getByRole("button", { name: "Collapse all" })).toBeTruthy();

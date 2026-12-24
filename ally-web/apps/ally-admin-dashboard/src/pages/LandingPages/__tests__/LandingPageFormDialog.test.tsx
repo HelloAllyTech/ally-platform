@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { LandingPageFormDialog } from "../LandingPageFormDialog";
@@ -105,17 +106,17 @@ describe("LandingPageFormDialog", () => {
     expect(screen.getByText("Choose at least one language")).toBeTruthy();
   });
 
-  it("offers an 'opens in' choice only with more than one language, and keeps it valid", () => {
+  it("offers an 'opens in' choice only with more than one language, and keeps it valid", async () => {
     const onSubmit = renderSettings();
     expect(screen.queryByLabelText("Opens in")).toBeNull();
     fireEvent.click(screen.getByLabelText("Hindi (हिन्दी)"));
-    const opensIn = screen.getByLabelText("Opens in") as HTMLSelectElement;
-    expect(
-      within(opensIn)
-        .getAllByRole("option")
-        .map(option => option.textContent),
-    ).toEqual(["English", "Hindi"]);
-    fireEvent.change(opensIn, { target: { value: "hi" } });
+    // A design-system select: a combobox that opens a list of options.
+    await userEvent.click(screen.getByRole("combobox", { name: "Opens in" }));
+    expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual([
+      "English",
+      "Hindi",
+    ]);
+    await userEvent.click(screen.getByRole("option", { name: "Hindi" }));
     fireEvent.click(screen.getByLabelText("English (English)"));
     submit("Save settings");
     expect(onSubmit).toHaveBeenCalledWith(

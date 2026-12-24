@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -46,10 +47,10 @@ describe("EvalsTab", () => {
     ["Curator", "curator-panel"],
     ["Synthetic", "synthetic-panel"],
     ["Evaluator", "evaluator-panel"],
-  ])("shows the %s view when chosen, and only that one", (name, testId) => {
+  ])("shows the %s view when chosen, and only that one", async (name, testId) => {
     render(<EvalsTab />);
 
-    fireEvent.click(screen.getByRole("button", { name }));
+    await userEvent.click(screen.getByRole("tab", { name }));
 
     expect(screen.getByTestId(testId)).toBeInTheDocument();
     // The delegation stage sits above every view; exactly one view shows beneath it.

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work, and a mock registered after
@@ -227,16 +228,16 @@ describe("ReleasesTab", () => {
       expect(screen.queryByRole("button", { name: "Promote…" })).not.toBeInTheDocument();
     });
 
-    it("disables rollback, and says why, when there is no earlier release to go back to", () => {
+    it("disables rollback, and says why, when there is no earlier release to go back to", async () => {
       withList([release()]);
       h.target.mockReturnValue({ data: null, isLoading: false, isError: false });
       render(<ReleasesTab />);
 
       expect(screen.getByRole("button", { name: "Roll back…" })).toBeDisabled();
-      expect(screen.getByText("Roll back…").closest("[data-tooltip]")).toHaveAttribute(
-        "data-tooltip",
-        "There is no earlier release to roll back to.",
-      );
+      await userEvent.hover(screen.getByRole("button", { name: "Roll back…" }).parentElement!);
+      expect(
+        (await screen.findAllByText("There is no earlier release to roll back to.")).length,
+      ).toBeGreaterThan(0);
     });
   });
 
@@ -295,13 +296,13 @@ describe("ReleasesTab", () => {
     it("spells out the cost of an emergency rollback the moment it is ticked, and not before", async () => {
       render(<ReleasesTab />);
       const dialog = await openDialog();
-      expect(within(dialog).queryByTestId("emergency-warning")).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
 
       fireEvent.click(
         within(dialog).getByLabelText("Emergency (moves every conversation at its next turn)"),
       );
 
-      const warning = within(dialog).getByTestId("emergency-warning");
+      const warning = within(dialog).getByRole("alert");
       expect(warning).toHaveTextContent("Every conversation switches on its next turn");
       expect(warning).toHaveTextContent("loses its prompt cache");
     });
@@ -395,15 +396,15 @@ describe("ReleasesTab", () => {
   });
 
   describe("the rollback target", () => {
-    it("says it is checking while the target loads, rather than claiming nothing to go back to", () => {
+    it("says it is checking while the target loads, rather than claiming nothing to go back to", async () => {
       h.target.mockReturnValue({ data: undefined, isLoading: true, isError: false });
       render(<ReleasesTab />);
 
       expect(screen.getByRole("button", { name: "Roll back…" })).toBeDisabled();
-      expect(screen.getByText("Roll back…").closest("[data-tooltip]")).toHaveAttribute(
-        "data-tooltip",
-        "Checking where a rollback would land…",
-      );
+      await userEvent.hover(screen.getByRole("button", { name: "Roll back…" }).parentElement!);
+      expect(
+        (await screen.findAllByText("Checking where a rollback would land…")).length,
+      ).toBeGreaterThan(0);
     });
 
     it("keeps rollback usable, with general wording, if the target could not be read", () => {
@@ -583,7 +584,7 @@ describe("ReleasesTab", () => {
         }),
       );
       const dialog = screen.getByRole("dialog");
-      expect(within(dialog).queryByTestId("emergency-warning")).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
 
       fireEvent.click(
         within(dialog).getByLabelText(
@@ -591,9 +592,7 @@ describe("ReleasesTab", () => {
         ),
       );
 
-      expect(within(dialog).getByTestId("emergency-warning")).toHaveTextContent(
-        "loses its prompt cache",
-      );
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("loses its prompt cache");
       fireEvent.click(within(dialog).getByRole("button", { name: "Stop canary now" }));
       await waitFor(() =>
         expect(h.stopCanary).toHaveBeenCalledWith({ emergency: true, reason: "" }),

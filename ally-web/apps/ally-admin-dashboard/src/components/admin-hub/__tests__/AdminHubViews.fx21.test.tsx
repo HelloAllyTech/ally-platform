@@ -58,8 +58,8 @@ describe("AdminHub view switcher (TA-27)", () => {
     );
     const row = screen.getByTestId("h-views-row");
     expect(row).toHaveClass("hub__views-row");
-    LABELS.forEach((label, i) => {
-      expect(within(row).getByTestId(`h-view-v${i}`)).toHaveTextContent(label);
+    LABELS.forEach(label => {
+      expect(within(row).getByRole("tab", { name: label })).toHaveTextContent(label);
     });
   });
 });

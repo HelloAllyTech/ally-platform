@@ -263,12 +263,8 @@ describe("TurnInspector", () => {
       h.access.current = { canReadTranscripts: false };
       renderInspector();
 
-      expect(screen.getByTestId("transcripts-locked")).toHaveTextContent(
-        "Transcripts are not open to you",
-      );
-      expect(screen.getByTestId("transcripts-locked")).toHaveTextContent(
-        "per-person transcripts permission",
-      );
+      expect(screen.getByText("Transcripts are not open to you")).toBeInTheDocument();
+      expect(screen.getByText(/per-person transcripts permission/)).toBeInTheDocument();
       expect(screen.queryByTestId("transcript-pane")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Show payload" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Save as eval case…" })).not.toBeInTheDocument();

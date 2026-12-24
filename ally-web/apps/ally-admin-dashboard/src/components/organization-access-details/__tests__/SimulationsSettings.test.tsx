@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SimulationsSettings } from "../SimulationsSettings";
@@ -78,17 +79,17 @@ describe("SimulationsSettings — text chat roleplays", () => {
     mockUpdateTextChat.mockReturnValue({ unwrap: () => Promise.resolve({ success: true }) });
   });
 
-  it("reads this organisation's switch and shows it off by default", () => {
+  it("reads this organisation's switch and shows it off by default", async () => {
     renderSettings();
 
     expect(mockTextChatQuery).toHaveBeenCalledWith("tenant-1");
     expect(textChatSwitch()).toHaveAttribute("data-enabled", "false");
     expect(within(textChatRow()).getByText("Disabled")).toBeInTheDocument();
     // Explained in place, like every other switch on this panel.
-    expect(textChatRow().querySelector("[data-tooltip]")).toHaveAttribute(
-      "data-tooltip",
-      "Practise by typing.",
-    );
+    // The help icon is the row's one button without a name of its own (the switch is named).
+    const helpIcon = textChatRow().querySelector("button:not([aria-label])") as HTMLElement;
+    await userEvent.hover(helpIcon);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Practise by typing.");
   });
 
   it("turns it on for this organisation", async () => {

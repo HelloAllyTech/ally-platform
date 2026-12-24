@@ -3,6 +3,8 @@ import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+
 import { decisionRulesFixture } from "./fixture";
 
 const api = vi.hoisted(() => ({ save: vi.fn(), load: vi.fn(), refetch: vi.fn() }));
@@ -33,7 +35,9 @@ const { DecisionRules } = await import("../settings/DecisionRules");
 const manual = () => within(screen.getByTestId("hub-decision-manual"));
 const notes = () => within(screen.getByTestId("hub-decision-notes"));
 const changes = () => within(screen.getByTestId("hub-decision-changes"));
+// Text fields change with a value; a design-system select is opened and its option clicked by name.
 const pick = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
+const choose = (el: HTMLElement, option: string) => pickOption(el, option);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -50,8 +54,8 @@ describe("Settings › How things get decided (12-23)", () => {
 
   it("says what a save would change, then sends the whole page as one version", async () => {
     render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
-    pick(manual().getByLabelText("Needed: Has a user story"), "optional");
-    pick(manual().getByLabelText("Who answers: Says what changes"), "person");
+    await choose(manual().getByLabelText("Needed: Has a user story"), "Optional");
+    await choose(manual().getByLabelText("Who answers: Says what changes"), "Ask the person");
     pick(notes().getByLabelText("Sources that must agree"), "4");
     expect(
       changes().getByText("Manual opportunities: 3 required checks now, 2 after"),
@@ -89,14 +93,14 @@ describe("Settings › How things get decided (12-23)", () => {
     expect(save()).toBeDisabled();
   });
 
-  it("warns, without stopping the save, when the person is asked nothing", () => {
+  it("warns, without stopping the save, when the person is asked nothing", async () => {
     render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
-    pick(manual().getByLabelText("Who answers: Clear why"), "agent");
+    await choose(manual().getByLabelText("Who answers: Clear why"), "Agent works it out");
     expect(changes().getByText(/The person is asked nothing/)).toBeInTheDocument();
     expect(changes().getByRole("button", { name: /Save everything/ })).toBeEnabled();
   });
 
-  it("adds a check for the agent, optional until someone says otherwise", () => {
+  it("adds a check for the agent, optional until someone says otherwise", async () => {
     render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
     fireEvent.click(manual().getByRole("button", { name: "Add a check" }));
     const panel = within(screen.getByRole("dialog"));
@@ -104,8 +108,10 @@ describe("Settings › How things get decided (12-23)", () => {
     pick(panel.getByLabelText("Check"), "Names a budget");
     pick(panel.getByLabelText("What must be true, in plain words"), "It says what it may cost.");
     fireEvent.click(panel.getByRole("button", { name: "Done" }));
-    expect(manual().getByLabelText("Who answers: Names a budget")).toHaveValue("agent");
-    expect(manual().getByLabelText("Needed: Names a budget")).toHaveValue("optional");
+    expect(manual().getByLabelText("Who answers: Names a budget")).toHaveTextContent(
+      "Agent works it out",
+    );
+    expect(manual().getByLabelText("Needed: Names a budget")).toHaveTextContent("Optional");
     expect(changes().getByText("Manual opportunities, added: Names a budget")).toBeInTheDocument();
   });
 
@@ -134,7 +140,7 @@ describe("Settings › How things get decided (12-23)", () => {
   it("offers the newer version when someone saved meanwhile", async () => {
     api.save.mockReturnValue({ unwrap: () => Promise.reject({ status: 409, data: {} }) });
     render(<DecisionRules homeReportsBugs={false} readOnly={false} />);
-    pick(manual().getByLabelText("Needed: Has a user story"), "optional");
+    await choose(manual().getByLabelText("Needed: Has a user story"), "Optional");
     fireEvent.click(changes().getByRole("button", { name: /Save everything/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Load the latest" }));
     expect(api.refetch).toHaveBeenCalled();
@@ -167,13 +173,13 @@ describe("Definitions (12-23)", () => {
     expect(definitions.good).toEqual(["It matters.", "We saw it."]);
   });
 
-  it("starts with no examples; one needs its reason", () => {
+  it("starts with no examples; one needs its reason", async () => {
     open();
     expect(box().getByText(/No examples yet/)).toBeInTheDocument();
     fireEvent.click(box().getByRole("button", { name: "Add an example" }));
     const panel = within(screen.getByRole("dialog"));
     pick(panel.getByLabelText("The opportunity, as it was written"), "Add a dashboard.");
-    pick(panel.getByLabelText("Is it a good one?"), "no");
+    await choose(panel.getByLabelText("Is it a good one?"), "Not good");
     expect(panel.getByRole("button", { name: "Done" })).toBeDisabled();
     pick(panel.getByLabelText("Why"), "It is a solution.");
     fireEvent.click(panel.getByRole("button", { name: "Done" }));

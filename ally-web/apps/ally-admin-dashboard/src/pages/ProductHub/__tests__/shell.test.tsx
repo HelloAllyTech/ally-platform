@@ -195,10 +195,11 @@ describe("Product Hub shell", () => {
     expect(long.endsWith("…")).toBe(true);
   });
 
-  it("has a white middle, like other admin pages (board K)", () => {
+  it("has the design system's paper middle for everyone, not the old grey (board K)", () => {
     renderAt("/product-hub");
     const hub = screen.getByTestId("product-hub");
-    expect(hub.className).toMatch(/(^| )bg-white( |$)/);
+    expect(hub.className).toMatch(/(^| )bg-ds-paper( |$)/);
+    expect(hub.className).not.toMatch(/(^| )bg-white( |$)/);
     expect(hub.className).not.toMatch(/f4f4f4/);
   });
 

@@ -1,8 +1,11 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 import { decisionRulesFixture, hubAgentValues, hubSettingsFixture } from "./fixture";
 import { generatorApi } from "./generatorMock";
@@ -223,14 +226,16 @@ describe("Hub Settings: decisions nobody can make (audit #9)", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(select("hub-decision-assign_leader").value).toBe("role:product_owner");
+    expect(select("hub-decision-assign_leader")).toHaveTextContent("The product owner");
     expect(screen.queryByText(/Product owner picks leaders/)).toBeNull();
   });
 });
 
-const select = (id: string) => document.getElementById(id) as HTMLSelectElement;
+// The design-system select is a combobox button: its text is the choice, and a choice is picked by
+// opening it and clicking the option's visible name.
+const select = (id: string) => document.getElementById(id) as HTMLElement;
 const bar = () => within(screen.getByTestId("hub-settings-bar"));
-const change = (id: string, value: string) => fireEvent.change(select(id), { target: { value } });
+const change = (id: string, label: string | RegExp) => pickOption(select(id), label);
 
 describe("Hub Settings › People: one Save (12-23)", () => {
   beforeEach(() => {
@@ -244,9 +249,9 @@ describe("Hub Settings › People: one Save (12-23)", () => {
   it("holds the edits until Save, then sends only what changed", async () => {
     open("people");
     expect(screen.queryByTestId("hub-settings-bar")).toBeNull();
-    change("hub-reminder-days", "3");
-    change("hub-build-watchers-add", "7");
-    change("hub-decision-assign_leader", "person:7");
+    await change("hub-reminder-days", "3 working days");
+    await change("hub-build-watchers-add", "Ravi K");
+    await change("hub-decision-assign_leader", "Ravi K");
     expect(api.other.fn).not.toHaveBeenCalled();
     fireEvent.click(bar().getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.other.fn).toHaveBeenCalledTimes(2));
@@ -261,24 +266,24 @@ describe("Hub Settings › People: one Save (12-23)", () => {
     });
   });
 
-  it("discards, and won't save a backup who already decides", () => {
+  it("discards, and won't save a backup who already decides", async () => {
     open("people");
-    change("hub-decision-assign_leader", "person:7");
-    change("hub-decision-backup-assign_leader", "person:7");
+    await change("hub-decision-assign_leader", "Ravi K");
+    await change("hub-decision-backup-assign_leader", "Ravi K");
     expect(bar().getByRole("button", { name: "Save" })).toBeDisabled();
     expect(bar().getByRole("alert").textContent).toMatch(/someone other than who decides/);
     fireEvent.click(bar().getByRole("button", { name: "Discard changes" }));
     expect(screen.queryByTestId("hub-settings-bar")).toBeNull();
-    expect(select("hub-decision-assign_leader").value).toBe("role:idea_owner");
+    expect(select("hub-decision-assign_leader")).toHaveTextContent("The idea owner");
   });
 
   it("keeps what didn't save on the page, and says why", async () => {
     open("people");
     api.other.fn.mockReturnValue(rejected({ data: { message: "No." } }));
-    change("hub-reminder-days", "3");
+    await change("hub-reminder-days", "3 working days");
     fireEvent.click(bar().getByRole("button", { name: "Save" }));
     expect(await screen.findByTestId("hub-people-notice")).toBeTruthy();
-    expect(select("hub-reminder-days").value).toBe("3");
+    expect(select("hub-reminder-days")).toHaveTextContent("3 working days");
     expect(screen.getByTestId("hub-settings-bar")).toBeTruthy();
   });
 });
@@ -327,29 +332,37 @@ describe("Hub Settings: old links (12-23)", () => {
 });
 
 describe("Hub Settings: two people with one name", () => {
-  it("tells same-name people apart in Product owner, Decided by and Backup", () => {
+  it("tells same-name people apart in Product owner, Decided by and Backup", async () => {
     api.people = [
       { userId: 1, name: "Asha Rao" },
       { userId: 7, name: "Sandeep Malhotra" },
       { userId: 208, name: "Sandeep Malhotra" },
     ];
     open("people");
-    const texts = (el: HTMLElement) =>
-      within(el)
-        .getAllByRole("option")
-        .map(o => o.textContent);
+    const user = userEvent.setup();
+    // Open one select, read the option names a person would see, and close it again.
+    const optionsOf = async (el: HTMLElement) => {
+      await user.click(el);
+      const names = (await screen.findAllByRole("option")).map(o => o.textContent);
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryAllByRole("option")).toHaveLength(0));
+      return names;
+    };
     const owner = document.getElementById("hub-product-owner") as HTMLElement;
-    expect(texts(owner)).toEqual(
+    const ownerOptions = await optionsOf(owner);
+    expect(ownerOptions).toEqual(
       expect.arrayContaining(["Asha Rao", "Sandeep Malhotra · #7", "Sandeep Malhotra · #208"]),
     );
-    expect(texts(owner)).not.toContain("Sandeep Malhotra");
-    const holders = document.querySelectorAll<HTMLElement>("select[id^='hub-decision-']");
+    expect(ownerOptions).not.toContain("Sandeep Malhotra");
+    const holders = document.querySelectorAll<HTMLElement>(
+      "[role='combobox'][id^='hub-decision-']",
+    );
     expect(holders.length).toBeGreaterThan(0);
-    holders.forEach(sel => {
-      expect(texts(sel)).toEqual(
+    for (const sel of Array.from(holders)) {
+      expect(await optionsOf(sel)).toEqual(
         expect.arrayContaining(["Sandeep Malhotra · #7", "Sandeep Malhotra · #208"]),
       );
-    });
+    }
   });
 });
 
@@ -385,11 +398,12 @@ describe("Hub Settings: read-only mode", () => {
 });
 
 describe("Hub Settings: Home reports bugs, in Bugs (chunk 10l, moved 12-23)", () => {
-  const box = () => document.getElementById("hub-composer-reports-bugs") as HTMLInputElement;
+  // The design-system checkbox is found by its role and visible label, not by an id.
+  const box = () => screen.queryByRole("checkbox", { name: /broken typed on Home/ }) as HTMLElement;
 
   it("is off by default, says a bug typed on Home isn't sent, and saves only that field", async () => {
     open("decisions");
-    expect(box().checked).toBe(false);
+    expect(box()).not.toBeChecked();
     expect(screen.getByText(/is not sent to the Bug Hunter/)).toBeTruthy();
     api.other.fn.mockReturnValue(resolved({}));
     fireEvent.click(box());
@@ -398,7 +412,7 @@ describe("Hub Settings: Home reports bugs, in Bugs (chunk 10l, moved 12-23)", ()
 
   it("is read-only to people who can't edit Settings", () => {
     open("decisions", false);
-    expect(box().disabled).toBe(true);
+    expect(box()).toBeDisabled();
   });
 
   it("isn't on People any more", () => {

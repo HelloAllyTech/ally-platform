@@ -18,6 +18,11 @@ vi.mock("../IssueRail", () => ({ IssueRail: () => <span>IssueRail</span> }));
 // eslint-disable-next-line import/first
 import { RepoChain } from "../RepoChain";
 
+// The merge buttons are the design system's (`data-variant`); "Review on GitHub" is a link-button
+// the shared button still draws as before (the faked `data-kind`). Either way: which kind is it?
+const variantOf = (button: HTMLElement): string | undefined =>
+  button.dataset.variant ?? button.dataset.kind;
+
 const milestone = (
   id: string,
   position: number,
@@ -118,12 +123,11 @@ describe("RepoChain", () => {
     render(<RepoChain {...threeBuilt} onMerge={onMerge} />);
 
     const buttons = screen.getAllByRole("button", { name: /Merge/ });
-    expect(buttons.filter(button => button.dataset.kind === "primary")).toHaveLength(1);
+    expect(buttons.filter(button => variantOf(button) === "primary")).toHaveLength(1);
     const primary = within(rowFor("ally-be")).getByRole("button", { name: "Merge first" });
-    expect(primary).toHaveAttribute("data-kind", "primary");
+    expect(variantOf(primary)).toBe("primary");
     expect(primary.getAttribute("title")).toMatch(/approving review/);
-    expect(within(rowFor("ally-web")).getByRole("button", { name: "Merge" })).toHaveAttribute(
-      "data-kind",
+    expect(variantOf(within(rowFor("ally-web")).getByRole("button", { name: "Merge" }))).toBe(
       "ghost",
     );
 
@@ -147,8 +151,7 @@ describe("RepoChain", () => {
     expect(within(rowFor("ally-be")).getByText("Merged")).toBeInTheDocument();
     expect(within(rowFor("ally-be")).queryByRole("button")).toBeNull();
     // The last one left has nothing waiting on it, so it is plain "Merge".
-    expect(within(rowFor("ally-mobile")).getByRole("button", { name: "Merge" })).toHaveAttribute(
-      "data-kind",
+    expect(variantOf(within(rowFor("ally-mobile")).getByRole("button", { name: "Merge" }))).toBe(
       "primary",
     );
   });
@@ -172,9 +175,7 @@ describe("RepoChain", () => {
       />,
     );
 
-    expect(screen.queryAllByRole("button").filter(b => b.dataset.kind === "primary")).toHaveLength(
-      0,
-    );
+    expect(screen.queryAllByRole("button").filter(b => variantOf(b) === "primary")).toHaveLength(0);
     expect(within(rowFor("ally-be")).getByRole("button", { name: "Merge" })).toBeDisabled();
     expect(within(rowFor("ally-be")).getByText("Fix CI on the pull request")).toBeInTheDocument();
     expect(within(rowFor("ally-web")).getByText("Merge after ally-be")).toBeInTheDocument();
@@ -217,13 +218,13 @@ describe("RepoChain", () => {
       expect(within(be).getByText("Builder is reviewing this")).toBeInTheDocument();
       expect(within(be).queryByText("Waiting for your review")).toBeNull();
       const quiet = within(be).getByRole("button", { name: "Merge" });
-      expect(quiet).toHaveAttribute("data-kind", "ghost");
+      expect(variantOf(quiet)).toBe("ghost");
       expect(quiet).toBeDisabled();
       expect(quiet).toHaveAttribute("title", "Builder is still working on this pull request");
 
-      expect(
-        screen.queryAllByRole("button").filter(b => b.dataset.kind === "primary"),
-      ).toHaveLength(0);
+      expect(screen.queryAllByRole("button").filter(b => variantOf(b) === "primary")).toHaveLength(
+        0,
+      );
       expect(within(rowFor("ally-web")).getByText("Merge after ally-be")).toBeInTheDocument();
       expect(within(rowFor("ally-web")).getByRole("button", { name: "Merge" })).toBeDisabled();
     });
@@ -237,8 +238,8 @@ describe("RepoChain", () => {
         />,
       );
       expect(
-        within(rowFor("ally-be")).getByRole("button", { name: "Merge first" }),
-      ).toHaveAttribute("data-kind", "primary");
+        variantOf(within(rowFor("ally-be")).getByRole("button", { name: "Merge first" })),
+      ).toBe("primary");
     });
 
     it("says opencode is fixing what the review found while a finding is in fix", () => {
@@ -404,11 +405,10 @@ describe("RepoChain", () => {
         />,
       );
 
-      const primaries = screen.getAllByRole("button").filter(b => b.dataset.kind === "primary");
+      const primaries = screen.getAllByRole("button").filter(b => variantOf(b) === "primary");
       expect(primaries).toHaveLength(1);
       expect(primaries[0]).toHaveTextContent("Review on GitHub");
-      expect(within(rowFor("ally-be")).getByRole("button", { name: "Merge" })).toHaveAttribute(
-        "data-kind",
+      expect(variantOf(within(rowFor("ally-be")).getByRole("button", { name: "Merge" }))).toBe(
         "ghost",
       );
       expect(screen.queryByRole("button", { name: "Merge first" })).toBeNull();
@@ -427,10 +427,7 @@ describe("RepoChain", () => {
           onResume={vi.fn()}
         />,
       );
-      expect(screen.getByRole("button", { name: "Merge first" })).toHaveAttribute(
-        "data-kind",
-        "primary",
-      );
+      expect(variantOf(screen.getByRole("button", { name: "Merge first" }))).toBe("primary");
       expect(screen.queryByRole("button", { name: "Review on GitHub" })).toBeNull();
       expect(within(rowFor("ally-web")).getByText("Needs you")).toBeInTheDocument();
     });

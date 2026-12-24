@@ -110,7 +110,9 @@ describe("HubQueryState", () => {
         <p>Nobody yet</p>
       </HubQueryState>,
     );
-    expect(screen.getByRole("status").textContent).toMatch(/Loading people…/);
+    // The design-system loading line is itself a status inside the outer one; the words are in both.
+    const statuses = screen.getAllByRole("status");
+    expect(statuses[0].textContent).toMatch(/Loading people…/);
     expect(screen.queryByText("Nobody yet")).toBeNull();
   });
 

@@ -2,7 +2,10 @@ import "@constants";
 import React from "react";
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 import type { StrategyTargetOrg, StrategyTargetsSummary } from "@types";
 
@@ -295,12 +298,7 @@ describe("Strategy → Targets", () => {
     expect(screen.getByText(t.focusNow(t.region.africa, 90))).toBeInTheDocument();
     // Unchanged: nothing to save.
     expect(screen.getByRole("button", { name: t.saveFocus })).toBeDisabled();
-    fireEvent.change(
-      screen.getByLabelText(t.typeLabel, { selector: "#strategy-targets-focus-type" }),
-      {
-        target: { value: "counselling" },
-      },
-    );
+    await pickOption("strategy-targets-focus-type", t.orgType.counselling);
     fireEvent.click(screen.getByRole("button", { name: t.saveFocus }));
     await waitFor(() =>
       expect(h.setFocus).toHaveBeenCalledWith({
@@ -311,18 +309,18 @@ describe("Strategy → Targets", () => {
     await waitFor(() => expect(h.setFocus).toHaveBeenLastCalledWith({ focus: null }));
   });
 
-  it("needs at least one focus field, and never offers an unknown region", () => {
+  it("needs at least one focus field, and never offers an unknown region", async () => {
     h.summary.current = summaryOf({ focus: null });
     render(<TargetsView />);
     expect(screen.getByRole("button", { name: t.saveFocus })).toBeDisabled();
     expect(screen.getByText(t.focusPickOne)).toBeInTheDocument();
-    const region = screen.getByLabelText(t.regionLabel, {
-      selector: "#strategy-targets-focus-region",
-    });
-    expect(
-      Array.from(region.querySelectorAll("option")).map(o => o.getAttribute("value")),
-    ).not.toContain("unknown");
-    fireEvent.change(region, { target: { value: "africa" } });
+    const region = document.getElementById("strategy-targets-focus-region") as HTMLElement;
+    // Open the select and read what a person is offered.
+    await userEvent.click(region);
+    const offered = (await screen.findAllByRole("option")).map(o => o.textContent);
+    expect(offered).toContain(t.region.africa);
+    expect(offered).not.toContain(t.region.unknown);
+    await userEvent.click(screen.getByRole("option", { name: t.region.africa }));
     expect(screen.getByRole("button", { name: t.saveFocus })).toBeEnabled();
     expect(screen.queryByText(t.focusPickOne)).not.toBeInTheDocument();
   });
@@ -402,18 +400,14 @@ describe("Strategy → Targets", () => {
   });
 
   it("filters, searches and pages the list through the query", async () => {
+    h.summary.current = summaryOf({ focus: { orgType: "crisis_line" } });
+    h.list.current = { items: [orgOf()], total: 120, page: 1, pageSize: 50 };
+    render(<TargetsView />);
+    expect(screen.getByText(t.showing(1, 50, 120))).toBeInTheDocument();
+    // The select is driven with real timers; only the search debounce below needs fake ones.
+    await pickOption("strategy-targets-filter-region", t.region.europe);
     vi.useFakeTimers();
     try {
-      h.summary.current = summaryOf({ focus: { orgType: "crisis_line" } });
-      h.list.current = { items: [orgOf()], total: 120, page: 1, pageSize: 50 };
-      render(<TargetsView />);
-      expect(screen.getByText(t.showing(1, 50, 120))).toBeInTheDocument();
-      fireEvent.change(
-        screen.getByLabelText(t.regionLabel, { selector: "#strategy-targets-filter-region" }),
-        {
-          target: { value: "europe" },
-        },
-      );
       fireEvent.click(screen.getByLabelText(t.inFocusOnly));
       fireEvent.change(screen.getByLabelText(t.search), { target: { value: " calm " } });
       act(() => {
