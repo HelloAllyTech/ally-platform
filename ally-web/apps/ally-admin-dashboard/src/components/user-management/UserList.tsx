@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Checkbox } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { StatusBadge, UserOptionDropdown } from "@components";
 import { UserRole, en } from "@constants";
@@ -43,16 +44,17 @@ export const UserList: React.FC<UserListProps> = ({
       className={`grid [grid-template-columns:repeat(48,minmax(0,1fr))] px-4 py-2 mr-[12px]  text-base text-typography-800 border-b border-border-light relative ${selection ? "pl-10" : ""}`}
     >
       {selection && (
-        <input
-          type="checkbox"
-          aria-label={en.adminUx.bulk.selectAll}
-          className="absolute left-3 top-1/2 -translate-y-1/2"
-          checked={selection.allSelected}
-          ref={el => {
-            if (el) el.indeterminate = selection.someSelected;
-          }}
-          onChange={selection.toggleAll}
-        />
+        <div className="absolute left-3 top-1/2 -translate-y-1/2">
+          <Checkbox
+            label={<span className="sr-only">{en.adminUx.bulk.selectAll}</span>}
+            checked={
+              selection.someSelected && !selection.allSelected
+                ? "indeterminate"
+                : selection.allSelected
+            }
+            onCheckedChange={selection.toggleAll}
+          />
+        </div>
       )}
       <div className="col-span-11">{en.userManagement.user}</div>
       <div className="col-span-6 pr-1">{en.userManagement.telephonyId}</div>
@@ -77,13 +79,17 @@ export const UserList: React.FC<UserListProps> = ({
               className={`grid [grid-template-columns:repeat(48,minmax(0,1fr))] items-center px-4 py-3 text-typography-900 border-b border-border-light hover:bg-background-secondary relative ${selection ? "pl-10" : ""}`}
             >
               {selection && (
-                <input
-                  type="checkbox"
-                  aria-label={`${en.adminUx.bulk.selectRow}: ${user.name ?? user.email}`}
-                  className="absolute left-3 top-1/2 -translate-y-1/2"
-                  checked={selection.isSelected(user.id)}
-                  onChange={() => selection.toggle(user.id)}
-                />
+                <div className="absolute left-3 top-1/2 -translate-y-1/2">
+                  <Checkbox
+                    label={
+                      <span className="sr-only">
+                        {`${en.adminUx.bulk.selectRow}: ${user.name ?? user.email}`}
+                      </span>
+                    }
+                    checked={selection.isSelected(user.id)}
+                    onCheckedChange={() => selection.toggle(user.id)}
+                  />
+                </div>
               )}
               <div className="col-span-11 justify-start flex items-center min-w-0 overflow-hidden ">
                 <div className="w-10 h-10 rounded-full mr-3">
@@ -123,14 +129,14 @@ export const UserList: React.FC<UserListProps> = ({
               <div className="col-span-5 pr-1  flex items-center justify-between w-full min-w-[100px]">
                 <StatusBadge status={user.status} />
                 {canEditUser && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
                     aria-label={en.common.moreActions}
-                    className="inline-flex h-10 w-10 items-center justify-center md:h-auto md:w-auto text-typography-800 hover:text-typography-900"
                     onClick={e => toggleDropdown(user.id, e)}
-                  >
-                    ⋮
-                  </button>
+                    icon={<span aria-hidden>⋮</span>}
+                  />
                 )}
                 {openDropdownUserId === user.id && (
                   <UserOptionDropdown

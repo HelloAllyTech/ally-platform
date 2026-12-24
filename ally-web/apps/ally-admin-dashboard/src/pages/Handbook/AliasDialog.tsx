@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -55,13 +56,13 @@ export const AliasDialog: React.FC<AliasDialogProps> = ({
             <span className="flex items-center gap-1 text-xs text-typography-600">
               {copy.field}
               <Tooltip label={en.handbook.actions.aliasTip} align="top">
-                <button
-                  type="button"
-                  className="inline-flex cursor-pointer items-center"
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
                   aria-label={en.handbook.actions.aliasTip}
-                >
-                  <TooltipIcon />
-                </button>
+                />
               </Tooltip>
             </span>
             <TextInput

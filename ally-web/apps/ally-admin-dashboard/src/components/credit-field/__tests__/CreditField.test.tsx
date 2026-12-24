@@ -208,8 +208,7 @@ describe("CreditField", () => {
 
       const input = screen.getByRole("spinbutton");
       expect(input).toHaveClass("border");
-      expect(input).toHaveClass("rounded-md");
-      expect(input).toHaveClass("outline-none");
+      expect(input).toHaveClass("rounded-ds-control");
     });
 
     it("info text has correct styling", () => {

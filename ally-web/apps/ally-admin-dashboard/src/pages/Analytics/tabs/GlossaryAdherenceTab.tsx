@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
+import { Input } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -236,16 +237,17 @@ const SingleLanguageView: FC<{
           <label className="text-xs text-typography-700" htmlFor="glossary-rescan-days">
             Last
           </label>
-          <input
-            id="glossary-rescan-days"
-            type="number"
-            min={1}
-            max={365}
-            value={sinceDays}
-            onChange={e => onSinceDaysChange(Number(e.target.value) || 30)}
-            inputMode="numeric"
-            className="w-16 rounded border border-border-light px-2 py-1 text-sm max-sm:min-h-10"
-          />
+          <div className="w-24">
+            <Input
+              id="glossary-rescan-days"
+              type="number"
+              min={1}
+              max={365}
+              value={sinceDays}
+              onChange={e => onSinceDaysChange(Number(e.target.value) || 30)}
+              inputMode="numeric"
+            />
+          </div>
           <span className="text-xs text-typography-700">days</span>
           <Button kind="tertiary" size="sm" disabled={rescanning} onClick={onRescan}>
             {rescanning ? "Rescanning…" : "Rescan"}

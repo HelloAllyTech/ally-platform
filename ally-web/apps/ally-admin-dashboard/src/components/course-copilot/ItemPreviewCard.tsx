@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { Launch } from "@icons";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { ROUTES, en } from "@constants";
 import type { CourseItemPreview, CourseOutlineItem } from "@types";
 import { asAgentText, asAgentTextList } from "@utils";
@@ -392,14 +393,14 @@ export const ItemPreviewCard: React.FC<ItemPreviewCardProps> = ({
           </span>
           {Object.entries(en.courseCopilotPane.course.changeReasons.options).map(
             ([reason, label]) => (
-              <button
+              <Button
                 key={reason}
-                type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => onChange(item, reason)}
-                className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-typography-800 hover:border-primary-500 hover:text-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
               >
                 {label}
-              </button>
+              </Button>
             ),
           )}
         </div>

@@ -80,8 +80,8 @@
 // Carbon CSS always wins over layered rules). Redefining the var here — same
 // selector, later in source order — forces chart text serif to match the app.
 .cds--chart-holder {
-  --cds-charts-font-family: "IBM Plex Serif", serif;
-  --cds-charts-font-family-condensed: "IBM Plex Serif", serif;
+  --cds-charts-font-family: var(--ds-font-serif);
+  --cds-charts-font-family-condensed: var(--ds-font-serif);
 }
 
 // An inline dropdown's menu is at least 288px wide and opens rightwards from

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { RoleplayInterviewPlan, RoleplayInterviewPlanStateEdit } from "@types";
 
@@ -92,13 +93,9 @@ export const RoleplayPlanCard: React.FC<RoleplayPlanCardProps> = ({
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-medium text-typography-900">{s.states}</h4>
             {canEditStates && !editingStates && (
-              <button
-                type="button"
-                onClick={() => setEditingStates(true)}
-                className="text-sm text-primary-700 hover:underline"
-              >
+              <DsButton variant="link" size="sm" onClick={() => setEditingStates(true)}>
                 {s.editStatesButton}
-              </button>
+              </DsButton>
             )}
           </div>
           {editingStates && onSaveStates ? (

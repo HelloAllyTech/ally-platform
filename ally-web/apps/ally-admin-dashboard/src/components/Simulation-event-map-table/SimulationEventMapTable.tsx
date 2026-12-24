@@ -4,6 +4,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetSessionEventsQuery,
   useMapScenarioEventsMutation,
@@ -778,14 +779,14 @@ export const SimulationEventMapTable: FC<SimulationEventMapTableProps> = ({
           {/* Opens downward: this row is the top of a scrolling panel, and the
               tooltip has no auto-flip. */}
           <Tooltip label={en.simulation.reloadEvents} align="bottom">
-            <button
-              type="button"
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
               aria-label={en.simulation.reloadEvents}
-              className="cursor-pointer inline-flex items-center max-md:h-10 max-md:w-10 max-md:justify-center"
               onClick={onReloadMappedEvents}
-            >
-              <Refresh className="w-4 h-4" />
-            </button>
+              icon={<Refresh className="w-4 h-4" />}
+            />
           </Tooltip>
           <SegmentedToggle
             label="Advanced settings view"
@@ -800,13 +801,9 @@ export const SimulationEventMapTable: FC<SimulationEventMapTableProps> = ({
           {isSessionEventsError && (
             <span className="flex items-center gap-2 text-sm font-normal text-destructive-500">
               {en.simulation.eventCatalogLoadFailed}
-              <button
-                type="button"
-                className="underline text-primary-600"
-                onClick={() => refetchSessionEvents?.()}
-              >
+              <DsButton variant="link" size="sm" onClick={() => refetchSessionEvents?.()}>
                 {en.common.retry}
-              </button>
+              </DsButton>
             </span>
           )}
         </div>

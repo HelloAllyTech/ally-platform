@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS, useAnalytics } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -346,12 +347,10 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Record an idea"
-          className="idea-capture-surface fixed inset-0 z-[60] overflow-hidden text-white"
+          className="idea-capture-surface fixed inset-0 z-[60] overflow-hidden bg-ds-immersive-bg text-ds-immersive-ink"
           style={{
             clipPath: `circle(${revealed ? radius : 0}px at ${origin.x}px ${origin.y}px)`,
             transition: `clip-path ${REVEAL_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-            background:
-              "radial-gradient(120% 90% at 80% 0%, #2b2377 0%, #120f33 45%, #07061a 100%)",
           }}
         >
           <div className="idea-aurora idea-aurora-a" aria-hidden="true" />
@@ -412,17 +411,12 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
                         ? "Resume recording"
                         : "Start recording"
                   }
-                  className={`relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-full transition-[filter,opacity] duration-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-not-allowed md:h-28 md:w-28 ${
+                  className={`relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-full bg-ds-immersive-accent text-ds-immersive-on-accent shadow-ds-float transition-[filter,opacity] duration-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-not-allowed md:h-28 md:w-28 ${
                     isListening ? "" : "opacity-70 saturate-50"
                   } ${status === "paused" ? "idea-breathe" : ""}`}
                   style={{
                     transform: `scale(${orbScale})`,
                     transition: "transform 90ms linear, filter 500ms, opacity 500ms",
-                    background:
-                      "radial-gradient(circle at 30% 25%, #c7b8ff 0%, #7c5cff 45%, #3a22b8 100%)",
-                    boxShadow: isListening
-                      ? `0 0 ${40 + speech.level * 80}px ${8 + speech.level * 24}px rgba(124,92,255,0.45)`
-                      : "0 0 30px 4px rgba(124,92,255,0.25)",
                   }}
                 >
                   {isListening ? (
@@ -492,7 +486,7 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
               <span className="sr-only" aria-live="polite">
                 {showDots ? "Transcribing" : ""}
               </span>
-              <span className="absolute bottom-2 right-4 text-[11px] tabular-nums text-white/25">
+              <span className="absolute bottom-2 right-4 ds-type-caption tabular-nums text-white/25">
                 {text.length}/{textMax}
               </span>
             </div>
@@ -507,10 +501,10 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
                   type="button"
                   onClick={() => void save()}
                   disabled={!canSave}
-                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-white px-6 text-sm font-medium text-[#1a1250] shadow-lg shadow-black/30 transition hover:scale-[1.03] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-ds-immersive-ink px-6 text-sm font-medium text-ds-immersive-bg shadow-ds-float transition hover:scale-[1.03] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   {finishing ? "Finishing…" : isSaving ? "Saving…" : "Save idea"}
-                  <kbd className="hidden rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-normal md:inline">
+                  <kbd className="hidden rounded bg-black/10 px-1.5 py-0.5 ds-type-caption font-normal md:inline">
                     ⌘↵
                   </kbd>
                 </button>
@@ -520,7 +514,7 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
             {/* leave-with-words confirmation */}
             {confirmingClose && (
               <div className="absolute inset-0 z-10 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm md:items-center">
-                <div className="w-full max-w-sm rounded-2xl bg-[#1a1650] p-5 shadow-2xl ring-1 ring-white/10">
+                <div className="w-full max-w-sm rounded-2xl bg-ds-immersive-surface p-5 shadow-ds-float ring-1 ring-ds-immersive-line">
                   <h3 className="text-lg">Keep this idea?</h3>
                   <p className="mt-1 text-sm text-white/60">
                     You've said {wordCount(text)} words. Save them so they don't evaporate.
@@ -530,7 +524,7 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
                       type="button"
                       onClick={() => void save()}
                       disabled={isSaving || finishing}
-                      className="h-11 cursor-pointer rounded-full bg-white text-sm font-medium text-[#1a1250] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="h-11 cursor-pointer rounded-full bg-ds-immersive-ink text-sm font-medium text-ds-immersive-bg disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {finishing ? "Finishing…" : isSaving ? "Saving…" : "Save idea"}
                     </button>
@@ -564,23 +558,21 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
 
             {/* saved */}
             {saved && (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#07061a]/85 backdrop-blur-md">
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-ds-immersive-bg backdrop-blur-md">
                 <svg width="88" height="88" viewBox="0 0 52 52" fill="none" aria-hidden="true">
                   <circle
                     cx="26"
                     cy="26"
                     r="24"
-                    stroke="#8b7bff"
                     strokeWidth="2"
-                    className="idea-check-ring"
+                    className="idea-check-ring stroke-ds-immersive-accent"
                   />
                   <path
                     d="M15 27l8 8 14-16"
-                    stroke="#fff"
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="idea-check-tick"
+                    className="idea-check-tick stroke-ds-immersive-ink"
                   />
                 </svg>
                 <p className="mt-4 text-xl font-light">Saved. Opening your draft…</p>
@@ -612,20 +604,20 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
 
   return (
     <>
-      <Tooltip label="New idea" align="right">
-        <button
-          ref={buttonRef}
-          type="button"
-          onClick={open}
-          aria-label="New idea"
-          data-testid="idea-capture-button"
-          className={`text-typography-secondary hover:text-primary-500 inline-flex ${
-            size === "lg" ? "h-14 w-14" : "h-11 w-11"
-          } cursor-pointer items-center justify-center rounded-full transition hover:bg-background-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 ${className}`}
-        >
-          <MicBulbIcon size={size === "lg" ? 26 : 22} />
-        </button>
-      </Tooltip>
+      <span className={`inline-flex ${className}`}>
+        <Tooltip label="New idea" align="right">
+          <DsButton
+            ref={buttonRef}
+            variant="ghost"
+            size={size === "lg" ? "lg" : "md"}
+            iconOnly
+            onClick={open}
+            aria-label="New idea"
+            data-testid="idea-capture-button"
+            icon={<MicBulbIcon size={size === "lg" ? 26 : 22} />}
+          />
+        </Tooltip>
+      </span>
       {overlay}
     </>
   );

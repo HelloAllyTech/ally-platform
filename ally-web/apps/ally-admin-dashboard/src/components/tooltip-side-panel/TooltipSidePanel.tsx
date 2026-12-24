@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button, ToggleSwitch } from "@components";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
@@ -43,15 +44,9 @@ const PanelHeader: React.FC<{ onClose: () => void; isEditing: boolean }> = ({
   isEditing,
 }) => (
   <div className="flex items-center justify-between p-4 md:p-6">
-    <button
-      onClick={onClose}
-      className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800 max-md:min-h-10"
-    >
-      <DoubleArrowRight width={14} height={14} />
-      <span className="text-base font-tertiary font-[500]">
-        {isEditing ? en.tooltip.editTooltip : en.tooltip.createTooltip}
-      </span>
-    </button>
+    <DsButton variant="ghost" onClick={onClose} icon={<DoubleArrowRight width={14} height={14} />}>
+      {isEditing ? en.tooltip.editTooltip : en.tooltip.createTooltip}
+    </DsButton>
   </div>
 );
 
@@ -140,12 +135,12 @@ export const TooltipSidePanel: React.FC<TooltipSidePanelProps> = ({
 
         <div className="flex-1 min-h-0 px-4 md:px-10 md:pl-[46px] pt-2 overflow-y-auto custom-scrollbar">
           <div className="mb-4">
-            <input
+            <Input
               type="text"
               value={formData.location || ""}
               onChange={e => handleFieldChange("location", e.target.value)}
               placeholder="Tooltip Location"
-              className="border-none focus:outline-none text-2xl font-light w-full"
+              aria-label="Tooltip Location"
             />
             <p className="text-sm text-typography-400 mt-1">
               The UI element or page section where the tooltip will appear (e.g., &quot;Login

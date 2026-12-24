@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { Input } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableHead,
@@ -42,9 +43,8 @@ export const EditableTable = ({ columns, initialRows }) => {
                   className="border-b border-r border-gray-200 p-0 last:border-r-0"
                 >
                   {column.editable ? (
-                    <input
+                    <Input
                       type="text"
-                      className="w-full min-h-[40px] border-0 bg-transparent px-4 py-2.5 text-gray-900 focus:outline-none"
                       value={row[column.key] ?? ""}
                       onChange={e => updateCell(rowIndex, column.key, e.target.value)}
                     />

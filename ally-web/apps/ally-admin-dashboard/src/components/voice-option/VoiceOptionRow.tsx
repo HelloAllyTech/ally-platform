@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { PauseIcon, PlayIcon } from "@assets";
 
 /**
@@ -59,17 +60,23 @@ export const VoiceOptionRow = ({
               aria-label="Loading preview"
             />
           ) : isPlaying ? (
-            <button type="button" onClick={onPause} aria-label={`Stop ${option.label}`}>
-              <PauseIcon className="w-5 h-5" />
-            </button>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              onClick={onPause}
+              aria-label={`Stop ${option.label}`}
+              icon={<PauseIcon className="w-5 h-5" />}
+            />
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
               onClick={() => onPlay(option.value)}
               aria-label={`Play ${option.label}`}
-            >
-              <PlayIcon className="w-5 h-5" />
-            </button>
+              icon={<PlayIcon className="w-5 h-5" />}
+            />
           )}
         </div>
       )}

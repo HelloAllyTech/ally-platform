@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -189,14 +190,14 @@ export const RepoChain: React.FC<RepoChainProps> = ({
                     (run.id === selectedRunId ? (
                       <span className="text-typography-500">{strings.showingActivity}</span>
                     ) : (
-                      <button
-                        type="button"
+                      <DsButton
+                        variant="link"
+                        size="sm"
                         onClick={() => onSelectRun(run.id)}
                         aria-label={strings.showActivity(repo)}
-                        className={LINK}
                       >
                         {strings.activityLink}
-                      </button>
+                      </DsButton>
                     ))}
 
                   {row.mergeRole === "merged" &&

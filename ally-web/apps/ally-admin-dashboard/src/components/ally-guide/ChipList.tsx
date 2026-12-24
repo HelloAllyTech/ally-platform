@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { Close } from "@icons";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextInput } from "@components/design-system-v2/adapters/Controls";
 
@@ -46,15 +47,15 @@ export const ChipList: React.FC<ChipListProps> = ({
           <span className="min-w-0 break-all" title={item}>
             {labelFor ? labelFor(item) : item}
           </span>
-          <button
-            type="button"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
             aria-label={removeLabel(item)}
             disabled={disabled}
             onClick={() => onRemove(item)}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-typography-700 hover:text-typography-900 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Close size={14} aria-hidden="true" />
-          </button>
+            icon={<Close size={14} aria-hidden="true" />}
+          />
         </li>
       ))}
     </ul>

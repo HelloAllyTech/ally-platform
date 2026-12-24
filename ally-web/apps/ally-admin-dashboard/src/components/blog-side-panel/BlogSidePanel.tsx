@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { BlogPost, useGetBlogImageUploadUrlMutation } from "@api";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
@@ -220,15 +221,13 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
       <div className="flex-1 bg-black bg-opacity-50" onClick={handleClose} />
       <div className="w-full md:w-[55%] md:min-w-[720px] bg-white shadow-xl border-l border-border-light flex flex-col">
         <div className="flex items-center justify-between p-4 md:p-6">
-          <button
+          <DsButton
+            variant="ghost"
             onClick={handleClose}
-            className="flex flex-row items-center gap-2 text-typography-600 hover:text-neutral-800 max-md:min-h-10"
+            icon={<DoubleArrowRight width={14} height={14} />}
           >
-            <DoubleArrowRight width={14} height={14} />
-            <span className="text-base font-tertiary font-[500]">
-              {isEditing ? "Edit Post" : "New Post"}
-            </span>
-          </button>
+            {isEditing ? "Edit Post" : "New Post"}
+          </DsButton>
           {selectedBlog && (
             <span
               className={`text-xs px-2 py-1 rounded-full ${
@@ -244,12 +243,12 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
 
         <div className="flex-1 min-h-0 px-4 md:px-10 pt-2 overflow-y-auto custom-scrollbar space-y-4">
           <div>
-            <input
+            <Input
               type="text"
+              aria-label="Post title"
               value={form.title}
               onChange={e => setField("title", e.target.value)}
               placeholder="Post title"
-              className="border-none focus:outline-none text-2xl font-light w-full"
             />
           </div>
 
@@ -361,13 +360,15 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
                   />
                 </label>
                 {form.headerImageUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setField("headerImageUrl", "")}
-                    className="text-sm text-typography-500 hover:text-red-600 text-left"
-                  >
-                    Remove
-                  </button>
+                  <div>
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setField("headerImageUrl", "")}
+                    >
+                      Remove
+                    </DsButton>
+                  </div>
                 )}
               </div>
             </div>

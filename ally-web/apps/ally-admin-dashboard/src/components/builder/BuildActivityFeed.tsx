@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Tile } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
@@ -168,14 +169,14 @@ const FailureRow: React.FC<{ title: string; detail?: string | null }> = ({ title
             <Markdown>{title}</Markdown>
           </div>
           {detail && (
-            <button
-              type="button"
-              className="mt-1 text-xs text-typography-500 underline-offset-2 hover:underline"
+            <DsButton
+              variant="link"
+              size="sm"
               onClick={() => setOpen(prev => !prev)}
               aria-expanded={open}
             >
               {open ? "−" : "+"} {en.builder.build.failureDetail}
-            </button>
+            </DsButton>
           )}
           {open && detail && (
             <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-neutral-50 p-2 text-xs text-typography-700">

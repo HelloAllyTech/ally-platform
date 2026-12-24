@@ -1,6 +1,6 @@
 import { FC } from "react";
 
-import { Loading } from "@ally-ui-mono/ui-shared";
+import { Button } from "@ally-ui-mono/design-system";
 import { Plus } from "@assets";
 import { UserRole } from "@src/constants";
 import { TranscriptMessage } from "@types";
@@ -76,20 +76,16 @@ const TranscriptSection: FC<TranscriptSectionProps> = ({
       })}
       {hasMore && typeof onLoadMore === "function" && (
         <div className="flex justify-center mt-4 pb-[20px]">
-          <button
-            type="button"
+          <Button
+            variant="link"
             onClick={() => {
               if (!isLoadingMore) onLoadMore();
             }}
-            disabled={isLoadingMore}
-            className="flex cursor-pointer text-center items-center hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed border-0 bg-transparent p-0 font-inherit text-inherit"
+            loading={isLoadingMore}
+            icon={<Plus className="w-4 h-4" />}
           >
-            <Plus className="w-4 h-4" />
-            <span className="font-primary text-base ml-[5px]">Load More</span>
-            {isLoadingMore && (
-              <Loading small withOverlay={false} description="Loading more" className="mx-2" />
-            )}
-          </button>
+            Load More
+          </Button>
         </div>
       )}
     </div>

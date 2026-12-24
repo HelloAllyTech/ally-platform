@@ -27,6 +27,8 @@ vi.mock("@api", async importOriginal => ({
   ],
 }));
 
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+
 import { ReviewView } from "../ReviewView";
 
 const summary = {
@@ -151,9 +153,9 @@ describe("ReviewView", () => {
       screen.getByLabelText("What should change?"),
       ": he should deflect first, then admit he misses his son.",
     );
-    await userEvent.selectOptions(
+    await pickOption(
       screen.getByLabelText("What kind of problem is it?"),
-      "opened_too_fast",
+      "Shares too much, too soon",
     );
     await userEvent.click(screen.getByRole("button", { name: "Send back to the builder" }));
     expect(state.reject).toHaveBeenCalledWith({

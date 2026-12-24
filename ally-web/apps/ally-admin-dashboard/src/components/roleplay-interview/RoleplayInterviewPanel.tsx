@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import {
   useAbandonRoleplayInterviewMutation,
   useApproveRoleplayInterviewMutation,
@@ -343,15 +344,15 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
             <p>{strings.welcome}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {en.agentBuilderSuggestions.ideas.map(idea => (
-                <button
+                <Button
                   key={idea.label}
-                  type="button"
+                  variant="secondary"
+                  size="sm"
                   title={idea.text}
                   onClick={() => void send(idea.text)}
-                  className="rounded-full border border-border-light bg-white px-3 py-1 text-xs text-typography-800 hover:border-primary hover:bg-primary-50"
                 >
                   {idea.label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -387,30 +388,21 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
               {approved ? strings.tabs.planApproved : strings.tabs.planReady(plan.plan.title)}
             </span>
             <span className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => selectTab("brief")}
-                className="text-primary-700 underline"
-              >
+              <Button variant="link" size="sm" onClick={() => selectTab("brief")}>
                 {strings.tabs.reviewPlan}
-              </button>
-              <button
-                type="button"
-                onClick={() => selectTab("brief")}
-                className="text-primary-700 underline"
-              >
+              </Button>
+              <Button variant="link" size="sm" onClick={() => selectTab("brief")}>
                 {strings.voices.chooseLink}
-              </button>
+              </Button>
               {!approved && (
-                <button
-                  type="button"
+                <Button
+                  size="sm"
                   onClick={() => void handleApprove()}
                   disabled={approving || plan.stale}
                   title={plan.stale ? strings.plan.outOfDate : undefined}
-                  className="rounded bg-primary px-3 py-1.5 text-white disabled:opacity-60"
                 >
                   {approving ? strings.plan.approving : strings.plan.approve}
-                </button>
+                </Button>
               )}
             </span>
           </div>
@@ -440,20 +432,16 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
           />
           <div className="mt-2 flex items-center justify-between text-xs text-typography-600">
             {onUseSteps ? (
-              <button type="button" onClick={onUseSteps} className="hover:underline">
+              <Button variant="link" size="sm" onClick={onUseSteps}>
                 {strings.useSteps}
-              </button>
+              </Button>
             ) : (
               <span />
             )}
             {started && (
-              <button
-                type="button"
-                onClick={() => void handleStartOver()}
-                className="hover:underline"
-              >
+              <Button variant="link" size="sm" onClick={() => void handleStartOver()}>
                 {strings.startOver}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -523,9 +511,7 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
                 />
               )}
               {name === "brief" && stillNeeded.length > 0 && (
-                <span className="rounded-full bg-amber-100 px-1.5 text-[11px] text-amber-900">
-                  {strings.tabs.neededCount(stillNeeded.length)}
-                </span>
+                <Tag tone="warning">{strings.tabs.neededCount(stillNeeded.length)}</Tag>
               )}
             </button>
           );

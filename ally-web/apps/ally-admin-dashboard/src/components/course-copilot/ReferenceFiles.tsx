@@ -3,6 +3,7 @@ import React, { useRef, useState } from "react";
 import { FileText, FileUp, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetCourseCopilotSourcesQuery,
   useRemoveCourseCopilotSourceMutation,
@@ -95,13 +96,14 @@ export const ReferenceFiles: React.FC<ReferenceFilesProps> = ({
         <h3 className="text-sm font-semibold text-typography-900">{strings.title}</h3>
         {/* With files attached, adding more is a small link, not a second drop zone. */}
         {hasFiles && !locked && (
-          <button
-            type="button"
+          <Button
+            variant="link"
+            size="sm"
+            icon={<FileUp size={12} aria-hidden />}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
           >
-            <FileUp size={12} aria-hidden /> {strings.addMore}
-          </button>
+            {strings.addMore}
+          </Button>
         )}
       </div>
       {!hasFiles && (
@@ -127,13 +129,14 @@ export const ReferenceFiles: React.FC<ReferenceFilesProps> = ({
             isOpening ? "py-4" : "py-2"
           } ${dragging ? "border-primary-500 bg-primary-50" : "border-neutral-300"}`}
         >
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<FileUp size={14} aria-hidden />}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded border border-primary-500 px-3 py-1.5 text-sm font-medium text-primary-700 hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
           >
-            <FileUp size={14} aria-hidden /> {strings.choose}
-          </button>
+            {strings.choose}
+          </Button>
           <span className="text-xs text-typography-600">{strings.dropHint}</span>
           <input
             ref={inputRef}
@@ -168,15 +171,15 @@ export const ReferenceFiles: React.FC<ReferenceFilesProps> = ({
                   : strings.passages(source.passageCount)}
               </span>
               {!locked && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<X size={14} aria-hidden />}
                   aria-label={strings.remove(source.fileName)}
                   title={strings.remove(source.fileName)}
                   onClick={() => void detach(source)}
-                  className="shrink-0 rounded p-1 text-typography-500 hover:bg-neutral-200 hover:text-typography-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-                >
-                  <X size={14} aria-hidden />
-                </button>
+                />
               )}
             </li>
           ))}

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetPmAgentCardQuery } from "@api";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import type { PmCard, PmRecommendationPayload } from "@types";
@@ -38,16 +39,16 @@ const Disclosure: React.FC<{
   onToggle: () => void;
   controls: string;
 }> = ({ label, open, onToggle, controls }) => (
-  <button
-    type="button"
+  <Button
+    variant="link"
+    size="sm"
     aria-expanded={open}
     aria-controls={controls}
     onClick={onToggle}
-    className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-medium text-primary-700 hover:underline md:min-h-0"
+    icon={<span aria-hidden="true">{open ? "▾" : "▸"}</span>}
   >
-    <span aria-hidden="true">{open ? "▾" : "▸"}</span>
     {label}
-  </button>
+  </Button>
 );
 
 const EvidenceList: React.FC<{ cardId: string; count: number }> = ({ cardId }) => {

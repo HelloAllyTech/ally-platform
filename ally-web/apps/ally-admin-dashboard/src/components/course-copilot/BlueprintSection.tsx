@@ -19,6 +19,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { DragIndicator, Plus, Trash } from "@icons";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { TRACK_ITEM_TYPE_DESCRIPTIONS, en } from "@constants";
 import type {
   CourseBlueprintItem,
@@ -137,16 +138,16 @@ export const BlueprintSection: React.FC<BlueprintSectionProps> = ({
     >
       <div className="flex items-center gap-2">
         {!readOnly && (
-          <button
+          <Button
             {...attributes}
             {...listeners}
-            type="button"
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<DragIndicator className="h-4 w-4" />}
             title={strings.dragSection}
             aria-label={strings.dragSection}
-            className="shrink-0 cursor-grab text-typography-500 hover:text-typography-900 active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
-            <DragIndicator className="h-4 w-4" />
-          </button>
+          />
         )}
         <span className="shrink-0 text-xs font-semibold tracking-wide text-typography-700">
           {strings.sectionNumber(index + 1)}
@@ -156,29 +157,30 @@ export const BlueprintSection: React.FC<BlueprintSectionProps> = ({
             {title || strings.untitledSection(index + 1)}
           </h3>
         ) : (
-          <input
-            ref={titleRef}
-            type="text"
-            value={title}
-            placeholder={strings.untitledSection(index + 1)}
-            aria-label={strings.sectionTitleLabel}
-            onChange={event => onSectionTitleChange(section.id, event.target.value)}
-            className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold text-typography-900 hover:border-neutral-300 focus:border-primary-500 focus:outline-none"
-          />
+          <div className="min-w-0 flex-1">
+            <Input
+              ref={titleRef}
+              type="text"
+              value={title}
+              placeholder={strings.untitledSection(index + 1)}
+              aria-label={strings.sectionTitleLabel}
+              onChange={event => onSectionTitleChange(section.id, event.target.value)}
+            />
+          </div>
         )}
         <span className="shrink-0 text-xs text-typography-700">
           {strings.sectionSummary(items.length, formatMinutes(minutes))}
         </span>
         {!readOnly && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<Trash className="h-4 w-4" />}
             title={strings.removeSection}
             aria-label={strings.removeSectionNamed(title || strings.untitledSection(index + 1))}
             onClick={() => onRemoveSection(section.id)}
-            className="shrink-0 rounded p-0.5 text-destructive-500 hover:bg-destructive-50 hover:text-destructive-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
-            <Trash className="h-4 w-4" />
-          </button>
+          />
         )}
       </div>
 
@@ -221,17 +223,17 @@ export const BlueprintSection: React.FC<BlueprintSectionProps> = ({
 
       {!readOnly && (
         <div className="mt-2">
-          <button
-            type="button"
+          <Button
+            variant="link"
+            size="sm"
+            icon={<Plus className="h-3.5 w-3.5" />}
             disabled={atItemLimit}
             title={atItemLimit ? strings.itemLimitReached(BLUEPRINT_LIMITS.items) : undefined}
             aria-expanded={showPicker}
             onClick={() => setShowPicker(open => !open)}
-            className="inline-flex items-center gap-1 rounded py-1 text-xs font-medium text-primary-600 hover:text-primary-700 disabled:cursor-not-allowed disabled:text-typography-disabled focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
           >
-            <Plus className="h-3.5 w-3.5" />
             {strings.addItem}
-          </button>
+          </Button>
           {showPicker && !atItemLimit && (
             <div
               role="group"
@@ -240,18 +242,18 @@ export const BlueprintSection: React.FC<BlueprintSectionProps> = ({
             >
               <div className="flex flex-wrap gap-1.5">
                 {ADDABLE_ITEM_TYPES.map(type => (
-                  <button
+                  <Button
                     key={type}
-                    type="button"
+                    variant="secondary"
+                    size="sm"
                     title={TRACK_ITEM_TYPE_DESCRIPTIONS[type as TrackItemType]}
                     onClick={() => {
                       onAddItem(section.id, type);
                       setShowPicker(false);
                     }}
-                    className="rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-xs text-typography-900 hover:border-primary-500 hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
                   >
                     {getItemTypeLabel(type)}
-                  </button>
+                  </Button>
                 ))}
               </div>
               <p className="mt-1.5 text-xs text-typography-700">{strings.addItemPickerHint}</p>

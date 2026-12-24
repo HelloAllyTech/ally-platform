@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   LANDING_LANGUAGE_NAMES_EN,
@@ -88,7 +89,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
         </Button>
         <span className="lp-toolbar-title">
           <strong>{name}</strong>
-          <span className="lp-toolbar-path">{path}</span>
+          <span className="lp-toolbar-path ds-type-caption">{path}</span>
         </span>
         <Tag size="sm" type={status.type}>
           {status.label}
@@ -97,22 +98,22 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
 
       <div className="lp-toolbar-group">
         <div className="lp-toolbar-views" role="group" aria-label="Version">
-          <button
-            type="button"
+          <DsButton
+            size="sm"
+            variant={editing ? "primary" : "secondary"}
             aria-pressed={editing}
-            className={editing ? "is-on" : ""}
             onClick={() => onViewChange("latest")}
           >
             Latest version
-          </button>
-          <button
-            type="button"
+          </DsButton>
+          <DsButton
+            size="sm"
+            variant={!editing ? "primary" : "secondary"}
             aria-pressed={!editing}
-            className={!editing ? "is-on" : ""}
             onClick={() => onViewChange("live")}
           >
             Live
-          </button>
+          </DsButton>
         </div>
 
         <Select
@@ -134,7 +135,9 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
         </Select>
 
         {languages.length > 1 && (
-          <span className="lp-toolbar-state">Writing in {LANDING_LANGUAGE_NAMES_EN[language]}</span>
+          <span className="lp-toolbar-state ds-type-caption">
+            Writing in {LANDING_LANGUAGE_NAMES_EN[language]}
+          </span>
         )}
       </div>
 
@@ -149,7 +152,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
         )}
         {editing && (
           <>
-            <span className="lp-toolbar-state" role="status">
+            <span className="lp-toolbar-state ds-type-caption" role="status">
               {saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}
             </span>
             <Button kind="secondary" size="sm" onClick={onSave} disabled={saving || !dirty}>

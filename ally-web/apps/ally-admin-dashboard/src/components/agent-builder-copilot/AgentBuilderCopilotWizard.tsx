@@ -4,6 +4,14 @@ import { CheckCircle, FailIcon } from "@icons";
 import { UseFormReturn, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import {
+  Button as DsButton,
+  Checkbox,
+  Combobox,
+  RadioGroup,
+  Select,
+  Tag,
+} from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   AgentBuilderAssessment,
@@ -133,6 +141,32 @@ const languageStrings = en.agentBuilderLanguages;
 const carryOnStrings = en.agentBuilderCarryOn;
 /** "The agent picks a voice" in a language's voice menu. */
 const AGENT_VOICE = "";
+/** Radix Select cannot take an empty-string item, so "the agent picks" travels under this stand-in. */
+const AGENT_VOICE_ITEM = "__agent__";
+
+/** One language's voice: a short Select, or a searchable Combobox once there are many voices. */
+const VoicePicker = ({
+  ariaLabel,
+  value,
+  onChange,
+  agentPicksLabel,
+  voices,
+}: {
+  ariaLabel: string;
+  value: string;
+  onChange: (voice: string) => void;
+  agentPicksLabel: string;
+  voices: { value: string; label: string }[];
+}) => {
+  const options = [{ value: AGENT_VOICE_ITEM, label: agentPicksLabel }, ...voices];
+  const current = value === AGENT_VOICE ? AGENT_VOICE_ITEM : value;
+  const change = (next: string) => onChange(next === AGENT_VOICE_ITEM ? AGENT_VOICE : next);
+  return options.length >= 8 ? (
+    <Combobox options={options} value={current} onValueChange={change} aria-label={ariaLabel} />
+  ) : (
+    <Select options={options} value={current} onValueChange={change} aria-label={ariaLabel} />
+  );
+};
 
 interface CatalogVoice {
   id: string;
@@ -242,7 +276,7 @@ const StepTracker = ({ step }: { step: WizardStepId }) => {
         {TRACKER_STEPS.map((s, index) => (
           <li key={s.id} className="flex items-center gap-1.5">
             <span
-              className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-medium ${
+              className={`inline-flex h-5 w-5 items-center justify-center rounded-full ds-type-caption font-medium ${
                 index < current
                   ? "bg-primary text-white"
                   : index === current
@@ -284,7 +318,7 @@ const RevisionBlock = ({ revision }: { revision: Revision }) => (
         {revisionStrings.planning}
       </div>
     ) : revision.status === "failed" ? (
-      <p className="text-[#FE6F64]">{revisionStrings.failed(revision.error ?? "")}</p>
+      <p className="text-ds-danger">{revisionStrings.failed(revision.error ?? "")}</p>
     ) : (
       <>
         <p className="text-typography-900">{revision.reply}</p>
@@ -293,7 +327,7 @@ const RevisionBlock = ({ revision }: { revision: Revision }) => (
             {revision.rows.map(row => (
               <li key={row.id} className="flex items-center gap-2">
                 <TaskStatusIcon status={row.status} />
-                <span className={row.status === "error" ? "text-[#FE6F64]" : "text-typography-800"}>
+                <span className={row.status === "error" ? "text-ds-danger" : "text-typography-800"}>
                   {row.label}
                 </span>
                 {row.error && <span className="text-xs text-typography-500">· {row.error}</span>}
@@ -322,8 +356,8 @@ const TaskStatusIcon = ({ status }: { status: GenerationTaskStatus }) => {
     return (
       <span className="inline-block h-4 w-4 shrink-0 rounded-full border-2 border-border-light" />
     );
-  if (status === "done") return <CheckCircle size={16} className="shrink-0 text-[#43A047]" />;
-  if (status === "error") return <FailIcon size={16} className="shrink-0 text-[#FE6F64]" />;
+  if (status === "done") return <CheckCircle size={16} className="shrink-0 text-ds-success" />;
+  if (status === "error") return <FailIcon size={16} className="shrink-0 text-ds-danger" />;
   // empty / aborted — muted dash.
   return <span className="inline-block h-4 w-4 shrink-0 text-center text-typography-400">–</span>;
 };
@@ -1147,13 +1181,9 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
               <p className="text-sm text-typography-600">{interviewStrings.subtitle}</p>
             </div>
             {onShowForm && (
-              <button
-                type="button"
-                onClick={onShowForm}
-                className="shrink-0 text-sm text-primary-600 hover:underline"
-              >
+              <DsButton variant="link" size="sm" onClick={onShowForm}>
                 {wizardStrings.showForm}
-              </button>
+              </DsButton>
             )}
           </div>
         )}
@@ -1181,13 +1211,9 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
             <p className="text-sm text-typography-600">{wizardStrings.subtitle}</p>
           </div>
           {onShowForm && (
-            <button
-              type="button"
-              onClick={onShowForm}
-              className="shrink-0 text-sm text-primary-600 hover:underline"
-            >
+            <DsButton variant="link" size="sm" onClick={onShowForm}>
               {wizardStrings.showForm}
-            </button>
+            </DsButton>
           )}
         </div>
       )}
@@ -1310,7 +1336,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
                 {phase === "running" ? (
                   <Spinner />
                 ) : (
-                  <CheckCircle size={16} className="text-[#43A047]" />
+                  <CheckCircle size={16} className="text-ds-success" />
                 )}
                 Generating settings ({doneCount}/{tasks.length})
               </div>
@@ -1323,7 +1349,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
                       <span
                         className={
                           task.status === "error"
-                            ? "text-[#FE6F64]"
+                            ? "text-ds-danger"
                             : task.problems?.length
                               ? "text-amber-700"
                               : task.status === "empty" ||
@@ -1452,15 +1478,15 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
                   <p className="text-xs text-typography-600">{suggestionStrings.ideasTitle}</p>
                   <div className="flex flex-wrap gap-2">
                     {suggestionStrings.ideas.map(idea => (
-                      <button
+                      <DsButton
                         key={idea.label}
-                        type="button"
+                        variant="secondary"
+                        size="sm"
                         title={idea.text}
                         onClick={() => setDescription(idea.text)}
-                        className="rounded-full border border-border-light bg-white px-3 py-1 text-xs text-typography-800 hover:border-primary hover:bg-primary-50"
                       >
                         {idea.label}
-                      </button>
+                      </DsButton>
                     ))}
                   </div>
                 </div>
@@ -1517,44 +1543,24 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
                   {modeStrings.reasons[recommendation.reason]}
                 </p>
               )}
-              <div role="radiogroup" aria-label={QUESTIONS.mode} className="flex flex-col gap-2">
-                {ROLEPLAY_MODES.map(option => {
-                  const checked = mode === option;
-                  return (
-                    <label
-                      key={option}
-                      className={`flex items-start gap-3 rounded border px-3 py-2 cursor-pointer transition-colors ${
-                        checked
-                          ? "border-primary bg-primary-50"
-                          : "border-border-light hover:bg-background-secondary"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="roleplay-mode"
-                        value={option}
-                        checked={checked}
-                        onChange={() => setMode(option)}
-                        className="accent-primary mt-1"
-                      />
-                      <span className="flex flex-col">
-                        <span className="flex items-center gap-2 text-sm text-typography-900">
-                          {modeStrings.labels[option]}
-                          {recommendation?.mode === option && (
-                            <span className="rounded bg-primary-100 px-1.5 py-0.5 text-[11px] font-medium text-primary-700">
-                              {modeStrings.recommended}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-xs text-typography-600">
-                          {modeStrings.descriptions[option]}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-              {modeError && <p className="text-sm text-[#FE6F64]">{modeStrings.failed}</p>}
+              <RadioGroup
+                label={QUESTIONS.mode}
+                value={mode}
+                onValueChange={value => setMode(value as RoleplayMode)}
+                options={ROLEPLAY_MODES.map(option => ({
+                  value: option,
+                  label: (
+                    <span className="flex items-center gap-2">
+                      {modeStrings.labels[option]}
+                      {recommendation?.mode === option && (
+                        <Tag tone="accent">{modeStrings.recommended}</Tag>
+                      )}
+                    </span>
+                  ),
+                  description: modeStrings.descriptions[option],
+                }))}
+              />
+              {modeError && <p className="text-sm text-ds-danger">{modeStrings.failed}</p>}
             </div>
             <div className="shrink-0 flex justify-end">
               <Button
@@ -1586,85 +1592,42 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
                           ? characterStrings.recommendedBecause(suggestions.reason ?? "")
                           : characterStrings.noneFits(suggestions.reason ?? "")}
                   </p>
-                  <div
-                    role="radiogroup"
-                    aria-label={QUESTIONS.character}
-                    className="flex flex-col gap-2"
-                  >
-                    {suggestions.characters.map(option => {
-                      const checked = characterChoice === option.id;
-                      return (
-                        <label
-                          key={option.id}
-                          className={`flex items-start gap-3 rounded border px-3 py-2 cursor-pointer transition-colors ${
-                            checked
-                              ? "border-primary bg-primary-50"
-                              : "border-border-light hover:bg-background-secondary"
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="roleplay-character"
-                            value={option.id}
-                            checked={checked}
-                            onChange={() => setCharacterChoice(option.id)}
-                            className="accent-primary mt-1"
-                          />
-                          <span className="flex flex-col">
-                            <span className="flex items-center gap-2 text-sm text-typography-900">
-                              {option.name}
-                              {suggestions.recommendedId === option.id && (
-                                <span className="rounded bg-primary-100 px-1.5 py-0.5 text-[11px] font-medium text-primary-700">
-                                  {modeStrings.recommended}
-                                </span>
-                              )}
-                            </span>
-                            {option.summary && (
-                              <span className="text-xs text-typography-600">{option.summary}</span>
-                            )}
-                            {option.profileExcerpt && (
-                              <span className="text-xs text-typography-500 line-clamp-2">
-                                {option.profileExcerpt}
-                              </span>
-                            )}
-                            {!option.hasVoices && (
-                              <span className="text-xs text-amber-700">
-                                {characterStrings.noVoices}
-                              </span>
+                  <RadioGroup
+                    label={QUESTIONS.character}
+                    value={characterChoice}
+                    onValueChange={setCharacterChoice}
+                    options={[
+                      ...suggestions.characters.map(option => ({
+                        value: option.id,
+                        label: (
+                          <span className="flex items-center gap-2">
+                            {option.name}
+                            {suggestions.recommendedId === option.id && (
+                              <Tag tone="accent">{modeStrings.recommended}</Tag>
                             )}
                           </span>
-                        </label>
-                      );
-                    })}
-                    <label
-                      className={`flex items-start gap-3 rounded border px-3 py-2 cursor-pointer transition-colors ${
-                        characterChoice === NEW_CHARACTER
-                          ? "border-primary bg-primary-50"
-                          : "border-border-light hover:bg-background-secondary"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="roleplay-character"
-                        value={NEW_CHARACTER}
-                        checked={characterChoice === NEW_CHARACTER}
-                        onChange={() => setCharacterChoice(NEW_CHARACTER)}
-                        className="accent-primary mt-1"
-                      />
-                      <span className="flex flex-col">
-                        <span className="text-sm text-typography-900">
-                          {characterStrings.newOption}
-                        </span>
-                        <span className="text-xs text-typography-600">
-                          {characterStrings.newOptionHelp}
-                        </span>
-                      </span>
-                    </label>
-                  </div>
+                        ),
+                        description: (
+                          <span className="flex flex-col">
+                            {option.summary && <span>{option.summary}</span>}
+                            {option.profileExcerpt && (
+                              <span className="line-clamp-2">{option.profileExcerpt}</span>
+                            )}
+                            {!option.hasVoices && <span>{characterStrings.noVoices}</span>}
+                          </span>
+                        ),
+                      })),
+                      {
+                        value: NEW_CHARACTER,
+                        label: characterStrings.newOption,
+                        description: characterStrings.newOptionHelp,
+                      },
+                    ]}
+                  />
                 </>
               )}
               {characterError && (
-                <p className="text-sm text-[#FE6F64]">{characterStrings.loadFailed}</p>
+                <p className="text-sm text-ds-danger">{characterStrings.loadFailed}</p>
               )}
             </div>
             <div className="shrink-0 flex justify-end">
@@ -1684,39 +1647,23 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
           <>
             <div className="min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-2">
               <h3 className="text-base font-medium text-typography-900">{QUESTIONS.languages}</h3>
-              <div
-                role="radiogroup"
-                aria-label={QUESTIONS.languages}
-                className="flex flex-col gap-2"
-              >
-                {[false, true].map(choose => (
-                  <label
-                    key={String(choose)}
-                    className={`flex items-start gap-3 rounded border px-3 py-2 cursor-pointer transition-colors ${
-                      chooseLanguages === choose
-                        ? "border-primary bg-primary-50"
-                        : "border-border-light hover:bg-background-secondary"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="roleplay-languages"
-                      value={choose ? "choose" : "describe"}
-                      checked={chooseLanguages === choose}
-                      onChange={() => setChooseLanguages(choose)}
-                      className="accent-primary mt-1"
-                    />
-                    <span className="flex flex-col">
-                      <span className="text-sm text-typography-900">
-                        {choose ? languageStrings.chooseOption : languageStrings.describeOption}
-                      </span>
-                      <span className="text-xs text-typography-600">
-                        {choose ? languageStrings.chooseHelp : languageStrings.describeHelp}
-                      </span>
-                    </span>
-                  </label>
-                ))}
-              </div>
+              <RadioGroup
+                label={QUESTIONS.languages}
+                value={chooseLanguages ? "choose" : "describe"}
+                onValueChange={value => setChooseLanguages(value === "choose")}
+                options={[
+                  {
+                    value: "describe",
+                    label: languageStrings.describeOption,
+                    description: languageStrings.describeHelp,
+                  },
+                  {
+                    value: "choose",
+                    label: languageStrings.chooseOption,
+                    description: languageStrings.chooseHelp,
+                  },
+                ]}
+              />
               {chooseLanguages && (
                 <div className="flex flex-col gap-1.5 max-h-[260px] overflow-y-auto custom-scrollbar pr-1">
                   {languageCatalog.map(language => {
@@ -1729,36 +1676,30 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
                           checked ? "border-primary bg-primary-50" : "border-border-light"
                         }`}
                       >
-                        <label className="flex flex-1 min-w-[140px] items-center gap-2 cursor-pointer text-sm text-typography-900">
-                          <input
-                            type="checkbox"
+                        <div className="flex-1 min-w-[140px]">
+                          <Checkbox
+                            label={language.label}
                             checked={checked}
-                            onChange={() => toggleLanguage(id)}
-                            className="accent-primary"
+                            onCheckedChange={() => toggleLanguage(id)}
                           />
-                          {language.label}
-                        </label>
+                        </div>
                         {checked && (
-                          <select
-                            aria-label={languageStrings.voiceFor(language.label)}
-                            value={languageVoices[id]}
-                            onChange={event =>
-                              setLanguageVoices(previous => ({
-                                ...previous,
-                                [id]: event.target.value,
-                              }))
-                            }
-                            className="rounded border border-border-light bg-white px-2 py-1 text-xs"
-                          >
-                            <option value={AGENT_VOICE}>{languageStrings.agentPicksOption}</option>
-                            {(language.voices ?? []).map(voice => (
-                              <option key={voice.id} value={voice.id}>
-                                {[voice.name, voice.gender, voice.provider?.toLowerCase()]
+                          <div className="min-w-[200px]">
+                            <VoicePicker
+                              ariaLabel={languageStrings.voiceFor(language.label)}
+                              value={languageVoices[id]}
+                              onChange={voice =>
+                                setLanguageVoices(previous => ({ ...previous, [id]: voice }))
+                              }
+                              agentPicksLabel={languageStrings.agentPicksOption}
+                              voices={(language.voices ?? []).map(voice => ({
+                                value: voice.id,
+                                label: [voice.name, voice.gender, voice.provider?.toLowerCase()]
                                   .filter(Boolean)
-                                  .join(" · ")}
-                              </option>
-                            ))}
-                          </select>
+                                  .join(" · "),
+                              }))}
+                            />
+                          </div>
                         )}
                       </div>
                     );
@@ -1766,7 +1707,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
                 </div>
               )}
               {languagesError && (
-                <p className="text-sm text-[#FE6F64]">{languageStrings.pickOne}</p>
+                <p className="text-sm text-ds-danger">{languageStrings.pickOne}</p>
               )}
             </div>
             <div className="shrink-0 flex justify-end">
@@ -1802,25 +1743,19 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
                 goalOptions.map(goal => {
                   const checked = selectedGoals.includes(goal.id);
                   return (
-                    <label
+                    <Checkbox
                       key={goal.id}
-                      className={`flex items-start gap-3 rounded border px-3 py-2 cursor-pointer transition-colors ${
-                        checked
-                          ? "border-primary bg-primary-50"
-                          : "border-border-light hover:bg-background-secondary"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleGoal(goal.id)}
-                        className="accent-primary mt-1"
-                      />
-                      <span className="flex flex-col">
-                        <span className="text-sm text-typography-900">{goal.title}</span>
-                        <span className="text-xs text-typography-600">{goal.tags?.join(", ")}</span>
-                      </span>
-                    </label>
+                      label={
+                        <span className="flex flex-col">
+                          <span>{goal.title}</span>
+                          <span className="ds-type-caption text-ds-muted">
+                            {goal.tags?.join(", ")}
+                          </span>
+                        </span>
+                      }
+                      checked={checked}
+                      onCheckedChange={() => toggleGoal(goal.id)}
+                    />
                   );
                 })
               )}

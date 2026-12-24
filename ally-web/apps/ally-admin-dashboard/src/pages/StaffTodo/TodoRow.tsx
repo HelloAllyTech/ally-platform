@@ -4,6 +4,7 @@ import { Ban, Circle, CircleCheck, CircleDot, ListChecks } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { StaffTodo, StaffTodoStatus, useUpdateStaffTodoMutation } from "@api";
 import { ROUTES, en } from "@constants";
 
@@ -68,21 +69,22 @@ export const TodoRow: FC<TodoRowProps> = ({ todo, today }) => {
 
   return (
     <li className="flex items-start gap-1" data-testid="todo-row">
-      <button
-        type="button"
+      <DsButton
+        variant="ghost"
+        iconOnly
         role="checkbox"
         aria-checked={isDone}
         aria-label={isDone ? t.row.reopen(todo.title) : t.row.markDone(todo.title)}
         onClick={toggle}
-        className="flex h-11 w-11 shrink-0 items-center justify-center text-typography-700 hover:text-primary-500"
         data-testid="todo-toggle"
-      >
-        {isDone ? (
-          <CircleCheck size={22} className="text-primary-500" aria-hidden />
-        ) : (
-          <Circle size={22} aria-hidden />
-        )}
-      </button>
+        icon={
+          isDone ? (
+            <CircleCheck size={22} className="text-ds-accent" aria-hidden />
+          ) : (
+            <Circle size={22} aria-hidden />
+          )
+        }
+      />
       <Link
         to={ROUTES.STAFF_TODO_TASK(todo.id)}
         state={{ fromList: true } satisfies TodoLinkState}

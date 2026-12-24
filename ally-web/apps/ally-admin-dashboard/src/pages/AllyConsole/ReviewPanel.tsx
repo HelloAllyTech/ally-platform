@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
+import { RadioGroup } from "@ally-ui-mono/design-system";
 import {
   SidePanel,
   Table,
@@ -34,28 +35,26 @@ const strings = lazyCopy(() => en.allyConsole.evals.review);
 const VERDICTS: AllyGuideRubricVerdict[] = ["pass", "fail", "na"];
 
 const VerdictRadios: React.FC<{
-  criterionId: string;
   label: string;
   value: AllyGuideRubricVerdict | undefined;
   disabled: boolean;
   onChange: (value: AllyGuideRubricVerdict) => void;
-}> = ({ criterionId, label, value, disabled, onChange }) => (
-  <fieldset className="flex flex-wrap items-center gap-4" disabled={disabled}>
-    <legend className="sr-only">{label}</legend>
-    {VERDICTS.map(verdict => (
-      <label key={verdict} className="inline-flex items-center gap-1 text-sm text-typography-900">
-        <input
-          type="radio"
-          name={`review-${criterionId}`}
-          value={verdict}
-          checked={value === verdict}
-          onChange={() => onChange(verdict)}
-          aria-label={`${label}: ${strings[verdict]}`}
-        />
-        {strings[verdict]}
-      </label>
-    ))}
-  </fieldset>
+}> = ({ label, value, disabled, onChange }) => (
+  <RadioGroup
+    label={label}
+    value={value ?? ""}
+    onValueChange={next => onChange(next as AllyGuideRubricVerdict)}
+    options={VERDICTS.map(verdict => ({
+      value: verdict,
+      disabled,
+      label: (
+        <>
+          <span className="sr-only">{label}: </span>
+          {strings[verdict]}
+        </>
+      ),
+    }))}
+  />
 );
 
 const verdictOf = (
@@ -344,7 +343,6 @@ const ReviewBody: React.FC<{ reviewId: string; onClose: () => void }> = ({ revie
                     </p>
                   </details>
                   <VerdictRadios
-                    criterionId={criterion.id}
                     label={strings.criterionLabel(criterion.label)}
                     value={labels[criterion.id]}
                     disabled={takenByOther || isSubmitting}
@@ -356,23 +354,21 @@ const ReviewBody: React.FC<{ reviewId: string; onClose: () => void }> = ({ revie
               ))}
             </ul>
 
-            <fieldset className="flex flex-col gap-2" disabled={takenByOther || isSubmitting}>
-              <legend className="mb-1 text-sm font-semibold text-typography-900">
+            <div className="flex flex-col gap-2">
+              <p className="mb-1 text-sm font-semibold text-typography-900">
                 {strings.overallLegend}
-              </legend>
-              {(["ok", "problem"] as const).map(option => (
-                <label key={option} className="flex items-center gap-2 text-sm text-typography-900">
-                  <input
-                    type="radio"
-                    name="review-overall"
-                    value={option}
-                    checked={verdict === option}
-                    onChange={() => setVerdict(option)}
-                  />
-                  {strings[option]}
-                </label>
-              ))}
-            </fieldset>
+              </p>
+              <RadioGroup
+                label={strings.overallLegend}
+                value={verdict ?? ""}
+                onValueChange={next => setVerdict(next as "ok" | "problem")}
+                options={(["ok", "problem"] as const).map(option => ({
+                  value: option,
+                  label: strings[option],
+                  disabled: takenByOther || isSubmitting,
+                }))}
+              />
+            </div>
 
             <TextArea
               id="review-notes"

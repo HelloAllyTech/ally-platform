@@ -25,7 +25,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode; aside?: Reac
   aside,
 }) => (
   <section className="ally-templates__about-section">
-    <h3 className="ally-templates__about-heading">
+    <h3 className="ally-templates__about-heading ds-type-label">
       {title}
       {aside}
     </h3>

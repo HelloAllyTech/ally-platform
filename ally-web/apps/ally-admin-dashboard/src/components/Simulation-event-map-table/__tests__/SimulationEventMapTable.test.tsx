@@ -110,6 +110,7 @@ vi.mock("@constants", () => ({
   en: {
     simulation: {
       addEvent: "Add Event",
+      reloadEvents: "Reload events",
       eventConfiguration: "Event Configuration",
       advancedSettings: "Event Configuration",
       eventsDeletedSuccessfully: "Events deleted successfully",

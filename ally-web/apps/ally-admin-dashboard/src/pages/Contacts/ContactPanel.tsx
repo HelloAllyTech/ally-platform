@@ -2,6 +2,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   CrmContactBody,
   CrmContactDetail,
@@ -288,13 +289,13 @@ export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, 
                 label={t.manager}
                 labelAddon={
                   <Tooltip label={t.managerHelp} align="top">
-                    <button
-                      type="button"
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
                       aria-label={t.managerHelp}
-                      className="cursor-pointer inline-flex items-center"
-                    >
-                      <TooltipIcon />
-                    </button>
+                      icon={<TooltipIcon />}
+                    />
                   </Tooltip>
                 }
                 size={isMobile ? "md" : "sm"}

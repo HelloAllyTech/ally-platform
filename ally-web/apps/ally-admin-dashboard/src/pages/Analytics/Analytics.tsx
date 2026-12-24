@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import "@carbon/charts/styles.css";
 import "./analytics-carbon.scss";
 
+import { Button as DsButton, Checkbox, Input } from "@ally-ui-mono/design-system";
 import {
   Heading,
   Section,
@@ -477,14 +478,11 @@ export const Analytics = () => {
                   " This tab covers all of the platform's history; each chart carries its own day/week/month/year grouping."}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
-                <label className="flex items-center gap-2 text-sm text-typography-700">
-                  <input
-                    type="checkbox"
-                    checked={urlState.showIds}
-                    onChange={e => patchUrl({ showIds: e.target.checked })}
-                  />
-                  Show chart IDs
-                </label>
+                <Checkbox
+                  label="Show chart IDs"
+                  checked={urlState.showIds}
+                  onCheckedChange={checked => patchUrl({ showIds: checked })}
+                />
                 <details className="text-sm text-typography-700" data-testid="analytics-glossary">
                   <summary className="cursor-pointer select-none">Terms used here</summary>
                   <dl className="mt-2 grid max-w-3xl gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
@@ -562,22 +560,20 @@ export const Analytics = () => {
                 <div className="flex items-end gap-2">
                   <label className="flex flex-col gap-1 text-xs text-typography-700">
                     From
-                    <input
+                    <Input
                       type="date"
                       value={customFrom ?? ""}
                       max={customTo || undefined}
                       onChange={e => patchUrl({ range: CUSTOM_RANGE, from: e.target.value })}
-                      className="h-10 rounded border border-border-light bg-white px-2 text-sm"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-xs text-typography-700">
                     To
-                    <input
+                    <Input
                       type="date"
                       value={customTo ?? ""}
                       min={customFrom || undefined}
                       onChange={e => patchUrl({ range: CUSTOM_RANGE, to: e.target.value })}
-                      className="h-10 rounded border border-border-light bg-white px-2 text-sm"
                     />
                   </label>
                   {!isCustom && (
@@ -617,20 +613,16 @@ export const Analytics = () => {
                     {visibleGroups.map(g => {
                       const selected = g.id === activeGroup.id;
                       return (
-                        <button
+                        <DsButton
                           key={g.id}
-                          type="button"
+                          size="sm"
+                          variant={selected ? "primary" : "secondary"}
                           title={g.blurb}
                           aria-pressed={selected}
                           onClick={() => selectTab(tabsInGroup(g, tabs)[0]?.id)}
-                          className={`rounded-full border px-3 py-1 text-sm ${
-                            selected
-                              ? "border-primary-500 bg-primary-50 font-medium text-typography-900"
-                              : "border-border-light bg-white text-typography-700 hover:bg-neutral-50"
-                          }`}
                         >
                           {g.label}
-                        </button>
+                        </DsButton>
                       );
                     })}
                   </div>

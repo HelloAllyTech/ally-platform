@@ -1,5 +1,6 @@
 import { FC, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { useSlotImageJobs } from "@hooks/useImageStudioJobs";
@@ -46,19 +47,21 @@ const ImageSourceControls: FC<ImageSourceControlsProps> = ({ disabled = false, .
         </Button>
       </Tooltip>
       {chip && (
-        <button
-          type="button"
+        <DsButton
+          variant="secondary"
+          size="sm"
           onClick={() => setIsOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-secondary-50 px-2.5 py-1 text-xs text-primary-700 hover:bg-primary-50"
+          icon={
+            pendingCount > 0 ? (
+              <span
+                aria-hidden="true"
+                className="inline-block h-3 w-3 animate-spin rounded-full border-b-2 border-primary-500"
+              />
+            ) : undefined
+          }
         >
-          {pendingCount > 0 && (
-            <span
-              aria-hidden="true"
-              className="inline-block h-3 w-3 animate-spin rounded-full border-b-2 border-primary-500"
-            />
-          )}
           {chip}
-        </button>
+        </DsButton>
       )}
       {isOpen && (
         <GenerateImageModal

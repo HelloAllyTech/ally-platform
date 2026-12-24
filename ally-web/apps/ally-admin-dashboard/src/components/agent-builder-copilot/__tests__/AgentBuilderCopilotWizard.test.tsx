@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { DEFAULT_ROLE_INSTRUCTION, en } from "@constants";
 
 /**
@@ -179,8 +180,9 @@ describe("AgentBuilderCopilotWizard suggestions", () => {
     fireEvent.click(screen.getByText("Next"));
 
     expect(screen.getByTestId("mode-reason").textContent).toContain(modeStrings.reasons.firstTry);
-    const learning = screen.getByDisplayValue("learning") as HTMLInputElement;
-    expect(learning.checked).toBe(true);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(modeStrings.labels.learning) }),
+    ).toBeChecked();
     expect(screen.getByText(modeStrings.recommended)).toBeTruthy();
 
     await act(async () => {
@@ -869,7 +871,7 @@ describe("AgentBuilderCopilotWizard casting from the Character Library", () => {
     expect(mocks.suggest).toHaveBeenCalledWith(
       expect.objectContaining({ description: "A 52-year-old farmer near Mandya" }),
     );
-    expect((screen.getByDisplayValue("c-1") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("radio", { name: /Gowramma/ })).toBeChecked();
     expect(screen.getByTestId("character-note").textContent).toContain(
       "She can speak from the setting.",
     );
@@ -897,7 +899,9 @@ describe("AgentBuilderCopilotWizard casting from the Character Library", () => {
     await toCharacterStep();
 
     expect(screen.getByTestId("character-note").textContent).toBe(characterStrings.searchFailed);
-    expect((screen.getByDisplayValue("new") as HTMLInputElement).checked).toBe(true);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(`^${characterStrings.newOption}`) }),
+    ).toBeChecked();
     await act(async () => {
       fireEvent.click(screen.getByText("Next"));
     });
@@ -935,12 +939,16 @@ describe("AgentBuilderCopilotWizard chat box", () => {
 
   it("re-picks the mode from a note, and shows the note in the chat", async () => {
     toModeStep();
-    expect((screen.getByDisplayValue("practice") as HTMLInputElement).checked).toBe(true);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(modeStrings.labels.practice) }),
+    ).toBeChecked();
 
     await send("This is the final check before certification");
 
     expect(screen.getByText("This is the final check before certification")).toBeTruthy();
-    expect((screen.getByDisplayValue("post_assessment") as HTMLInputElement).checked).toBe(true);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(modeStrings.labels.post_assessment) }),
+    ).toBeChecked();
   });
 
   it("searches the library again with the note on the client step", async () => {
@@ -1070,19 +1078,22 @@ describe("AgentBuilderCopilotWizard languages and voices", () => {
 
   it("decides from the description by default", async () => {
     await toLanguagesStep();
-    expect((screen.getByDisplayValue("describe") as HTMLInputElement).checked).toBe(true);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(`^${strings.describeOption}`) }),
+    ).toBeChecked();
     await generate();
     expect(mocks.start.mock.calls[0][0].languages).toBeUndefined();
   });
 
   it("uses the chosen languages, puts a chosen voice on the form and leaves the rest to the agent", async () => {
     await toLanguagesStep();
-    fireEvent.click(screen.getByDisplayValue("choose"));
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(`^${strings.chooseOption}`) }));
     fireEvent.click(screen.getByLabelText("English (India)"));
     fireEvent.click(screen.getByLabelText("Kannada (India)"));
-    fireEvent.change(screen.getByLabelText(strings.voiceFor("Kannada (India)")), {
-      target: { value: "v-kn" },
-    });
+    await pickOption(
+      screen.getByRole("combobox", { name: strings.voiceFor("Kannada (India)") }),
+      /Raju/,
+    );
     await generate();
 
     expect(mocks.setValue).toHaveBeenCalledWith(
@@ -1101,7 +1112,7 @@ describe("AgentBuilderCopilotWizard languages and voices", () => {
 
   it("asks for at least one language when choosing", async () => {
     await toLanguagesStep();
-    fireEvent.click(screen.getByDisplayValue("choose"));
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(`^${strings.chooseOption}`) }));
     fireEvent.click(screen.getByText("Next"));
     expect(screen.getByText(strings.pickOne)).toBeTruthy();
   });
@@ -1109,10 +1120,12 @@ describe("AgentBuilderCopilotWizard languages and voices", () => {
   it("pre-selects nothing, even when voices are already on the form", async () => {
     mocks.formValues.languageVoices = { "2": "v-kn" };
     await toLanguagesStep();
-    expect((screen.getByDisplayValue("describe") as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(screen.getByDisplayValue("choose"));
-    expect((screen.getByLabelText("English (India)") as HTMLInputElement).checked).toBe(false);
-    expect((screen.getByLabelText("Kannada (India)") as HTMLInputElement).checked).toBe(false);
+    expect(
+      screen.getByRole("radio", { name: new RegExp(`^${strings.describeOption}`) }),
+    ).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(`^${strings.chooseOption}`) }));
+    expect(screen.getByRole("checkbox", { name: "English (India)" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Kannada (India)" })).not.toBeChecked();
   });
 });
 

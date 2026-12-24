@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetOnboardingMetricsQuery } from "@api";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
@@ -33,8 +34,8 @@ export const OnboardingMetricsPanel: React.FC = () => {
   const pct = (n: number) => (data.started ? `${Math.round((n / data.started) * 100)}%` : "–");
   const figure = (label: string, value: string, testId: string) => (
     <div className="aa-onboarding__figure" data-testid={testId}>
-      <span className="aa-onboarding__value">{value}</span>
-      <span className="aa-onboarding__label">{label}</span>
+      <span className="aa-onboarding__value ds-type-h2">{value}</span>
+      <span className="aa-onboarding__label ds-type-caption">{label}</span>
     </div>
   );
   return (
@@ -43,15 +44,16 @@ export const OnboardingMetricsPanel: React.FC = () => {
         <p className="aa__lede">{fill(C.lede, { days: data.days })}</p>
         <div role="group" aria-label={C.title} className="aa-onboarding__days">
           {[7, 30, 90].map(d => (
-            <button
+            <DsButton
+              size="sm"
+              variant={days === d ? "primary" : "secondary"}
               key={d}
               type="button"
-              className="aa-onboarding__day"
               aria-pressed={days === d}
               onClick={() => setDays(d)}
             >
               {C.days[d]}
-            </button>
+            </DsButton>
           ))}
         </div>
       </div>

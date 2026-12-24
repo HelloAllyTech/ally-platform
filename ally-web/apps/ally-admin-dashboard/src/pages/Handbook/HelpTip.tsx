@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 
@@ -13,13 +14,13 @@ export const HelpTip: React.FC<{ text: string; name: string; align?: "top" | "bo
   align = "top",
 }) => (
   <Tooltip label={text} align={align}>
-    <button
-      type="button"
-      className="inline-flex cursor-pointer items-center"
+    <DsButton
+      variant="ghost"
+      size="sm"
+      iconOnly
+      icon={<TooltipIcon />}
       aria-label={name}
       data-testid="handbook-help"
-    >
-      <TooltipIcon />
-    </button>
+    />
   </Tooltip>
 );

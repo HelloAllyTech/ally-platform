@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useApproveBuilderDesignMutation,
   useGetBuilderRunsQuery,
@@ -146,9 +147,7 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
       <h4 className="text-sm font-semibold text-typography-900">{label}</h4>
       {hint && (
         <Tooltip label={hint} align="top">
-          <button type="button" className="inline-flex cursor-pointer items-center">
-            <TooltipIcon />
-          </button>
+          <DsButton variant="ghost" size="sm" iconOnly aria-label={hint} icon={<TooltipIcon />} />
         </Tooltip>
       )}
     </div>
@@ -425,9 +424,13 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
             {isRedraft ? strings.redraft : strings.draft}
           </Button>
           <Tooltip label={isRedraft ? strings.redraftHint : strings.draftHint} align="top">
-            <button type="button" className="inline-flex cursor-pointer items-center">
-              <TooltipIcon />
-            </button>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={isRedraft ? strings.redraftHint : strings.draftHint}
+              icon={<TooltipIcon />}
+            />
           </Tooltip>
           {state === "review" && (
             <>
@@ -440,9 +443,13 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
                 {strings.approve}
               </Button>
               <Tooltip label={strings.approveHint} align="top">
-                <button type="button" className="inline-flex cursor-pointer items-center">
-                  <TooltipIcon />
-                </button>
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  aria-label={strings.approveHint}
+                  icon={<TooltipIcon />}
+                />
               </Tooltip>
             </>
           )}

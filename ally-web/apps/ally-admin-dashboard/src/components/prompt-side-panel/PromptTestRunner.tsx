@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 
+import { Button, Field, Select, Textarea } from "@ally-ui-mono/design-system";
 import { useGetLlmModelCatalogQuery, useTestPromptMutation } from "@api";
-import { Button } from "@components";
-import { ButtonVariant } from "@components/types";
 import { promptTestCopy as copy } from "@constants/providers";
 import { LlmPreviewResult } from "@types";
 
@@ -54,33 +53,28 @@ export const PromptTestRunner: React.FC<PromptTestRunnerProps> = ({ promptText, 
   return (
     <div className="flex flex-col gap-3" data-testid="prompt-test-runner">
       <p className="text-sm text-typography-600">{copy.hint}</p>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">{copy.sampleLabel}</span>
-        <textarea
+      <Field label={copy.sampleLabel}>
+        <Textarea
           value={sample}
           onChange={event => setSample(event.target.value)}
           placeholder={copy.samplePlaceholder}
           rows={3}
-          className="w-full rounded-md border border-border-200 bg-background-0 p-2"
         />
-      </label>
+      </Field>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">{copy.modelLabel}</span>
-          <select
+        <div className="flex flex-col gap-1">
+          <label htmlFor="prompt-test-model" className="ds-type-label">
+            {copy.modelLabel}
+          </label>
+          <Select
+            id="prompt-test-model"
             value={modelId}
-            onChange={event => setModelId(event.target.value)}
-            className="h-9 rounded-md border border-border-200 bg-background-0 px-2"
+            onValueChange={setModelId}
             disabled={active.length === 0}
-          >
-            {active.map(model => (
-              <option key={model.id} value={model.id}>
-                {model.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button variant={ButtonVariant.SECONDARY} onClick={() => void run()} disabled={!canRun}>
+            options={active.map(model => ({ value: model.id, label: model.label }))}
+          />
+        </div>
+        <Button variant="secondary" onClick={() => void run()} disabled={!canRun}>
           {isLoading ? copy.running : copy.run}
         </Button>
       </div>

@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useCreateFillerTagMutation, useGetFillerTagsQuery } from "@api";
-import { Close, Plus, Search } from "@assets";
+import { Close, Plus } from "@assets";
 import { en } from "@constants";
 import { useCreatePortal } from "@hooks";
 
@@ -209,11 +210,9 @@ export const FillerTagPicker: React.FC<FillerTagPickerProps> = ({
         style={{ top: dropdownPosition.top, left: dropdownPosition.left }}
       >
         <div className="relative p-2">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-typography-800" />
-          <input
+          <Input
             type="text"
             placeholder="Search or create"
-            className="w-full !outline-none border rounded-md py-1 px-5 text-base"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
           />
@@ -262,13 +261,16 @@ export const FillerTagPicker: React.FC<FillerTagPickerProps> = ({
           className="group/tag flex items-center px-2 py-1 bg-white text-sm border border-border-light rounded-md text-typography-900"
         >
           <span>{tag?.name}</span>
-          <button
-            type="button"
-            className="cursor-pointer ml-2 opacity-100 md:opacity-0 md:group-hover/tag:opacity-100 md:group-focus-within/tag:opacity-100 max-md:p-1.5 max-md:-m-1.5"
-            onClick={() => removeTag(tag)}
-          >
-            <Close />
-          </button>
+          <span className="ml-2 opacity-100 md:opacity-0 md:group-hover/tag:opacity-100 md:group-focus-within/tag:opacity-100">
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={`Remove ${tag?.name}`}
+              onClick={() => removeTag(tag)}
+              icon={<Close />}
+            />
+          </span>
         </div>
       ))}
       <div className="relative">
@@ -278,9 +280,7 @@ export const FillerTagPicker: React.FC<FillerTagPickerProps> = ({
             className={`flex items-center border border-border-light ${tags.length > 0 ? "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100" : "opacity-100"}`}
             onClick={addTagButton}
           >
-            <button type="button" className="text-primary text-sm p-1 max-md:p-2">
-              <Plus />
-            </button>
+            <Button variant="ghost" size="sm" iconOnly aria-label="Add tag" icon={<Plus />} />
           </div>
         )}
         {openDropdown ? renderDropdown() : null}

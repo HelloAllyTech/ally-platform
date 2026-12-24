@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateCompetencyMutation,
   useDeleteCompetencyMutation,
@@ -821,7 +822,7 @@ export const Competency: React.FC<CompetencyProps> = ({
         }}
       >
         {isRenaming ? (
-          <input
+          <Input
             autoFocus
             value={renameValue}
             onClick={e => e.stopPropagation()}
@@ -831,7 +832,6 @@ export const Competency: React.FC<CompetencyProps> = ({
               if (e.key === "Enter") void submitRename(competency);
               if (e.key === "Escape") setRenamingId(null);
             }}
-            className="w-full rounded border border-border-light px-2 py-0.5 text-base text-typography-900"
           />
         ) : (
           <>
@@ -853,30 +853,30 @@ export const Competency: React.FC<CompetencyProps> = ({
             )}
             {!coveringCluster && competency.isCustom && (
               <span className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   title={en.common.edit}
                   onClick={e => {
                     e.stopPropagation();
                     startRename(competency);
                   }}
                   aria-label={en.common.edit}
-                  className="text-typography-400 hover:text-primary p-1 max-md:p-2"
-                >
-                  <Edit className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
+                  icon={<Edit className="w-3.5 h-3.5" />}
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   title={en.common.delete}
                   onClick={e => {
                     e.stopPropagation();
                     setPendingDelete(competency);
                   }}
                   aria-label={en.common.delete}
-                  className="text-typography-400 hover:text-destructive-500 p-1 max-md:p-2"
-                >
-                  <Trash className="w-3.5 h-3.5" />
-                </button>
+                  icon={<Trash className="w-3.5 h-3.5" />}
+                />
               </span>
             )}
           </>
@@ -896,12 +896,11 @@ export const Competency: React.FC<CompetencyProps> = ({
         }`}
       >
         <div className="sticky top-0 p-2 bg-white">
-          <input
+          <Input
             type="text"
             placeholder={en.common.search}
             value={searchTerm}
             onChange={handleTextChange}
-            className="w-full rounded border border-border-light px-3 py-1 bg-white text-md cursor-pointer flex items-center justify-between focus-none"
           />
         </div>
         {isLoading ? (

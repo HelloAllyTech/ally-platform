@@ -1,5 +1,7 @@
 import { FC } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { TranslationJob, TranslationLanguageStatus, TranslationProgressToastProps } from "./types";
 
 const statusLabel = (job: TranslationJob): string => {
@@ -46,14 +48,16 @@ const TranslationProgressJob: FC<{
           </span>
           <span className="text-xs text-gray-500">{statusLabel(job)}</span>
         </div>
-        <button
-          type="button"
-          onClick={() => onDismiss(job.jobId)}
-          className="text-gray-500 hover:text-gray-600 ml-2"
-          aria-label="Dismiss"
-        >
-          {"✕"}
-        </button>
+        <div className="ml-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            onClick={() => onDismiss(job.jobId)}
+            aria-label="Dismiss"
+            icon={<span aria-hidden>{"✕"}</span>}
+          />
+        </div>
       </div>
 
       <div className="px-3 py-2">

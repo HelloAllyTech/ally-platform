@@ -3,6 +3,7 @@ import { FC, useState } from "react";
 import { Edit } from "@icons";
 import { toast } from "sonner";
 
+import { Input } from "@ally-ui-mono/design-system";
 import {
   SelectItem,
   Table,
@@ -146,15 +147,16 @@ export const ProductUpdates: FC = () => {
           <label htmlFor="product-updates-search" className="text-xs text-typography-700">
             {t.filters.search}
           </label>
-          <input
-            id="product-updates-search"
-            type="search"
-            enterKeyHint="search"
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
-            placeholder={t.filters.searchPlaceholder}
-            className="w-full md:w-[260px] rounded border border-border-light px-3 py-2 bg-white text-sm outline-none focus:border-primary-500"
-          />
+          <div className="w-full md:w-[260px]">
+            <Input
+              id="product-updates-search"
+              type="search"
+              enterKeyHint="search"
+              value={searchInput}
+              onChange={e => setSearchInput(e.target.value)}
+              placeholder={t.filters.searchPlaceholder}
+            />
+          </div>
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="product-updates-status-filter" className="text-xs text-typography-700">

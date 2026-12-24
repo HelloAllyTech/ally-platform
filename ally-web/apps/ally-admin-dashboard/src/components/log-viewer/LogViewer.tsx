@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useDispatch, useSelector } from "react-redux";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CloseRed, InfoIcon } from "@assets";
 import {
   clearLogs,
@@ -166,13 +167,16 @@ export const LogViewer = () => {
 
   return (
     <>
-      <button
-        onClick={() => dispatch(toggleLogViewer())}
-        className="fixed bottom-4 right-4 z-[9998] p-3 rounded-full shadow-lg transition-all bg-gray-800 text-white"
-        title="Toggle logs (Ctrl+Shift+L)"
-      >
-        <InfoIcon />
-      </button>
+      <div className="fixed bottom-4 right-4 z-[9998]">
+        <Button
+          variant="secondary"
+          iconOnly
+          aria-label="Toggle logs"
+          onClick={() => dispatch(toggleLogViewer())}
+          title="Toggle logs (Ctrl+Shift+L)"
+          icon={<InfoIcon />}
+        />
+      </div>
 
       {isVisible && (
         <div
@@ -189,20 +193,18 @@ export const LogViewer = () => {
           >
             <h3 className="text-sm font-semibold text-gray-100 select-none">Logs</h3>
             <div className="flex items-center gap-4">
-              <button
-                onClick={handleClear}
-                className="px-2 py-1 text-xs text-gray-300 hover:text-white bg-gray-700 hover:bg-gray-600 rounded transition-colors"
-                title="Clear logs"
-              >
+              <Button variant="secondary" size="sm" onClick={handleClear} title="Clear logs">
                 Clear
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label="Close"
                 onClick={handleClose}
-                className="text-gray-500 hover:text-white transition-colors border border-red-500 rounded-full"
                 title="Close"
-              >
-                <CloseRed />
-              </button>
+                icon={<CloseRed />}
+              />
             </div>
           </div>
 

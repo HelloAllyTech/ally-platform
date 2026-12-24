@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Controller } from "react-hook-form";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { useGetCharactersQuery } from "@api";
 import { ArrowSolid } from "@assets";
 import { CustomDropdownField, InputField } from "@components";
@@ -312,12 +313,11 @@ export const CharacterProfileSelector: React.FC<CharacterProfileSelectorProps> =
           {isCharacterDropdownOpen && (
             <div className="absolute right-0 top-full mt-1 min-w-[280px] max-w-[calc(100vw-2rem)] bg-white border border-border-light rounded-md shadow-lg max-h-[400px] z-10 flex flex-col">
               <div className="px-3 py-2 border-b border-border-light bg-white sticky top-0">
-                <input
+                <Input
                   type="text"
                   placeholder="Search characters..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full rounded border border-border-light px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary-500"
                   onClick={e => e.stopPropagation()}
                 />
               </div>
@@ -400,7 +400,7 @@ export const CharacterProfileSelector: React.FC<CharacterProfileSelectorProps> =
                 },
               }}
               render={({ field }) => (
-                <input
+                <Input
                   type="number"
                   placeholder="--"
                   value={field.value === null || field.value === undefined ? "" : field.value}
@@ -411,7 +411,6 @@ export const CharacterProfileSelector: React.FC<CharacterProfileSelectorProps> =
                   onBlur={field.onBlur}
                   name={field.name}
                   ref={field.ref}
-                  className="w-full rounded border border-border-light px-3 py-1 text-base focus:outline-none focus:ring-1 focus:ring-primary"
                   // Scrolling over a focused number input silently changes its
                   // value in the browser — blur so the page scrolls instead.
                   onWheel={e => e.currentTarget.blur()}

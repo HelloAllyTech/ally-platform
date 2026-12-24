@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetMyAssignmentQuery, useSubmitEvaluationMutation } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
@@ -36,19 +37,15 @@ const RatingInput: React.FC<{
   return (
     <div className="flex flex-wrap gap-2">
       {options.map(option => (
-        <button
+        <DsButton
           key={option}
-          type="button"
+          size="sm"
+          variant={value === option ? "primary" : "secondary"}
           disabled={disabled}
           onClick={() => onChange(option)}
-          className={`w-10 h-10 rounded-md border text-base transition-colors ${
-            value === option
-              ? "bg-primary-500 text-white border-primary-500"
-              : "bg-white text-typography-900 border-border-light hover:border-primary-300"
-          } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
         >
           {option}
-        </button>
+        </DsButton>
       ))}
     </div>
   );
@@ -64,19 +61,14 @@ const YesNoInput: React.FC<{
       { label: en.evaluate.yes, val: true },
       { label: en.evaluate.no, val: false },
     ].map(option => (
-      <button
+      <DsButton
         key={option.label}
-        type="button"
+        variant={value === option.val ? "primary" : "secondary"}
         disabled={disabled}
         onClick={() => onChange(option.val)}
-        className={`px-6 py-2 rounded-md border text-base transition-colors ${
-          value === option.val
-            ? "bg-primary-500 text-white border-primary-500"
-            : "bg-white text-typography-900 border-border-light hover:border-primary-300"
-        } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
       >
         {option.label}
-      </button>
+      </DsButton>
     ))}
   </div>
 );
@@ -150,12 +142,11 @@ export const EvaluateRecordDetail: React.FC = () => {
 
   return (
     <EvaluateLayout>
-      <button
-        onClick={() => navigate(ROUTES.EVALUATE_RECORDS)}
-        className="text-primary-600 hover:underline text-sm mb-4 max-md:min-h-10"
-      >
-        ← {en.evaluate.back}
-      </button>
+      <div className="mb-4">
+        <DsButton variant="link" size="sm" onClick={() => navigate(ROUTES.EVALUATE_RECORDS)}>
+          ← {en.evaluate.back}
+        </DsButton>
+      </div>
 
       {isLoading ? (
         <p className="text-typography-600 py-8 text-center">{en.common.loading}</p>

@@ -53,9 +53,9 @@ describe("FilterList", () => {
     );
 
     // Open should be checked, closed unchecked
-    const checkboxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
-    expect(checkboxes[0].checked).toBe(true);
-    expect(checkboxes[1].checked).toBe(false);
+    const checkboxes = screen.getAllByRole("checkbox");
+    expect(checkboxes[0]).toBeChecked();
+    expect(checkboxes[1]).not.toBeChecked();
 
     // Toggle closed
     fireEvent.click(checkboxes[1]);

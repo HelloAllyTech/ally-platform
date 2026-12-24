@@ -4,6 +4,7 @@ import axios from "axios";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CustomVideo, CustomImage } from "@ally-ui-mono/ui-shared";
 import {
   useGetCoverImageUrlMutation,
@@ -476,13 +477,14 @@ export const FileUpload = ({
             <span className="text-typography-900 truncate">{uploadedFile.name}</span>
           )}
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-label={en.common.delete}
           onClick={handleDeleteFile}
-          className="shrink-0 max-md:inline-flex max-md:h-10 max-md:w-10 max-md:items-center max-md:justify-center"
-        >
-          <Trash />
-        </button>
+          icon={<Trash />}
+        />
       </div>
     );
   };
@@ -542,14 +544,9 @@ export const FileUpload = ({
           <div className="flex items-center gap-2 mt-1">
             <p className="text-destructive-500 text-sm">{String(formState.errors[id]?.message)}</p>
             {pendingRetryFile && (
-              <button
-                type="button"
-                onClick={handleRetryUpload}
-                disabled={isUploading}
-                className="text-sm text-primary-600 underline hover:text-primary-700 whitespace-nowrap disabled:opacity-50"
-              >
+              <Button variant="link" size="sm" onClick={handleRetryUpload} disabled={isUploading}>
                 {en.common.retry}
-              </button>
+              </Button>
             )}
           </div>
         )}

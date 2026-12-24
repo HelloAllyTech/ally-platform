@@ -235,11 +235,7 @@ export const CourseUnitsCard = () => {
             `Grouped by ${bucketTitle(grain).toLowerCase()}`,
             `1 course unit = ${COURSE_UNIT_XP} XP`,
           ]}
-          render={() => (
-            <>
-              <CourseUnitsPlot points={plotted} grain={grain} expanded />
-            </>
-          )}
+          render={() => <CourseUnitsPlot points={plotted} grain={grain} expanded />}
         />
       )}
     </>

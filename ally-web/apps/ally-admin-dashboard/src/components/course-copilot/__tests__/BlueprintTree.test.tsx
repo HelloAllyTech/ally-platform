@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CourseBlueprint, CourseCopilotBlueprintResponse } from "@types";
@@ -104,6 +105,13 @@ const advanceDebounce = async () => {
   });
 };
 
+// The page runs on fake timers, so the user-event clock has to follow them.
+const openTypeSelect = async (trigger: HTMLElement) => {
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  await user.click(trigger);
+  return user;
+};
+
 const drag = (contextIndex: number, activeId: string, overId: string) =>
   act(() => {
     dnd.handlers[contextIndex]({ active: { id: activeId }, over: { id: overId } });
@@ -142,9 +150,10 @@ describe("BlueprintTree — editing", () => {
   it("changing an item's type resets its spec and source and saves the right blueprint", async () => {
     const { onSave } = setup();
 
-    fireEvent.change(screen.getByLabelText("Change type of Check your understanding"), {
-      target: { value: "JOURNAL" },
-    });
+    const user = await openTypeSelect(
+      screen.getByLabelText("Change type of Check your understanding"),
+    );
+    await user.click(screen.getByRole("option", { name: "Journal" }));
     expect(onSave).not.toHaveBeenCalled();
     await advanceDebounce();
 
@@ -160,14 +169,10 @@ describe("BlueprintTree — editing", () => {
     expect(saved.sections[0].items[1].completionCriteria).toBeUndefined();
   });
 
-  it("offers only the inline types as switch targets, and locks roleplays", () => {
+  it("offers only the inline types as switch targets, and locks roleplays", async () => {
     const { container } = setup();
-    const select = within(row(container, "a")).getByLabelText(/Change type of/);
-    expect(
-      within(select)
-        .getAllByRole("option")
-        .map(o => o.textContent),
-    ).toEqual([
+    await openTypeSelect(within(row(container, "a")).getByLabelText(/Change type of/));
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
       "Article",
       "Quiz",
       "Journal",

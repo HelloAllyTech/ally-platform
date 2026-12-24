@@ -2,6 +2,7 @@ import { FC, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetBuilderNotificationsQuery, useMarkBuilderNotificationsReadMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
@@ -46,10 +47,10 @@ export const BuilderNotificationInbox: FC = () => {
   return (
     <div className="max-w-3xl rounded border border-border-light">
       <div className="flex items-center gap-3 px-4 py-3">
-        <button
-          type="button"
+        <DsButton
+          variant="ghost"
+          size="sm"
           onClick={() => setOpen(value => !value)}
-          className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-typography-900"
           aria-expanded={open}
         >
           {strings.title}
@@ -58,7 +59,7 @@ export const BuilderNotificationInbox: FC = () => {
               {unread}
             </span>
           )}
-        </button>
+        </DsButton>
 
         <span className="flex-1 text-xs text-typography-600">
           {unread > 0 ? strings.unreadLabel(unread) : strings.empty}

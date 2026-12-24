@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Trash } from "@icons";
 import { toast } from "sonner";
 
+import { Button as DsButton, Checkbox, Input } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import {
   useGetAdminTenantsQuery,
@@ -137,13 +138,9 @@ export const AssignedOrganizations: React.FC<AssignedOrganizationsProps> = ({
           )}
         </label>
         {canEdit && (
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="min-h-[40px] md:min-h-0 text-xs font-medium text-primary-600 hover:text-primary-800 transition-colors"
-          >
+          <DsButton variant="link" size="sm" onClick={() => setShowAddModal(true)}>
             {en.userManagement.addOrganizationLabel}
-          </button>
+          </DsButton>
         )}
       </div>
 
@@ -174,16 +171,18 @@ export const AssignedOrganizations: React.FC<AssignedOrganizationsProps> = ({
                 <span className="text-sm text-typography-900 truncate">{tenant.name}</span>
               </div>
               {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => handleRemove(tenant)}
-                  disabled={isRemoving}
-                  title={en.userManagement.remove}
-                  aria-label={en.userManagement.remove}
-                  className="ml-3 inline-flex h-10 w-10 -my-2 -mr-2 items-center justify-center md:h-auto md:w-auto md:my-0 md:mr-0 flex-shrink-0 text-destructive-400 hover:text-destructive-600 disabled:opacity-40 transition-colors"
-                >
-                  <Trash width={15} height={15} />
-                </button>
+                <div className="ml-3 flex-shrink-0">
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    onClick={() => handleRemove(tenant)}
+                    disabled={isRemoving}
+                    title={en.userManagement.remove}
+                    aria-label={en.userManagement.remove}
+                    icon={<Trash width={15} height={15} />}
+                  />
+                </div>
               )}
             </div>
           ))
@@ -222,13 +221,12 @@ export const AssignedOrganizations: React.FC<AssignedOrganizationsProps> = ({
               {en.userManagement.selectOrganizations}
             </h3>
 
-            <input
+            <Input
               type="search"
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={en.userManagement.searchOrganizationsPlaceholder}
               aria-label={en.userManagement.searchOrganizationsPlaceholder}
-              className="w-full rounded-lg border border-border-light px-3 py-2 text-sm text-typography-900 placeholder:text-typography-placeholder focus:outline-none focus:ring-1 focus:ring-primary-500"
             />
 
             {/* Tenant list */}
@@ -245,29 +243,31 @@ export const AssignedOrganizations: React.FC<AssignedOrganizationsProps> = ({
                 </p>
               ) : (
                 availableTenants.map(tenant => (
-                  <label
+                  <div
                     key={tenant.id}
-                    className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-background-secondary cursor-pointer"
+                    className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-background-secondary"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={selectedIds.includes(tenant.id)}
-                      onChange={() => toggleSelect(tenant.id)}
-                      className="accent-primary-500 w-4 h-4"
+                      onCheckedChange={() => toggleSelect(tenant.id)}
+                      label={
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-6 h-6 rounded-full flex-shrink-0 overflow-hidden">
+                            <CustomImage
+                              src={tenant.logoUrl}
+                              alt={tenant.name}
+                              className="rounded-full object-cover w-6 h-6"
+                              fallbackClassName="w-6 h-6 rounded-full bg-neutral-100 flex items-center justify-center text-typography-600 text-xs"
+                              fallbackText={tenant.name?.slice(0, 1)?.toUpperCase() ?? "O"}
+                            />
+                          </div>
+                          <span className="text-sm text-typography-900 truncate">
+                            {tenant.name}
+                          </span>
+                        </div>
+                      }
                     />
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-6 h-6 rounded-full flex-shrink-0 overflow-hidden">
-                        <CustomImage
-                          src={tenant.logoUrl}
-                          alt={tenant.name}
-                          className="rounded-full object-cover w-6 h-6"
-                          fallbackClassName="w-6 h-6 rounded-full bg-neutral-100 flex items-center justify-center text-typography-600 text-xs"
-                          fallbackText={tenant.name?.slice(0, 1)?.toUpperCase() ?? "O"}
-                        />
-                      </div>
-                      <span className="text-sm text-typography-900 truncate">{tenant.name}</span>
-                    </div>
-                  </label>
+                  </div>
                 ))
               )}
             </div>

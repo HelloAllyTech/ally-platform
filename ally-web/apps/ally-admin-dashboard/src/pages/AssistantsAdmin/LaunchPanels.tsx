@@ -20,11 +20,11 @@ const go = (section: SectionId, view?: string) =>
   assistantsAdminPath(ROUTES.ASSISTANTS_ADMIN, section, view);
 
 const Code: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <code className="aa-code">{children}</code>
+  <code className="aa-code ds-type-code">{children}</code>
 );
 
 const Block: React.FC<{ children: string }> = ({ children }) => (
-  <pre className="aa-pre">{children}</pre>
+  <pre className="aa-pre ds-type-code">{children}</pre>
 );
 
 const Outside: React.FC = () => (
@@ -48,7 +48,7 @@ export const SwitchesPanel: React.FC = () => {
   return (
     <div className="aa-launch" data-testid="aa-switches">
       <Outside />
-      <div className="aa-launch__lede">
+      <div className="aa-launch__lede ds-type-body-compact">
         Every switch is on unless a row says otherwise.{" "}
         <Tag type="blue" size="sm">
           Database
@@ -61,7 +61,7 @@ export const SwitchesPanel: React.FC = () => {
         <Code>off</Code>. In production that needs a task restart, so prefer the database switch
         where there is one. <strong>Here</strong> is each switch&apos;s state in this environment.
       </div>
-      {isLoading && <p className="aa-launch__sub">Loading the switches…</p>}
+      {isLoading && <p className="aa-launch__sub ds-type-caption">Loading the switches…</p>}
       {isError && (
         <InlineNotification
           kind="error"
@@ -73,9 +73,9 @@ export const SwitchesPanel: React.FC = () => {
       )}
       {groups?.map(group => (
         <section key={group.group} aria-label={group.title}>
-          <h3 className="aa-launch__h">{group.title}</h3>
+          <h3 className="aa-launch__h ds-type-h4">{group.title}</h3>
           <div className="aa-table-wrap">
-            <table className="aa-table">
+            <table className="aa-table ds-type-body-compact">
               <thead>
                 <tr>
                   <th>Switch</th>
@@ -117,8 +117,8 @@ export const SwitchesPanel: React.FC = () => {
         </section>
       ))}
       <section aria-label="Turn credit enforcement on or off">
-        <h3 className="aa-launch__h">Turn credit enforcement on or off</h3>
-        <p className="aa-launch__sub">
+        <h3 className="aa-launch__h ds-type-h4">Turn credit enforcement on or off</h3>
+        <p className="aa-launch__sub ds-type-caption">
           No endpoint exists for it. Take a snapshot first. <Code>global_settings.name</Code> may
           not be unique, so use the UPDATE when the row exists. To switch off again, set both to
           false.
@@ -221,16 +221,16 @@ export const ChecklistPanel: React.FC = () => (
     <ol className="aa-steps">
       {STEPS.map((step, i) => (
         <li key={step.title} className="aa-steps__item">
-          <span className="aa-steps__n" aria-hidden>
+          <span className="aa-steps__n ds-type-body-compact" aria-hidden>
             {i + 1}
           </span>
           <div className="aa-steps__main">
-            <h3 className="aa-launch__h">{step.title}</h3>
-            <p className="aa-steps__body">{step.body}</p>
-            <p className="aa-steps__meta">
+            <h3 className="aa-launch__h ds-type-h4">{step.title}</h3>
+            <p className="aa-steps__body ds-type-body-compact">{step.body}</p>
+            <p className="aa-steps__meta ds-type-caption">
               <strong>Check:</strong> {step.check}
             </p>
-            <p className="aa-steps__meta">
+            <p className="aa-steps__meta ds-type-caption">
               <strong>If it goes wrong:</strong> {step.undo}
             </p>
           </div>
@@ -307,14 +307,14 @@ export const DataPanel: React.FC = () => (
       {JOBS.map(job => (
         <Tile key={job.title} className="aa-job">
           <div className="aa-job__top">
-            <h3 className="aa-launch__h">{job.title}</h3>
+            <h3 className="aa-launch__h ds-type-h4">{job.title}</h3>
             <Tag type={TAGS[job.kind].type} size="sm">
               {TAGS[job.kind].label}
             </Tag>
           </div>
-          <p className="aa-job__what">{job.what}</p>
+          <p className="aa-job__what ds-type-body-compact">{job.what}</p>
           <Block>{job.run}</Block>
-          {job.needs && <p className="aa-job__needs">{job.needs}</p>}
+          {job.needs && <p className="aa-job__needs ds-type-caption">{job.needs}</p>}
         </Tile>
       ))}
     </div>

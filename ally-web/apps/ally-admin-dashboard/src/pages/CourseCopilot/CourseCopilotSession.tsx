@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useApproveCourseCopilotBlueprintMutation,
@@ -801,15 +802,15 @@ export const CourseCopilotSession: React.FC = () => {
                 aria-label={strings.chat.suggestedActionsLabel}
               >
                 {chips.map(chip => (
-                  <button
+                  <DsButton
                     key={chip.label}
-                    type="button"
+                    variant="secondary"
+                    size="sm"
                     disabled={isStreaming}
                     onClick={() => void sendMessage(chip.message)}
-                    className="rounded-full border border-neutral-300 px-3 py-1 text-xs text-typography-800 hover:border-primary-500 hover:text-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {chip.label}
-                  </button>
+                  </DsButton>
                 ))}
               </div>
             )}

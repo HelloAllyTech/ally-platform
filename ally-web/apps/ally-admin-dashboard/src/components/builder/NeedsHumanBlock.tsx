@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { BuilderPrFeedback, BuilderPullRequest } from "@types";
@@ -82,14 +83,14 @@ export const NeedsHumanBlock: React.FC<NeedsHumanBlockProps> = ({
             ))}
           </ul>
           {findings.length > FINDINGS_SHOWN && (
-            <button
-              type="button"
-              className="mt-0.5 text-primary-700 hover:underline"
+            <DsButton
+              variant="link"
+              size="sm"
               onClick={() => setExpanded(previous => !previous)}
               aria-expanded={expanded}
             >
               {expanded ? strings.showFewer : strings.showMore(hidden)}
-            </button>
+            </DsButton>
           )}
         </div>
       )}

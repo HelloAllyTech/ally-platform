@@ -1,7 +1,8 @@
 import { useRef, useState, useEffect } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useCreateTriggerWarningMutation, useGetTriggerWarningsQuery } from "@api";
-import { Close, Search } from "@assets";
+import { Close } from "@assets";
 import { en } from "@constants";
 import { useClickOutside, useCreatePortal } from "@hooks";
 import { triggerWarning } from "@types";
@@ -139,11 +140,9 @@ export const TagSelector: React.FC<TagsDropdown> = ({
         style={{ top: dropdownPosition.top, left: dropdownPosition.left }}
       >
         <div className="relative p-2">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-typography-800" />
-          <input
+          <Input
             type="text"
             placeholder="Search or create"
-            className="w-full !outline-none border rounded-md py-1 px-5 text-base"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             maxLength={50}
@@ -197,22 +196,24 @@ export const TagSelector: React.FC<TagsDropdown> = ({
             className="flex items-center px-2 bg-white text-base border border-border-light rounded-full text-typography-900"
           >
             <span>{tag?.name}</span>
-            <button type="button" className="cursor-pointer ml-2" onClick={() => removeTag(tag)}>
-              <Close />
-            </button>
+            <span className="ml-2 inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label={`Remove ${tag?.name}`}
+                onClick={() => removeTag(tag)}
+                icon={<Close />}
+              />
+            </span>
           </div>
         ))}
 
         <div className="relative">
           {triggerWarnings?.length < 5 && (
-            <button
-              ref={triggerRef}
-              type="button"
-              onClick={addTagButton}
-              className="text-sm text-primary hover:text-primary-700"
-            >
+            <Button ref={triggerRef} variant="link" size="sm" onClick={addTagButton}>
               + Add
-            </button>
+            </Button>
           )}
           {openDropdown && renderDropdown()}
         </div>

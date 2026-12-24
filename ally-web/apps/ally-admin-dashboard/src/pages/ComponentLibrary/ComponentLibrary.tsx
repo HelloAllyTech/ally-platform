@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useDeleteComponentTemplatesMutation, useGetComponentTemplatesQuery } from "@api";
 import { Trash } from "@assets";
 import { ActionConfirmationPopup, DropdownField, ListToolbar, NotionTable } from "@components";
@@ -185,17 +186,14 @@ export const ComponentLibrary: React.FC<EmbeddedProps> = ({ embedded = false }) 
   }, []);
 
   const tableFooter = (
-    <button
-      type="button"
-      onClick={handleLoadMore}
-      className="flex justify-start items-center py-4 text-typography-700 hover:text-typography-900 disabled:opacity-50 w-[200px]"
-      disabled={isLoading || !hasMore}
-    >
-      <span>+</span>
-      <span className="text-base ml-[5px] font-primary">
-        {isLoading ? en.common.loading : hasMore ? en.common.loadMore : en.common.noMoreData}
-      </span>
-    </button>
+    <div className="py-4">
+      <DsButton variant="ghost" onClick={handleLoadMore} disabled={isLoading || !hasMore}>
+        <span>+</span>{" "}
+        <span>
+          {isLoading ? en.common.loading : hasMore ? en.common.loadMore : en.common.noMoreData}
+        </span>
+      </DsButton>
+    </div>
   );
 
   const listToolbarAction = useMemo(() => {
@@ -247,14 +245,14 @@ export const ComponentLibrary: React.FC<EmbeddedProps> = ({ embedded = false }) 
           {showCreateTypePicker && (
             <div className="absolute z-30 right-0 top-full mt-1 w-56 bg-white border border-border-light rounded-md shadow-lg p-2">
               {COMPONENT_LIBRARY_SUPPORTED_TYPES.map(type => (
-                <button
+                <DsButton
                   key={type}
-                  type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => handlePickCreateType(type)}
-                  className="w-full text-left rounded-md px-2 py-2.5 md:py-2 text-sm hover:bg-secondary-50 text-typography-900"
                 >
                   {TRACK_ITEM_TYPE_LABELS[type]}
-                </button>
+                </DsButton>
               ))}
             </div>
           )}

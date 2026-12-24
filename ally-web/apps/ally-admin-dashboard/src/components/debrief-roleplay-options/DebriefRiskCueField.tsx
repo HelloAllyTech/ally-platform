@@ -1,5 +1,6 @@
 import React from "react";
 
+import { RadioGroup } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -29,7 +30,7 @@ export const DebriefRiskCueField: React.FC<{
 
   return (
     <div className="flex flex-col gap-2" data-testid="debrief-risk-cue-field">
-      <span className="flex items-center gap-1 text-base text-typography-900" id={`${id}-label`}>
+      <span className="flex items-center gap-1 text-base text-typography-900">
         {s.riskCueLabel}
         <Tooltip label={s.riskCueTip} align="top">
           <button type="button" className="inline-flex cursor-pointer items-center">
@@ -37,25 +38,17 @@ export const DebriefRiskCueField: React.FC<{
           </button>
         </Tooltip>
       </span>
-      <div role="radiogroup" aria-labelledby={`${id}-label`} className="flex flex-col gap-2">
-        {[
-          { value: false, label: s.riskCueNo, testId: "risk-cue-no" },
-          { value: true, label: s.riskCueYes, testId: "risk-cue-yes" },
-        ].map(o => (
-          <label key={o.testId} className="flex cursor-pointer items-start gap-2 text-sm">
-            <input
-              type="radio"
-              name={id}
-              className="mt-1"
-              data-testid={o.testId}
-              checked={yes === o.value}
-              disabled={readOnly}
-              onChange={() => choose(o.value)}
-            />
-            <span>{o.label}</span>
-          </label>
-        ))}
-      </div>
+      <RadioGroup
+        label={s.riskCueLabel}
+        value={yes ? "yes" : "no"}
+        onValueChange={value => {
+          if (!readOnly) choose(value === "yes");
+        }}
+        options={[
+          { value: "no", label: s.riskCueNo, disabled: readOnly },
+          { value: "yes", label: s.riskCueYes, disabled: readOnly },
+        ]}
+      />
     </div>
   );
 };

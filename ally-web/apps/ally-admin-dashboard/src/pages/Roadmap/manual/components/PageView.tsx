@@ -245,7 +245,7 @@ export const PageView: React.FC<PageViewProps> = ({
         <motion.div className="mt-4" {...stagger(2)}>
           <PageMeta page={page} />
         </motion.div>
-        <motion.div ref={bodyRef} className="manual-prose mt-8" {...stagger(3)}>
+        <motion.div ref={bodyRef} className="manual-prose ds-type-body mt-8" {...stagger(3)}>
           <MarkdownBody body={page.body} />
         </motion.div>
         <SelectionMenu

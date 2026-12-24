@@ -2,6 +2,7 @@ import { FC, useEffect, useMemo, useRef, useState } from "react";
 
 import { UseFormReturn } from "react-hook-form";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useGetVideoActorFacesQuery, useImportVideoActorFaceCoverMutation } from "@api";
 import { VideoActorFaceEntry } from "@types";
 
@@ -253,14 +254,15 @@ export const VideoActorPicker: FC<VideoActorPickerProps> = ({
       {!isFetching && !!faces?.length && (
         <>
           <div className="flex flex-row flex-wrap items-center gap-3">
-            <input
-              type="text"
-              data-testid="video-actor-face-search"
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-              placeholder="Search faces"
-              className="bg-background-secondary w-full sm:w-64 rounded px-3 py-2 text-sm focus:outline-none"
-            />
+            <div className="w-full sm:w-64">
+              <Input
+                type="text"
+                data-testid="video-actor-face-search"
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                placeholder="Search faces"
+              />
+            </div>
             <span className="text-typography-500 text-sm">
               {selectedFace
                 ? `Selected: ${listedFace?.label ?? selectedFace}`
@@ -298,23 +300,19 @@ export const VideoActorPicker: FC<VideoActorPickerProps> = ({
 
           <div className="flex flex-row flex-wrap items-center gap-4">
             {selectedFace && (
-              <button
-                type="button"
+              <Button
+                variant="link"
+                size="sm"
                 data-testid="video-actor-clear-face"
                 disabled={readOnly}
-                className="text-typography-600 hover:text-typography-900 text-sm underline"
                 onClick={clearFace}
               >
                 Clear face
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className="text-typography-600 hover:text-typography-900 text-sm underline"
-              onClick={() => setManualEntry(current => !current)}
-            >
+            <Button variant="link" size="sm" onClick={() => setManualEntry(current => !current)}>
               {manualEntry ? "Hide face id" : "Enter a face id instead"}
-            </button>
+            </Button>
           </div>
 
           {coverNotice && (
@@ -326,19 +324,20 @@ export const VideoActorPicker: FC<VideoActorPickerProps> = ({
       )}
 
       {(manualEntry || isError || !faces?.length) && (
-        <input
-          data-testid="video-actor-face-manual"
-          type="text"
-          readOnly={readOnly}
-          value={selectedFace ?? ""}
-          onChange={event =>
-            formMethods.setValue(FACE_FIELD, event.target.value || null, {
-              shouldDirty: true,
-            })
-          }
-          placeholder="Face id"
-          className="border-border-light w-full sm:w-64 rounded-md border p-2 text-sm"
-        />
+        <div className="w-full sm:w-64">
+          <Input
+            data-testid="video-actor-face-manual"
+            type="text"
+            readOnly={readOnly}
+            value={selectedFace ?? ""}
+            onChange={event =>
+              formMethods.setValue(FACE_FIELD, event.target.value || null, {
+                shouldDirty: true,
+              })
+            }
+            placeholder="Face id"
+          />
+        </div>
       )}
 
       {note && <span className="text-typography-500 text-sm">{note}</span>}

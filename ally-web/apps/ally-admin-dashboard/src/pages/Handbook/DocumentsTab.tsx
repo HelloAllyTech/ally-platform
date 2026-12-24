@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   OverflowMenuItem,
   ProgressBar,
@@ -371,13 +372,13 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
                 {sessionName}
               </span>
               <Tooltip label={copy.sessionName} align="top">
-                <button
-                  type="button"
-                  className="inline-flex cursor-pointer items-center"
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
                   aria-label={copy.sessionName}
-                >
-                  <TooltipIcon />
-                </button>
+                />
               </Tooltip>
             </span>
           )}

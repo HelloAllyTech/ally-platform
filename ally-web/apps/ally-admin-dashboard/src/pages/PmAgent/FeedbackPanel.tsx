@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 
@@ -56,20 +57,16 @@ export const FeedbackPanel: React.FC<FeedbackPanelProps> = ({
         {copy.feedbackChips.map(chip => {
           const on = draft.chips.includes(chip);
           return (
-            <button
+            <DsButton
               key={chip}
-              type="button"
+              size="sm"
+              variant={on ? "primary" : "secondary"}
               aria-pressed={on}
               onClick={() => toggleChip(chip)}
-              className={`min-h-11 cursor-pointer rounded-full border px-3 text-sm md:min-h-8 ${
-                on
-                  ? "border-primary-600 bg-primary-50 text-primary-700"
-                  : "border-neutral-500 bg-white text-typography-800"
-              }`}
             >
               <span aria-hidden="true">{on ? "✓ " : ""}</span>
               {chip}
-            </button>
+            </DsButton>
           );
         })}
       </div>

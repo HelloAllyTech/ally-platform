@@ -2,6 +2,7 @@ import { FC, ReactNode } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { ArrowDown } from "@assets";
 import { Button } from "@components";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -84,13 +85,9 @@ export const Header: FC<HeaderProps> = ({
   return (
     <>
       <div className="flex items-center px-0 md:px-2 py-2 md:py-4 gap-2">
-        <button
-          type="button"
-          className="text-typography-800 cursor-pointer max-md:min-h-10"
-          onClick={onBack}
-        >
+        <DsButton variant="link" size="sm" onClick={onBack}>
           {en.simulation.rolePlays}
-        </button>
+        </DsButton>
         <span className="-rotate-90">
           <ArrowDown />
         </span>

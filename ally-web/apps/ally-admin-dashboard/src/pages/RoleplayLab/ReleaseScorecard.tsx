@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useSignOffRoleplayLabRoleplayMutation,
   type RoleplayLabReleaseItem,
@@ -22,9 +23,7 @@ const STATUS_TAG: Record<ScorecardStatus, "green" | "red" | "warm-gray" | "purpl
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button type="button" className="inline-flex cursor-pointer items-center align-middle">
-      <TooltipIcon />
-    </button>
+    <DsButton variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
   </Tooltip>
 );
 
