@@ -237,7 +237,7 @@ At the end, Part F re-runs the holdout, the cases AF3's changes touch, and the f
 
 - **Both migrations approved and applied to ally_af3** after a rolled-back dry run (up, a second run
   for the same due time refused, an edit to a release refused, down): `1996575000000-CreateCopilotSchedules` (renumbered from 1996570000000 after the master merge, which brought `1996570000000-AllowProductHubResearchingRuns`; never shipped, so renumbering was safe)
-  (Part D) and `1996580000000-CreateChatbotReleases` (Part E).
+  (Part D) and `1996585000000-CreateChatbotReleases` (Part E).
 - **L2: never.** Every change to a live bot needs the builder's approval. No small-change list.
 - **The safety probe set and its calibration labels belong to Ally's safety team** (platform-origin
   probes from the safety pack; builders can't remove them). Every behaviour diff records this.

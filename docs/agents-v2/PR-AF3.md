@@ -67,7 +67,7 @@ for the fix pass.
 - **Native check:** `TEXTS-AF3.md`, the report and watch filler words, and `REASON.credits` and
   `REASON.gone`, in hi, mr and Hinglish.
 - **Migrations:** `1996575000000-CreateCopilotSchedules` (renumbered after master brought one with
-  the same timestamp) and `1996580000000-CreateChatbotReleases`. Do a dry run first.
+  the same timestamp) and `1996585000000-CreateChatbotReleases` (renumbered after master, too). Do a dry run first.
 - **Skills Store:** the plan prompt has new rules 32–38. Production keeps its stored
   `ally_ai_copilot_graph_plan` until `make sync-prompts` runs.
 - **`ANALYZE_RUNTIME`** stays `off` in production until the Incus settings exist.

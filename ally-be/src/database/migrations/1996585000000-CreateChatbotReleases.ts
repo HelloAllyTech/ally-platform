@@ -11,8 +11,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * - `chatbot_conversations.release_number`: the release a conversation started on, so it finishes
  *   on it. Null for conversations from before releases (they keep reading the live row).
  */
-export class CreateChatbotReleases1996580000000 implements MigrationInterface {
-  name = 'CreateChatbotReleases1996580000000';
+export class CreateChatbotReleases1996585000000 implements MigrationInterface {
+  name = 'CreateChatbotReleases1996585000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
