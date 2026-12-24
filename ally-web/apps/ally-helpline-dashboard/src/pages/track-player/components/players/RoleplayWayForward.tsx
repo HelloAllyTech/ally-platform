@@ -15,6 +15,11 @@ interface RoleplayWayForwardProps {
   hasMissedAttempt: boolean;
   /** Called once the next item is unlocked, to take the learner there. */
   onMovedOn: () => void;
+  /**
+   * Which half to draw: the "work on this" points (above the Start button) or
+   * the attempts and "Mark incomplete" (below it, so retrying comes first).
+   */
+  part: "points" | "attempts";
 }
 
 /**
@@ -32,6 +37,7 @@ export const RoleplayWayForward: FC<RoleplayWayForwardProps> = ({
   wayForward,
   hasMissedAttempt,
   onMovedOn,
+  part,
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -39,7 +45,7 @@ export const RoleplayWayForward: FC<RoleplayWayForwardProps> = ({
   const [failed, setFailed] = useState(false);
   const [moveOn, { isLoading }] = useMoveOnFromRoleplayMutation();
   const { data: points } = useGetLatestDebriefPointsQuery(scenarioId, {
-    skip: !hasMissedAttempt || !scenarioId,
+    skip: part !== "points" || !hasMissedAttempt || !scenarioId,
   });
 
   const workOnThis = points?.workOnThis ?? [];
@@ -62,7 +68,7 @@ export const RoleplayWayForward: FC<RoleplayWayForwardProps> = ({
 
   return (
     <div className="mt-4 flex w-full max-w-sm flex-col gap-3 text-left text-sm text-typography-800">
-      {hasMissedAttempt && (workOnThis.length > 0 || debriefSessionId) && (
+      {part === "points" && hasMissedAttempt && (workOnThis.length > 0 || debriefSessionId) && (
         <div
           className="rounded-2xl border border-border-light bg-neutral-50 px-4 py-3"
           data-testid="roleplay-work-on-this"
@@ -99,7 +105,7 @@ export const RoleplayWayForward: FC<RoleplayWayForwardProps> = ({
         </div>
       )}
 
-      {movedOnAt ? (
+      {part !== "attempts" ? null : movedOnAt ? (
         <p
           className="rounded-2xl border border-border-light bg-neutral-50 px-4 py-3"
           data-testid="roleplay-moved-on"

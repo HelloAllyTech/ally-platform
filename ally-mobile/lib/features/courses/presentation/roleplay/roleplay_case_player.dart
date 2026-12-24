@@ -189,6 +189,7 @@ class _RoleplayCasePlayerState extends ConsumerState<RoleplayCasePlayer> {
           wayForward: (payload.wayForward ?? widget.item.wayForward)!,
           hasMissedAttempt: (payload.lastRoleplayAttempt ?? widget.item.lastRoleplayAttempt) != null,
           onMovedOn: () => widget.onMovedOn?.call(),
+          part: RoleplayWayForwardPart.points,
         ),
       // The one-attempt warning is the legacy assessment; the turn-based
       // intro above already says how an attempt counts.
@@ -270,6 +271,15 @@ class _RoleplayCasePlayerState extends ConsumerState<RoleplayCasePlayer> {
           isDisabled: _postLocked,
           onPressed: _postLocked ? null : () => _launch(scenario),
         ),
+        if (!_isCase && !widget.alreadyCompleted && (payload.wayForward ?? widget.item.wayForward) != null)
+          RoleplayWayForwardPanel(
+            itemId: widget.item.id,
+            scenarioId: payload.scenarioId,
+            wayForward: (payload.wayForward ?? widget.item.wayForward)!,
+            hasMissedAttempt: (payload.lastRoleplayAttempt ?? widget.item.lastRoleplayAttempt) != null,
+            onMovedOn: () => widget.onMovedOn?.call(),
+            part: RoleplayWayForwardPart.attempts,
+          ),
       ],
     ];
 

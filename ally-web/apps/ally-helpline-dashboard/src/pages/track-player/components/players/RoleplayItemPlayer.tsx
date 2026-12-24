@@ -268,6 +268,7 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
             wayForward={wayForward}
             hasMissedAttempt={failureLines.length > 0}
             onMovedOn={() => onMovedOn?.()}
+            part="points"
           />
         )}
 
@@ -432,6 +433,17 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
                 )}
               </button>
             </div>
+
+            {wayForward && (
+              <RoleplayWayForward
+                itemId={item.id}
+                scenarioId={scenarioId}
+                wayForward={wayForward}
+                hasMissedAttempt={failureLines.length > 0}
+                onMovedOn={() => onMovedOn?.()}
+                part="attempts"
+              />
+            )}
           </>
         )}
       </div>

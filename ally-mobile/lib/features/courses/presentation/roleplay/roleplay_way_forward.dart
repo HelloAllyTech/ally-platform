@@ -9,6 +9,11 @@ import '../../../simulations/data/learner_debrief_repository.dart';
 import '../../data/course_models.dart';
 import '../../data/courses_repository.dart';
 
+/// Which half of the panel to draw: the "work on this" points (above the
+/// Start button) or the attempts and "Mark incomplete" (below it, so
+/// retrying comes first).
+enum RoleplayWayForwardPart { points, attempts }
+
 const _text = TextStyle(fontFamily: 'CupertinoSystemText', fontSize: 13, color: AppColors.mediumEmphasis);
 
 /// The way forward on a practice roleplay the learner keeps missing
@@ -27,6 +32,7 @@ class RoleplayWayForwardPanel extends ConsumerStatefulWidget {
     required this.wayForward,
     required this.hasMissedAttempt,
     required this.onMovedOn,
+    required this.part,
   });
 
   final String itemId;
@@ -34,6 +40,7 @@ class RoleplayWayForwardPanel extends ConsumerStatefulWidget {
   final RoleplayWayForward wayForward;
   final bool hasMissedAttempt;
   final VoidCallback onMovedOn;
+  final RoleplayWayForwardPart part;
 
   @override
   ConsumerState<RoleplayWayForwardPanel> createState() => _RoleplayWayForwardPanelState();
@@ -78,7 +85,8 @@ class _RoleplayWayForwardPanelState extends ConsumerState<RoleplayWayForwardPane
     if (!widget.hasMissedAttempt && wf.movedOnAt == null) return const SizedBox.shrink();
 
     final scenarioId = widget.scenarioId;
-    final points = widget.hasMissedAttempt && scenarioId != null && scenarioId > 0
+    final showPoints = widget.part == RoleplayWayForwardPart.points;
+    final points = showPoints && widget.hasMissedAttempt && scenarioId != null && scenarioId > 0
         ? ref.watch(latestDebriefPointsProvider(scenarioId)).value?.workOnThis ?? const []
         : const <({String lead, String trySaying})>[];
     final debriefSessionId = wf.lastScenarioSessionId;
@@ -87,7 +95,7 @@ class _RoleplayWayForwardPanelState extends ConsumerState<RoleplayWayForwardPane
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.hasMissedAttempt && (points.isNotEmpty || debriefSessionId != null))
+        if (showPoints && widget.hasMissedAttempt && (points.isNotEmpty || debriefSessionId != null))
           Container(
             key: const Key('roleplay-work-on-this'),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -125,9 +133,9 @@ class _RoleplayWayForwardPanelState extends ConsumerState<RoleplayWayForwardPane
               ],
             ),
           ),
-        if (widget.hasMissedAttempt && (points.isNotEmpty || debriefSessionId != null))
-          const SizedBox(height: 12),
-        if (wf.movedOnAt != null)
+        if (showPoints)
+          const SizedBox.shrink()
+        else if (wf.movedOnAt != null)
           Container(
             key: const Key('roleplay-moved-on'),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
