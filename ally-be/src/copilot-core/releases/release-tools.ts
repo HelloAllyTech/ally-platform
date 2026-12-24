@@ -24,8 +24,6 @@ import type { ReleaseRow } from './release.service';
  * - `roll_back` (card) goes back to an earlier release in one step and checks it answers exactly
  *   as that release did.
  */
-export const RELEASE_LOOK_TOOLS = ['check_changes', 'my_releases'] as const;
-
 const PART: ScreenPart = {
   key: 'releases',
   kind: 'bot_releases',

@@ -20,14 +20,6 @@ const col = (key: string, kind: ColumnKind = 'keep'): DatasetColumn => ({
   kind,
 });
 
-/** The fixed datasets, in the order they are listed to the Copilot. */
-export const BASE_DATASETS = [
-  'conversations',
-  'replies',
-  'sessions',
-  'usage',
-] as const;
-
 const ABOUT: Record<string, string> = {
   conversations:
     'One row per conversation: bot, day, channel, language, turns (visitor messages), crisis (true/false), crisis_level, handed_over, waiting (needs a person now), person (a token: the same person has the same token).',

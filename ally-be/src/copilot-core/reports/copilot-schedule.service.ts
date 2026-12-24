@@ -43,8 +43,6 @@ export interface ScheduleRow extends ScheduleWhen {
   createdAt: Date;
 }
 
-/** How many reports and watches one person may keep on one bot. */
-export const SCHEDULES_PER_THREAD = 10;
 /** What a report covers when it has no last run: its own period. */
 const PERIOD_MS: Record<string, number> = {
   daily: 86_400_000,

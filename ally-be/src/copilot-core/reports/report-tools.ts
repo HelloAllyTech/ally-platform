@@ -60,13 +60,6 @@ export interface StoredSchedule extends ScheduleWhen {
   nextRunAt: Date | string | null;
 }
 
-export const REPORT_LOOK_TOOLS = ['needs_you', 'my_reports'] as const;
-export const REPORT_TOOLS = [
-  'schedule_report',
-  'watch_for',
-  'stop_report',
-] as const;
-
 /** How many reports and watches one person keeps on one bot. */
 export const SCHEDULES_KEPT = 10;
 

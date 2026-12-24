@@ -1,6 +1,7 @@
 import type { CopilotCoreDeps } from '../gateway/copilot-deps';
 import type { CopilotRunClaims } from '../gateway/copilot-run-token.service';
 import type { CrossBotScope, ScopedBot } from './cross-bot-scope';
+import type { CopilotActionLogDeps } from './action-log';
 import { openLink } from './open-links';
 
 /** One bot's numbers, as the bots list and its home show them (the screens' own reads). */
@@ -28,7 +29,7 @@ export interface BotOverview {
 export interface CopilotAcrossDeps {
   scope(userId: number, homeBotId: string): Promise<CrossBotScope>;
   /** The action log (AF3-M 4); absent in a sandbox run. */
-  actionLog?: import('./action-log').CopilotActionLogDeps['actionLog'];
+  actionLog?: CopilotActionLogDeps['actionLog'];
   overview(
     userId: number,
     ids: string[],
