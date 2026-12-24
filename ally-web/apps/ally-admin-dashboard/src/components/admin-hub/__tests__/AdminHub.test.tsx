@@ -1,6 +1,6 @@
 import React from "react";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -102,7 +102,7 @@ describe("AdminHub", () => {
     renderAt("/hub/courses?view=copilot");
     expect(screen.getByText("copilot panel")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "Courses" }));
-    expect(screen.getByTestId("where")).toHaveTextContent(/^\/hub\/courses$/);
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/hub\/courses$/));
   });
 
   it("sends a link to a section the person can't use to the home section", () => {
