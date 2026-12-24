@@ -850,6 +850,13 @@
     ]
   },
   "postSim": {
+    "autoTerminated": {
+      "title": "Why the call ended",
+      "GOAL": "The call ended because you reached this roleplay's goal. Nice work.",
+      "TIME": "The call ended because this roleplay's time limit was reached.",
+      "CLIENT": "The client ended the call because the conversation wasn't helping them. Your feedback below shows what to try differently.",
+      "RULE": "The call ended because the conversation met one of this roleplay's ending rules. Your feedback below shows what happened."
+    },
     "titlePrefix": "Role play",
     "assessmentSubmitted": {
       "title": "Your assessment is submitted",

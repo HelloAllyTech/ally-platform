@@ -3712,6 +3712,80 @@ describe('ScenarioSessionService', () => {
     });
   });
 
+  describe('auto-termination (OPP-1051)', () => {
+    it('records why a termination event ended the call, then ends it', async () => {
+      const dataSource = (service as any).dataSource;
+      dataSource.transaction.mockImplementation(async (fn: any) =>
+        fn({
+          getRepository: () => ({
+            create: (x: any) => x,
+            save: async (x: any) => x,
+          }),
+        }),
+      );
+      sessionEventSharedService.findByIds.mockResolvedValue([
+        {
+          id: 'ev-1',
+          detectionType: 'SCORE',
+          detectionData: { score: -60, condition: 'LTE' },
+        },
+      ] as any);
+      const endSpy = jest
+        .spyOn(service, 'endScenarioSession')
+        .mockResolvedValue(undefined as any);
+
+      await service.addScenarioSessionEvent(
+        {
+          id: 's-1',
+          counselorId: 7,
+          tenantId: 't',
+          metadata: { languageId: 1 },
+        } as any,
+        {
+          timestamp: new Date(),
+          event_data: { id: 'ev-1', autoTerminationStatus: true },
+        } as any,
+      );
+
+      expect(scenarioSessionRepository.update).toHaveBeenCalledWith(
+        { id: 's-1' },
+        {
+          endReason: 'AUTO_TERMINATED',
+          metadata: { languageId: 1, terminationOutcome: 'CLIENT' },
+        },
+      );
+      expect(endSpy).toHaveBeenCalledWith('s-1', 7);
+    });
+
+    it('still ends the call when the reason cannot be worked out', async () => {
+      const dataSource = (service as any).dataSource;
+      dataSource.transaction.mockImplementation(async (fn: any) =>
+        fn({
+          getRepository: () => ({
+            create: (x: any) => x,
+            save: async (x: any) => x,
+          }),
+        }),
+      );
+      sessionEventSharedService.findByIds.mockRejectedValue(
+        new Error('db down'),
+      );
+      const endSpy = jest
+        .spyOn(service, 'endScenarioSession')
+        .mockResolvedValue(undefined as any);
+
+      await service.addScenarioSessionEvent(
+        { id: 's-1', counselorId: 7, tenantId: 't' } as any,
+        {
+          timestamp: new Date(),
+          event_data: { id: 'ev-1', autoTerminationStatus: true },
+        } as any,
+      );
+
+      expect(endSpy).toHaveBeenCalledWith('s-1', 7);
+    });
+  });
+
   describe('getLanguageDetailsForScenarioSession', () => {
     it('should return language details', async () => {
       scenarioSharedService.getLanguageDetailsForScenarioSession.mockResolvedValue(

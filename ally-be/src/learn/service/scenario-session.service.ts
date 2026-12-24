@@ -1,4 +1,9 @@
 import { ScenarioEngine } from '../enum/scenario-engine.enum';
+import { SessionEventDetectionType } from 'src/session-event/enum/session-event-detection.enum';
+import {
+  combinationLeafIds,
+  terminationOutcome,
+} from '../util/termination-outcome.util';
 import { CohortVisibilityService } from 'src/cohort/service/cohort-visibility.service';
 import { CohortContentType } from 'src/cohort/constants/cohort.constants';
 import {
@@ -1683,7 +1688,9 @@ export class ScenarioSessionService {
       endedAt,
       score,
       eventStatus: ScenarioSessionEventStatus.COMPLETED,
-      endReason,
+      // Only ever set, never cleared: an auto-termination recorded earlier
+      // (AUTO_TERMINATED) must survive the clean end-of-session that follows.
+      ...(endReason ? { endReason } : {}),
     };
     let finalised = await this.scenarioSessionRepository.update(
       {
@@ -2620,9 +2627,47 @@ export class ScenarioSessionService {
     });
 
     if (event.event_data.autoTerminationStatus) {
+      await this.recordAutoTermination(scenarioSession, event.event_data.id);
       await this.endScenarioSession(
         scenarioSession.id,
         scenarioSession.counselorId,
+      );
+    }
+  }
+
+  /**
+   * Records that an auto-termination event ended the call, and why in a
+   * learner's terms, so the feedback screen can say so instead of the call
+   * just stopping (OPP-1051). Never blocks the call from ending.
+   */
+  private async recordAutoTermination(
+    scenarioSession: ScenarioSessions,
+    eventId: string,
+  ): Promise<void> {
+    try {
+      const [event] = await this.sessionEventSharedService.findByIds([eventId]);
+      const children =
+        event?.detectionType === SessionEventDetectionType.COMBINATION
+          ? await this.sessionEventSharedService.findByIds(
+              combinationLeafIds(event.detectionData),
+            )
+          : [];
+      const outcome = terminationOutcome(event, children);
+      await this.scenarioSessionRepository.update(
+        { id: scenarioSession.id },
+        {
+          endReason: ScenarioSessionEndReason.AUTO_TERMINATED,
+          metadata: {
+            ...(scenarioSession.metadata ?? {}),
+            terminationOutcome: String(outcome),
+          } as Record<string, any>,
+        },
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to record auto-termination for ${scenarioSession.id}: ${
+          (error as Error)?.message
+        }`,
       );
     }
   }
