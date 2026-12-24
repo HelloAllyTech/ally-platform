@@ -15,10 +15,6 @@ import { SearchButton } from "./ViewBar";
 import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { DEFAULT_VIEW_IDS } from "../utils/queueState";
 
-/** The look every Filter / Sort / Search control on the row shares, so the row reads the same everywhere. */
-export const LIST_BAR_CONTROL =
-  "inline-flex min-h-8 items-center gap-1.5 rounded border border-border-light px-3 text-sm";
-
 /**
  * The row under the tabs: Filter, Sort and Search, in that order, on every tab (Drafts, Prioritize
  * and every Queue view). Each tab hands in the three controls that work on its own list; this only

@@ -14,5 +14,7 @@ export const pickOption = async (trigger: HTMLElement | string, name: string | R
   await user.click(await screen.findByRole("option", { name }));
   // Let the list close and the change settle, so a test reads the result of the pick, not the
   // render before it.
-  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  await waitFor(() => {
+    if (screen.queryByRole("listbox")) throw new Error("The select is still open");
+  });
 };

@@ -6,8 +6,6 @@ import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 export const labelClass = "text-sm font-medium text-typography-800";
-export const inputClass =
-  "w-full border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400 disabled:opacity-60";
 export const hintClass = "text-xs text-typography-500";
 
 /** The help-icon pattern from ally-web's CLAUDE.md. */
