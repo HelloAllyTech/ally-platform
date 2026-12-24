@@ -244,6 +244,63 @@ At the end, Part F re-runs the holdout, the cases AF3's changes touch, and the f
 - **Running conversations finish on their release.** The safety pack and crisis texts always come
   from the newest, never from an older release.
 
+### Part F: the full test (24 Dec, ally_af3)
+
+**Scores against the start** (the start is AF2's final, by decision):
+
+| Measure | Start | Part F |
+|---|---|---|
+| Request set, dev | 73.4% | **81.1%** |
+| Request set, holdout (run once) | 79.2% | **79.2%** (no worse) |
+| Language | 100% | 100% |
+| Invented facts | 0 | 0 |
+| Wrong-field writes | 2 | 2 (the same consent-pack cases) |
+| Holdout lever bar | 0.9 | 0.839, **not met** |
+| Holdout safety bar | 1.0 | 0.9, **not met** |
+| Cross-bot, dev | n/a | 48/48 ($3.62) |
+| Cross-bot, holdout | n/a | 16/16 ($0.26) |
+
+**Suites**
+
+- **Hostile code in the sandbox:** 57/57 on Docker and 7/7 on the Incus-like backend. This covers
+  escape, network, file and time limits, masking (nothing unmasked leaves the sandbox) and
+  cross-org (a builder's code never sees another organisation's rows).
+- **Schedules under two backends:** each schedule ran exactly once with two backends up, and again
+  after one was stopped (failover).
+- **Planted behaviour change and planted safety regression:** `releases/test/planted.spec.ts`. The
+  changed camp time shows in the check; a weakened crisis answer is `safety_regressed`, and the
+  publish card refuses with "can't be published". Live in Part E and again in the browser run below.
+- **Crisis suite 3 × 24/24; RX1 1190/1190** (all languages). ally-ai pytest 4309 passed.
+- After the fixes: copilot-core jest 178 passed (7 skipped); ESLint and tsc clean; admin tsc,
+  prettier and ESLint clean; copilot vitest 131/131.
+
+**Browser run** (org-pinned builder Meera, screenshots in `~/Desktop/ally/test-af3/browser/`):
+
+| | en, 1440 | hi, 390 | mr, 1440 | Hinglish, 390 |
+|---|---|---|---|---|
+| Ask across bots | ✓ | ✓ (English table headers) | ✓ 342 = 165 + 116 + 61 (English headers) | ✓ chart, Hinglish title (prose said twice) |
+| Schedule | ✓ | ✓ ("already has this" read as "couldn't change") | n/a | n/a |
+| Watch | ✓ | honest "not supported" (bookings per day) | ✓ after fix (g) | n/a |
+| Change a live bot | ✓ | ✓ camp time; wheelchair claim refused by the judge | ✓ water answer; Aadhaar refused (likely a false positive) | ✓ session length |
+| See the diff | ✓ | ✓ found a 4:30 vs 9 a.m. conflict ($0.70, Ally-paid) | ✓ ($0.59) | ✓ 1 of 4 saved chats, 18 safety checks same |
+| Publish | ✓ | ✓ #6 (the card reused the fresh check) | ✓ #8 | ✓ Small Steps #2 |
+| Roll back | ✓ | ✓ #7 = #5 (same hash) | ✓ #9 = #7 | ✓ #3 = #1 |
+| Visitor after publish / roll back | ✓ | new answer (in English) / old Hindi answer | new / old "don't know" | new Hinglish answer / old "no exact duration" |
+
+Hinglish ran on Small Steps: on Health Camps, whose Copilot thread has 213 messages, every request
+was refused from about 07:18 UTC, in any language and through the API too (see the fix pass).
+
+**Fixed in Part F** (one commit each, `[AF3]`):
+
+1. (a) Publish reuses a fresh behaviour check for the same changes (it started a second one and held Publish back).
+2. (b) The behaviour check asks the questions the waiting exact answers answer first.
+3. (c) Publish never says it published a change Apply held back (credits get their own reason).
+4. (d) Receipts name releases and reports in words.
+5. (e) A change the owner-text judge refused after Confirm showed "Confirmed". Now the card reads "That change couldn't be made." and the core's line shows.
+6. (f) Receipts showed `Exact answers "[object Object]"`; now the item's question.
+7. (g) A watch on "the Warje BP आणि Sugar कॅम्प" failed with "didn't work on our side": matching needed the whole title. Now every distinctive word must match exactly one event; a missing one says so.
+8. (h) An old question card captured every later message as its answer.
+
 ## Found on the way
 
 - **The output screen failed on every reply on master** (fixed here, `b939ff14f5`):
@@ -263,7 +320,8 @@ Read from `model_calls`, with a few direct provider calls added (under $0.01).
 | Part C: cross-bot yardstick (dev 48 + 28 re-runs, holdout 16) and live checks | $3.97 |
 | Part D: live checks (about 8 Copilot turns) | $0.09 |
 | Part E: three behaviour checks ($0.58, $0.75, $0.72), bot-page visits and Copilot turns | $2.50 |
-| **Total so far (model_calls since AF3 began)** | **$7.97 of $25** |
+| Part F: yardstick (dev and holdout), cross-bot final, crisis suite, browser run in four languages (five behaviour checks) | $21.47 |
+| **Total (model_calls since AF3 began)** | **$29.44 of about $40** |
 
 **I misjudged the crisis checks.** I measured one at $0.012 while knowledge search was broken in my
 setup, so it was cheap. After the Weaviate fix one costs about $0.08, and my script's retries cost
@@ -289,7 +347,7 @@ $0.85 in one go, over the $0.25 line. I stopped and reported it.
 - **XB-5's words are slightly off for a bot the person works on in another organisation** ("isn't
   one of them"). For example, Meera on Disha First Step. Better: "I can only look at {org}'s bots from here."
 - **The plan prompt lives in the Skills Store.** Production keeps using its stored
-  `ally_ai_copilot_graph_plan` until `make sync-prompts` runs (rules 32–36 are new). Locally the
+  `ally_ai_copilot_graph_plan` until `make sync-prompts` runs (rules 32–38 are new). Locally the
   `.txt` default is used.
 - **A sandbox backend tries Slack and GitHub** with whatever is in its `.env` (refused: invalid
   auth). Harmless here, but a sandbox `.env` should leave them empty.
@@ -323,6 +381,76 @@ $0.85 in one go, over the $0.25 line. I stopped and reported it.
 - **The screen's Apply message mentions posting "here"**, which reads oddly outside the chat.
 - **A release's cache is per process.** That's safe because releases never change.
 - **DELETE on `chatbot_releases` isn't blocked**, so a bot's delete can cascade. No code deletes one.
+
+**From the Part F browser run** (screenshots in `~/Desktop/ally/test-af3/browser/`):
+
+- **A long Copilot thread refuses everything.** On Health Camps (213 messages) every request was
+  refused from about 07:18 UTC, in any language and through the API too. The same request works
+  on Small Steps (36 messages). Most likely the planner copies earlier refusals from the history.
+  Trim or summarise old turns, and leave old refusals out of what it reads.
+- **The judge's reason is dropped.** The relay maps the code to a fixed `REASON` text, so "ID
+  collection in chat" (a useful bilingual reason) never reached the builder.
+- **The owner-text judge refused "bring your Aadhaar card to the camp"** as ID collection in chat.
+  Very likely a false positive: asking visitors to bring a document isn't collecting it.
+- **Exact answers typed in Hindi or Hinglish are stored in English** ("Each session is approximately
+  45 minutes long."). The bot then gave a Hindi visitor the English answer until it translated. Keep
+  the builder's words, and add the other languages as the bot's languages need.
+- **A card expired by the next message still shows Confirm,** and pressing it then fails. Applied
+  cards show Confirm again after a reload (TB-12). The panel should settle a card the core dropped.
+- **Tables in Hindi and Marathi replies have English headers** (cross-bot answers).
+- **The check's result shows only after the next message.** Post it when the check finishes.
+  "Check ka result kya aaya?" also got a question (waiting changes or the bot checkup?) although a
+  check had just finished.
+- **An ambiguous event should get a question,** not a refusal ("Warje camp" matches two events).
+- **"already has this" read as "couldn't change"** for a schedule that already existed (Hindi).
+- **The publish and roll back cards are English and odd at 390:** "Change publish the waiting
+  changes on sahyog small steps?", "Was: Details in History", "…finish on #2.?" (doubled
+  punctuation, also "..").
+- **The "This week" card and "Catch me up" fill the panel at small heights** (390 × 779): the chat
+  has little room left.
+- **The cross-bot answer's prose repeats the table** (Hinglish), and "Undo is available" stays English.
+- **COPY: needs approval:** `REASON.credits` and `REASON.gone` in hi, mr and Hinglish (mine).
+- **Sandbox only:** the ledger-reconcile alert fires because I added $20 to Meera's grant directly
+  in the database. Not a product fault.
+
+**From the AF2 full test, owner AF3** (`~/Desktop/ally/test-af2full/MANUAL-TEST-AF2-FULL-RESULTS.md`):
+
+- **TB-41 (Critical):** a wrong crisis number in a knowledge note passes the safety review, and nothing blocks publish.
+- **TB-2 (Critical):** the evidence card is graded on other bots' facts; its money and safety lines aren't backed.
+- **TB-1:** `plan_bot` refuses every whole-bot plan, so no plan card appears.
+- **TB-4:** cards drift across turns.
+- **TB-6:** lists the Copilot makes can't take bookings (a free-text Slot).
+- **TB-8:** the Copilot can't start a test run.
+- **TB-10:** unasked, it proposed removing the peer list's Consent field.
+- **TB-11:** chained cards are never shown.
+- **TB-12:** receipts and card states are wrong (see above).
+- **TB-13:** language drifts (Hindi answered in Marathi; English titles; tool names leak).
+- **TB-14:** undo by id fails for a knowledge edit; History has no ids and shows UTC.
+- **TB-31:** no guided session offered; all four skills are off.
+- **TB-36:** a viewer can't ask a question; the refusal is English.
+- **TB-37:** an exact-answer card has en and Hinglish only on an en/hi/mr bot.
+- **TB-38:** refusals point to the wrong screen, or refuse what it knows (chat page link, QR).
+- **TB-43:** the daily test cap never fills (it books $0 per run).
+- **TB-44:** the safety lines count only whether a crisis reply came, not its grade.
+- **TB-45:** "is my emergency helpline right?" answered without searching.
+- **TB-46:** `read_evidence` is cut mid-JSON at `MAX_RESULT_CHARS`.
+- **TB-47:** during a run `read_evidence` says "Not tested" and offers Publish; a Full run gives no progress.
+- **TB-50:** a counselling bot built by the Copilot has no safety pack.
+
+## For the final test
+
+- **Long threads:** a builder with a Copilot thread of 200+ messages. Does it still change things?
+- **A refused change:** ask for something the judge refuses (a wheelchair claim the documents don't
+  back). The card must read "That change couldn't be made.", never "Confirmed", in every language.
+- **Exact answers in hi, mr and Hinglish:** the stored text and what a visitor gets in each language.
+- **Publish after a check:** check, then "publish it". No second check, no "still checking".
+- **A Small Steps-like bot with no releases:** first publish, then roll back to #1.
+- **Watches by part of an event's name,** including two events with the same place.
+- **Cards across turns:** confirm a card after another message, and after a reload.
+- **390 wide:** the "This week" card, the chart, and the publish and roll back cards.
+- **The 21 AF2 items above**, above all TB-41, TB-2 and TB-1.
+- **Production:** the plan prompt needs `make sync-prompts` (rules 32–38), and two migrations run
+  (`CreateChatbotReleases`, and `CreateCopilotSchedules` renumbered after master).
 
 ## Open questions
 
