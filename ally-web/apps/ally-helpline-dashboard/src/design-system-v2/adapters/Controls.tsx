@@ -14,7 +14,6 @@ import {
 } from "@ally-ui-mono/ui-shared";
 
 import { DesignSystemV2Scope } from "../DesignSystemV2Scope";
-import { useDesignSystemV2 } from "../useDesignSystemV2";
 
 /**
  * The helpline's form controls and tooltip. They take the old controls' props, so a screen only
@@ -24,7 +23,7 @@ import { useDesignSystemV2 } from "../useDesignSystemV2";
 
 /**
  * The Hub's form controls. They take the old controls' props, so a Hub file only changes its
- * import; with the `design_system_v2` toggle on they draw the design-system control instead
+ * import; they draw the design-system control instead
  * (label above, hairline border, no extra classes). Gone when the toggle is promoted.
  */
 
@@ -128,9 +127,8 @@ const textOk = (p: Record<string, unknown>): boolean =>
     ["text", "number", "email", "url", "tel", "password", "search"].includes(String(p.type)));
 
 export const TextInput: React.FC<React.ComponentProps<typeof OldTextInput>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as Text;
-  if (!v2 || !textOk(p)) return <OldTextInput {...props} />;
+  if (!textOk(p)) return <OldTextInput {...props} />;
   return (
     <DesignSystemV2Scope>
       <Wrap className={p.className}>
@@ -147,9 +145,8 @@ export const TextInput: React.FC<React.ComponentProps<typeof OldTextInput>> = pr
 };
 
 export const TextArea: React.FC<React.ComponentProps<typeof OldTextArea>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as Text;
-  if (!v2 || !textOk(p)) return <OldTextArea {...props} />;
+  if (!textOk(p)) return <OldTextArea {...props} />;
   return (
     <DesignSystemV2Scope>
       <Wrap className={p.className}>
@@ -169,11 +166,9 @@ const TOOLTIP_ALLOWED = ["label", "align", "autoAlign", "children"] as const;
 
 /** Needs a text label and one plain, enabled element; anything else keeps the old tooltip. */
 export const Tooltip: React.FC<React.ComponentProps<typeof OldTooltip>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as { label?: unknown; children?: React.ReactNode };
   const child = p.children;
   if (
-    !v2 ||
     typeof p.label !== "string" ||
     p.label === "" ||
     !React.isValidElement(child) ||

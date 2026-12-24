@@ -4,7 +4,6 @@ import { Button as DsButton, type ButtonVariant } from "@ally-ui-mono/design-sys
 import { Button as OldButton } from "@ally-ui-mono/ui-shared";
 
 import { DesignSystemV2Scope } from "../DesignSystemV2Scope";
-import { useDesignSystemV2 } from "../useDesignSystemV2";
 
 type OldProps = React.ComponentProps<typeof OldButton>;
 
@@ -50,13 +49,12 @@ const needsOld = (props: Record<string, unknown>): boolean =>
 
 /**
  * The helpline's shared button (the old Carbon one). Takes the old button's props, so a Hub file only changes its import; with the
- * `design_system_v2` toggle on it draws the design-system button instead. Layout classes and
+ * design system it draws the design-system button instead. Layout classes and
  * icon props of the old button are dropped in the new look (the library owns spacing and icons).
  * Goes away when the toggle is promoted and the old button is deleted.
  */
 export const Button: React.FC<OldProps> = props => {
-  const v2 = useDesignSystemV2();
-  if (!v2 || needsOld(props as Record<string, unknown>)) return <OldButton {...props} />;
+  if (needsOld(props as Record<string, unknown>)) return <OldButton {...props} />;
   const { kind, size, children, disabled, type, onClick, id, title, ...rest } =
     props as OldProps & { title?: string; id?: string };
   const aria = Object.fromEntries(

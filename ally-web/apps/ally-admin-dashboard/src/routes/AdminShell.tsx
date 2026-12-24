@@ -16,7 +16,6 @@ import { Sidebar } from "@components/sidebar";
 import { LOCAL_STORAGE_KEYS, ROUTES, en } from "@constants";
 import { useAdminPageView } from "@hooks/useAdminAnalytics";
 import { useAssistantOnly } from "@hooks/useAssistantOnly";
-import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 import { UploadDockHost } from "@pages/ContextLibrary/upload/UploadDock";
 import { DirectoryHeader } from "@pages/Directory/DirectoryHeader";
 import { Login } from "@pages/Login/Login";
@@ -72,10 +71,8 @@ const SignedInShell: React.FC = () => {
   // Usage tracking: one `admin_page_viewed` per route change (route pattern only, never ids).
   useAdminPageView(pathname);
   const { assistantOnly } = useAssistantOnly();
-  // New design system (toggle `design_system_v2`): the shell takes the paper-and-serif look and
-  // the tokens; with the toggle off nothing here changes.
-  const v2 = useDesignSystemV2();
-  const Look = v2 ? DesignSystemV2Scope : React.Fragment;
+  // The shell takes the paper-and-serif look and the design-system tokens.
+  const Look = DesignSystemV2Scope;
   // The assistants area (the list and every page under it: New assistant, one assistant's home,
   // onboarding) shows no side navigation, for anyone. `/assistants-x` is not under it.
   const inDirectory = pathname === ROUTES.DIRECTORY || pathname.startsWith(`${ROUTES.DIRECTORY}/`);
@@ -140,11 +137,7 @@ const SignedInShell: React.FC = () => {
       <ScenarioReportsSocketProvider>
         <CommandPaletteProvider>
           <Look>
-            <div
-              className={
-                v2 ? "flex h-dvh bg-ds-paper font-ds-serif text-ds-ink" : "flex h-dvh bg-white"
-              }
-            >
+            <div className="flex h-dvh bg-ds-paper font-ds-serif text-ds-ink">
               <a
                 href="#admin-main-content"
                 className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[1001] focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:shadow"

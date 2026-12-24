@@ -4,7 +4,6 @@ import { Tabs as DsTabs } from "@ally-ui-mono/design-system";
 import { Tabs as OldTabs } from "@ally-ui-mono/ui-shared";
 
 import { DesignSystemV2Scope } from "../DesignSystemV2Scope";
-import { useDesignSystemV2 } from "../useDesignSystemV2";
 
 type OldProps = React.ComponentProps<typeof OldTabs>;
 
@@ -18,7 +17,6 @@ const SPACING_ONLY = /^(\s*(-?m[trblxy]?|p[trblxy]?)-[\w./[\]-]+)*\s*$/;
  * panel, which this strip does not use (`content` is empty).
  */
 export const Tabs: React.FC<OldProps> = props => {
-  const v2 = useDesignSystemV2();
   const { items, activeId, onChange, className, showCount, tabStyles } = props;
   const plain =
     Array.isArray(items) &&
@@ -28,7 +26,7 @@ export const Tabs: React.FC<OldProps> = props => {
     tabStyles === undefined &&
     SPACING_ONLY.test(className ?? "") &&
     items.some(i => i.id === activeId);
-  if (!v2 || !plain) return <OldTabs {...props} />;
+  if (!plain) return <OldTabs {...props} />;
   const strip = (
     <DsTabs
       variant="underline"

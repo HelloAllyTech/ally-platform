@@ -2,7 +2,6 @@ import React from "react";
 
 import { Button as DsButton, type ButtonVariant as DsVariant } from "@ally-ui-mono/design-system";
 import { ButtonProps, ButtonVariant } from "@components/types";
-import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
 import { getButtonStyles } from "./buttonStyles";
 
@@ -19,11 +18,10 @@ const NEW_VARIANT: Record<string, DsVariant> = {
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size, fullWidth, children, ...props }, ref) => {
-    const v2 = useDesignSystemV2();
-    // New design system (toggle `design_system_v2`): the library button. Layout classes of the old
+    // The library button. Layout classes of the old
     // button are dropped (the library owns spacing); a full-width button keeps the old one until
     // the library can stretch.
-    if (v2 && !fullWidth) {
+    if (!fullWidth) {
       return (
         <DsButton
           ref={ref}

@@ -2,7 +2,6 @@ import React from "react";
 
 import { Button as DsButton, type ButtonVariant } from "@ally-ui-mono/design-system";
 import { Button as OldButton } from "@ally-ui-mono/ui-shared";
-import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
 type OldProps = React.ComponentProps<typeof OldButton>;
 
@@ -53,8 +52,7 @@ const needsOld = (props: Record<string, unknown>): boolean =>
  * Goes away when the toggle is promoted and the old button is deleted.
  */
 export const Button: React.FC<OldProps> = props => {
-  const v2 = useDesignSystemV2();
-  if (!v2 || needsOld(props as Record<string, unknown>)) return <OldButton {...props} />;
+  if (needsOld(props as Record<string, unknown>)) return <OldButton {...props} />;
   const { kind, size, children, disabled, type, onClick, id, title, ...rest } =
     props as OldProps & { title?: string; id?: string };
   const aria = Object.fromEntries(

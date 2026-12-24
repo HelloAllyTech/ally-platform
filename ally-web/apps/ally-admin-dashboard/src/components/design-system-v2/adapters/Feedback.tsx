@@ -5,7 +5,6 @@ import {
   InlineNotification as OldInlineNotification,
   SkeletonText as OldSkeletonText,
 } from "@ally-ui-mono/ui-shared";
-import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
 const TONE: Record<string, FeedbackTone> = {
   error: "danger",
@@ -30,12 +29,11 @@ const only = (props: object, allowed: string[]): boolean =>
  * children) moves over; anything else keeps the old one until the library covers it.
  */
 export const InlineNotification: React.FC<OldNotificationProps> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as OldNotificationProps & { hideCloseButton?: boolean };
   const plain =
     only(p, ["kind", "title", "subtitle", "className", "hideCloseButton", "lowContrast"]) &&
     (p.hideCloseButton === true || p.onClose === undefined);
-  if (!v2 || !plain) return <OldInlineNotification {...props} />;
+  if (!plain) return <OldInlineNotification {...props} />;
   const subtitle = typeof p.subtitle === "string" && p.subtitle !== "" ? p.subtitle : undefined;
   const title = typeof p.title === "string" ? p.title : undefined;
   if (p.subtitle !== undefined && p.subtitle !== "" && subtitle === undefined)
@@ -57,8 +55,7 @@ export const InlineNotification: React.FC<OldNotificationProps> = props => {
 
 /** The old skeleton text, drawn as the design-system skeleton when the toggle is on. */
 export const SkeletonText: React.FC<OldSkeletonProps> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as OldSkeletonProps & { lineCount?: number; paragraph?: boolean };
-  if (!v2 || !only(p, ["paragraph", "lineCount"])) return <OldSkeletonText {...props} />;
+  if (!only(p, ["paragraph", "lineCount"])) return <OldSkeletonText {...props} />;
   return <Skeleton lines={p.paragraph ? (p.lineCount ?? 3) : 1} />;
 };
