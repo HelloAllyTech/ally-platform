@@ -85,6 +85,17 @@ export interface CopilotRunResult {
   error?: string | null;
 }
 
+/** An object or list value in words: an item's question or label, never "[object Object]". */
+export const plainValueOf = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  if (Array.isArray(value))
+    return value.map(plainValueOf).filter(Boolean).join(', ');
+  if (typeof value !== 'object') return String(value);
+  const item = value as Record<string, unknown>;
+  const words = item.question ?? item.label ?? item.name ?? item.title;
+  return typeof words === 'string' ? words : '';
+};
+
 /** A line the detector can place, in another language than the turn's. Names and numbers pass. */
 const wrongLanguage = (text: string, language: CopilotTextLanguage) =>
   !checkTextLanguage(text, languagePickOf(language)).ok;
@@ -372,6 +383,12 @@ export class CopilotRelayService {
       .map((line) => {
         const values = { ...(line.values ?? {}) };
         // A question the plan wrote, in the person's language, with its options.
+        // AF3 (browser run): a list item's change (an exact answer) filled `{after}` with an
+        // object, and P-2 read 'Exact answers "[object Object]"'. Its own words instead.
+        for (const key of ['before', 'after'] as const) {
+          if (values[key] !== null && typeof values[key] === 'object')
+            values[key] = plainValueOf(values[key]);
+        }
         if (line.text_id === 'ASK') {
           const options = Array.isArray(values.options) ? values.options : [];
           return [String(values.text ?? ''), ...options.map((o) => `• ${o}`)]
