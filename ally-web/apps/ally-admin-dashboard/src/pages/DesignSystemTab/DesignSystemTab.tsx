@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
 
+import { X } from "lucide-react";
+
 import {
   Accordion,
   Avatar,
@@ -18,6 +20,7 @@ import {
   Dialog,
   EmptyState,
   Field,
+  FilePicker,
   FilterBar,
   InlineMessage,
   Input,
@@ -29,8 +32,10 @@ import {
   Progress,
   Prose,
   RadioGroup,
+  RowButton,
   Select,
   Skeleton,
+  Slider,
   StatTile,
   Streak,
   Switch,
@@ -90,6 +95,9 @@ export const DesignSystemTab = () => {
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [combo, setCombo] = useState<string>();
+  const [kind, setKind] = useState("");
+  const [level, setLevel] = useState(40);
+  const [row, setRow] = useState("a");
   const cities = Array.from({ length: 12 }, (_, i) => ({ value: `c${i}`, label: `City ${i + 1}` }));
 
   return (
@@ -171,6 +179,18 @@ export const DesignSystemTab = () => {
               <Button size="md">Medium</Button>
               <Button size="lg">Large</Button>
             </Row>
+            <Row>
+              <Button
+                size="xs"
+                iconOnly
+                aria-label="Close"
+                variant="ghost"
+                icon={<X aria-hidden />}
+              />
+              <Button size="xs" variant="secondary">
+                Extra small
+              </Button>
+            </Row>
           </Section>
 
           <Section id="forms" title="Forms">
@@ -193,6 +213,20 @@ export const DesignSystemTab = () => {
                   ]}
                 />
               </Field>
+              <Field label="Kind (with an empty option)">
+                <Select
+                  options={[
+                    { value: "", label: "Any kind" },
+                    { value: "t", label: "Trainer" },
+                    { value: "s", label: "Supervisor" },
+                  ]}
+                  value={kind}
+                  onValueChange={setKind}
+                />
+              </Field>
+              <Field label="City (disabled)">
+                <Combobox options={cities} disabled onValueChange={() => undefined} />
+              </Field>
               <Field label="City (searchable, 8 or more options)">
                 <Combobox
                   aria-label="City"
@@ -214,6 +248,23 @@ export const DesignSystemTab = () => {
                   { value: "b", label: "Scale", description: "For many teams" },
                 ]}
               />
+              <RadioGroup
+                label="Plan (disabled)"
+                disabled
+                options={[
+                  { value: "a", label: "Starter" },
+                  { value: "b", label: "Scale" },
+                ]}
+              />
+              <Field label="Confidence">
+                <Slider
+                  value={level}
+                  onValueChange={setLevel}
+                  showValue
+                  formatValue={v => `${v}%`}
+                />
+              </Field>
+              <FilePicker label="Choose file" onFiles={() => undefined} />
               <Upload label="Choose a file" onFiles={() => undefined} />
             </div>
           </Section>
@@ -293,6 +344,29 @@ export const DesignSystemTab = () => {
                 { value: "b", label: "Month", content: "Month view." },
               ]}
             />
+            <div className="h-48 max-w-sm rounded-ds-card border border-ds-line p-ds-3">
+              <Tabs
+                label="Side panel tabs"
+                fill
+                items={[
+                  { value: "a", label: "Notes", content: "The strip fills its panel and scrolls." },
+                  { value: "b", label: "Files", content: "Fill makes the panel scroll by itself." },
+                ]}
+              />
+            </div>
+            <div className="max-w-sm">
+              {[
+                { id: "a", title: "Asha Rao", detail: "Trainer, last seen today" },
+                { id: "b", title: "Ravi Menon", detail: "Supervisor, last seen last week" },
+              ].map(r => (
+                <RowButton key={r.id} selected={row === r.id} onClick={() => setRow(r.id)}>
+                  <span className="flex flex-col">
+                    <span className="ds-type-label">{r.title}</span>
+                    <span className="ds-type-caption text-ds-muted">{r.detail}</span>
+                  </span>
+                </RowButton>
+              ))}
+            </div>
             <Accordion
               items={[
                 {

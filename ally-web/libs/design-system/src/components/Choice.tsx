@@ -62,13 +62,22 @@ export interface RadioGroupProps {
   onValueChange?: (value: string) => void;
   /** "cards" is for the few choices that matter most (large, selectable). */
   display?: "list" | "cards";
+  /** Disables every option; an option's own `disabled` still works on its own. */
+  disabled?: boolean;
 }
 
-export function RadioGroup({ label, options, display = "list", ...rest }: RadioGroupProps) {
+export function RadioGroup({
+  label,
+  options,
+  display = "list",
+  disabled = false,
+  ...rest
+}: RadioGroupProps) {
   const base = useId();
   return (
     <RadioGroupPrimitive.Root
       aria-label={label}
+      disabled={disabled}
       className={cx("flex gap-ds-3", display === "cards" ? "flex-col sm:flex-row" : "flex-col")}
       {...rest}
     >
@@ -82,7 +91,7 @@ export function RadioGroup({ label, options, display = "list", ...rest }: RadioG
               "flex cursor-pointer items-start gap-ds-3",
               display === "cards" &&
                 "flex-1 rounded-ds-card border border-ds-line bg-ds-surface p-ds-4 transition-[border-color,background-color] duration-ds-base ease-ds-standard has-[[data-state=checked]]:border-ds-accent has-[[data-state=checked]]:bg-ds-accent-soft",
-              o.disabled && "cursor-not-allowed opacity-50",
+              (disabled || o.disabled) && "cursor-not-allowed opacity-50",
             )}
           >
             <RadioGroupPrimitive.Item

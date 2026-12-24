@@ -57,3 +57,6 @@ export { BarChart, type ChartDatum } from "./components/Chart";
 export { DateField, type DateFieldProps } from "./components/DateField";
 export { Badge, Streak } from "./components/Gamification";
 export { MediaCard } from "./components/MediaCard";
+export { RowButton, type RowButtonProps } from "./components/RowButton";
+export { FilePicker, type FilePickerProps } from "./components/FilePicker";
+export { Slider, type SliderProps } from "./components/Slider";

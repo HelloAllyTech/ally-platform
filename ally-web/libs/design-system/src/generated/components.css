@@ -186,6 +186,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .max-h-\[85vh\] {
     max-height: 85vh
 }
+.min-h-0 {
+    min-height: 0px
+}
 .min-h-24 {
     min-height: 6rem
 }
@@ -254,6 +257,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .min-w-\[var\(--radix-select-trigger-width\)\] {
     min-width: var(--radix-select-trigger-width)
+}
+.min-w-ds-8 {
+    min-width: var(--ds-space-8)
 }
 .max-w-2xl {
     max-width: 42rem
@@ -665,6 +671,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .underline-offset-4 {
     text-underline-offset: 4px
 }
+.accent-ds-accent {
+    accent-color: var(--ds-accent)
+}
 .opacity-10 {
     opacity: 0.1
 }
@@ -701,6 +710,11 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .transition-\[background-color\2c transform\2c opacity\] {
     transition-property: background-color,transform,opacity;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms
+}
+.transition-\[background-color\] {
+    transition-property: background-color;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms
 }
@@ -839,6 +853,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .disabled\:opacity-60:disabled {
     opacity: 0.6
 }
+.disabled\:hover\:bg-transparent:hover:disabled {
+    background-color: transparent
+}
 .disabled\:active\:translate-y-0:active:disabled {
     --tw-translate-y: 0px;
     transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
@@ -930,6 +947,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .\[\&_p\]\:mt-ds-4 p {
     margin-top: var(--ds-space-4)
+}
+.\[\&_svg\]\:h-3\.5 svg {
+    height: 0.875rem
+}
+.\[\&_svg\]\:w-3\.5 svg {
+    width: 0.875rem
 }
 .\[\&_ul\]\:mt-ds-4 ul {
     margin-top: var(--ds-space-4)
