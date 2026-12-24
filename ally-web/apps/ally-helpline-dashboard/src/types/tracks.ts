@@ -427,6 +427,17 @@ export interface TrackSkillCategoryFeedback {
   classification: SkillFeedbackClassification;
 }
 
+/** One Roleplay Lab skill across the learner's Lab calls in a course, rated 1–4 by the Lab. */
+export interface TrackLabSkillFeedback {
+  skill: string;
+  name: string;
+  averageLevel: number;
+  latestLevel: number;
+  latestLevelName: string | null;
+  sampleSize: number;
+  classification: SkillFeedbackClassification;
+}
+
 export interface TrackRoleplaySessionFeedback {
   trackItemId: string;
   trackItemTitle: string | null;
@@ -455,6 +466,8 @@ export interface TrackProgressDashboard {
   evaluatedRoleplaySessionCount: number;
   averageCompositeScore: number | null;
   skillCategories: TrackSkillCategoryFeedback[];
+  /** Absent from a server older than Lab skills on the progress page. */
+  labSkills?: TrackLabSkillFeedback[];
   roleplaySessions: TrackRoleplaySessionFeedback[];
 }
 

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { TrackProgressDashboard } from "@types";
 
+import { LabSkillCard } from "./LabSkillCard";
 import { LatestFeedbackPreview } from "./LatestFeedbackPreview";
 import { PracticeNudge } from "./PracticeNudge";
 import { RoleplaySessionRow } from "./RoleplaySessionRow";
@@ -33,6 +34,7 @@ export const TrackProgressBody: FC<TrackProgressBodyProps> = ({ dashboard, onCon
   const judgedSessions = dashboard.roleplaySessions.filter(session => !session.isLabRoleplay);
   const latestSession = judgedSessions[judgedSessions.length - 1];
   const onlyLabCalls = dashboard.roleplaySessions.length > 0 && judgedSessions.length === 0;
+  const labSkills = dashboard.labSkills ?? [];
 
   return (
     <>
@@ -102,6 +104,22 @@ export const TrackProgressBody: FC<TrackProgressBodyProps> = ({ dashboard, onCon
             {dashboard.skillCategories.map(skill => (
               <SkillCategoryCard key={skill.category} skill={skill} />
             ))}
+          </div>
+        )}
+
+        {labSkills.length > 0 && (
+          <div className="mt-4" data-testid="lab-skills">
+            <h3 className="text-base font-semibold text-typography-900">
+              {t("tracks2.progressDashboard.labSkillsHeading")}
+            </h3>
+            <p className="mb-3 text-sm text-typography-700">
+              {t("tracks2.progressDashboard.labSkillsIntro")}
+            </p>
+            <div className="flex flex-col gap-3">
+              {labSkills.map(skill => (
+                <LabSkillCard key={skill.skill} skill={skill} />
+              ))}
+            </div>
           </div>
         )}
 

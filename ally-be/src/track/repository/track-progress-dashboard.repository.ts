@@ -36,6 +36,18 @@ export interface RoleplayFeedbackRow {
    * a score but no skillCoverage or evaluationMarkdown.
    */
   isLabRoleplay?: boolean;
+  /**
+   * A Lab call's skill levels, with the names the Lab's report gave them.
+   * Null where the course item hides results from the learner.
+   */
+  labSkills?: LabSkillLevel[] | null;
+}
+
+export interface LabSkillLevel {
+  skill: string;
+  name: string | null;
+  level: number;
+  levelName: string | null;
 }
 
 /**
@@ -123,22 +135,31 @@ export class TrackProgressDashboardRepository {
   async getLabRoleplayFeedback(
     trackEnrollmentId: string,
   ): Promise<RoleplayFeedbackRow[]> {
+    // A course assessment whose trainer withheld results shows the learner no
+    // score and no levels.
+    const hidden = `COALESCE((ti."completionCriteria"->>'assessmentMode')::boolean, false)
+           AND ti."completionCriteria"->>'showResultsToLearner' = 'false'`;
     const rows = await this.dataSource.query(
       `
       SELECT
         tip."trackItemId"                       AS "trackItemId",
         ti.title                                  AS "trackItemTitle",
         s.id                                       AS "scenarioSessionId",
-        CASE
-          WHEN COALESCE((ti."completionCriteria"->>'assessmentMode')::boolean, false)
-           AND ti."completionCriteria"->>'showResultsToLearner' = 'false'
-          THEN NULL
-          ELSE s."score"
-        END                                        AS "sessionScore",
-        COALESCE(s."startedAt", s."createdAt")     AS "occurredAt"
+        CASE WHEN ${hidden} THEN NULL ELSE s."score" END
+                                                   AS "sessionScore",
+        COALESCE(s."startedAt", s."createdAt")     AS "occurredAt",
+        CASE WHEN ${hidden} THEN NULL
+             ELSE s."metadata"->'labResult'->'levels'
+        END                                        AS "labLevels",
+        CASE WHEN ${hidden} THEN NULL ELSE r.report->'focus' END
+                                                   AS "labFocus"
       FROM track_item_progress tip
       JOIN track_items ti ON ti.id = tip."trackItemId"
       JOIN scenario_sessions s ON s."trackItemProgressId" = tip.id
+      -- The run the session was scored from, for the skills' names.
+      LEFT JOIN roleplay_lab_runs r
+        ON r.id::text = s."metadata"->'labResult'->>'runId'
+       AND r.tenant_id::text = s.tenant_id
       WHERE tip."trackEnrollmentId" = $1
         AND ti.type = $2
         AND s."eventStatus" = $3
@@ -162,7 +183,57 @@ export class TrackProgressDashboardRepository {
       skillCoverage: null,
       evaluationMarkdown: null,
       isLabRoleplay: true,
+      labSkills: this.parseLabSkills(r.labLevels, r.labFocus),
     }));
+  }
+
+  /**
+   * The session's stored levels are the ones its score came from; the run's
+   * report only lends the names. Anything that is not a skill code with a
+   * whole level 1–4 is dropped rather than guessed at.
+   */
+  private parseLabSkills(
+    levels: unknown,
+    focus: unknown,
+  ): LabSkillLevel[] | null {
+    if (!Array.isArray(levels)) return null;
+    const names = new Map<
+      string,
+      { name: string | null; levelName: string | null }
+    >();
+    for (const f of Array.isArray(focus) ? focus : []) {
+      if (typeof f !== 'object' || f === null) continue;
+      const e = f as Record<string, unknown>;
+      if (typeof e.skill !== 'string') continue;
+      names.set(e.skill, {
+        name: typeof e.name === 'string' && e.name.trim() ? e.name : null,
+        levelName: typeof e.levelName === 'string' ? e.levelName : null,
+      });
+    }
+    const skills = levels
+      .map((l): LabSkillLevel | null => {
+        if (typeof l !== 'object' || l === null) return null;
+        const e = l as Record<string, unknown>;
+        const level = e.level;
+        if (
+          typeof e.skill !== 'string' ||
+          !e.skill ||
+          typeof level !== 'number' ||
+          !Number.isInteger(level) ||
+          level < 1 ||
+          level > 4
+        )
+          return null;
+        const named = names.get(e.skill);
+        return {
+          skill: e.skill,
+          name: named?.name ?? null,
+          level,
+          levelName: named?.levelName ?? null,
+        };
+      })
+      .filter((e): e is LabSkillLevel => e !== null);
+    return skills.length ? skills : null;
   }
 
   /**

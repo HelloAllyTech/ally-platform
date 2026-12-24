@@ -307,7 +307,7 @@ describePg('Lab roleplays everywhere: raw SQL (Postgres)', () => {
     });
   });
 
-  it('lists a finished Lab call on the course progress page, without its score where results are hidden', async () => {
+  it('lists a finished Lab call on the course progress page with its skill levels, without either where results are hidden', async () => {
     await inRollback(async (db) => {
       const shown = await course(db, SCENARIO, 'Practice course');
       const session = await labSession(db, 4);
@@ -323,6 +323,43 @@ describePg('Lab roleplays everywhere: raw SQL (Postgres)', () => {
          VALUES ($1, 'sim-room', $2, $3, 'ENDED', 'COMPLETED', 50, $4)`,
         [TENANT, SCENARIO, LEARNER, shown.progressId],
       );
+      // The run it was scored from: its report names the skills.
+      const run = await one(
+        db,
+        `INSERT INTO roleplay_lab_runs (roleplay_id, roleplay_version, roleplay_title, language, room_name,
+                                        audience, tenant_id, scenario_session_id, report)
+         VALUES ('exam_stress', '1.0.0', 'Exam stress', 'en', 'lab-test-room', 'counselor', $1, $2, $3::jsonb)
+         RETURNING id`,
+        [
+          TENANT,
+          session.id,
+          JSON.stringify({
+            focus: [
+              {
+                skill: 'MS-12',
+                name: 'Realistic hope',
+                level: 3,
+                levelName: 'All basic skills',
+              },
+            ],
+          }),
+        ],
+      );
+      await db.query(
+        `UPDATE scenario_sessions SET metadata = jsonb_set(metadata, '{labResult}', $1::jsonb)
+          WHERE id = $2`,
+        [
+          JSON.stringify({
+            runId: run.id,
+            score: 75,
+            levels: [
+              { skill: 'MS-12', level: 3 },
+              { skill: 'MS-02', level: 2 },
+            ],
+          }),
+          session.id,
+        ],
+      );
       const repo = new TrackProgressDashboardRepository(db as never);
 
       const rows = await repo.getLabRoleplayFeedback(shown.enrollmentId);
@@ -333,6 +370,16 @@ describePg('Lab roleplays everywhere: raw SQL (Postgres)', () => {
           sessionScore: 75,
           isLabRoleplay: true,
           skillCoverage: null,
+          // The session's levels, named from the run's report where it names them.
+          labSkills: [
+            {
+              skill: 'MS-12',
+              name: 'Realistic hope',
+              level: 3,
+              levelName: 'All basic skills',
+            },
+            { skill: 'MS-02', name: null, level: 2, levelName: null },
+          ],
         }),
       ]);
 
@@ -343,6 +390,7 @@ describePg('Lab roleplays everywhere: raw SQL (Postgres)', () => {
       );
       const [hidden] = await repo.getLabRoleplayFeedback(shown.enrollmentId);
       expect(hidden.sessionScore).toBeNull();
+      expect(hidden.labSkills).toBeNull();
     });
   });
 });

@@ -207,6 +207,64 @@ describe("TrackProgress", () => {
     expect(screen.queryByText("tracks2.progressDashboard.feedbackEmpty")).toBeNull();
   });
 
+  it("shows Lab skills as levels in their own block, not as percentage categories", () => {
+    mockUseGetLearnTrackProgressQuery.mockReturnValue({
+      data: {
+        ...baseDashboard,
+        labSkills: [
+          {
+            skill: "MS-12",
+            name: "Realistic hope",
+            averageLevel: 3.5,
+            latestLevel: 4,
+            latestLevelName: "Basic and advanced skills",
+            sampleSize: 2,
+            classification: "demonstrated",
+          },
+          {
+            skill: "MS-07",
+            name: "Safety planning",
+            averageLevel: 2,
+            latestLevel: 2,
+            latestLevelName: "Some basic skills",
+            sampleSize: 1,
+            classification: "insufficient_data",
+          },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<TrackProgress />);
+
+    const block = screen.getByTestId("lab-skills");
+    expect(block.textContent).toContain("tracks2.progressDashboard.labSkillsHeading");
+    const [hope, safety] = screen.getAllByTestId("lab-skill-card");
+    expect(hope.textContent).toContain("Realistic hope");
+    expect(hope.textContent).toContain("tracks2.progressDashboard.labSkillLevel(level:3.5)");
+    expect(hope.textContent).toContain(
+      "tracks2.progressDashboard.labSkillLatest(levelName:Basic and advanced skills)",
+    );
+    expect(hope.textContent).toContain("tracks2.progressDashboard.classification.demonstrated");
+    // One call is too early for an average; the last call's level still shows.
+    expect(safety.textContent).not.toContain("labSkillLevel");
+    expect(safety.textContent).toContain(
+      "tracks2.progressDashboard.labSkillLatest(levelName:Some basic skills)",
+    );
+    expect(safety.textContent).toContain("tracks2.progressDashboard.labSkillCalls(count:1)");
+  });
+
+  it("shows no Lab skills block without Lab skills, including from an older server", () => {
+    mockUseGetLearnTrackProgressQuery.mockReturnValue({
+      data: baseDashboard,
+      isLoading: false,
+      isError: false,
+    });
+    render(<TrackProgress />);
+    expect(screen.queryByTestId("lab-skills")).toBeNull();
+  });
+
   it("draws a score trend only once there are at least 2 evaluated sessions", () => {
     mockUseGetLearnTrackProgressQuery.mockReturnValue({
       data: {

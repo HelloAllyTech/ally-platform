@@ -15,11 +15,13 @@ import { TrackSharedService } from './track-shared.service';
 import {
   TRACK_PROGRESS_MIN_SKILL_SAMPLE,
   TRACK_PROGRESS_SKILL_DEMONSTRATED_PCT,
+  TRACK_PROGRESS_LAB_SKILL_DEMONSTRATED_LEVEL,
 } from '../constants/track.constant';
 import {
   SkillFeedbackClassification,
   TrackProgressDashboard,
   TrackSkillCategoryFeedback,
+  TrackLabSkillFeedback,
 } from '../type/track-progress-dashboard.type';
 
 /**
@@ -106,8 +108,8 @@ export class TrackProgressDashboardService {
       ),
     ]);
     // Lab calls join the session list and the average score, oldest first like
-    // the judged ones; they bring no skill feedback, so the skill cards and the
-    // "evaluated" count stay the judged sessions'.
+    // the judged ones. Their skills are the Lab's levels, shown on their own
+    // (labSkills), never mixed into the judged percentage categories.
     const roleplayRows = [...judgedRows, ...labRows].sort((a, b) =>
       (a.occurredAt ?? '').localeCompare(b.occurredAt ?? ''),
     );
@@ -130,7 +132,10 @@ export class TrackProgressDashboardService {
       completedAt: enrollment.completedAt?.toISOString() ?? null,
       lastActivityAt: enrollment.lastActivityAt?.toISOString() ?? null,
       sections,
-      evaluatedRoleplaySessionCount: judgedRows.length,
+      // A Lab call that rated skills counts as evaluated, like a judged one.
+      evaluatedRoleplaySessionCount:
+        judgedRows.length +
+        labRows.filter((row) => (row.labSkills?.length ?? 0) > 0).length,
       // `averageCompositeScore` / `compositeScore` keep their wire names — a
       // released ally-web build reads both keys verbatim — but now carry the
       // learner's own roleplay score (see RoleplayFeedbackRow.sessionScore),
@@ -144,6 +149,7 @@ export class TrackProgressDashboardService {
           )
         : null,
       skillCategories: this.aggregateSkillCategories(judgedRows),
+      labSkills: this.aggregateLabSkills(labRows),
       roleplaySessions: roleplayRows.map((row) => ({
         trackItemId: row.trackItemId,
         trackItemTitle:
@@ -166,6 +172,63 @@ export class TrackProgressDashboardService {
    * fixed 3-category grid would falsely imply every tenant's data uses the
    * current label generation.
    */
+  /**
+   * One entry per Lab skill code across the learner's Lab calls (oldest first,
+   * so first-seen order and the latest level fall out of one pass). The name
+   * is the most recent one the Lab gave. Classified like the judged categories:
+   * too few calls reads `insufficient_data`, whatever the level.
+   */
+  private aggregateLabSkills(
+    rows: RoleplayFeedbackRow[],
+  ): TrackLabSkillFeedback[] {
+    const bySkill = new Map<
+      string,
+      {
+        name: string | null;
+        sum: number;
+        count: number;
+        latestLevel: number;
+        latestLevelName: string | null;
+      }
+    >();
+    for (const row of rows) {
+      for (const entry of row.labSkills ?? []) {
+        const bucket = bySkill.get(entry.skill) ?? {
+          name: null,
+          sum: 0,
+          count: 0,
+          latestLevel: entry.level,
+          latestLevelName: null,
+        };
+        bucket.sum += entry.level;
+        bucket.count += 1;
+        bucket.name = entry.name ?? bucket.name;
+        bucket.latestLevel = entry.level;
+        bucket.latestLevelName = entry.levelName;
+        bySkill.set(entry.skill, bucket);
+      }
+    }
+
+    return Array.from(bySkill.entries()).map(([skill, b]) => {
+      const averageLevel = Math.round((b.sum / b.count) * 10) / 10;
+      const classification: SkillFeedbackClassification =
+        b.count < TRACK_PROGRESS_MIN_SKILL_SAMPLE
+          ? 'insufficient_data'
+          : averageLevel >= TRACK_PROGRESS_LAB_SKILL_DEMONSTRATED_LEVEL
+            ? 'demonstrated'
+            : 'needs_practice';
+      return {
+        skill,
+        name: b.name ?? skill,
+        averageLevel,
+        latestLevel: b.latestLevel,
+        latestLevelName: b.latestLevelName,
+        sampleSize: b.count,
+        classification,
+      };
+    });
+  }
+
   private aggregateSkillCategories(
     rows: RoleplayFeedbackRow[],
   ): TrackSkillCategoryFeedback[] {
