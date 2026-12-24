@@ -416,7 +416,11 @@ export class CopilotRelayService {
                                             ? 'Plan'
                                             : target.startsWith('replies:')
                                               ? 'Quick replies'
-                                              : target;
+                                              : target.startsWith('releases:')
+                                                ? 'Releases'
+                                                : target.startsWith('reports:')
+                                                  ? 'Reports'
+                                                  : target;
           values.label = configField(name)?.label ?? name;
           values.reason = (REASON[String(values.reason)] ?? REASON.failed)[
             language
