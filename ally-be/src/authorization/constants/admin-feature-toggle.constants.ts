@@ -173,11 +173,6 @@ export enum FeatureToggleKey {
   PRODUCT_HUB = 'product_hub',
   PRODUCT_HUB_SETTINGS = 'product_hub_settings',
 
-  // The new design system (docs/design-system/MIGRATION-PLAN.md): while screens are migrated
-  // surface by surface, a holder sees the migrated screens in the new look. Ships Dark: no
-  // backfill, no default, granted person by person (the owner first), and promoted by flipping it on.
-  DESIGN_SYSTEM_V2 = 'design_system_v2',
-
   // Course Copilot: the agent that interviews a trainer and builds a whole
   // DRAFT course (Track 2.0) from the answers, then edits it on request.
   COURSE_COPILOT = 'course_copilot',

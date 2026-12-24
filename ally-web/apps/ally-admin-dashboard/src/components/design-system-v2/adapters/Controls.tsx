@@ -32,7 +32,6 @@ import {
   TextInput as OldTextInput,
   Tooltip as OldTooltip,
 } from "@ally-ui-mono/ui-shared";
-import { useDesignSystemV2 } from "@hooks/useDesignSystemV2";
 
 /**
  * The Hub's form controls. They take the old controls' props, so a Hub file only changes its
@@ -140,9 +139,8 @@ const textOk = (p: Record<string, unknown>): boolean =>
     ["text", "number", "email", "url", "tel", "password", "search"].includes(String(p.type)));
 
 export const TextInput: React.FC<React.ComponentProps<typeof OldTextInput>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as Text;
-  if (!v2 || !textOk(p)) return <OldTextInput {...props} />;
+  if (!textOk(p)) return <OldTextInput {...props} />;
   return (
     <Wrap className={p.className}>
       <Field
@@ -157,9 +155,8 @@ export const TextInput: React.FC<React.ComponentProps<typeof OldTextInput>> = pr
 };
 
 export const TextArea: React.FC<React.ComponentProps<typeof OldTextArea>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as Text;
-  if (!v2 || !textOk(p)) return <OldTextArea {...props} />;
+  if (!textOk(p)) return <OldTextArea {...props} />;
   return (
     <Wrap className={p.className}>
       <Field
@@ -174,7 +171,6 @@ export const TextArea: React.FC<React.ComponentProps<typeof OldTextArea>> = prop
 };
 
 export const Checkbox: React.FC<React.ComponentProps<typeof OldCheckbox>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as {
     labelText?: React.ReactNode;
     checked?: boolean;
@@ -185,7 +181,6 @@ export const Checkbox: React.FC<React.ComponentProps<typeof OldCheckbox>> = prop
     className?: string;
   };
   if (
-    !v2 ||
     typeof p.labelText !== "string" ||
     !supports(p as Record<string, unknown>, [
       "id",
@@ -225,8 +220,7 @@ const TONE: Record<string, TagTone> = {
 };
 
 export const Tag: React.FC<React.ComponentProps<typeof OldTag>> = props => {
-  const v2 = useDesignSystemV2();
-  if (!v2 || !supports(props as Record<string, unknown>, ["type", "children", "size"]))
+  if (!supports(props as Record<string, unknown>, ["type", "children", "size"]))
     return <OldTag {...props} />;
   const { type, children } = props as { type?: string; children?: React.ReactNode };
   return <DsTag tone={TONE[type ?? ""] ?? "neutral"}>{children}</DsTag>;
@@ -243,7 +237,6 @@ const EMPTY = "__empty__";
  * for screen readers only. Uncontrolled selects and unusual children keep the old select.
  */
 export const Select: React.FC<React.ComponentProps<typeof OldSelect>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as {
     id?: string;
     labelText?: React.ReactNode;
@@ -259,7 +252,6 @@ export const Select: React.FC<React.ComponentProps<typeof OldSelect>> = props =>
     c => React.isValidElement(c) && typeof (c.props as { text?: unknown }).text === "string",
   );
   if (
-    !v2 ||
     typeof p.labelText !== "string" ||
     typeof p.value !== "string" ||
     !kidsOk ||
@@ -308,13 +300,8 @@ export const Select: React.FC<React.ComponentProps<typeof OldSelect>> = props =>
 
 /** The admin's loading line: a quiet skeleton with the words kept for screen readers. */
 export const InlineLoading: React.FC<React.ComponentProps<typeof OldInlineLoading>> = props => {
-  const v2 = useDesignSystemV2();
   const q = props as Record<string, unknown>;
-  if (
-    !v2 ||
-    !supports(q, ["description", "status"]) ||
-    (q.status !== undefined && q.status !== "active")
-  )
+  if (!supports(q, ["description", "status"]) || (q.status !== undefined && q.status !== "active"))
     return <OldInlineLoading {...props} />;
   const words = asText((props as { description?: React.ReactNode }).description) ?? "Loading";
   return (
@@ -331,7 +318,6 @@ export const InlineLoading: React.FC<React.ComponentProps<typeof OldInlineLoadin
  * its two buttons in the footer. A dialog with other props keeps the old one.
  */
 export const Modal: React.FC<React.ComponentProps<typeof OldModal>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as {
     open?: boolean;
     modalHeading?: React.ReactNode;
@@ -348,7 +334,6 @@ export const Modal: React.FC<React.ComponentProps<typeof OldModal>> = props => {
   };
   const title = asText(p.modalHeading);
   if (
-    !v2 ||
     title === undefined ||
     !supports(p as Record<string, unknown>, [
       "open",
@@ -420,7 +405,6 @@ const DROPDOWN_ALLOWED = [
  * controlled selection; anything else keeps the old one.
  */
 export const Dropdown = (<ItemType,>(props: React.ComponentProps<typeof OldDropdown<ItemType>>) => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as {
     id?: string;
     items?: unknown[];
@@ -435,7 +419,6 @@ export const Dropdown = (<ItemType,>(props: React.ComponentProps<typeof OldDropd
   };
   const items = p.items;
   if (
-    !v2 ||
     !Array.isArray(items) ||
     items.length === 0 ||
     items.length >= 8 ||
@@ -492,9 +475,8 @@ const TOGGLE_ALLOWED = [
  * label and a plain on/off; its On/Off captions and size are the library's to decide.
  */
 export const Toggle: React.FC<React.ComponentProps<typeof OldToggle>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as Record<string, unknown>;
-  if (!v2 || !supports(p, TOGGLE_ALLOWED) || typeof p.labelText !== "string") {
+  if (!supports(p, TOGGLE_ALLOWED) || typeof p.labelText !== "string") {
     return <OldToggle {...props} />;
   }
   // No visible label: the switch is named by its aria-label (read aloud, not drawn). With neither
@@ -530,7 +512,6 @@ const SWITCHER_ALLOWED = [
  * draws them, so the library control gets no panel content.
  */
 export const ContentSwitcher: React.FC<React.ComponentProps<typeof OldContentSwitcher>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as {
     selectedIndex?: number;
     onChange?: (e: { name: string; index: number; text: string }) => void;
@@ -565,7 +546,7 @@ export const ContentSwitcher: React.FC<React.ComponentProps<typeof OldContentSwi
     typeof p.selectedIndex === "number" &&
     p.selectedIndex >= 0 &&
     p.selectedIndex < switches.length;
-  if (!v2 || !ok || !supports(p as Record<string, unknown>, SWITCHER_ALLOWED))
+  if (!ok || !supports(p as Record<string, unknown>, SWITCHER_ALLOWED))
     return <OldContentSwitcher {...props} />;
   return (
     <Wrap className={p.className}>
@@ -621,18 +602,16 @@ const menuItems = (children: React.ReactNode): React.ReactElement[] | undefined 
  * delete); a custom class or anything else keeps the old menu.
  */
 export const OverflowMenu: React.FC<React.ComponentProps<typeof OldOverflowMenu>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as {
     renderIcon?: React.ElementType;
     iconDescription?: string;
     children?: React.ReactNode;
     "aria-label"?: string;
   };
-  const items = v2 ? menuItems(p.children) : undefined;
+  const items = menuItems(p.children);
   const label = p["aria-label"] ?? p.iconDescription;
   const Icon = p.renderIcon;
   if (
-    !v2 ||
     !items ||
     !Icon ||
     typeof label !== "string" ||
@@ -685,11 +664,9 @@ const TOOLTIP_ALLOWED = ["label", "align", "autoAlign", "children"] as const;
  * fires hover, so those keep the old tooltip. The preferred side is the library's own.
  */
 export const Tooltip: React.FC<React.ComponentProps<typeof OldTooltip>> = props => {
-  const v2 = useDesignSystemV2();
   const p = props as unknown as { label?: unknown; children?: React.ReactNode };
   const child = p.children;
   if (
-    !v2 ||
     typeof p.label !== "string" ||
     p.label === "" ||
     !React.isValidElement(child) ||

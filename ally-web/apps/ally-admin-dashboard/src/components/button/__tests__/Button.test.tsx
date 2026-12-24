@@ -3,9 +3,6 @@ import { vi, describe, it, expect } from "vitest";
 
 import { Button } from "../Button";
 
-const toggle = vi.hoisted(() => ({ v2: false }));
-vi.mock("@hooks/useDesignSystemV2", () => ({ useDesignSystemV2: () => toggle.v2 }));
-
 // Mock the utils
 vi.mock("../buttonStyles", () => ({
   getButtonStyles: (variant: string) => {
@@ -32,12 +29,6 @@ describe("Button", () => {
 
     fireEvent.click(screen.getByText("Click me"));
     expect(handleClick).toHaveBeenCalledTimes(1);
-  });
-
-  it("applies custom className", () => {
-    render(<Button className="custom-class">Click me</Button>);
-    const button = screen.getByText("Click me");
-    expect(button.className).toContain("custom-class");
   });
 
   it("renders with different variants", () => {
@@ -94,15 +85,12 @@ describe("Button", () => {
     expect(screen.getByText("Text")).toBeInTheDocument();
   });
 
-  it("applies hover styles", () => {
-    render(<Button>Hover me</Button>);
-    const button = screen.getByText("Hover me");
-    expect(button.className).toContain("hover:bg-blue-700");
-  });
-
-  it("renders the tertiary (outlined) variant", () => {
+  it("draws the old outlined tertiary variant as the library secondary", () => {
     render(<Button variant="tertiary">Outline</Button>);
-    expect(screen.getByText("Outline").className).toContain("border-blue-600");
+    expect(screen.getByRole("button", { name: "Outline" })).toHaveAttribute(
+      "data-variant",
+      "secondary",
+    );
   });
 
   it("renders the small size at 32px", () => {
@@ -110,31 +98,6 @@ describe("Button", () => {
     const { className } = screen.getByText("Small");
     expect(className).toContain("h-8");
     expect(className).not.toContain("h-10");
-  });
-
-  it("has correct default height", () => {
-    render(<Button>Button</Button>);
-    const button = screen.getByText("Button");
-    expect(button.className).toContain("h-10");
-  });
-
-  it("has correct padding", () => {
-    render(<Button>Button</Button>);
-    const button = screen.getByText("Button");
-    expect(button.className).toContain("px-4");
-    expect(button.className).toContain("py-2");
-  });
-
-  it("has square corners (Carbon)", () => {
-    render(<Button>Button</Button>);
-    const button = screen.getByText("Button");
-    expect(button.className).toContain("rounded-none");
-  });
-
-  it("has transition effects", () => {
-    render(<Button>Button</Button>);
-    const button = screen.getByText("Button");
-    expect(button.className).toContain("transition-colors");
   });
 
   it("applies disabled styles", () => {
@@ -156,9 +119,8 @@ describe("Button", () => {
   });
 });
 
-describe("Button with the new design system toggle on", () => {
+describe("Button in the new design system", () => {
   it("draws the library button, keeps clicks and disabled, and maps the destructive variant", () => {
-    toggle.v2 = true;
     const onClick = vi.fn();
     const { rerender } = render(
       <Button variant="destructive" onClick={onClick}>
@@ -172,13 +134,10 @@ describe("Button with the new design system toggle on", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
     rerender(<Button disabled>Save</Button>);
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-    toggle.v2 = false;
   });
 
   it("keeps the old button for a full-width one until the library can stretch", () => {
-    toggle.v2 = true;
     render(<Button fullWidth>Wide</Button>);
     expect(screen.getByRole("button", { name: "Wide" }).className).toContain("w-full");
-    toggle.v2 = false;
   });
 });

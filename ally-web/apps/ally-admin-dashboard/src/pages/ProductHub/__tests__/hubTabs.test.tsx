@@ -191,17 +191,12 @@ describe("the Hub's tabs (12-15)", () => {
   });
 });
 
-describe("the Hub's tabs in the new design system (toggle design_system_v2)", () => {
-  it("draws the same sections and counts with the library's tab bar", async () => {
-    const { configureStore } = await import("@reduxjs/toolkit");
-    const { Provider } = await import("react-redux");
-    const store = configureStore({ reducer: { user: () => ({ features: ["design_system_v2"] }) } });
+describe("the Hub's tabs in the new design system", () => {
+  it("draws the same sections and counts with the library's tab bar", () => {
     render(
-      <Provider store={store}>
-        <MemoryRouter initialEntries={["/product-hub/roadmap"]}>
-          <HubTabs needsYouCount={4} />
-        </MemoryRouter>
-      </Provider>,
+      <MemoryRouter initialEntries={["/product-hub/roadmap"]}>
+        <HubTabs needsYouCount={4} />
+      </MemoryRouter>,
     );
     const nav = screen.getByRole("navigation", { name: /./ });
     const links = within(nav).getAllByRole("link");
