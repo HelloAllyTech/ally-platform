@@ -8,8 +8,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * - `copilot_schedule_runs`: one row per due run. `UNIQUE ("scheduleId", "dueAt")` makes a second
  *   backend's run of the same due time fail to insert, besides the advisory lock it takes first.
  */
-export class CreateCopilotSchedules1996570000000 implements MigrationInterface {
-  name = 'CreateCopilotSchedules1996570000000';
+export class CreateCopilotSchedules1996575000000 implements MigrationInterface {
+  name = 'CreateCopilotSchedules1996575000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
