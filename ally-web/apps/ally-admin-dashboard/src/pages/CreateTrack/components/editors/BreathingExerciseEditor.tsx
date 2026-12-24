@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { NumberInput, Stack } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -42,9 +43,13 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
               label="Configure how long each part of the breath lasts, and how many times to repeat the whole box."
               align="top"
             >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
             </Tooltip>
           </span>
 
@@ -139,9 +144,13 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
               label="These prompts are shown to the learner during each phase of the exercise."
               align="top"
             >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
             </Tooltip>
           </span>
 

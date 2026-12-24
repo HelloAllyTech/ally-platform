@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Check, CheckCircle2, CircleDashed, Copy, Search, X } from "lucide-react";
+import { Check, CheckCircle2, CircleDashed, Copy, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button, Combobox, Input } from "@ally-ui-mono/design-system";
 import { useGetContextChunksQuery, useSearchContextLibraryQuery } from "@api";
 import { useClaimNavSearchSlash } from "@components/sidebar/navSearchShortcut";
 import { en } from "@constants";
@@ -164,40 +165,36 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="relative">
-        <Search
-          size={16}
-          aria-hidden
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-typography-500"
-        />
-        <input
-          ref={searchRef}
-          type="search"
-          aria-label={strings.searchLabel}
-          placeholder={strings.searchPlaceholder(nounPlural)}
-          value={query}
-          onChange={event => setQuery(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === "Escape" && query) {
-              event.stopPropagation();
-              setQuery("");
-            }
-          }}
-          className="h-10 w-full rounded border border-border-light bg-white pl-9 pr-9 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-          data-testid="cl-search"
-        />
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <Input
+            ref={searchRef}
+            type="search"
+            aria-label={strings.searchLabel}
+            placeholder={strings.searchPlaceholder(nounPlural)}
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Escape" && query) {
+                event.stopPropagation();
+                setQuery("");
+              }
+            }}
+            data-testid="cl-search"
+          />
+        </div>
         {query && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
             aria-label={strings.clearSearch}
+            icon={<X size={14} aria-hidden />}
             onClick={() => {
               setQuery("");
               searchRef.current?.focus();
             }}
-            className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded hover:bg-neutral-100"
-          >
-            <X size={14} aria-hidden />
-          </button>
+          />
         )}
       </div>
 
@@ -249,13 +246,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             </Chip>
           )}
           {anyFilter && (
-            <button
-              type="button"
-              onClick={() => setFilters(NO_FILTERS)}
-              className="ml-1 text-xs text-primary-600 underline-offset-2 hover:underline"
-            >
+            <Button variant="link" size="sm" onClick={() => setFilters(NO_FILTERS)}>
               {strings.clearFilters}
-            </button>
+            </Button>
           )}
         </div>
         {showAudience && (
@@ -341,24 +334,24 @@ const AudienceFilter: React.FC<{
           {strings.mine}
         </Chip>
       ) : (
-        <select
-          aria-label={strings.pick}
-          value={named}
-          onChange={event => onChange(event.target.value || null)}
-          className="h-7 rounded border border-border-light bg-white px-1 text-xs"
-          data-testid="cl-audience-org"
-        >
-          <option value="">{strings.pick}</option>
-          {orgOptions.map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
+        <div className="w-56">
+          <Combobox
+            aria-label={strings.pick}
+            placeholder={strings.pick}
+            value={named || NO_ORG}
+            options={[
+              { value: NO_ORG, label: strings.pick },
+              ...orgOptions.map(([id, name]) => ({ value: id, label: name })),
+            ]}
+            onValueChange={id => onChange(id === NO_ORG ? null : id)}
+          />
+        </div>
       )}
     </div>
   );
 };
+
+const NO_ORG = "__none__";
 
 const applyClientFilters = (chunk: ContextChunk, filters: Filters) =>
   (!filters.origin || chunk.origin === filters.origin) &&
@@ -422,13 +415,11 @@ const ChunkList: React.FC<{
         ))}
       </ul>
       {shown < total && (
-        <button
-          type="button"
-          onClick={onShowMore}
-          className="mt-3 rounded border border-border-light px-4 py-2 text-sm hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-        >
-          {strings.showMore(shown, total)}
-        </button>
+        <div className="mt-3">
+          <Button variant="secondary" onClick={onShowMore}>
+            {strings.showMore(shown, total)}
+          </Button>
+        </div>
       )}
     </div>
   );
@@ -551,7 +542,7 @@ const Diagnostics: React.FC<{ diagnostics: ContextSearchDiagnostics }> = ({ diag
     diagnostics.dropped ? `${strings.dropped}: ${humanise(diagnostics.dropped)}` : null,
   ].filter(Boolean);
   return (
-    <p className="mt-1 font-mono text-[11px] text-typography-600" data-testid="cl-diagnostics">
+    <p className="ds-type-caption mt-1 font-mono text-ds-muted" data-testid="cl-diagnostics">
       {parts.join(" · ")}
     </p>
   );
@@ -624,14 +615,16 @@ export const ChunkRow: React.FC<{
           />
         )}
         <span className="inline-flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => void copy()}
-            aria-label={strings.copyCode(chunk.code)}
-            className="inline-flex h-6 w-6 items-center justify-center rounded opacity-0 hover:bg-neutral-200 focus:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 group-hover:opacity-100"
-          >
-            <Copy size={12} aria-hidden />
-          </button>
+          <span className="opacity-0 focus-within:opacity-100 group-hover:opacity-100">
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              onClick={() => void copy()}
+              aria-label={strings.copyCode(chunk.code)}
+              icon={<Copy size={12} aria-hidden />}
+            />
+          </span>
           <span className="font-mono text-xs text-typography-600">{chunk.code}</span>
         </span>
       </div>

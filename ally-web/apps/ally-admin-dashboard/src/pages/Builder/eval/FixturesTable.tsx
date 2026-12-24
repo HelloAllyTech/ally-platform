@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -56,14 +57,9 @@ export const FixturesTable: React.FC<FixturesTableProps> = ({
           {rows.map(row => (
             <TableRow key={row.id}>
               <TableCell>
-                <button
-                  type="button"
-                  className="max-w-[260px] truncate text-left text-sm font-medium text-primary-600 hover:underline"
-                  title={row.name}
-                  onClick={() => onOpen(row.id)}
-                >
+                <DsButton variant="link" size="sm" title={row.name} onClick={() => onOpen(row.id)}>
                   {row.name}
-                </button>
+                </DsButton>
               </TableCell>
               <TableCell>
                 <div className="flex flex-wrap items-center gap-1">

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -445,13 +446,9 @@ export const PendingAnswers: React.FC<{
             {item.state === "failed" && (
               <>
                 {copy.sendFailed}{" "}
-                <button
-                  type="button"
-                  className="text-primary-700 hover:underline"
-                  onClick={() => onRetry(item.idempotencyKey)}
-                >
+                <DsButton variant="link" size="sm" onClick={() => onRetry(item.idempotencyKey)}>
                   {copy.retry}
-                </button>
+                </DsButton>
               </>
             )}
           </span>

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 
+import { Button as DsButton, Select as DsSelect } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   HubDecision,
@@ -33,6 +34,9 @@ import {
 } from "../copy";
 import { HubLoadFailed } from "../hubLive";
 import { usePhone } from "../usePhone";
+
+/** Radix Select cannot hold an empty value: "All" is this stand-in. */
+const NONE = "__none";
 
 const p = hubCopy.people;
 const od = ownerDecisionCopy.settings;
@@ -619,19 +623,15 @@ const ExpertiseSection: React.FC<{
 
   const phone = usePhone();
   const chip = (key: string | null, label: string, count: number) => (
-    <button
+    <DsButton
       key={key ?? "all"}
-      type="button"
+      variant={filter === key ? "primary" : "secondary"}
+      size="sm"
       aria-pressed={filter === key}
       onClick={() => setFilter(key)}
-      className={`shrink-0 px-3 py-1.5 text-sm ${
-        filter === key
-          ? "bg-gray-900 text-white"
-          : "border border-border-medium bg-gray-50 text-typography-900 hover:bg-gray-100"
-      }`}
     >
       {label} · {count}
-    </button>
+    </DsButton>
   );
 
   return (
@@ -658,18 +658,20 @@ const ExpertiseSection: React.FC<{
         <div className="px-4 pb-4" data-testid="hub-tag-filter">
           <label className="flex items-center gap-3 text-sm text-typography-700">
             {p.tagFilter}
-            <select
-              value={filter ?? ""}
-              onChange={e => setFilter(e.target.value || null)}
-              className="min-w-0 flex-1 border border-solid border-border-medium bg-white px-3 text-typography-900"
-            >
-              <option value="">{`${p.all} · ${rows.length}`}</option>
-              {active.map(tag => (
-                <option key={tag.id} value={tag.id}>
-                  {`${tag.name} · ${tag.people.length}`}
-                </option>
-              ))}
-            </select>
+            <span className="min-w-0 flex-1">
+              <DsSelect
+                aria-label={p.tagFilter}
+                value={filter ?? NONE}
+                onValueChange={v => setFilter(v === NONE ? null : v)}
+                options={[
+                  { value: NONE, label: `${p.all} · ${rows.length}` },
+                  ...active.map(tag => ({
+                    value: tag.id,
+                    label: `${tag.name} · ${tag.people.length}`,
+                  })),
+                ]}
+              />
+            </span>
           </label>
         </div>
       ) : (

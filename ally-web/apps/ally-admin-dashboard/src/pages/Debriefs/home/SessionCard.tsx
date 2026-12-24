@@ -47,7 +47,7 @@ const metaLine = (item: SessionItem) =>
 
 const judgeClass = (item: SessionItem) =>
   item.judgeOverall !== null && item.judgeOverall < JUDGE_BAR
-    ? "text-[#8A3800]"
+    ? "text-ds-warning"
     : "text-typography-900";
 
 /** One session as a card on the Debriefs home (v2): flag, time, scenario, where, Quality score. */
@@ -70,15 +70,15 @@ export const SessionCard: React.FC<{
     >
       <div className="flex flex-nowrap items-center gap-2">
         <FlagMarker item={item} />
-        <span className="ml-auto shrink-0 text-[13px] text-neutral-600">
+        <span className="ml-auto shrink-0 text-ds-caption text-neutral-600">
           {time(item.createdAt)}
         </span>
       </div>
       <div className="flex min-w-0 flex-col gap-1">
-        <div className="truncate text-[17px] font-semibold">
+        <div className="truncate text-ds-h4 font-semibold">
           {scenarioTitle(item.scenario.title, item.sessionId)}
         </div>
-        <div className="truncate text-[13px] text-neutral-600">{metaLine(item)}</div>
+        <div className="truncate text-ds-caption text-neutral-600">{metaLine(item)}</div>
       </div>
       <div className="border-t border-neutral-100 pt-3">
         <div className="text-xs text-neutral-600" title={h.scoreHelp.judge}>
@@ -112,7 +112,7 @@ export const SessionRow: React.FC<{
       <FlagMarker item={item} short />
     </div>
     <div className="min-w-0">
-      <div className="truncate text-[15px] font-semibold">
+      <div className="truncate text-ds-body-compact font-semibold">
         {scenarioTitle(item.scenario.title, item.sessionId)}
       </div>
       <div className="truncate text-xs text-neutral-600">{languageLabel(item.language)}</div>
@@ -126,6 +126,6 @@ export const SessionRow: React.FC<{
     >
       {score(item.judgeOverall)}
     </div>
-    <div className="text-right text-[13px] text-neutral-600">{time(item.createdAt)}</div>
+    <div className="text-right text-ds-caption text-neutral-600">{time(item.createdAt)}</div>
   </Link>
 );

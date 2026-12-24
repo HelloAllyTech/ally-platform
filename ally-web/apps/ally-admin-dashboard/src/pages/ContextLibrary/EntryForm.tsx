@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useCreateContextChunkMutation, useUpdateContextChunkMutation } from "@api";
 import { TooltipIcon } from "@assets";
 import {
@@ -48,9 +49,7 @@ const toList = (value: unknown): string[] =>
 
 const HelpTip: React.FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button type="button" className="inline-flex cursor-pointer items-center" aria-label={label}>
-      <TooltipIcon />
-    </button>
+    <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
   </Tooltip>
 );
 
@@ -392,20 +391,15 @@ export const EntryForm: React.FC<EntryFormProps> = ({ collection, initial, onSav
       </div>
 
       <div className="flex justify-end gap-2 border-t border-border-light pt-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded px-4 py-2 text-sm hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-        >
+        <Button variant="ghost" onClick={onCancel}>
           {strings.cancel}
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
           disabled={saving || (choosesAudience && !audienceLocked && !audienceValid(audience))}
-          className="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
         >
           {saving ? strings.saving : strings.save}
-        </button>
+        </Button>
       </div>
     </form>
   );

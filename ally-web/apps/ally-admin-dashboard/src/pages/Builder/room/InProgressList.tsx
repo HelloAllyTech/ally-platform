@@ -2,6 +2,7 @@ import React from "react";
 
 import { CheckCircle, DoubleArrowRight, Refresh, Timer, User, WarningAlt } from "@icons";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BuilderNowSession, BuilderUpNext, BuilderUpNextItem, BuilderWaitingOn } from "@types";
 
@@ -172,33 +173,25 @@ export const InProgressList: React.FC<InProgressListProps> = ({
             </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
               {full ? (
-                <button
-                  type="button"
-                  className="min-h-[36px] border border-typography-900 px-3 text-sm hover:bg-neutral-100"
-                  onClick={onPutBack}
-                >
+                <Button variant="secondary" size="sm" onClick={onPutBack}>
                   {strings.upNext.putOneBack(top.code)}
-                </button>
+                </Button>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={starting}
-                  className="min-h-[36px] border border-typography-900 px-4 text-sm hover:bg-neutral-100 disabled:opacity-50"
                   onClick={() => onStart(top)}
                 >
                   {strings.upNext.start}
-                </button>
+                </Button>
               )}
               <span className="text-xs tabular-nums text-typography-500">
                 {strings.upNext.limit(inProgress, limit)}
               </span>
-              <button
-                type="button"
-                className="text-xs text-typography-600 underline underline-offset-2"
-                onClick={onSeeAll}
-              >
+              <Button variant="link" size="sm" onClick={onSeeAll}>
                 {strings.upNext.seeAll}
-              </button>
+              </Button>
             </div>
           </>
         ) : (

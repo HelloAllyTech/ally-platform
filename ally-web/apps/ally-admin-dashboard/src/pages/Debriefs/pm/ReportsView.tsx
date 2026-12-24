@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link, useSearchParams } from "react-router-dom";
 
+import { Button, Select } from "@ally-ui-mono/design-system";
 import { useGetPmAgentReportQuery, useGetPmAgentReportsQuery } from "@api";
 import { formatUsd, shortId } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
@@ -110,9 +111,6 @@ const Chevron: React.FC<{ dir: "left" | "right" }> = ({ dir }) => (
   </svg>
 );
 
-const arrowClass =
-  "flex h-8 w-8 items-center justify-center border-0 bg-neutral-50 text-typography-900 disabled:cursor-default disabled:text-neutral-300";
-
 type Row = { key: string; code: string; to: string; text: string; meta: string };
 
 const ideaOrRelease = (r: {
@@ -212,7 +210,7 @@ const Changed: React.FC<{ kind: PmReportKind; changed: PmReportChanged }> = ({ k
         <h3 id="pm-report-changed" className="m-0 text-lg font-semibold">
           {s.changedTitle[kind]}
         </h3>
-        <p className="mt-1 text-[13px] text-neutral-600">{s.changedNote}</p>
+        <p className="mt-1 text-ds-caption text-neutral-600">{s.changedNote}</p>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         {tiles(changed).map(t => (
@@ -235,7 +233,7 @@ const Changed: React.FC<{ kind: PmReportKind; changed: PmReportChanged }> = ({ k
               key={r.key}
               className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-sm bg-white px-3 py-2 text-sm"
             >
-              <Link to={r.to} className="text-[13px]">
+              <Link to={r.to} className="text-ds-caption">
                 {r.code}
               </Link>
               <span className="flex-[1_1_260px]">{r.text}</span>
@@ -250,7 +248,7 @@ const Changed: React.FC<{ kind: PmReportKind; changed: PmReportChanged }> = ({ k
           <div className="h-2.5 overflow-hidden rounded-sm bg-neutral-100">
             <div className="h-full bg-primary-500" style={{ width: `${pct}%` }} />
           </div>
-          <div className="text-[13px] text-neutral-700">
+          <div className="text-ds-caption text-neutral-700">
             {s.budgetLine(
               formatUsd(b.spentUsd),
               formatUsd(b.capUsd),
@@ -267,7 +265,7 @@ const Changed: React.FC<{ kind: PmReportKind; changed: PmReportChanged }> = ({ k
 /** The review text: paragraphs on blank lines, line breaks kept. */
 const ReviewText: React.FC<{ text: string }> = ({ text }) => (
   <div
-    className="flex flex-col gap-2.5 text-[15px] leading-relaxed text-neutral-800"
+    className="flex flex-col gap-2.5 text-ds-body-compact leading-relaxed text-neutral-800"
     data-testid="pm-report-review"
   >
     {text
@@ -300,12 +298,17 @@ const ReportBody: React.FC<{ report: PmReport }> = ({ report }) => {
           <h3 id="pm-report-review" className="m-0 text-lg font-semibold">
             {s.reviewTitle[k]}
           </h3>
-          {report.review && <p className="mt-1 text-[13px] text-neutral-600">{s.reviewNote[k]}</p>}
+          {report.review && (
+            <p className="mt-1 text-ds-caption text-neutral-600">{s.reviewNote[k]}</p>
+          )}
         </div>
         {report.review ? (
           <ReviewText text={report.review.text} />
         ) : (
-          <p className="m-0 text-[15px] text-neutral-700" data-testid="pm-report-review-pending">
+          <p
+            className="m-0 text-ds-body-compact text-neutral-700"
+            data-testid="pm-report-review-pending"
+          >
             {s.reviewPending[k]}
           </p>
         )}
@@ -355,7 +358,10 @@ export const ReportsView: React.FC = () => {
   if (!items.length) {
     return (
       <div className="px-8 py-6">
-        <p className="max-w-[900px] text-[15px] text-neutral-700" data-testid="pm-reports-empty">
+        <p
+          className="max-w-[900px] text-ds-body-compact text-neutral-700"
+          data-testid="pm-reports-empty"
+        >
           {s.none}
         </p>
       </div>
@@ -381,7 +387,10 @@ export const ReportsView: React.FC = () => {
             its line. Below lg the toolbar takes a second row, on purpose. */}
         <div className="flex flex-col gap-3 min-[1056px]:flex-row min-[1056px]:flex-nowrap min-[1056px]:items-end min-[1056px]:justify-between min-[1056px]:gap-6">
           <div className="min-w-0">
-            <div className="truncate text-[13px] text-neutral-600" data-testid="pm-report-kicker">
+            <div
+              className="truncate text-ds-caption text-neutral-600"
+              data-testid="pm-report-kicker"
+            >
               {kicker}
             </div>
             <TruncatedTitle
@@ -397,61 +406,53 @@ export const ReportsView: React.FC = () => {
             className="flex shrink-0 flex-nowrap items-center gap-3"
             data-print-hide=""
           >
-            <div
-              role="group"
-              aria-label={s.kind}
-              className="flex overflow-hidden rounded-sm border border-primary-500"
-            >
+            <div role="group" aria-label={s.kind} className="flex">
               {KINDS.map(k => (
-                <button
+                <Button
                   key={k}
-                  type="button"
+                  variant={k === kind ? "primary" : "secondary"}
+                  size="sm"
                   aria-pressed={k === kind}
                   onClick={() => k !== kind && go(k, periodForKind(items, { kind, period }, k))}
-                  className={`h-8 border-0 px-3.5 text-[13px] ${k === kind ? "bg-primary-500 text-white" : "bg-white text-primary-500"}`}
                 >
                   {s[k]}
-                </button>
+                </Button>
               ))}
             </div>
             <div className="flex items-center gap-0.5">
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 aria-label={s.previous[kind]}
                 disabled={!older}
                 onClick={() => older && go(kind, older.period)}
-                className={arrowClass}
-              >
-                <Chevron dir="left" />
-              </button>
-              <select
-                aria-label={s.periodLabel[kind]}
-                value={period ?? ""}
-                onChange={e => go(kind, e.target.value)}
-                disabled={!ofKind.length}
-                className="h-8 border-0 border-b border-neutral-400 bg-neutral-50 px-2.5 text-[13px] text-typography-900"
-              >
-                {ofKind.map(o => (
-                  <option key={o.period} value={o.period}>
-                    {o.title}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
+                icon={<Chevron dir="left" />}
+              />
+              <div className="w-56">
+                <Select
+                  aria-label={s.periodLabel[kind]}
+                  value={period ?? ""}
+                  onValueChange={v => go(kind, v)}
+                  disabled={!ofKind.length}
+                  options={ofKind.map(o => ({ value: o.period, label: o.title }))}
+                />
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 aria-label={s.next[kind]}
                 disabled={!newer}
                 onClick={() => newer && go(kind, newer.period)}
-                className={arrowClass}
-              >
-                <Chevron dir="right" />
-              </button>
+                icon={<Chevron dir="right" />}
+              />
             </div>
           </div>
         </div>
 
         {!period ? (
-          <p className="text-[15px] text-neutral-700" data-testid="pm-reports-empty">
+          <p className="text-ds-body-compact text-neutral-700" data-testid="pm-reports-empty">
             {s.none}
           </p>
         ) : report.isError ? (
@@ -473,13 +474,9 @@ export const ReportsView: React.FC = () => {
 
         <div className="flex gap-4 text-sm" data-print-hide="">
           {report.data && (
-            <button
-              type="button"
-              className="text-primary-500 underline"
-              onClick={() => window.print()}
-            >
+            <Button variant="link" size="sm" onClick={() => window.print()}>
               {s.download}
-            </button>
+            </Button>
           )}
           <Link to={changesPath()}>{s.allReleases}</Link>
         </div>

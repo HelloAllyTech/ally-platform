@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { DebriefSessionView, ExpertComment, ExpertReviewDetail } from "@types";
@@ -50,7 +51,7 @@ const Card: React.FC<{ tone: "error" | "warning" | "plain"; children: React.Reac
       tone === "error"
         ? "border-l-[3px] border-destructive-500 bg-destructive-50"
         : tone === "warning"
-          ? "border-l-[3px] border-[#FF832B] bg-[#FFF2E8]"
+          ? "border-l-[3px] border-ds-warning bg-ds-warning-bg"
           : "bg-neutral-50",
     ].join(" ")}
   >
@@ -66,7 +67,7 @@ const JudgeReasons: React.FC<{ view: DebriefSessionView }> = ({ view }) => {
     <>
       <div className="text-xs text-neutral-600">{en.debriefs.session.panel.whyHeld}</div>
       <ul
-        className="flex list-disc flex-col gap-1 pl-[18px] text-[13px] leading-normal text-typography-900"
+        className="flex list-disc flex-col gap-1 pl-[18px] text-ds-caption leading-normal text-typography-900"
         data-testid="judge-reasons"
       >
         {reasons.map((r, i) => (
@@ -100,28 +101,32 @@ export const ReviewPanel: React.FC<{
     <aside
       aria-label={s.label}
       data-testid="review-panel"
-      className="absolute right-0 top-full z-10 mt-2 flex max-h-[760px] w-[min(400px,calc(100vw-32px))] flex-col overflow-y-auto rounded-lg border border-neutral-100 bg-white shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)]"
+      className="absolute right-0 top-full z-10 mt-2 flex max-h-[760px] w-[min(400px,calc(100vw-32px))] flex-col overflow-y-auto rounded-lg border border-neutral-100 bg-white shadow-ds-float"
     >
       <div className="flex items-center border-b border-neutral-100 px-4 py-3">
-        <h2 className="text-[15px] font-semibold">{s.label}</h2>
-        <button
-          type="button"
-          aria-label={s.close}
-          onClick={props.onClose}
-          className="ml-auto flex h-8 w-8 items-center justify-center"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="#393939"
-            strokeWidth="1.6"
-            aria-hidden="true"
-          >
-            <path d="M3 3l10 10M13 3L3 13" />
-          </svg>
-        </button>
+        <h2 className="text-ds-body-compact font-semibold">{s.label}</h2>
+        <div className="ml-auto">
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={s.close}
+            onClick={props.onClose}
+            icon={
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                aria-hidden="true"
+              >
+                <path d="M3 3l10 10M13 3L3 13" />
+              </svg>
+            }
+          />
+        </div>
       </div>
       <div className="flex flex-col gap-3 px-4 py-3.5">
         {items.length === 0 && <p className="text-sm text-neutral-600">{s.nothing}</p>}
@@ -135,18 +140,18 @@ export const ReviewPanel: React.FC<{
               tone={escalated ? "plain" : isRed(item) ? "error" : "warning"}
             >
               <div
-                className={`text-xs font-semibold ${isRed(item) ? "text-destructive-600" : "text-[#8A3800]"}`}
+                className={`text-xs font-semibold ${isRed(item) ? "text-destructive-600" : "text-ds-warning"}`}
               >
                 {pendingHeadline(item)}
               </div>
-              <div className="text-[15px] font-semibold">{pendingBody(item, view)}</div>
+              <div className="text-ds-body-compact font-semibold">{pendingBody(item, view)}</div>
               {flag?.note && (
-                <div className="text-[13px] text-neutral-700">{s.theyAdded(flag.note)}</div>
+                <div className="text-ds-caption text-neutral-700">{s.theyAdded(flag.note)}</div>
               )}
               {(item.kind === "held" || item.kind === "below_bar") && (
                 <>
                   {item.kind === "held" && (
-                    <div className="text-[13px] text-neutral-700">{s.heldHelp}</div>
+                    <div className="text-ds-caption text-neutral-700">{s.heldHelp}</div>
                   )}
                   <JudgeReasons view={view} />
                 </>
@@ -175,13 +180,15 @@ export const ReviewPanel: React.FC<{
                 <div className="text-xs text-neutral-600">{s.keepRemoveHelp}</div>
               )}
               {item.decisions.includes("escalate") && (
-                <button
-                  type="button"
-                  className="self-start text-sm text-primary-500 underline"
-                  onClick={() => props.onDecide({ decision: "escalate", flagId: item.flagId })}
-                >
-                  {s.escalate}
-                </button>
+                <div className="self-start">
+                  <DsButton
+                    variant="link"
+                    size="sm"
+                    onClick={() => props.onDecide({ decision: "escalate", flagId: item.flagId })}
+                  >
+                    {s.escalate}
+                  </DsButton>
+                </div>
               )}
             </Card>
           );
@@ -196,9 +203,11 @@ export const ReviewPanel: React.FC<{
         )}
 
         <Card tone="plain">
-          <div className="text-[15px] font-semibold">
+          <div className="text-ds-body-compact font-semibold">
             {s.comments}{" "}
-            <span className="text-[13px] font-normal text-neutral-600">· {props.roots.length}</span>
+            <span className="text-ds-caption font-normal text-neutral-600">
+              · {props.roots.length}
+            </span>
           </div>
           {props.roots.length > 0 && (
             <ul className="flex flex-col gap-3" data-testid="session-threads">
@@ -227,7 +236,7 @@ export const ReviewPanel: React.FC<{
 
         {decidedFlags.length > 0 && (
           <Card tone="plain">
-            <div className="text-[15px] font-semibold">{s.decidedFlags}</div>
+            <div className="text-ds-body-compact font-semibold">{s.decidedFlags}</div>
             <ul className="flex flex-col gap-2 text-sm" data-testid="decided-flags">
               {decidedFlags.map(f => (
                 <li key={f.id}>

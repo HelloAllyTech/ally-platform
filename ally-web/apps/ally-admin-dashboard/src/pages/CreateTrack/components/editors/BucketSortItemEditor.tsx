@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
+import { Button, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { Plus, Trash, TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
@@ -25,8 +26,7 @@ interface BucketSortItemEditorProps {
 }
 
 const newId = () => crypto.randomUUID();
-const inputClass =
-  "w-full border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400";
+const UNASSIGNED = "__unassigned__";
 
 export const BucketSortItemEditor: FC<BucketSortItemEditorProps> = ({
   sectionIndex,
@@ -65,12 +65,11 @@ export const BucketSortItemEditor: FC<BucketSortItemEditorProps> = ({
             control={control}
             name={`${base}.intro`}
             render={({ field }) => (
-              <textarea
+              <Textarea
                 {...field}
                 value={field.value ?? ""}
                 rows={2}
                 placeholder="e.g. Before we start, sort these into the group you think they belong in."
-                className={inputClass}
               />
             )}
           />
@@ -90,52 +89,54 @@ export const BucketSortItemEditor: FC<BucketSortItemEditorProps> = ({
                   control={control}
                   name={`${base}.buckets.${index}.label`}
                   render={({ field: f }) => (
-                    <input
-                      {...f}
-                      value={f.value ?? ""}
-                      maxLength={MAX_BUCKET_SORT_LABEL}
-                      placeholder={`Bucket ${index + 1} name`}
-                      aria-label={`Bucket ${index + 1} name`}
-                      className={inputClass}
-                    />
+                    <div className="flex-1">
+                      <Input
+                        {...f}
+                        value={f.value ?? ""}
+                        maxLength={MAX_BUCKET_SORT_LABEL}
+                        placeholder={`Bucket ${index + 1} name`}
+                        aria-label={`Bucket ${index + 1} name`}
+                      />
+                    </div>
                   )}
                 />
                 {buckets.fields.length > MIN_BUCKET_SORT_BUCKETS && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<Trash className="w-4 h-4" />}
                     onClick={() => removeBucket(index)}
-                    className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                     aria-label={`Remove bucket ${index + 1}`}
-                  >
-                    <Trash className="w-4 h-4" />
-                  </button>
+                  />
                 )}
               </div>
               <Controller
                 control={control}
                 name={`${base}.buckets.${index}.description`}
                 render={({ field: f }) => (
-                  <input
+                  <Input
                     {...f}
                     value={f.value ?? ""}
                     maxLength={MAX_BUCKET_SORT_DESCRIPTION}
                     placeholder="Hint shown under the name (optional)"
                     aria-label={`Bucket ${index + 1} hint`}
-                    className={inputClass}
                   />
                 )}
               />
             </div>
           ))}
-          <button
-            type="button"
-            onClick={() => buckets.append({ id: newId(), label: "", description: "" })}
-            disabled={buckets.fields.length >= MAX_BUCKET_SORT_BUCKETS}
-            className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 disabled:opacity-40 w-fit"
-          >
-            <Plus className="w-4 h-4" />
-            Add bucket
-          </button>
+          <div className="w-fit">
+            <Button
+              variant="link"
+              size="sm"
+              icon={<Plus className="w-4 h-4" />}
+              onClick={() => buckets.append({ id: newId(), label: "", description: "" })}
+              disabled={buckets.fields.length >= MAX_BUCKET_SORT_BUCKETS}
+            >
+              Add bucket
+            </Button>
+          </div>
         </section>
 
         <section className="flex flex-col gap-3">
@@ -147,9 +148,13 @@ export const BucketSortItemEditor: FC<BucketSortItemEditorProps> = ({
               label="The learner sees each item's verdict right after placing it, plus the correct bucket and your explanation. Write the explanation for the wrong guess you expect, not just the right answer."
               align="top"
             >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="About items to sort"
+              />
             </Tooltip>
           </div>
           {items.fields.map((field, index) => (
@@ -162,79 +167,81 @@ export const BucketSortItemEditor: FC<BucketSortItemEditorProps> = ({
                   control={control}
                   name={`${base}.items.${index}.text`}
                   render={({ field: f }) => (
-                    <input
-                      {...f}
-                      value={f.value ?? ""}
-                      maxLength={MAX_BUCKET_SORT_ITEM_TEXT}
-                      placeholder={`Item ${index + 1}`}
-                      aria-label={`Item ${index + 1} text`}
-                      className={inputClass}
-                    />
+                    <div className="flex-1">
+                      <Input
+                        {...f}
+                        value={f.value ?? ""}
+                        maxLength={MAX_BUCKET_SORT_ITEM_TEXT}
+                        placeholder={`Item ${index + 1}`}
+                        aria-label={`Item ${index + 1} text`}
+                      />
+                    </div>
                   )}
                 />
                 {items.fields.length > MIN_BUCKET_SORT_ITEMS && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<Trash className="w-4 h-4" />}
                     onClick={() => items.remove(index)}
-                    className="text-destructive-500 hover:text-destructive-600 max-lg:p-2.5 max-lg:-m-2.5"
                     aria-label={`Remove item ${index + 1}`}
-                  >
-                    <Trash className="w-4 h-4" />
-                  </button>
+                  />
                 )}
               </div>
               <Controller
                 control={control}
                 name={`${base}.items.${index}.bucketId`}
                 render={({ field: f }) => (
-                  <select
-                    {...f}
-                    value={f.value ?? ""}
+                  <Select
+                    value={f.value ? f.value : ""}
+                    onValueChange={value => f.onChange(value === UNASSIGNED ? "" : value)}
                     aria-label={`Item ${index + 1} belongs in`}
-                    className={inputClass}
-                  >
-                    <option value="">Belongs in…</option>
-                    {watchedBuckets.map((bucket, bucketIndex) => (
-                      <option key={bucket.id} value={bucket.id}>
-                        {bucket.label.trim() || `Bucket ${bucketIndex + 1}`}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="Belongs in…"
+                    options={[
+                      { value: UNASSIGNED, label: "Belongs in…" },
+                      ...watchedBuckets.map((bucket, bucketIndex) => ({
+                        value: bucket.id,
+                        label: bucket.label.trim() || `Bucket ${bucketIndex + 1}`,
+                      })),
+                    ]}
+                  />
                 )}
               />
               <Controller
                 control={control}
                 name={`${base}.items.${index}.explanation`}
                 render={({ field: f }) => (
-                  <textarea
+                  <Textarea
                     {...f}
                     value={f.value ?? ""}
                     rows={2}
                     maxLength={MAX_BUCKET_SORT_EXPLANATION}
                     placeholder="Why it belongs there (shown as feedback)"
                     aria-label={`Item ${index + 1} explanation`}
-                    className={inputClass}
                   />
                 )}
               />
             </div>
           ))}
-          <button
-            type="button"
-            onClick={() =>
-              items.append({
-                id: newId(),
-                text: "",
-                bucketId: watchedBuckets[0]?.id ?? "",
-                explanation: "",
-              })
-            }
-            disabled={items.fields.length >= MAX_BUCKET_SORT_ITEMS}
-            className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 disabled:opacity-40 w-fit"
-          >
-            <Plus className="w-4 h-4" />
-            Add item
-          </button>
+          <div className="w-fit">
+            <Button
+              variant="link"
+              size="sm"
+              icon={<Plus className="w-4 h-4" />}
+              onClick={() =>
+                items.append({
+                  id: newId(),
+                  text: "",
+                  bucketId: watchedBuckets[0]?.id ?? "",
+                  explanation: "",
+                })
+              }
+              disabled={items.fields.length >= MAX_BUCKET_SORT_ITEMS}
+            >
+              Add item
+            </Button>
+          </div>
         </section>
       </div>
     </ItemEditorFrame>

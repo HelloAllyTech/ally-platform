@@ -5,6 +5,7 @@ import { en } from "@constants";
 import { DebriefScoreView } from "@types";
 
 import { ChartCard } from "../../Analytics/chartKit";
+import { PALETTE } from "../../Analytics/chartScales";
 
 /** Fewer debriefs than this in a point's four weeks and the point is hollow (too few to read). */
 export const IMPROVE_MIN_N = 20;
@@ -20,22 +21,22 @@ type LineKey = "overall" | "pass" | "helpful" | "notFlagged";
  * slots (adjacent CVD ΔE ≥ 9). Every line is also direct-labelled, so colour never carries it alone.
  */
 const LINES: Array<{ key: LineKey; color: string; width: number; measure: string }> = [
-  { key: "overall", color: "#2a78d6", width: 3, measure: "" },
-  { key: "pass", color: "#eb6834", width: 2, measure: "pass" },
-  { key: "helpful", color: "#1baf7a", width: 2, measure: "helpful" },
-  { key: "notFlagged", color: "#6250d6", width: 2, measure: "flags" },
+  { key: "overall", color: PALETTE.blue, width: 3, measure: "" },
+  { key: "pass", color: PALETTE.orange, width: 2, measure: "pass" },
+  { key: "helpful", color: PALETTE.green, width: 2, measure: "helpful" },
+  { key: "notFlagged", color: PALETTE.purple, width: 2, measure: "flags" },
 ];
 
 /** One fixed colour per rubric check, in the rubric's own order (heaviest first), never by rank. */
 export const DIM_COLORS: Record<string, string> = {
-  evidence_specificity: "#2a78d6",
-  accuracy: "#eb6834",
-  actionability: "#1baf7a",
-  prioritisation: "#eda100",
-  personalisation_progress: "#e87ba4",
-  practice_alignment: "#008300",
-  tone: "#6250d6",
-  clarity: "#e34948",
+  evidence_specificity: PALETTE.blue,
+  accuracy: PALETTE.orange,
+  actionability: PALETTE.green,
+  prioritisation: PALETTE.gold,
+  personalisation_progress: PALETTE.magenta,
+  practice_alignment: PALETTE.teal,
+  tone: PALETTE.purple,
+  clarity: PALETTE.red,
 };
 const DIM_ORDER = Object.keys(DIM_COLORS);
 
@@ -125,15 +126,22 @@ const LinesChart: React.FC<{ view: DebriefScoreView; weights: Record<string, num
       >
         {[0, 25, 50, 75, 100].map(g => (
           <g key={g}>
-            <line x1={L} x2={W - R} y1={y(g)} y2={y(g)} stroke="#e0e0e0" strokeWidth="1" />
-            <text x={L - 6} y={y(g) + 4} textAnchor="end" fontSize="11" fill="#6f6f6f">
+            <line x1={L} x2={W - R} y1={y(g)} y2={y(g)} stroke="var(--ds-line)" strokeWidth="1" />
+            <text x={L - 6} y={y(g) + 4} textAnchor="end" fontSize="11" fill="var(--ds-muted)">
               {g}
             </text>
           </g>
         ))}
         {pts.map((p, i) =>
           i % 2 === lastIdx % 2 ? (
-            <text key={p.week} x={x(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="#6f6f6f">
+            <text
+              key={p.week}
+              x={x(i)}
+              y={H - 6}
+              textAnchor="middle"
+              fontSize="11"
+              fill="var(--ds-muted)"
+            >
               {shortDate(p.week)}
             </text>
           ) : null,
@@ -150,7 +158,7 @@ const LinesChart: React.FC<{ view: DebriefScoreView; weights: Record<string, num
               x2={x(i)}
               y1={T}
               y2={H - B}
-              stroke={m.kind === "live" ? "#24A148" : "#DA1E28"}
+              stroke={m.kind === "live" ? "var(--ds-success)" : "var(--ds-danger)"}
               strokeWidth="1.5"
               strokeDasharray="4 3"
             >
@@ -159,7 +167,14 @@ const LinesChart: React.FC<{ view: DebriefScoreView; weights: Record<string, num
           );
         })}
         {hover != null && (
-          <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="#8d8d8d" strokeWidth="1" />
+          <line
+            x1={x(hover)}
+            x2={x(hover)}
+            y1={T}
+            y2={H - B}
+            stroke="var(--ds-line-strong)"
+            strokeWidth="1"
+          />
         )}
         {LINES.map(l => {
           // Break the line where a point has no value; never draw through a gap.
@@ -195,8 +210,8 @@ const LinesChart: React.FC<{ view: DebriefScoreView; weights: Record<string, num
                     cx={x(i)}
                     cy={y(v)}
                     r={l.key === "overall" ? 4.5 : 3.5}
-                    fill={thin ? "#ffffff" : l.color}
-                    stroke={thin ? l.color : "#ffffff"}
+                    fill={thin ? "var(--ds-surface)" : l.color}
+                    stroke={thin ? l.color : "var(--ds-surface)"}
                     strokeWidth={thin ? 2 : 1.5}
                   />
                 );
@@ -206,7 +221,7 @@ const LinesChart: React.FC<{ view: DebriefScoreView; weights: Record<string, num
                   x={W - R + 8}
                   y={(labelY.get(l.key) as number) + 4}
                   fontSize="12"
-                  fill="#393939"
+                  fill="var(--ds-ink-2)"
                   fontWeight={l.key === "overall" ? 600 : 400}
                 >
                   {`${t.lines[l.key]} ${fmt(pts[ends.find(e => e.key === l.key)?.i ?? lastIdx], l.key).replace(" / 10", "")}`}
@@ -323,11 +338,11 @@ const QualityPanel: React.FC<{ quality: NonNullable<DebriefScoreView["quality"]>
       ) : (
         <>
           <div className="flex flex-nowrap items-baseline gap-3">
-            <span className="text-[32px] font-light leading-none" data-testid="quality-current">
+            <span className="text-ds-h1 font-light leading-none" data-testid="quality-current">
               {quality.current.toFixed(1)}
             </span>
             <span className="text-sm text-neutral-600">/ 10</span>
-            <span className={`truncate text-[13px] ${head?.cls ?? "text-neutral-600"}`}>
+            <span className={`truncate text-ds-caption ${head?.cls ?? "text-neutral-600"}`}>
               {head ? t.qualityVs(head.text) : t.qualityN(quality.n)}
             </span>
           </div>
@@ -345,7 +360,7 @@ const QualityPanel: React.FC<{ quality: NonNullable<DebriefScoreView["quality"]>
                   key={d.key}
                   data-testid={`quality-seg-${d.key}`}
                   className="block h-full"
-                  style={{ width: `${share * 10}%`, background: DIM_COLORS[d.key] ?? "#8d8d8d" }}
+                  style={{ width: `${share * 10}%`, background: DIM_COLORS[d.key] ?? PALETTE.gray }}
                   title={t.dimTip(name, share.toFixed(2), (d.weight * 10).toFixed(1))}
                 />
               );
@@ -370,7 +385,7 @@ const QualityPanel: React.FC<{ quality: NonNullable<DebriefScoreView["quality"]>
                 >
                   <span
                     className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ background: DIM_COLORS[d.key] ?? "#8d8d8d" }}
+                    style={{ background: DIM_COLORS[d.key] ?? PALETTE.gray }}
                   />
                   <span className="min-w-0 flex-1 truncate" title={name}>
                     {name}

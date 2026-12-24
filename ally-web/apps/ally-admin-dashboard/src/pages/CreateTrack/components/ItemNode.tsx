@@ -3,6 +3,7 @@ import { FC } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { DragIndicator, WarningAlt } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TRACK_ITEM_TYPE_LABELS } from "@constants";
@@ -55,16 +56,18 @@ export const ItemNode: FC<ItemNodeProps> = ({
       }`}
     >
       <Tooltip label="Drag to reorder this item, or into another section" align="top">
-        <button
-          {...attributes}
-          {...listeners}
-          type="button"
-          onClick={event => event.stopPropagation()}
-          className="cursor-grab active:cursor-grabbing text-typography-400 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 max-lg:p-2 max-lg:-m-1"
-          aria-label="Reorder item"
-        >
-          <DragIndicator className="w-3.5 h-3.5" />
-        </button>
+        <span className="cursor-grab active:cursor-grabbing opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+          <Button
+            {...attributes}
+            {...listeners}
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<DragIndicator className="w-3.5 h-3.5" />}
+            onClick={event => event.stopPropagation()}
+            aria-label="Reorder item"
+          />
+        </span>
       </Tooltip>
       <span className="text-xs tracking-wide text-typography-400 flex-shrink-0">
         {TRACK_ITEM_TYPE_LABELS[item.type].slice(0, 4)}

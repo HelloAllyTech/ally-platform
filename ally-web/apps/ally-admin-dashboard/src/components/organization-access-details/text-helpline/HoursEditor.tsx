@@ -1,9 +1,10 @@
 import { FC, useId, useMemo } from "react";
 
+import { Checkbox, Combobox, Input } from "@ally-ui-mono/design-system";
 import { en } from "@src/constants";
 import { HelplineHours, HelplineWeekday } from "@src/types";
 
-import { FieldError, Field, inputClass } from "./formControls";
+import { FieldError, Field } from "./formControls";
 import { ValidationErrors, WEEKDAYS_MONDAY_FIRST, dayName, getTimezoneOptions } from "./helpers";
 
 interface HoursEditorProps {
@@ -46,18 +47,14 @@ export const HoursEditor: FC<HoursEditorProps> = ({ hours, onChange, errors }) =
         tooltip={text.timezoneHint}
         error={errors["hours.tz"]}
       >
-        <select
-          id={timezoneId}
-          value={hours.tz}
-          onChange={event => onChange({ ...hours, tz: event.target.value })}
-          className={`${inputClass} !w-72`}
-        >
-          {timezones.map(zone => (
-            <option key={zone} value={zone}>
-              {zone}
-            </option>
-          ))}
-        </select>
+        <div className="w-72">
+          <Combobox
+            id={timezoneId}
+            options={timezones.map(zone => ({ value: zone, label: zone }))}
+            value={hours.tz}
+            onValueChange={tz => onChange({ ...hours, tz })}
+          />
+        </div>
       </Field>
 
       <ul className="flex flex-col gap-2">
@@ -71,37 +68,39 @@ export const HoursEditor: FC<HoursEditorProps> = ({ hours, onChange, errors }) =
             <li key={day} className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="w-24 text-sm text-typography-900">{name}</span>
-                <label className="flex items-center gap-2 text-sm text-typography-900 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(window)}
-                    aria-label={`${name}: ${text.open}`}
-                    onChange={event => setDayOpen(day, event.target.checked)}
-                    className="h-4 w-4 cursor-pointer accent-primary-500"
-                  />
-                  {text.open}
-                </label>
+                <Checkbox
+                  label={
+                    <>
+                      <span className="sr-only">{name}: </span>
+                      {text.open}
+                    </>
+                  }
+                  checked={Boolean(window)}
+                  onCheckedChange={open => setDayOpen(day, open)}
+                />
                 {window && (
                   <>
-                    <input
-                      type="time"
-                      value={window.open}
-                      aria-label={text.opensAt(name)}
-                      aria-invalid={Boolean(errors[errorKey])}
-                      onChange={event => setWindow(index, { open: event.target.value })}
-                      className={`${inputClass} !w-32`}
-                    />
+                    <div className="w-32">
+                      <Input
+                        type="time"
+                        value={window.open}
+                        aria-label={text.opensAt(name)}
+                        aria-invalid={Boolean(errors[errorKey])}
+                        onChange={event => setWindow(index, { open: event.target.value })}
+                      />
+                    </div>
                     <span aria-hidden="true" className="text-sm text-typography-700">
                       –
                     </span>
-                    <input
-                      type="time"
-                      value={window.close}
-                      aria-label={text.closesAt(name)}
-                      aria-invalid={Boolean(errors[errorKey])}
-                      onChange={event => setWindow(index, { close: event.target.value })}
-                      className={`${inputClass} !w-32`}
-                    />
+                    <div className="w-32">
+                      <Input
+                        type="time"
+                        value={window.close}
+                        aria-label={text.closesAt(name)}
+                        aria-invalid={Boolean(errors[errorKey])}
+                        onChange={event => setWindow(index, { close: event.target.value })}
+                      />
+                    </div>
                   </>
                 )}
               </div>

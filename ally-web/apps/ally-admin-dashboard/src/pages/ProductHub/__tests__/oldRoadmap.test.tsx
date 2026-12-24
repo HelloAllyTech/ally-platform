@@ -2,6 +2,7 @@ import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 // Every read is a query whose answer the test sets; every write is a mutation it records.
 const api = vi.hoisted(() => {
@@ -313,9 +314,7 @@ describe("Old Roadmap: a finished check", () => {
     api.review.fn.mockReturnValue(resolved(detail()));
     render(<OldRoadmap canEdit />);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Lands as" }), {
-      target: { value: "not_started" },
-    });
+    await pickOption(screen.getByRole("combobox", { name: "Lands as" }), "Not started idea");
     await waitFor(() =>
       expect(api.review.fn).toHaveBeenLastCalledWith({
         runId: "run-1",
@@ -375,9 +374,7 @@ describe("Old Roadmap: built or released work", () => {
     expect(screen.getByText(/not checked: built work isn't graded/)).toBeInTheDocument();
     expect(screen.getByText(/already built or released/)).toBeInTheDocument();
     expect(screen.queryByTestId("old-roadmap-piece-case")).toBeNull();
-    fireEvent.change(screen.getByRole("combobox", { name: "Lands as" }), {
-      target: { value: "closed" },
-    });
+    await pickOption(screen.getByRole("combobox", { name: "Lands as" }), "Closed idea");
     await waitFor(() =>
       expect(api.review.fn).toHaveBeenLastCalledWith({
         runId: "run-1",

@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Checkbox } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -71,7 +72,7 @@ export const AgentDataAccess: React.FC<{
 
       <table className="w-full table-fixed border-collapse text-sm" data-testid="access-matrix">
         <thead>
-          <tr className="border-b border-neutral-100 text-left text-[13px] text-neutral-600">
+          <tr className="border-b border-neutral-100 text-left text-ds-caption text-neutral-600">
             <th className="w-[26%] py-2 font-normal">{s.data}</th>
             <th className="w-[13%] py-2 font-normal">{s.control}</th>
             {access.agents.map(a => (
@@ -93,7 +94,7 @@ export const AgentDataAccess: React.FC<{
               <tr className="bg-neutral-50" data-testid={`access-group-${group}`}>
                 <th
                   colSpan={colCount}
-                  className="py-1.5 pl-1 text-left text-[13px] font-semibold text-neutral-700"
+                  className="py-1.5 pl-1 text-left text-ds-caption font-semibold text-neutral-700"
                 >
                   {s.groups[group] ?? group}
                 </th>
@@ -121,7 +122,7 @@ export const AgentDataAccess: React.FC<{
                         )}
                       </div>
                     </td>
-                    <td className="min-w-0 py-2 pr-2 text-[13px] text-neutral-700">
+                    <td className="min-w-0 py-2 pr-2 text-ds-caption text-neutral-700">
                       <span className="block truncate" data-testid={`access-control-${d.key}`}>
                         {s.controls[d.control] ?? d.control}
                       </span>
@@ -160,9 +161,9 @@ export const AgentDataAccess: React.FC<{
           ))}
         </tbody>
       </table>
-      {anyConditional && <p className="m-0 text-[13px] text-neutral-600">{s.onlyWhenNote}</p>}
+      {anyConditional && <p className="m-0 text-ds-caption text-neutral-600">{s.onlyWhenNote}</p>}
       {undeclared.length > 0 && (
-        <p className="m-0 text-[13px] text-neutral-600" data-testid="access-undeclared">
+        <p className="m-0 text-ds-caption text-neutral-600" data-testid="access-undeclared">
           {s.undeclared(undeclared.join(", "))}
         </p>
       )}
@@ -172,32 +173,31 @@ export const AgentDataAccess: React.FC<{
         data-testid="access-roleplay-card"
       >
         <h4 className="m-0 text-sm font-semibold">{s.roleplay.title}</h4>
-        <p className="m-0 text-[13px] text-neutral-600">{s.roleplay.note}</p>
+        <p className="m-0 text-ds-caption text-neutral-600">{s.roleplay.note}</p>
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {access.roleplayFields.map(f => {
             const checked = f.alwaysOn || on.has(f.key);
             return (
               <li key={f.key} className="min-w-0" data-testid={`access-field-${f.key}`}>
-                <label className="flex min-w-0 flex-nowrap items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    id={`access-field-input-${f.key}`}
-                    className="mt-1 shrink-0"
-                    aria-label={s.roleplay.toggle(f.label)}
-                    checked={checked}
-                    disabled={f.alwaysOn || !canEdit}
-                    onChange={e => onToggleField(f.key, e.target.checked)}
-                  />
-                  <span className="min-w-0">
-                    <span className="block truncate" title={f.label}>
-                      {f.label}
-                      {f.alwaysOn ? ` (${s.roleplay.alwaysOn})` : ""}
+                <Checkbox
+                  label={
+                    <span className="block min-w-0">
+                      <span className="block truncate" title={f.label}>
+                        {f.label}
+                        {f.alwaysOn ? ` (${s.roleplay.alwaysOn})` : ""}
+                      </span>
+                      <span
+                        className="block truncate text-xs text-neutral-600"
+                        title={f.description}
+                      >
+                        {f.description}
+                      </span>
                     </span>
-                    <span className="block truncate text-xs text-neutral-600" title={f.description}>
-                      {f.description}
-                    </span>
-                  </span>
-                </label>
+                  }
+                  checked={checked}
+                  disabled={f.alwaysOn || !canEdit}
+                  onCheckedChange={v => onToggleField(f.key, v)}
+                />
               </li>
             );
           })}
@@ -211,7 +211,7 @@ export const AgentDataAccess: React.FC<{
         <h4 className="m-0 text-sm font-semibold">{s.pm.title}</h4>
         <div className="grid grid-cols-2 gap-4">
           <div className="min-w-0">
-            <p className="m-0 mb-1 text-[13px] text-neutral-600">{s.pm.canRead}</p>
+            <p className="m-0 mb-1 text-ds-caption text-neutral-600">{s.pm.canRead}</p>
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm" data-testid="pm-reads">
               {pmReads.map(t => (
                 <li key={t.tool} className="truncate" title={t.reads}>
@@ -221,7 +221,7 @@ export const AgentDataAccess: React.FC<{
             </ul>
           </div>
           <div className="min-w-0">
-            <p className="m-0 mb-1 text-[13px] text-neutral-600">{s.pm.canDo}</p>
+            <p className="m-0 mb-1 text-ds-caption text-neutral-600">{s.pm.canDo}</p>
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm" data-testid="pm-acts">
               {pmActs.map(t => (
                 <li key={t.tool} className="truncate" title={t.reads}>
@@ -231,7 +231,7 @@ export const AgentDataAccess: React.FC<{
             </ul>
           </div>
         </div>
-        <p className="m-0 text-[13px] text-neutral-600">{s.pm.note}</p>
+        <p className="m-0 text-ds-caption text-neutral-600">{s.pm.note}</p>
       </div>
     </section>
   );

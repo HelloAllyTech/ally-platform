@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link, useLocation } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetHubIdeaQuery } from "@api/productHubIdeas";
 import "@components/admin-hub/adminHub.css";
 import { en } from "@constants";
@@ -133,32 +134,36 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
       </div>
       {onMenu && (
         <div className="flex shrink-0 items-center border-0 border-b border-solid border-border-light pr-3 md:hidden">
-          <button
-            type="button"
-            aria-label={needsYouCount > 0 ? `${p.openMenu}. ${p.somethingWaits}` : p.openMenu}
-            onClick={onMenu}
-            data-testid="hub-menu-button"
-            className="relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 border border-solid border-border-medium bg-white px-2.5 text-sm text-typography-900"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden
+          <span className="relative inline-flex shrink-0">
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label={needsYouCount > 0 ? `${p.openMenu}. ${p.somethingWaits}` : p.openMenu}
+              onClick={onMenu}
+              data-testid="hub-menu-button"
+              icon={
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden
+                >
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              }
             >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-            {c.menu}
+              {c.menu}
+            </Button>
             {needsYouCount > 0 && (
               <span
                 aria-hidden
                 className="absolute -right-1 -top-1 size-2 rounded-full bg-destructive-500 ring-2 ring-white"
               />
             )}
-          </button>
+          </span>
         </div>
       )}
     </header>
@@ -232,23 +237,22 @@ const PhoneBar: React.FC<{ head: HubPageHead; needsYouCount: number; onMenu?: ()
         {head.title}
       </span>
       {onMenu && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           aria-label={needsYouCount > 0 ? `${p.openMenu}. ${p.somethingWaits}` : p.openMenu}
           onClick={onMenu}
           data-testid="hub-menu-button"
-          className="mr-1 flex h-11 shrink-0 cursor-pointer items-center gap-2 border border-solid border-border-medium bg-white px-3 text-base text-typography-900"
         >
           {c.menu}
           {needsYouCount > 0 && (
             <span
               aria-hidden
-              className="rounded-[10px] bg-destructive-500 px-[7px] text-xs font-semibold text-white"
+              className="rounded-ds-full bg-destructive-500 px-ds-2 text-xs font-semibold text-white"
             >
               {needsYouCount}
             </span>
           )}
-        </button>
+        </Button>
       )}
     </header>
   );

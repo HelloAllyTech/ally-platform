@@ -3,6 +3,7 @@ import React from "react";
 import { Keyboard, SlidersHorizontal } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { DismissibleTag, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import { OverflowMenu, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -84,26 +85,24 @@ export const MoreFiltersButton: React.FC<{
 }> = ({ open, onToggle, active, testId, controls }) => {
   const r = en.debriefs.rows;
   return (
-    <button
-      type="button"
-      aria-expanded={open}
-      aria-controls={controls}
-      aria-label={active ? r.moreFiltersCount(active) : r.moreFilters}
-      onClick={onToggle}
-      data-testid={testId}
-      className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-semibold text-primary-500 hover:bg-neutral-100"
-    >
-      <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
-      {r.moreFilters}
-      {active > 0 && (
-        <span
-          data-testid={testId ? `${testId}-count` : undefined}
-          className="rounded-full bg-primary-500 px-[7px] py-px text-[11px] font-semibold text-white"
-        >
-          {active}
-        </span>
-      )}
-    </button>
+    <div className="shrink-0">
+      <Button
+        variant="ghost"
+        aria-expanded={open}
+        aria-controls={controls}
+        aria-label={active ? r.moreFiltersCount(active) : r.moreFilters}
+        onClick={onToggle}
+        data-testid={testId}
+        icon={<SlidersHorizontal aria-hidden="true" className="h-4 w-4" />}
+      >
+        {r.moreFilters}
+        {active > 0 && (
+          <span data-testid={testId ? `${testId}-count` : undefined}>
+            <Tag tone="accent">{active}</Tag>
+          </span>
+        )}
+      </Button>
+    </div>
   );
 };
 
@@ -136,14 +135,14 @@ export const FilterChips: React.FC<{
           data-testid={testId ? `${testId}-${c.id}` : undefined}
         />
       ))}
-      <button
-        type="button"
+      <Button
+        variant="link"
+        size="sm"
         onClick={onClearAll}
-        className="h-7 px-2 text-[13px] text-primary-500 hover:underline"
         data-testid={testId ? `${testId}-clear` : undefined}
       >
         {r.clearAll}
-      </button>
+      </Button>
     </div>
   );
 };
@@ -151,14 +150,14 @@ export const FilterChips: React.FC<{
 /** Keyboard hints as an icon with a tooltip, never as inline text in a row. */
 export const KeyboardHint: React.FC<{ keys: string; testId?: string }> = ({ keys, testId }) => (
   <Tooltip label={keys} align="bottom-end">
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
+      iconOnly
       aria-label={en.debriefs.rows.keyboard}
       data-keys={keys}
       data-testid={testId}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-neutral-600 hover:bg-neutral-100"
-    >
-      <Keyboard aria-hidden="true" className="h-[18px] w-[18px]" />
-    </button>
+      icon={<Keyboard aria-hidden="true" className="h-[18px] w-[18px]" />}
+    />
   </Tooltip>
 );

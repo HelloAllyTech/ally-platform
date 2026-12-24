@@ -1,5 +1,6 @@
 import { FC, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { SimulationSelectionModal } from "@components";
 import { Button } from "@components";
@@ -84,14 +85,11 @@ export const ReferencePicker: FC<ReferencePickerProps> = ({
           )}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={toggleModal}
-          disabled={disabled}
-          className="w-full border border-dashed border-border-dark rounded-md py-6 text-sm text-typography-600 hover:bg-secondary-50 disabled:opacity-50"
-        >
-          + Select a {label}
-        </button>
+        <div className="flex flex-col">
+          <DsButton variant="secondary" size="lg" onClick={toggleModal} disabled={disabled}>
+            + Select a {label}
+          </DsButton>
+        </div>
       )}
 
       <SimulationSelectionModal

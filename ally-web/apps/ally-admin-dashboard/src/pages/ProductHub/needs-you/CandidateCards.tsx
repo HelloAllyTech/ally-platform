@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Select, Textarea } from "@ally-ui-mono/design-system";
 import {
   type HubCandidate,
   type HubCandidateReaction,
@@ -14,6 +15,9 @@ import { hubPath } from "../hubRoutes";
 import { ACTION, type DecisionRow } from "./decisionRows";
 
 import type { InlineCard } from "./NeedsHead";
+
+/** Radix Select cannot hold an empty value: "nothing picked yet" is this stand-in. */
+const NONE = "__none";
 
 const c = hubAgentCopy.candidates;
 const kinds = hubAgentCopy.draft.sourceKinds;
@@ -172,27 +176,22 @@ const Card: React.FC<{
       {asking ? (
         <div className="flex flex-col gap-2" data-testid="hub-candidate-why">
           <span className="text-sm font-medium text-typography-900">{c.downTitle}</span>
-          <select
+          <Select
             aria-label={c.downReason}
-            value={reason}
-            onChange={e => setReason(e.target.value)}
-            className="min-h-9 border border-solid border-border-light bg-white px-2 text-sm text-typography-900"
-          >
-            <option value="">{c.downPick}</option>
-            {reasons.map(r => (
-              <option key={r.key} value={r.key}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-          <textarea
+            value={reason || NONE}
+            onValueChange={v => setReason(v === NONE ? "" : v)}
+            options={[
+              { value: NONE, label: c.downPick },
+              ...reasons.map(r => ({ value: r.key, label: r.label })),
+            ]}
+          />
+          <Textarea
             aria-label={c.downNote}
             placeholder={c.downNote}
             value={note}
             maxLength={1000}
             onChange={e => setNote(e.target.value)}
             rows={2}
-            className="border border-solid border-border-light p-2 text-sm text-typography-900"
           />
           <div className="flex flex-wrap gap-2">
             <Button

@@ -12,6 +12,7 @@ import {
   useSettling,
 } from "../hubLive";
 import { DetailSelect } from "../roadmap/OpportunityStage";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 // Audit 12-10: the Hub's shared ways of keeping a screen current and saying how a read went.
 
@@ -162,14 +163,14 @@ describe("DetailSelect", () => {
     const { rerender } = render(
       <DetailSelect id="s" label="Size" value="" options={options} onChange={onChange} />,
     );
-    const select = screen.getByLabelText("Size") as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: "m" } });
+    const select = screen.getByRole("combobox", { name: "Size" });
+    await pickOption(select, "M");
     expect(onChange).toHaveBeenCalledWith("m");
-    expect(select.value).toBe("m");
+    expect(select.textContent).toBe("M");
     expect(screen.getByRole("status").textContent).toBe("Saving…");
     await act(async () => finish(true));
     rerender(<DetailSelect id="s" label="Size" value="m" options={options} onChange={onChange} />);
-    expect(select.value).toBe("m");
+    expect(select.textContent).toBe("M");
     expect(screen.getByRole("status").textContent).toBe("Saved");
   });
 
@@ -177,10 +178,9 @@ describe("DetailSelect", () => {
     render(
       <DetailSelect id="s" label="Size" value="" options={options} onChange={async () => false} />,
     );
-    const select = screen.getByLabelText("Size") as HTMLSelectElement;
-    await act(async () => {
-      fireEvent.change(select, { target: { value: "m" } });
-    });
-    expect(select.value).toBe("");
+    const select = screen.getByRole("combobox", { name: "Size" });
+    await pickOption(select, "M");
+    await act(async () => {});
+    expect(select.textContent).toBe("None");
   });
 });

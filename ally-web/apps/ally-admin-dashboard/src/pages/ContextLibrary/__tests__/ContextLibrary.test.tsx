@@ -1,8 +1,10 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import React from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import type {
   ContextChunk,
   ContextCollection,
@@ -222,7 +224,7 @@ describe("ContextLibrary page", () => {
     expect(screen.getByRole("tab", { name: /Library/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /Insights/ })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Settings/ })).toBeInTheDocument();
-    expect(screen.getByTestId("cl-collection-switcher")).toHaveValue("first_principles");
+    expect(screen.getByTestId("cl-collection-switcher")).toHaveTextContent("First Principles");
     expect(screen.getByTestId("cl-add-button")).toBeInTheDocument();
     // The segmented control uses the collection's noun.
     expect(screen.getByRole("button", { name: "Principles" })).toHaveAttribute(
@@ -237,13 +239,13 @@ describe("ContextLibrary page", () => {
     expect(within(rows[1]).getByText("Written")).toBeInTheDocument();
   });
 
-  it("deep-links views with ?view=", () => {
+  it("deep-links views with ?view=", async () => {
     renderAt("?view=insights");
     expect(screen.getByTestId("cl-insights")).toHaveTextContent(
       "Insights are per collection. Choose one to see how it's doing.",
     );
-    fireEvent.click(screen.getByRole("tab", { name: /Settings/ }));
-    expect(screen.getByTestId("location")).toHaveTextContent("view=settings");
+    await userEvent.click(screen.getByRole("tab", { name: /Settings/ }));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("view=settings"));
   });
 
   it("shows the first-run hero when the library is empty", () => {
@@ -330,7 +332,7 @@ describe("ContextLibrary page", () => {
     expect(within(editor).getByText("Global")).toBeInTheDocument();
     fireEvent.click(within(editor).getByTestId("cl-audience-change"));
 
-    fireEvent.click(within(dialog).getByTestId("cl-audience-targeted"));
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Only these organisations" }));
     // "Only these" with nothing ticked would reach no one, so Save waits.
     expect(within(dialog).getByText("Choose at least one organisation.")).toBeInTheDocument();
     expect(within(dialog).getByTestId("cl-audience-save")).toBeDisabled();
@@ -778,7 +780,7 @@ describe("ContextLibrary for an organisation's admin (§10.2)", () => {
     expect(screen.queryByRole("tab", { name: /Settings/ })).not.toBeInTheDocument();
     expect(screen.queryByTestId("connect-claude-code-moved")).not.toBeInTheDocument();
     const switcher = screen.getByTestId("cl-collection-switcher");
-    expect(switcher).toHaveValue("ally_guide_library");
+    expect(switcher).toHaveTextContent("Ally Guide Library");
     expect(within(switcher).queryByText("All collections")).not.toBeInTheDocument();
     expect(mocks.collectionsArg).toHaveBeenCalledWith({ tenantId: ORG });
     expect(mocks.chunksArg).toHaveBeenCalledWith(
@@ -858,11 +860,11 @@ describe("ContextLibrary for an organisation's admin (§10.2)", () => {
     expect(screen.getByRole("tab", { name: /Library/ })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("lets a platform admin narrow to one named organisation", () => {
+  it("lets a platform admin narrow to one named organisation", async () => {
     mocks.access = { mode: "platform", canEdit: true, orgIds: null };
     mocks.permissions = ["view:admin:context-library"];
     renderAt("?collection=ally_guide_library");
-    fireEvent.change(screen.getByTestId("cl-audience-org"), { target: { value: OTHER } });
+    await pickOption(screen.getByRole("combobox", { name: "Choose an organisation" }), "Other Org");
     expect(mocks.chunksArg).toHaveBeenLastCalledWith(
       expect.objectContaining({ audience: OTHER, tenantId: undefined }),
     );

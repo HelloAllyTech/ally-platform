@@ -288,7 +288,7 @@ describe("Product Hub shell", () => {
     expect(menu.getAttribute("aria-label")).toContain("Something is waiting on you");
     // A small "Menu" button beside the trail, not a second bar's ☰ (phone only).
     expect(menu.textContent).toBe("Menu");
-    expect(menu.parentElement?.className).toMatch(/(^| )md:hidden( |$)/);
+    expect(menu.parentElement?.parentElement?.className).toMatch(/(^| )md:hidden( |$)/);
     expect(screen.getByTestId("product-hub-header").contains(menu)).toBe(true);
     expect(screen.queryByTestId("hub-drawer")).toBeNull();
 

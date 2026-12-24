@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { useParams, useSearchParams } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { useGetDebriefModelsQuery, useGetDebriefRunLogsQuery } from "@api";
 import { formatMs, formatUsd, releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
@@ -38,8 +39,8 @@ import { scenarioTitle } from "../home/SessionCard";
 
 const usd3 = (n: number) => "$" + n.toFixed(3);
 
-const PURPLE = "#8A3FFC";
-const RED = "#DA1E28";
+const PURPLE = "var(--ds-warning)";
+const RED = "var(--ds-danger)";
 
 const longDate = (ymd: string) =>
   new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-GB", {
@@ -51,8 +52,8 @@ const longDate = (ymd: string) =>
 
 const ORIGIN_CHIP: Record<Origin, string> = {
   fixed: "bg-neutral-100 text-neutral-800",
-  planned: "bg-[#F6F2FF] text-[#6929C4]",
-  top_up: "bg-[#FCF4D6] text-[#8A3800]",
+  planned: "bg-ds-accent-soft text-ds-accent",
+  top_up: "bg-ds-warning-bg text-ds-warning",
   unknown: "bg-neutral-100 text-neutral-600",
 };
 
@@ -83,7 +84,7 @@ const Tile: React.FC<{ label: string; children: React.ReactNode; testId: string 
   children,
   testId,
 }) => (
-  <div className="flex min-w-0 flex-1 flex-col gap-1.5 bg-[#F4F4F4] px-4 py-3" data-testid={testId}>
+  <div className="flex min-w-0 flex-1 flex-col gap-1.5 bg-ds-sunken px-4 py-3" data-testid={testId}>
     <span className="text-xs text-neutral-600">{label}</span>
     {children}
   </div>
@@ -93,7 +94,7 @@ const Bar: React.FC<{ pct: number }> = ({ pct }) => (
   <span className="block h-1.5 w-full bg-white">
     <span
       className="block h-1.5"
-      style={{ width: `${pct}%`, background: pct >= 100 ? RED : "#264D8E" }}
+      style={{ width: `${pct}%`, background: pct >= 100 ? RED : "var(--ds-accent)" }}
     />
   </span>
 );
@@ -103,13 +104,13 @@ const SummaryStrip: React.FC<{ view: AgentLogsView }> = ({ view }) => {
   return (
     <div className="flex min-w-0 flex-nowrap gap-3" data-testid="agent-logs-strip">
       <Tile label="Time" testId="tile-time">
-        <span className="truncate font-secondary text-[18px]">
+        <span className="truncate font-secondary text-ds-h4">
           {s.seconds != null ? `${s.seconds} s` : "—"} of {s.deadlineSeconds} s
         </span>
         <Bar pct={fillPct(s.seconds, s.deadlineSeconds)} />
       </Tile>
       <Tile label="Cost" testId="tile-cost">
-        <span className="truncate font-secondary text-[18px]">
+        <span className="truncate font-secondary text-ds-h4">
           {s.costUsd != null ? usd3(s.costUsd) : "—"}
           {s.ceilingUsd != null ? ` of ${usd3(s.ceilingUsd)}` : ""}
         </span>
@@ -117,7 +118,7 @@ const SummaryStrip: React.FC<{ view: AgentLogsView }> = ({ view }) => {
       </Tile>
       <Tile label="Planner added" testId="tile-planner">
         <span
-          className="truncate font-secondary text-[18px]"
+          className="truncate font-secondary text-ds-h4"
           title={s.plannerAdded?.join(", ") ?? ""}
         >
           {s.plannerAdded === null
@@ -155,19 +156,17 @@ const Copy: React.FC<{ text: string }> = ({ text }) => {
     window.setTimeout(() => setState("idle"), 1500);
   };
   return (
-    <button
-      type="button"
-      onClick={() => void copy()}
-      className="ml-auto border-0 bg-transparent p-0 text-xs text-primary-500 hover:underline"
-    >
-      {state === "copied" ? "Copied" : state === "failed" ? "Could not copy" : "Copy"}
-    </button>
+    <div className="ml-auto">
+      <DsButton variant="link" size="sm" onClick={() => void copy()}>
+        {state === "copied" ? "Copied" : state === "failed" ? "Could not copy" : "Copy"}
+      </DsButton>
+    </div>
   );
 };
 
 const GivenBody: React.FC<{ item: GivenItem }> = ({ item }) =>
   item.body.kind === "transcript" ? (
-    <ol className="m-0 flex max-h-[320px] list-none flex-col gap-1 overflow-auto bg-white p-3 text-[13px]">
+    <ol className="m-0 flex max-h-[320px] list-none flex-col gap-1 overflow-auto bg-white p-3 text-ds-caption">
       {item.body.lines.map((l, i) => (
         <li key={i} className="flex gap-2">
           <span className="w-[86px] shrink-0 text-neutral-600">
@@ -179,7 +178,7 @@ const GivenBody: React.FC<{ item: GivenItem }> = ({ item }) =>
       ))}
     </ol>
   ) : (
-    <p className="m-0 max-h-[320px] overflow-auto whitespace-pre-wrap break-words bg-white p-3 text-[13px] leading-normal">
+    <p className="m-0 max-h-[320px] overflow-auto whitespace-pre-wrap break-words bg-white p-3 text-ds-caption leading-normal">
       {item.body.text}
     </p>
   );
@@ -227,23 +226,23 @@ const Given: React.FC<{ entry: AgentLogEntry; expandAll: boolean }> = ({ entry: 
       <h4 className="m-0 text-xs font-normal text-neutral-600">What it was given</h4>
       <div className="flex min-w-0 flex-wrap gap-2">
         {items.map(i => (
-          <button
+          <DsButton
             key={i.key}
-            type="button"
+            variant="secondary"
+            size="sm"
             aria-expanded={open.has(i.key)}
             onClick={() => toggle(i.key)}
-            className="h-7 whitespace-nowrap rounded-sm border border-neutral-300 bg-white px-2.5 text-[13px] text-neutral-900 hover:border-primary-500"
           >
             {typeof e.input === "string" ? i.label : humanKey(i.key)}
             {i.count ? ` · ${i.count}` : ""} {open.has(i.key) ? "▴" : "▾"}
-          </button>
+          </DsButton>
         ))}
         {e.prompt && (
           <a
             href={e.prompt.href}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-7 items-center whitespace-nowrap rounded-sm border border-neutral-300 bg-white px-2.5 text-[13px]"
+            className="inline-flex h-7 items-center whitespace-nowrap rounded-sm border border-neutral-300 bg-white px-2.5 text-ds-caption"
             data-testid="log-prompt-link"
           >
             Instructions: {promptLabel(e.prompt).replace(/'s prompt/, "")} ↗
@@ -286,7 +285,6 @@ const Exact: React.FC<{ entry: AgentLogEntry; prompts: Record<string, string> }>
     <Disclosure
       label="Show the exact message and reply ▸"
       openLabel="Show the exact message and reply ▾"
-      buttonClassName="border-0 bg-transparent p-0 text-[13px] text-primary-500 hover:underline"
       buttonTestId="log-exact-toggle"
     >
       <div className="mt-2 grid grid-cols-2 gap-3" data-testid="log-exact">
@@ -333,7 +331,7 @@ const Entry: React.FC<{
   return (
     <li
       id={`log-${e.seq}`}
-      className="flex scroll-mt-4 flex-col gap-3 rounded-sm bg-[#F4F4F4] px-[18px] py-3.5"
+      className="flex scroll-mt-4 flex-col gap-3 rounded-sm bg-ds-sunken px-[18px] py-3.5"
       style={{
         border: problem ? `1px solid ${RED}` : "1px solid transparent",
         borderLeft: `3px solid ${origin === "planned" ? PURPLE : problem ? RED : "transparent"}`,
@@ -343,7 +341,7 @@ const Entry: React.FC<{
       data-attention={problem ? "true" : "false"}
     >
       <div className="flex min-w-0 flex-nowrap items-center gap-2.5" data-testid="log-entry-header">
-        <span className="shrink-0 whitespace-nowrap font-secondary text-[17px]">{titleOf(e)}</span>
+        <span className="shrink-0 whitespace-nowrap font-secondary text-ds-h4">{titleOf(e)}</span>
         <span
           className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${ORIGIN_CHIP[origin]}`}
           data-testid="log-origin"
@@ -353,15 +351,15 @@ const Entry: React.FC<{
         </span>
         {verdict && (
           <span
-            className="shrink-0 whitespace-nowrap text-[13px] font-semibold"
-            style={{ color: verdict.good ? "#0E6027" : RED }}
+            className="shrink-0 whitespace-nowrap text-ds-caption font-semibold"
+            style={{ color: verdict.good ? "var(--ds-success)" : RED }}
           >
             {verdict.text}
           </span>
         )}
         {e.error && (
           <span
-            className="shrink-0 whitespace-nowrap text-[13px] font-semibold"
+            className="shrink-0 whitespace-nowrap text-ds-caption font-semibold"
             style={{ color: RED }}
           >
             Failed
@@ -369,7 +367,7 @@ const Entry: React.FC<{
         )}
         {!e.error && e.attention && (
           <span
-            className="shrink-0 whitespace-nowrap text-[13px] font-semibold"
+            className="shrink-0 whitespace-nowrap text-ds-caption font-semibold"
             style={{ color: RED }}
           >
             Needs attention
@@ -385,7 +383,7 @@ const Entry: React.FC<{
         </span>
       </div>
 
-      <p className="m-0 text-[13px] text-neutral-800" data-testid="log-why">
+      <p className="m-0 text-ds-caption text-neutral-800" data-testid="log-why">
         <span className="text-neutral-600">Why it ran: </span>
         {whyItRan(e)}
       </p>
@@ -396,7 +394,7 @@ const Entry: React.FC<{
         <h4 className="m-0 text-xs font-normal text-neutral-600">{foundHeading(e)}</h4>
         <Found entry={e} entries={entries} expandAll={expandAll} />
         {e.error && (
-          <p className="m-0 text-[13px]" style={{ color: RED }}>
+          <p className="m-0 text-ds-caption" style={{ color: RED }}>
             Error: {e.error}
           </p>
         )}
@@ -420,27 +418,31 @@ const Timeline: React.FC<{ entries: AgentLogEntry[] }> = ({ entries }) => (
       {entries.map(e => {
         const planned = originOf(e) === "planned";
         const problem = isProblem(e);
-        const colour = problem ? RED : planned ? PURPLE : "#264D8E";
+        const colour = problem ? RED : planned ? PURPLE : "var(--ds-accent)";
         return (
           <li key={e.seq} className={planned ? "pl-4" : ""}>
-            <button
-              type="button"
-              onClick={() =>
-                document.getElementById(`log-${e.seq}`)?.scrollIntoView({ behavior: "smooth" })
-              }
-              className="flex w-full min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-left text-[13px] text-neutral-900 hover:underline"
-              data-testid="timeline-item"
-              data-dot={planned ? "outline" : "filled"}
-            >
-              <span
-                className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{
-                  background: planned ? "transparent" : colour,
-                  border: `2px solid ${colour}`,
-                }}
-              />
-              <span className="min-w-0 truncate">{titleOf(e)}</span>
-            </button>
+            <div className="grid">
+              <DsButton
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  document.getElementById(`log-${e.seq}`)?.scrollIntoView({ behavior: "smooth" })
+                }
+                data-testid="timeline-item"
+                data-dot={planned ? "outline" : "filled"}
+              >
+                <span className="flex w-full min-w-0 items-center gap-2 text-left">
+                  <span
+                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{
+                      background: planned ? "transparent" : colour,
+                      border: `2px solid ${colour}`,
+                    }}
+                  />
+                  <span className="min-w-0 truncate">{titleOf(e)}</span>
+                </span>
+              </DsButton>
+            </div>
           </li>
         );
       })}
@@ -546,7 +548,7 @@ export const AgentLogsPage: React.FC = () => {
       <span className="shrink-0">
         <BackLink to={`${ROUTES.DEBRIEF_SESSION(runId)}${qs ? `?${qs}` : ""}`}>{t.back}</BackLink>
       </span>
-      <h1 className="shrink-0 whitespace-nowrap font-secondary text-[28px] font-normal">
+      <h1 className="shrink-0 whitespace-nowrap font-secondary text-ds-h2 font-normal">
         {t.title}
       </h1>
       {view && (
@@ -621,7 +623,7 @@ export const AgentLogsPage: React.FC = () => {
                 ))}
               </ol>
             )}
-            <p className="m-0 text-[13px] text-neutral-600">
+            <p className="m-0 text-ds-caption text-neutral-600">
               {loggedFrom} · {t.note}
             </p>
           </div>

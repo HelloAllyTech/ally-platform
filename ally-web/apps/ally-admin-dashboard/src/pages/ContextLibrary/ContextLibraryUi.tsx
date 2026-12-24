@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { ContextChunk } from "@types";
@@ -115,24 +116,17 @@ export const Chip: React.FC<{
   disabled?: boolean;
   testId?: string;
 }> = ({ pressed, onClick, children, disabled, testId }) => (
-  <button
-    type="button"
+  <Button
+    variant={pressed ? "primary" : "secondary"}
+    size="sm"
     aria-pressed={pressed}
     disabled={disabled}
     onClick={onClick}
     data-testid={testId}
-    className={[
-      "inline-flex min-h-[28px] items-center gap-1 rounded-full border px-3 py-0.5 text-xs transition-colors motion-reduce:transition-none",
-      "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500",
-      "disabled:cursor-not-allowed disabled:opacity-50",
-      pressed
-        ? "border-primary-600 bg-primary-50 font-medium text-primary-700"
-        : "border-border-light bg-white text-typography-700 hover:bg-neutral-100",
-    ].join(" ")}
   >
     {pressed && <span aria-hidden>✓</span>}
     {children}
-  </button>
+  </Button>
 );
 
 /** Skeleton rows; after three seconds a line says it is still loading. */
@@ -173,13 +167,9 @@ export const InlineError: React.FC<{ what: string; reason?: string; onRetry: () 
       {en.contextLibrary.loadFailed(what)}
       {reason ? ` ${reason}` : ""}
     </span>
-    <button
-      type="button"
-      onClick={onRetry}
-      className="rounded border border-red-300 bg-white px-3 py-1 font-medium hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-    >
+    <Button variant="secondary" size="sm" onClick={onRetry}>
       {en.contextLibrary.retry}
-    </button>
+    </Button>
   </div>
 );
 
@@ -196,23 +186,17 @@ export function Segmented<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded border border-border-light">
+    <div role="group" aria-label={label} className="inline-flex gap-1">
       {options.map(option => (
-        <button
+        <Button
           key={option.id}
-          type="button"
+          variant={value === option.id ? "primary" : "secondary"}
+          size="sm"
           aria-pressed={value === option.id}
           onClick={() => onChange(option.id)}
-          className={[
-            "px-3 py-1 text-sm first:rounded-l last:rounded-r",
-            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500",
-            value === option.id
-              ? "bg-typography-900 font-medium text-white"
-              : "bg-white text-typography-700 hover:bg-neutral-100",
-          ].join(" ")}
         >
           {option.label}
-        </button>
+        </Button>
       ))}
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import type { HubCaptureResult, HubIdea } from "@api/productHubIdeas";
 import { useGetHubPassPeopleQuery } from "@api/productHubNeedsYou";
 
@@ -96,29 +97,29 @@ export const FirstReply: React.FC<{
                   role="menu"
                   className="absolute left-0 top-full z-10 mt-1 flex min-w-[180px] flex-col border border-solid border-border-light bg-white py-1 shadow-md"
                 >
-                  <button
-                    type="button"
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
                     role="menuitem"
-                    className="border-0 bg-transparent px-3 py-2 text-left text-sm text-typography-900 hover:bg-background-secondary"
                     onClick={() => {
                       setMenu(false);
                       setChanging(true);
                     }}
                   >
                     {af.changeTypeArea}
-                  </button>
+                  </DsButton>
                   {onWasQuestion && (
-                    <button
-                      type="button"
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
                       role="menuitem"
-                      className="border-0 bg-transparent px-3 py-2 text-left text-sm text-typography-900 hover:bg-background-secondary"
                       onClick={() => {
                         setMenu(false);
                         onWasQuestion();
                       }}
                     >
                       {c.wasQuestion}
-                    </button>
+                    </DsButton>
                   )}
                 </span>
               )}

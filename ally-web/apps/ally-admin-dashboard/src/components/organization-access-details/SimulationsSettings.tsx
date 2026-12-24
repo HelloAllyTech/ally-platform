@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import {
   useGetDashboardSettingsAllQuery,
   useGetTenantByIdQuery,
@@ -221,11 +221,17 @@ const SimulationsSettings = ({
       <div className="flex min-h-9 md:h-9 flex-row justify-between items-center gap-3 font-primary">
         <div className="flex flex-row items-center gap-2 text-sm text-typography-700 font-normal">
           {en.userManagement.characterLibraryEnabled}
-          <Tooltip label={en.userManagement.characterLibraryEnabledHint} align="top">
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={en.userManagement.characterLibraryEnabledHint}>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label={`${en.userManagement.characterLibraryEnabled} info`}
+              />
+            </Tooltip>
+          </TooltipProvider>
         </div>
         <div className="flex flex-row items-center gap-2">
           <ToggleSwitch
@@ -242,11 +248,17 @@ const SimulationsSettings = ({
       <div className="flex min-h-9 md:h-9 flex-row justify-between items-center gap-3 font-primary">
         <div className="flex flex-row items-center gap-2 text-sm text-typography-700 font-normal">
           {en.userManagement.progressDashboardEnabled}
-          <Tooltip label={en.userManagement.progressDashboardEnabledHint} align="top">
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={en.userManagement.progressDashboardEnabledHint}>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label={`${en.userManagement.progressDashboardEnabled} info`}
+              />
+            </Tooltip>
+          </TooltipProvider>
         </div>
         <div className="flex flex-row items-center gap-2">
           <ToggleSwitch
@@ -266,11 +278,17 @@ const SimulationsSettings = ({
       >
         <div className="flex flex-row items-center gap-2 text-sm text-typography-700 font-normal">
           {en.userManagement.textChatRoleplayEnabled}
-          <Tooltip label={en.userManagement.textChatRoleplayEnabledHint} align="top">
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={en.userManagement.textChatRoleplayEnabledHint}>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label={`${en.userManagement.textChatRoleplayEnabled} info`}
+              />
+            </Tooltip>
+          </TooltipProvider>
         </div>
         <div className="flex flex-row items-center gap-2">
           <ToggleSwitch
@@ -287,11 +305,17 @@ const SimulationsSettings = ({
       <div className="flex min-h-9 md:h-9 flex-row justify-between items-center gap-3 font-primary">
         <div className="flex flex-row items-center gap-2 text-sm text-typography-700 font-normal">
           {en.userManagement.engagementReminderEnabled}
-          <Tooltip label={en.userManagement.engagementReminderEnabledHint} align="top">
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip label={en.userManagement.engagementReminderEnabledHint}>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label={`${en.userManagement.engagementReminderEnabled} info`}
+              />
+            </Tooltip>
+          </TooltipProvider>
         </div>
         <div className="flex flex-row items-center gap-2">
           <ToggleSwitch

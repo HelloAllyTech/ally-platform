@@ -4,6 +4,7 @@ import { useDndContext } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { ArrowDown, DragIndicator, Plus, Trash, WarningAlt } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { CompletionCriteria, TrackItemContent, TrackItemType, TrackSectionFormValue } from "@types";
@@ -84,54 +85,65 @@ export const SectionNode: FC<SectionNodeProps> = ({
     >
       <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-secondary-50 group">
         <Tooltip label="Drag to reorder this section" align="top">
-          <button
-            {...attributes}
-            {...listeners}
-            type="button"
-            className="cursor-grab active:cursor-grabbing text-typography-400 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 max-lg:p-2 max-lg:-m-1"
-            aria-label="Reorder section"
-          >
-            <DragIndicator className="w-3.5 h-3.5" />
-          </button>
+          <span className="cursor-grab active:cursor-grabbing opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+            <Button
+              {...attributes}
+              {...listeners}
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<DragIndicator className="w-3.5 h-3.5" />}
+              aria-label="Reorder section"
+            />
+          </span>
         </Tooltip>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon={
+            <ArrowDown
+              className={`w-4 h-4 transition-transform ${collapsed ? "-rotate-90" : ""}`}
+            />
+          }
           onClick={() => setCollapsed(prev => !prev)}
-          className="text-typography-500 max-lg:p-2 max-lg:-m-1"
           aria-label={collapsed ? "Expand section" : "Collapse section"}
-        >
-          <ArrowDown className={`w-4 h-4 transition-transform ${collapsed ? "-rotate-90" : ""}`} />
-        </button>
+        />
         <Tooltip
           label="Learners see this name for the section, not a number. It stays with the section when you reorder."
           align="top"
         >
-          <input
-            type="text"
-            value={section.title ?? ""}
-            onChange={event => onRenameSection(sectionIndex, event.target.value)}
-            placeholder={`Section ${sectionIndex + 1}`}
-            aria-label={`Section ${sectionIndex + 1} title`}
-            className="min-w-0 flex-1 truncate rounded border border-transparent bg-transparent px-1 py-0.5 text-sm font-medium text-typography-900 placeholder:text-typography-500 hover:border-border-light focus:border-primary-500 focus:bg-white focus:outline-none"
-          />
+          <div className="min-w-0 flex-1">
+            <Input
+              type="text"
+              value={section.title ?? ""}
+              onChange={event => onRenameSection(sectionIndex, event.target.value)}
+              placeholder={`Section ${sectionIndex + 1}`}
+              aria-label={`Section ${sectionIndex + 1} title`}
+            />
+          </div>
         </Tooltip>
         {sectionHasError && <WarningAlt className="w-3.5 h-3.5 text-destructive-500" />}
-        <button
-          type="button"
-          onClick={() => onDuplicateSection(sectionIndex)}
-          className="text-xs text-typography-600 hover:text-typography-900 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 max-lg:p-2 max-lg:-m-1"
-          aria-label="Duplicate section"
-        >
-          Duplicate
-        </button>
-        <button
-          type="button"
-          onClick={() => onDeleteSection(sectionIndex)}
-          className="text-destructive-500 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 hover:text-destructive-600 max-lg:p-2 max-lg:-m-1"
-          aria-label="Delete section"
-        >
-          <Trash className="w-3.5 h-3.5" />
-        </button>
+        <span className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onDuplicateSection(sectionIndex)}
+            aria-label="Duplicate section"
+          >
+            Duplicate
+          </Button>
+        </span>
+        <span className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<Trash className="w-3.5 h-3.5" />}
+            onClick={() => onDeleteSection(sectionIndex)}
+            aria-label="Delete section"
+          />
+        </span>
       </div>
 
       {!collapsed && (
@@ -154,14 +166,14 @@ export const SectionNode: FC<SectionNodeProps> = ({
           </SortableContext>
 
           <div className="relative pl-6">
-            <button
-              type="button"
+            <Button
+              variant="link"
+              size="sm"
+              icon={<Plus className="w-3.5 h-3.5" />}
               onClick={() => setShowPicker(prev => !prev)}
-              className="inline-flex items-center gap-1 text-sm lg:text-xs text-primary-600 hover:text-primary-700 py-2.5 lg:py-1"
             >
-              <Plus className="w-3.5 h-3.5" />
               Add component
-            </button>
+            </Button>
             {showPicker && (
               <ComponentTypePicker
                 onClose={() => setShowPicker(false)}

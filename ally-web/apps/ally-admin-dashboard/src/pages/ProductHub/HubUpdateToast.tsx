@@ -2,11 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { HubUpdate } from "@api/productHubNeedsYou";
 
 import { shellCopy } from "./copy";
 import { quotedTitle, useMissedUpdates, updateTarget } from "./home/SinceAway";
-import { Button } from "./HubButton";
 
 const TOAST_MS = 8000;
 
@@ -47,7 +47,7 @@ export const HubUpdateToast: React.FC = () => {
     <div
       role="status"
       data-testid="hub-update-toast"
-      className="absolute right-3.5 top-[62px] z-40 flex w-[330px] max-w-[calc(100vw-1.75rem)] items-start gap-2.5 border border-l-[3px] border-solid border-border-light border-l-primary-500 bg-white px-3 py-2.5 text-sm text-typography-900 shadow-[0_2px_8px_rgba(0,0,0,0.18)]"
+      className="absolute right-3.5 top-[62px] z-40 flex w-[330px] max-w-[calc(100vw-1.75rem)] items-start gap-2.5 border border-l-[3px] border-solid border-border-light border-l-primary-500 bg-white px-3 py-2.5 text-sm text-typography-900 shadow-ds-float"
     >
       <span className="min-w-0 flex-1 break-words">
         <strong className="font-semibold">{u.text}</strong>
@@ -56,7 +56,7 @@ export const HubUpdateToast: React.FC = () => {
         </span>
       </span>
       <Button
-        kind="ghost"
+        variant="ghost"
         size="sm"
         onClick={() => {
           markOne(u.id);
@@ -66,14 +66,14 @@ export const HubUpdateToast: React.FC = () => {
       >
         {t.view}
       </Button>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
         aria-label={t.dismiss}
         onClick={() => setShown(null)}
-        className="flex size-6 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-typography-700"
-      >
-        ×
-      </button>
+        icon={<span aria-hidden>×</span>}
+      />
     </div>
   );
 };

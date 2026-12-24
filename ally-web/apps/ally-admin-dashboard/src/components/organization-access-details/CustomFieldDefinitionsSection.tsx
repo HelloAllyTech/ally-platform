@@ -1,8 +1,9 @@
-import { FC, useState, useId } from "react";
+import { FC, useState } from "react";
 
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
+import { Button as DsButton, RadioGroup } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetCustomFieldDefinitionsQuery,
@@ -87,8 +88,6 @@ const CustomFieldDefinitionsSection: FC<CustomFieldDefinitionsSectionProps> = ({
   tenantId,
   enabledTypes,
 }) => {
-  const formId = useId();
-
   const permissions = useSelector((state: RootState) => state.user.permissions);
   /**
    * Gate the write controls on the permission ally-be actually enforces on all
@@ -315,14 +314,14 @@ const CustomFieldDefinitionsSection: FC<CustomFieldDefinitionsSectionProps> = ({
               <h3 className="text-base font-semibold text-typography-900">
                 {isEditing ? "Edit custom field" : "Add custom field"}
               </h3>
-              <button
-                type="button"
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<span aria-hidden>×</span>}
                 onClick={closeModal}
                 aria-label={en.common.close}
-                className="inline-flex h-10 w-10 -mr-2 items-center justify-center md:h-auto md:w-auto md:mr-0 text-typography-400 hover:text-typography-700 text-lg leading-none"
-              >
-                ×
-              </button>
+              />
             </div>
 
             {/* Step 1: fill mode + field type */}
@@ -331,57 +330,40 @@ const CustomFieldDefinitionsSection: FC<CustomFieldDefinitionsSectionProps> = ({
                 {/* Fill mode picker — drives which field types are offered */}
                 <div className="flex flex-col gap-2">
                   <p className="text-sm text-typography-600">How will this field be filled?</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {(
-                      [
+                  <div>
+                    <RadioGroup
+                      label="How will this field be filled?"
+                      display="cards"
+                      value={fillMode}
+                      onValueChange={value => {
+                        const mode = value as CustomFieldFillMode;
+                        setFillMode(mode);
+                        // AI fill is only meaningful for free-text fields,
+                        // so lock the field type to TEXT when AI is picked.
+                        // Switching back to Manual restores the first
+                        // enabled type so the user can pick again.
+                        if (mode === CustomFieldFillMode.AI) {
+                          setSelectedType(CustomFieldType.TEXT);
+                        } else {
+                          setAiInstruction("");
+                          setSelectedType(
+                            (enabledTypes[0] as CustomFieldType) ?? CustomFieldType.TEXT,
+                          );
+                        }
+                      }}
+                      options={[
                         {
-                          mode: CustomFieldFillMode.MANUAL,
+                          value: CustomFieldFillMode.MANUAL,
                           label: "Manual",
-                          hint: "Filled by counselor",
+                          description: "Filled by counselor",
                         },
                         {
-                          mode: CustomFieldFillMode.AI,
+                          value: CustomFieldFillMode.AI,
                           label: "AI fill",
-                          hint: "Filled by AI after each call",
+                          description: "Filled by AI after each call",
                         },
-                      ] as const
-                    ).map(({ mode, label, hint }) => (
-                      <label
-                        key={mode}
-                        className={`flex flex-col gap-0.5 rounded-lg border px-3 py-2 cursor-pointer text-sm ${
-                          fillMode === mode
-                            ? "border-primary-500 bg-primary-50 text-primary-700"
-                            : "border-border-light text-typography-700"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="radio"
-                            name={`${formId}-fillmode`}
-                            value={mode}
-                            checked={fillMode === mode}
-                            onChange={() => {
-                              setFillMode(mode);
-                              // AI fill is only meaningful for free-text fields,
-                              // so lock the field type to TEXT when AI is picked.
-                              // Switching back to Manual restores the first
-                              // enabled type so the user can pick again.
-                              if (mode === CustomFieldFillMode.AI) {
-                                setSelectedType(CustomFieldType.TEXT);
-                              } else {
-                                setAiInstruction("");
-                                setSelectedType(
-                                  (enabledTypes[0] as CustomFieldType) ?? CustomFieldType.TEXT,
-                                );
-                              }
-                            }}
-                            className="accent-primary-500"
-                          />
-                          <span className="font-medium">{label}</span>
-                        </div>
-                        <span className="text-xs text-typography-400 pl-6">{hint}</span>
-                      </label>
-                    ))}
+                      ]}
+                    />
                   </div>
                 </div>
 
@@ -391,30 +373,15 @@ const CustomFieldDefinitionsSection: FC<CustomFieldDefinitionsSectionProps> = ({
                 {fillMode !== CustomFieldFillMode.AI && (
                   <div className="flex flex-col gap-2">
                     <p className="text-sm text-typography-600">Select field type</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {(Object.keys(FIELD_TYPE_LABELS) as CustomFieldType[])
+                    <RadioGroup
+                      label="Select field type"
+                      display="cards"
+                      value={selectedType}
+                      onValueChange={value => setSelectedType(value as CustomFieldType)}
+                      options={(Object.keys(FIELD_TYPE_LABELS) as CustomFieldType[])
                         .filter(type => enabledTypes.includes(type))
-                        .map(type => (
-                          <label
-                            key={type}
-                            className={`flex items-center gap-2 rounded-lg border px-3 py-2 cursor-pointer text-sm ${
-                              selectedType === type
-                                ? "border-primary-500 bg-primary-50 text-primary-700"
-                                : "border-border-light text-typography-700"
-                            }`}
-                          >
-                            <input
-                              type="radio"
-                              name={`${formId}-type`}
-                              value={type}
-                              checked={selectedType === type}
-                              onChange={() => setSelectedType(type)}
-                              className="accent-primary-500"
-                            />
-                            {FIELD_TYPE_LABELS[type]}
-                          </label>
-                        ))}
-                    </div>
+                        .map(type => ({ value: type, label: FIELD_TYPE_LABELS[type] }))}
+                    />
                   </div>
                 )}
 
@@ -461,23 +428,22 @@ const CustomFieldDefinitionsSection: FC<CustomFieldDefinitionsSectionProps> = ({
                             className="flex-1"
                           />
                           {options.length > 1 && (
-                            <button
-                              type="button"
+                            <DsButton
+                              variant="ghost"
+                              size="sm"
+                              iconOnly
+                              icon={<span aria-hidden>×</span>}
                               onClick={() => removeOption(idx)}
-                              className="text-typography-400 hover:text-error-500 text-base leading-none"
-                            >
-                              ×
-                            </button>
+                              aria-label={`Remove option ${idx + 1}`}
+                            />
                           )}
                         </div>
                       ))}
-                      <button
-                        type="button"
-                        onClick={addOption}
-                        className="text-xs text-primary-600 hover:text-primary-700 text-left"
-                      >
-                        + Add option
-                      </button>
+                      <div className="self-start">
+                        <DsButton variant="link" size="sm" onClick={addOption}>
+                          + Add option
+                        </DsButton>
+                      </div>
                     </div>
                   </div>
                 )}

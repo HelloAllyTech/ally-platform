@@ -358,10 +358,10 @@ describe("A Hub-born Opportunity", () => {
     const details = screen.getByTestId("opportunity-details");
     expect(within(details).getByTestId("opportunity-details-summary").textContent).toMatch(/· M$/);
     fireEvent.click(within(details).getByRole("button", { name: /Details/ }));
-    expect((within(details).getByLabelText("Planned month") as HTMLSelectElement).value).toBe(
-      "2027-01",
+    expect(within(details).getByRole("combobox", { name: "Planned month" }).textContent).toBe(
+      "Jan 2027",
     );
-    expect((within(details).getByLabelText("Size") as HTMLSelectElement).value).toBe("m");
+    expect(within(details).getByRole("combobox", { name: "Size" }).textContent).toBe("M");
   });
 
   it("offers the next step: a new one is accepted for building, not released (12-14)", async () => {

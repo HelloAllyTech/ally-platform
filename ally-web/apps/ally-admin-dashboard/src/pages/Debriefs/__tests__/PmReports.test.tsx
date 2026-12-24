@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -338,7 +339,7 @@ describe("Changes › Reports", () => {
     );
   });
 
-  it("disables Next on the newest and Previous on the oldest, and moves between periods", () => {
+  it("disables Next on the newest and Previous on the oldest, and moves between periods", async () => {
     renderAt("?view=reports&kind=monthly&period=2026-11");
     expect(screen.getByRole("button", { name: "Next month" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Previous month" })).toBeEnabled();
@@ -349,10 +350,8 @@ describe("Changes › Reports", () => {
     expect(where().get("period")).toBe("2026-09");
     expect(screen.getByRole("button", { name: "Previous month" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Next month" })).toBeEnabled();
-    fireEvent.change(screen.getByRole("combobox", { name: "Month" }), {
-      target: { value: "2026-11" },
-    });
-    expect(where().get("period")).toBe("2026-11");
+    await pickOption(screen.getByRole("combobox", { name: "Month" }), "November 2026");
+    await waitFor(() => expect(where().get("period")).toBe("2026-11"));
   });
 
   it("switching kind keeps you near the same date, in the URL", () => {

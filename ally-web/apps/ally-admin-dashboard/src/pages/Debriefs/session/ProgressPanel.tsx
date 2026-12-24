@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { EmptyPanel } from "@components/ally-guide/ConsoleStates";
 import { en, ROUTES } from "@constants";
 import {
@@ -52,15 +53,15 @@ const EvidenceLink: React.FC<{
   if (here) {
     if (turn == null) return null;
     return (
-      <button
-        type="button"
+      <Button
+        variant="link"
+        size="sm"
         title={p.thisTurnHint}
-        className="whitespace-nowrap text-primary-500 underline"
         data-testid="progress-turn-link"
         onClick={() => onTurn(turn)}
       >
         {p.thisTurn(turn)}
-      </button>
+      </Button>
     );
   }
   return (
@@ -82,7 +83,7 @@ const Evidence: React.FC<{
 }> = ({ items, runId, onTurn }) => {
   if (!items?.length) return null;
   return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px]">
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-ds-caption">
       <span className="text-neutral-600">{en.debriefs.session.progress.evidence}</span>
       {items.map((e, i) => (
         <EvidenceLink key={i} e={e} runId={runId} onTurn={onTurn} />
@@ -108,7 +109,7 @@ const SkillBlock: React.FC<{
     >
       {/* One row: the skill truncates, the trend word never wraps. */}
       <div className="flex min-w-0 flex-nowrap items-center gap-2">
-        <TruncatedTitle text={name} className="text-[15px] font-semibold" />
+        <TruncatedTitle text={name} className="text-ds-body-compact font-semibold" />
         <ConsoleTag tone={TREND_TONE[skill.trend] ?? "neutral"} testId="progress-trend">
           {p.trend[skill.trend] ?? codeWords(skill.trend)}
         </ConsoleTag>
@@ -120,7 +121,7 @@ const SkillBlock: React.FC<{
       )}
       <Evidence items={skill.evidence} runId={runId} onTurn={onTurn} />
       {skill.fhs && (
-        <div className="text-[13px] text-neutral-700" data-testid="progress-cross-check">
+        <div className="text-ds-caption text-neutral-700" data-testid="progress-cross-check">
           <span className="text-neutral-600">{p.crossCheck}</span>{" "}
           {p.crossCheckValue[skill.fhs] ?? p.crossCheckValue.absent}
         </div>
@@ -128,14 +129,14 @@ const SkillBlock: React.FC<{
       {vetoes.map((v, i) => (
         <p
           key={i}
-          className="m-0 text-[13px] text-[#8A3800]"
+          className="m-0 text-ds-caption text-ds-warning"
           data-testid="progress-held-back"
           title={v.detail ?? undefined}
         >
           {heldBackSentence(v.veto)}
         </p>
       ))}
-      <div className="text-[13px]" data-testid="progress-learner-saw">
+      <div className="text-ds-caption" data-testid="progress-learner-saw">
         {line && !skill.hiddenFromLearner ? (
           <>
             <span className="text-neutral-600">{p.learnerSaw}</span> “{line}”
@@ -180,7 +181,7 @@ export const ProgressPanel: React.FC<{
   const focusPractise = progress.focus?.practiseNext ?? progress.focus?.practise_next ?? false;
   return (
     <div className="flex flex-col gap-3" data-testid="session-progress">
-      <div className="flex flex-col gap-1 text-[13px] text-neutral-700">
+      <div className="flex flex-col gap-1 text-ds-caption text-neutral-700">
         <span>{p.intro(progress.sessions)}</span>
         {progress.shownAs && p.shownAs[progress.shownAs] && (
           <span data-testid="progress-shown-as">{p.shownAs[progress.shownAs]}</span>
@@ -207,9 +208,12 @@ export const ProgressPanel: React.FC<{
           data-testid="progress-skill"
           data-skill={v.skill}
         >
-          <TruncatedTitle text={progressSkillName(v.skill)} className="text-[15px] font-semibold" />
+          <TruncatedTitle
+            text={progressSkillName(v.skill)}
+            className="text-ds-body-compact font-semibold"
+          />
           <p
-            className="m-0 text-[13px] text-[#8A3800]"
+            className="m-0 text-ds-caption text-ds-warning"
             data-testid="progress-held-back"
             title={v.detail ?? undefined}
           >
@@ -255,7 +259,7 @@ export const ProgressPanel: React.FC<{
             <div className="flex min-w-0 flex-nowrap items-center gap-2">
               <TruncatedTitle
                 text={progressSkillName(progress.focus.skill)}
-                className="text-[15px] font-semibold"
+                className="text-ds-body-compact font-semibold"
               />
               {focusPractise && <ConsoleTag tone="info">{p.practiseNext}</ConsoleTag>}
             </div>
@@ -264,7 +268,7 @@ export const ProgressPanel: React.FC<{
                 <span className="text-neutral-600">{p.why}</span> {progress.focus.why}
               </p>
             )}
-            <div className="text-[13px]">
+            <div className="text-ds-caption">
               {focusLine?.trim() ? (
                 <>
                   <span className="text-neutral-600">{p.learnerSaw}</span> “{focusLine.trim()}”

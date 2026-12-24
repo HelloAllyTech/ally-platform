@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AccessFilterValue } from "@types";
 
@@ -19,22 +20,18 @@ export const AccessFilter: FC<AccessFilterProps> = ({ value, onChange }) => {
     <div
       role="group"
       aria-label={en.userManagement.filterByAccess}
-      className="flex items-center flex-shrink-0 rounded-md border border-border overflow-hidden"
+      className="flex flex-shrink-0 items-center gap-ds-1"
     >
       {options.map(option => (
-        <button
+        <Button
           key={option.value}
-          type="button"
+          size="sm"
+          variant={value === option.value ? "secondary" : "ghost"}
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`px-3 py-2 text-sm transition-colors ${
-            value === option.value
-              ? "bg-background-secondary text-typography-900 font-medium"
-              : "text-typography-600 hover:text-typography-900"
-          }`}
         >
           {option.label}
-        </button>
+        </Button>
       ))}
     </div>
   );

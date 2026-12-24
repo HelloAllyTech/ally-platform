@@ -3,13 +3,19 @@ import { FC, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
+  Button as DsButton,
+  Input,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
+import {
   PartnerSsoConfig,
   useGetPartnerSsoConfigQuery,
   useUpdatePartnerSsoConfigMutation,
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button, ToggleSwitch } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { getErrorMessage } from "@utils";
 
@@ -62,11 +68,17 @@ const FieldLabel: FC<{ label: string; hint?: string; htmlFor?: string }> = ({
   <div className="flex flex-row items-center gap-2 text-sm text-typography-700 font-normal">
     <label htmlFor={htmlFor}>{label}</label>
     {hint && (
-      <Tooltip label={hint} align="top">
-        <button type="button" className="cursor-pointer inline-flex items-center">
-          <TooltipIcon />
-        </button>
-      </Tooltip>
+      <TooltipProvider>
+        <Tooltip label={hint}>
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<TooltipIcon />}
+            aria-label={en.textHelpline.moreInfoAbout(label)}
+          />
+        </Tooltip>
+      </TooltipProvider>
     )}
   </div>
 );
@@ -86,20 +98,14 @@ const CopyRow: FC<{ label: string; value: string }> = ({ label, value }) => {
     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
       <span className="text-xs text-typography-600 sm:w-56 shrink-0">{label}</span>
       <code className="text-xs bg-neutral-100 rounded px-2 py-1 break-all flex-1">{value}</code>
-      <button
-        type="button"
-        onClick={copy}
-        className="text-xs text-primary-600 hover:underline self-start sm:self-center"
-        aria-label={`${t.copy} ${label}`}
-      >
-        {copied ? t.copied : t.copy}
-      </button>
+      <div className="self-start sm:self-center">
+        <DsButton variant="link" size="sm" onClick={copy} aria-label={`${t.copy} ${label}`}>
+          {copied ? t.copied : t.copy}
+        </DsButton>
+      </div>
     </div>
   );
 };
-
-const inputClass =
-  "w-full border border-border-light rounded px-3 py-2 text-sm text-typography-900 focus:outline-none focus:border-primary-500";
 
 export const PartnerSsoSettings: FC<PartnerSsoSettingsProps> = ({ tenantId }) => {
   const { data: config, isLoading, isError } = useGetPartnerSsoConfigQuery(tenantId);
@@ -195,9 +201,9 @@ export const PartnerSsoSettings: FC<PartnerSsoSettingsProps> = ({ tenantId }) =>
           const saved = savedKeyFor(pem);
           return (
             <div key={index} className="flex flex-col gap-1">
-              <textarea
+              <Textarea
                 aria-label={`${t.keysLabel} ${index + 1}`}
-                className={`${inputClass} font-mono text-xs h-32`}
+                rows={8}
                 placeholder={t.keyPlaceholder}
                 value={pem}
                 spellCheck={false}
@@ -211,13 +217,9 @@ export const PartnerSsoSettings: FC<PartnerSsoSettingsProps> = ({ tenantId }) =>
                   </span>
                 )}
                 {form.publicKeys.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeKey(index)}
-                    className="text-error-600 hover:underline"
-                  >
+                  <DsButton variant="danger" size="sm" onClick={() => removeKey(index)}>
                     {t.removeKey}
-                  </button>
+                  </DsButton>
                 )}
               </div>
               {looksPrivate(pem) && <p className="text-xs text-error-600">{t.privateKeyWarning}</p>}
@@ -225,13 +227,15 @@ export const PartnerSsoSettings: FC<PartnerSsoSettingsProps> = ({ tenantId }) =>
           );
         })}
         {form.publicKeys.length < MAX_KEYS && (
-          <button
-            type="button"
-            onClick={() => setForm({ ...form, publicKeys: [...form.publicKeys, ""] })}
-            className="text-sm text-primary-600 hover:underline self-start"
-          >
-            {t.addKey}
-          </button>
+          <div className="self-start">
+            <DsButton
+              variant="link"
+              size="sm"
+              onClick={() => setForm({ ...form, publicKeys: [...form.publicKeys, ""] })}
+            >
+              {t.addKey}
+            </DsButton>
+          </div>
         )}
       </div>
 
@@ -242,10 +246,9 @@ export const PartnerSsoSettings: FC<PartnerSsoSettingsProps> = ({ tenantId }) =>
           hint={t.loginStartHint}
           htmlFor="partner-sso-login-start"
         />
-        <input
+        <Input
           id="partner-sso-login-start"
           type="url"
-          className={inputClass}
           placeholder={t.loginStartPlaceholder}
           value={form.loginStartUrl}
           onChange={e => setForm({ ...form, loginStartUrl: e.target.value })}

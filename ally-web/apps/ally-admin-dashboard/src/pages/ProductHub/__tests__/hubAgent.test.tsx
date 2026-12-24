@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generatorApi } from "./generatorMock";
 import { ownerApi } from "./ownerDecisionsMock";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
 vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 vi.mock("@api/productHubOwnerDecisions", async () =>
@@ -528,7 +529,7 @@ describe("Hub agent (chunk 13g)", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Accept…" }));
     const dialog = screen.getByTestId("hub-generated-accept");
-    fireEvent.change(within(dialog).getByRole("combobox"), { target: { value: "7" } });
+    await pickOption(within(dialog).getByRole("combobox"), "Shubham");
     fireEvent.click(screen.getByRole("button", { name: "Accept and assign" }));
     await waitFor(() =>
       expect(ownerApi.accept).toHaveBeenCalledWith({

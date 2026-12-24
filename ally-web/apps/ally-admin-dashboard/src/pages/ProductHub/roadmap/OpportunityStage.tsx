@@ -1,9 +1,13 @@
 import React from "react";
 
+import { Select } from "@ally-ui-mono/design-system";
 import type { HubStage } from "@api/productHubRoadmap";
 
 import { parityCopy as p, stageLabel } from "../copy";
 import { SaveState, useHeldValue } from "../hubLive";
+
+/** Radix Select cannot hold an empty value: an option whose value is "" uses this stand-in. */
+const NONE = "__none";
 
 export const card = "border border-solid border-border-light bg-white";
 export const cardHead = "m-0 text-base font-semibold uppercase text-typography-700";
@@ -123,22 +127,19 @@ export const DetailSelect: React.FC<{
       ) : (
         <span className="flex items-center gap-2">
           <SaveState saving={held.saving} saved={held.saved} />
-          <select
-            id={id}
-            value={held.value}
-            disabled={disabled}
-            onChange={e => {
-              const next = e.target.value;
-              void held.hold(next, async () => onChange(next));
-            }}
-            className="min-h-8 max-w-[200px] border border-solid border-border-medium bg-white px-2 text-base text-typography-900"
-          >
-            {options.map(o => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <span className="max-w-[200px]">
+            <Select
+              id={id}
+              aria-label={label}
+              value={held.value || NONE}
+              disabled={disabled}
+              onValueChange={v => {
+                const next = v === NONE ? "" : v;
+                void held.hold(next, async () => onChange(next));
+              }}
+              options={options.map(o => ({ value: o.value || NONE, label: o.label }))}
+            />
+          </span>
         </span>
       )}
       {after && <span className="text-typography-900">{after}</span>}

@@ -3,6 +3,7 @@ import { FC, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { TooltipIcon, Trash } from "@assets";
 import { Button, SegmentedToggle } from "@components";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -195,9 +196,15 @@ export const QuestionMediaField: FC<QuestionMediaFieldProps> = ({ questionPath }
           label={`A photo or short clip shown with the question, so you can ask what the learner notices — not just what they can recall. Images up to ${formatMb(MAX_QUESTION_IMAGE_BYTES)}, uploaded videos up to ${formatMb(MAX_QUESTION_VIDEO_BYTES)} and ${MAX_QUESTION_VIDEO_SECONDS / 60} minutes. Keep it small: the learner has to load it before they can answer.`}
           align="top"
         >
-          <button type="button" className="cursor-pointer inline-flex items-center">
-            <TooltipIcon />
-          </button>
+          <span className="inline-flex items-center">
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label="More information"
+            />
+          </span>
         </Tooltip>
       </span>
 
@@ -254,19 +261,24 @@ export const QuestionMediaField: FC<QuestionMediaFieldProps> = ({ questionPath }
                   label="Required. Read aloud to learners using a screen reader, and shown if the image fails to load. Describe what the picture shows — not what the answer is."
                   align="top"
                 >
-                  <button type="button" className="cursor-pointer inline-flex items-center">
-                    <TooltipIcon />
-                  </button>
+                  <span className="inline-flex items-center">
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      icon={<TooltipIcon />}
+                      aria-label="More information"
+                    />
+                  </span>
                 </Tooltip>
               </span>
-              <input
+              <Input
                 id={`${questionPath}.media.alt`}
                 type="text"
                 maxLength={MAX_QUESTION_MEDIA_ALT_LENGTH}
                 value={media.alt ?? ""}
                 onChange={event => setMedia({ ...media, alt: event.target.value })}
                 placeholder="e.g. A swollen left ankle, bruised along the outer edge"
-                className="w-full border border-border-light rounded-md px-2 py-1 text-sm outline-none focus:border-primary-400"
               />
             </div>
           )}
@@ -299,14 +311,14 @@ export const QuestionMediaField: FC<QuestionMediaFieldProps> = ({ questionPath }
                   {isUploading ? "Uploading…" : "Replace"}
                 </Button>
               )}
-              <button
-                type="button"
+              <DsButton
+                variant="danger"
+                size="sm"
+                icon={<Trash className="w-3.5 h-3.5" />}
                 onClick={() => setMedia(undefined)}
-                className="inline-flex items-center gap-1 text-xs text-destructive-500 hover:text-destructive-600"
               >
-                <Trash className="w-3.5 h-3.5" />
                 Remove
-              </button>
+              </DsButton>
             </div>,
             media.kind === "image",
           )}
@@ -325,13 +337,14 @@ export const QuestionMediaField: FC<QuestionMediaFieldProps> = ({ questionPath }
           {mode === "link" ? (
             <div className="flex flex-col gap-1">
               <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={linkInput}
-                  onChange={event => setLinkInput(event.target.value)}
-                  placeholder="Paste a YouTube, Vimeo or Loom link"
-                  className="flex-1 min-w-0 border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400"
-                />
+                <div className="min-w-0 flex-1">
+                  <Input
+                    type="text"
+                    value={linkInput}
+                    onChange={event => setLinkInput(event.target.value)}
+                    placeholder="Paste a YouTube, Vimeo or Loom link"
+                  />
+                </div>
                 <Button
                   variant={ButtonVariant.SECONDARY}
                   className="!h-10 text-sm"

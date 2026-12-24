@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyQuestionInsight } from "@types";
 
@@ -50,15 +51,17 @@ export const QuestionInsight: React.FC<QuestionInsightProps> = ({
         {insight.concept && <span className="text-xs text-typography-600">{insight.concept}</span>}
       </div>
       <p className="m-0 text-sm text-typography-900">{insight.takeaway}</p>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={detailId}
-        onClick={() => setOpen(o => !o)}
-        className="self-start cursor-pointer text-sm text-primary-700 underline hover:text-primary-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
-      >
-        {open ? t.less : t.more}
-      </button>
+      <span className="self-start">
+        <Button
+          variant="link"
+          size="sm"
+          aria-expanded={open}
+          aria-controls={detailId}
+          onClick={() => setOpen(o => !o)}
+        >
+          {open ? t.less : t.more}
+        </Button>
+      </span>
       {open && (
         <div id={detailId} className="flex flex-col gap-2">
           {insight.detail && <p className="m-0 text-sm text-typography-800">{insight.detail}</p>}

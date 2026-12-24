@@ -4,6 +4,7 @@ import { Refresh } from "@icons";
 import { MotionConfig, motion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   rowsOfItemsResponse,
   useGetRoadmapItemsQuery,
@@ -382,13 +383,9 @@ export const RoadmapQueuePage: React.FC = () => {
       )}
       {touch && (
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setFilterSheetOpen(true)}
-            className="inline-flex min-h-11 items-center gap-1 rounded border border-border-light px-3 text-sm"
-          >
+          <DsButton variant="secondary" size="lg" onClick={() => setFilterSheetOpen(true)}>
             {copy.mobile.filterSort}
-          </button>
+          </DsButton>
           <RoadmapIconButton label={copy.refresh} onClick={() => void refresh()} large>
             <Refresh size={18} aria-hidden />
           </RoadmapIconButton>

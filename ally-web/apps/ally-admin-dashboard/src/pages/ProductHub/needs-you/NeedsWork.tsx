@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { useReplyHubDraftNoteMutation } from "@api/productHubDraftNotes";
 import type {
@@ -223,7 +224,7 @@ const ReplyRow: React.FC<{ reply: HubReplyWaiting }> = ({ reply: r }) => {
       </span>
       {open ? (
         <div className="flex flex-col gap-1.5">
-          <textarea
+          <Textarea
             aria-label={c.replyLabel}
             rows={2}
             autoFocus
@@ -233,7 +234,6 @@ const ReplyRow: React.FC<{ reply: HubReplyWaiting }> = ({ reply: r }) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) go();
               if (e.key === "Escape") setOpen(false);
             }}
-            className="resize-none border-0 border-b border-solid border-gray-500 bg-background-secondary p-2 text-sm outline-none focus:border-primary-500"
           />
           <div className="flex gap-2">
             <Button

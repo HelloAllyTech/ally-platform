@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { ToggleSwitch } from "@components";
@@ -21,8 +22,6 @@ interface QuizSettingsFieldsProps {
 
 const rowClass = "flex items-center justify-between gap-4 py-2";
 const labelClass = "text-sm text-typography-800";
-const numberInput =
-  "w-24 border border-border-light rounded-md px-2 py-1 text-sm outline-none focus:border-primary-400";
 
 /** Quiz-level settings. `passScore` is authoritative here; the server mirrors it. */
 export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
@@ -51,26 +50,34 @@ export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
             label="Minimum percentage of points a learner needs to pass this quiz."
             align="top"
           >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <span className="inline-flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </span>
           </Tooltip>
         </span>
         <Controller
           control={control}
           name={`${base}.passScore`}
           render={({ field }) => (
-            <input
-              type="number"
-              min={0}
-              max={100}
-              className={numberInput}
-              value={field.value ?? ""}
-              onChange={event =>
-                field.onChange(event.target.value === "" ? undefined : Number(event.target.value))
-              }
-              onWheel={event => event.currentTarget.blur()}
-            />
+            <div className="w-24">
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                aria-label="Pass score (%)"
+                value={field.value ?? ""}
+                onChange={event =>
+                  field.onChange(event.target.value === "" ? undefined : Number(event.target.value))
+                }
+                onWheel={event => event.currentTarget.blur()}
+              />
+            </div>
           )}
         />
       </div>
@@ -86,9 +93,15 @@ export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
             }
             align="top"
           >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <span className="inline-flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </span>
           </Tooltip>
         </span>
         <Controller
@@ -113,9 +126,15 @@ export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
             label="Randomizes the order questions appear in for each learner. Doesn't affect the order of answer options within a question — that's Shuffle options, below."
             align="top"
           >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <span className="inline-flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </span>
           </Tooltip>
         </span>
         <Controller
@@ -134,9 +153,15 @@ export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
             label="Randomizes the order of answer options (e.g. multiple-choice, matching) within each question."
             align="top"
           >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <span className="inline-flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </span>
           </Tooltip>
         </span>
         <Controller
@@ -155,9 +180,15 @@ export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
             label="Controls when learners see each question's explanation text: right after answering, only after submitting the whole quiz, or never."
             align="top"
           >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <span className="inline-flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon={<TooltipIcon />}
+                aria-label="More information"
+              />
+            </span>
           </Tooltip>
         </span>
         <Controller

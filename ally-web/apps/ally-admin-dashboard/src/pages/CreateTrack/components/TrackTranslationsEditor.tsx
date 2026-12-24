@@ -2,6 +2,7 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import {
   useGetTrackTranslationQuery,
@@ -70,8 +71,6 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 const labelClass = "text-sm font-medium text-typography-800";
-const inputClass =
-  "w-full border border-border-light rounded-md px-3 py-2 text-sm outline-none focus:border-primary-400";
 
 interface TrackTranslationsEditorProps {
   /** Null before the course has been saved once — there is nothing to translate. */
@@ -276,9 +275,13 @@ export const TrackTranslationsEditor: FC<TrackTranslationsEditorProps> = ({ trac
             label="You author in English. Ally translates into each language you pick here, then you review and publish it. Learners choose from the published languages."
             align="bottom"
           >
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label="About languages"
+            />
           </Tooltip>
         </div>
         <p className="mt-1 text-sm text-typography-600">
@@ -300,19 +303,16 @@ export const TrackTranslationsEditor: FC<TrackTranslationsEditorProps> = ({ trac
         {(data?.availableLanguages ?? []).map(language => {
           const isSelected = selectedIds.has(language.languageId);
           return (
-            <button
+            <DsButton
               key={language.languageId}
-              type="button"
+              variant={isSelected ? "primary" : "secondary"}
+              size="sm"
+              aria-pressed={isSelected}
               disabled={isSavingLanguages || isFetching}
               onClick={() => handleToggleLanguage(language.languageId)}
-              className={`rounded-full border px-3 py-2 lg:py-1 text-sm lg:text-xs transition-colors disabled:opacity-50 ${
-                isSelected
-                  ? "border-primary-400 bg-primary-50 text-primary-700"
-                  : "border-border-light text-typography-600 hover:border-primary-300"
-              }`}
             >
               {language.label}
-            </button>
+            </DsButton>
           );
         })}
       </div>
@@ -433,23 +433,22 @@ export const TrackTranslationsEditor: FC<TrackTranslationsEditorProps> = ({ trac
             <label className={labelClass} htmlFor="translation-language">
               Editing in
             </label>
-            <select
-              id="translation-language"
-              className={`${inputClass} w-auto`}
-              value={editingLanguageId ?? SOURCE_LANGUAGE_CODE}
-              onChange={event =>
-                setEditingLanguageId(
-                  event.target.value === SOURCE_LANGUAGE_CODE ? null : Number(event.target.value),
-                )
-              }
-            >
-              <option value={SOURCE_LANGUAGE_CODE}>English (source)</option>
-              {summaries.map(summary => (
-                <option key={summary.languageId} value={summary.languageId}>
-                  {summary.languageLabel}
-                </option>
-              ))}
-            </select>
+            <div className="w-56">
+              <Select
+                id="translation-language"
+                value={String(editingLanguageId ?? SOURCE_LANGUAGE_CODE)}
+                onValueChange={value =>
+                  setEditingLanguageId(value === SOURCE_LANGUAGE_CODE ? null : Number(value))
+                }
+                options={[
+                  { value: SOURCE_LANGUAGE_CODE, label: "English (source)" },
+                  ...summaries.map(summary => ({
+                    value: String(summary.languageId),
+                    label: summary.languageLabel,
+                  })),
+                ]}
+              />
+            </div>
 
             {editingLanguageId !== null && (
               <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -519,8 +518,7 @@ export const TrackTranslationsEditor: FC<TrackTranslationsEditorProps> = ({ trac
                             Localised video URL (optional — blank means learners see the English
                             cut)
                           </label>
-                          <input
-                            className={inputClass}
+                          <Input
                             defaultValue={item.media?.url ?? ""}
                             placeholder="https://…"
                             onBlur={event => handleMediaChange(item.id, event.target.value)}
@@ -559,8 +557,7 @@ export const TrackTranslationsEditor: FC<TrackTranslationsEditorProps> = ({ trac
                               >
                                 View the English original
                               </a>
-                              <input
-                                className={inputClass}
+                              <Input
                                 defaultValue={question.url ?? ""}
                                 placeholder="https://… (blank = use the original)"
                                 onBlur={event =>
@@ -666,8 +663,7 @@ const FieldGroup: FC<FieldGroupProps> = ({
                   <p className="whitespace-pre-wrap text-xs text-typography-600">{field.english}</p>
                 )}
               </div>
-              <textarea
-                className={`${inputClass} min-h-[64px] resize-y`}
+              <Textarea
                 value={value}
                 placeholder="Not translated yet"
                 onChange={event => onChange(scope, entityId, field.path, event.target.value)}

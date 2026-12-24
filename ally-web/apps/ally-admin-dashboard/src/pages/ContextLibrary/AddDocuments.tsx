@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { ChevronDown, FilePlus2, FileUp, PenLine, Plus, Table2, UploadCloud } from "lucide-react";
 
+import { Button, Checkbox, Field, Input, Menu } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { ContextAudience, ContextCollection } from "@types";
 
@@ -198,42 +199,35 @@ export const AddDocumentsDialog: React.FC<{
         <fieldset className="space-y-1">
           <legend className="mb-1 text-xs text-typography-700">{strings.targetLabel}</legend>
           {documentCollections.map(c => (
-            <label key={c.id} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={targets.includes(c.id)}
-                onChange={event =>
-                  setTargets(previous =>
-                    event.target.checked ? [...previous, c.id] : previous.filter(id => id !== c.id),
-                  )
-                }
-              />
-              {c.name}
-            </label>
+            <Checkbox
+              key={c.id}
+              label={c.name}
+              checked={targets.includes(c.id)}
+              onCheckedChange={checked =>
+                setTargets(previous =>
+                  checked ? [...previous, c.id] : previous.filter(id => id !== c.id),
+                )
+              }
+            />
           ))}
           {!targets.length && <p className="text-xs text-red-700">{strings.pickCollection}</p>}
         </fieldset>
         <div className="grid grid-cols-2 gap-3">
-          <label className="text-sm">
-            <span className="mb-1 block text-xs text-typography-700" title={strings.versionHelp}>
-              {strings.version}
-            </span>
-            <input
+          <Field label={strings.version}>
+            <Input
               value={docVersion}
               onChange={event => setDocVersion(event.target.value)}
               maxLength={64}
-              className="h-9 w-full rounded border border-border-light px-2"
+              title={strings.versionHelp}
             />
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block text-xs text-typography-700">{strings.year}</span>
-            <input
+          </Field>
+          <Field label={strings.year}>
+            <Input
               value={year}
               onChange={event => setYear(event.target.value.replace(/\D/g, "").slice(0, 4))}
               inputMode="numeric"
-              className="h-9 w-full rounded border border-border-light px-2"
             />
-          </label>
+          </Field>
         </div>
         <AudiencePicker
           value={audience}
@@ -243,21 +237,12 @@ export const AddDocumentsDialog: React.FC<{
         />
         <p className="text-xs text-typography-600">{en.contextLibrary.firstRun.privacy}</p>
         <div className="flex justify-end gap-2 border-t border-border-light pt-3">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded px-4 py-2 text-sm hover:bg-neutral-100"
-          >
+          <Button variant="ghost" onClick={onCancel}>
             {strings.cancel}
-          </button>
-          <button
-            ref={addRef}
-            type="submit"
-            disabled={!ready}
-            className="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
+          </Button>
+          <Button ref={addRef} type="submit" disabled={!ready}>
             {strings.confirm}
-          </button>
+          </Button>
         </div>
       </form>
     </Sheet>
@@ -292,33 +277,30 @@ export const FirstRunHero: React.FC<{
               {strings.collectionsLabel}
             </legend>
             {documentCollections.map(c => (
-              <label key={c.id} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={targets.includes(c.id)}
-                  onChange={event =>
-                    setTargets(previous =>
-                      event.target.checked
-                        ? [...previous, c.id]
-                        : previous.filter(id => id !== c.id),
-                    )
-                  }
-                />
-                {c.name}
-              </label>
+              <Checkbox
+                key={c.id}
+                label={c.name}
+                checked={targets.includes(c.id)}
+                onCheckedChange={checked =>
+                  setTargets(previous =>
+                    checked ? [...previous, c.id] : previous.filter(id => id !== c.id),
+                  )
+                }
+              />
             ))}
           </fieldset>
           <p className="mt-4 text-sm text-typography-600">
             {strings.dropHere} {strings.or}
           </p>
-          <button
-            type="button"
-            disabled={!targets.length}
-            onClick={() => inputRef.current?.click()}
-            className="mt-2 inline-flex items-center gap-2 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
-            <FileUp size={14} aria-hidden /> {en.contextLibrary.drop.chooseFiles}
-          </button>
+          <div className="mt-2 flex justify-center">
+            <Button
+              disabled={!targets.length}
+              icon={<FileUp size={14} aria-hidden />}
+              onClick={() => inputRef.current?.click()}
+            >
+              {en.contextLibrary.drop.chooseFiles}
+            </Button>
+          </div>
           <input
             ref={inputRef}
             type="file"
@@ -335,13 +317,9 @@ export const FirstRunHero: React.FC<{
       )}
       {canEdit && (
         <div className="mt-4">
-          <button
-            type="button"
-            onClick={onWrite}
-            className="text-sm text-primary-600 underline-offset-2 hover:underline"
-          >
+          <Button variant="link" size="sm" onClick={onWrite}>
             {strings.orWrite}
-          </button>
+          </Button>
         </div>
       )}
     </section>
@@ -358,43 +336,6 @@ export const AddMenu: React.FC<{
   onChoose: (choice: AddChoice) => void;
 }> = ({ canUpload, canWrite, onChoose }) => {
   const strings = en.contextLibrary.add;
-  const [open, setOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    menuRef.current?.querySelector<HTMLButtonElement>("[role=menuitem]:not([disabled])")?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault();
-        const items = Array.from(
-          menuRef.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not([disabled])") ??
-            [],
-        );
-        const index = items.indexOf(document.activeElement as HTMLButtonElement);
-        const next =
-          items[(index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length];
-        next?.focus();
-      }
-    };
-    const onClick = (event: MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node) && event.target !== buttonRef.current) {
-        setOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("mousedown", onClick);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("mousedown", onClick);
-    };
-  }, [open]);
-
   const items: Array<{
     id: AddChoice;
     label: string;
@@ -420,48 +361,20 @@ export const AddMenu: React.FC<{
   ];
 
   return (
-    <div className="relative">
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(value => !value)}
-        className="inline-flex h-10 items-center gap-2 rounded bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
-        data-testid="cl-add-button"
-      >
-        <Plus size={16} aria-hidden /> {strings.button}
-        <ChevronDown size={14} aria-hidden />
-      </button>
-      {open && (
-        <div
-          ref={menuRef}
-          role="menu"
-          aria-label={strings.menuLabel}
-          className="absolute right-0 z-40 mt-1 w-72 rounded-lg border border-border-light bg-white py-1 shadow-lg"
-        >
-          {items.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              role="menuitem"
-              disabled={!item.enabled}
-              onClick={() => {
-                setOpen(false);
-                buttonRef.current?.focus();
-                onChoose(item.id);
-              }}
-              className="flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <item.icon size={16} aria-hidden className="mt-0.5 shrink-0 text-typography-600" />
-              <span>
-                <span className="block text-sm font-medium">{item.label}</span>
-                <span className="block text-xs text-typography-600">{item.hint}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <Menu
+      trigger={
+        <Button icon={<Plus size={16} aria-hidden />} data-testid="cl-add-button">
+          {strings.button}
+          <ChevronDown size={14} aria-hidden />
+        </Button>
+      }
+      items={items.map(item => ({
+        id: item.id,
+        label: item.label,
+        icon: <item.icon size={16} aria-hidden />,
+        disabled: !item.enabled,
+        onSelect: () => onChoose(item.id),
+      }))}
+    />
   );
 };

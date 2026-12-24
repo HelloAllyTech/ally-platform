@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubEditToReview,
@@ -195,8 +196,8 @@ export const homeNeeds = (
   return sorted;
 };
 
-const quickButton =
-  "min-w-0 max-w-[260px] shrink cursor-pointer truncate border border-solid border-border-medium bg-white px-3 py-1.5 text-sm text-typography-900 hover:bg-background-secondary";
+/** Wraps a one-click answer so a long label can shrink in the row. */
+const quickSlot = "flex min-w-0 max-w-[260px] shrink";
 
 /**
  * A leader choice's one click: "Make <suggested> the leader", once the people are read (the same
@@ -210,14 +211,11 @@ const LeaderQuick: React.FC<{ code: string; onPick: (p: HubLeaderOption) => void
   const suggested = data?.people.find(p => p.suggested && !p.current);
   if (!suggested?.name) return null;
   return (
-    <button
-      type="button"
-      onClick={() => onPick(suggested)}
-      title={c.leaderHint}
-      className={quickButton}
-    >
-      {roadmapCopy.leader.make(suggested.name)}
-    </button>
+    <span className={quickSlot}>
+      <Button variant="secondary" size="sm" onClick={() => onPick(suggested)} title={c.leaderHint}>
+        {roadmapCopy.leader.make(suggested.name)}
+      </Button>
+    </span>
   );
 };
 
@@ -381,44 +379,48 @@ export const HomeNeeds: React.FC<{
               </span>
               <span className="flex w-full min-w-0 items-center justify-end gap-4 md:w-auto md:shrink-0 max-md:justify-between">
                 {row.quick && (
-                  <button
-                    type="button"
-                    onClick={() => quickAnswer(row, row.quick!)}
-                    title={c.quickHint(row.quick)}
-                    className={quickButton}
-                  >
-                    {c.quick(row.quick)}
-                  </button>
+                  <span className={quickSlot}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => quickAnswer(row, row.quick!)}
+                      title={c.quickHint(row.quick)}
+                    >
+                      {c.quick(row.quick)}
+                    </Button>
+                  </span>
                 )}
                 {row.leader && (
                   <LeaderQuick code={row.leader} onPick={p => quickLeader(row, row.leader!, p)} />
                 )}
                 {row.edit && (
-                  <button
-                    type="button"
-                    onClick={() => quickEdit(row, row.edit!)}
-                    className={quickButton}
-                  >
-                    {workCopy.accept}
-                  </button>
+                  <span className={quickSlot}>
+                    <Button variant="secondary" size="sm" onClick={() => quickEdit(row, row.edit!)}>
+                      {workCopy.accept}
+                    </Button>
+                  </span>
                 )}
                 {row.readyIdea && (
-                  <button
-                    type="button"
-                    onClick={() => quickReady(row, row.readyIdea!)}
-                    className={quickButton}
-                  >
-                    {workCopy.make}
-                  </button>
+                  <span className={quickSlot}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => quickReady(row, row.readyIdea!)}
+                    >
+                      {workCopy.make}
+                    </Button>
+                  </span>
                 )}
                 {row.stuck && (
-                  <button
-                    type="button"
-                    onClick={() => quickStuck(row, row.stuck!.code)}
-                    className={quickButton}
-                  >
-                    {workCopy.acceptForBuilding}
-                  </button>
+                  <span className={quickSlot}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => quickStuck(row, row.stuck!.code)}
+                    >
+                      {workCopy.acceptForBuilding}
+                    </Button>
+                  </span>
                 )}
                 <Link
                   to={row.to}

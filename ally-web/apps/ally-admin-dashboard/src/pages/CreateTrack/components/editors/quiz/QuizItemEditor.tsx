@@ -2,6 +2,7 @@ import { FC, useState } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
+import { Button, Input, Menu } from "@ally-ui-mono/design-system";
 import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { ToggleSwitch } from "@components";
@@ -90,7 +91,6 @@ export const QuizItemEditor: FC<QuizItemEditorProps> = ({
 }) => {
   const { control, setValue } = useFormContext<TrackFormValues>();
   const base = `sections.${sectionIndex}.items.${itemIndex}` as const;
-  const [showAddMenu, setShowAddMenu] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const { fields, append, remove } = useFieldArray({
@@ -104,7 +104,6 @@ export const QuizItemEditor: FC<QuizItemEditorProps> = ({
   const addQuestion = (type: QuizQuestionType) => {
     append(createQuestionOfType(type));
     setActiveIndex(fields.length);
-    setShowAddMenu(false);
   };
 
   const removeQuestion = (index: number) => {
@@ -158,29 +157,19 @@ export const QuizItemEditor: FC<QuizItemEditorProps> = ({
               );
             })}
 
-            <div className="relative mt-1">
-              <button
-                type="button"
-                onClick={() => setShowAddMenu(prev => !prev)}
-                className="w-full inline-flex items-center justify-center gap-1 border border-dashed border-border-dark rounded-md py-2 text-sm text-typography-600 hover:bg-secondary-50"
-              >
-                <Plus className="w-4 h-4" />
-                Add question
-              </button>
-              {showAddMenu && (
-                <div className="absolute z-20 left-0 right-0 mt-1 bg-white border border-border-light rounded-md shadow-lg py-1">
-                  {QUESTION_TYPE_ORDER.map(type => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => addQuestion(type)}
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-secondary-50 text-typography-800"
-                    >
-                      {QUIZ_QUESTION_TYPE_LABELS[type]}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div className="mt-1 flex flex-col">
+              <Menu
+                trigger={
+                  <Button variant="secondary" size="sm" icon={<Plus className="w-4 h-4" />}>
+                    Add question
+                  </Button>
+                }
+                items={QUESTION_TYPE_ORDER.map(type => ({
+                  id: type,
+                  label: QUIZ_QUESTION_TYPE_LABELS[type],
+                  onSelect: () => addQuestion(type),
+                }))}
+              />
             </div>
           </div>
 
@@ -246,12 +235,15 @@ export const QuizItemEditor: FC<QuizItemEditorProps> = ({
                             label="Counts towards the quiz score. Turn off for survey or reflection questions — the correct answer then becomes optional."
                             align="top"
                           >
-                            <button
-                              type="button"
-                              className="cursor-pointer inline-flex items-center"
-                            >
-                              <TooltipIcon />
-                            </button>
+                            <span className="inline-flex items-center">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                iconOnly
+                                icon={<TooltipIcon />}
+                                aria-label="More information"
+                              />
+                            </span>
                           </Tooltip>
                         </span>
                         <Controller
@@ -275,12 +267,15 @@ export const QuizItemEditor: FC<QuizItemEditorProps> = ({
                               label="When off, learners still see whether they were right, but not the answer. Your explanation (if shown) may still give it away."
                               align="top"
                             >
-                              <button
-                                type="button"
-                                className="cursor-pointer inline-flex items-center"
-                              >
-                                <TooltipIcon />
-                              </button>
+                              <span className="inline-flex items-center">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  iconOnly
+                                  icon={<TooltipIcon />}
+                                  aria-label="More information"
+                                />
+                              </span>
                             </Tooltip>
                           </span>
                           <Controller
@@ -308,9 +303,15 @@ export const QuizItemEditor: FC<QuizItemEditorProps> = ({
                       label="Only shown to learners if enabled under Quiz settings → Show explanations, below."
                       align="top"
                     >
-                      <button type="button" className="cursor-pointer inline-flex items-center">
-                        <TooltipIcon />
-                      </button>
+                      <span className="inline-flex items-center">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          icon={<TooltipIcon />}
+                          aria-label="More information"
+                        />
+                      </span>
                     </Tooltip>
                   </span>
                   <Controller
@@ -338,18 +339,20 @@ export const QuizItemEditor: FC<QuizItemEditorProps> = ({
                       control={control}
                       name={`${questionPath}.points`}
                       render={({ field }) => (
-                        <input
-                          type="number"
-                          min={1}
-                          className="w-20 border border-border-light rounded-md px-2 py-1 text-sm outline-none focus:border-primary-400"
-                          value={field.value ?? ""}
-                          onChange={event =>
-                            field.onChange(
-                              event.target.value === "" ? undefined : Number(event.target.value),
-                            )
-                          }
-                          onWheel={event => event.currentTarget.blur()}
-                        />
+                        <div className="w-20">
+                          <Input
+                            type="number"
+                            min={1}
+                            aria-label="Points"
+                            value={field.value ?? ""}
+                            onChange={event =>
+                              field.onChange(
+                                event.target.value === "" ? undefined : Number(event.target.value),
+                              )
+                            }
+                            onWheel={event => event.currentTarget.blur()}
+                          />
+                        </div>
                       )}
                     />
                   </div>
