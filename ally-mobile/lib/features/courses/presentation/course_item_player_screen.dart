@@ -421,6 +421,7 @@ class _CourseItemPlayerScreenState
           onExit: _exitToOverview,
           onRequestNext: _goNextOrOverview,
           isLastItem: isLastItem,
+          hasDiscussion: item.hasDiscussion,
         );
       case 'VIDEO':
         return VideoItemPlayer(
