@@ -35,6 +35,7 @@ import {
 } from "./DecisionFormats";
 import { useOtherWaitingCount } from "./decisionRows";
 import { DecidedContext, DecisionsBar } from "./DecisionsBar";
+import { TodayShort } from "./TodayShort";
 import { InlineLoading } from "../HubControls";
 
 const sourceName = (s: string) => c.source[s] ?? c.source.other;
@@ -273,6 +274,7 @@ export const DecisionStream: React.FC<{ whenEmpty: React.ReactNode }> = ({ whenE
         total={data.total + others}
         onDecide={decide}
       />
+      <TodayShort />
     </div>
   );
 

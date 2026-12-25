@@ -17,6 +17,8 @@ export interface GenerationRunRequest {
   gatewayUrl: string;
   budgetUsd: number;
   maxDrafts: number;
+  /** 12-25: how many questions one draft asks people. An older ally-ai ignores it. */
+  questionLimits?: { min: number; max: number };
   explorationShare: number;
   evidenceBar: { minSignals: number; minPersonNotes: number };
   sources: string[];

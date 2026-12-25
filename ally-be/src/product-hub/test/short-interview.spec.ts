@@ -258,6 +258,60 @@ describe('the short interview (12-22)', () => {
     expect(view.checks.total).toBe(3);
   });
 
+  const ask = (key: string) =>
+    call(
+      'hub_ask_question',
+      {
+        criterionKeys: [key],
+        text: `What about ${key.replace(/_/g, ' ')}?`,
+        why: 'It is not clear yet.',
+        noOptionsReason: 'Only you know.',
+      },
+      lastRun().id,
+    );
+
+  it('12-25: at the most, asks no more; the last answer is graded, then the agent writes what is left', async () => {
+    (store as any).questionLimits = async () => ({ min: 0, max: 1 });
+    const second: Record<string, any>[] = [];
+    ai.script = async (req) => {
+      if (req.pass === 'fast') {
+        await grade(['who_it_affects']);
+        return;
+      }
+      await ask('who_it_affects');
+      second.push(await ask('pain_or_gain'));
+    };
+    await service.start(ME, IDEA);
+    await flush();
+    expect(second[0]).toMatchObject({ refused: 'question_limit' });
+    // One waits for its person: nothing is written over it.
+    expect(calls).toHaveLength(0);
+    const card = store.questionRows[0];
+    await new Promise((r) => setTimeout(r, 5));
+    await service.answer(ME, IDEA, card.id, 'Trainers cannot tell who.');
+    await new Promise((r) => setTimeout(r, 5));
+    await flush();
+    expect(store.questionRows).toHaveLength(1);
+    expect(calls).toHaveLength(1);
+    expect(await partOf('pain_or_gain')).toMatchObject({ by: 'agent' });
+    expect(await partOf('who_it_affects')).toMatchObject({ by: 'person' });
+    expect(w.ideaPieces.every((p) => p.state === 'locked')).toBe(true);
+  });
+
+  it("12-25: the least hands the person the agent's next checks, never one only a source settles", async () => {
+    (store as any).questionLimits = async () => ({ min: 1, max: 5 });
+    ai.script = async () => {
+      await grade(THREE);
+      await ask('outcome');
+    };
+    await service.start(ME, IDEA);
+    await flush();
+    expect(store.questionRows.map((q) => q.criterionKeys)).toEqual([
+      ['outcome'],
+    ]);
+    expect(calls).toHaveLength(0);
+  });
+
   it('writes from the definitions the idea started with, and keeps how it does not fit', async () => {
     const asked: string[][] = [];
     (service as any).definitions = {

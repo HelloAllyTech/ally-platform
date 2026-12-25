@@ -351,6 +351,16 @@ def build_drafter_graph(run: HubRun):
             "similarOpportunities": similar,
             **({"rejectedBefore": rejected} if rejected else {}),
             "peopleYouMayAsk": people,
+            **(
+                {
+                    "questionLimits": {
+                        "atLeast": req.question_limits.min,
+                        "atMost": req.question_limits.max,
+                    }
+                }
+                if req.question_limits
+                else {}
+            ),
         }
         out = await run.guard.structured(
             "drafter",

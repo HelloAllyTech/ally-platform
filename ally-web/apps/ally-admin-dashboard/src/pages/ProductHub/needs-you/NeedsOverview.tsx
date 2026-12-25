@@ -25,6 +25,7 @@ import {
   updateHref,
 } from "./needsModel";
 import { useProposalCards } from "./ProposalCards";
+import { TodayShort } from "./TodayShort";
 import { type WaitingCard, useWaitingCards } from "./useWaitingCards";
 
 const q = c.line;
@@ -177,6 +178,7 @@ const NeedsQueue: React.FC<{
         inline={[...inline, ...ideas.cards, ...learned.cards]}
         markSeen={base.markSeen}
       />
+      <TodayShort />
     </>
   );
 };

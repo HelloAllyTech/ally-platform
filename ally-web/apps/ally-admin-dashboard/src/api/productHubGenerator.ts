@@ -35,6 +35,11 @@ export interface HubAgentSettings {
   /** 12-23: on the other days, run when someone has written a note. */
   dailyNotes?: boolean;
   maxDrafts: number;
+  /** 12-25: Opportunities a day, and questions per Opportunity (older ally-be: absent). */
+  minPerDay?: number;
+  maxPerDay?: number;
+  questionsMin?: number;
+  questionsMax?: number;
   queueMax: number;
   monthlyUsd: number;
   evidenceMinSignals: number;
@@ -97,11 +102,21 @@ export interface HubAgentProposal {
 }
 export type HubAgentProposalChoice = "apply" | "dismiss" | "make_bet" | "not_strategy" | "not_yet";
 
+/** 12-25: today against the daily least and most; `short` once the agent has done looking. */
+export interface HubAgentToday {
+  sent: number;
+  min: number;
+  max: number;
+  short: "evidence" | "waiting_full" | "budget_spent" | "failed" | null;
+  /** What it found and left out, the biggest group first. */
+  leftOut: { kind: string; count: number }[];
+}
+
 export type HubAgentRunStatus = "running" | "finished" | "failed" | "skipped";
 
 export interface HubAgentRun {
   id: string;
-  trigger: "schedule" | "manual" | "candidate" | "new_notes";
+  trigger: "schedule" | "manual" | "candidate" | "new_notes" | "daily_min";
   requestedBy: { userId: number; name: string | null } | null;
   status: HubAgentRunStatus;
   stopReason: string | null;
@@ -241,6 +256,11 @@ export const productHubGeneratorApi = baseAPI.injectEndpoints({
       query: () => ({ url: P.HUB_AGENT_RUNS, method: HttpMethod.GET }),
       providesTags: all,
     }),
+    /** Null for someone who is neither a product owner nor edits Hub Settings. */
+    getHubAgentToday: builder.query<HubAgentToday | null, void>({
+      query: () => ({ url: P.HUB_AGENT_TODAY, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
     runHubAgentNow: builder.mutation<HubAgentRun | null, void>({
       query: () => ({ url: P.HUB_AGENT_RUNS, method: HttpMethod.POST }),
       invalidatesTags: (_r, error) => (error ? [] : all),
@@ -325,6 +345,7 @@ export const productHubGeneratorApi = baseAPI.injectEndpoints({
 export const {
   useUpdateHubAgentSettingsMutation,
   useGetHubAgentRunsQuery,
+  useGetHubAgentTodayQuery,
   useRunHubAgentNowMutation,
   useGetHubAgentRunQuery,
   useGetHubDraftQuestionsQuery,

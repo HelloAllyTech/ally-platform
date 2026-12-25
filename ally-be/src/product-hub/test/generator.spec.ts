@@ -58,12 +58,14 @@ class FakeStore {
   settingsRaw = jest.fn(async () => this.raw);
   spentSince = jest.fn(async () => this.spent);
   openDraftCount = jest.fn(async () => this.open);
+  sent = 0;
+  sentSince = jest.fn(async () => this.sent);
   runningRun = jest.fn(
     async () => this.runs.find((r) => r.status === 'running') ?? null,
   );
   insertRun = jest.fn(async (row: Record<string, any>) => {
     if (
-      ['schedule', 'new_notes'].includes(row.trigger) &&
+      ['schedule', 'new_notes', 'daily_min'].includes(row.trigger) &&
       this.runs.some(
         (r) => r.trigger === row.trigger && r.scheduledFor === row.scheduledFor,
       )
@@ -674,7 +676,7 @@ describe('Hub agent generator (chunk 13g)', () => {
   describe('starting a run', () => {
     it('Run now reserves the cap, packs the inputs and signs read tools + submit_drafts only', async () => {
       const w = world();
-      w.store.open = 1;
+      w.store.open = 16;
       const run = await w.service.runNow(OWNER);
       expect(run).toMatchObject({
         status: 'running',
@@ -861,7 +863,7 @@ describe('Hub agent generator (chunk 13g)', () => {
 
     it('a full queue or a spent budget skips the run without calling ally-ai', async () => {
       const w = world();
-      w.store.open = 5;
+      w.store.open = 20;
       expect(await w.service.runNow(OWNER)).toMatchObject({
         status: 'skipped',
         stopReason: 'queue_full',
@@ -922,6 +924,110 @@ describe('Hub agent generator (chunk 13g)', () => {
       expect(w.store.runs).toHaveLength(1);
       await w.service.tick(new Date('2026-12-23T04:00:00Z'));
       expect(w.store.runs).toHaveLength(2);
+    });
+  });
+
+  describe('12-25: a least and a most a day', () => {
+    // Wednesday, 11:30 IST.
+    const NOW = new Date('2026-12-23T06:00:00Z');
+    const short = () => world({ candidates: true, autoDraft: true });
+
+    it('below the least, looks once more that day: everything again, further back, on the small cap', async () => {
+      const w = short();
+      expect((await w.service.tick(NOW)).started).toBeTruthy();
+      expect(w.store.runs[0]).toMatchObject({
+        trigger: 'daily_min',
+        scheduledFor: '2026-12-23',
+        capUsd: 1.5,
+      });
+      expect(w.posted[0]).toMatchObject({
+        mode: 'candidates',
+        freshLook: true,
+        questionLimits: { min: 0, max: 5 },
+      });
+      const from = (w.notes.batch.mock.calls as any)[0][0].at as Date;
+      expect(Math.round((Date.now() - from.getTime()) / 86_400_000)).toBe(240);
+      w.store.runs[0].status = 'finished';
+      expect((await w.service.tick(NOW)).started).toBeNull();
+      expect(w.store.runs).toHaveLength(1);
+    });
+
+    it('does not look again once the least is reached, when it is 0, before the hour, or with no room to propose', async () => {
+      const w = short();
+      w.store.sent = 5;
+      expect((await w.service.tick(NOW)).started).toBeNull();
+      w.store.sent = 0;
+      w.store.open = 20;
+      expect((await w.service.tick(NOW)).started).toBeNull();
+      w.store.open = 0;
+      const early = new Date('2026-12-23T03:00:00Z');
+      expect((await w.service.tick(early)).started).toBeNull();
+      w.store.raw = { ...w.store.raw, minPerDay: 0 };
+      expect((await w.service.tick(NOW)).started).toBeNull();
+      expect(w.store.runs).toHaveLength(0);
+    });
+
+    it('drafts only what the day has left, and nothing at the most', async () => {
+      const w = short();
+      for (let n = 0; n < 4; n++)
+        w.store.drafts.push({
+          id: randomUUID(),
+          themeKey: `t${n}`,
+          title: `Theme ${n}`,
+          summary: 's',
+          state: 'candidate',
+          card: { score: n },
+          createdAt: new Date(),
+        } as any);
+      w.store.sent = 20;
+      expect((await w.service.tick(NOW)).started).toBeNull();
+      w.store.sent = 18;
+      await w.service.tick(NOW);
+      expect(w.posted[0].mode).toBe('draft_candidates');
+      expect(w.posted[0].candidates).toHaveLength(2);
+    });
+
+    it('says why the day is short only when the agent has done looking', async () => {
+      const w = short();
+      (w.store as any).openCandidates = jest.fn(async () => []);
+      (w.store as any).runs = w.store.runs;
+      const listed = w.store.runs;
+      const service = w.service as any;
+      const today = () => service.today(OWNER, NOW);
+      service.store.runs = Object.assign(async () => listed, {
+        some: listed.some.bind(listed),
+        find: listed.find.bind(listed),
+        push: listed.push.bind(listed),
+      });
+      expect(await today()).toMatchObject({ sent: 0, min: 5, short: null });
+      listed.push({
+        id: 'look',
+        trigger: 'daily_min',
+        status: 'finished',
+        startedAt: NOW,
+        report: {
+          dropped: [
+            { themeKey: 'a', reason: 'already shipped, and nothing says more' },
+            { themeKey: 'b', reason: 'already shipped, and nothing says more' },
+            { themeKey: 'c', reason: 'mostly open Strategy questions: x' },
+          ],
+        },
+      } as any);
+      expect(await today()).toEqual({
+        sent: 0,
+        min: 5,
+        max: 20,
+        short: 'evidence',
+        leftOut: [
+          { kind: 'shipped', count: 2 },
+          { kind: 'strategy_question', count: 1 },
+        ],
+      });
+      w.store.open = 20;
+      expect((await today()).short).toBe('waiting_full');
+      w.store.sent = 5;
+      expect((await today()).short).toBeNull();
+      expect(await service.today(AUTHOR, NOW)).toBeNull();
     });
   });
 
@@ -1920,7 +2026,7 @@ describe('Hub agent run report size (12-17)', () => {
           card: { ...(first.card as any), score: 99 },
         };
         w.store.drafts.push(better as any);
-        w.store.raw = { ...w.store.raw, queueMax: 1 };
+        w.store.raw = { ...w.store.raw, maxPerDay: 20, queueMax: 1 };
         await w.service.tick(TICK);
         expect(
           w.posted[w.posted.length - 1].candidates!.map((c) => c.draftId),

@@ -122,7 +122,10 @@ improvement to one, platform health or research);
 - strategy: the goal id it serves, or null and say plainly that it has none;
 - questions: what research could not settle, each with 2 to 4 proposed answers and \
 the people to ask, chosen only from the candidates you are given; with caseCriteria, \
-name the criterion each question would settle.
+name the criterion each question would settle. The most important question first. \
+When you are given questionLimits, ask no more than atMost, and write what else is \
+unknown in the section it belongs to. Ask at least atLeast when that many things are \
+truly unknown; never ask what the signals already answer to reach it.
 
 Signals whose source is `codebase` say what Ally already has. They never show that \
 anyone has the problem. Use one only where it is about this problem, citing it like \

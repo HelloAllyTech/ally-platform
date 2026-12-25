@@ -12,6 +12,7 @@ import { DecidedButton } from "./DecisionsBar";
 import { NEEDS_DECISION_PARAM, splitNeeds } from "./needsModel";
 import { NeedsOverview } from "./NeedsOverview";
 import { isNeedsShow, NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
+import { TodayShort } from "./TodayShort";
 import { InlineLoading } from "../HubControls";
 
 /**
@@ -120,5 +121,6 @@ const AllClear: React.FC = () => (
   >
     <h1 className="m-0 text-xl font-medium leading-7 text-typography-900">{c.allClear}</h1>
     <p className="m-0 text-sm text-typography-700">{c.allClearWhat}</p>
+    <TodayShort />
   </section>
 );

@@ -86,3 +86,32 @@ async def test_a_draft_is_sent_with_its_mini_prd(usage, monkeypatch):  # noqa: F
     ]
     assert offline.mini_prd.existing == ["Scribe keeps a draft on the phone."]
     assert offline.mini_prd.not_included == ["Supervisor reports."]
+
+
+@pytest.mark.asyncio
+async def test_the_drafter_is_told_how_many_questions_to_ask(
+    usage,  # noqa: F811
+    monkeypatch,
+):
+    """12-25: Settings' least and most; an older ally-be sends neither."""
+    from . import generator_fakes
+
+    seen = []
+    model = next(
+        c
+        for c in vars(generator_fakes).values()
+        if isinstance(c, type) and "_draft" in vars(c)
+    )
+    real = model._draft
+
+    def draft(self, p):
+        seen.append(p.get("questionLimits"))
+        return real(self, p)
+
+    monkeypatch.setattr(model, "_draft", draft)
+    await run_week(InMemoryStore(), week())
+    assert seen and not any(seen)
+    seen.clear()
+    limits = {"questionLimits": {"min": 1, "max": 3}}
+    await run_week(InMemoryStore(), {**week(), **limits})
+    assert seen and all(x == {"atLeast": 1, "atMost": 3} for x in seen)

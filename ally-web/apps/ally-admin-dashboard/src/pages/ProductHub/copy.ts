@@ -3282,7 +3282,7 @@ export const hubAgentCopy = {
     hour: "At (India time)",
     dailyNotesToo: "On other days, also run when someone has written a new note",
     dailyNotesNote: (usd: string) =>
-      `At the same time of day, at most once a day, and up to $${usd} a run. With no new notes, nothing runs.`,
+      `At the same time of day, at most once a day, and up to $${usd} a run.`,
     monthlyMost: "Spend a month, at most (USD)",
     runCap: (usd: string) => `One run may spend up to $${usd}.`,
     explorationNone: "0 means never.",
@@ -3314,6 +3314,16 @@ export const hubAgentCopy = {
     show: "Show",
     hide: "Hide",
     howMuchTitle: "How much it proposes",
+    perDay: "Opportunities a day",
+    perDayNote:
+      "On a day with fewer than the least, it looks once more, further back. If the evidence isn't there, it proposes fewer and says why in Decisions.",
+    perOpportunity: "Questions per opportunity",
+    perOpportunityNote:
+      "Past the most, the agent writes what it can, and the rest is an open question in the PRD.",
+    atLeast: "At least",
+    atMost: "At most",
+    leastOverMost: (what: string) => `${what}: the least can't be more than the most.`,
+    eachRunTitle: "Each run",
     proposalsARun: "Proposals a run, at most",
     shortCards: "Short cards waiting, at most",
     tryNew: "Try something new: 1 in",
@@ -3361,6 +3371,7 @@ export const hubAgentCopy = {
     spend: "Spent",
     weekly: "Weekly",
     newNotes: "New notes",
+    dailyMin: "Short of the day's least",
     runBy: (name: string) => `Run now by ${name}`,
     skippedNote:
       "A run is skipped when the drafts waiting are at the limit or the month's spend is used up.",
@@ -3370,6 +3381,7 @@ export const hubAgentCopy = {
     title: (kind: string, when: string) => `${kind} · ${when}`,
     weeklyRun: "Weekly run",
     newNotesRun: "New notes run",
+    dailyMinRun: "Second look",
     manualRun: "Run now",
     notFound: "We couldn't find that run.",
     figures: {
@@ -3424,6 +3436,26 @@ export const hubAgentCopy = {
 // Decisions as the one inbox: a card any agent posts, one at a time
 // (docs/product-hub/decisions-inbox-plan.md).
 // ---------------------------------------------------------------------------------------------
+
+/** 12-25: why the Hub agent proposed fewer today than Settings asks for, as one line. */
+export const todayShortCopy = {
+  count: (sent: number, min: number) =>
+    `The agent proposed ${sent || "no"} ${sent === 1 ? "opportunity" : "opportunities"} today, fewer than the ${min} it aims for.`,
+  waiting_full: "As many as allowed are already waiting for a decision.",
+  budget_spent: "This month's spend is used up.",
+  failed: "Its second look didn't finish. It tries again tomorrow.",
+  nothing: "It looked twice and found nothing else with enough evidence.",
+  leftOut: (parts: string) => `What else it found: ${parts}.`,
+  kinds: {
+    shipped: (n: number) => `${n} already shipped`,
+    strategy_question: (n: number) => `${n} for Strategy to answer`,
+    bug: (n: number) => (n === 1 ? "1 bug" : `${n} bugs`),
+    already_proposed: (n: number) => `${n} already proposed`,
+    not_good_enough: (n: number) => `${n} not a good opportunity yet`,
+    too_little_evidence: (n: number) => `${n} with too little evidence`,
+    other: (n: number) => `${n} left out for other reasons`,
+  } as Record<string, (n: number) => string>,
+};
 
 export const decisionStreamCopy = {
   loading: "Loading your next decision…",

@@ -350,6 +350,40 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
     }
   });
 
+  it('12-25: one second look a day, and counts the drafts that reached the product owners', async () => {
+    const row = {
+      trigger: 'daily_min' as const,
+      scheduledFor: '2099-01-08',
+      requestedBy: null,
+      capUsd: 1.5,
+      maxDrafts: 3,
+      inputCounts: {},
+      inputRefs: {
+        notes: [],
+        decisionIds: [],
+        opportunityCodes: [],
+        people: [],
+        open: [],
+        rejected: [],
+      },
+      settings: {},
+      status: 'skipped' as const,
+      stopReason: 'budget',
+    };
+    const run = await store.insertRun(row);
+    runs.push(run!.id);
+    expect(await store.insertRun(row)).toBeNull();
+    expect(await store.scheduledRunTaken('daily_min', '2099-01-08')).toBe(true);
+    expect(await store.scheduledRunTaken('new_notes', '2099-01-08')).toBe(
+      false,
+    );
+    const [{ n }] = await ds.query(
+      `SELECT count(*)::int AS "n" FROM "product_hub_generated_drafts" WHERE "withOwnerAt" IS NOT NULL`,
+    );
+    expect(await store.sentSince(new Date(0))).toBe(n);
+    expect(await store.sentSince(new Date('2099-01-01T00:00:00Z'))).toBe(0);
+  });
+
   it('writes one scheduled run per week, reserves its cap, and finishes it once', async () => {
     const since = new Date(Date.now() - 1000);
     const base = {

@@ -13,6 +13,7 @@ import {
   pmFilingNote,
   runBudget,
   runCapUsd,
+  withinQuestions,
   dailyNotesDue,
   dailyRunCapUsd,
   scheduledRunDue,
@@ -85,6 +86,39 @@ describe('Hub agent rules (chunk 13g)', () => {
       expect(s.maxDrafts).toBe(5);
       expect(s.sources.web).toBe(false);
       expect(s.sources.notes).toBe(true);
+    });
+
+    it('12-25: the least never passes the most, and raising the most a day lets as many wait', () => {
+      // Saved before the daily maximum existed: 5 waiting would have stopped the day at 5.
+      expect(hubAgentSettings({ queueMax: 5 }).queueMax).toBe(20);
+      const s = hubAgentSettings({ maxPerDay: 6, minPerDay: 2, queueMax: 6 });
+      expect(s.queueMax).toBe(6);
+      expect(patchHubAgentSettings(s, { maxPerDay: 12 }).queueMax).toBe(12);
+      expect(patchHubAgentSettings(s, { queueMax: 3 }).queueMax).toBe(3);
+      expect(() => patchHubAgentSettings(s, { minPerDay: 7 })).toThrow(
+        /a day: the least/,
+      );
+      expect(() =>
+        patchHubAgentSettings(s, { questionsMin: 3, questionsMax: 2 }),
+      ).toThrow(/Questions per opportunity: the least/);
+    });
+
+    it('12-25: a question past the most stays in the draft as an open one', () => {
+      const q = (text: string, criterionKey?: string) => ({
+        text,
+        proposedAnswers: ['a', 'b'],
+        recipients: [],
+        ...(criterionKey ? { criterionKey } : {}),
+      });
+      const out = withinQuestions(
+        {
+          prd: { aim: 'Fewer drop out.' },
+          questions: [q('First?'), q('Second?', 'aim')],
+        } as any,
+        1,
+      );
+      expect(out.questions.map((x) => x.text)).toEqual(['First?']);
+      expect(out.prd.aim).toBe('Fewer drop out.\n\nStill open: Second?');
     });
 
     it('refuses unknown keys, unknown sources and out-of-bounds numbers with a plain reason', () => {
