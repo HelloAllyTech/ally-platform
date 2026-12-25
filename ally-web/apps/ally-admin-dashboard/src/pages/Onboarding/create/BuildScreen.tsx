@@ -667,6 +667,16 @@ export const BuildScreen: React.FC<{
           problem={startProblem}
           onScratch={() => void onScratch()}
           onForms={onForms}
+          // Build in minutes (25 Dec): the Copilot's first question offers the first templates
+          // as chips; a tap applies one at once, and its questions come one at a time after.
+          templates={
+            templatesOffered && wc.blank && !wc.template
+              ? (catalogue.data?.groups ?? [])
+                  .flatMap(g => g.templates)
+                  .map(t => ({ id: t.id, name: t.name }))
+              : undefined
+          }
+          onPickTemplate={id => onUseCase(id, {})}
           renderTemplates={back => (
             <div className="ally-build__left ally-build__left--create">
               <StartPanel
@@ -679,6 +689,8 @@ export const BuildScreen: React.FC<{
                 onWebsite={onWebsite}
                 onDocuments={onDocuments}
                 onInterview={() => void onScratch()}
+                // No separate question page: the template is applied on the tap.
+                onChooseExample={card => onUseCase(card.id, {})}
                 initialView="template"
                 onBack={back}
               />

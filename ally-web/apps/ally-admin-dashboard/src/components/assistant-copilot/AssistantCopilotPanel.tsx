@@ -844,18 +844,24 @@ const AssistantCopilotThreadView: React.FC<
 
   const renderExtras = (message: AssistantCopilotFeedItem) => (
     <div className="ally-copilot__extras">
-      {interviewTopic && message.id === openInterviewCard?.id && !readOnly && (
-        <div>
-          <Button
-            variant="ghost"
-            disabled={busy}
-            data-testid="copilot-interview-skip"
-            onClick={skipTopic}
-          >
-            {skipLabel}
-          </Button>
-        </div>
-      )}
+      {interviewTopic &&
+        message.id === openInterviewCard?.id &&
+        !readOnly &&
+        // Build lane: a required step that already shows answers to tap needs no "I don't know
+        // yet" (it only offered the same answers again, and read like a stray line).
+        // Build in minutes: nor a step whose own answers already end in "Skip for now".
+        !(interviewTopic.topic !== "knowledge" && (message.question?.options?.length ?? 0) > 0) && (
+          <div>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              data-testid="copilot-interview-skip"
+              onClick={skipTopic}
+            >
+              {skipLabel}
+            </Button>
+          </div>
+        )}
       <AssistantCopilotQuotes quotes={message.quotes ?? []} />
       {!message.question && renderChanges(message)}
       {(message.confirmations ?? []).map(card => (
@@ -1029,6 +1035,16 @@ const AssistantCopilotThreadView: React.FC<
               <>
                 {/* FX15 D-11: a turn that saved something and asks the next question shows what was
                   saved first, so the question is last and the owner reads down to it. */}
+                {/* Build lane (25 Dec): what the Copilot said with its question (the test
+                  result, "it's ready") is shown above the card, not dropped. */}
+                {message.question &&
+                  typeof message.content === "string" &&
+                  message.content.trim() &&
+                  !/^(Saved\.|Kept as it is\.)$/.test(message.content.trim()) && (
+                    <div className="ally-chat__tile" data-testid="copilot-turn-said">
+                      {message.content}
+                    </div>
+                  )}
                 {message.question && (message.changes?.length ?? 0) > 0 && (
                   <div className="ally-copilot__extras" data-testid="copilot-turn-changes">
                     {renderChanges(message)}

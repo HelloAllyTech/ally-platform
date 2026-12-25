@@ -137,6 +137,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   offerRecommendation = false,
 }) => {
   const strings: AgentQuestionStrings = { ...en.agentChat.question, ...stringOverrides };
+  // Build in minutes (25 Dec): a step of a bot's setup, with its place ("Step 2 of 6").
+  const setupStep = (question as { interview?: { position?: number; total?: number } }).interview;
 
   // The question is agent-authored, so `options` can arrive as anything. Normalise once, then
   // sort recommended first — the eye lands on it before the alternatives, which is the point of
@@ -525,7 +527,17 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           {/* Q1: the options are a group named by the question, so tabbing into one says what it
               answers. Each option is named by its label (and "Recommended"); its trade-off is
               its description, not part of its name. */}
-          <div className="ally-chat__body" role="group" aria-labelledby={ids.prompt}>
+          <div
+            className={
+              // Build in minutes (25 Dec): a setup step's ready answers are chips to tap, as on the
+              // setup screen, when none of them needs a description.
+              setupStep && options.every(o => !o.description)
+                ? "ally-chat__body ally-chat__body--chips"
+                : "ally-chat__body"
+            }
+            role="group"
+            aria-labelledby={ids.prompt}
+          >
             {options.map(option => {
               const optionId = ids.option(option.id);
               return (
@@ -661,13 +673,20 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             : "ally-chat__card"
         }
       >
+        {setupStep?.position && setupStep.total && !answered ? (
+          <p className="ally-chat__step" data-testid="question-step">
+            {/* COPY: needs approval (build in minutes, 25 Dec) */}
+            {`Step ${setupStep.position} of ${setupStep.total}`}
+          </p>
+        ) : null}
         <p id={ids.prompt} ref={promptRef} tabIndex={-1} className="ally-chat__prompt">
           {question.prompt}
         </p>
         {/* Why this question, now — tells a clarification apart from a fresh line of enquiry,
             which is otherwise invisible to the reader. */}
         {question.rationale &&
-          (compact ? (
+          // A setup step's "why it matters" is one short line: always in view, never folded away.
+          (compact && !setupStep ? (
             <details className="ally-chat__why">
               <summary className="ally-chat__why-toggle">{strings.whyAsked}</summary>
               <p>{question.rationale}</p>
@@ -683,7 +702,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 {strings.useRecommendation}
               </Button>
             )}
-            {onHelpDecide && (
+            {onHelpDecide && !(setupStep && options.length > 0) && (
               <Button
                 variant="ghost"
                 className="ally-chat__btn"
