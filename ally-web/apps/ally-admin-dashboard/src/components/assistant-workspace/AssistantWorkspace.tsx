@@ -639,8 +639,13 @@ export const AssistantWorkspace: React.FC<{
       // (RX1 E3).
       onOpenStep={() => openSection(GO_LIVE_SCREEN, "goLive")}
       // RX1 C6: "Open Safety" under a refusal, and the screen the copilot opened for the person.
-      canOpenScreen={screen => Boolean(sectionForGuideScreen(screen))}
+      // Build in minutes (25 Dec): "go_live" lands on the go-live items, not the top of Safety.
+      canOpenScreen={screen => screen === "go_live" || Boolean(sectionForGuideScreen(screen))}
       onOpenScreen={screen => {
+        if (screen === "go_live") {
+          openSection(GO_LIVE_SCREEN, "goLive");
+          return;
+        }
         const target = sectionForGuideScreen(screen);
         if (target) openSection(target);
       }}

@@ -138,7 +138,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 }) => {
   const strings: AgentQuestionStrings = { ...en.agentChat.question, ...stringOverrides };
   // Build in minutes (25 Dec): a step of a bot's setup, with its place ("Step 2 of 6").
-  const setupStep = (question as { interview?: { position?: number; total?: number } }).interview;
+  const setupStep = (
+    question as { interview?: { topic?: string; position?: number; total?: number } }
+  ).interview;
+  // A go-live step or a "fix this answer" step: the Copilot already said what to type.
+  const guidedStep = setupStep?.topic === "golive" || setupStep?.topic === "fix";
 
   // The question is agent-authored, so `options` can arrive as anything. Normalise once, then
   // sort recommended first — the eye lands on it before the alternatives, which is the point of
@@ -702,7 +706,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 {strings.useRecommendation}
               </Button>
             )}
-            {onHelpDecide && !(setupStep && options.length > 0) && (
+            {onHelpDecide && !(setupStep && options.length > 0) && !guidedStep && (
               <Button
                 variant="ghost"
                 className="ally-chat__btn"

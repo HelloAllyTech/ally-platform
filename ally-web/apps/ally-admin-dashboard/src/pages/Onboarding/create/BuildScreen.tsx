@@ -62,6 +62,12 @@ import type { BotDraftView, PatchOp } from "../types";
 
 import "./build.css";
 
+/**
+ * Build in minutes (25 Dec): a blank start opens in the builder too, Preview beside the Copilot,
+ * and the Copilot asks the setup questions there. The full-screen step screen is no longer opened.
+ */
+const SCRATCH_IN_BUILDER = true;
+
 const B = BUILD_COPY;
 
 const snapshotKey = (draftId: string) => `ally.build.template.${draftId}`;
@@ -167,6 +173,7 @@ export const BuildScreen: React.FC<{
   const [inInterview, setInInterview] = useState(false);
   const [makeItYours, setMakeItYours] = useState<AssistantCopilotRequest | null>(null);
   useEffect(() => {
+    if (SCRATCH_IN_BUILDER) return;
     if (interview?.started && interview.mode === "scratch" && !interview.unlocked) {
       setInInterview(true);
     }
@@ -337,7 +344,17 @@ export const BuildScreen: React.FC<{
     setStartProblem(null);
     try {
       await startInterview({ chatbotId: wc.chatbotId, mode: "scratch" }).unwrap();
-      setInInterview(true);
+      if (SCRATCH_IN_BUILDER) {
+        // The Copilot asks the first question in its panel, as it does after a template.
+        setMakeItYours({
+          id: `make-it-yours-${Date.now()}`,
+          message: INTERVIEW_COPY.makeItYours,
+          context: { screen: "workspace" },
+          interview: { resume: true },
+        });
+      } else {
+        setInInterview(true);
+      }
       setStartedPath("interview");
       await chooseMode("copilot", "interview");
       refreshAll();
@@ -702,6 +719,7 @@ export const BuildScreen: React.FC<{
   }
 
   if (
+    !SCRATCH_IN_BUILDER &&
     copilotOn &&
     wc.chatbotId &&
     interview?.started &&

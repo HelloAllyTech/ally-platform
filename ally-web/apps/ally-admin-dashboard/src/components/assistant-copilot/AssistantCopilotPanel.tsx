@@ -782,6 +782,8 @@ const AssistantCopilotThreadView: React.FC<
   );
   const interviewTopic =
     openInterviewCard?.question?.interview &&
+    // A go-live step or a "fix this answer" step is not a setup topic: it has no put-off link.
+    !["golive", "fix"].includes(openInterviewCard.question.interview.topic) &&
     !openInterviewCard.answeredWith &&
     !openInterviewCard.answeredAnswer
       ? openInterviewCard.question.interview

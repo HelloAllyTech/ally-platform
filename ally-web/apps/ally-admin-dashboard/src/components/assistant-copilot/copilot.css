@@ -452,3 +452,8 @@
   font-size: 13px;
   padding: 2px 0;
 }
+
+/* Build in minutes (25 Dec): a reply that lists things (test results, steps left) keeps its lines. */
+.ally-copilot__turn > .ally-chat__tile[data-testid="copilot-turn-said"] {
+  white-space: pre-line;
+}
