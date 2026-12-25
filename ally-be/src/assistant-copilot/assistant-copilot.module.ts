@@ -50,6 +50,7 @@ import { AssistantCopilotOrchestratorService } from './service/assistant-copilot
 import { AssistantCopilotConfirmService } from './service/assistant-copilot-confirm.service';
 import { VerifyJudgeService } from 'src/copilot-core/verify/verify-judge.service';
 import { SetupReaderService } from 'src/copilot-core/relay/setup-reader.service';
+import { CopilotGoLiveService } from './go-live/copilot-go-live.service';
 import { VerifySimulatorService } from 'src/copilot-core/verify/verify-simulator.service';
 import { AssistantCopilotBeforeAfterService } from './service/assistant-copilot-before-after.service';
 import { ExactAnswerDraftService } from './service/exact-answer-draft.service';
@@ -169,6 +170,7 @@ import { CopilotModelsController } from './models/copilot-models.controller';
     // AF2 Part C: the verify loop's simulator, and its judge and language reviewer.
     VerifySimulatorService,
     SetupReaderService,
+    CopilotGoLiveService,
     VerifyJudgeService,
     // AF1 §7b–c: the permission catalogue and readiness, over the access service and the gate.
     PermissionService,

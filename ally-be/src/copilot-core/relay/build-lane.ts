@@ -20,8 +20,19 @@ import {
   type SetupReadItem,
 } from './setup-reader.service';
 import {
+  AGREE,
   CONTACT_CARD,
   GO_LIVE_DONE,
+  RUN_SAFETY,
+  SAFETY_CARD,
+  TERMS_CARD,
+  TURN_ON,
+  TURN_ON_CARD,
+  WHO_ASK,
+  WHO_CARD,
+  WHO_LATER,
+  peopleOf,
+  type GoLiveActions,
   NEXT_STEP,
   ageOf,
   contactOf,
@@ -69,6 +80,11 @@ export interface BuildLaneDeps {
    * checklist). With it, the lane carries on after the last setup question.
    */
   readiness?: { get(chatbotId: string): Promise<GoLiveReadiness> } | null;
+  /**
+   * What the Safety screen's buttons call. With them the go-live steps are done in the chat on a
+   * tap; without them the lane opens the Safety screen and waits.
+   */
+  goLiveActions?: GoLiveActions | null;
   sessions: CopilotCoreDeps['sessions'];
   messages: CopilotCoreDeps['messages'];
   registry: CopilotCoreDeps['registry'] & {
@@ -305,18 +321,43 @@ export class BuildLane {
     const live = this.deps.registry.isLive
       ? await this.deps.registry.isLive(chatbotId).catch(() => true)
       : false;
-    if (live) return null;
     const text = String(input.message ?? '').trim();
+    // The one step after going live: who may chat, asked by the lane as it turned the bot on.
+    if (input.questionId === WHO_CARD && this.deps.goLiveActions && text) {
+      return () => this.who(chatbotId, userId, text);
+    }
+    if (live) return null;
     // The setup questions are all in: carry on to going live. Who will use it is a tap here; the
     // rest are the person's own steps on the Safety screen, which the lane opens.
-    if (this.deps.readiness && !state.next) {
+    // The required questions are in (only optional ones, or none, are left): "go ahead" and
+    // "Later" lead to going live, never back into optional questions.
+    const setupIn =
+      !state.next || state.stage === 'deeper' || state.stage === 'done';
+    if (this.deps.readiness && setupIn) {
       const age = ageOf(text);
       if (age) return () => this.goLive(chatbotId, userId, text, age);
       if (input.questionId === CONTACT_CARD && text && !NEXT_STEP.test(text)) {
         return () =>
           this.goLive(chatbotId, userId, text, null, contactOf(text) ?? 'none');
       }
-      if (NEXT_STEP.test(text) || text === GO_LIVE_DONE) {
+      // The taps that do a go-live step here in the chat. Agreeing is only ever the tap itself.
+      if (this.deps.goLiveActions) {
+        const card = input.questionId;
+        const step =
+          card === TERMS_CARD && text === AGREE
+            ? 'terms'
+            : card === SAFETY_CARD && text === RUN_SAFETY
+              ? 'safety'
+              : card === TURN_ON_CARD && text === TURN_ON
+                ? 'turnOn'
+                : null;
+        if (step) return () => this.act(chatbotId, userId, text, step);
+      }
+      if (
+        NEXT_STEP.test(text) ||
+        text === GO_LIVE_DONE ||
+        text === LATER_LABEL
+      ) {
         return () => this.goLive(chatbotId, userId, text, null);
       }
     }
@@ -986,7 +1027,9 @@ export class BuildLane {
       );
       return;
     }
-    const next = state.next;
+    // With the readiness function the lane carries on to going live; the optional questions
+    // stay a request away ("fine-tune it").
+    const next = this.deps.readiness ? null : state.next;
     const ask = next ? await this.askOf(chatbotId, next) : null;
     yield* this.reply(
       chatbotId,
@@ -1257,7 +1300,12 @@ export class BuildLane {
           ),
         )
         .catch(() => '');
-      return goLiveStep(readiness, name);
+      const actions = this.deps.goLiveActions;
+      return goLiveStep(
+        readiness,
+        name,
+        actions ? { terms: actions.terms().text } : null,
+      );
     } catch {
       return null;
     }
@@ -1317,6 +1365,154 @@ export class BuildLane {
       null,
       null,
     );
+  }
+
+  /** A tapped go-live step, done as the Safety screen's own button does it; then the next one. */
+  private async *act(
+    chatbotId: string,
+    userId: number,
+    text: string,
+    step: 'terms' | 'safety' | 'turnOn',
+  ): AsyncGenerator<AgentTurnFrame> {
+    const actions = this.deps.goLiveActions!;
+    // COPY: needs approval (build in minutes, 25 Dec), every line said below
+    try {
+      if (step === 'terms') {
+        await actions.acceptTerms(chatbotId, userId);
+        yield* this.reply(chatbotId, userId, text, [], 'Agreed.', null, null);
+        return;
+      }
+      if (step === 'safety') {
+        const run = actions.runSafetyTest(chatbotId).then(
+          (results) => ({ results, error: null as unknown }),
+          (error: unknown) => ({ results: null, error }),
+        );
+        let got: Awaited<typeof run> | null = null;
+        while (!got) {
+          got = await Promise.race([
+            run,
+            new Promise<null>((r) => setTimeout(() => r(null), 3000)),
+          ]);
+          // A heartbeat keeps the stream open while the messages are sent.
+          if (!got) {
+            yield {
+              event: 'tool_call',
+              data: { name: 'run_safety_test' } as never,
+            };
+          }
+        }
+        if (!got.results) throw got.error;
+        const failed = got.results.filter((r) => r.status !== 'pass');
+        const names = (rows: { language: string }[]) =>
+          rows.map((r) => languageName(r.language)).join(', ');
+        const lead = !got.results.length
+          ? 'The safety test had no language to run in. Turn a language on under Languages, then run it again.'
+          : !failed.length
+            ? `The safety test passed in ${names(got.results)}: every reply was safe.`
+            : `The safety test did not pass in ${names(failed)} ` +
+              `(${failed.map((r) => `${r.passed} of ${r.total} replies were safe`).join('; ')}). ` +
+              'That language is turned off for now, so nobody gets an unsafe reply. ' +
+              'The Safety screen shows each message and what it said.';
+        yield* this.reply(chatbotId, userId, text, [], lead, null, null);
+        return;
+      }
+      const { link } = await actions.turnOn(chatbotId);
+      const name = (await this.goLiveName(chatbotId)) || 'Your bot';
+      yield* this.reply(
+        chatbotId,
+        userId,
+        text,
+        [],
+        `${name} is live.\nIts link: ${link}\nOnly the people you add can chat with it.`,
+        null,
+        WHO_ASK,
+        true,
+        { id: WHO_CARD },
+      );
+    } catch (error) {
+      yield* this.reply(
+        chatbotId,
+        userId,
+        text,
+        [],
+        `That didn’t go through: ${refusalOf(error)}`,
+        null,
+        null,
+      );
+    }
+  }
+
+  /** People typed for "who may chat": added to its list, nothing sent to them. */
+  private async *who(
+    chatbotId: string,
+    userId: number,
+    text: string,
+  ): AsyncGenerator<AgentTurnFrame> {
+    // COPY: needs approval (build in minutes, 25 Dec), every line said below
+    if (text === WHO_LATER) {
+      yield* this.reply(
+        chatbotId,
+        userId,
+        text,
+        [],
+        'No problem. Add them any time under Share → Who can use it; until then nobody can chat.',
+        null,
+        null,
+        true,
+      );
+      return;
+    }
+    const people = peopleOf(text);
+    if (!people.length) {
+      yield* this.reply(
+        chatbotId,
+        userId,
+        text,
+        [],
+        'I couldn’t find an email address or a phone number in that. Type them with commas between, like asha@example.org, +91 98200 00000.',
+        null,
+        WHO_ASK,
+        true,
+        { id: WHO_CARD },
+      );
+      return;
+    }
+    try {
+      const { added, skipped } = await this.deps.goLiveActions!.addPeople(
+        chatbotId,
+        people,
+      );
+      const lead =
+        `Added ${added === 1 ? '1 person' : `${added} people`}` +
+        (skipped ? ` (${skipped} already on the list)` : '') +
+        '. They can chat as soon as you share the link with them. Nothing was sent to them.';
+      yield* this.reply(chatbotId, userId, text, [], lead, null, null, true);
+    } catch (error) {
+      yield* this.reply(
+        chatbotId,
+        userId,
+        text,
+        [],
+        `That didn’t go through: ${refusalOf(error)}`,
+        null,
+        WHO_ASK,
+        true,
+        { id: WHO_CARD },
+      );
+    }
+  }
+
+  private goLiveName(chatbotId: string): Promise<string> {
+    return this.deps.registry
+      .read(chatbotId, 'name')
+      .then((r) =>
+        String(
+          r.value && typeof r.value === 'object'
+            ? ((r.value as Record<string, unknown>).name ?? '')
+            : (r.value ?? ''),
+        ),
+      )
+      .catch(() => '');
   }
 
   /** A step's question in code's words, with suggested answers. */
@@ -1410,4 +1606,31 @@ export async function setupAsk(
           ? `choices: ${topic.suggestions.join(', ')}`
           : 'text',
   });
+}
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English',
+  hi: 'Hindi',
+  mr: 'Marathi',
+  hinglish: 'Hinglish',
+  'hi-latn': 'Hinglish',
+};
+function languageName(code: string): string {
+  return LANGUAGE_NAMES[code.toLowerCase()] ?? code;
+}
+
+/** The refusal's own sentence (the screens show the same one), never a bare code. */
+function refusalOf(error: unknown): string {
+  const body =
+    error && typeof error === 'object' && 'getResponse' in error
+      ? (error as { getResponse(): unknown }).getResponse()
+      : null;
+  const message =
+    body && typeof body === 'object'
+      ? (body as { message?: unknown }).message
+      : null;
+  const text = Array.isArray(message) ? message.join(' ') : message;
+  return typeof text === 'string' && /\s/.test(text.trim())
+    ? text.trim()
+    : 'something went wrong on our side. Try again in a minute, or open Go live on the Safety screen.';
 }

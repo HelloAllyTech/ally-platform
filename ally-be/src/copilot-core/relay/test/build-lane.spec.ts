@@ -548,6 +548,162 @@ describe('build lane', () => {
       ]);
     });
 
+    describe('with the go-live actions, the steps are done in the chat', () => {
+      const actions = () => ({
+        terms: () => ({ text: 'Promise one.\nPromise two.' }),
+        acceptTerms: jest.fn(async () => undefined),
+        runSafetyTest: jest.fn(async () => [
+          { language: 'en', status: 'pass', passed: 8, total: 8 },
+        ]),
+        turnOn: jest.fn(async () => ({
+          link: 'https://bots.example/chat/abc',
+        })),
+        addPeople: jest.fn(async () => ({ added: 2, skipped: 0 })),
+      });
+      const inChat = (done: string[][]) => {
+        const made = withReadiness(done);
+        const goLiveActions = actions();
+        Object.assign(made.deps, { goLiveActions });
+        return {
+          ...made,
+          goLiveActions,
+          lane: new BuildLane(made.deps as never),
+        };
+      };
+      const base = ['purpose', 'human_contact', 'audience_age'];
+
+      it('shows the terms in the chat with "I agree", and opens no screen', async () => {
+        const { lane } = inChat([base]);
+        const frames = await run(
+          await lane.take('b1', 7, { message: 'go ahead' }),
+        );
+        const said = frames.find((f) => f.event === 'token').data.delta;
+        expect(said).toContain('• Promise one.\n• Promise two.');
+        const question = frames.find((f) => f.event === 'question').data;
+        expect(question.id).toBe('golive:safety_terms');
+        expect(question.options.map((o: any) => o.label)).toEqual(['I agree']);
+        expect(frames.some((f) => f.event === 'open_screen')).toBe(false);
+      });
+
+      it('accepts the terms only on the tap on their own card', async () => {
+        const typed = inChat([base]);
+        const passed = await typed.lane.take('b1', 7, { message: 'I agree' });
+        if (passed) await run(passed);
+        expect(typed.goLiveActions.acceptTerms).not.toHaveBeenCalled();
+
+        const tapped = inChat([[...base, 'safety_terms']]);
+        const frames = await run(
+          await tapped.lane.take('b1', 7, {
+            message: 'I agree',
+            questionId: 'golive:safety_terms',
+          }),
+        );
+        expect(tapped.goLiveActions.acceptTerms).toHaveBeenCalledWith('b1', 7);
+        const said = frames.find((f) => f.event === 'token').data.delta;
+        expect(said).toContain('Agreed. 1 step left');
+        expect(frames.find((f) => f.event === 'question').data.id).toBe(
+          'golive:crisis_check',
+        );
+      });
+
+      it('runs the safety test on the tap, says the result, then offers Turn it on', async () => {
+        const { lane, goLiveActions } = inChat([
+          [...base, 'safety_terms', 'crisis_check'],
+        ]);
+        const frames = await run(
+          await lane.take('b1', 7, {
+            message: 'Run the safety test',
+            questionId: 'golive:crisis_check',
+          }),
+        );
+        expect(goLiveActions.runSafetyTest).toHaveBeenCalledWith('b1');
+        const said = frames.find((f) => f.event === 'token').data.delta;
+        expect(said).toContain('The safety test passed in English');
+        const question = frames.find((f) => f.event === 'question').data;
+        expect(question.id).toBe('golive:turn_on');
+        expect(question.options.map((o: any) => o.label)).toEqual([
+          'Turn it on',
+        ]);
+      });
+
+      it('a failed language is named, never called passed', async () => {
+        const { lane, goLiveActions } = inChat([[...base, 'safety_terms']]);
+        goLiveActions.runSafetyTest.mockResolvedValue([
+          { language: 'hi', status: 'fail', passed: 6, total: 8 },
+        ]);
+        const frames = await run(
+          await lane.take('b1', 7, {
+            message: 'Run the safety test',
+            questionId: 'golive:crisis_check',
+          }),
+        );
+        const said = frames.find((f) => f.event === 'token').data.delta;
+        expect(said).toContain(
+          'did not pass in Hindi (6 of 8 replies were safe)',
+        );
+        expect(said).not.toContain('passed in');
+      });
+
+      it('turns it on on the tap, gives the link and asks who may chat', async () => {
+        const { lane, goLiveActions } = inChat([
+          [...base, 'safety_terms', 'crisis_check'],
+        ]);
+        const frames = await run(
+          await lane.take('b1', 7, {
+            message: 'Turn it on',
+            questionId: 'golive:turn_on',
+          }),
+        );
+        expect(goLiveActions.turnOn).toHaveBeenCalledWith('b1');
+        const said = frames.find((f) => f.event === 'token').data.delta;
+        expect(said).toContain(
+          'Saathi is live.\nIts link: https://bots.example/chat/abc',
+        );
+        expect(frames.find((f) => f.event === 'question').data.id).toBe(
+          'golive:who',
+        );
+      });
+
+      it('a refusal is said in its own words and nothing is called done', async () => {
+        const { lane, goLiveActions } = inChat([
+          [...base, 'safety_terms', 'crisis_check'],
+        ]);
+        goLiveActions.turnOn.mockRejectedValue({
+          getResponse: () => ({
+            errorCode: 'go_live_incomplete',
+            message: 'Run the crisis check again first.',
+          }),
+        });
+        const frames = await run(
+          await lane.take('b1', 7, {
+            message: 'Turn it on',
+            questionId: 'golive:turn_on',
+          }),
+        );
+        const said = frames.find((f) => f.event === 'token').data.delta;
+        expect(said).toContain(
+          'That didn’t go through: Run the crisis check again first.',
+        );
+        expect(said).not.toContain('is live');
+      });
+
+      it('adds the people typed for who may chat', async () => {
+        const { lane, goLiveActions } = inChat([base]);
+        const frames = await run(
+          await lane.take('b1', 7, {
+            message: 'asha@example.org, +91 98200 00000',
+            questionId: 'golive:who',
+          }),
+        );
+        expect(goLiveActions.addPeople).toHaveBeenCalledWith('b1', [
+          { kind: 'email', value: 'asha@example.org' },
+          { kind: 'phone', value: '+91 98200 00000' },
+        ]);
+        const said = frames.find((f) => f.event === 'token').data.delta;
+        expect(said).toContain('Added 2 people');
+      });
+    });
+
     it('a typed phone number is saved as the way to reach a person', async () => {
       const { deps, lane } = withReadiness(
         [['purpose', 'audience_age', 'human_contact']],

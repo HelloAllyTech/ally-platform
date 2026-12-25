@@ -88,6 +88,7 @@ import {
 } from 'src/copilot-core/relay/build-lane';
 import { TemplateService } from 'src/bot-draft/templates/template.service';
 import { CheckupService } from 'src/bot-draft/checkup/checkup.service';
+import { CopilotGoLiveService } from '../go-live/copilot-go-live.service';
 import { CopilotRelayService } from 'src/copilot-core/relay/copilot-relay.service';
 import {
   AssistantCopilotMessageRepository,
@@ -146,6 +147,7 @@ export class AssistantCopilotController {
     @Optional() private readonly templates?: TemplateService,
     @Optional() private readonly checkups?: CheckupService,
     @Optional() private readonly setupReader?: SetupReaderService,
+    @Optional() private readonly goLiveActions?: CopilotGoLiveService,
   ) {}
 
   /** Build lane: a setup step's plain answer is saved at once, without the core's planner. */
@@ -167,6 +169,7 @@ export class AssistantCopilotController {
       reader: this.setupReader ?? null,
       readEnabled: setupReadEnabled,
       readiness: this.readiness,
+      goLiveActions: this.goLiveActions ?? null,
     });
     try {
       return await lane.take(id, userId, {

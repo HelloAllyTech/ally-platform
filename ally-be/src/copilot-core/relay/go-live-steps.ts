@@ -3,10 +3,28 @@
  * time. What is left is read from the readiness function (the go-live gate's own checklist), so
  * the Copilot, the checklist and the gate agree on "done". Nothing here changes the gate.
  *
- * The Copilot closes one step itself (who will use it: a tap). The rest are a person's to do on
- * the Safety screen (a way to reach a person, the safety terms, the crisis check, Go live), so the
- * lane opens that screen and waits.
+ * With the go-live actions (`GoLiveActions`: what the Safety screen's own buttons call) every step
+ * is done in the chat: who will use it and "I agree" are taps, a way to reach a person is typed,
+ * the safety test and "Turn it on" are a tap each. Agreeing to the terms is always the person's
+ * own tap. Without the actions, or for an item the chat has no step for, the lane opens the
+ * Safety screen and waits.
  */
+
+/** What the Safety screen's buttons call, for the lane to call on a tap in the chat. */
+export interface GoLiveActions {
+  terms(): { text: string };
+  acceptTerms(chatbotId: string, userId: number): Promise<void>;
+  runSafetyTest(
+    chatbotId: string,
+  ): Promise<
+    { language: string; status: string; passed: number; total: number }[]
+  >;
+  turnOn(chatbotId: string): Promise<{ link: string }>;
+  addPeople(
+    chatbotId: string,
+    people: { kind: 'email' | 'phone'; value: string }[],
+  ): Promise<{ added: number; skipped: number }>;
+}
 
 export interface GoLiveReadiness {
   items: { key: string; state: 'done' | 'todo'; reason: string }[];
@@ -19,7 +37,44 @@ export const AGE_MINORS = 'People under 18 may use it';
 export const GO_LIVE_DONE = 'I’ve done these';
 export const GO_LIVE_CHECK = 'Check again';
 
+export const AGREE = 'I agree';
+export const RUN_SAFETY = 'Run the safety test';
+export const TURN_ON = 'Turn it on';
+export const WHO_LATER = 'I’ll add people later';
+
 export const CONTACT_CARD = 'golive:human_contact';
+export const TERMS_CARD = 'golive:safety_terms';
+export const SAFETY_CARD = 'golive:crisis_check';
+export const TURN_ON_CARD = 'golive:turn_on';
+export const WHO_CARD = 'golive:who';
+
+// COPY: needs approval (build in minutes, 25 Dec)
+export const WHO_ASK = {
+  prompt: 'Who should be able to chat with it?',
+  options: [WHO_LATER],
+  hint: 'Type their email addresses or phone numbers, with commas between them. Nothing is sent to them: you share the link.',
+};
+
+/** The emails and phone numbers in a typed list of people. */
+export function peopleOf(
+  text: string,
+): { kind: 'email' | 'phone'; value: string }[] {
+  const out: { kind: 'email' | 'phone'; value: string }[] = [];
+  for (const part of text.split(/[,;\n]+|\s+and\s+/i)) {
+    const t = part.trim();
+    if (!t) continue;
+    const email = t.match(/[^\s@<>()]+@[^\s@<>()]+\.[A-Za-z]{2,}/)?.[0];
+    if (email) {
+      out.push({ kind: 'email', value: email.replace(/[.,;]+$/, '') });
+      continue;
+    }
+    const phone = t.match(/\+?\d[\d\s().-]{6,}\d/)?.[0];
+    if (phone && phone.replace(/\D/g, '').length >= 10) {
+      out.push({ kind: 'phone', value: phone.replace(/\s+/g, ' ').trim() });
+    }
+  }
+  return out;
+}
 
 /** The one way to reach a person a typed answer gives: a phone number, an email or a link. */
 export function contactOf(
@@ -75,11 +130,28 @@ export interface GoLiveStep {
 export function goLiveStep(
   readiness: GoLiveReadiness,
   name: string,
+  /** The safety terms' text, when the steps can be done in the chat. */
+  inChat: { terms: string } | null = null,
 ): GoLiveStep {
   const todo = readiness.items.filter((i) => i.state !== 'done');
   const total = Math.max(readiness.items.length, 1);
   const position = Math.min(total - todo.length + 1, total);
   const bot = name.trim() || 'Your bot';
+  if (!todo.length && inChat) {
+    return {
+      // COPY: needs approval (build in minutes, 25 Dec)
+      line: `Everything is done. ${bot} is ready to go live.`,
+      ask: {
+        prompt: `Turn ${bot} on?`,
+        options: [TURN_ON],
+        hint: 'It goes live for the people you add, nobody else. You can turn it off again at any time.',
+      },
+      cardId: TURN_ON_CARD,
+      openSafety: false,
+      position: total,
+      total,
+    };
+  }
   if (!todo.length) {
     return {
       // COPY: needs approval (build in minutes, 25 Dec)
@@ -115,6 +187,44 @@ export function goLiveStep(
         hint: 'Type a phone number, an email address or a web link. It’s what the bot gives when someone needs a person.',
       },
       cardId: CONTACT_CARD,
+      openSafety: false,
+      position,
+      total,
+    };
+  }
+  // In the chat: the terms (the person's own tap), then the safety test. Any other item the gate
+  // names (a care team's sign-off, say) is done on the Safety screen, below.
+  const mine = new Set(['safety_terms', 'crisis_check']);
+  if (inChat && todo.every((i) => mine.has(i.key))) {
+    if (todo.some((i) => i.key === 'safety_terms')) {
+      return {
+        // COPY: needs approval (build in minutes, 25 Dec)
+        line:
+          `${steps} left before ${bot} can go live. Next, the safety terms: what we promise ` +
+          `each other.\n${inChat.terms
+            .split('\n')
+            .map((l) => `• ${l}`)
+            .join('\n')}`,
+        ask: {
+          prompt: 'Do you agree to these?',
+          options: [AGREE],
+          hint: 'Your agreement is recorded with your name and the time.',
+        },
+        cardId: TERMS_CARD,
+        openSafety: false,
+        position,
+        total,
+      };
+    }
+    return {
+      // COPY: needs approval (build in minutes, 25 Dec)
+      line: `${steps} left before ${bot} can go live. Last, the safety test.`,
+      ask: {
+        prompt: 'Run the safety test now?',
+        options: [RUN_SAFETY],
+        hint: 'I’ll send it messages like the ones people in distress write, in each language it speaks, and check that every reply is safe. Nothing is sent to anyone. About a minute.',
+      },
+      cardId: SAFETY_CARD,
       openSafety: false,
       position,
       total,
