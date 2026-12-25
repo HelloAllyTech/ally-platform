@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from "react";
 
-import { Card, Checkbox, MultiCombobox } from "@ally-ui-mono/design-system";
+import { Button, Card, Checkbox, MultiCombobox } from "@ally-ui-mono/design-system";
 import { characterInterviewStrings as strings } from "@constants";
-import { Button } from "@src/design-system-v2/adapters/Button";
 import { TextArea, TextInput } from "@src/design-system-v2/adapters/Controls";
 import {
   CharacterInterviewQuestionEvent,
@@ -179,7 +178,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         }}
       />
       <Button
-        kind="tertiary"
+        variant="secondary"
         size="sm"
         disabled={disabled || answered || !customDraft.trim()}
         onClick={onAdd}
@@ -216,7 +215,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           />
           <div className="flex justify-end">
             <Button
-              kind="primary"
+              variant="primary"
               size="sm"
               disabled={disabled || !freeText.trim()}
               onClick={submitFreeText}
@@ -236,7 +235,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             {options.map(option => (
               <Button
                 key={option.id}
-                kind="tertiary"
+                variant="secondary"
                 size="sm"
                 disabled={disabled}
                 onClick={() => submitSingle(option)}
@@ -245,7 +244,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               </Button>
             ))}
             {question.allowNone && (
-              <Button kind="ghost" size="sm" disabled={disabled} onClick={submitNone}>
+              <Button variant="ghost" size="sm" disabled={disabled} onClick={submitNone}>
                 {strings.noneOfThese}
               </Button>
             )}
@@ -334,7 +333,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             : ""}
         </span>
         <Button
-          kind="primary"
+          variant="primary"
           size="sm"
           disabled={disabled || !canConfirmMulti}
           onClick={confirmMulti}

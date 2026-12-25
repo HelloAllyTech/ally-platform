@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { LogoGithub, PullRequest as PullRequestIcon } from "@icons";
 import { toast } from "sonner";
 
-import { Button as DsButton, InlineMessage } from "@ally-ui-mono/design-system";
+import { Button, InlineMessage } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderMilestonesQuery,
   useGetBuilderPullRequestsQuery,
@@ -15,7 +15,6 @@ import {
   useGetBuilderSessionBudgetQuery,
   useLazyGetBuilderRunEventsQuery,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useBuilderSocket } from "@hooks";
@@ -464,9 +463,9 @@ export const BuildView: React.FC<BuildViewProps> = ({
           <InlineMessage tone="warning" title={budgetStrings.overTitle}>
             <div className="flex flex-col items-start gap-2">
               <span>{budgetStrings.overBody(money(budget.spentUsd), money(budget.budgetUsd))}</span>
-              <DsButton variant="secondary" size="sm" onClick={() => setShowRaiseBudget(true)}>
+              <Button variant="secondary" size="sm" onClick={() => setShowRaiseBudget(true)}>
                 {budgetStrings.raise}
-              </DsButton>
+              </Button>
             </div>
           </InlineMessage>
         </div>

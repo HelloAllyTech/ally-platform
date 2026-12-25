@@ -3,12 +3,12 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetStrategyAgentDocumentQuery,
   useGetStrategyAgentVersionsQuery,
   useMarkStrategyDocumentSeenMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { sharedMarkdownComponents } from "@components/markdown";
@@ -140,7 +140,7 @@ export const StrategyView: React.FC<{ isOwner: boolean }> = ({ isOwner }) => {
     return (
       <div className="flex flex-col items-start gap-3" role="alert">
         <p className="m-0 text-sm text-typography-900">{d.loadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {d.retry}
         </Button>
       </div>

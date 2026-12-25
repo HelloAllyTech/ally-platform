@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Accordion, RadioGroup } from "@ally-ui-mono/design-system";
+import { Button, Accordion, RadioGroup } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderSettingsQuery,
   useGetRoadmapProductGoalsQuery,
@@ -11,7 +11,6 @@ import {
   useUpdateBuilderSettingsMutation,
   useUpdateRoadmapV2SettingsMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import {
   Checkbox,
@@ -108,22 +107,24 @@ export const EmergencyGroup: React.FC<{
             : copy.breakerRunning}
         </p>
         {pausedAt && (
-          <Button
-            kind="primary"
-            size="lg"
-            className="w-full max-w-none sm:w-auto"
-            disabled={resuming}
-            onClick={async () => {
-              try {
-                const result = await resume().unwrap();
-                toast.success(result.wasPausedAt ? copy.resumed : copy.resumeNothing);
-              } catch {
-                toast.error(copy.resumeFailed);
-              }
-            }}
-          >
-            {copy.resume}
-          </Button>
+          <div className="w-full sm:w-fit">
+            <Button
+              variant="primary"
+              size="md"
+              fullWidth
+              disabled={resuming}
+              onClick={async () => {
+                try {
+                  const result = await resume().unwrap();
+                  toast.success(result.wasPausedAt ? copy.resumed : copy.resumeNothing);
+                } catch {
+                  toast.error(copy.resumeFailed);
+                }
+              }}
+            >
+              {copy.resume}
+            </Button>
+          </div>
         )}
       </div>
       <Modal
@@ -285,7 +286,12 @@ export const RoadmapPolicyCard: React.FC<{ settings: RoadmapV2SettingsFields | u
       </fieldset>
       {!patch && !windowBad && <p className="m-0 text-sm text-red-700">{copy.invalidNumbers}</p>}
       <div>
-        <Button kind="primary" size="md" disabled={!patch || isLoading} onClick={() => void save()}>
+        <Button
+          variant="primary"
+          size="md"
+          disabled={!patch || isLoading}
+          onClick={() => void save()}
+        >
           {copy.save}
         </Button>
       </div>

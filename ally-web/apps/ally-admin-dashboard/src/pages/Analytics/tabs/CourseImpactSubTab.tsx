@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetCourseImpactQuery, useGetTenantsQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { asOfStamp } from "../analyticsFilters";
@@ -288,7 +288,7 @@ export const CourseImpactSubTab = () => {
             )}
             <div className="flex flex-wrap items-center gap-3 text-xs text-typography-500">
               {rows.length > COURSE_ROWS_COLLAPSED && (
-                <Button kind="ghost" size="sm" onClick={() => setShowAll(v => !v)}>
+                <Button variant="ghost" size="sm" onClick={() => setShowAll(v => !v)}>
                   {showAll ? "Show fewer" : `Show all ${rows.length} courses`}
                 </Button>
               )}

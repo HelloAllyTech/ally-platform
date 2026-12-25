@@ -21,7 +21,6 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
@@ -315,9 +314,9 @@ export const BuilderSettings: React.FC = () => {
           this kill switch) stand in for these. */}
       {!embedded && (
         <header>
-          <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+          <DsButton variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
             ← {strings.backToBuilder}
-          </Button>
+          </DsButton>
           <h1 className="mt-2 text-xl font-semibold text-typography-900">{strings.title}</h1>
           <p className="mt-1 text-sm text-typography-600">{strings.subtitle}</p>
         </header>
@@ -475,8 +474,8 @@ export const BuilderSettings: React.FC = () => {
             {data?.suggestedLevel && data.suggestedLevel !== level && (
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-typography-600">
                 <span>{autonomy.suggestion(autonomy.levels[data.suggestedLevel].name)}</span>
-                <Button
-                  kind="tertiary"
+                <DsButton
+                  variant="secondary"
                   size="sm"
                   disabled={isSaving}
                   onClick={() => {
@@ -486,7 +485,7 @@ export const BuilderSettings: React.FC = () => {
                   }}
                 >
                   {autonomy.switchTo(autonomy.levels[data.suggestedLevel].name)}
-                </Button>
+                </DsButton>
               </div>
             )}
           </section>
@@ -730,15 +729,10 @@ export const BuilderSettings: React.FC = () => {
             )}
           </section>
 
-          <div>
-            <Button
-              kind="primary"
-              className="max-sm:!w-full max-sm:!max-w-none"
-              disabled={isSaving}
-              onClick={() => void handleSave()}
-            >
+          <div className="max-sm:[&>button]:w-full">
+            <DsButton variant="primary" disabled={isSaving} onClick={() => void handleSave()}>
               {strings.save}
-            </Button>
+            </DsButton>
           </div>
         </>
       )}

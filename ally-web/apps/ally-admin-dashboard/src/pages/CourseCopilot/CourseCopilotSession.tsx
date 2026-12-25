@@ -23,7 +23,6 @@ import {
   ChatMessage,
 } from "@components/agent-chat";
 import { CourseCopilotWorkPane, ReferenceFiles } from "@components/course-copilot";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ErrorBoundary } from "@components/error-boundary";
@@ -510,9 +509,9 @@ export const CourseCopilotSession: React.FC = () => {
           title={strings.session.loadFailed}
           className="w-full max-w-xl"
         />
-        <Button kind="tertiary" size="sm" onClick={() => navigate(ROUTES.COURSE_COPILOT)}>
+        <DsButton variant="secondary" size="sm" onClick={() => navigate(ROUTES.COURSE_COPILOT)}>
           {strings.start.backToList}
-        </Button>
+        </DsButton>
       </div>
     );
   }
@@ -545,14 +544,14 @@ export const CourseCopilotSession: React.FC = () => {
       ? strings.session.openInEditorNoCourse
       : null;
   const openInEditorButton = (
-    <Button
-      kind="tertiary"
+    <DsButton
+      variant="secondary"
       size="sm"
       disabled={editorDisabledReason !== null}
       onClick={handleOpenEditor}
     >
       {strings.session.openInEditor}
-    </Button>
+    </DsButton>
   );
 
   const budgetLabel =
@@ -585,14 +584,14 @@ export const CourseCopilotSession: React.FC = () => {
     <div className="flex h-full flex-col overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-neutral-200 px-4 py-3 md:flex-nowrap">
         <div className="flex min-w-0 items-center gap-3">
-          <Button
-            kind="ghost"
+          <DsButton
+            variant="ghost"
             size="sm"
             aria-label={strings.session.backLabel}
             onClick={() => navigate(ROUTES.COURSE_COPILOT)}
           >
             ←
-          </Button>
+          </DsButton>
           <div className="min-w-0">
             <h1 className="truncate text-base font-semibold text-typography-900">
               {session.trackTitle || session.title || strings.session.untitled}
@@ -604,9 +603,9 @@ export const CourseCopilotSession: React.FC = () => {
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0 md:flex-nowrap">
           {!isLargeScreen && !isOpening && (
-            <Button kind="ghost" size="sm" onClick={() => setShowPaneSheet(true)}>
+            <DsButton variant="ghost" size="sm" onClick={() => setShowPaneSheet(true)}>
               {strings.session.pane[effectiveStatus] ?? strings.title}
-            </Button>
+            </DsButton>
           )}
           <CourseCopilotStatusTag status={effectiveStatus} published={courseIsLive} />
           <Tooltip label={strings.session.budgetTooltip} align="bottom">
@@ -627,20 +626,20 @@ export const CourseCopilotSession: React.FC = () => {
             (isBuilding ? (
               <Tooltip label={strings.session.archiveBuilding} align="bottom">
                 <span>
-                  <Button kind="ghost" size="sm" disabled>
+                  <DsButton variant="ghost" size="sm" disabled>
                     {strings.session.archive}
-                  </Button>
+                  </DsButton>
                 </span>
               </Tooltip>
             ) : (
-              <Button
-                kind="ghost"
+              <DsButton
+                variant="ghost"
                 size="sm"
                 disabled={isArchiving}
                 onClick={() => setShowArchiveConfirm(true)}
               >
                 {strings.session.archive}
-              </Button>
+              </DsButton>
             ))}
         </div>
       </header>
@@ -683,14 +682,14 @@ export const CourseCopilotSession: React.FC = () => {
                     need to type a description the files already give. */}
                 {sourceCount > 0 && (
                   <div>
-                    <Button
-                      kind="primary"
+                    <DsButton
+                      variant="primary"
                       size="sm"
                       disabled={composerDisabled}
                       onClick={() => void sendMessage(opening.fromFilesMessage)}
                     >
                       {opening.fromFiles}
-                    </Button>
+                    </DsButton>
                   </div>
                 )}
                 <div className="flex flex-col gap-2">
@@ -701,15 +700,15 @@ export const CourseCopilotSession: React.FC = () => {
                     className="flex flex-wrap gap-2"
                   >
                     {opening.starters.map(starter => (
-                      <Button
+                      <DsButton
                         key={starter.label}
-                        kind="tertiary"
+                        variant="secondary"
                         size="sm"
                         disabled={composerDisabled}
                         onClick={() => void sendMessage(starter.message)}
                       >
                         {starter.label}
-                      </Button>
+                      </DsButton>
                     ))}
                   </div>
                 </div>
@@ -765,14 +764,15 @@ export const CourseCopilotSession: React.FC = () => {
                 hideCloseButton
                 title={strings.session.sessionGone}
               />
-              <Button
-                kind="tertiary"
-                size="sm"
-                className="mt-2"
-                onClick={() => navigate(ROUTES.COURSE_COPILOT)}
-              >
-                {strings.start.backToList}
-              </Button>
+              <div className="mt-2">
+                <DsButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => navigate(ROUTES.COURSE_COPILOT)}
+                >
+                  {strings.start.backToList}
+                </DsButton>
+              </div>
             </div>
           )}
 

@@ -2,7 +2,6 @@ import React, { useState } from "react";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useAddRoleplayLabFeedbackMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -53,9 +52,9 @@ export const FeedbackForm: React.FC<{ runRef: string; title?: string }> = ({ run
         className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3"
       >
         <p className="text-sm text-green-800">{t.feedbackSaved(runRef)}</p>
-        <Button kind="tertiary" size="sm" onClick={startAgain}>
+        <DsButton variant="secondary" size="sm" onClick={startAgain}>
           {t.addMoreFeedback}
-        </Button>
+        </DsButton>
       </div>
     );
   }
@@ -124,9 +123,9 @@ export const FeedbackForm: React.FC<{ runRef: string; title?: string }> = ({ run
         </p>
       )}
       <div>
-        <Button kind="primary" size="md" type="submit" disabled={isLoading}>
+        <DsButton variant="primary" size="md" type="submit" disabled={isLoading}>
           {isLoading ? t.savingFeedback : t.saveFeedback}
-        </Button>
+        </DsButton>
       </div>
     </form>
   );

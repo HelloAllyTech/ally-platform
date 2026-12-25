@@ -12,7 +12,6 @@ import {
   GENDER_OPTIONS,
   SEXUAL_ORIENTATION_OPTIONS,
 } from "@constants";
-import { Button } from "@src/design-system-v2/adapters/Button";
 import { TextArea, TextInput } from "@src/design-system-v2/adapters/Controls";
 import { CharacterData } from "@types";
 
@@ -609,27 +608,28 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
           {readOnly ? (
             // Nothing here is editable, so there is nothing to save or
             // cancel — a single Close is the only action that makes sense.
-            <Button kind="secondary" onClick={requestClose} className="min-w-[120px]">
-              {strings.close}
-            </Button>
+            <div className="flex min-w-[120px]">
+              <DsButton variant="secondary" fullWidth onClick={requestClose}>
+                {strings.close}
+              </DsButton>
+            </div>
           ) : (
             <>
-              <Button
-                kind="primary"
-                onClick={handleSave}
-                disabled={isCreating}
-                className="min-w-[120px]"
-              >
-                {isCreating ? t("characterLibrary.saving") : strings.save}
-              </Button>
-              <Button
-                kind="secondary"
-                onClick={requestClose}
-                className="min-w-[120px]"
-                disabled={isCreating}
-              >
-                {strings.cancel}
-              </Button>
+              <div className="flex min-w-[120px]">
+                <DsButton variant="primary" fullWidth onClick={handleSave} disabled={isCreating}>
+                  {isCreating ? t("characterLibrary.saving") : strings.save}
+                </DsButton>
+              </div>
+              <div className="flex min-w-[120px]">
+                <DsButton
+                  variant="secondary"
+                  fullWidth
+                  onClick={requestClose}
+                  disabled={isCreating}
+                >
+                  {strings.cancel}
+                </DsButton>
+              </div>
             </>
           )}
         </div>

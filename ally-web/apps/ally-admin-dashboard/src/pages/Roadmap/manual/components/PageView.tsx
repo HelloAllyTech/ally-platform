@@ -7,7 +7,6 @@ import { Link } from "react-router-dom";
 
 import { Button as DsButton, Menu } from "@ally-ui-mono/design-system";
 import { useGetManualPageQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -221,9 +220,9 @@ export const PageView: React.FC<PageViewProps> = ({
             )}
           </div>
           <div className="flex shrink-0 items-center gap-1 pt-1">
-            <Button kind="ghost" size="sm" onClick={() => onOpenChanges(page.slug)}>
+            <DsButton variant="ghost" size="sm" onClick={() => onOpenChanges(page.slug)}>
               {copy.whatChanged}
-            </Button>
+            </DsButton>
             <Menu
               trigger={
                 <DsButton

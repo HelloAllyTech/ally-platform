@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { FilePicker, NumberField, Progress, SidePanel } from "@ally-ui-mono/design-system";
+import { Button, FilePicker, NumberField, Progress, SidePanel } from "@ally-ui-mono/design-system";
 import {
   useDismissManualProposalMutation,
   useGetManualAdminSettingsQuery,
@@ -13,7 +13,6 @@ import {
   useUpdateManualAdminSettingsMutation,
 } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
@@ -99,7 +98,7 @@ const SettingsSection: React.FC<{ state: ManualState | undefined }> = ({ state }
             <p className="ds-type-caption text-ds-danger">{copy.budgetInvalid}</p>
           ) : null}
           <Button
-            kind="tertiary"
+            variant="secondary"
             size="md"
             disabled={!valid || saving || budget === data.monthlyBudgetUsd}
             onClick={() => valid && void save({ monthlyBudgetUsd: budget as number })}
@@ -155,15 +154,11 @@ export const RunsSection: React.FC<{ running: boolean }> = ({ running }) => {
   };
   return (
     <Section title={copy.runs}>
-      <Button
-        kind="secondary"
-        size="sm"
-        disabled={starting || running}
-        onClick={runNow}
-        className="self-start"
-      >
-        {running || starting ? copy.running : copy.runNow}
-      </Button>
+      <div className="self-start">
+        <Button variant="secondary" size="sm" disabled={starting || running} onClick={runNow}>
+          {running || starting ? copy.running : copy.runNow}
+        </Button>
+      </div>
       {isLoading ? (
         <SkeletonText paragraph lineCount={3} />
       ) : runs.length === 0 ? (
@@ -229,7 +224,7 @@ const ProposalsSection: React.FC = () => {
                 )}
               </div>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() =>
                   dismiss(proposal.id)
@@ -346,11 +341,13 @@ export const ImportSection: React.FC = () => {
         </p>
       )}
       {file && (
-        <Button kind="primary" size="sm" disabled={!!progress} onClick={run} className="self-start">
-          {progress
-            ? copy.importRunning(progress.done, progress.total)
-            : copy.importRun(file.pages.length)}
-        </Button>
+        <div className="self-start">
+          <Button variant="primary" size="sm" disabled={!!progress} onClick={run}>
+            {progress
+              ? copy.importRunning(progress.done, progress.total)
+              : copy.importRun(file.pages.length)}
+          </Button>
+        </div>
       )}
       {result && (
         <div role="status" className="flex flex-col gap-1 text-sm text-typography-900">

@@ -2,8 +2,8 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetRoadmapProductGoalsQuery, usePatchRoadmapItemMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapItemPatch } from "@types";
@@ -112,7 +112,7 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
       {item.can?.editLead ? (
         <>
           <Button
-            kind="tertiary"
+            variant="secondary"
             size="sm"
             onClick={() => setLeadOpen(true)}
             aria-label={item.lead ? banner.changeLead(item.lead.name) : undefined}
@@ -131,7 +131,7 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
 
       {hasDetails && (
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
           aria-expanded={detailsOpen}
           aria-controls={`${item.code}-details`}

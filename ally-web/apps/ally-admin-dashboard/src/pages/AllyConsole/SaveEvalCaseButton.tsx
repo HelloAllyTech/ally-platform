@@ -2,10 +2,9 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { RadioGroup } from "@ally-ui-mono/design-system";
+import { Button, RadioGroup } from "@ally-ui-mono/design-system";
 import { useSaveAllyGuideTurnAsEvalCaseMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { getErrorMessage } from "@utils";
@@ -48,7 +47,7 @@ export const SaveEvalCaseButton: React.FC<{ turnId: string }> = ({ turnId }) => 
 
   return (
     <>
-      <Button kind="tertiary" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
         {strings.button}
       </Button>
       <ConfirmDialog

@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { MoreVertical } from "lucide-react";
 
-import { Button as DsButton, Menu } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button, Menu } from "@ally-ui-mono/design-system";
 import { Modal, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapSavedView } from "@types";
@@ -33,13 +32,13 @@ export const SavedViewControls: React.FC<{
   return (
     <div className="flex items-center gap-1">
       {active && isDirty && (
-        <Button kind="ghost" size="sm" onClick={onUpdate} disabled={isSaving}>
+        <Button variant="ghost" size="sm" onClick={onUpdate} disabled={isSaving}>
           {copy.update(active.name)}
         </Button>
       )}
       {(canSaveAsView || (active && isDirty)) && (
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
           onClick={() => {
             setName("");
@@ -53,7 +52,7 @@ export const SavedViewControls: React.FC<{
       {active && (
         <Menu
           trigger={
-            <DsButton
+            <Button
               variant="ghost"
               size="sm"
               iconOnly

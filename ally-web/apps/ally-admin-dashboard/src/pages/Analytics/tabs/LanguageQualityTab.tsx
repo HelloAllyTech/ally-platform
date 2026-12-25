@@ -13,10 +13,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Button,
 } from "@ally-ui-mono/design-system";
 import { useGetLanguageQualityQuery, useSetLanguageReferenceMutation } from "@api";
 import { LineChart, SimpleBarChart, StackedBarChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES } from "@constants";
 import { LanguageRateByExperiment } from "@types";
@@ -478,7 +478,7 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
             Reference: {data.reference.name}
           </span>
         )}
-        <Button kind="tertiary" size="sm" disabled={pinning} onClick={handlePinReference}>
+        <Button variant="secondary" size="sm" disabled={pinning} onClick={handlePinReference}>
           Pin current view as reference
         </Button>
       </div>

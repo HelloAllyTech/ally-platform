@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useCreateAllyMcpKeyMutation,
   useGetAllyMcpKeysQuery,
@@ -9,7 +10,6 @@ import {
   useRevokeAllyMcpKeyMutation,
 } from "@api";
 import type { AllyMcpKey, AllyMcpToolsetId } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ApiEndpoints, en } from "@constants";
 import { formatDate, formatRelativeTime } from "@utils";
@@ -59,7 +59,7 @@ export const ConnectClaudeCode: React.FC = () => {
       ) : isError ? (
         <div className="flex items-center gap-3">
           <p className="text-sm text-typography-700">{t.loadFailed}</p>
-          <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+          <Button variant="secondary" size="sm" onClick={() => void refetch()}>
             {t.retry}
           </Button>
         </div>
@@ -156,13 +156,13 @@ const ConnectSteps: React.FC<{
               <code className="min-w-0 flex-1 break-all bg-white px-3 py-2 font-mono text-xs">
                 {fresh.key}
               </code>
-              <Button kind="tertiary" size="sm" onClick={() => void copy(fresh.key)}>
+              <Button variant="secondary" size="sm" onClick={() => void copy(fresh.key)}>
                 {t.copy}
               </Button>
             </div>
             <div>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() => {
                   setFresh(null);
@@ -241,7 +241,7 @@ const ConnectSteps: React.FC<{
                   setLabel(event.target.value)
                 }
               />
-              <Button kind="primary" size="md" type="submit" disabled={!canCreate}>
+              <Button type="submit" disabled={!canCreate}>
                 {creating ? t.creatingKey : t.createKey}
               </Button>
             </div>
@@ -258,7 +258,7 @@ const ConnectSteps: React.FC<{
               key={item}
               role="tab"
               aria-selected={target === item}
-              kind={target === item ? "primary" : "tertiary"}
+              variant={target === item ? "primary" : "secondary"}
               size="sm"
               onClick={() => setTarget(item)}
             >
@@ -276,13 +276,18 @@ const ConnectSteps: React.FC<{
             <pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre bg-gray-50 px-3 py-2 font-mono text-xs text-typography-900">
               {snippet}
             </pre>
-            <Button kind="tertiary" size="sm" onClick={() => void copy(snippet)}>
+            <Button variant="secondary" size="sm" onClick={() => void copy(snippet)}>
               {t.copy}
             </Button>
           </div>
           {fresh && (
             <div className="flex flex-wrap items-center gap-3">
-              <Button kind="tertiary" size="sm" disabled={testing} onClick={() => void onTest()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={testing}
+                onClick={() => void onTest()}
+              >
                 {testing ? t.testing : t.test}
               </Button>
               {outcome && (
@@ -368,7 +373,7 @@ const KeysList: React.FC = () => {
                   )}
                 </p>
               </div>
-              <Button kind="danger--ghost" size="sm" onClick={() => void onRevoke(key)}>
+              <Button variant="ghost" size="sm" onClick={() => void onRevoke(key)}>
                 {t.revoke}
               </Button>
             </li>

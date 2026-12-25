@@ -4,7 +4,6 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { Button as DsButton, Card, RowButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderBuildEvent } from "@types";
@@ -839,9 +838,9 @@ export const BuildActivityFeed: React.FC<BuildActivityFeedProps> = ({
           to jump to a place you are already at is noise. */}
       {!pinnedToBottom && (
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
-          <Button kind="secondary" size="sm" onClick={jumpToLive}>
+          <DsButton variant="secondary" size="sm" onClick={jumpToLive}>
             {strings.jumpToLive}
-          </Button>
+          </DsButton>
         </div>
       )}
     </div>

@@ -17,7 +17,6 @@ import {
 } from "@api";
 import { FilterDropdown, ListPagination, ListToolbar } from "@components";
 import { BuilderNotificationBell } from "@components/builder";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { FilterChipProps } from "@components/types";
@@ -121,8 +120,8 @@ const SessionCard: React.FC<{
         )}
         {isArchived ? (
           <div className="mt-2 flex justify-end">
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
               onClick={(event: React.MouseEvent) => {
                 event.stopPropagation();
@@ -130,13 +129,13 @@ const SessionCard: React.FC<{
               }}
             >
               {strings.unarchiveAction}
-            </Button>
+            </DsButton>
           </div>
         ) : (
           ARCHIVABLE.includes(session.status) && (
             <div className="mt-2 flex justify-end">
-              <Button
-                kind="ghost"
+              <DsButton
+                variant="ghost"
                 size="sm"
                 onClick={(event: React.MouseEvent) => {
                   event.stopPropagation();
@@ -144,7 +143,7 @@ const SessionCard: React.FC<{
                 }}
               >
                 {strings.archiveAction}
-              </Button>
+              </DsButton>
             </div>
           )
         )}
@@ -338,60 +337,60 @@ export const Builder: React.FC = () => {
             <p className="mt-1 text-sm text-typography-600">{strings.heroSubtitle}</p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1">
-            <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}>
+            <DsButton variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}>
               {strings.decisions.link}
               {pendingDecisions > 0 && (
                 <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1.5 text-xs font-semibold text-white">
                   {pendingDecisions}
                 </span>
               )}
-            </Button>
-            <Button
-              kind="ghost"
+            </DsButton>
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.pipelineLink}
-              renderIcon={Timer}
+              iconOnly
+              aria-label={strings.pipelineLink}
+              icon={<Timer aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_PIPELINE)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.scoreboardLink}
-              renderIcon={BarChart3}
+              iconOnly
+              aria-label={strings.scoreboardLink}
+              icon={<BarChart3 aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_SCOREBOARD)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.knowledgeLink}
-              renderIcon={Book}
+              iconOnly
+              aria-label={strings.knowledgeLink}
+              icon={<Book aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_KNOWLEDGE)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.evalLink}
-              renderIcon={Chemistry}
+              iconOnly
+              aria-label={strings.evalLink}
+              icon={<Chemistry aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_EVAL)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.settingsLink}
-              renderIcon={Settings}
+              iconOnly
+              aria-label={strings.settingsLink}
+              icon={<Settings aria-hidden />}
               onClick={() => navigate(ROUTES.BUILDER_SETTINGS)}
             />
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription={strings.modelSettingsLink}
-              renderIcon={MachineLearningModel}
+              iconOnly
+              aria-label={strings.modelSettingsLink}
+              icon={<MachineLearningModel aria-hidden />}
               onClick={() => navigate(`${ROUTES.SETTINGS}?tab=ai-models`)}
             />
             <BuilderNotificationBell />
@@ -425,15 +424,15 @@ export const Builder: React.FC = () => {
                 }
               }}
             />
-            <Button
-              kind="primary"
-              size="md"
-              className="max-sm:!w-full max-sm:!max-w-none"
-              disabled={!heroValue.trim() || isCreating}
-              onClick={() => void start()}
-            >
-              {strings.heroSubmit}
-            </Button>
+            <div className="max-sm:[&>button]:w-full">
+              <DsButton
+                variant="primary"
+                disabled={!heroValue.trim() || isCreating}
+                onClick={() => void start()}
+              >
+                {strings.heroSubmit}
+              </DsButton>
+            </div>
           </div>
         )}
       </header>
@@ -538,9 +537,13 @@ export const Builder: React.FC = () => {
               <p className="flex-1 text-sm text-typography-900">
                 {strings.decisions.banner(pendingDecisions)}
               </p>
-              <Button kind="primary" size="sm" onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}>
+              <DsButton
+                variant="primary"
+                size="sm"
+                onClick={() => navigate(ROUTES.BUILDER_DECISIONS)}
+              >
                 {strings.decisions.bannerCta}
-              </Button>
+              </DsButton>
             </div>
           )}
           {renderGroup(strings.needsYouHeading, needsYou, 0)}

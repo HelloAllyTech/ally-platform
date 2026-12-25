@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
+  Button,
   Combobox,
   Field as DsField,
   NumberField,
@@ -16,7 +17,6 @@ import {
   useGetStrategyAgentSettingsQuery,
   useUpdateStrategyAgentSettingsMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
@@ -345,7 +345,7 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
     return (
       <div className="flex flex-col items-start gap-3" role="alert">
         <p className="m-0 text-sm text-typography-900">{t.loadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {copy.document.retry}
         </Button>
       </div>

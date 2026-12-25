@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Combobox, Field as DsField, Select } from "@ally-ui-mono/design-system";
+import { Button, Combobox, Field as DsField, Select } from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideReleasesQuery,
   useGetTenantsQuery,
@@ -10,7 +10,6 @@ import {
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -432,7 +431,7 @@ export const PlaygroundTab: React.FC = () => {
           </h3>
           {!startedOver && (
             <span className="inline-flex items-center gap-1">
-              <Button kind="ghost" size="sm" disabled={busy} onClick={reset}>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={reset}>
                 {strings.conversation.reset}
               </Button>
               <InfoTip label={strings.conversation.resetHelp} ariaLabel="About starting over" />
@@ -489,7 +488,7 @@ export const PlaygroundTab: React.FC = () => {
           />
         </Field>
         <div className="flex flex-wrap items-center gap-3">
-          <Button kind="primary" size="md" disabled={blocked !== null} onClick={handleSend}>
+          <Button disabled={blocked !== null} onClick={handleSend}>
             {busy ? strings.sending : active.length > 1 ? strings.send : strings.sendOne}
           </Button>
           {blocked && (

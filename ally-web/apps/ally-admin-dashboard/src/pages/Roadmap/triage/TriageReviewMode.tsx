@@ -6,7 +6,6 @@ import { createPortal } from "react-dom";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useGetRoadmapItemQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
@@ -125,9 +124,9 @@ export const TriageReviewMode: React.FC<TriageReviewModeProps> = ({
         {!current ? (
           <div className="flex flex-col items-center gap-3 text-center">
             <p className="m-0 text-base text-typography-primary">{copy.reviewEmpty}</p>
-            <Button kind="tertiary" size="lg" onClick={onClose}>
+            <DsButton variant="secondary" onClick={onClose}>
               {copy.reviewAgain}
-            </Button>
+            </DsButton>
           </div>
         ) : (
           <div className="relative h-full max-h-[560px] w-full max-w-md">
@@ -166,10 +165,8 @@ export const TriageReviewMode: React.FC<TriageReviewModeProps> = ({
             {copy.swipeHint}
           </p>
           <footer className="grid grid-cols-2 gap-2 border-t border-border-light bg-white px-4 py-3">
-            <Button
-              kind="secondary"
-              size="lg"
-              className="max-w-none"
+            <DsButton
+              variant="secondary"
               disabled={!needsReview(current.code)}
               onClick={() => {
                 setFly("decline");
@@ -177,15 +174,10 @@ export const TriageReviewMode: React.FC<TriageReviewModeProps> = ({
               }}
             >
               {en.roadmapV2.review.decline}
-            </Button>
-            <Button
-              kind="primary"
-              size="lg"
-              className="max-w-none"
-              onClick={() => onPickLead(current)}
-            >
+            </DsButton>
+            <DsButton onClick={() => onPickLead(current)}>
               {en.roadmapV2.triage.nextStep[todoNextStep(current)]}
-            </Button>
+            </DsButton>
           </footer>
         </>
       )}

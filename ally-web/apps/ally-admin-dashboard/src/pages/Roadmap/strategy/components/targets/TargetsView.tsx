@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetStrategyTargetsSummaryQuery, useRemoveStrategyTargetsMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { getErrorMessage } from "@utils";
@@ -53,7 +53,7 @@ export const TargetsView: React.FC = () => {
     return (
       <div className="flex flex-col items-start gap-3" role="alert">
         <p className="m-0 text-sm text-typography-900">{t.summaryFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {t.retry}
         </Button>
       </div>
@@ -110,7 +110,7 @@ export const TargetsView: React.FC = () => {
       <TargetsTable showContacts={summary.canSeeContacts} hasFocus={Boolean(summary.focus)} />
       <div className="flex flex-wrap items-start justify-between gap-4 border-t border-border-light pt-4">
         <TargetsUpload />
-        <Button kind="danger--tertiary" size="sm" onClick={() => setConfirming(true)}>
+        <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
           {t.remove}
         </Button>
       </div>

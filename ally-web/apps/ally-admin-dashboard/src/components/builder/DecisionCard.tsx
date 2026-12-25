@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button as DsButton, Card } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AnswerBuilderDecisionRequest, BuilderDecision, BuilderDecisionOption } from "@types";
@@ -344,20 +343,20 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
                   ? ` · ${strings.card.minSelectionsHint(minSelections)}`
                   : ""}
               </span>
-              <Button
-                kind="primary"
+              <DsButton
+                variant="primary"
                 size="sm"
                 disabled={locked || !canConfirmMulti}
                 onClick={sendMulti}
               >
                 {strings.card.confirm}
-              </Button>
+              </DsButton>
             </>
           )}
           {decision.allowNone && (
-            <Button kind="ghost" size="sm" disabled={locked} onClick={sendNone}>
+            <DsButton variant="ghost" size="sm" disabled={locked} onClick={sendNone}>
               {strings.card.noneOfThese}
-            </Button>
+            </DsButton>
           )}
           <span className="flex-1" />
           {decision.pullRequestUrl && (
@@ -370,12 +369,12 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
               {strings.card.openPullRequest}
             </a>
           )}
-          <Button kind="ghost" size="sm" onClick={onOpenSession}>
-            {strings.card.openSession} <kbd className="ml-1 font-mono text-xs">O</kbd>
-          </Button>
-          <Button kind="tertiary" size="sm" disabled={locked} onClick={onSkip}>
-            {strings.card.skip} <kbd className="ml-1 font-mono text-xs">S</kbd>
-          </Button>
+          <DsButton variant="ghost" size="sm" onClick={onOpenSession}>
+            {strings.card.openSession} <kbd className="font-mono text-xs">O</kbd>
+          </DsButton>
+          <DsButton variant="secondary" size="sm" disabled={locked} onClick={onSkip}>
+            {strings.card.skip} <kbd className="font-mono text-xs">S</kbd>
+          </DsButton>
           {busy && <span className="text-xs text-typography-500">{strings.card.sending}</span>}
         </footer>
       </div>

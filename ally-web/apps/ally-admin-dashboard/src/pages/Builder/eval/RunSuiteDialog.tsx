@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Field, Select } from "@ally-ui-mono/design-system";
+import { Button, Field, Select } from "@ally-ui-mono/design-system";
 import { useStartBuilderEvalSuiteMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalFixture } from "@types";
@@ -112,7 +111,7 @@ export const RunSuiteDialog: React.FC<RunSuiteDialogProps> = ({
             <span>{strings.fixturesLegend}</span>
             <span className="flex gap-1">
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() =>
                   setSelected(all.filter(fixture => fixture.active).map(fixture => fixture.id))
@@ -120,7 +119,7 @@ export const RunSuiteDialog: React.FC<RunSuiteDialogProps> = ({
               >
                 {strings.selectActive}
               </Button>
-              <Button kind="ghost" size="sm" onClick={() => setSelected([])}>
+              <Button variant="ghost" size="sm" onClick={() => setSelected([])}>
                 {strings.selectNone}
               </Button>
             </span>

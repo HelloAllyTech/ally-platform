@@ -3,6 +3,7 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
+  Button as DsButton,
   TableBody,
   TableCell,
   TableFrame,
@@ -11,7 +12,6 @@ import {
   TableRow,
 } from "@ally-ui-mono/design-system";
 import { useGetBuilderPipelineHealthQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
@@ -94,9 +94,9 @@ export const BuilderPipeline: React.FC = () => {
       <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
           {!embedded && (
-            <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+            <DsButton variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
               ← {strings.backToBuilder}
-            </Button>
+            </DsButton>
           )}
           <h1 className="mt-2 text-xl font-semibold text-typography-900">{strings.title}</h1>
           <p className="mt-1 text-sm text-typography-600">{strings.subtitle}</p>
@@ -120,9 +120,9 @@ export const BuilderPipeline: React.FC = () => {
       {isError ? (
         <div className="flex flex-col items-start gap-2">
           <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
-          <Button kind="tertiary" size="sm" onClick={refetch}>
+          <DsButton variant="secondary" size="sm" onClick={refetch}>
             {strings.retry}
-          </Button>
+          </DsButton>
         </div>
       ) : empty ? (
         <p className="mt-8 text-center text-sm text-typography-500">{strings.empty}</p>

@@ -19,7 +19,6 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { sharedMarkdownComponents } from "@components";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -665,26 +664,23 @@ const AgentCard = ({
         {isDbt && (agent.canApprove || agent.canReject) && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {agent.canApprove && (
-              <Button
-                kind="primary"
-                size="md"
+              <DsButton
                 disabled={deciding !== null}
                 onClick={onApprove}
                 title={strings.approveHelp}
               >
                 {deciding === "approve" ? strings.approving : strings.approve}
-              </Button>
+              </DsButton>
             )}
             {agent.canReject && (
-              <Button
-                kind="danger--tertiary"
-                size="md"
+              <DsButton
+                variant="danger"
                 disabled={deciding !== null}
                 onClick={onReject}
                 title={strings.rejectHelp}
               >
                 {deciding === "reject" ? strings.rejecting : strings.reject}
-              </Button>
+              </DsButton>
             )}
           </div>
         )}
@@ -904,15 +900,15 @@ export const AnalyticsAutomationTab = () => {
 
         <div className="mb-3 flex flex-col gap-2">
           <div>
-            <Button
-              kind="tertiary"
+            <DsButton
+              variant="secondary"
               size="sm"
               disabled={starting || shouldPoll}
               title={strings.runNowHelp}
               onClick={() => void onStart()}
             >
               {starting ? strings.runNowStarting : strings.runNow}
-            </Button>
+            </DsButton>
           </div>
           {startError && (
             <InlineNotification

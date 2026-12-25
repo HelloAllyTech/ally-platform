@@ -20,7 +20,6 @@ import {
 import { formatCount, formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { FilterDropdown } from "@components/filters";
 import { ListToolbar } from "@components/toolbar";
 import { ButtonVariant } from "@components/types";
@@ -298,14 +297,14 @@ export const ConversationsTab: React.FC = () => {
           />
           {filtering && !exhausted && (
             <div className="flex justify-center">
-              <Button
-                kind="tertiary"
+              <DsButton
+                variant="secondary"
                 size="md"
                 disabled={isLoadingMore}
                 onClick={() => void loadMore()}
               >
                 {isLoadingMore ? strings.loadingMore : strings.loadMore}
-              </Button>
+              </DsButton>
             </div>
           )}
         </>
@@ -394,14 +393,14 @@ export const ConversationsTab: React.FC = () => {
             {exhausted ? (
               <span className="text-sm text-typography-700">{strings.noMore}</span>
             ) : (
-              <Button
-                kind="tertiary"
+              <DsButton
+                variant="secondary"
                 size="md"
                 disabled={isLoadingMore}
                 onClick={() => void loadMore()}
               >
                 {isLoadingMore ? strings.loadingMore : strings.loadMore}
-              </Button>
+              </DsButton>
             )}
           </div>
         </>

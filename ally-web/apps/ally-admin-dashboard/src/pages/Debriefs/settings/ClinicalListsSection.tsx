@@ -4,7 +4,6 @@ import { toast } from "sonner";
 
 import { Button as DsButton, Tabs } from "@ally-ui-mono/design-system";
 import { useGetDebriefClinicalListsQuery, useUpdateDebriefClinicalListMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefClinicalListKind } from "@types";
@@ -96,25 +95,25 @@ export const ClinicalListsSection: React.FC<{ canEdit: boolean }> = ({ canEdit }
               }}
             />
           </div>
-          <Button kind="tertiary" size="md" onClick={add} disabled={!adding.trim()}>
+          <DsButton variant="secondary" size="md" onClick={add} disabled={!adding.trim()}>
             {s.add}
-          </Button>
-          <Button
-            kind="primary"
+          </DsButton>
+          <DsButton
+            variant="primary"
             size="md"
             onClick={() => void submit(words)}
             disabled={!changed || saving.isLoading}
           >
             {s.save}
-          </Button>
-          <Button
-            kind="ghost"
+          </DsButton>
+          <DsButton
+            variant="ghost"
             size="md"
             onClick={() => void submit(null)}
             disabled={saving.isLoading}
           >
             {s.restore}
-          </Button>
+          </DsButton>
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 /** The calm failure state: what happened, that nothing was lost, and one way forward. */
@@ -14,7 +14,7 @@ export const LoadFailed: React.FC<{ onRetry: () => void }> = ({ onRetry }) => {
     >
       <p className="text-lg text-typography-900">{copy.title}</p>
       <p className="text-sm text-typography-700">{copy.body}</p>
-      <Button kind="tertiary" size="sm" onClick={onRetry}>
+      <Button variant="secondary" size="sm" onClick={onRetry}>
         {copy.retry}
       </Button>
     </div>

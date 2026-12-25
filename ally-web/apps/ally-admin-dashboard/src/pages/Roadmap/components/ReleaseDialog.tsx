@@ -2,9 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { InlineMessage, RadioGroup, Skeleton, Tag } from "@ally-ui-mono/design-system";
+import { Button, InlineMessage, RadioGroup, Skeleton, Tag } from "@ally-ui-mono/design-system";
 import { useGetRoadmapReleasePlanQuery, useReleaseRoadmapServiceMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapReleasePlan, RoadmapReleaseService } from "@types";
@@ -172,7 +171,7 @@ export const ReleaseDialog: React.FC<ReleaseDialogProps> = ({ open, onClose, ser
       ) : isError ? (
         <div className="flex flex-col items-start gap-2" role="alert">
           <p className="m-0 text-sm text-typography-900">{copy.loadFailed}</p>
-          <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+          <Button variant="secondary" size="sm" onClick={() => void refetch()}>
             {copy.retry}
           </Button>
         </div>
@@ -243,12 +242,10 @@ export const ShipActions: React.FC<{
 }> = ({ item, kind, phone, fullWidth, onOpenBuild }) => {
   const copy = en.roadmapV2Tools.ship;
   const [open, setOpen] = useState(false);
-  const size = fullWidth ? "lg" : "md";
-  const className = fullWidth ? "w-full max-w-none" : "";
   if (kind === "merge") {
     if (!item.can?.merge || !onOpenBuild) return null;
     return (
-      <Button kind="primary" size={size} className={className} onClick={onOpenBuild}>
+      <Button fullWidth={fullWidth} onClick={onOpenBuild}>
         {copy.merge}
       </Button>
     );
@@ -256,7 +253,7 @@ export const ShipActions: React.FC<{
   if (!item.can?.release) return null;
   return (
     <>
-      <Button kind="primary" size={size} className={className} onClick={() => setOpen(true)}>
+      <Button fullWidth={fullWidth} onClick={() => setOpen(true)}>
         {copy.release}
       </Button>
       {open && (

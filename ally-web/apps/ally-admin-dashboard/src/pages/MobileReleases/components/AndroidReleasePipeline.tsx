@@ -1,6 +1,6 @@
 import { FC, ReactNode } from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { AndroidProductionStatusResponse, MobileReleaseRun } from "@types";
 import { formatDateTime } from "@utils";
@@ -166,7 +166,7 @@ export const AndroidReleasePipeline: FC<AndroidReleasePipelineProps> = ({
         `Current minimum is ${currentMinAndroidVersion ?? "unknown"} — raise it to ${androidVersionName} only once you've confirmed that version is actually published and live on the Play Store.`
       ),
       action: !isMinVersionCurrent ? (
-        <Button kind="tertiary" size="sm" onClick={onUpdateMinVersion}>
+        <Button variant="secondary" size="sm" onClick={onUpdateMinVersion}>
           Update Minimum Version
         </Button>
       ) : undefined,

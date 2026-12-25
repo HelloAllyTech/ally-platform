@@ -3,9 +3,8 @@ import { ReactNode, createContext, useContext, useEffect, useMemo, useRef, useSt
 import { ScaleTypes } from "@carbon/charts";
 import { Maximize } from "@icons";
 
-import { Button as DsButton, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import { Button, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { AnalyticsGrain } from "@types";
 
@@ -978,7 +977,7 @@ export const KpiTile = ({
               There was a problem fetching this number.
             </InlineMessage>
             {onRetry && (
-              <Button kind="tertiary" size="sm" onClick={onRetry}>
+              <Button variant="secondary" size="sm" onClick={onRetry}>
                 Retry
               </Button>
             )}
@@ -1222,7 +1221,7 @@ export const ChartCard = ({
         {errorSubtitle}
       </InlineMessage>
       {onRetry && (
-        <Button kind="tertiary" size="sm" onClick={onRetry}>
+        <Button variant="secondary" size="sm" onClick={onRetry}>
           Retry
         </Button>
       )}
@@ -1268,7 +1267,7 @@ export const ChartCard = ({
         align="bottom"
       >
         <span className="inline-flex">
-          <DsButton
+          <Button
             variant="ghost"
             size="xs"
             iconOnly
@@ -1308,14 +1307,12 @@ export const ChartCard = ({
             {controls}
             {onExpand && (
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
-                hasIconOnly
-                iconDescription={title ? `Expand ${title}` : "Expand chart"}
-                tooltipPosition="left"
-                renderIcon={Maximize}
+                aria-label={title ? `Expand ${title}` : "Expand chart"}
+                icon={<Maximize aria-hidden />}
                 onClick={onExpand}
-                className="max-sm:!h-10 max-sm:!w-10"
+                iconOnly
               />
             )}
           </div>

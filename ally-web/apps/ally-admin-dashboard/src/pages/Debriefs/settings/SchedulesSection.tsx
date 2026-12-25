@@ -10,7 +10,6 @@ import {
 } from "@api";
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { TextInput } from "@components/design-system-v2/adapters/Controls";
@@ -230,18 +229,23 @@ const RunHistory: React.FC = () => {
           ))}
           {pages > 1 && (
             <div className="mt-2 flex items-center gap-3">
-              <Button kind="ghost" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              <DsButton
+                variant="ghost"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
                 {s().previous}
-              </Button>
+              </DsButton>
               <span className="text-xs text-neutral-600">{s().page(page, pages)}</span>
-              <Button
-                kind="ghost"
+              <DsButton
+                variant="ghost"
                 size="sm"
                 disabled={page >= pages}
                 onClick={() => setPage(page + 1)}
               >
                 {s().next}
-              </Button>
+              </DsButton>
             </div>
           )}
         </div>

@@ -3,9 +3,8 @@ import React, { useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapPersonRef } from "@types";
@@ -29,7 +28,7 @@ export const OpenConversationButton: React.FC<{ code: string }> = ({ code }) => 
   return (
     <span className="inline-flex items-center gap-1">
       <Button
-        kind="tertiary"
+        variant="secondary"
         size="sm"
         disabled={isLoading}
         onClick={async () => {
@@ -43,7 +42,7 @@ export const OpenConversationButton: React.FC<{ code: string }> = ({ code }) => 
         {copy.openConversation}
       </Button>
       <Tooltip label={copy.openConversationHelp} align="top">
-        <DsButton
+        <Button
           variant="ghost"
           size="sm"
           iconOnly
@@ -208,7 +207,12 @@ export const CommentBox: React.FC<CommentBoxProps> = ({
             boxLabel={copy.commentLabel}
             onText={words => typeInText(text, words, setText, reduced)}
           />
-          <Button kind="primary" size={large ? "lg" : "sm"} onClick={send} disabled={!text.trim()}>
+          <Button
+            variant="primary"
+            size={large ? "md" : "sm"}
+            onClick={send}
+            disabled={!text.trim()}
+          >
             {copy.commentSend}
           </Button>
         </div>
@@ -245,7 +249,7 @@ export const CommentBox: React.FC<CommentBoxProps> = ({
           <span className="text-xs text-typography-secondary">{copy.commentLabel}</span>
         )}
         <Tooltip label={copy.commentHelp} align="top">
-          <DsButton
+          <Button
             variant="ghost"
             size="sm"
             iconOnly

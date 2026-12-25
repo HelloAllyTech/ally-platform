@@ -2,8 +2,8 @@ import React, { useState } from "react";
 
 import { Send, StopFilled } from "@carbon/icons-react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { characterInterviewStrings as strings } from "@constants";
-import { Button } from "@src/design-system-v2/adapters/Button";
 import { TextArea } from "@src/design-system-v2/adapters/Controls";
 
 interface ChatComposerProps {
@@ -50,26 +50,23 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         />
       </div>
       {isStreaming ? (
-        <Button
-          kind="secondary"
-          size="md"
-          className="shrink-0"
-          renderIcon={StopFilled}
-          onClick={onStop}
-        >
-          {strings.stop}
-        </Button>
+        <div className="shrink-0">
+          <Button variant="secondary" size="md" icon={<StopFilled aria-hidden />} onClick={onStop}>
+            {strings.stop}
+          </Button>
+        </div>
       ) : (
-        <Button
-          kind="primary"
-          size="md"
-          className="shrink-0"
-          renderIcon={Send}
-          disabled={disabled || !value.trim()}
-          onClick={send}
-        >
-          {strings.send}
-        </Button>
+        <div className="shrink-0">
+          <Button
+            variant="primary"
+            size="md"
+            icon={<Send aria-hidden />}
+            disabled={disabled || !value.trim()}
+            onClick={send}
+          >
+            {strings.send}
+          </Button>
+        </div>
       )}
     </div>
   );

@@ -7,7 +7,6 @@ import {
   type RoleplayLabReleaseScorecard,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
@@ -192,9 +191,9 @@ const SignOffForm: React.FC<{ item: RoleplayLabReleaseItem; storyVersion: string
         </p>
       ) : null}
       <div>
-        <Button kind="primary" size="sm" disabled={signing.isLoading || !version} onClick={submit}>
+        <DsButton size="sm" disabled={signing.isLoading || !version} onClick={submit}>
           {signing.isLoading ? t.signing : t.sign}
-        </Button>
+        </DsButton>
       </div>
     </div>
   );

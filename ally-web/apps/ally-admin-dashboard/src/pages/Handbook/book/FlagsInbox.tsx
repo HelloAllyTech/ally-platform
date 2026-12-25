@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
+import { Button, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useGetHandbookFlagsQuery,
   useSetHandbookChapterHiddenMutation,
@@ -11,7 +11,6 @@ import {
   type HandbookFlagStatus,
   type HandbookNode,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
@@ -88,7 +87,7 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
       ) : query.isError ? (
         <div role="alert" className="flex flex-col items-start gap-2">
           <p className="text-sm text-typography-900">{copy.loadFailed}</p>
-          <Button kind="tertiary" size="sm" onClick={() => void query.refetch()}>
+          <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
             {en.handbook.chapter.retry}
           </Button>
         </div>
@@ -109,9 +108,9 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
                 <Tag type={flag.kind === "wrong" ? "red" : "cool-gray"} size="sm">
                   {copy.kinds[flag.kind] ?? copy.kinds.other}
                 </Tag>
-                <DsButton variant="link" size="sm" onClick={() => onOpenChapter(flag.nodeId)}>
+                <Button variant="link" size="sm" onClick={() => onOpenChapter(flag.nodeId)}>
                   {flag.chapterTitle}
-                </DsButton>
+                </Button>
                 <span className="text-xs text-typography-600">
                   {copy.meta(flag.revision, shortDate(flag.at))}
                 </span>
@@ -127,7 +126,7 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
               <div className="flex flex-wrap gap-2">
                 {flag.status === "new" && (
                   <Button
-                    kind="ghost"
+                    variant="ghost"
                     size="sm"
                     disabled={flagState.isLoading}
                     onClick={() => mark(flag, "seen")}
@@ -137,7 +136,7 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
                 )}
                 {flag.status !== "resolved" && (
                   <Button
-                    kind="tertiary"
+                    variant="secondary"
                     size="sm"
                     disabled={flagState.isLoading}
                     onClick={() => mark(flag, "resolved")}
@@ -153,7 +152,7 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
                   <Tooltip description={en.handbook.chapter.hideTip} align="top">
                     <span className="inline-flex">
                       <Button
-                        kind="danger--ghost"
+                        variant="ghost"
                         size="sm"
                         disabled={hiddenState.isLoading}
                         onClick={() => hide(flag)}

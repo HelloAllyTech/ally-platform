@@ -4,7 +4,6 @@ import { toast } from "sonner";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -116,8 +115,8 @@ export const ClosePlanDialog: React.FC<{
             </ul>
             {needsReviewRun(blockers) && item.sessionId && (
               <span className="inline-flex items-center gap-1">
-                <Button
-                  kind="tertiary"
+                <DsButton
+                  variant="secondary"
                   size="sm"
                   disabled={running}
                   onClick={async () => {
@@ -133,7 +132,7 @@ export const ClosePlanDialog: React.FC<{
                   }}
                 >
                   {copy.runChecks}
-                </Button>
+                </DsButton>
                 <Tooltip label={copy.runChecksHelp} align="top">
                   <DsButton
                     variant="ghost"

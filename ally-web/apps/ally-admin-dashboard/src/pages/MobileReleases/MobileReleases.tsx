@@ -3,7 +3,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Field, NumberField, Tabs } from "@ally-ui-mono/design-system";
+import { Button, Field, NumberField, Tabs } from "@ally-ui-mono/design-system";
 import {
   useGetMinimumAndroidVersionQuery,
   useGetMinimumIosVersionQuery,
@@ -15,7 +15,6 @@ import {
   useUpdateMinimumAppVersionMutation,
 } from "@api";
 import { ActionConfirmationPopup } from "@components";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import {
   InlineLoading,
   TextArea,
@@ -505,12 +504,10 @@ export const MobileReleases: FC = () => {
             <div className="flex flex-wrap gap-2">
               <Tooltip
                 label="Immediately dispatches the scheduled release pipeline — skips the 48h cadence wait, but tests still have to be green and there still have to be new commits to ship."
-                className="max-sm:w-full"
+                className="max-sm:w-full max-sm:[&_button]:w-full"
               >
                 <Button
-                  kind="tertiary"
-                  size="md"
-                  className="max-sm:!w-full max-sm:!max-w-none"
+                  variant="secondary"
                   disabled={isTriggering}
                   onClick={() => setIsConfirmingTrigger(true)}
                 >
@@ -519,12 +516,10 @@ export const MobileReleases: FC = () => {
               </Tooltip>
               <Tooltip
                 label="Promotes the current internal-track Android build to the Play Store production track at a staged rollout percentage you choose. Real users start receiving it."
-                className="max-sm:w-full"
+                className="max-sm:w-full max-sm:[&_button]:w-full"
               >
                 <Button
-                  kind="danger--tertiary"
-                  size="md"
-                  className="max-sm:!w-full max-sm:!max-w-none"
+                  variant="danger"
                   disabled={
                     isPromotingAndroid ||
                     isVersionsLoading ||
@@ -538,12 +533,10 @@ export const MobileReleases: FC = () => {
               </Tooltip>
               <Tooltip
                 label="Submits the current iOS build for Apple's full App Store review — real public distribution, not TestFlight. Assumes the App Store Connect listing is already ready."
-                className="max-sm:w-full"
+                className="max-sm:w-full max-sm:[&_button]:w-full"
               >
                 <Button
-                  kind="danger--tertiary"
-                  size="md"
-                  className="max-sm:!w-full max-sm:!max-w-none"
+                  variant="danger"
                   disabled={
                     isSubmittingAppStoreReview ||
                     isTestflightStatusLoading ||
@@ -564,14 +557,9 @@ export const MobileReleases: FC = () => {
             <div className="flex flex-wrap gap-2">
               <Tooltip
                 label="Raises the minimum app version users are allowed to run — anyone below it sees a non-dismissable force-update screen on next launch, effective immediately."
-                className="max-sm:w-full"
+                className="max-sm:w-full max-sm:[&_button]:w-full"
               >
-                <Button
-                  kind="tertiary"
-                  size="md"
-                  className="max-sm:!w-full max-sm:!max-w-none"
-                  onClick={handleOpenMinVersionDialog}
-                >
+                <Button variant="secondary" onClick={handleOpenMinVersionDialog}>
                   Update Minimum Version
                 </Button>
               </Tooltip>

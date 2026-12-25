@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { Close } from "@icons";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { TextInput } from "@components/design-system-v2/adapters/Controls";
 
 interface ChipListProps {
@@ -47,7 +46,7 @@ export const ChipList: React.FC<ChipListProps> = ({
           <span className="min-w-0 break-all" title={item}>
             {labelFor ? labelFor(item) : item}
           </span>
-          <DsButton
+          <Button
             variant="ghost"
             size="sm"
             iconOnly
@@ -126,7 +125,7 @@ export const AddItemInput: React.FC<AddItemInputProps> = ({
           }}
         />
       </div>
-      <Button kind="tertiary" size="md" disabled={disabled} onClick={submit}>
+      <Button variant="secondary" size="md" disabled={disabled} onClick={submit}>
         {addLabel}
       </Button>
     </div>

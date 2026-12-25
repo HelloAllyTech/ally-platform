@@ -2,13 +2,8 @@ import React from "react";
 
 import { Locked, TooltipIcon } from "@icons";
 
-import {
-  Button as DsButton,
-  Tooltip as DsTooltip,
-  TooltipProvider,
-} from "@ally-ui-mono/design-system";
+import { Button, Tooltip as DsTooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type {
@@ -58,7 +53,7 @@ const OpenEditorButton: React.FC<{
     return (
       <Tooltip label={disabledReason} align="bottom">
         <span className="inline-flex" tabIndex={0}>
-          <Button kind="tertiary" size="sm" disabled>
+          <Button variant="secondary" size="sm" disabled>
             {label}
           </Button>
         </span>
@@ -66,7 +61,7 @@ const OpenEditorButton: React.FC<{
     );
   }
   return (
-    <Button kind="tertiary" size="sm" onClick={onClick}>
+    <Button variant="secondary" size="sm" onClick={onClick}>
       {label}
     </Button>
   );
@@ -221,7 +216,7 @@ export const CourseOutlinePanel: React.FC<CourseOutlinePanelProps> = ({
             {strings.structureLocked}
             <TooltipProvider>
               <DsTooltip label={strings.structureLockedHint}>
-                <DsButton
+                <Button
                   variant="ghost"
                   size="xs"
                   iconOnly

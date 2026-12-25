@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { RadioGroup } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import {
   InlineLoading,
   Tag,
@@ -130,12 +129,12 @@ const FindingRow: React.FC<{
         </div>
         {canResolve && !finding.resolution && !mode && (
           <div className="flex shrink-0 gap-1">
-            <Button kind="tertiary" size="sm" onClick={() => setMode("fixed")}>
+            <DsButton variant="secondary" size="sm" onClick={() => setMode("fixed")}>
               {copy.fix}
-            </Button>
-            <Button kind="ghost" size="sm" onClick={() => setMode("dismissed")}>
+            </DsButton>
+            <DsButton variant="ghost" size="sm" onClick={() => setMode("dismissed")}>
               {copy.dismiss}
-            </Button>
+            </DsButton>
           </div>
         )}
       </div>
@@ -154,17 +153,17 @@ const FindingRow: React.FC<{
             <p className="m-0 text-xs text-typography-secondary">{copy.reasonHigh}</p>
           )}
           <div className="flex justify-end gap-2">
-            <Button kind="ghost" size="sm" onClick={() => setMode(null)}>
+            <DsButton variant="ghost" size="sm" onClick={() => setMode(null)}>
               {copy.cancel}
-            </Button>
-            <Button
-              kind="primary"
+            </DsButton>
+            <DsButton
+              variant="primary"
               size="sm"
               disabled={isLoading || trimmed.length < min}
               onClick={() => void save()}
             >
               {copy.save}
-            </Button>
+            </DsButton>
           </div>
         </div>
       )}
@@ -221,15 +220,16 @@ export const PlanChecksPanel: React.FC<{ code: string; state: RoadmapPlanState }
         </h4>
         <Help label={copy.checksHelp} />
         {state.can.runChecks && (
-          <Button
-            kind="tertiary"
-            size="sm"
-            className="ml-auto"
-            disabled={isLoading || state.checksRunning}
-            onClick={() => void start()}
-          >
-            {state.checksRunning ? copy.running : copy.runChecks}
-          </Button>
+          <div className="ml-auto">
+            <DsButton
+              variant="secondary"
+              size="sm"
+              disabled={isLoading || state.checksRunning}
+              onClick={() => void start()}
+            >
+              {state.checksRunning ? copy.running : copy.runChecks}
+            </DsButton>
+          </div>
         )}
       </div>
       {notice && (
@@ -381,17 +381,18 @@ export const SuccessMeasureEditor: React.FC<{ code: string; state: RoadmapPlanSt
         </h4>
         <Help label={copy.measureHelp} />
         {state.can.editMeasure && !editing && (
-          <Button
-            kind="tertiary"
-            size="sm"
-            className="ml-auto"
-            onClick={() => {
-              setForm(measureToForm(state.successMeasure));
-              setEditing(true);
-            }}
-          >
-            {copy.edit}
-          </Button>
+          <div className="ml-auto">
+            <DsButton
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setForm(measureToForm(state.successMeasure));
+                setEditing(true);
+              }}
+            >
+              {copy.edit}
+            </DsButton>
+          </div>
         )}
       </div>
       {state.measureFrozen && (
@@ -484,17 +485,17 @@ export const SuccessMeasureEditor: React.FC<{ code: string; state: RoadmapPlanSt
             />
           )}
           <div className="flex justify-end gap-2">
-            <Button kind="ghost" size="sm" onClick={() => setEditing(false)}>
+            <DsButton variant="ghost" size="sm" onClick={() => setEditing(false)}>
               {copy.cancel}
-            </Button>
-            <Button
-              kind="primary"
+            </DsButton>
+            <DsButton
+              variant="primary"
               size="sm"
               disabled={isLoading || !filled || !reasonOk}
               onClick={() => void submit()}
             >
               {copy.save}
-            </Button>
+            </DsButton>
           </div>
         </div>
       )}
@@ -585,9 +586,9 @@ export const PlanAgentStatus: React.FC<{ item: Pick<RoadmapItemDetail, "code" | 
           <span>{copy.ceilingReached(usd(spend.spentUsd), usd(spend.ceilingUsd))}</span>
           {data.can.raiseCeiling && !raising && (
             <span className="inline-flex items-center gap-1">
-              <Button kind="tertiary" size="sm" onClick={() => setRaising(true)}>
+              <DsButton variant="secondary" size="sm" onClick={() => setRaising(true)}>
                 {copy.raiseCeiling}
-              </Button>
+              </DsButton>
               <Help label={copy.raiseCeilingHelp} />
             </span>
           )}
@@ -602,8 +603,8 @@ export const PlanAgentStatus: React.FC<{ item: Pick<RoadmapItemDetail, "code" | 
             value={amount}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmount(e.target.value)}
           />
-          <Button
-            kind="primary"
+          <DsButton
+            variant="primary"
             size="sm"
             disabled={isLoading || !valid}
             onClick={async () => {
@@ -621,10 +622,10 @@ export const PlanAgentStatus: React.FC<{ item: Pick<RoadmapItemDetail, "code" | 
             }}
           >
             {copy.save}
-          </Button>
-          <Button kind="ghost" size="sm" onClick={() => setRaising(false)}>
+          </DsButton>
+          <DsButton variant="ghost" size="sm" onClick={() => setRaising(false)}>
             {copy.cancel}
-          </Button>
+          </DsButton>
         </div>
       )}
     </div>

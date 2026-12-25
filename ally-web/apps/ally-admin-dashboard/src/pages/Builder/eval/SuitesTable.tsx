@@ -1,6 +1,7 @@
 import React from "react";
 
 import {
+  Button,
   TableBody,
   TableCell,
   TableFrame,
@@ -8,7 +9,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -140,7 +140,7 @@ export const SuitesTable: React.FC<SuitesTableProps> = ({ rows, onOpen }) => {
             </TableCell>
             <TableCell>
               <div className="flex justify-end">
-                <Button kind="ghost" size="sm" onClick={() => onOpen(row.id)}>
+                <Button variant="ghost" size="sm" onClick={() => onOpen(row.id)}>
                   {strings.details}
                 </Button>
               </div>

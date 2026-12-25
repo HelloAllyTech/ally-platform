@@ -4,9 +4,8 @@ import { ChevronUp } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-import { RowButton } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { useDismissManualDraftMutation, useSaveManualDraftMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES, en } from "@constants";
 import type { ManualDraftCard } from "@types";
@@ -141,14 +140,14 @@ const DraftCardView: React.FC<{
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-1">
-          <Button kind="primary" size="sm" onClick={onSave} disabled={saving || !conversationId}>
+          <Button size="sm" onClick={onSave} disabled={saving || !conversationId}>
             {saving ? copy.saving : copy.save}
           </Button>
-          <Button kind="ghost" size="sm" onClick={() => setEditing(value => !value)}>
+          <Button variant="ghost" size="sm" onClick={() => setEditing(value => !value)}>
             {editing ? copy.done : copy.edit}
           </Button>
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             onClick={onDismiss}
             disabled={dismissing || !conversationId}

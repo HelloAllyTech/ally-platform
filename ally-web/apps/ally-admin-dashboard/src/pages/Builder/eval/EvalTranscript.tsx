@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalTurnRecord } from "@types";
@@ -58,7 +58,7 @@ export const EvalTranscript: React.FC<EvalTranscriptProps> = ({ turns }) => {
     <div className="flex flex-col gap-2">
       <div>
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
           aria-expanded={open}
           onClick={() => setOpen(current => !current)}

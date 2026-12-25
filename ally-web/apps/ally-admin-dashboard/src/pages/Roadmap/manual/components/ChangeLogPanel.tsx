@@ -6,7 +6,6 @@ import { toast } from "sonner";
 
 import { Button as DsButton, Dialog, Menu, SidePanel } from "@ally-ui-mono/design-system";
 import { useGetManualChangesQuery, useRevertManualPageMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -27,9 +26,9 @@ const ChangeList: React.FC<{
     return (
       <div className="flex flex-col items-start gap-2">
         <p className="m-0 text-sm text-typography-800">{copy.loadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+        <DsButton variant="secondary" size="sm" onClick={() => refetch()}>
           {en.productManual.retry}
-        </Button>
+        </DsButton>
       </div>
     );
   }

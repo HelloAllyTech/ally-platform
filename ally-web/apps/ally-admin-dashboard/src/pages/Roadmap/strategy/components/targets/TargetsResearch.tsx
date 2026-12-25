@@ -2,8 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useResearchStrategyTargetsMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import type { StrategyTargetsSummary } from "@types";
 import { getErrorMessage } from "@utils";
 
@@ -74,7 +74,7 @@ export const TargetsResearch: React.FC<{ summary: StrategyTargetsSummary }> = ({
         </>
       )}
       <div className="flex items-center gap-1">
-        <Button kind="tertiary" size="sm" disabled={disabled} onClick={() => void start()}>
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => void start()}>
           {t.researchNow}
         </Button>
         <InfoTip label={t.researchNowTip} ariaLabel="About researching now" />

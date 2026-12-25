@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 
 import { copy } from "./copy";
@@ -85,18 +84,18 @@ export const FeedbackPanel: React.FC<FeedbackPanelProps> = ({
         autoFocus
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="md" disabled={disabled} onClick={() => send(false)}>
+        <DsButton disabled={disabled} onClick={() => send(false)}>
           {copy.feedbackSend}
-        </Button>
+        </DsButton>
         <span className="inline-flex items-center gap-1">
-          <Button kind="secondary" size="md" disabled={disabled} onClick={() => send(true)}>
+          <DsButton variant="secondary" disabled={disabled} onClick={() => send(true)}>
             {copy.feedbackSendNow}
-          </Button>
+          </DsButton>
           <InfoTip label={copy.feedbackSendNowTip} ariaLabel="About revising now" />
         </span>
-        <Button kind="ghost" size="md" onClick={onCancel}>
+        <DsButton variant="ghost" onClick={onCancel}>
           {copy.feedbackCancel}
-        </Button>
+        </DsButton>
       </div>
     </section>
   );

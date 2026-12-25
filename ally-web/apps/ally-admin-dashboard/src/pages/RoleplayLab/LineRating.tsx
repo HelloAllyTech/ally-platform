@@ -9,7 +9,6 @@ import {
   type RoleplayLabRunRatings,
   type RoleplayLabTranscriptLine,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -183,12 +182,12 @@ const CharacterLineRating: React.FC<{ seq: number; context: RatingsContextValue 
             </p>
           )}
           <div className="flex gap-2">
-            <Button kind="primary" size="sm" type="submit" disabled={isLoading}>
+            <DsButton variant="primary" size="sm" type="submit" disabled={isLoading}>
               {t.save}
-            </Button>
-            <Button kind="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
+            </DsButton>
+            <DsButton variant="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
               {t.cancel}
-            </Button>
+            </DsButton>
           </div>
         </form>
       )}
@@ -279,17 +278,17 @@ const TurnLabels: React.FC<{ seq: number; context: RatingsContextValue }> = ({ s
             </p>
           )}
           <div className="flex gap-2">
-            <Button
-              kind="primary"
+            <DsButton
+              variant="primary"
               size="sm"
               type="submit"
               disabled={isLoading || context.behaviours.length === 0}
             >
               {t.labelSave}
-            </Button>
-            <Button kind="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
+            </DsButton>
+            <DsButton variant="ghost" size="sm" type="button" onClick={() => setOpen(false)}>
               {t.cancel}
-            </Button>
+            </DsButton>
           </div>
         </form>
       )}

@@ -2,8 +2,8 @@ import React from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useRefreshStrategyAgentMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyAgentState, StrategyBudgetLevel } from "@types";
 
@@ -78,7 +78,7 @@ export const StatusStrip: React.FC<{ state: StrategyAgentState }> = ({ state }) 
         )}
         <span className="ml-auto inline-flex items-center gap-1">
           <Button
-            kind="tertiary"
+            variant="secondary"
             size="sm"
             disabled={refreshing || state.paused}
             onClick={() => void onRefresh()}

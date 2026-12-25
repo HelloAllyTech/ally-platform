@@ -8,7 +8,6 @@ import {
   useStartBuilderBuildMutation,
   useUpdateBuilderSessionMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { BuilderPrdReadiness } from "@types";
@@ -181,9 +180,11 @@ export const StartBuildDialog: React.FC<StartBuildDialogProps> = ({
               }
             />
             {onReviewDesign && (
-              <Button kind="tertiary" size="sm" className="mt-2" onClick={onReviewDesign}>
-                {strings.reviewDesign}
-              </Button>
+              <div className="mt-2">
+                <DsButton variant="secondary" size="sm" onClick={onReviewDesign}>
+                  {strings.reviewDesign}
+                </DsButton>
+              </div>
             )}
           </div>
         )}

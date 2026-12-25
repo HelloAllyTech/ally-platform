@@ -2,14 +2,13 @@ import React, { useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { SidePanel } from "@ally-ui-mono/design-system";
+import { Button, SidePanel } from "@ally-ui-mono/design-system";
 import {
   useGetHandbookVersionQuery,
   useGetHandbookVersionsQuery,
   type HandbookVersionReview,
   type HandbookVersionRow,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -152,7 +151,7 @@ const VersionRow: React.FC<{
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button kind="ghost" size="sm" onClick={onOpen}>
+        <Button variant="ghost" size="sm" onClick={onOpen}>
           {copy.open}
         </Button>
         {version.status === "superseded" && (
@@ -161,7 +160,7 @@ const VersionRow: React.FC<{
             align="top"
           >
             <span className="inline-flex">
-              <Button kind="tertiary" size="sm" disabled={updateRunning} onClick={onRestore}>
+              <Button variant="secondary" size="sm" disabled={updateRunning} onClick={onRestore}>
                 {copy.restore}
               </Button>
             </span>
@@ -189,7 +188,7 @@ const Review: React.FC<{ slug: string; id: string }> = ({ slug, id }) => {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 p-4">
         <p className="text-sm text-typography-900">{copy.reviewFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => void query.refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
           {en.handbook.chapter.retry}
         </Button>
       </div>

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 
 import {
-  Button as DsButton,
+  Button,
   SidePanel,
   TableFrame,
   TableBody,
@@ -21,7 +21,6 @@ import { formatUsd, releaseVersionLabel } from "@components/ally-guide/allyGuide
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideEvalResult, AllyGuideEvalRun } from "@types";
@@ -144,7 +143,7 @@ const RunDetail: React.FC<{ runId: string }> = ({ runId }) => {
             <InfoTip label={strings.resultsHelp} ariaLabel="About results" />
           </div>
           {canReadTranscripts ? (
-            <Button kind="tertiary" size="sm" onClick={() => setShowReplies(value => !value)}>
+            <Button variant="secondary" size="sm" onClick={() => setShowReplies(value => !value)}>
               {showReplies ? strings.hideReplies : strings.showReplies}
             </Button>
           ) : (
@@ -284,7 +283,7 @@ export const EvalRunsPanel: React.FC = () => {
                 return (
                   <TableRow key={run.id} onClick={() => setOpenRun(run)} data-testid="eval-run-row">
                     <TableCell top>
-                      <DsButton
+                      <Button
                         variant="link"
                         size="sm"
                         aria-label={strings.open(label, kind)}
@@ -294,7 +293,7 @@ export const EvalRunsPanel: React.FC = () => {
                         }}
                       >
                         {label}
-                      </DsButton>
+                      </Button>
                     </TableCell>
                     <TableCell top>{kind}</TableCell>
                     <TableCell top>

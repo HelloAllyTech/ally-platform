@@ -13,7 +13,6 @@ import {
 import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefTenantRow } from "@types";
@@ -191,20 +190,20 @@ export const OrganisationsSection: React.FC<{ access: DebriefAccess }> = ({ acce
               <div className="justify-self-end">
                 {t.live
                   ? access.emergencyStop && (
-                      <Button kind="danger--tertiary" size="sm" onClick={() => setTarget(t)}>
+                      <DsButton variant="danger" size="sm" onClick={() => setTarget(t)}>
                         {t2.emergencyStop}
-                      </Button>
+                      </DsButton>
                     )
                   : access.switchOn && (
-                      <Button
-                        kind="tertiary"
+                      <DsButton
+                        variant="secondary"
                         size="sm"
                         disabled={blocked(t)}
                         title={blocked(t) ? s.needsSupportLine : undefined}
                         onClick={() => setTarget(t)}
                       >
                         {s.switchOn}
-                      </Button>
+                      </DsButton>
                     )}
               </div>
             </div>

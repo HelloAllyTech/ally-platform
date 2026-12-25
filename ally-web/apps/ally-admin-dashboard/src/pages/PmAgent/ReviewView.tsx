@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useAcceptPmAgentCardMutation,
   useAnswerPmAgentCardMutation,
@@ -15,7 +16,6 @@ import {
   useSkipPmAgentCardMutation,
   useUndoPmAgentCardMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { PmAgentStateResponse, PmCard, PmReasonChip } from "@types";
 
@@ -458,7 +458,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         </span>
         <span className="flex items-center gap-1">
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             disabled={index <= 0}
             onClick={() => move(-1)}
@@ -467,7 +467,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             ←
           </Button>
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             disabled={index >= visible.length - 1}
             onClick={() => move(1)}
@@ -475,7 +475,12 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           >
             →
           </Button>
-          <Button kind="tertiary" size="sm" onClick={() => setFocus(f => !f)} aria-pressed={focus}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setFocus(f => !f)}
+            aria-pressed={focus}
+          >
             {focus ? copy.exitFocus : copy.focus} <kbd className="ml-1 text-xs">Z</kbd>
           </Button>
           <InfoTip label={copy.focusTip} ariaLabel="About Focus" />
@@ -564,7 +569,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             hideCloseButton
             title={data ? copy.loadErrorCached : copy.loadError}
           />
-          <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+          <Button variant="secondary" size="sm" onClick={() => refetch()}>
             {copy.retryLoad}
           </Button>
         </div>

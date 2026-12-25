@@ -3,14 +3,13 @@ import React from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useBuildDebriefTestSetsMutation,
   useGetDebriefOverviewQuery,
   useGetDebriefMeQuery,
 } from "@api";
 import { LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
 import { DebriefOverview } from "@types";
 import { getErrorMessage } from "@utils";
@@ -48,9 +47,9 @@ const TestSetsView: React.FC<{
       {overview.isError ? (
         <span className="text-sm text-neutral-700" data-testid="test-sets-error">
           {s.testSetsFailed}{" "}
-          <DsButton variant="link" size="sm" onClick={() => void overview.refetch()}>
+          <Button variant="link" size="sm" onClick={() => void overview.refetch()}>
             {s.retry}
-          </DsButton>
+          </Button>
         </span>
       ) : !o ? (
         <div data-testid="test-sets-loading">
@@ -74,7 +73,7 @@ const TestSetsView: React.FC<{
       )}
       {canAct && (
         <div>
-          <Button kind="tertiary" size="md" disabled={isLoading} onClick={() => void add()}>
+          <Button variant="secondary" size="md" disabled={isLoading} onClick={() => void add()}>
             {s.buildSets}
           </Button>
         </div>

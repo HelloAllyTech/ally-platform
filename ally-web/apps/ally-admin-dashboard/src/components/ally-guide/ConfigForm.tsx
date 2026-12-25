@@ -3,6 +3,7 @@ import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
+  Button,
   Combobox,
   Field,
   Select,
@@ -13,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -185,7 +185,7 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
             title={strings.staleTitle}
             subtitle={strings.staleBody}
           />
-          <Button kind="tertiary" size="sm" onClick={onReload}>
+          <Button variant="secondary" size="sm" onClick={onReload}>
             {strings.reload}
           </Button>
         </div>
@@ -323,15 +323,16 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                       </p>
                     )}
                     {canEdit && (field.override || resetting) && (
-                      <Button
-                        kind="ghost"
-                        size="sm"
-                        className="self-start"
-                        disabled={isSaving}
-                        onClick={() => toggleReset(field.key)}
-                      >
-                        {resetting ? strings.undoReset : strings.reset}
-                      </Button>
+                      <div className="self-start">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={isSaving}
+                          onClick={() => toggleReset(field.key)}
+                        >
+                          {resetting ? strings.undoReset : strings.reset}
+                        </Button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -347,7 +348,7 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
           data-testid="config-save-bar"
         >
           <Button
-            kind="primary"
+            variant="primary"
             size="md"
             disabled={(isEmptyChange(change) && invalidKeys.size === 0) || isSaving}
             onClick={() => void handleSave()}
@@ -355,7 +356,7 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
             {isSaving ? strings.saving : strings.save(count + invalidKeys.size)}
           </Button>
           {(count > 0 || Object.keys(drafts).length > 0 || resets.size > 0) && (
-            <Button kind="ghost" size="md" disabled={isSaving} onClick={discard}>
+            <Button variant="ghost" size="md" disabled={isSaving} onClick={discard}>
               {strings.discard}
             </Button>
           )}

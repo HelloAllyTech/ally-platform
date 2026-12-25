@@ -7,7 +7,6 @@ import {
   LandingLanguage,
   LandingTemplate,
 } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 
 export type EditorView = "latest" | "live";
@@ -83,9 +82,9 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
   return (
     <div className="lp-toolbar" role="toolbar" aria-label="Landing page editor">
       <div className="lp-toolbar-group">
-        <Button kind="ghost" size="sm" onClick={onBack}>
+        <DsButton variant="ghost" size="sm" onClick={onBack}>
           ‹ Landing pages
-        </Button>
+        </DsButton>
         <span className="lp-toolbar-title">
           <strong>{name}</strong>
           <span className="lp-toolbar-path ds-type-caption">{path}</span>
@@ -137,37 +136,37 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
       </div>
 
       <div className="lp-toolbar-group">
-        <Button kind="ghost" size="sm" onClick={onSettings}>
+        <DsButton variant="ghost" size="sm" onClick={onSettings}>
           Settings
-        </Button>
+        </DsButton>
         {published && (
-          <Button kind="ghost" size="sm" onClick={onOpenLive}>
+          <DsButton variant="ghost" size="sm" onClick={onOpenLive}>
             Open live page
-          </Button>
+          </DsButton>
         )}
         {editing && (
           <>
             <span className="lp-toolbar-state ds-type-caption" role="status">
               {saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}
             </span>
-            <Button kind="secondary" size="sm" onClick={onSave} disabled={saving || !dirty}>
+            <DsButton variant="secondary" size="sm" onClick={onSave} disabled={saving || !dirty}>
               Save
-            </Button>
+            </DsButton>
           </>
         )}
         {published && (
-          <Button kind="tertiary" size="sm" onClick={onUnpublish} disabled={publishing}>
+          <DsButton variant="secondary" size="sm" onClick={onUnpublish} disabled={publishing}>
             Unpublish
-          </Button>
+          </DsButton>
         )}
-        <Button
-          kind="primary"
+        <DsButton
+          variant="primary"
           size="sm"
           onClick={onPublish}
           disabled={publishing || saving || (published && !hasUnpublishedChanges && !dirty)}
         >
           {publishing ? "Publishing…" : published ? "Publish changes" : "Publish"}
-        </Button>
+        </DsButton>
       </div>
     </div>
   );

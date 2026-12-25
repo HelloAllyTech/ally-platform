@@ -2,8 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useCommentStrategySectionMutation, useEditStrategySectionMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyChangeNote, StrategyElement, StrategySection } from "@types";
 import { getErrorMessage } from "@utils";
@@ -73,7 +73,7 @@ const ComposerForm: React.FC<{
       <Button type="submit" size="sm" disabled={busy}>
         {submitText}
       </Button>
-      <Button kind="ghost" size="sm" disabled={busy} onClick={onCancel}>
+      <Button variant="ghost" size="sm" disabled={busy} onClick={onCancel}>
         {d.cancel}
       </Button>
     </div>
@@ -223,7 +223,7 @@ export const SectionBlock: React.FC<{
                   ))}
                   {isOwner && !isEditing && (
                     <Button
-                      kind="ghost"
+                      variant="ghost"
                       size="sm"
                       disabled={busy}
                       aria-label={`${d.edit}: ${element.statement.slice(0, 60)}`}
@@ -248,7 +248,7 @@ export const SectionBlock: React.FC<{
       {isOwner && (composer === null || composer.kind === "edit") && (
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            kind="tertiary"
+            variant="secondary"
             size="sm"
             disabled={busy || composer !== null}
             onClick={() => open({ kind: "add", text: "" })}
@@ -257,7 +257,7 @@ export const SectionBlock: React.FC<{
           </Button>
           <InfoTip label={d.editTip} ariaLabel={`About ${d.addStatement.toLowerCase()}`} />
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             disabled={busy || composer !== null}
             onClick={() => open({ kind: "comment", text: "" })}

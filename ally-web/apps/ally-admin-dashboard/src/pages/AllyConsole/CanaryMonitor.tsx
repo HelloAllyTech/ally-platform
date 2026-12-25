@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
 import {
+  Button,
   TableBody,
   TableCell,
   TableFrame,
@@ -16,7 +17,6 @@ import {
   releaseVersionLabel,
 } from "@components/ally-guide/allyGuideFormat";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
@@ -116,10 +116,10 @@ export const CanaryMonitor: React.FC<CanaryMonitorProps> = ({ canary, live, arms
             </p>
             {canEdit && (
               <div className="flex flex-wrap gap-2">
-                <Button kind="primary" size="md" onClick={() => setPromoting(true)}>
+                <Button variant="primary" size="md" onClick={() => setPromoting(true)}>
                   {strings.promote}
                 </Button>
-                <Button kind="danger--tertiary" size="md" onClick={() => setStopping(true)}>
+                <Button variant="danger" size="md" onClick={() => setStopping(true)}>
                   {strings.stop}
                 </Button>
               </div>

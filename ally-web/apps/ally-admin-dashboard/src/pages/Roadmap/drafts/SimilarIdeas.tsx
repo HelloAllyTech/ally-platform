@@ -3,9 +3,8 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES, en } from "@constants";
 
@@ -58,7 +57,7 @@ export const SimilarIdeas: React.FC<SimilarIdeasProps> = ({
           {copy.draft.similarTitle}
         </h3>
         <Tooltip label={copy.draft.addMyPointHelp} align="right">
-          <DsButton
+          <Button
             variant="ghost"
             size="sm"
             iconOnly
@@ -88,7 +87,7 @@ export const SimilarIdeas: React.FC<SimilarIdeasProps> = ({
               </span>
               {!readOnly && (
                 <Button
-                  kind="ghost"
+                  variant="ghost"
                   size="sm"
                   disabled={!!adding}
                   onClick={async () => {

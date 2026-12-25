@@ -2,8 +2,8 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { formatTrackBlocker } from "@components/track-visuals/trackBlocker";
-import { Button } from "@src/design-system-v2/adapters/Button";
 import { TrackBlocker } from "@types";
 
 interface LockedItemNoticeProps {
@@ -40,7 +40,7 @@ export const LockedItemNotice: FC<LockedItemNoticeProps> = ({ blocker, onGoToBlo
       )}
       {showButton && blocker && (
         <div className="mt-1">
-          <Button kind="primary" size="md" onClick={() => onGoToBlocker(blocker.itemId)}>
+          <Button variant="primary" size="md" onClick={() => onGoToBlocker(blocker.itemId)}>
             {blocker.action === "RETRY"
               ? t("tracks2.blocker.tryAgain")
               : t("tracks2.player.lockedGoTo", { title: blocker.title })}

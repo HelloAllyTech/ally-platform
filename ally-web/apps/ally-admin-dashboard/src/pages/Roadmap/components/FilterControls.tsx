@@ -9,7 +9,6 @@ import {
   useGetRoadmapItemsQuery,
   useGetRoadmapProductGoalsQuery,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { FilterDropdown } from "@components/filters";
 import type { FilterSectionConfig } from "@components/types";
@@ -289,19 +288,18 @@ export const FilterSheet: React.FC<{
       full
       footer={
         <div className="flex gap-2">
-          <Button kind="secondary" className="flex-1" onClick={() => setDraft(toDropdownState({}))}>
+          <DsButton variant="secondary" fullWidth onClick={() => setDraft(toDropdownState({}))}>
             {f.clear}
-          </Button>
-          <Button
-            kind="primary"
-            className="flex-1"
+          </DsButton>
+          <DsButton
+            fullWidth
             onClick={() => {
               onApply(draftFilters);
               onClose();
             }}
           >
             {count === null ? f.showResults : f.showCount(count)}
-          </Button>
+          </DsButton>
         </div>
       }
     >

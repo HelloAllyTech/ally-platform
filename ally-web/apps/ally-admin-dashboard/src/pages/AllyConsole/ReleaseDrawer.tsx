@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 
 import {
+  Button,
   TableBody,
   TableCell,
   TableFrame,
@@ -18,7 +19,6 @@ import {
 } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { AllyGuidePromptRef, AllyGuideRelease } from "@types";
 import { formatDateTime } from "@utils";
@@ -167,20 +167,18 @@ const DrawerBody: React.FC<{
       {canEdit && (
         <div className="flex flex-wrap gap-3">
           {data.status !== "ga" && (
-            <Button kind="primary" size="md" onClick={() => onPromote(data)}>
-              {strings.promote}
-            </Button>
+            <Button onClick={() => onPromote(data)}>{strings.promote}</Button>
           )}
-          <Button kind="tertiary" size="md" onClick={() => onRunEvals(data)}>
+          <Button variant="secondary" onClick={() => onRunEvals(data)}>
             {en.allyConsole.evals.runs.start}
           </Button>
           {canStartCanary(data.status) && (
-            <Button kind="tertiary" size="md" onClick={() => onStartCanary(data)}>
+            <Button variant="secondary" onClick={() => onStartCanary(data)}>
               {data.status === "canary" ? strings.changeCanary : strings.startCanary}
             </Button>
           )}
           {data.status === "canary" && (
-            <Button kind="danger--tertiary" size="md" onClick={() => onStopCanary(data)}>
+            <Button variant="danger" onClick={() => onStopCanary(data)}>
               {strings.stopCanary}
             </Button>
           )}

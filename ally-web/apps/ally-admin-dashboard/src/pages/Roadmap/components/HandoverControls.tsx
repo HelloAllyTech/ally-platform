@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -58,7 +58,7 @@ export const LinkPrControl: React.FC<{ item: RoadmapItemDetail }> = ({ item }) =
   if (!open) {
     return (
       <div>
-        <Button kind="tertiary" size="sm" onClick={() => setOpen(true)}>
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
           {copy.linkPr}
         </Button>
       </div>
@@ -96,10 +96,10 @@ export const LinkPrControl: React.FC<{ item: RoadmapItemDetail }> = ({ item }) =
         spellCheck={false}
       />
       <div className="flex gap-2">
-        <Button kind="primary" size="sm" type="submit" disabled={isLoading || !value.trim()}>
+        <Button variant="primary" size="sm" type="submit" disabled={isLoading || !value.trim()}>
           {copy.linkPrSave}
         </Button>
-        <Button kind="ghost" size="sm" onClick={() => setOpen(false)}>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
           {copy.linkPrCancel}
         </Button>
       </div>
@@ -119,7 +119,7 @@ export const UnlinkPrButton: React.FC<{
   if (!item.can?.linkPr) return null;
   return (
     <Button
-      kind="ghost"
+      variant="ghost"
       size="sm"
       disabled={isLoading}
       aria-label={copy.unlinkPrLabel(pr.number)}
@@ -150,7 +150,7 @@ export const RemoveBuilderButton: React.FC<{ item: RoadmapItemDetail }> = ({ ite
   if (!item.can?.unassignLead || !item.lead) return null;
   return (
     <Button
-      kind={confirming ? "danger--ghost" : "ghost"}
+      variant="ghost"
       size="sm"
       disabled={isLoading}
       title={copy.removeBuilderHelp}
@@ -219,7 +219,7 @@ export const RecordOutcomeForm: React.FC<{ item: RoadmapItemDetail }> = ({ item 
         }
       />
       <div>
-        <Button kind="primary" size="sm" type="submit" disabled={isLoading || !observed.trim()}>
+        <Button variant="primary" size="sm" type="submit" disabled={isLoading || !observed.trim()}>
           {copy.outcomeSave}
         </Button>
       </div>

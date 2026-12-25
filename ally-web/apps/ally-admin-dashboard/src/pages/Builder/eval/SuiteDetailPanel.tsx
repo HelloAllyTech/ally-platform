@@ -2,9 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SidePanel } from "@ally-ui-mono/design-system";
+import { Button, SidePanel } from "@ally-ui-mono/design-system";
 import { useCancelBuilderEvalSuiteMutation, useGetBuilderEvalSuiteQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -113,7 +112,7 @@ const RunCard: React.FC<RunCardProps> = ({ run, kind, checklistText }) => {
         )}
         <span className="flex-1" />
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
           aria-expanded={expanded}
           onClick={() => setExpanded(current => !current)}
@@ -375,7 +374,7 @@ const SuiteBody: React.FC<{
             <>
               <p className="w-full text-sm text-typography-700">{strings.cancelAsk}</p>
               <Button
-                kind="danger"
+                variant="danger"
                 size="sm"
                 disabled={cancelling}
                 onClick={async () => {
@@ -391,7 +390,7 @@ const SuiteBody: React.FC<{
                 {strings.cancelConfirm}
               </Button>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 disabled={cancelling}
                 onClick={() => setConfirmingCancel(false)}
@@ -400,7 +399,7 @@ const SuiteBody: React.FC<{
               </Button>
             </>
           ) : (
-            <Button kind="danger--ghost" size="sm" onClick={() => setConfirmingCancel(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setConfirmingCancel(true)}>
               {strings.cancel}
             </Button>
           )}
@@ -470,7 +469,7 @@ const SuiteBody: React.FC<{
               {suite.verdict.baselineSuiteId && (
                 <div>
                   <Button
-                    kind="ghost"
+                    variant="ghost"
                     size="sm"
                     onClick={() => onOpenSuite(suite.verdict?.baselineSuiteId as string)}
                   >
@@ -586,7 +585,7 @@ export const SuiteDetailPanel: React.FC<SuiteDetailPanelProps> = ({
       ) : isError || !data ? (
         <div className="flex flex-col items-start gap-2">
           <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
-          <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+          <Button variant="secondary" size="sm" onClick={() => void refetch()}>
             {strings.retry}
           </Button>
         </div>

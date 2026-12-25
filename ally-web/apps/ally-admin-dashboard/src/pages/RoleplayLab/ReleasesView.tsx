@@ -12,7 +12,6 @@ import {
   type RoleplayLabReleaseItem,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, Tag, TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
@@ -57,9 +56,9 @@ export const ReleasesView: React.FC = () => {
       <ErrorNote>
         <span className="flex items-center gap-3">
           {t.loadFailed}
-          <Button kind="ghost" size="sm" onClick={() => refetch()}>
+          <DsButton variant="ghost" size="sm" onClick={() => refetch()}>
             {en.roleplayLab.retry}
-          </Button>
+          </DsButton>
         </span>
       </ErrorNote>
     );
@@ -108,13 +107,13 @@ const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
             {gate.label}
           </Tag>
           <span className="mt-1 block">
-            <Button
-              kind="ghost"
+            <DsButton
+              variant="ghost"
               size="sm"
               onClick={() => setOpen(open === "scorecard" ? "none" : "scorecard")}
             >
               {open === "scorecard" ? t.scorecard.hide : t.scorecard.open}
-            </Button>
+            </DsButton>
           </span>
         </td>
         <td className={cell}>{live ? t.playState[item.playState] : "—"}</td>
@@ -123,23 +122,23 @@ const ReleaseRow: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) => {
           <span className="mt-1 flex flex-wrap gap-1">
             {/* A converted roleplay is Studio's now: the Lab refuses to send or change it. */}
             {release?.status !== "converted" ? (
-              <Button
-                kind="ghost"
+              <DsButton
+                variant="ghost"
                 size="sm"
                 disabled={!item.gate.ok}
                 onClick={() => setOpen(open === "send" ? "none" : "send")}
               >
                 {live ? t.change : release ? t.sendAgain : t.send}
-              </Button>
+              </DsButton>
             ) : null}
             {release ? (
-              <Button
-                kind="ghost"
+              <DsButton
+                variant="ghost"
                 size="sm"
                 onClick={() => setOpen(open === "details" ? "none" : "details")}
               >
                 {open === "details" ? t.hideHistory : `${t.organizations} · ${t.history}`}
-              </Button>
+              </DsButton>
             ) : null}
           </span>
           {!item.gate.ok ? (
@@ -315,12 +314,12 @@ const OrganizationsForm: React.FC<{ item: RoleplayLabReleaseItem; onDone: () => 
       ) : null}
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       <div className="flex gap-2">
-        <Button kind="primary" size="sm" disabled={busy} onClick={save}>
+        <DsButton variant="primary" size="sm" disabled={busy} onClick={save}>
           {busy ? t.saving : t.save}
-        </Button>
-        <Button kind="ghost" size="sm" disabled={busy} onClick={onDone}>
+        </DsButton>
+        <DsButton variant="ghost" size="sm" disabled={busy} onClick={onDone}>
           {t.cancel}
-        </Button>
+        </DsButton>
       </div>
     </div>
   );
@@ -368,8 +367,8 @@ const ReleaseDetails: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) =>
       ) : null}
       {live ? (
         <div>
-          <Button
-            kind="danger--ghost"
+          <DsButton
+            variant="ghost"
             size="sm"
             disabled={withdrawing.isLoading}
             onClick={() => {
@@ -377,7 +376,7 @@ const ReleaseDetails: React.FC<{ item: RoleplayLabReleaseItem }> = ({ item }) =>
             }}
           >
             {t.withdraw}
-          </Button>
+          </DsButton>
           {/* A roleplay still used in a course, case or pathway can't be withdrawn: the server
               names them, so say it here rather than leave the button doing nothing. */}
           {withdrawing.isError ? <ErrorNote>{errorText(withdrawing.error)}</ErrorNote> : null}

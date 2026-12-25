@@ -15,7 +15,6 @@ import {
   TableRow,
   Tag,
 } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Modal } from "@components/design-system-v2/adapters/Controls";
 
 import { errorMessage } from "./landingPageErrors";
@@ -71,15 +70,14 @@ export const LandingPages: FC = () => {
             /organization-code/address.
           </p>
         </div>
-        <Button
-          kind="primary"
+        <DsButton
           onClick={() => {
             setCreateError(null);
             setCreating(true);
           }}
         >
           New landing page
-        </Button>
+        </DsButton>
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
@@ -173,27 +171,27 @@ export const LandingPages: FC = () => {
                   <TableCell>{formatDate(page.updatedAt)}</TableCell>
                   <TableCell>
                     <span className="flex gap-2">
-                      <Button
-                        kind="ghost"
+                      <DsButton
+                        variant="ghost"
                         size="sm"
                         onClick={() => navigate(`/landing-pages/${page.id}`)}
                       >
                         Edit
-                      </Button>
+                      </DsButton>
                       {page.status === "PUBLISHED" && (
-                        <Button
-                          kind="ghost"
+                        <DsButton
+                          variant="ghost"
                           size="sm"
                           onClick={() =>
                             window.open(buildPublicLink(page.path), "_blank", "noopener,noreferrer")
                           }
                         >
                           Open
-                        </Button>
+                        </DsButton>
                       )}
-                      <Button kind="danger--ghost" size="sm" onClick={() => setPendingDelete(page)}>
+                      <DsButton variant="ghost" size="sm" onClick={() => setPendingDelete(page)}>
                         Delete
-                      </Button>
+                      </DsButton>
                     </span>
                   </TableCell>
                 </TableRow>
@@ -202,9 +200,9 @@ export const LandingPages: FC = () => {
           </TableFrame>
           {pages.length < total && (
             <div className="text-center">
-              <Button kind="tertiary" size="sm" onClick={() => setLimit(limit + PAGE_SIZE)}>
+              <DsButton variant="secondary" size="sm" onClick={() => setLimit(limit + PAGE_SIZE)}>
                 Load more ({total - pages.length} more)
-              </Button>
+              </DsButton>
             </div>
           )}
         </>
