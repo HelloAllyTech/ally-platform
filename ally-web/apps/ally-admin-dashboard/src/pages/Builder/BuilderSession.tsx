@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/design-system";
 import {
   useCancelBuilderSessionMutation,
   useGetBuilderMilestonesQuery,
@@ -761,13 +761,13 @@ export const BuilderSession: React.FC<BuilderSessionProps> = ({
       {showPrdSheet && (
         <SidePanel
           open
-          onClose={() => {
+          onOpenChange={open => {
+            if (open) return;
             setShowPrdSheet(false);
             setFocusDesign(false);
           }}
           title={en.builder.prd.heading}
-          className="w-[32rem]"
-          bodyClassName="!p-0"
+          size="md"
         >
           <PrinciplesInPlay sessionId={sessionId} live={sessionIsLive} />
           <ErrorBoundary variant="panel" resetKey={sessionId} className="m-4">

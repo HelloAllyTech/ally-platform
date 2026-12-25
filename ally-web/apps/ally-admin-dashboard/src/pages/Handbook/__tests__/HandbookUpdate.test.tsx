@@ -139,7 +139,8 @@ describe("Overview: one primary action per state", () => {
     });
     expect(await headline()).toHaveTextContent("hidden from readers");
     fireEvent.click(primary());
-    const dialog = await screen.findByTestId("handbook-visibility-dialog");
+    await screen.findByTestId("handbook-visibility-dialog");
+    const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("Readers will be able to open version 7 straight away.");
     expect(dialog).toHaveTextContent("You can hide it again at any time.");
     expect(engine.visibility).toBe("hidden");
@@ -530,7 +531,8 @@ describe("Update flow: while running and after it stops", () => {
     });
     await headline();
     fireEvent.click(screen.getByTestId("handbook-stop"));
-    const dialog = await screen.findByTestId("handbook-cancel-dialog");
+    await screen.findByTestId("handbook-cancel-dialog");
+    const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
       "Chapters already written are kept and won't be paid for again.",
     );
@@ -550,7 +552,8 @@ describe("Update flow: while running and after it stops", () => {
     });
     await headline();
     fireEvent.click(screen.getByTestId("handbook-stop"));
-    const dialog = await screen.findByTestId("handbook-cancel-dialog");
+    await screen.findByTestId("handbook-cancel-dialog");
+    const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Stop update" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("still going");
   });
@@ -567,7 +570,8 @@ describe("Update flow: while running and after it stops", () => {
     });
     await headline();
     fireEvent.click(primary());
-    const dialog = await screen.findByTestId("handbook-raise-dialog");
+    await screen.findByTestId("handbook-raise-dialog");
+    const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
       "$10.04 spent so far; 15 of 22 chapters are written and kept.",
     );

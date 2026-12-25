@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, SidePanel } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabRoleplayVoiceQuery,
   useGetRoleplayLabVoicesQuery,
@@ -93,7 +92,13 @@ export const VoicePicker: React.FC<{ roleplay: RoleplayLabRoleplay; onClose: () 
   };
 
   return (
-    <SidePanel open onClose={onClose} title={t.title(roleplay.title)} closeLabel={t.close}>
+    <SidePanel
+      open
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+      title={t.title(roleplay.title)}
+    >
       <div className="flex flex-col gap-5">
         <p className="text-sm text-typography-600">{t.intro}</p>
 

@@ -3,12 +3,10 @@ import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button as DsButton, Field, Input } from "@ally-ui-mono/design-system";
-import { ActionDialogFooter, ComposedModal, ModalBody, ImageUpload } from "@ally-ui-mono/ui-shared";
-import { CloseIcon } from "@assets";
+import { Button as DsButton, Dialog, Field, Input } from "@ally-ui-mono/design-system";
+import { ImageUpload } from "@ally-ui-mono/ui-shared";
 
 import { profileSettingsProps } from "./types";
-import { Button, ButtonVariant } from "../button";
 
 export const ProfileSettings: FC<profileSettingsProps> = ({
   isOpen,
@@ -25,22 +23,26 @@ export const ProfileSettings: FC<profileSettingsProps> = ({
   };
 
   return (
-    <ComposedModal open={isOpen} onClose={onClose} size="sm">
-      <ModalBody className="flex flex-col p-5">
-        <div className="absolute right-1 top-1 z-10 md:right-4 md:top-4">
-          <DsButton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label={t("common.close")}
-            onClick={onClose}
-            icon={<CloseIcon className="cursor-pointer" />}
-          />
-        </div>
+    <Dialog
+      open={isOpen}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+      title={t("profile.settings.title")}
+      size="sm"
+      footer={
+        <>
+          <DsButton variant="secondary" onClick={onClose}>
+            {t("profile.settings.cancel")}
+          </DsButton>
+          <DsButton variant="primary" onClick={onButtonClick}>
+            {t("profile.settings.done")}
+          </DsButton>
+        </>
+      }
+    >
+      <div className="flex flex-col">
         <div className="flex flex-col gap-3">
-          <div className="flex item-center justify-center text-2xl font-secondary">
-            {t("profile.settings.title")}
-          </div>
           <ImageUpload
             formMethods={formMethods}
             uploadId="profileImageUrl"
@@ -60,16 +62,7 @@ export const ProfileSettings: FC<profileSettingsProps> = ({
             </Field>
           </div>
         </div>
-      </ModalBody>
-      <ActionDialogFooter>
-        <Button onClick={onClose} variant={ButtonVariant.SECONDARY} className="flex-1">
-          {t("profile.settings.cancel")}
-        </Button>
-
-        <Button onClick={onButtonClick} variant={ButtonVariant.PRIMARY} className="flex-1">
-          {t("profile.settings.done")}
-        </Button>
-      </ActionDialogFooter>
-    </ComposedModal>
+      </div>
+    </Dialog>
   );
 };

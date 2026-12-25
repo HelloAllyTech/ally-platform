@@ -682,9 +682,16 @@ describe("CreateNoteDrawer", () => {
 
   describe("closing the drawer mid-dictation", () => {
     const CLOSE_BLOCKED = "Finish or discard your recording before closing.";
-    // SidePanel renders its click-to-dismiss overlay as the dialog's previous
-    // sibling (it carries no test id of its own).
+    // The design-system SidePanel renders its scrim as the dialog's previous
+    // sibling (it carries no test id of its own); Radix dismisses on pointerdown.
     const overlay = () => screen.getByRole("dialog").previousElementSibling as HTMLElement;
+    // Radix arms its outside-press listener on the next tick, so let it arm first.
+    const clickOverlay = async () => {
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 10));
+      });
+      fireEvent.pointerDown(overlay());
+    };
 
     const renderRecording = (status: "recording" | "paused" | "stopped") => {
       mockUseGetSummaryFields.mockReturnValue({ data: ["age"], isLoading: false });
@@ -701,10 +708,10 @@ describe("CreateNoteDrawer", () => {
       return onClose;
     };
 
-    it("ignores an overlay click while recording and keeps the recorder running", () => {
+    it("ignores an overlay click while recording and keeps the recorder running", async () => {
       const onClose = renderRecording("recording");
 
-      fireEvent.click(overlay());
+      await clickOverlay();
 
       expect(onClose).not.toHaveBeenCalled();
       expect(mockRecorderReset).not.toHaveBeenCalled();
@@ -734,33 +741,33 @@ describe("CreateNoteDrawer", () => {
       expect(toast.warning).toHaveBeenCalledWith(CLOSE_BLOCKED);
     });
 
-    it("keeps a stopped recording that has not been generated yet", () => {
+    it("keeps a stopped recording that has not been generated yet", async () => {
       const onClose = renderRecording("stopped");
 
-      fireEvent.click(overlay());
+      await clickOverlay();
 
       expect(onClose).not.toHaveBeenCalled();
       expect(mockRecorderReset).not.toHaveBeenCalled();
       expect(toast.warning).toHaveBeenCalledWith(CLOSE_BLOCKED);
     });
 
-    it("ignores an overlay click while notes are being generated", () => {
+    it("ignores an overlay click while notes are being generated", async () => {
       mockIsGenerating = true;
       const onClose = renderRecording("stopped");
 
-      fireEvent.click(overlay());
+      await clickOverlay();
 
       expect(onClose).not.toHaveBeenCalled();
       expect(mockRecorderReset).not.toHaveBeenCalled();
       expect(toast.warning).toHaveBeenCalledWith(CLOSE_BLOCKED);
     });
 
-    it("closes normally from the overlay and Escape when nothing is recording", () => {
+    it("closes normally from the overlay and Escape when nothing is recording", async () => {
       mockUseGetSummaryFields.mockReturnValue({ data: ["age"], isLoading: false });
       const onClose = vi.fn();
       render(<CreateNoteDrawer open onClose={onClose} />);
 
-      fireEvent.click(overlay());
+      await clickOverlay();
       expect(onClose).toHaveBeenCalledTimes(1);
 
       fireEvent.keyDown(document, { key: "Escape" });

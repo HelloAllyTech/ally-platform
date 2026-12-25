@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { FilePicker, Progress } from "@ally-ui-mono/design-system";
-import { NumberInput, SidePanel } from "@ally-ui-mono/ui-shared";
+import { FilePicker, Progress, SidePanel } from "@ally-ui-mono/design-system";
+import { NumberInput } from "@ally-ui-mono/ui-shared";
 import {
   useDismissManualProposalMutation,
   useGetManualAdminSettingsQuery,
@@ -424,11 +424,11 @@ export const AdminDrawer: React.FC<{
   return (
     <SidePanel
       open={open}
-      onClose={onClose}
-      side="right"
-      width="30rem"
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
       title={copy.title}
-      closeLabel={copy.close}
+      size="sm"
     >
       {open && (
         <div className="ally-v2 flex flex-col gap-5 px-1">

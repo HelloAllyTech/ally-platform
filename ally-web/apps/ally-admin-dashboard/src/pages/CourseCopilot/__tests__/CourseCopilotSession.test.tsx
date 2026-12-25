@@ -11,13 +11,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
     </button>
   ),
   InlineNotification: ({ title }: any) => <div role="alert">{title}</div>,
-  SidePanel: ({ open, children, title }: any) =>
-    open ? (
-      <div data-testid="side-panel">
-        <span>{title}</span>
-        {children}
-      </div>
-    ) : null,
   SkeletonText: () => <div>Loading…</div>,
   Tooltip: ({ children, label }: any) => <span data-tooltip={label}>{children}</span>,
 }));
@@ -574,7 +567,7 @@ describe("CourseCopilotSession — the work pane", () => {
     expect(screen.queryByTestId("work-pane")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText(en.courseCopilot.session.pane.AWAITING_BLUEPRINT));
 
-    expect(screen.getByTestId("side-panel")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getAllByTestId("work-pane")).toHaveLength(1);
   });
 

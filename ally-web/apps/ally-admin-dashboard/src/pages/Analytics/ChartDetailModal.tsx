@@ -10,7 +10,8 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { ComposedModal, ModalBody, ModalHeader, Switch } from "@ally-ui-mono/ui-shared";
+import { Dialog } from "@ally-ui-mono/design-system";
+import { Switch } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
@@ -131,11 +132,16 @@ export const ChartDetailModal = ({
   };
 
   return (
-    <ComposedModal open={open} onClose={onClose} size="lg">
-      <ModalHeader title={title} buttonOnClick={onClose}>
-        {caption && <p className="text-sm text-typography-500 mt-1">{caption}</p>}
-      </ModalHeader>
-      <ModalBody className="analytics-detail-scroll">
+    <Dialog
+      open={open}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+      title={title}
+      description={caption}
+      size="lg"
+    >
+      <div className="analytics-detail-scroll">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           {table ? (
             <ContentSwitcher
@@ -203,7 +209,7 @@ export const ChartDetailModal = ({
         )}
 
         {source && <p className="mt-4 text-xs leading-tight text-typography-500">{source}</p>}
-      </ModalBody>
-    </ComposedModal>
+      </div>
+    </Dialog>
   );
 };

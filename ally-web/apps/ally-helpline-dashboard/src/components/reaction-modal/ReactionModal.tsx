@@ -1,10 +1,9 @@
 import { FC } from "react";
 
-import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { Button, RowButton, Spinner } from "@ally-ui-mono/design-system";
-import { ComposedModal, InfiniteScroll, ModalBody } from "@ally-ui-mono/ui-shared";
+import { Button, Dialog, RowButton, Spinner } from "@ally-ui-mono/design-system";
+import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
 import { ArrowDownFilled } from "@assets";
 import { NativeEmoji } from "@components";
 import { useReactionModal } from "@hooks";
@@ -141,69 +140,61 @@ const ReactionsModal: FC<ReactionsModalProps> = ({ isOpen, onClose, reviewId, is
   };
 
   return (
-    <ComposedModal open={isOpen} onClose={handleClose} size="sm">
-      <ModalBody className="p-0">
-        <div className="w-[400px] max-w-[calc(100vw-32px)] flex flex-col gap-2 p-4 bg-white relative">
-          <div className="absolute top-3 right-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              aria-label={t("common.close")}
-              onClick={handleClose}
-              icon={<X className="w-5 h-5 text-ds-ink-2" />}
-            />
-          </div>
+    <Dialog
+      open={isOpen}
+      onOpenChange={open => {
+        if (!open) handleClose();
+      }}
+      title={t("review.reactionsModal.title")}
+      size="sm"
+    >
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col">
+            <div className="flex">
+              {renderTabButton({
+                tabId: "all",
+                label: t("review.reactionsModal.all", { count: totalCount }),
+                isActive: activeTab === "all",
+                onClick: () => handleTabChange("all"),
+              })}
 
-          <div className="ds-type-label text-ds-ink pr-8">{t("review.reactionsModal.title")}</div>
+              {visibleReactions.map(([code, count]) =>
+                renderEmojiTab(code, count, activeTab === code),
+              )}
 
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col">
-              <div className="flex">
-                {renderTabButton({
-                  tabId: "all",
-                  label: t("review.reactionsModal.all", { count: totalCount }),
-                  isActive: activeTab === "all",
-                  onClick: () => handleTabChange("all"),
-                })}
+              {hiddenReactions.length > 0 && (
+                <div className="relative">
+                  <Button variant="ghost" size="lg" onClick={handleToggleMoreEmojis}>
+                    {t("review.reactionsModal.more")}
+                    <span className="flex h-4 w-4 items-center justify-center text-ds-muted">
+                      <ArrowDownFilled />
+                    </span>
+                  </Button>
 
-                {visibleReactions.map(([code, count]) =>
-                  renderEmojiTab(code, count, activeTab === code),
-                )}
-
-                {hiddenReactions.length > 0 && (
-                  <div className="relative">
-                    <Button variant="ghost" size="lg" onClick={handleToggleMoreEmojis}>
-                      {t("review.reactionsModal.more")}
-                      <span className="flex h-4 w-4 items-center justify-center text-ds-muted">
-                        <ArrowDownFilled />
-                      </span>
-                    </Button>
-
-                    {showMoreEmojis && (
-                      <div className="absolute top-full left-0 z-10 bg-white border border-border rounded-ds-card shadow-ds-float py-2 min-w-[120px]">
-                        {hiddenReactions.map(([code, count]) => (
-                          <RowButton key={code} onClick={() => handleSelectHiddenReaction(code)}>
-                            <span className="flex items-center gap-1 py-0.5 px-1 rounded-ds-full bg-white border-[0.5px] border-border">
-                              <NativeEmoji unified={code} size={16} />
-                            </span>
-                            <span className="ds-type-body-compact text-ds-ink">{count}</span>
-                          </RowButton>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="w-full h-[1px] bg-border-light" />
+                  {showMoreEmojis && (
+                    <div className="absolute top-full left-0 z-10 bg-white border border-border rounded-ds-card shadow-ds-float py-2 min-w-[120px]">
+                      {hiddenReactions.map(([code, count]) => (
+                        <RowButton key={code} onClick={() => handleSelectHiddenReaction(code)}>
+                          <span className="flex items-center gap-1 py-0.5 px-1 rounded-ds-full bg-white border-[0.5px] border-border">
+                            <NativeEmoji unified={code} size={16} />
+                          </span>
+                          <span className="ds-type-body-compact text-ds-ink">{count}</span>
+                        </RowButton>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
-            {renderContent()}
+            <div className="w-full h-[1px] bg-border-light" />
           </div>
+
+          {renderContent()}
         </div>
-      </ModalBody>
-    </ComposedModal>
+      </div>
+    </Dialog>
   );
 };
 

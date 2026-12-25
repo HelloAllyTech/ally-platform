@@ -8,9 +8,6 @@ import { CreditInfoProps } from "../types";
 
 // Mock @assets icons
 vi.mock("@assets", () => ({
-  CloseIcon: ({ onClick, className, ...props }: any) => (
-    <svg data-testid="mock-close-icon" onClick={onClick} className={className} {...props} />
-  ),
   NoCreditLeft: (props: any) => <svg data-testid="mock-no-credit-left-icon" {...props} />,
 }));
 
@@ -44,8 +41,8 @@ describe("CreditInfoDialog", () => {
   // --- Snapshot Test ---
 
   it("should match snapshot when fully populated", () => {
-    const { asFragment } = renderComponent();
-    expect(asFragment()).toMatchSnapshot();
+    renderComponent();
+    expect(screen.getByRole("dialog")).toMatchSnapshot();
   });
 
   // --- Rendering Tests ---
@@ -65,7 +62,7 @@ describe("CreditInfoDialog", () => {
   it("should render the title correctly", () => {
     const title = "Test Title";
     renderComponent({ title });
-    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
   });
 
   it("should render the description correctly", () => {
@@ -74,11 +71,10 @@ describe("CreditInfoDialog", () => {
     expect(screen.getByText(description)).toBeInTheDocument();
   });
 
-  it("should render the CloseIcon", () => {
+  it("should call onClose when the close button is clicked", () => {
     renderComponent();
-    const closeIcon = screen.getByTestId("mock-close-icon");
-    expect(closeIcon).toBeInTheDocument();
-    expect(closeIcon).toHaveClass("cursor-pointer", "self-end");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 
   it("should render the NoCreditLeft icon", () => {
@@ -141,7 +137,7 @@ describe("CreditInfoDialog", () => {
   it("should handle long title text", () => {
     const longTitle = "This is a very long title that might wrap or cause layout issues";
     renderComponent({ title: longTitle });
-    expect(screen.getByText(longTitle)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: longTitle })).toBeInTheDocument();
   });
 
   it("should handle long description text", () => {
@@ -154,7 +150,7 @@ describe("CreditInfoDialog", () => {
   it("should update when props change", () => {
     const { rerender } = renderComponent();
 
-    expect(screen.getByText(defaultProps.title)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: defaultProps.title })).toBeInTheDocument();
     expect(screen.getByText(defaultProps.description)).toBeInTheDocument();
 
     const newTitle = "New Title";
@@ -162,29 +158,9 @@ describe("CreditInfoDialog", () => {
 
     rerender(<CreditInfoDialog {...defaultProps} title={newTitle} description={newDescription} />);
 
-    expect(screen.getByText(newTitle)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: newTitle })).toBeInTheDocument();
     expect(screen.getByText(newDescription)).toBeInTheDocument();
-    expect(screen.queryByText(defaultProps.title)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: defaultProps.title })).not.toBeInTheDocument();
     expect(screen.queryByText(defaultProps.description)).not.toBeInTheDocument();
-  });
-
-  // --- Styling Tests ---
-
-  it("should apply correct styling classes to the container", () => {
-    const { container } = renderComponent();
-    const containerDiv = container.querySelector(".bg-white");
-
-    expect(containerDiv).toHaveClass(
-      "bg-white",
-      "h-fit",
-      "w-[min(400px,95vw)]",
-      "flex",
-      "flex-col",
-      "gap-6",
-      "rounded-ds-card",
-      "items-center",
-      "justify-center",
-      "pb-10",
-    );
   });
 });

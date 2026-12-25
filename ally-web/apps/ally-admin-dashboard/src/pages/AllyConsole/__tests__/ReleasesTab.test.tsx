@@ -253,7 +253,9 @@ describe("ReleasesTab", () => {
 
       const dialog = await openDialog();
 
-      expect(within(dialog).getByText("Roll back the live release")).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("heading", { name: "Roll back the live release" }),
+      ).toBeInTheDocument();
       expect(
         within(dialog).getByText(/Goes back to v2, the release that was live before v3/),
       ).toBeInTheDocument();

@@ -24,7 +24,7 @@ describe("ActionDialog", () => {
 
   it("renders dialog, title, and children", () => {
     render(<ActionDialog {...defaultProps} />);
-    expect(screen.getByText("Test Title")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Test Title" })).toBeInTheDocument();
     expect(screen.getByText("Content")).toBeInTheDocument();
   });
 
@@ -71,7 +71,7 @@ describe("ActionDialog", () => {
   it("calls onClose when X button is clicked", () => {
     const onClose = vi.fn();
     render(<ActionDialog {...defaultProps} onClose={onClose} />);
-    // Carbon ModalHeader renders the close control as a button labelled "Close".
+    // The design-system Dialog renders the close control as a button labelled "Close".
     const closeButton = screen.getByRole("button", { name: "Close" });
     fireEvent.click(closeButton);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -79,8 +79,7 @@ describe("ActionDialog", () => {
 
   it("does not render dialog when open is false", () => {
     render(<ActionDialog {...defaultProps} open={false} />);
-    // Carbon's ComposedModal stays mounted but the dialog is hidden (aria-hidden)
-    // when closed, so it is absent from the accessibility tree.
+    // The dialog is not mounted while closed.
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
@@ -88,7 +87,7 @@ describe("ActionDialog", () => {
 //snapshot
 describe("ActionDialog snapshot", () => {
   it("matches the snapshot", () => {
-    const { container } = render(
+    render(
       <ActionDialog
         title="Snapshot Test"
         open={true}
@@ -99,6 +98,7 @@ describe("ActionDialog snapshot", () => {
         <span>Snapshot Content</span>
       </ActionDialog>,
     );
-    expect(container).toMatchSnapshot();
+    // The dialog portals to document.body, so snapshot the dialog element itself.
+    expect(screen.getByRole("dialog")).toMatchSnapshot();
   });
 });

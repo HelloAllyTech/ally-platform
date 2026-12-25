@@ -150,8 +150,8 @@ describe("FeedbackDialog", () => {
     it("should render with motion div wrapper", () => {
       render(<FeedbackDialog {...defaultProps} />);
 
-      // The motion.div now lives inside Carbon's ModalBody (`.cds--modal-content`).
-      const motionDiv = screen.getByRole("dialog").querySelector(".cds--modal-content > div");
+      // The motion.div is the direct wrapper of the feedback content inside the Dialog.
+      const motionDiv = screen.getByTestId("call-feedback").parentElement;
       expect(motionDiv).toHaveClass("flex", "flex-col", "items-center", "gap-4");
       expect(motionDiv).toHaveClass("font-primary");
     });
@@ -204,8 +204,8 @@ describe("FeedbackDialog", () => {
     it("should render motion div with correct props", () => {
       render(<FeedbackDialog {...defaultProps} />);
 
-      // The motion.div now lives inside Carbon's ModalBody (`.cds--modal-content`).
-      const motionDiv = screen.getByRole("dialog").querySelector(".cds--modal-content > div");
+      // The motion.div is the direct wrapper of the feedback content inside the Dialog.
+      const motionDiv = screen.getByTestId("call-feedback").parentElement;
       expect(motionDiv).toHaveStyle({
         overflow: "hidden",
         width: "100%",
@@ -277,7 +277,7 @@ describe("FeedbackDialog", () => {
       render(<FeedbackDialog {...defaultProps} />);
 
       const dialog = screen.getByRole("dialog");
-      const motionDiv = dialog.querySelector("div");
+      const motionDiv = screen.getByTestId("call-feedback").parentElement;
       const feedbackComponent = screen.getByTestId("call-feedback");
 
       expect(dialog).toContainElement(motionDiv!);

@@ -2,7 +2,8 @@ import React, { useState } from "react";
 
 import { Information } from "@carbon/icons-react";
 
-import { Link, SidePanel } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/design-system";
+import { Link } from "@ally-ui-mono/ui-shared";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { Button } from "@components/v2";
 import type { TemplateAbout as About } from "@types";
@@ -132,16 +133,13 @@ export const AboutTemplateButton: React.FC<{
       </Button>
       <SidePanel
         open={open}
-        onClose={() => setOpen(false)}
-        title={
-          <span className="ally-templates__about-title">
-            <span>{C.title}</span>
-            <span className="ally-small">{name}</span>
-          </span>
-        }
-        width="30rem"
-        closeLabel={C.close}
+        onOpenChange={next => {
+          if (!next) setOpen(false);
+        }}
+        title={C.title}
+        size="sm"
       >
+        <p className="ally-small">{name}</p>
         <TemplateAboutBody about={about} documents={documents} />
       </SidePanel>
     </>

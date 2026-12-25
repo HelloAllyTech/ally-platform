@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import {
   RadioGroup,
+  SidePanel,
   TableBody,
   TableCell,
   TableFrame,
@@ -12,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useClaimAllyGuideReviewMutation,
   useDismissAllyGuideReviewMutation,
@@ -418,17 +418,11 @@ export const ReviewPanel: React.FC<{ reviewId: string | null; onClose: () => voi
 }) => (
   <SidePanel
     open={reviewId !== null}
-    onClose={onClose}
-    title={
-      <h2 className="truncate text-lg font-semibold text-typography-900">
-        {strings.title}
-        {reviewId && (
-          <span className="ml-2 font-mono text-sm font-normal">{shortId(reviewId)}</span>
-        )}
-      </h2>
-    }
-    closeLabel={strings.close}
-    className="w-[min(860px,100vw)]"
+    onOpenChange={next => {
+      if (!next) onClose();
+    }}
+    size="lg"
+    title={reviewId ? `${strings.title} ${shortId(reviewId)}` : strings.title}
   >
     {reviewId && <ReviewBody key={reviewId} reviewId={reviewId} onClose={onClose} />}
   </SidePanel>

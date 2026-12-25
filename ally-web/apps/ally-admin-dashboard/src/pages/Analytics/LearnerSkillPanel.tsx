@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 
-import { InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { InlineMessage, SidePanel, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetSkillGrowthLearnerSeriesQuery } from "@api/analytics";
 import { LineChart } from "@components/charts";
 
@@ -121,9 +120,11 @@ export const LearnerSkillPanel = ({
   return (
     <SidePanel
       open={learnerId !== null}
-      onClose={onClose}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
       title={title}
-      className="w-[46vw] min-w-[560px]"
+      size="lg"
     >
       {isFetching ? (
         <Skeleton block />
