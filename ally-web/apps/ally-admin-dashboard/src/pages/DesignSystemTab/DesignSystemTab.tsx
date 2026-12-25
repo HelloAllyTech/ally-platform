@@ -17,6 +17,7 @@ import {
   CodeBlock,
   ColorField,
   Combobox,
+  MultiCombobox,
   DateField,
   Dialog,
   EmptyState,
@@ -117,6 +118,7 @@ export const DesignSystemTab = () => {
   const [colour, setColour] = useState("");
   const [picked, setPicked] = useState("No file yet");
   const fileInput = useRef<FileInputHandle>(null);
+  const [multi, setMulti] = useState<string[]>(["c1"]);
   const cities = Array.from({ length: 12 }, (_, i) => ({ value: `c${i}`, label: `City ${i + 1}` }));
 
   return (
@@ -264,6 +266,14 @@ export const DesignSystemTab = () => {
                   options={cities}
                   value={combo}
                   onValueChange={setCombo}
+                />
+              </Field>
+              <Field label="Cities (pick several)">
+                <MultiCombobox
+                  options={cities}
+                  values={multi}
+                  onValuesChange={setMulti}
+                  removeLabel="Remove city"
                 />
               </Field>
               <Field label="Start date">

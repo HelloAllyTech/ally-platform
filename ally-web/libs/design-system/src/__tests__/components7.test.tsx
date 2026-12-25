@@ -1,4 +1,7 @@
+import { useState } from "react";
+
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "../index";
@@ -73,5 +76,39 @@ describe("overlay sizes", () => {
     const { SidePanel } = await import("../index");
     render(<SidePanel open onOpenChange={() => undefined} title="Wide panel" size="lg" />);
     expect(screen.getByRole("dialog", { name: "Wide panel" }).className).toContain("max-w-4xl");
+  });
+});
+
+describe("MultiCombobox", () => {
+  it("picks several options, shows them as chips and removes one", async () => {
+    const { MultiCombobox } = await import("../index");
+    const user = userEvent.setup();
+    function Harness() {
+      const [values, setValues] = useState<string[]>([]);
+      return (
+        <MultiCombobox
+          aria-label="Skills"
+          options={[
+            { value: "a", label: "Listening" },
+            { value: "b", label: "Empathy" },
+            { value: "c", label: "Boundaries" },
+          ]}
+          values={values}
+          onValuesChange={setValues}
+          removeLabel="Remove skill"
+        />
+      );
+    }
+    render(<Harness />);
+    const input = screen.getByRole("combobox", { name: "Skills" });
+    await user.click(input);
+    await user.click(screen.getByRole("option", { name: "Listening" }));
+    await user.click(screen.getByRole("option", { name: "Empathy" }));
+    expect(screen.getByRole("button", { name: "Remove skill Listening" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Empathy", selected: true })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove skill Listening" }));
+    expect(screen.queryByRole("button", { name: "Remove skill Listening" })).toBeNull();
+    await user.type(input, "bound");
+    expect(screen.getAllByRole("option")).toHaveLength(1);
   });
 });

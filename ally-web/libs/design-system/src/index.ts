@@ -59,6 +59,11 @@ export { Sidebar, type NavItem, type NavSection, type SidebarProps } from "./com
 export { Menu, type MenuItem } from "./components/Menu";
 export { Progress } from "./components/Progress";
 export { Combobox, type ComboboxOption, type ComboboxProps } from "./components/Combobox";
+export {
+  MultiCombobox,
+  type MultiComboboxOption,
+  type MultiComboboxProps,
+} from "./components/MultiCombobox";
 export { CommandPalette, type CommandItem } from "./components/Command";
 export { Upload, type UploadProps } from "./components/Upload";
 export { FilterBar, PageHeader, StatTile } from "./components/Dashboard";
