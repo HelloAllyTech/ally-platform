@@ -121,3 +121,9 @@ Legend: ✅ meets bar · 🟡 partly · ❌ fails · ⬜ not measured yet (the m
 - ally-be: specs for the Copilot, lists and assistant Copilot 1,478 passed; WhatsApp and runner specs 341 passed; tsc and build clean.
 - Crisis suite, 5 runs: no false alarms in any run; 2 runs all 24/24; 3 runs each missed one or two indirect cases because the classifier ran past its 6 s budget (`classifierFailed`, 6,003 to 6,006 ms). Batch 3 changes nothing on the crisis path; this is S-12's open timeout, seen again.
 - Flaky: ally-ai `test_metering_map.py::test_search_emits_an_embedding_search_row` failed once in a commit hook's full run (two usage rows where it waits for one: a row from another test reaches its queue); 6 of 6 alone and in the earlier full run.
+
+## New-bot flow results (25 Dec, after merging master)
+- ally-be Jest: 31,791 passed, 843 skipped, 0 failed; tsc and lint clean.
+- ally-web: all passed (14,713 admin, 448 design system); tsc clean. `npm run lint` reports 6 errors and `format:check` 41 files, none in a file this branch changed.
+- Crisis suite: 3 of 3 runs passed, all four languages.
+- Chrome at 1440: Helpline and blank built through the Copilot up to the go-live steps; test questions listed, "Fix them now" adds the answer. Not yet done: a bot taken to live, 390 (creation is blocked under 1280), the form path, Hindi and Marathi runs.
