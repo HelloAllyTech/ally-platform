@@ -41,21 +41,21 @@ export const BlogPost: FC = () => {
   });
 
   return (
-    <div className="blog-serif flex min-h-dvh flex-col bg-[#FAF9F5] text-[#29261f]">
+    <div className="blog-serif flex min-h-dvh flex-col bg-ds-paper text-ds-ink">
       <BlogHeader />
 
       <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
         <Link
           to={ROUTES.BLOG}
-          className="text-sm text-[#928b7c] transition-colors hover:text-[#29261f] max-md:inline-flex max-md:min-h-[44px] max-md:items-center"
+          className="text-sm text-ds-muted transition-colors hover:text-ds-ink max-md:inline-flex max-md:min-h-[44px] max-md:items-center"
         >
           ← All posts
         </Link>
 
         {isFetching ? (
-          <p className="mt-8 text-[#565045]">Loading…</p>
+          <p className="mt-8 text-ds-ink-2">Loading…</p>
         ) : isError || !post ? (
-          <p className="mt-8 text-[#565045]">
+          <p className="mt-8 text-ds-ink-2">
             This post could not be found or is no longer available.
           </p>
         ) : (

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StatisticsChartEntry } from "@types";
@@ -60,7 +61,16 @@ const draw = (show?: string) =>
 
 beforeEach(() => {
   asked.length = 0;
+  // Radix Select (the library's) reads pointer capture, which jsdom does not implement.
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.releasePointerCapture = () => undefined;
 });
+
+/** The library's Select and Combobox sit inside a wrapper that carries the test id. */
+const pickFromSelect = async (testId: string, label: string) => {
+  await userEvent.click(within(screen.getByTestId(testId)).getByRole("combobox"));
+  await userEvent.click(await screen.findByRole("option", { name: label }));
+};
 
 describe("the learner table", () => {
   it("opens on the statuses a link asked for", () => {
@@ -79,23 +89,25 @@ describe("the learner table", () => {
     expect(last()).toMatchObject({ status: "at_risk,active", offset: 0 });
   });
 
-  it("stacks a course filter, and removes it again", () => {
+  it("stacks a course filter, and removes it again", async () => {
     draw();
     fireEvent.click(screen.getByTestId("statistics-learner-add-filter"));
-    fireEvent.change(screen.getByTestId("statistics-learner-filter-course"), {
-      target: { value: "c1" },
-    });
-    fireEvent.click(screen.getByTestId("statistics-learner-filter-state-stalled"));
+    await pickFromSelect("statistics-learner-filter-course", "Basics");
+    fireEvent.click(
+      within(screen.getByTestId("statistics-learner-filter-state-stalled")).getByRole("checkbox"),
+    );
     fireEvent.click(screen.getByTestId("statistics-learner-filter-apply"));
     expect(last()).toMatchObject({ filterCourseId: "c1", courseState: "not_started,stalled" });
 
     fireEvent.click(screen.getByTestId("statistics-learner-add-filter"));
-    fireEvent.change(screen.getByTestId("statistics-learner-filter-kind"), {
-      target: { value: "inactive" },
-    });
-    fireEvent.change(screen.getByTestId("statistics-learner-filter-days"), {
-      target: { value: "60" },
-    });
+    await pickFromSelect(
+      "statistics-learner-filter-kind",
+      "statisticsLibrary.learnerFilters.kind.inactive",
+    );
+    await pickFromSelect(
+      "statistics-learner-filter-days",
+      'statisticsLibrary.learnerFilters.days {"count":60}',
+    );
     fireEvent.click(screen.getByTestId("statistics-learner-filter-apply"));
     expect(last()).toMatchObject({ filterCourseId: "c1", inactiveDays: 60 });
 

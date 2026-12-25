@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useAddRoleplayLabCommentMutation,
   type RoleplayLabComment,
@@ -267,20 +268,26 @@ export const CommentableTranscript: React.FC<Props> = ({
               <ul className="mt-3 flex flex-col gap-2">{unplaced.map(card)}</ul>
             )}
             {offer && !draft && (
-              <button
-                type="button"
-                aria-label={c.addLabel}
-                style={{ top: offer.top, left: offer.left }}
-                // Keep the selection while the button is pressed.
-                onMouseDown={event => event.preventDefault()}
-                onClick={startComment}
-                className="absolute z-10 inline-flex cursor-pointer items-center gap-1 rounded-md border border-primary-600 bg-primary-600 px-2.5 py-1 text-xs text-white shadow-md hover:bg-primary-700"
-              >
-                <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-current">
-                  <path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-3.5 2.5V12H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" />
-                </svg>
-                {c.add}
-              </button>
+              <div className="absolute z-10" style={{ top: offer.top, left: offer.left }}>
+                <DsButton
+                  size="sm"
+                  aria-label={c.addLabel}
+                  // Keep the selection while the button is pressed.
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={startComment}
+                  icon={
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 16 16"
+                      className="h-3.5 w-3.5 fill-current"
+                    >
+                      <path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-3.5 2.5V12H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" />
+                    </svg>
+                  }
+                >
+                  {c.add}
+                </DsButton>
+              </div>
             )}
           </div>
         )}

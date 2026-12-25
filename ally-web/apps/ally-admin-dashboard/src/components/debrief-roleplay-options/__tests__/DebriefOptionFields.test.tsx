@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
-import "@constants";
+import { en } from "@constants";
 
 const h = vi.hoisted(() => ({
   enabled: true,
@@ -28,6 +28,12 @@ import { formatSimulationResponseData } from "../../../utils/createSimulation";
 import { DebriefRiskCueField } from "../DebriefRiskCueField";
 /* eslint-enable import/first */
 
+const riskCue = (which: "yes" | "no") =>
+  screen.getByRole("radio", {
+    name:
+      which === "yes" ? en.debriefRoleplayOptions.riskCueYes : en.debriefRoleplayOptions.riskCueNo,
+  });
+
 let form: ReturnType<typeof useForm> | null = null;
 const Host: React.FC<{ initial?: Record<string, unknown>; readOnly?: boolean }> = ({
   initial,
@@ -45,33 +51,33 @@ describe("Simulation editor › Is handling a risk conversation the skill practi
 
   it("starts on No", () => {
     render(<Host />);
-    expect(screen.getByTestId("risk-cue-no")).toBeChecked();
-    expect(screen.getByTestId("risk-cue-yes")).not.toBeChecked();
+    expect(riskCue("no")).toBeChecked();
+    expect(riskCue("yes")).not.toBeChecked();
   });
 
   it("choosing Yes saves the practised key", () => {
     render(<Host />);
-    fireEvent.click(screen.getByTestId("risk-cue-yes"));
+    fireEvent.click(riskCue("yes"));
     expect(form?.getValues("debriefRiskCueOption")).toBe("part_of_practice");
-    expect(screen.getByTestId("risk-cue-yes")).toBeChecked();
+    expect(riskCue("yes")).toBeChecked();
   });
 
   it("choosing No puts the roleplay back on the default", () => {
     render(<Host initial={{ debriefRiskCueOption: "part_of_practice" }} />);
-    expect(screen.getByTestId("risk-cue-yes")).toBeChecked();
-    fireEvent.click(screen.getByTestId("risk-cue-no"));
+    expect(riskCue("yes")).toBeChecked();
+    fireEvent.click(riskCue("no"));
     expect(form?.getValues("debriefRiskCueOption")).toBeNull();
   });
 
   it("reads any saved key other than the practised one as No", () => {
     render(<Host initial={{ debriefRiskCueOption: "peer" }} />);
-    expect(screen.getByTestId("risk-cue-no")).toBeChecked();
+    expect(riskCue("no")).toBeChecked();
   });
 
   it("is read-only when the editor is", () => {
     render(<Host readOnly initial={{ debriefRiskCueOption: "part_of_practice" }} />);
-    expect(screen.getByTestId("risk-cue-no")).toBeDisabled();
-    expect(screen.getByTestId("risk-cue-yes")).toBeDisabled();
+    expect(riskCue("no")).toBeDisabled();
+    expect(riskCue("yes")).toBeDisabled();
   });
 });
 

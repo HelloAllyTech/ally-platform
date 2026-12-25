@@ -1,5 +1,6 @@
 import { FC, useCallback } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { Add, TooltipIcon, Trash } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -67,9 +68,13 @@ const ExampleColumn: FC<ExampleColumnProps> = ({
       <div className="flex items-center gap-2">
         <span className="text-base font-regular text-typography-800">{title}</span>
         <Tooltip label={tooltip} align="top">
-          <button type="button" className="cursor-pointer inline-flex items-center">
-            <TooltipIcon />
-          </button>
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={tooltip}
+            icon={<TooltipIcon />}
+          />
         </Tooltip>
         <span className="ml-auto text-xs text-typography-500">
           {examples.length}/{max}
@@ -99,29 +104,31 @@ const ExampleColumn: FC<ExampleColumnProps> = ({
                 maxLines={6}
                 className="flex-1 border-none bg-transparent p-0 text-sm focus:outline-none resize-none custom-scrollbar"
               />
-              <button
-                type="button"
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
                 aria-label={`Remove example ${index + 1}`}
                 onClick={() => removeAt(index)}
                 disabled={disabled}
-                className="mt-1 shrink-0 text-typography-500 hover:text-destructive-500 disabled:opacity-40"
-              >
-                <Trash width={14} height={14} />
-              </button>
+                icon={<Trash width={14} height={14} />}
+              />
             </div>
           ))}
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={addOne}
-        disabled={disabled || atCapacity}
-        className="flex w-fit items-center gap-1 text-sm text-primary-600 hover:underline disabled:cursor-not-allowed disabled:text-typography-disabled disabled:no-underline"
-      >
-        <Add width={12} height={12} />
-        Add example
-      </button>
+      <div>
+        <DsButton
+          variant="link"
+          size="sm"
+          onClick={addOne}
+          disabled={disabled || atCapacity}
+          icon={<Add width={12} height={12} />}
+        >
+          Add example
+        </DsButton>
+      </div>
     </div>
   );
 };

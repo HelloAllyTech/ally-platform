@@ -1,4 +1,4 @@
-import { ChangeEvent, FC, useCallback, useMemo, useRef, useState } from "react";
+import { FC, useCallback, useMemo, useState } from "react";
 
 import axios from "axios";
 import { useSelector } from "react-redux";
@@ -6,6 +6,8 @@ import { toast } from "sonner";
 
 import {
   Button as DsButton,
+  ColorField,
+  FilePicker,
   Input,
   Textarea,
   Tooltip,
@@ -261,8 +263,6 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
   const [isSaving, setIsSaving] = useState(false);
   const [uploading, setUploading] = useState<"logo" | "favicon" | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  const logoInputRef = useRef<HTMLInputElement>(null);
-  const faviconInputRef = useRef<HTMLInputElement>(null);
 
   const set = <K extends keyof BrandingForm>(key: K, value: BrandingForm[K]) =>
     setForm(prev => ({ ...prev, [key]: value }));
@@ -289,10 +289,7 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
     if (isHexColour(value)) set("primaryColor", normaliseHex(value));
   };
 
-  const handleLogoPick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  const handleLogoPick = async (file: File) => {
     if (!LOGO_TYPES.includes(file.type)) return void toast.error(en.orgBranding.logoWrongType);
     if (file.size > LOGO_MAX_BYTES) return void toast.error(en.orgBranding.logoTooLarge);
     setUploading("logo");
@@ -318,10 +315,7 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
     }
   };
 
-  const handleFaviconPick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  const handleFaviconPick = async (file: File) => {
     if (!FAVICON_TYPES.includes(file.type))
       return void toast.error(en.orgBranding.faviconWrongType);
     if (file.size > FAVICON_MAX_BYTES) return void toast.error(en.orgBranding.faviconTooLarge);
@@ -427,24 +421,19 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
                 </span>
               )}
             </div>
-            <DsButton
+            <FilePicker
               variant="link"
               size="sm"
-              onClick={() => logoInputRef.current?.click()}
-              disabled={!!uploading}
-            >
-              {uploading === "logo"
-                ? en.badge.uploading
-                : form.logoUrl
-                  ? en.orgBranding.changeLogo
-                  : en.orgBranding.uploadLogo}
-            </DsButton>
-            <input
-              ref={logoInputRef}
-              type="file"
+              label={
+                uploading === "logo"
+                  ? en.badge.uploading
+                  : form.logoUrl
+                    ? en.orgBranding.changeLogo
+                    : en.orgBranding.uploadLogo
+              }
               accept="image/png,image/jpeg"
-              onChange={handleLogoPick}
-              className="hidden"
+              disabled={!!uploading}
+              onFiles={([file]) => void handleLogoPick(file)}
               data-testid="logo-input"
             />
           </div>
@@ -470,12 +459,10 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
         <div className="flex flex-col gap-2">
           <FieldLabel label={en.orgBranding.primaryColor} hint={en.orgBranding.primaryColorHint} />
           <div className="flex flex-row items-center gap-3">
-            <input
-              type="color"
+            <ColorField
               value={hexValid ? normaliseHex(hexInput) : form.primaryColor}
-              onChange={e => handleHexChange(e.target.value)}
+              onValueChange={handleHexChange}
               aria-label={en.orgBranding.primaryColor}
-              className="h-10 w-12 p-0 border border-border-light rounded cursor-pointer bg-transparent"
             />
             <div className="w-32">
               <Input
@@ -533,18 +520,21 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
             {!form.faviconUrl && (
               <span className="text-sm text-typography-600">{en.orgBranding.allyFavicon}</span>
             )}
-            <DsButton
+            <FilePicker
               variant="link"
               size="sm"
-              onClick={() => faviconInputRef.current?.click()}
+              label={
+                uploading === "favicon"
+                  ? en.badge.uploading
+                  : form.faviconUrl
+                    ? en.orgBranding.changeFavicon
+                    : en.orgBranding.uploadFavicon
+              }
+              accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/webp,image/jpeg"
               disabled={!!uploading}
-            >
-              {uploading === "favicon"
-                ? en.badge.uploading
-                : form.faviconUrl
-                  ? en.orgBranding.changeFavicon
-                  : en.orgBranding.uploadFavicon}
-            </DsButton>
+              onFiles={([file]) => void handleFaviconPick(file)}
+              data-testid="favicon-input"
+            />
             {form.faviconUrl && (
               <DsButton
                 variant="ghost"
@@ -555,14 +545,6 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
                 {en.orgBranding.removeFavicon}
               </DsButton>
             )}
-            <input
-              ref={faviconInputRef}
-              type="file"
-              accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/webp,image/jpeg"
-              onChange={handleFaviconPick}
-              className="hidden"
-              data-testid="favicon-input"
-            />
           </div>
         </div>
 

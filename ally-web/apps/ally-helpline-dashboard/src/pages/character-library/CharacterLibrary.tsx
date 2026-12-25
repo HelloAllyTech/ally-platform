@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { useGetCharactersQuery } from "@api";
 import { CloseIcon, NoResults, SearchIcon, WandStars } from "@assets";
@@ -183,14 +184,16 @@ export const CharacterLibrary: React.FC = () => {
               className="pl-9 pr-9"
             />
             {searchInput !== "" && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                aria-label={strings.clearSearch}
-                className="absolute right-1 md:right-2 top-1/2 -translate-y-1/2 rounded p-2.5 md:p-1 text-typography-500 hover:bg-surface-100 hover:text-typography-800"
-              >
-                <CloseIcon width={12} height={12} />
-              </button>
+              <div className="absolute right-1 md:right-2 top-1/2 -translate-y-1/2">
+                <DsButton
+                  variant="ghost"
+                  size="xs"
+                  iconOnly
+                  onClick={clearSearch}
+                  aria-label={strings.clearSearch}
+                  icon={<CloseIcon width={12} height={12} />}
+                />
+              </div>
             )}
           </div>
           <Button

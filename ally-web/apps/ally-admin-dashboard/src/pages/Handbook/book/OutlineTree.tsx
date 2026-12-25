@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import type { HandbookNode } from "@api";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -75,27 +76,27 @@ const ChapterRow: React.FC<{ node: HandbookNode; hiddenAbove: boolean; onOpen: (
     ? `${en.handbook.grades[node.lastChange.grade] ?? node.lastChange.grade} · ${shortDate(node.lastChange.at)}`
     : copy.notWritten;
   return (
-    <button
-      type="button"
+    <RowButton
       onClick={onOpen}
       aria-label={copy.openChapter(node.title)}
-      className="flex w-full flex-col gap-1 px-2 py-2 text-left hover:bg-neutral-50 focus:outline focus:outline-2 focus:outline-offset-[-2px] sm:flex-row sm:items-center sm:justify-between"
       data-testid="handbook-outline-chapter"
       data-chapter-hidden={node.hidden || hiddenAbove ? "true" : "false"}
     >
-      <span className="flex flex-wrap items-center gap-2 text-sm text-typography-900">
-        {node.title}
-        {(node.hidden || hiddenAbove) && (
-          <Tag type="gray" size="sm">
-            {copy.hidden}
-          </Tag>
-        )}
+      <span className="flex w-full flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <span className="flex flex-wrap items-center gap-2 text-sm text-typography-900">
+          {node.title}
+          {(node.hidden || hiddenAbove) && (
+            <Tag type="gray" size="sm">
+              {copy.hidden}
+            </Tag>
+          )}
+        </span>
+        <span className="flex flex-wrap gap-x-3 text-xs text-typography-600">
+          {level && <span>{level}</span>}
+          {node.readingMinutes ? <span>{copy.minutes(node.readingMinutes)}</span> : null}
+          <span>{change}</span>
+        </span>
       </span>
-      <span className="flex flex-wrap gap-x-3 text-xs text-typography-600">
-        {level && <span>{level}</span>}
-        {node.readingMinutes ? <span>{copy.minutes(node.readingMinutes)}</span> : null}
-        <span>{change}</span>
-      </span>
-    </button>
+    </RowButton>
   );
 };

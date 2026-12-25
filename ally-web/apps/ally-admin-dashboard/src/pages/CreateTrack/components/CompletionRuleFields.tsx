@@ -2,7 +2,7 @@ import { FC } from "react";
 
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 
-import { Button, Input, Select } from "@ally-ui-mono/design-system";
+import { Button, Input, Select, Slider } from "@ally-ui-mono/design-system";
 import { useGetAssessmentPairCompatQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { ToggleSwitch } from "@components";
@@ -748,19 +748,17 @@ export const CompletionRuleFields: FC<CompletionRuleFieldsProps> = ({
             render={({ field }) => {
               const value = field.value ?? DEFAULT_VIDEO_WATCH_PCT;
               return (
-                <div className="flex items-center gap-3">
-                  <input
-                    type="range"
-                    min={MIN_VIDEO_WATCH_PCT}
-                    max={MAX_VIDEO_WATCH_PCT}
-                    step={1}
-                    disabled={disabled}
-                    className="flex-1 accent-primary-500"
-                    value={value}
-                    onChange={event => field.onChange(Number(event.target.value))}
-                  />
-                  <span className="text-sm text-typography-800 w-12 text-right">{value}%</span>
-                </div>
+                <Slider
+                  aria-label="Watch percentage"
+                  min={MIN_VIDEO_WATCH_PCT}
+                  max={MAX_VIDEO_WATCH_PCT}
+                  step={1}
+                  disabled={disabled}
+                  value={value}
+                  onValueChange={field.onChange}
+                  showValue
+                  formatValue={pct => `${pct}%`}
+                />
               );
             }}
           />

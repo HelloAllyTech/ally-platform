@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   ProductUpdate,
@@ -78,9 +79,7 @@ export const diffFormValues = (
 
 const HelpTooltip: React.FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center">
-      <TooltipIcon />
-    </button>
+    <Button variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
   </Tooltip>
 );
 

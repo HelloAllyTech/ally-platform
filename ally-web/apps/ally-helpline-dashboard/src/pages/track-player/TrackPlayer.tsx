@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetLearnTrackDetailQuery, useStartTrackItemMutation } from "@api";
 import { NoResults } from "@assets";
 import { FallbackUI } from "@components";
@@ -275,12 +276,7 @@ export const TrackPlayer: FC = () => {
       return (
         <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
           <p className="text-typography-700">{t("tracks2.player.loadFailed")}</p>
-          <button
-            onClick={loadItem}
-            className="rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white hover:bg-primary-600 max-md:min-h-11"
-          >
-            {t("tracks2.player.retry")}
-          </button>
+          <Button onClick={loadItem}>{t("tracks2.player.retry")}</Button>
         </div>
       );
     }

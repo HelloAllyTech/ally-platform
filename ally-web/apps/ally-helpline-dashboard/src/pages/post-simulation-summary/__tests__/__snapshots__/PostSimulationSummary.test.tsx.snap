@@ -23,6 +23,9 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
           >
             <button
               aria-label="Go back"
+              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-ds-control w-ds-control"
+              data-variant="ghost"
+              type="button"
             >
               <svg
                 fill="none"
@@ -75,9 +78,10 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               <button
                 aria-checked="false"
                 aria-label="simulationFeedback.starLabel"
-                class="flex items-center justify-center rounded p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 max-md:p-2 cursor-pointer hover:scale-110"
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 w-8"
                 data-star="1"
                 data-state="empty"
+                data-variant="ghost"
                 role="radio"
                 tabindex="0"
                 type="button"
@@ -105,9 +109,10 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               <button
                 aria-checked="false"
                 aria-label="simulationFeedback.starLabel"
-                class="flex items-center justify-center rounded p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 max-md:p-2 cursor-pointer hover:scale-110"
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 w-8"
                 data-star="2"
                 data-state="empty"
+                data-variant="ghost"
                 role="radio"
                 tabindex="-1"
                 type="button"
@@ -135,9 +140,10 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               <button
                 aria-checked="false"
                 aria-label="simulationFeedback.starLabel"
-                class="flex items-center justify-center rounded p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 max-md:p-2 cursor-pointer hover:scale-110"
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 w-8"
                 data-star="3"
                 data-state="empty"
+                data-variant="ghost"
                 role="radio"
                 tabindex="-1"
                 type="button"
@@ -165,9 +171,10 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               <button
                 aria-checked="false"
                 aria-label="simulationFeedback.starLabel"
-                class="flex items-center justify-center rounded p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 max-md:p-2 cursor-pointer hover:scale-110"
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 w-8"
                 data-star="4"
                 data-state="empty"
+                data-variant="ghost"
                 role="radio"
                 tabindex="-1"
                 type="button"
@@ -195,9 +202,10 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               <button
                 aria-checked="false"
                 aria-label="simulationFeedback.starLabel"
-                class="flex items-center justify-center rounded p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 max-md:p-2 cursor-pointer hover:scale-110"
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 w-8"
                 data-star="5"
                 data-state="empty"
+                data-variant="ghost"
                 role="radio"
                 tabindex="-1"
                 type="button"
@@ -235,20 +243,39 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               >
                 Share for review
               </span>
-              <button
-                aria-label="Share for review"
-                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none max-md:before:absolute max-md:before:-inset-y-2.5 max-md:before:inset-x-0 max-md:before:content-[''] bg-neutral-200"
-                type="button"
+              <div
+                class="flex items-center gap-ds-3"
               >
-                <span
-                  class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1"
-                />
-              </button>
+                <button
+                  aria-checked="false"
+                  class="relative h-6 w-10 shrink-0 rounded-ds-full border border-transparent bg-ds-line-strong transition-colors duration-ds-base ease-ds-standard data-[state=checked]:bg-ds-accent disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent"
+                  data-state="unchecked"
+                  id=":r1l:"
+                  role="switch"
+                  type="button"
+                  value="on"
+                >
+                  <span
+                    class="block h-5 w-5 translate-x-0.5 rounded-ds-full bg-ds-surface transition-transform duration-ds-base ease-ds-spring data-[state=checked]:translate-x-[18px]"
+                    data-state="unchecked"
+                  />
+                </button>
+                <label
+                  class="ds-type-body-compact cursor-pointer text-ds-ink"
+                  for=":r1l:"
+                >
+                  <span
+                    class="sr-only"
+                  >
+                    Share for review
+                  </span>
+                </label>
+              </div>
             </div>
           </div>
         </div>
         <div
-          class="overflow-x-auto border-b border-border-light sticky top-0 z-20 w-full shrink-0 border-b border-[#d6cdbe] bg-white font-primary"
+          class="overflow-x-auto border-b border-border-light sticky top-0 z-20 w-full shrink-0 border-b border-ds-line bg-white font-primary"
           data-testid="tabs"
         >
           <nav
@@ -303,7 +330,7 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
           data-testid="post-sim-footer"
         >
           <button
-            class="h-10 flex items-center justify-center gap-2 py-2 px-4 whitespace-nowrap text-sm font-medium rounded-[100px]
+            class="h-10 flex items-center justify-center gap-2 py-2 px-4 whitespace-nowrap text-sm font-medium rounded-ds-full
         transition-transform duration-150 ease-out hover:-translate-y-[1px] disabled:hover:translate-y-0
         disabled:cursor-default disabled:opacity-50 text-primary-foreground bg-primary-500 hover:bg-primary-600 disabled:bg-primary/50 font-tertiary  undefined"
           >
@@ -339,6 +366,9 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
           >
             <button
               aria-label="Go back"
+              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-ds-control w-ds-control"
+              data-variant="ghost"
+              type="button"
             >
               <svg
                 fill="none"
@@ -391,9 +421,10 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               <button
                 aria-checked="false"
                 aria-label="simulationFeedback.starLabel"
-                class="flex items-center justify-center rounded p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 max-md:p-2 cursor-pointer hover:scale-110"
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 w-8"
                 data-star="1"
                 data-state="empty"
+                data-variant="ghost"
                 role="radio"
                 tabindex="0"
                 type="button"
@@ -421,9 +452,10 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               <button
                 aria-checked="false"
                 aria-label="simulationFeedback.starLabel"
-                class="flex items-center justify-center rounded p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 max-md:p-2 cursor-pointer hover:scale-110"
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 w-8"
                 data-star="2"
                 data-state="empty"
+                data-variant="ghost"
                 role="radio"
                 tabindex="-1"
                 type="button"
@@ -451,9 +483,10 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               <button
                 aria-checked="false"
                 aria-label="simulationFeedback.starLabel"
-                class="flex items-center justify-center rounded p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 max-md:p-2 cursor-pointer hover:scale-110"
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 w-8"
                 data-star="3"
                 data-state="empty"
+                data-variant="ghost"
                 role="radio"
                 tabindex="-1"
                 type="button"
@@ -481,9 +514,10 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               <button
                 aria-checked="false"
                 aria-label="simulationFeedback.starLabel"
-                class="flex items-center justify-center rounded p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 max-md:p-2 cursor-pointer hover:scale-110"
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 w-8"
                 data-star="4"
                 data-state="empty"
+                data-variant="ghost"
                 role="radio"
                 tabindex="-1"
                 type="button"
@@ -511,9 +545,10 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               <button
                 aria-checked="false"
                 aria-label="simulationFeedback.starLabel"
-                class="flex items-center justify-center rounded p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 max-md:p-2 cursor-pointer hover:scale-110"
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 w-8"
                 data-star="5"
                 data-state="empty"
+                data-variant="ghost"
                 role="radio"
                 tabindex="-1"
                 type="button"
@@ -551,20 +586,39 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
               >
                 Share for review
               </span>
-              <button
-                aria-label="Share for review"
-                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none max-md:before:absolute max-md:before:-inset-y-2.5 max-md:before:inset-x-0 max-md:before:content-[''] bg-neutral-200"
-                type="button"
+              <div
+                class="flex items-center gap-ds-3"
               >
-                <span
-                  class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1"
-                />
-              </button>
+                <button
+                  aria-checked="false"
+                  class="relative h-6 w-10 shrink-0 rounded-ds-full border border-transparent bg-ds-line-strong transition-colors duration-ds-base ease-ds-standard data-[state=checked]:bg-ds-accent disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent"
+                  data-state="unchecked"
+                  id=":r1m:"
+                  role="switch"
+                  type="button"
+                  value="on"
+                >
+                  <span
+                    class="block h-5 w-5 translate-x-0.5 rounded-ds-full bg-ds-surface transition-transform duration-ds-base ease-ds-spring data-[state=checked]:translate-x-[18px]"
+                    data-state="unchecked"
+                  />
+                </button>
+                <label
+                  class="ds-type-body-compact cursor-pointer text-ds-ink"
+                  for=":r1m:"
+                >
+                  <span
+                    class="sr-only"
+                  >
+                    Share for review
+                  </span>
+                </label>
+              </div>
             </div>
           </div>
         </div>
         <div
-          class="overflow-x-auto border-b border-border-light sticky top-0 z-20 w-full shrink-0 border-b border-[#d6cdbe] bg-white font-primary"
+          class="overflow-x-auto border-b border-border-light sticky top-0 z-20 w-full shrink-0 border-b border-ds-line bg-white font-primary"
           data-testid="tabs"
         >
           <nav
@@ -619,7 +673,7 @@ exports[`PostSimulationSummary Component > Snapshot Testing > should match snaps
           data-testid="post-sim-footer"
         >
           <button
-            class="h-10 flex items-center justify-center gap-2 py-2 px-4 whitespace-nowrap text-sm font-medium rounded-[100px]
+            class="h-10 flex items-center justify-center gap-2 py-2 px-4 whitespace-nowrap text-sm font-medium rounded-ds-full
         transition-transform duration-150 ease-out hover:-translate-y-[1px] disabled:hover:translate-y-0
         disabled:cursor-default disabled:opacity-50 text-primary-foreground bg-primary-500 hover:bg-primary-600 disabled:bg-primary/50 font-tertiary  undefined"
           >

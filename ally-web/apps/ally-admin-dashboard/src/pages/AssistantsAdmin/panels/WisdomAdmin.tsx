@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Checkbox } from "@ally-ui-mono/design-system";
 import {
   useAddPublicBenchmarkMutation,
   useDecideWisdomProposalMutation,
@@ -146,10 +147,7 @@ export const WisdomPanel: React.FC = () => {
       ))}
 
       <h3>{T.scores}</h3>
-      <label>
-        <input type="checkbox" checked={detail} onChange={e => setDetail(e.target.checked)} />{" "}
-        {T.byPrivacy}
-      </label>
+      <Checkbox label={T.byPrivacy} checked={detail} onCheckedChange={setDetail} />
       {!scores.length ? (
         <p>{T.noScores}</p>
       ) : (

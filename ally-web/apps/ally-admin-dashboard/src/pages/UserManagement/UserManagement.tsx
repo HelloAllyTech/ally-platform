@@ -3,6 +3,7 @@ import { FC, useCallback, useMemo } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Tabs } from "@ally-ui-mono/ui-shared";
 import { useListPlatformAdminsQuery } from "@api";
 import {
@@ -456,13 +457,9 @@ export const UserManagement: FC = () => {
     if (!hasMore) return null;
     return (
       <div className="flex justify-start mt-2">
-        <button
-          onClick={() => onLoadMore(true)}
-          disabled={disabled}
-          className="inline-flex font-primary items-center disabled:opacity-50 text-sm text-typography-700 font-normal min-h-[40px] md:min-h-0 py-1 px-1 hover:text-typography-900"
-        >
+        <DsButton variant="ghost" size="sm" onClick={() => onLoadMore(true)} disabled={disabled}>
           + {isUsersFetching ? en.common.loading : en.common.loadMore}
-        </button>
+        </DsButton>
       </div>
     );
   };

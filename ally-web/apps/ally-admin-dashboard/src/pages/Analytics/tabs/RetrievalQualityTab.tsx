@@ -1,5 +1,6 @@
 import { FC, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -141,37 +142,31 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
         <div className="flex flex-wrap items-center gap-2 sm:gap-1">
           <span className="text-xs text-typography-500">{en.ragQuality.consumer}</span>
           {CONSUMERS.map(c => (
-            <button
+            <DsButton
               key={c.label}
-              type="button"
+              size="sm"
+              variant={consumer === c.id ? "primary" : "secondary"}
+              aria-pressed={consumer === c.id}
               onClick={() => setConsumer(c.id)}
               data-testid={`rag-consumer-${c.id ?? "all"}`}
-              className={`rounded-full border px-2 py-0.5 text-xs max-sm:min-h-10 max-sm:px-3 ${
-                consumer === c.id
-                  ? "border-primary-500 text-primary-600 bg-primary-50"
-                  : "border-border-200 text-typography-600"
-              }`}
             >
               {c.label}
-            </button>
+            </DsButton>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-1">
           <span className="text-xs text-typography-500">{en.ragQuality.corpus}</span>
           {CORPORA.map(c => (
-            <button
+            <DsButton
               key={c.label}
-              type="button"
+              size="sm"
+              variant={corpus === c.id ? "primary" : "secondary"}
+              aria-pressed={corpus === c.id}
               onClick={() => setCorpus(c.id)}
               data-testid={`rag-corpus-${c.id ?? "all"}`}
-              className={`rounded-full border px-2 py-0.5 text-xs max-sm:min-h-10 max-sm:px-3 ${
-                corpus === c.id
-                  ? "border-primary-500 text-primary-600 bg-primary-50"
-                  : "border-border-200 text-typography-600"
-              }`}
             >
               {c.label}
-            </button>
+            </DsButton>
           ))}
         </div>
       </div>

@@ -3,6 +3,7 @@ import { FC, ReactNode, useId, useState } from "react";
 import { ArrowRight, ChevronDown, Ellipsis, Eye, TrendingUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { DebriefProgressCardData, DebriefProgressTrend } from "@types";
 
 import { useIsBeingRead } from "./ReadAloudControls";
@@ -165,19 +166,21 @@ export const DebriefProgressCard: FC<{
               </li>
             ))}
           </ul>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={bodyId}
-            onClick={() => setOpen(o => !o)}
-            className="inline-flex min-h-[44px] items-center gap-1 self-start rounded-md px-2 font-primary text-sm font-semibold text-primary-700 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
-          >
-            {open ? t(`${k}.showLess`) : t(`${k}.showMore`)}
-            <ChevronDown
-              aria-hidden="true"
-              className={`h-4 w-4 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
-            />
-          </button>
+          <div className="self-start">
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={open}
+              aria-controls={bodyId}
+              onClick={() => setOpen(o => !o)}
+            >
+              {open ? t(`${k}.showLess`) : t(`${k}.showMore`)}
+              <ChevronDown
+                aria-hidden="true"
+                className={`h-4 w-4 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+              />
+            </Button>
+          </div>
         </>
       )}
       {controls}

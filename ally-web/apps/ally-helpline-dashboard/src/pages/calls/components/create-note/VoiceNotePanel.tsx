@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Loader2, Mic, Pause, Play, Sparkles, Square, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { RecorderStatus } from "@hooks";
 
 interface VoiceNotePanelProps {
@@ -44,7 +45,7 @@ const ListeningBars: FC<{ active: boolean }> = ({ active }) => (
     {BAR_HEIGHTS.map((peak, i) => (
       <motion.span
         key={i}
-        className="w-1 rounded-full bg-[#264d8e]"
+        className="w-1 rounded-full bg-ds-accent"
         style={{ height: `${peak}%` }}
         animate={active ? { scaleY: [0.4, 1, 0.4] } : { scaleY: 0.4 }}
         transition={
@@ -56,9 +57,6 @@ const ListeningBars: FC<{ active: boolean }> = ({ active }) => (
     ))}
   </div>
 );
-
-const ctrlButton =
-  "inline-flex items-center gap-1.5 h-10 md:h-9 px-3 font-primary text-sm border transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 
 /**
  * The recording / generation surface for the manual scribe-note voice flow.
@@ -105,29 +103,19 @@ const VoiceNotePanel: FC<VoiceNotePanelProps> = ({
   if (hasTimedOut) {
     return (
       <div
-        className="flex flex-col items-center gap-3 border border-[#e3dbce] bg-[#f0eee7] p-5"
+        className="flex flex-col items-center gap-3 border border-ds-line bg-ds-sunken p-5"
         data-testid="voice-note-timeout"
       >
-        <p className="font-primary text-sm text-[#565045] text-center">
+        <p className="font-primary text-sm text-ds-muted text-center">
           {t("calls.createNote.voice.timeout")}
         </p>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onDiscard}
-            className={`${ctrlButton} border-[#928b7c] text-[#565045] hover:bg-[#eae7de]`}
-            data-testid="voice-note-timeout-back"
-          >
+          <Button variant="secondary" onClick={onDiscard} data-testid="voice-note-timeout-back">
             {t("calls.createNote.voice.backToForm")}
-          </button>
-          <button
-            type="button"
-            onClick={onGenerate}
-            className={`${ctrlButton} border-[#264d8e] bg-[#264d8e] text-white hover:bg-[#1f3f75]`}
-            data-testid="voice-note-timeout-retry"
-          >
+          </Button>
+          <Button variant="primary" onClick={onGenerate} data-testid="voice-note-timeout-retry">
             {t("calls.createNote.voice.tryAgain")}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -136,10 +124,10 @@ const VoiceNotePanel: FC<VoiceNotePanelProps> = ({
   if (isGenerating) {
     return (
       <div
-        className="flex flex-col items-center gap-3 border border-[#e3dbce] bg-[#f0eee7] p-5"
+        className="flex flex-col items-center gap-3 border border-ds-line bg-ds-sunken p-5"
         data-testid="voice-note-generating"
       >
-        <Loader2 className="h-6 w-6 animate-spin text-[#264d8e]" />
+        <Loader2 className="h-6 w-6 animate-spin text-ds-accent" />
         {isSlow ? (
           // Stop cycling the stage messages once we're past the expected
           // window: rotating "Transcribing… / Extracting…" past a minute reads
@@ -147,7 +135,7 @@ const VoiceNotePanel: FC<VoiceNotePanelProps> = ({
           // slower than usual and that it's still going — the Cancel button
           // below is already the way out, so this needs no control of its own.
           <p
-            className="font-primary text-sm text-[#565045] text-center"
+            className="font-primary text-sm text-ds-muted text-center"
             data-testid="voice-note-slow"
           >
             {t("calls.createNote.voice.stillWorking")}
@@ -157,19 +145,14 @@ const VoiceNotePanel: FC<VoiceNotePanelProps> = ({
             key={messageIndex}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="font-primary text-sm text-[#565045]"
+            className="font-primary text-sm text-ds-muted"
           >
             {generatingMessages[messageIndex] ?? t("calls.createNote.voice.generating")}
           </motion.p>
         )}
-        <button
-          type="button"
-          onClick={onDiscard}
-          className={`${ctrlButton} border-[#928b7c] text-[#565045] hover:bg-[#eae7de]`}
-          data-testid="voice-note-cancel"
-        >
+        <Button variant="secondary" onClick={onDiscard} data-testid="voice-note-cancel">
           {t("calls.createNote.voice.cancel")}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -177,63 +160,60 @@ const VoiceNotePanel: FC<VoiceNotePanelProps> = ({
   if (isRecording || isPaused) {
     return (
       <div
-        className="flex flex-wrap items-center justify-between gap-4 border border-[#e3dbce] bg-[#f0eee7] p-4"
+        className="flex flex-wrap items-center justify-between gap-4 border border-ds-line bg-ds-sunken p-4"
         data-testid="voice-note-recording"
       >
         <div className="flex items-center gap-3 min-w-0">
           <span className="relative flex h-3 w-3 shrink-0">
             {isRecording && (
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#da1e28] opacity-60" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ds-danger opacity-60" />
             )}
             <span
               className={`relative inline-flex h-3 w-3 rounded-full ${
-                isRecording ? "bg-[#da1e28]" : "bg-[#928b7c]"
+                isRecording ? "bg-ds-danger" : "bg-ds-muted"
               }`}
             />
           </span>
           <ListeningBars active={isRecording} />
           <div className="flex flex-col min-w-0">
-            <span className="font-primary text-sm text-[#29261f]">
+            <span className="font-primary text-sm text-ds-ink">
               {isRecording
                 ? t("calls.createNote.voice.listening")
                 : t("calls.createNote.voice.paused")}
             </span>
-            <span className="font-primary text-xs tabular-nums text-[#565045]">
+            <span className="font-primary text-xs tabular-nums text-ds-muted">
               {formatDuration(durationMs)}
             </span>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {isRecording ? (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              icon={<Pause className="h-4 w-4" />}
               onClick={onPause}
-              className={`${ctrlButton} border-[#928b7c] text-[#29261f] hover:bg-[#eae7de]`}
               data-testid="voice-note-pause"
             >
-              <Pause className="h-4 w-4" />
               {t("calls.createNote.voice.pause")}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              icon={<Play className="h-4 w-4" />}
               onClick={onResume}
-              className={`${ctrlButton} border-[#928b7c] text-[#29261f] hover:bg-[#eae7de]`}
               data-testid="voice-note-resume"
             >
-              <Play className="h-4 w-4" />
               {t("calls.createNote.voice.resume")}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="danger"
+            icon={<Square className="h-4 w-4" />}
             onClick={onStop}
-            className={`${ctrlButton} border-[#da1e28] text-[#da1e28] hover:bg-[#fff1f1]`}
             data-testid="voice-note-stop"
           >
-            <Square className="h-4 w-4" />
             {t("calls.createNote.voice.stop")}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -242,39 +222,37 @@ const VoiceNotePanel: FC<VoiceNotePanelProps> = ({
   if (isStopped) {
     return (
       <div
-        className="flex flex-wrap items-center justify-between gap-4 border border-[#e3dbce] bg-[#f0eee7] p-4"
+        className="flex flex-wrap items-center justify-between gap-4 border border-ds-line bg-ds-sunken p-4"
         data-testid="voice-note-ready"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <Mic className="h-5 w-5 shrink-0 text-[#29261f]" />
+          <Mic className="h-5 w-5 shrink-0 text-ds-ink" />
           <div className="flex flex-col min-w-0">
-            <span className="font-primary text-sm text-[#29261f]">
+            <span className="font-primary text-sm text-ds-ink">
               {t("calls.createNote.voice.ready")}
             </span>
-            <span className="font-primary text-xs tabular-nums text-[#565045]">
+            <span className="font-primary text-xs tabular-nums text-ds-muted">
               {formatDuration(durationMs)}
             </span>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            icon={<Trash2 className="h-4 w-4" />}
             onClick={onDiscard}
-            className={`${ctrlButton} border-[#928b7c] text-[#565045] hover:bg-[#eae7de]`}
             data-testid="voice-note-discard"
           >
-            <Trash2 className="h-4 w-4" />
             {t("calls.createNote.voice.discard")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
+            icon={<Sparkles className="h-4 w-4" />}
             onClick={onGenerate}
-            className={`${ctrlButton} border-[#264d8e] bg-[#264d8e] text-white hover:bg-[#1f3f75]`}
             data-testid="voice-note-generate"
           >
-            <Sparkles className="h-4 w-4" />
             {t("calls.createNote.voice.generate")}
-          </button>
+          </Button>
         </div>
       </div>
     );

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import { Tile } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
@@ -112,17 +113,14 @@ const ExpandableRow: React.FC<{
   const [open, setOpen] = useState(false);
   return (
     <div className="text-xs">
-      <button
-        type="button"
-        className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-neutral-50 disabled:cursor-default"
-        disabled={!detail}
-        onClick={() => setOpen(prev => !prev)}
-      >
-        <span className="shrink-0 text-typography-400">{icon}</span>
-        <span className="min-w-0 flex-1 truncate text-typography-600">{summary}</span>
-        {createdAt && <EventTimestamp createdAt={createdAt} />}
-        {detail && <span className="shrink-0 text-typography-400">{open ? "−" : "+"}</span>}
-      </button>
+      <RowButton disabled={!detail} onClick={() => setOpen(prev => !prev)}>
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="shrink-0 text-ds-muted">{icon}</span>
+          <span className="min-w-0 flex-1 truncate text-ds-ink">{summary}</span>
+          {createdAt && <EventTimestamp createdAt={createdAt} />}
+          {detail && <span className="shrink-0 text-ds-muted">{open ? "−" : "+"}</span>}
+        </span>
+      </RowButton>
       {open && detail && (
         <pre className="mt-1 max-h-64 overflow-auto rounded bg-neutral-50 p-2 text-xs text-typography-700">
           {detail}
@@ -168,14 +166,14 @@ const FailureRow: React.FC<{ title: string; detail?: string | null }> = ({ title
             <Markdown>{title}</Markdown>
           </div>
           {detail && (
-            <button
-              type="button"
-              className="mt-1 text-xs text-typography-500 underline-offset-2 hover:underline"
+            <DsButton
+              variant="link"
+              size="sm"
               onClick={() => setOpen(prev => !prev)}
               aria-expanded={open}
             >
               {open ? "−" : "+"} {en.builder.build.failureDetail}
-            </button>
+            </DsButton>
           )}
           {open && detail && (
             <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-neutral-50 p-2 text-xs text-typography-700">
@@ -199,20 +197,18 @@ const FileEditRow: React.FC<{ payload: Record<string, any>; createdAt: string }>
 
   return (
     <div className="rounded border border-neutral-200 text-xs">
-      <button
-        type="button"
-        className="flex w-full items-center gap-2 px-2 py-1 text-left hover:bg-neutral-50"
-        onClick={() => setOpen(prev => !prev)}
-      >
-        <Tag type="purple" size="sm">
-          {payload.operation === "write" ? "new" : "edit"}
-        </Tag>
-        <span className="min-w-0 flex-1 truncate font-mono text-typography-700">
-          {String(payload.path ?? "")}
+      <RowButton onClick={() => setOpen(prev => !prev)}>
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <Tag type="purple" size="sm">
+            {payload.operation === "write" ? "new" : "edit"}
+          </Tag>
+          <span className="min-w-0 flex-1 truncate font-mono text-typography-700">
+            {String(payload.path ?? "")}
+          </span>
+          <EventTimestamp createdAt={createdAt} />
+          <span className="shrink-0 text-typography-400">{open ? "−" : "+"}</span>
         </span>
-        <EventTimestamp createdAt={createdAt} />
-        <span className="shrink-0 text-typography-400">{open ? "−" : "+"}</span>
-      </button>
+      </RowButton>
       {open && <DiffBlock oldText={oldText} newText={newText} />}
     </div>
   );

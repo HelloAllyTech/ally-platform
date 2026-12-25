@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { RadioGroup } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -38,9 +39,7 @@ const MEASURE_REASON_MIN = 10;
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button type="button" className="inline-flex cursor-pointer items-center" aria-label={label}>
-      <TooltipIcon />
-    </button>
+    <DsButton variant="ghost" size="sm" iconOnly icon={<TooltipIcon />} aria-label={label} />
   </Tooltip>
 );
 

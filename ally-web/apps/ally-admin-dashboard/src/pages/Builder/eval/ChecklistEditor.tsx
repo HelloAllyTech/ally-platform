@@ -2,10 +2,15 @@ import React from "react";
 
 import { Add, Delete } from "@icons";
 
+import {
+  Button as DsButton,
+  Tooltip as DsTooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select, TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalChecklistItem, BuilderEvalChecklistKind } from "@types";
 
@@ -47,11 +52,17 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-1.5">
         <h3 className="text-sm font-semibold text-typography-900">{strings.heading}</h3>
-        <Tooltip label={strings.hint} align="top">
-          <button type="button" className="cursor-pointer inline-flex items-center">
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <TooltipProvider>
+          <DsTooltip label={strings.hint}>
+            <DsButton
+              variant="ghost"
+              size="xs"
+              iconOnly
+              icon={<TooltipIcon />}
+              aria-label={strings.hint}
+            />
+          </DsTooltip>
+        </TooltipProvider>
       </div>
 
       {items.length === 0 ? (

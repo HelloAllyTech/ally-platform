@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { logger } from "@ally-ui-mono/ui-shared";
 import {
   useLazyExportCallSummaryQuery,
@@ -233,7 +234,7 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
     return (
       <>
         {callSummary?.details?.comments?.length > 0 && (
-          <div className="flex-1 p-4 bg-[#F0F4F8]">
+          <div className="flex-1 p-4 bg-ds-sunken">
             <h3 className="font-semibold text-sm mb-2">Comments</h3>
             <div className="space-y-4 font-primary">
               {callSummary?.details?.comments.map(({ comment, description }, index) => (
@@ -242,14 +243,14 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
                   className={`p-3 rounded-lg border
                           ${
                             comment === selectedComment
-                              ? "border-[#FECA04] bg-[#fff9E6]"
+                              ? "border-ds-warning bg-ds-warning-bg"
                               : "bg-white"
                           } `}
                 >
                   <>
                     <div
                       className={`text-sm font-medium
-                              ${comment === selectedComment ? "text-[#FF9E28]" : "text-typography-800"}`}
+                              ${comment === selectedComment ? "text-ds-warning" : "text-typography-800"}`}
                     >
                       ~ {comment}
                     </div>
@@ -380,7 +381,10 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
               </div>
               {individualCallSummary?.reviewId && (
                 <Tooltip label="Comments" align="top">
-                  <button
+                  <DsButton
+                    variant="ghost"
+                    iconOnly
+                    icon={<Comment className="w-6 h-6 shrink-0" />}
                     onClick={() =>
                       navigate(
                         ROUTES.SCRIBE_REVIEW_DETAILS?.replace(
@@ -390,11 +394,7 @@ const CallSummarySidebar: FC<CallSummarySidebarProps> = ({
                       )
                     }
                     aria-label={t("postCallSummary.header.comments")}
-                    className="flex items-center justify-center h-10 w-10 md:h-auto md:w-auto"
-                  >
-                    <Comment className="w-6 h-6 shrink-0" />
-                    {/* <div className="absolute top-0 right-0 bg-blue-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{TODO: Add count of unread messages}</div> */}
-                  </button>
+                  />
                 </Tooltip>
               )}
             </div>

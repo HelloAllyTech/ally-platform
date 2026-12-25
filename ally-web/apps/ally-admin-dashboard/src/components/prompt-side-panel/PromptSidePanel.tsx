@@ -4,6 +4,13 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import {
+  Button as DsButton,
+  Checkbox,
+  Input,
+  RowButton,
+  Slider,
+} from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useGetPromptUsageQuery,
@@ -136,13 +143,10 @@ interface FieldProps {
  * Carbon "productive" text-input shape reused across every editable control
  * in the panel: gray-10 field fill (`$field-01`), a single bottom border that
  * thickens to the brand blue on focus (`$focus`), square corners, no rounding.
- * Applied to native <input>/<select> and the auto-expanding textarea so they
- * all read as one Carbon form. `w-full` because the panel is single-column now
+ * Applied to the model picker and the auto-expanding textarea so they
+ * read as one Carbon form. `w-full` because the panel is single-column now
  * — the label sits above the control, both spanning the full drawer width.
  */
-const CARBON_FIELD =
-  "w-full h-10 rounded-none border-0 border-b border-border-dark bg-secondary-50 px-3 text-base text-neutral-800 placeholder:text-typography-placeholder focus:outline-none focus:border-b-2 focus:border-primary-500 transition-colors";
-
 // AutoExpandableTextarea bakes in `px-0 py-0` and a negative `mt-[-8px]`
 // (leftovers from the old borderless inline layout); `!` overrides are needed
 // for the Carbon padding/margin to win — the component already uses `!text-md`,
@@ -190,15 +194,15 @@ const SaveStatusIndicator: React.FC<{
   }
   if (state === "error") {
     return (
-      <button
-        type="button"
+      <DsButton
+        variant="ghost"
+        size="sm"
         onClick={onRetry}
-        className="flex items-center gap-1.5 text-sm text-destructive-500 hover:text-destructive-600 transition-colors"
         title="Retry saving"
+        icon={<Refresh width={14} height={14} />}
       >
-        <Refresh width={14} height={14} />
         Couldn’t save — retry
-      </button>
+      </DsButton>
     );
   }
   if (isDirty && !isValid) {
@@ -231,16 +235,15 @@ const IconButton: React.FC<{
   disabled?: boolean;
   children: React.ReactNode;
 }> = ({ title, onClick, disabled = false, children }) => (
-  <button
-    type="button"
+  <DsButton
+    variant="ghost"
+    iconOnly
     onClick={onClick}
     disabled={disabled}
     title={title}
     aria-label={title}
-    className="flex items-center justify-center w-9 h-9 rounded-none text-typography-700 hover:bg-secondary-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-  >
-    {children}
-  </button>
+    icon={children}
+  />
 );
 
 interface LlmModelGroup {
@@ -255,20 +258,11 @@ const LlmModelOption: React.FC<{
   selected: boolean;
   onSelect: () => void;
 }> = ({ label, selected, onSelect }) => (
-  <button
-    type="button"
-    role="option"
-    aria-selected={selected}
-    onClick={onSelect}
-    className={
-      "w-full text-left px-3 py-2 text-base transition-colors " +
-      (selected
-        ? "bg-primary-50 text-primary-600 font-medium"
-        : "text-neutral-800 hover:bg-secondary-50")
-    }
-  >
-    {label}
-  </button>
+  <div className={selected ? "bg-ds-accent-soft font-medium text-ds-accent" : undefined}>
+    <RowButton role="option" aria-selected={selected} onClick={onSelect}>
+      {label}
+    </RowButton>
+  </div>
 );
 
 /**
@@ -332,27 +326,27 @@ const LlmModelDropdown: React.FC<{
 
   return (
     <div className="relative w-full" ref={triggerRef}>
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen(open => !open)}
-        className={
-          CARBON_FIELD +
-          " flex items-center justify-between gap-2 text-left cursor-pointer" +
-          (isOpen ? " !border-b-2 !border-primary-500" : "")
-        }
+      <div
+        className={`border-b bg-ds-sunken ${isOpen ? "border-b-2 border-ds-accent" : "border-ds-line-strong"}`}
       >
-        <span className="truncate">{selectedLabel}</span>
-        <ArrowDown
-          width={16}
-          height={16}
-          className={
-            "shrink-0 text-typography-700 transition-transform duration-200" +
-            (isOpen ? " rotate-180" : "")
-          }
-        />
-      </button>
+        <RowButton
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(open => !open)}
+        >
+          <span className="flex w-full items-center justify-between gap-2">
+            <span className="truncate">{selectedLabel}</span>
+            <ArrowDown
+              width={16}
+              height={16}
+              className={
+                "shrink-0 text-typography-700 transition-transform duration-200" +
+                (isOpen ? " rotate-180" : "")
+              }
+            />
+          </span>
+        </RowButton>
+      </div>
 
       {isOpen &&
         position &&
@@ -416,13 +410,13 @@ const BlockEditorPopup: React.FC<{
           <h3 className="text-xl font-secondary text-typography-900 min-w-0 break-words">
             Edit Block: {block.name}
           </h3>
-          <button
+          <DsButton
+            variant="ghost"
+            iconOnly
             onClick={onClose}
             aria-label={en.common.close}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center md:h-auto md:w-auto text-typography-500 hover:text-typography-900"
-          >
-            ✕
-          </button>
+            icon={<span aria-hidden>✕</span>}
+          />
         </div>
         <div className="p-4 md:p-6 overflow-y-auto flex-1">
           <div className="space-y-4">
@@ -563,8 +557,7 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
   // of it: they are saved as a version (or, for a gated prompt, staged for the
   // eval), so an edit to them is never an unsaved metadata change.
   const serializeEditable = useCallback(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    (d: Partial<Prompt>, _gated: boolean) =>
+    (d: Partial<Prompt>) =>
       JSON.stringify({
         name: d.name ?? "",
         description: d.description ?? "",
@@ -581,8 +574,8 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
   // form has been seeded).
   const snapshotOf = useCallback(
     (d: Partial<Prompt>) => ({
-      full: serializeEditable(d, false),
-      gated: serializeEditable(d, true),
+      full: serializeEditable(d),
+      gated: serializeEditable(d),
     }),
     [serializeEditable],
   );
@@ -925,8 +918,8 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
   // Serialized editable state vs the last-persisted baseline → is there an
   // unsaved edit right now?
   const currentSerialized = useMemo(
-    () => serializeEditable(formData, isGated),
-    [formData, serializeEditable, isGated],
+    () => serializeEditable(formData),
+    [formData, serializeEditable],
   );
   const isDirty = currentSerialized !== baselineOf(isGated);
 
@@ -946,9 +939,7 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
         // If the user kept typing during the request, stay "unsaved" so the
         // follow-up debounce persists the newer content.
         setSaveState(
-          serializeEditable(formDataRef.current, isGated) === baselineOf(isGated)
-            ? "saved"
-            : "unsaved",
+          serializeEditable(formDataRef.current) === baselineOf(isGated) ? "saved" : "unsaved",
         );
       })
       .catch((error: unknown) => {
@@ -996,7 +987,7 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
       selectedPrompt?.id &&
       onAutoSave &&
       isFormValid &&
-      serializeEditable(formDataRef.current, isGated) !== baselineOf(isGated)
+      serializeEditable(formDataRef.current) !== baselineOf(isGated)
     ) {
       doSaveRef.current();
     }
@@ -1274,15 +1265,13 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
       <div className="w-full md:w-[50%] md:min-w-[700px] bg-white shadow-xl border-l-[1px] border-border-light overflow-y-auto custom-scrollbar">
         <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-y-2 p-4 md:p-6">
           <div className="flex items-center gap-3 min-w-0">
-            <button
+            <DsButton
+              variant="ghost"
               onClick={handleClose}
-              className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800 shrink-0 max-md:min-h-10"
+              icon={<DoubleArrowRight width={14} height={14} />}
             >
-              <DoubleArrowRight width={14} height={14} />
-              <span className="text-base font-tertiary font-[500] text-typography-900">
-                {en.simulation.editPrompt}
-              </span>
-            </button>
+              {en.simulation.editPrompt}
+            </DsButton>
             <span className="h-4 w-px bg-border-light shrink-0" aria-hidden />
             <SaveStatusIndicator
               state={saveState}
@@ -1327,14 +1316,15 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
             {/* A revert is a behaviour change like any other, and the server refuses it for a
                 gated prompt, so the button is not offered. */}
             {Boolean(selectedPrompt?.defaultPrompt) && !isGated && (
-              <button
+              <DsButton
+                variant="ghost"
+                size="sm"
                 onClick={handleRevertClick}
-                className="flex items-center gap-1.5 pl-2 pr-1 h-9 text-typography-600 hover:text-neutral-800 transition-colors"
                 title={en.simulation.restoreDefault}
+                icon={<Refresh width={16} height={16} />}
               >
-                <Refresh width={16} height={16} />
-                <span className="text-sm font-medium">{en.simulation.restoreDefault}</span>
-              </button>
+                {en.simulation.restoreDefault}
+              </DsButton>
             )}
           </div>
         </div>
@@ -1399,23 +1389,22 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
               <Field label="Studio availability">
                 <div className="w-full flex flex-col gap-2 py-1">
                   <div className="flex items-center gap-2">
-                    <label className="flex items-center gap-2 text-base text-typography-900 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={isVisibleInStudio}
-                        onChange={event =>
-                          handleFieldChange("visibleInStudio", event.target.checked)
-                        }
-                      />
-                      Offer this version in the studio picker
-                    </label>
+                    <Checkbox
+                      label="Offer this version in the studio picker"
+                      checked={isVisibleInStudio}
+                      onCheckedChange={checked => handleFieldChange("visibleInStudio", checked)}
+                    />
                     <Tooltip
                       label="Controls whether authors can choose this version for new simulations. Switching it off changes nothing for simulations that already use it — they keep running on this exact prompt."
                       align="top"
                     >
-                      <button type="button" className="cursor-pointer inline-flex items-center">
-                        <TooltipIcon />
-                      </button>
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label="About studio availability"
+                        icon={<TooltipIcon />}
+                      />
                     </Tooltip>
                   </div>
                   <span className="text-typography-500 text-sm">
@@ -1434,22 +1423,20 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
             )}
 
             <Field label={en.simulation.promptName}>
-              <input
+              <Input
                 type="text"
                 value={formData.name || ""}
                 onChange={event => handleFieldChange("name", event.target.value)}
                 placeholder={en.simulation.enterPromptName}
-                className={CARBON_FIELD}
               />
             </Field>
 
             <Field label={en.simulation.promptDescription}>
-              <input
+              <Input
                 type="text"
                 value={formData.description || ""}
                 onChange={event => handleFieldChange("description", event.target.value)}
                 placeholder={en.simulation.enterPromptDescription}
-                className={CARBON_FIELD}
               />
             </Field>
 
@@ -1496,27 +1483,17 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
 
             <Field label="LLM Temperature">
               <div className="w-full flex flex-col gap-3 py-1">
-                <label
-                  className={
-                    "flex items-center gap-2 text-base " +
-                    (selectedModelSupportsTemperature
-                      ? "text-typography-900 cursor-pointer"
-                      : "text-typography-400 cursor-not-allowed")
+                <Checkbox
+                  label="Override temperature for this prompt"
+                  disabled={!selectedModelSupportsTemperature}
+                  checked={typeof formData.temperature === "number"}
+                  onCheckedChange={checked =>
+                    handleFieldChange(
+                      "temperature",
+                      checked ? PROMPT_TEMPERATURE_DEFAULT : undefined,
+                    )
                   }
-                >
-                  <input
-                    type="checkbox"
-                    disabled={!selectedModelSupportsTemperature}
-                    checked={typeof formData.temperature === "number"}
-                    onChange={event =>
-                      handleFieldChange(
-                        "temperature",
-                        event.target.checked ? PROMPT_TEMPERATURE_DEFAULT : undefined,
-                      )
-                    }
-                  />
-                  Override temperature for this prompt
-                </label>
+                />
                 {!selectedModelSupportsTemperature && (
                   <span className="text-typography-500 text-sm">
                     {formData.model} doesn’t support a custom temperature.
@@ -1530,17 +1507,13 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
                         {formData.temperature.toFixed(1)}
                       </span>
                     </div>
-                    <input
-                      type="range"
+                    <Slider
                       min={0}
                       max={2}
                       step={0.1}
                       value={formData.temperature}
-                      onChange={event =>
-                        handleFieldChange("temperature", parseFloat(event.target.value))
-                      }
+                      onValueChange={value => handleFieldChange("temperature", value)}
                       aria-label="LLM Temperature"
-                      className="w-full accent-primary-500 cursor-pointer"
                     />
                   </div>
                 )}
@@ -1560,13 +1533,15 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
                 {versionError?.kind === "stale" && (
                   <div role="alert" className="flex flex-col gap-2 text-sm text-destructive-500">
                     <span>{en.skillsStore.versions.staleBase(versionError.latest)}</span>
-                    <button
-                      type="button"
-                      onClick={() => void handleReloadVersions()}
-                      className="self-start underline text-primary-600"
-                    >
-                      {en.skillsStore.versions.reload}
-                    </button>
+                    <div className="self-start">
+                      <DsButton
+                        variant="link"
+                        size="sm"
+                        onClick={() => void handleReloadVersions()}
+                      >
+                        {en.skillsStore.versions.reload}
+                      </DsButton>
+                    </div>
                   </div>
                 )}
                 {versionError?.kind === "contract" && (
@@ -1578,15 +1553,16 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-3">
-                  <input
-                    type="text"
-                    value={versionNote}
-                    onChange={event => setVersionNote(event.target.value)}
-                    placeholder={en.skillsStore.versions.notePlaceholder}
-                    aria-label={en.skillsStore.versions.notePlaceholder}
-                    className={CARBON_FIELD + " flex-1 min-w-[200px]"}
-                    disabled={!hasStagedChange}
-                  />
+                  <div className="flex-1 min-w-[200px]">
+                    <Input
+                      type="text"
+                      value={versionNote}
+                      onChange={event => setVersionNote(event.target.value)}
+                      placeholder={en.skillsStore.versions.notePlaceholder}
+                      aria-label={en.skillsStore.versions.notePlaceholder}
+                      disabled={!hasStagedChange}
+                    />
+                  </div>
                   <Button
                     variant={ButtonVariant.PRIMARY}
                     onClick={() => void handleSaveVersion()}
@@ -1666,13 +1642,13 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
                             // placeholder name, not for the explanation.
                             <span className="font-sans inline-flex">
                               <Tooltip label={note} align="top">
-                                <button
-                                  type="button"
+                                <DsButton
+                                  variant="ghost"
+                                  size="xs"
+                                  iconOnly
                                   aria-label={note}
-                                  className="cursor-pointer inline-flex items-center"
-                                >
-                                  <TooltipIcon />
-                                </button>
+                                  icon={<TooltipIcon />}
+                                />
                               </Tooltip>
                             </span>
                           )}
@@ -1698,14 +1674,15 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
                   {selectedPrompt.usesBlocks && selectedPrompt.usesBlocks.length > 0 && (
                     <div className="flex flex-wrap gap-2">
                       {selectedPrompt.usesBlocks.map(code => (
-                        <button
+                        <DsButton
                           key={code}
+                          variant="secondary"
+                          size="sm"
                           onClick={() => handleBlockClick(code)}
-                          className="inline-flex px-2 py-0.5 rounded text-sm bg-neutral-100 text-typography-800 hover:bg-neutral-200 transition-colors font-mono border border-border-light"
                           title="Click to edit block"
                         >
                           {code.replace("ally_ai_learn_system_", "")}
-                        </button>
+                        </DsButton>
                       ))}
                     </div>
                   )}

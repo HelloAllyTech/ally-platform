@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import axios from "axios";
 import { toast } from "sonner";
 
+import { Button as DsButton, FilePicker, Input } from "@ally-ui-mono/design-system";
 import {
   useAddComfortAudioTrackMutation,
   useCreateComfortAudioUploadUrlMutation,
@@ -60,7 +61,6 @@ export const ComfortAudioSettings = ({ hideHeading = false }: ComfortAudioSettin
   const [name, setName] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
@@ -74,7 +74,6 @@ export const ComfortAudioSettings = ({ hideHeading = false }: ComfortAudioSettin
   const resetForm = () => {
     setName("");
     setFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleUpload = async () => {
@@ -188,37 +187,38 @@ export const ComfortAudioSettings = ({ hideHeading = false }: ComfortAudioSettin
         <div className="flex flex-col gap-2 flex-1 min-w-0">
           {isEditing ? (
             <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={editingName}
-                placeholder={en.comfortAudio.renamePlaceholder}
-                onChange={e => setEditingName(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === "Enter") handleRename(track.id);
-                  if (e.key === "Escape") cancelRename();
-                }}
-                autoFocus
-                className="flex-1 min-w-0 rounded border border-border-light px-2 py-1 bg-white text-base"
-              />
-              <button
-                type="button"
+              <div className="flex-1 min-w-0">
+                <Input
+                  type="text"
+                  value={editingName}
+                  placeholder={en.comfortAudio.renamePlaceholder}
+                  onChange={e => setEditingName(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === "Enter") handleRename(track.id);
+                    if (e.key === "Escape") cancelRename();
+                  }}
+                  autoFocus
+                />
+              </div>
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
                 aria-label={en.comfortAudio.save}
                 title={en.comfortAudio.save}
                 disabled={isBusy}
                 onClick={() => handleRename(track.id)}
-                className="text-typography-600 hover:text-success-500 shrink-0 disabled:opacity-50"
-              >
-                <CheckCircle />
-              </button>
-              <button
-                type="button"
+                icon={<CheckCircle />}
+              />
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
                 aria-label={en.comfortAudio.cancel}
                 title={en.comfortAudio.cancel}
                 onClick={cancelRename}
-                className="text-typography-600 hover:text-typography-900 shrink-0"
-              >
-                <Close />
-              </button>
+                icon={<Close />}
+              />
             </div>
           ) : (
             <div className="flex items-center gap-2 min-w-0">
@@ -240,35 +240,35 @@ export const ComfortAudioSettings = ({ hideHeading = false }: ComfortAudioSettin
 
         {!isEditing && (
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
               aria-label={en.comfortAudio.rename}
               title={en.comfortAudio.rename}
               disabled={isBusy}
               onClick={() => startRename(track)}
-              className="text-typography-600 hover:text-primary-500 disabled:opacity-50"
-            >
-              <Edit />
-            </button>
-            <button
-              type="button"
+              icon={<Edit />}
+            />
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
               aria-label={track.isArchived ? en.comfortAudio.unarchive : en.comfortAudio.archive}
               title={track.isArchived ? en.comfortAudio.unarchive : en.comfortAudio.archive}
               disabled={isBusy}
               onClick={() => handleToggleArchive(track)}
-              className="text-typography-600 hover:text-primary-500 disabled:opacity-50"
-            >
-              {track.isArchived ? <Unarchive /> : <Archive />}
-            </button>
-            <button
-              type="button"
+              icon={track.isArchived ? <Unarchive /> : <Archive />}
+            />
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
               aria-label={en.comfortAudio.deleteSuccess}
               disabled={isBusy}
               onClick={() => handleDelete(track.id)}
-              className="text-typography-600 hover:text-destructive-500 disabled:opacity-50"
-            >
-              <Trash />
-            </button>
+              icon={<Trash />}
+            />
           </div>
         )}
       </div>
@@ -306,13 +306,14 @@ export const ComfortAudioSettings = ({ hideHeading = false }: ComfortAudioSettin
           onChange={e => setName(e.target.value)}
           className="w-full"
         />
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a"
-          onChange={e => setFile(e.target.files?.[0] ?? null)}
-          className="w-full text-sm text-typography-700"
-        />
+        <div className="flex items-center gap-3">
+          <FilePicker
+            label={en.comfortAudio.chooseFile}
+            accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a"
+            onFiles={([picked]) => setFile(picked)}
+          />
+          {file && <span className="text-sm text-typography-700 truncate">{file.name}</span>}
+        </div>
         <div>
           <Button variant={ButtonVariant.PRIMARY} onClick={handleUpload} disabled={isUploading}>
             {isUploading ? en.comfortAudio.uploading : en.comfortAudio.upload}

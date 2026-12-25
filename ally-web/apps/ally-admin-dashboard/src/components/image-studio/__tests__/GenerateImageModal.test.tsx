@@ -200,6 +200,9 @@ describe("GenerateImageModal", () => {
   });
 
   it("generates, polls until the image is ready, and Use this accepts it and hands it back", async () => {
+    // The first poll finds the job still queued, so the "Generating" state is on screen when it is
+    // checked; every later poll returns the finished image.
+    api.pollJobs.mockResolvedValueOnce([image({ status: "queued" })]);
     const { props } = renderModal({ castOptions: [{ characterId: "c-ravi", name: "Ravi" }] });
 
     await generateOnce();

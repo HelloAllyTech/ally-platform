@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { Button as DsButton, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
 import { Button, PrimaryButton, Question } from "@components/v2";
 import type {
   TemplateAnswers,
@@ -91,8 +92,7 @@ export const TemplateSetup: React.FC<{
           {askName && (
             <label className="ally-templates__question">
               <span className="ally-templates__ask">{C.name}</span>
-              <input
-                className="ally-input"
+              <Input
                 value={name}
                 maxLength={120}
                 onChange={event => setName(event.target.value)}
@@ -150,7 +150,7 @@ export const TemplateSetup: React.FC<{
       )}
       {catalogue?.groups.map(group => (
         <section key={group.id} className="ally-templates__group" aria-label={group.name}>
-          <h3 className="ally-templates__group-title">{group.name}</h3>
+          <h3 className="ally-templates__group-title ds-type-caption">{group.name}</h3>
           <ul className="ally-templates__cards" data-testid={`template-group-${group.id}`}>
             {group.templates.map(card => (
               <li key={card.id}>
@@ -183,33 +183,36 @@ const Card: React.FC<{ card: TemplateCard; onChoose: () => void }> = ({ card, on
   const tone = TONES[artKey];
   const lists = card.lists.map(l => l.name).join(", ");
   return (
-    <button
-      type="button"
-      className="ally-templates__card ally-press"
-      data-testid={`template-card-${card.id}`}
-      onClick={onChoose}
-    >
-      <span
-        className="ally-templates__art"
-        aria-hidden="true"
-        style={tone ? { background: tone.bg } : undefined}
-      >
-        {drawn ? (
-          <Motif id={artKey} className="ally-templates__motif" />
-        ) : (
-          <span className="ally-templates__emoji">{card.icon}</span>
-        )}
-      </span>
-      <span className="ally-templates__body">
-        {card.suggested && <span className="ally-templates__badge">{C.suggested}</span>}
-        <span className="ally-templates__name">{card.name}</span>
-        <span className="ally-templates__line">{card.one_liner}</span>
-        {lists && <span className="ally-small">{fillIn(C.setsUp, { lists })}</span>}
-        {card.pack && <span className="ally-small">{fillIn(C.safety, { pack: card.pack })}</span>}
-        <span className="ally-small">{fillIn(C.asks, { n: card.setup.length })}</span>
-        <span className="ally-templates__use">{C.use} →</span>
-      </span>
-    </button>
+    <div className="ally-templates__card ally-press">
+      <RowButton data-testid={`template-card-${card.id}`} onClick={onChoose}>
+        <span className="ally-templates__inner">
+          <span
+            className="ally-templates__art"
+            aria-hidden="true"
+            style={tone ? { background: tone.bg } : undefined}
+          >
+            {drawn ? (
+              <Motif id={artKey} className="ally-templates__motif" />
+            ) : (
+              <span className="ally-templates__emoji ds-type-h1">{card.icon}</span>
+            )}
+          </span>
+          <span className="ally-templates__body">
+            {card.suggested && (
+              <span className="ally-templates__badge ds-type-caption">{C.suggested}</span>
+            )}
+            <span className="ally-templates__name ds-type-body">{card.name}</span>
+            <span className="ally-templates__line">{card.one_liner}</span>
+            {lists && <span className="ally-small">{fillIn(C.setsUp, { lists })}</span>}
+            {card.pack && (
+              <span className="ally-small">{fillIn(C.safety, { pack: card.pack })}</span>
+            )}
+            <span className="ally-small">{fillIn(C.asks, { n: card.setup.length })}</span>
+            <span className="ally-templates__use">{C.use} →</span>
+          </span>
+        </span>
+      </RowButton>
+    </div>
   );
 };
 
@@ -237,16 +240,16 @@ export const SetupQuestion: React.FC<{
             { label: C.yes, v: true },
             { label: C.no, v: false },
           ].map(option => (
-            <button
+            <DsButton
               key={option.label}
-              type="button"
+              size="sm"
+              variant={value === option.v ? "primary" : "secondary"}
               role="radio"
               aria-checked={value === option.v}
-              className={`ally-templates__choice${value === option.v ? " is-on" : ""}`}
               onClick={() => onChange(value === option.v ? undefined : option.v)}
             >
               {option.label}
-            </button>
+            </DsButton>
           ))}
         </div>
       ) : kind === "choices" ? (
@@ -255,23 +258,22 @@ export const SetupQuestion: React.FC<{
             const picked = Array.isArray(value) ? value : [];
             const on = picked.includes(choice);
             return (
-              <button
+              <DsButton
                 key={choice}
-                type="button"
+                size="sm"
+                variant={on ? "primary" : "secondary"}
                 aria-pressed={on}
-                className={`ally-templates__choice${on ? " is-on" : ""}`}
                 onClick={() =>
                   onChange(on ? picked.filter(c => c !== choice) : [...picked, choice])
                 }
               >
                 {choice}
-              </button>
+              </DsButton>
             );
           })}
         </div>
       ) : kind === "phone" ? (
-        <input
-          className="ally-input"
+        <Input
           aria-labelledby={id}
           type="tel"
           inputMode="tel"
@@ -281,16 +283,14 @@ export const SetupQuestion: React.FC<{
           onChange={event => onChange(event.target.value)}
         />
       ) : kind === "text" ? (
-        <input
-          className="ally-input"
+        <Input
           aria-labelledby={id}
           maxLength={2000}
           value={typeof value === "string" ? value : ""}
           onChange={event => onChange(event.target.value)}
         />
       ) : (
-        <textarea
-          className="ally-input"
+        <Textarea
           aria-labelledby={id}
           rows={3}
           maxLength={2000}
@@ -343,7 +343,7 @@ export const TemplateResult: React.FC<{
   }
   return (
     <div className="ally-card ally-templates__result" data-testid="template-result" role="status">
-      <h3 className="ally-templates__group-title">{result.template.name}</h3>
+      <h3 className="ally-templates__group-title ds-type-caption">{result.template.name}</h3>
       <ul>
         {lines.map(line => (
           <li key={line}>{line}</li>

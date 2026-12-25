@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { useAddRoleplayLabFeedbackMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
@@ -76,9 +77,10 @@ export const FeedbackForm: React.FC<{ runRef: string; title?: string }> = ({ run
         </p>
         <div role="radiogroup" aria-labelledby={ratingId} className="flex gap-1">
           {RATINGS.map(n => (
-            <button
+            <DsButton
               key={n}
-              type="button"
+              variant={rating === n ? "primary" : "secondary"}
+              size="sm"
               role="radio"
               aria-checked={rating === n}
               aria-label={t.ratingOption(n)}
@@ -86,14 +88,9 @@ export const FeedbackForm: React.FC<{ runRef: string; title?: string }> = ({ run
                 setRating(rating === n ? null : n);
                 setError(null);
               }}
-              className={
-                rating === n
-                  ? "h-9 w-9 cursor-pointer rounded border border-primary-600 bg-primary-600 text-sm text-white"
-                  : "h-9 w-9 cursor-pointer rounded border border-border-light bg-white text-sm text-typography-900 hover:bg-gray-50"
-              }
             >
               {n}
-            </button>
+            </DsButton>
           ))}
         </div>
       </div>

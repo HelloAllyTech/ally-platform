@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
+import { Input } from "@ally-ui-mono/design-system";
+
 import { SelectComponentProps } from "./types";
 import { keyCodes } from "./utils";
 
@@ -74,9 +76,9 @@ export const SelectComponent = ({
             ))}
             {showAdd && (
               <div className="mr-2 mt-2 w-30 p-1 bg-neutral-200 rounded">
-                <input
+                <Input
+                  bare
                   type="text"
-                  className="w-full px-2 py-1 text-sm border-none outline-none bg-transparent"
                   onBlur={handleOptionBlur}
                   ref={addSelectRef}
                   onKeyDown={handleOptionKeyDown}

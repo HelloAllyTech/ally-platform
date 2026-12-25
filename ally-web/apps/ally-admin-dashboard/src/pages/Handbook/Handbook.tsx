@@ -184,7 +184,7 @@ export const Handbook: React.FC = () => {
 
       {picker.input}
       {dragging && (
-        <div className="handbook-drop-veil" aria-hidden data-testid="handbook-drop-veil">
+        <div className="handbook-drop-veil ds-type-h3" aria-hidden data-testid="handbook-drop-veil">
           {copy.drop.overlay}
         </div>
       )}

@@ -329,7 +329,8 @@ describe("BugFindingsTable — paging and selection", () => {
     expect(titles()).toHaveLength(20);
 
     await pickOption(screen.getByRole("combobox", { name: "Rows" }), "50");
-    await waitFor(() => expect(titles()).toHaveLength(45));
+    // Drawing and naming 45 rows takes about a second on CI, so the default wait is a coin toss.
+    await waitFor(() => expect(titles()).toHaveLength(45), { timeout: 10_000 });
     expect(screen.getByLabelText("Search bugs")).toHaveValue("Bug");
   });
 

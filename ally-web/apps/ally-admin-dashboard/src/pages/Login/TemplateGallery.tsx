@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Button, Card, Input } from "@ally-ui-mono/design-system";
+import { Button, Card, Input, TabStrip, Tag } from "@ally-ui-mono/design-system";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { LANDING } from "./heroCopy";
@@ -111,28 +111,6 @@ export const TemplateGallery: React.FC<{
     setTab(next);
     setShown(initialCount);
   };
-  const onTabKeys = (event: React.KeyboardEvent) => {
-    const step =
-      event.key === "ArrowRight"
-        ? 1
-        : event.key === "ArrowLeft"
-          ? -1
-          : event.key === "Home"
-            ? 0
-            : null;
-    if (step === null && event.key !== "End") return;
-    event.preventDefault();
-    const index = TABS.indexOf(tab);
-    const next =
-      event.key === "Home"
-        ? TABS[0]
-        : event.key === "End"
-          ? TABS[TABS.length - 1]
-          : TABS[(index + (step ?? 0) + TABS.length) % TABS.length];
-    openTab(next);
-    document.getElementById(`${TAB_ID}-${next}`)?.focus();
-  };
-
   return (
     <div className="ally-landing__browse" data-testid="flow-start">
       <div className="ally-landing__find">
@@ -166,30 +144,18 @@ export const TemplateGallery: React.FC<{
         </div>
       </div>
       <div className="ally-landing__bar">
-        <div
-          className="ally-landing__tabs"
-          role="tablist"
-          aria-label={C.tabsLabel}
-          onKeyDown={onTabKeys}
-        >
-          {TABS.map(id => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`${TAB_ID}-${id}`}
-              aria-selected={tab === id}
-              aria-controls={PANEL_ID}
-              tabIndex={tab === id ? 0 : -1}
-              className="ally-landing__tab"
-              data-testid={`${TAB_ID}-${id}`}
-              onClick={() => openTab(id)}
-            >
-              {C.tabs[id]}
-              <span className="ally-landing__count">{counts[id]}</span>
-            </button>
-          ))}
-        </div>
+        <TabStrip
+          label={C.tabsLabel}
+          idPrefix={TAB_ID}
+          value={tab}
+          onValueChange={id => openTab(id as TabId)}
+          items={TABS.map(id => ({
+            value: id,
+            label: C.tabs[id],
+            "aria-controls": PANEL_ID,
+            badge: <Tag>{counts[id]}</Tag>,
+          }))}
+        />
       </div>
       <div id={PANEL_ID} role="tabpanel" aria-labelledby={`${TAB_ID}-${tab}`}>
         <div className="ally-landing__cards" role="group" aria-label={C.tabs[tab]}>

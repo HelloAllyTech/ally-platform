@@ -37,8 +37,9 @@ const ErrorScreen = ({
         initial={{ opacity: 0, scale: 0.8, rotate: -10 }}
         animate={{ opacity: 1, scale: 1, rotate: 0 }}
         transition={{ duration: 0.5, delay: 0.1 }}
+        className="text-ds-immersive-ink"
       >
-        <Icon stroke="#faf9f5" />
+        <Icon stroke="currentColor" />
       </motion.div>
 
       <motion.div

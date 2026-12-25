@@ -3,6 +3,7 @@ import { FC, FormEvent, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button, Checkbox, Input } from "@ally-ui-mono/design-system";
 import { useUpdateHelplineProfileMutation } from "@api/helpline";
 import Drawer from "@components/drawer";
 import { HELPLINE_LIMITS } from "@constants/helpline";
@@ -16,9 +17,6 @@ interface ListenerProfileDrawerProps {
   me: HelplineMeDto;
   canEdit: boolean;
 }
-
-const inputClass =
-  "min-h-[40px] rounded-lg border border-border-medium bg-white px-3 font-primary text-base text-typography-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500";
 
 /** The alias talkers see, how many chats at once (≤ the org cap), languages, alerts. */
 export const ListenerProfileDrawer: FC<ListenerProfileDrawerProps> = ({
@@ -78,7 +76,7 @@ export const ListenerProfileDrawer: FC<ListenerProfileDrawerProps> = ({
           <label htmlFor={aliasId} className="text-sm font-medium text-typography-900">
             {t("helplineWorkspace.profile.aliasLabel")}
           </label>
-          <input
+          <Input
             id={aliasId}
             value={displayName}
             maxLength={HELPLINE_LIMITS.DISPLAY_NAME_MAX}
@@ -89,7 +87,6 @@ export const ListenerProfileDrawer: FC<ListenerProfileDrawerProps> = ({
               setDisplayName(event.target.value);
               setAliasError(false);
             }}
-            className={inputClass}
           />
           <p
             id={aliasHintId}
@@ -105,17 +102,18 @@ export const ListenerProfileDrawer: FC<ListenerProfileDrawerProps> = ({
           <label htmlFor={maxId} className="text-sm font-medium text-typography-900">
             {t("helplineWorkspace.profile.maxLabel")}
           </label>
-          <input
-            id={maxId}
-            type="number"
-            min={1}
-            max={orgCap}
-            value={maxChats}
-            disabled={!canEdit}
-            aria-describedby={maxHintId}
-            onChange={event => setMaxChats(Number(event.target.value) || 1)}
-            className={`${inputClass} w-24`}
-          />
+          <div className="w-24">
+            <Input
+              id={maxId}
+              type="number"
+              min={1}
+              max={orgCap}
+              value={maxChats}
+              disabled={!canEdit}
+              aria-describedby={maxHintId}
+              onChange={event => setMaxChats(Number(event.target.value) || 1)}
+            />
+          </div>
           <p id={maxHintId} className="text-xs text-typography-700">
             {t("helplineWorkspace.profile.maxHint", { max: orgCap })}
           </p>
@@ -128,65 +126,48 @@ export const ListenerProfileDrawer: FC<ListenerProfileDrawerProps> = ({
             </legend>
             <div className="flex flex-wrap gap-3">
               {offered.map(code => (
-                <label
-                  key={code}
-                  className="inline-flex min-h-[40px] items-center gap-2 text-base text-typography-900 md:min-h-0"
-                >
-                  <input
-                    type="checkbox"
+                <div key={code}>
+                  <Checkbox
+                    label={<span lang={code}>{languageName(code)}</span>}
                     checked={languages.includes(code)}
                     disabled={!canEdit}
-                    onChange={event =>
+                    onCheckedChange={checked =>
                       setLanguages(current =>
-                        event.target.checked
-                          ? [...current, code]
-                          : current.filter(item => item !== code),
+                        checked ? [...current, code] : current.filter(item => item !== code),
                       )
                     }
-                    className="h-4 w-4"
                   />
-                  <span lang={code}>{languageName(code)}</span>
-                </label>
+                </div>
               ))}
             </div>
           </fieldset>
         )}
 
-        <label className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            checked={notifications}
-            disabled={!canEdit}
-            onChange={event => setNotifications(event.target.checked)}
-            className="mt-1 h-4 w-4"
-          />
-          <span>
-            <span className="block text-base text-typography-900">
-              {t("helplineWorkspace.profile.notificationsLabel")}
-            </span>
-            <span className="block text-xs text-typography-700">
-              {t("helplineWorkspace.profile.notificationsHint")}
-            </span>
-          </span>
-        </label>
+        <Checkbox
+          label={
+            <>
+              <span className="block text-base text-typography-900">
+                {t("helplineWorkspace.profile.notificationsLabel")}
+              </span>
+              <span className="block text-xs text-typography-700">
+                {t("helplineWorkspace.profile.notificationsHint")}
+              </span>
+            </>
+          }
+          checked={notifications}
+          disabled={!canEdit}
+          onCheckedChange={setNotifications}
+        />
 
         <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={!canEdit || isLoading}
-            className="min-h-[40px] rounded-full bg-primary-500 px-5 text-sm font-medium text-white hover:bg-primary-600 disabled:opacity-50"
-          >
+          <Button type="submit" disabled={!canEdit || isLoading}>
             {isLoading
               ? t("helplineWorkspace.profile.saving")
               : t("helplineWorkspace.profile.save")}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[40px] rounded-full border border-border-medium px-5 text-sm text-typography-900 hover:bg-background-secondary"
-          >
+          </Button>
+          <Button variant="secondary" onClick={onClose}>
             {t("helplineWorkspace.profile.cancel")}
-          </button>
+          </Button>
         </div>
       </form>
     </Drawer>

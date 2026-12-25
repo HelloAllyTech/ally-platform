@@ -1098,7 +1098,7 @@ describe("UserModal", () => {
       fireEvent.blur(nameInput);
 
       await waitFor(() => {
-        expect(nameInput).toHaveClass("border-destructive-500");
+        expect(nameInput).toHaveAttribute("aria-invalid", "true");
       });
     });
   });

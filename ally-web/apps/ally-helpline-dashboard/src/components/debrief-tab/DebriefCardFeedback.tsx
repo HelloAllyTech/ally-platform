@@ -1,8 +1,9 @@
-import { FC, KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { FC, KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { Flag, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button, Field, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import {
   useFlagDebriefCardMutation,
   useAnswerDebriefPulseMutation,
@@ -24,9 +25,6 @@ const REASONS: DebriefFlagReason[] = [
   "something_else",
 ];
 
-const linkButton =
-  "inline-flex min-h-[44px] items-center gap-1 rounded-md px-2 font-primary text-sm text-typography-700 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600";
-
 /** True while the learner can still take the flag back. */
 const canUndo = (flag?: DebriefMyFlag) =>
   !!flag?.canUndoUntil && new Date(flag.canUndoUntil).getTime() > Date.now();
@@ -44,11 +42,11 @@ export const CardFlag: FC<{
   correction?: DebriefCorrection;
 }> = ({ sessionId, section, cardLabel, flag, correction }) => {
   const { t, i18n } = useTranslation();
-  const formId = useId();
   const [open, setOpenState] = useState(false);
   // PRD §9: the sheet keeps focus inside it, and closing it hands focus back
   // to "This isn't right".
   const opener = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const returnFocus = useRef(false);
   const setOpen = (next: boolean) => {
     if (!next) returnFocus.current = true;
@@ -60,6 +58,10 @@ export const CardFlag: FC<{
       opener.current?.focus();
     }
   }, [open]);
+  // The first choice takes focus when the form opens.
+  useEffect(() => {
+    if (open) formRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus();
+  }, [open]);
   const trapFocus = (event: KeyboardEvent<HTMLFormElement>) => {
     if (event.key === "Escape") {
       setOpen(false);
@@ -68,12 +70,14 @@ export const CardFlag: FC<{
     if (event.key !== "Tab") return;
     const focusable = [
       ...event.currentTarget.querySelectorAll<HTMLElement>(
-        "input:not([disabled]), textarea:not([disabled]), button:not([disabled])",
+        "textarea:not([disabled]), button:not([disabled])",
       ),
     ].filter(el => {
       // A radio group is one tab stop: the checked choice, or the first.
-      if (!(el instanceof HTMLInputElement) || el.type !== "radio") return true;
-      return reason ? el.checked : el.value === REASONS[0];
+      if (el.getAttribute("role") !== "radio") return true;
+      return reason
+        ? el.getAttribute("aria-checked") === "true"
+        : el.getAttribute("value") === REASONS[0];
     });
     if (focusable.length === 0) return;
     const first = focusable[0];
@@ -140,30 +144,32 @@ export const CardFlag: FC<{
           ? t("postSim.debriefCards.flag.sent")
           : t("postSim.debriefCards.flag.waiting")}
         {canUndo(flag) && (
-          <button
-            type="button"
-            className={linkButton}
+          <Button
+            variant="ghost"
+            size="sm"
             disabled={undoing}
             onClick={() => void undoFlag({ sessionId, flagId: flag.id })}
           >
             {t("postSim.debriefCards.flag.undo")}
-          </button>
+          </Button>
         )}
       </p>
     );
   }
   if (!open) {
     return (
-      <button
-        ref={opener}
-        type="button"
-        className={`${linkButton} self-start`}
-        aria-label={t("postSim.debriefCards.flag.openLabel", { card: cardLabel })}
-        onClick={() => setOpen(true)}
-      >
-        <Flag aria-hidden="true" className="h-3.5 w-3.5" />
-        {t("postSim.debriefCards.flag.open")}
-      </button>
+      <div className="self-start">
+        <Button
+          ref={opener}
+          variant="ghost"
+          size="sm"
+          aria-label={t("postSim.debriefCards.flag.openLabel", { card: cardLabel })}
+          onClick={() => setOpen(true)}
+          icon={<Flag aria-hidden="true" className="h-3.5 w-3.5" />}
+        >
+          {t("postSim.debriefCards.flag.open")}
+        </Button>
+      </div>
     );
   }
 
@@ -180,6 +186,7 @@ export const CardFlag: FC<{
 
   return (
     <form
+      ref={formRef}
       className="flex flex-col gap-2 rounded-md border border-primary-100 bg-primary-50 p-3"
       onSubmit={event => {
         event.preventDefault();
@@ -188,51 +195,35 @@ export const CardFlag: FC<{
       onKeyDown={trapFocus}
       data-testid="debrief-flag-form"
     >
-      <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 font-primary text-sm font-semibold text-typography-900">
-          {t("postSim.debriefCards.flag.question")}
-        </legend>
-        {REASONS.map((r, i) => (
-          <label key={r} className="flex min-h-[44px] items-center gap-2 font-primary text-sm">
-            <input
-              type="radio"
-              name={`${formId}-reason`}
-              value={r}
-              checked={reason === r}
-              onChange={() => setReason(r)}
-              // The first choice takes focus when the form opens.
-              autoFocus={i === 0}
-            />
-            {t(`postSim.debriefCards.flag.reasons.${r}`)}
-          </label>
-        ))}
-      </fieldset>
-      <label className="flex flex-col gap-1 font-primary text-sm">
-        {t("postSim.debriefCards.flag.noteLabel")}
-        <textarea
-          className="rounded-md border border-primary-200 p-2 text-sm"
+      <RadioGroup
+        label={t("postSim.debriefCards.flag.question")}
+        value={reason ?? ""}
+        onValueChange={value => setReason(value as DebriefFlagReason)}
+        options={REASONS.map(r => ({
+          value: r,
+          label: t(`postSim.debriefCards.flag.reasons.${r}`),
+        }))}
+      />
+      <Field label={t("postSim.debriefCards.flag.noteLabel")}>
+        <Textarea
           rows={2}
           maxLength={1000}
           value={note}
           onChange={event => setNote(event.target.value)}
         />
-      </label>
+      </Field>
       {failed && (
         <p role="alert" className="font-primary text-sm text-typography-900">
           {t("postSim.debriefCards.flag.failed")}
         </p>
       )}
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={!reason || sending}
-          className="min-h-[44px] rounded-md bg-primary-600 px-4 font-primary text-sm font-semibold text-white disabled:opacity-50"
-        >
+        <Button type="submit" disabled={!reason || sending}>
           {sending ? t("postSim.debriefCards.flag.sending") : t("postSim.debriefCards.flag.send")}
-        </button>
-        <button type="button" className={linkButton} onClick={() => setOpen(false)}>
+        </Button>
+        <Button variant="ghost" onClick={() => setOpen(false)}>
           {t("postSim.debriefCards.flag.cancel")}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -246,20 +237,15 @@ export const DebriefHelpful: FC<{ sessionId: string; helpful: boolean | null }> 
   const { t } = useTranslation();
   const [setHelpful, { isLoading }] = useSetDebriefHelpfulMutation();
   const choice = (value: boolean, label: string, Icon: typeof ThumbsUp) => (
-    <button
-      type="button"
+    <Button
+      variant={helpful === value ? "primary" : "secondary"}
       aria-pressed={helpful === value}
       disabled={isLoading}
       onClick={() => void setHelpful({ sessionId, helpful: value })}
-      className={`inline-flex min-h-[44px] items-center gap-1 rounded-md border px-3 font-primary text-sm ${
-        helpful === value
-          ? "border-primary-600 bg-primary-50 font-semibold text-typography-900"
-          : "border-primary-100 text-typography-800"
-      }`}
+      icon={<Icon aria-hidden="true" className="h-4 w-4" />}
     >
-      <Icon aria-hidden="true" className="h-4 w-4" />
       {label}
-    </button>
+    </Button>
   );
   return (
     <div data-testid="debrief-helpful" className="flex flex-wrap items-center gap-2">
@@ -305,20 +291,15 @@ export const DebriefPulseCard: FC<{ sessionId: string; pulse: DebriefPulse }> = 
             {t(`postSim.debriefCards.pulse.${question}`)}
           </legend>
           {[true, false].map(value => (
-            <button
+            <Button
               key={String(value)}
-              type="button"
+              variant={pulse[question] === value ? "primary" : "secondary"}
               aria-pressed={pulse[question] === value}
               disabled={isLoading}
               onClick={() => void answer({ sessionId, question, answer: value })}
-              className={`inline-flex min-h-[44px] min-w-[64px] items-center justify-center rounded-md border px-3 font-primary text-sm ${
-                pulse[question] === value
-                  ? "border-primary-600 bg-white font-semibold text-typography-900"
-                  : "border-primary-100 bg-white text-typography-800"
-              }`}
             >
               {value ? t("postSim.debriefCards.pulse.yes") : t("postSim.debriefCards.pulse.no")}
-            </button>
+            </Button>
           ))}
         </fieldset>
       ))}

@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubDocEvidence,
@@ -353,32 +353,32 @@ export const PrdRow: React.FC<{
   });
   return (
     <section className={card} data-testid="opportunity-documents">
-      <button
-        type="button"
+      <RowButton
         aria-expanded={open}
         aria-controls={`prd-${o.code}`}
         onClick={() => setOpen(v => !v)}
-        className="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-5 py-4 text-left hover:bg-background-secondary"
       >
-        <Lock locked={needed.length > 0 && locked === needed.length} />
-        <span className="text-lg font-medium text-typography-900">{c.prd.title}</span>
-        <span className="flex-1 text-sm text-typography-700">
-          {c.prd.sections(locked, needed.length)}
+        <span className="flex w-full items-center gap-3">
+          <Lock locked={needed.length > 0 && locked === needed.length} />
+          <span className="text-lg font-medium text-typography-900">{c.prd.title}</span>
+          <span className="flex-1 text-sm text-typography-700">
+            {c.prd.sections(locked, needed.length)}
+          </span>
+          <span className="text-sm text-primary-500">{open ? c.prd.hide : c.prd.show}</span>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden
+            className={`shrink-0 text-typography-700 transition-transform ${open ? "rotate-180" : ""}`}
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
         </span>
-        <span className="text-sm text-primary-500">{open ? c.prd.hide : c.prd.show}</span>
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden
-          className={`shrink-0 text-typography-700 transition-transform ${open ? "rotate-180" : ""}`}
-        >
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
+      </RowButton>
       <ul className="m-0 list-none p-0">
         {needed.map(s => (
           <li

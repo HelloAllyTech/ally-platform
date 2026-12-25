@@ -4,6 +4,7 @@ import { ArrowDown } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderSessionQuery,
   useGetBuilderSettingsQuery,
@@ -397,19 +398,19 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({ item, phone = false, fullW
             transition={motionTransition("fast", "productive", reduced)}
           >
             {actions.map(action => (
-              <button
+              <RowButton
                 key={action}
-                type="button"
                 role="menuitem"
                 disabled={disabled(action)}
                 onClick={() => void run(action)}
-                className="flex min-h-11 flex-col items-start px-4 py-2 text-left text-sm text-typography-900 hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <span>{labels[action].label}</span>
-                {labels[action].help && (
-                  <span className="text-xs text-typography-600">{labels[action].help}</span>
-                )}
-              </button>
+                <span className="flex flex-col items-start">
+                  <span className="ds-type-body-compact">{labels[action].label}</span>
+                  {labels[action].help && (
+                    <span className="ds-type-caption text-ds-muted">{labels[action].help}</span>
+                  )}
+                </span>
+              </RowButton>
             ))}
           </motion.div>
         )}

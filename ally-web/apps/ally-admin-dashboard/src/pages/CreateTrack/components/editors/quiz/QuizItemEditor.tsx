@@ -2,7 +2,7 @@ import { FC, useState } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
-import { Button, Input, Menu } from "@ally-ui-mono/design-system";
+import { Button, Input, Menu, RowButton } from "@ally-ui-mono/design-system";
 import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { ToggleSwitch } from "@components";
@@ -133,27 +133,25 @@ export const QuizItemEditor: FC<QuizItemEditorProps> = ({
             {fields.map((field, index) => {
               const type = questions[index]?.type;
               return (
-                <button
+                <div
                   key={field.fieldId}
-                  type="button"
-                  onClick={() => setActiveIndex(index)}
-                  className={`text-left rounded-md px-2 py-2 text-sm flex items-center justify-between gap-2 ${
-                    index === activeIndex
-                      ? "bg-primary-50 text-primary-700"
-                      : "hover:bg-secondary-50 text-typography-800"
-                  }`}
+                  className={`rounded-ds-control ${index === activeIndex ? "bg-ds-accent-soft" : ""}`}
                 >
-                  <span className="truncate">
-                    {index + 1}. {type ? QUIZ_QUESTION_TYPE_LABELS[type] : "Question"}
-                  </span>
-                  <Trash
-                    className="w-3.5 h-3.5 text-destructive-500 flex-shrink-0"
-                    onClick={(event: React.MouseEvent) => {
-                      event.stopPropagation();
-                      removeQuestion(index);
-                    }}
-                  />
-                </button>
+                  <RowButton onClick={() => setActiveIndex(index)}>
+                    <span className="flex min-w-0 flex-1 items-center justify-between gap-2 text-sm">
+                      <span className="truncate">
+                        {index + 1}. {type ? QUIZ_QUESTION_TYPE_LABELS[type] : "Question"}
+                      </span>
+                      <Trash
+                        className="w-3.5 h-3.5 text-destructive-500 flex-shrink-0"
+                        onClick={(event: React.MouseEvent) => {
+                          event.stopPropagation();
+                          removeQuestion(index);
+                        }}
+                      />
+                    </span>
+                  </RowButton>
+                </div>
               );
             })}
 

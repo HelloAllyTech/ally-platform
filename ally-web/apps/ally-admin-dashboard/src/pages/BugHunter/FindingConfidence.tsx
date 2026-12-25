@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { Launch } from "@icons";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -13,12 +14,7 @@ import { BUG_FINDING_MISS_REASON_LABELS, BUG_FINDING_MISS_SENSE_LABELS } from ".
 /** The drawer's help icon: one short sentence on hover, never a paragraph. */
 export const InfoTip: FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button
-      type="button"
-      className="cursor-pointer inline-flex items-center -m-1 p-1 md:m-0 md:p-0"
-    >
-      <TooltipIcon />
-    </button>
+    <Button variant="ghost" size="xs" iconOnly aria-label={label} icon={<TooltipIcon />} />
   </Tooltip>
 );
 

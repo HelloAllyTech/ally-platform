@@ -2,7 +2,7 @@ import React from "react";
 
 import { CheckCircle, DoubleArrowRight, Refresh, Timer, User, WarningAlt } from "@icons";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BuilderNowSession, BuilderUpNext, BuilderUpNextItem, BuilderWaitingOn } from "@types";
 
@@ -87,55 +87,58 @@ export const InProgressList: React.FC<InProgressListProps> = ({
               const hot = group === "you" && waited > WAIT_EMPHASIS_MS;
               return (
                 <li key={session.id}>
-                  <button
-                    type="button"
-                    data-row={session.id}
-                    onClick={() => onOpen(session.id)}
-                    aria-current={selectedId === session.id ? "true" : undefined}
+                  <div
                     className={[
-                      "relative block w-full border-l-[3px] py-2 pl-10 pr-4 text-left hover:bg-neutral-100",
-                      "focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-600",
+                      "relative border-l-[3px]",
                       selectedId === session.id
-                        ? "border-typography-900 bg-neutral-100"
+                        ? "border-ds-ink bg-ds-sunken"
                         : "border-transparent",
                     ].join(" ")}
                   >
                     {freshSessions.has(session.id) && (
                       <span
-                        className="absolute left-5 top-3.5 h-2 w-2 rounded-full bg-typography-900"
+                        className="pointer-events-none absolute left-5 top-3.5 h-2 w-2 rounded-full bg-ds-ink"
                         aria-label="New decision"
                       />
                     )}
-                    <span className="block truncate text-sm">
-                      <span className="mr-1.5 font-mono text-xs text-typography-600">
-                        {sessionCode(session)}
-                      </span>
-                      {session.title}
-                    </span>
-                    <span
-                      className={[
-                        "mt-0.5 flex items-center gap-1.5 text-xs",
-                        group === "stuck" ? "text-red-700" : "text-typography-500",
-                      ].join(" ")}
+                    <RowButton
+                      data-row={session.id}
+                      onClick={() => onOpen(session.id)}
+                      aria-current={selectedId === session.id ? "true" : undefined}
                     >
-                      <span className="min-w-0 truncate">
-                        {group === "you"
-                          ? needsLabel(session.pendingKinds, kindLabels)
-                          : session.nowLine}
-                      </span>
-                      {group === "you" && (
+                      <span className="block min-w-0 flex-1 pl-7">
+                        <span className="block truncate text-sm">
+                          <span className="mr-1.5 font-mono text-xs text-ds-muted">
+                            {sessionCode(session)}
+                          </span>
+                          {session.title}
+                        </span>
                         <span
                           className={[
-                            "ml-auto inline-flex shrink-0 items-center gap-1 tabular-nums",
-                            hot ? "font-semibold text-amber-700" : "",
+                            "mt-0.5 flex items-center gap-1.5 text-xs",
+                            group === "stuck" ? "text-red-700" : "text-ds-muted",
                           ].join(" ")}
                         >
-                          {hot && <Timer className="h-3 w-3" aria-hidden />}
-                          {formatWait(waited)}
+                          <span className="min-w-0 truncate">
+                            {group === "you"
+                              ? needsLabel(session.pendingKinds, kindLabels)
+                              : session.nowLine}
+                          </span>
+                          {group === "you" && (
+                            <span
+                              className={[
+                                "ml-auto inline-flex shrink-0 items-center gap-1 tabular-nums",
+                                hot ? "font-semibold text-amber-700" : "",
+                              ].join(" ")}
+                            >
+                              {hot && <Timer className="h-3 w-3" aria-hidden />}
+                              {formatWait(waited)}
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
-                  </button>
+                      </span>
+                    </RowButton>
+                  </div>
                 </li>
               );
             })}

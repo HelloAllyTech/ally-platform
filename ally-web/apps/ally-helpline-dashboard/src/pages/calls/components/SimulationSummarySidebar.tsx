@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useCreateReviewMutation,
   useGetAvailableLanguagesQuery,
@@ -193,18 +194,17 @@ const SimulationSummarySidebar: FC<SimulationSummarySidebarProps> = ({
             <>
               <div className="border-l border-border h-5" />
               <Tooltip label="Comments" align="top">
-                <button
+                <Button
+                  variant="ghost"
+                  iconOnly
+                  icon={<Comment className="w-6 h-6 shrink-0" />}
                   onClick={() =>
                     navigate(
                       ROUTES.SIMULATION_REVIEW_DETAILS?.replace(":reviewId", summary.reviewId),
                     )
                   }
                   aria-label={t("postCallSummary.header.comments")}
-                  className="flex items-center justify-center h-[40px] w-[40px] p-0 relative"
-                >
-                  <Comment className="w-6 h-6 shrink-0" />
-                  {/* <div className="absolute top-0 right-0 bg-blue-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{TODO: Add count of unread messages}</div> */}
-                </button>
+                />
               </Tooltip>
             </>
           )}

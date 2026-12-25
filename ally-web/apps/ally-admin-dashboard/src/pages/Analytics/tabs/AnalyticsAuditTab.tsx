@@ -4,6 +4,7 @@ import { Add, Play } from "@carbon/icons-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import {
   Accordion,
   AccordionItem,
@@ -321,29 +322,32 @@ const AuditSidebar = ({
               const incorrect = run.verdictCounts.incorrect ?? 0;
               return (
                 <li key={run.id}>
-                  <button
-                    type="button"
-                    aria-current={active ? "true" : undefined}
-                    onClick={() => onSelect(run)}
-                    className={`w-full cursor-pointer rounded px-2 py-2 text-left text-sm text-typography-900 hover:bg-neutral-100 ${
-                      active ? "bg-neutral-100 font-medium" : ""
-                    }`}
+                  <div
+                    className={`ds-type-body-compact rounded-ds-control ${active ? "bg-ds-sunken font-medium" : ""}`}
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="truncate">{formatDate(run.ranAt)}</span>
-                      <Tag size="sm" type={status.type} className="shrink-0">
-                        {status.label}
-                      </Tag>
-                    </span>
-                    <span className="mt-0.5 block text-xs font-normal text-typography-600">
-                      {triggerLabel(run.trigger)} ·{" "}
-                      {fill(strings.runProgress, {
-                        done: run.completedMessages,
-                        total: run.totalMessages,
-                      })}
-                      {incorrect > 0 && ` · ${incorrect} ${strings.verdictIncorrect.toLowerCase()}`}
-                    </span>
-                  </button>
+                    <RowButton
+                      aria-current={active ? "true" : undefined}
+                      onClick={() => onSelect(run)}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate">{formatDate(run.ranAt)}</span>
+                          <Tag size="sm" type={status.type} className="shrink-0">
+                            {status.label}
+                          </Tag>
+                        </span>
+                        <span className="mt-0.5 block text-xs font-normal text-typography-600">
+                          {triggerLabel(run.trigger)} ·{" "}
+                          {fill(strings.runProgress, {
+                            done: run.completedMessages,
+                            total: run.totalMessages,
+                          })}
+                          {incorrect > 0 &&
+                            ` · ${incorrect} ${strings.verdictIncorrect.toLowerCase()}`}
+                        </span>
+                      </span>
+                    </RowButton>
+                  </div>
                 </li>
               );
             })}
@@ -455,15 +459,19 @@ export const AnalyticsAuditTab = () => {
                   }}
                 />
               </div>
-              <Tooltip label={strings.countHelp} align="top">
-                <button
-                  type="button"
-                  aria-label={strings.countHelp}
-                  className="mb-3 inline-flex cursor-pointer items-center"
-                >
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <div className="mb-3">
+                <Tooltip label={strings.countHelp} align="top">
+                  <span className="inline-flex">
+                    <DsButton
+                      variant="ghost"
+                      size="xs"
+                      iconOnly
+                      aria-label={strings.countHelp}
+                      icon={<TooltipIcon />}
+                    />
+                  </span>
+                </Tooltip>
+              </div>
               <Button
                 kind="primary"
                 size="md"

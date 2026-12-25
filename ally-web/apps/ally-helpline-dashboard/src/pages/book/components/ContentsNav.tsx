@@ -3,6 +3,8 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react"
 import { Bookmark, ChevronRight, CornerDownRight, Info } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
+
 import { MarksLegend, ProgressRing, StatusMark } from "./Marks";
 import {
   Highlight,
@@ -159,9 +161,7 @@ export const ContentsNav = ({
     const panelId = `book-nav-${node.id}`;
     return (
       <li key={node.id} className="book-nav__item" data-depth={depth}>
-        <button
-          type="button"
-          className={`book-nav__branch book-nav__branch--${node.type}`}
+        <RowButton
           aria-expanded={open}
           aria-controls={panelId}
           data-nav-row={node.id}
@@ -185,7 +185,7 @@ export const ContentsNav = ({
               {read}/{total}
             </span>
           )}
-        </button>
+        </RowButton>
         <ul id={panelId} className="book-nav__list" hidden={!open}>
           {node.children.map(c => renderNode(c, depth + 1))}
         </ul>
@@ -212,16 +212,18 @@ export const ContentsNav = ({
 
       {!filtering && (
         <div className="book-nav__chips">
-          <button
-            type="button"
-            className="book-chip"
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={
+              <Bookmark aria-hidden="true" size={14} fill={savedOnly ? "currentColor" : "none"} />
+            }
             aria-pressed={savedOnly}
             title={COPY.save.chipHelp}
             onClick={() => setSavedOnly(v => !v)}
           >
-            <Bookmark aria-hidden="true" size={14} fill={savedOnly ? "currentColor" : "none"} />
             <span>{saved.size > 0 ? COPY.save.chipCount(saved.size) : COPY.save.chip}</span>
-          </button>
+          </Button>
         </div>
       )}
 
@@ -237,20 +239,12 @@ export const ContentsNav = ({
 
       {!filtering && !savedOnly && (
         <div className="book-nav__tools">
-          <button
-            type="button"
-            className="book-textbtn book-textbtn--small"
-            onClick={() => setExpanded(new Set(allBranches))}
-          >
+          <Button variant="link" size="sm" onClick={() => setExpanded(new Set(allBranches))}>
             {COPY.expandAll}
-          </button>
-          <button
-            type="button"
-            className="book-textbtn book-textbtn--small"
-            onClick={() => setExpanded(new Set())}
-          >
+          </Button>
+          <Button variant="link" size="sm" onClick={() => setExpanded(new Set())}>
             {COPY.collapseAll}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -321,14 +315,14 @@ export const ContentsNav = ({
           />
         ) : (
           !state.seenLegend && (
-            <button
-              type="button"
-              className="book-textbtn book-textbtn--small"
+            <Button
+              variant="link"
+              size="sm"
+              icon={<Info aria-hidden="true" size={16} />}
               onClick={() => ui.setLegendOpen(true)}
             >
-              <Info aria-hidden="true" size={16} />
               {COPY.marks.legendLink}
-            </button>
+            </Button>
           )
         )}
         <Link

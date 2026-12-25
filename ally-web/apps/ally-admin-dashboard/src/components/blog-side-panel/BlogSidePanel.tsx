@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 
+import { Button as DsButton, FilePicker, Input } from "@ally-ui-mono/design-system";
 import { BlogPost, useGetBlogImageUploadUrlMutation } from "@api";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
@@ -220,15 +221,13 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
       <div className="flex-1 bg-black bg-opacity-50" onClick={handleClose} />
       <div className="w-full md:w-[55%] md:min-w-[720px] bg-white shadow-xl border-l border-border-light flex flex-col">
         <div className="flex items-center justify-between p-4 md:p-6">
-          <button
+          <DsButton
+            variant="ghost"
             onClick={handleClose}
-            className="flex flex-row items-center gap-2 text-typography-600 hover:text-neutral-800 max-md:min-h-10"
+            icon={<DoubleArrowRight width={14} height={14} />}
           >
-            <DoubleArrowRight width={14} height={14} />
-            <span className="text-base font-tertiary font-[500]">
-              {isEditing ? "Edit Post" : "New Post"}
-            </span>
-          </button>
+            {isEditing ? "Edit Post" : "New Post"}
+          </DsButton>
           {selectedBlog && (
             <span
               className={`text-xs px-2 py-1 rounded-full ${
@@ -244,12 +243,12 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
 
         <div className="flex-1 min-h-0 px-4 md:px-10 pt-2 overflow-y-auto custom-scrollbar space-y-4">
           <div>
-            <input
+            <Input
               type="text"
+              aria-label="Post title"
               value={form.title}
               onChange={e => setField("title", e.target.value)}
               placeholder="Post title"
-              className="border-none focus:outline-none text-2xl font-light w-full"
             />
           </div>
 
@@ -315,14 +314,14 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
                       className="flex items-center gap-1 text-sm bg-primary-50 text-primary-700 border border-primary-200 rounded-full px-2 py-0.5"
                     >
                       {tag}
-                      <button
-                        type="button"
-                        onClick={() => removeTag(tag)}
-                        className="text-primary-500 hover:text-primary-800"
+                      <DsButton
+                        variant="ghost"
+                        size="xs"
+                        iconOnly
+                        icon={<span aria-hidden>×</span>}
                         aria-label={`Remove ${tag}`}
-                      >
-                        ×
-                      </button>
+                        onClick={() => removeTag(tag)}
+                      />
                     </span>
                   ))}
                 </div>
@@ -346,28 +345,24 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
                 />
               )}
               <div className="flex flex-col gap-2">
-                <label className="cursor-pointer text-sm text-primary-600 hover:underline">
-                  {isUploading ? "Uploading..." : "Upload image"}
-                  <input
-                    type="file"
-                    accept={ACCEPTED_IMAGE_TYPES.join(",")}
-                    className="hidden"
-                    disabled={isUploading}
-                    onChange={e => {
-                      const file = e.target.files?.[0];
-                      if (file) void handleHeaderImage(file);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
+                <FilePicker
+                  variant="ghost"
+                  size="sm"
+                  label={isUploading ? "Uploading..." : "Upload image"}
+                  accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                  disabled={isUploading}
+                  onFiles={([file]) => void handleHeaderImage(file)}
+                />
                 {form.headerImageUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setField("headerImageUrl", "")}
-                    className="text-sm text-typography-500 hover:text-red-600 text-left"
-                  >
-                    Remove
-                  </button>
+                  <div>
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setField("headerImageUrl", "")}
+                    >
+                      Remove
+                    </DsButton>
+                  </div>
                 )}
               </div>
             </div>

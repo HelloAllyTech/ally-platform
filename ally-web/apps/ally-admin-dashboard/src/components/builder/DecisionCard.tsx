@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Tile } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
@@ -286,22 +287,14 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
             ))}
           </ul>
           {hiddenContext > 0 && (
-            <button
-              type="button"
-              className="mt-1 cursor-pointer text-primary-600 hover:underline"
-              onClick={() => setShowAllContext(true)}
-            >
+            <DsButton variant="link" size="sm" onClick={() => setShowAllContext(true)}>
               {strings.card.showContext(hiddenContext)}
-            </button>
+            </DsButton>
           )}
           {showAllContext && decision.context.length > CONTEXT_SHOWN && (
-            <button
-              type="button"
-              className="mt-1 cursor-pointer text-primary-600 hover:underline"
-              onClick={() => setShowAllContext(false)}
-            >
+            <DsButton variant="link" size="sm" onClick={() => setShowAllContext(false)}>
               {strings.card.hideContext}
-            </button>
+            </DsButton>
           )}
         </div>
       )}

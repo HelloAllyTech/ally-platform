@@ -1,4 +1,5 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 
 import { LanguageTabPanel } from "../LanguageTabPanel";
@@ -31,14 +32,14 @@ describe("LanguageTabPanel", () => {
     expect(screen.getByRole("tab", { name: "English" })).toHaveAttribute("aria-selected", "false");
   });
 
-  it("calls onTabChange with the correct id when a tab is clicked", () => {
+  it("calls onTabChange with the correct id when a tab is clicked", async () => {
     const onTabChange = vi.fn();
     render(
       <LanguageTabPanel tabs={tabs} activeTabId="1" onTabChange={onTabChange}>
         <div>content</div>
       </LanguageTabPanel>,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Tamil" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Tamil" }));
     expect(onTabChange).toHaveBeenCalledWith("3");
   });
 
@@ -71,8 +72,7 @@ describe("LanguageTabPanel", () => {
       </LanguageTabPanel>,
     );
     const activeTab = screen.getByRole("tab", { name: "English" });
-    expect(activeTab.className).toContain("text-primary-500");
-    expect(activeTab.className).toContain("border-b-2");
+    expect(activeTab).toHaveAttribute("data-state", "active");
   });
 
   it("applies inactive styles to non-selected tabs", () => {
@@ -82,6 +82,6 @@ describe("LanguageTabPanel", () => {
       </LanguageTabPanel>,
     );
     const inactiveTab = screen.getByRole("tab", { name: "Hindi" });
-    expect(inactiveTab.className).toContain("text-typography-600");
+    expect(inactiveTab).toHaveAttribute("data-state", "inactive");
   });
 });

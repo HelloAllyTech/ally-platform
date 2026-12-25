@@ -3,6 +3,7 @@ import { FC, ReactNode, useEffect, useId, useRef, useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button, Checkbox, Textarea } from "@ally-ui-mono/design-system";
 import { HELPLINE_LIMITS } from "@constants/helpline";
 import type { AckRiskFlagBody, RiskFlagDto } from "@types";
 
@@ -52,7 +53,6 @@ export const RiskBanner: FC<RiskBannerProps> = ({
   const sectionRef = useRef<HTMLElement>(null);
   const previousLevel = useRef(flag.level);
   const noteId = useId();
-  const stepId = useId();
   const detailsId = useId();
   const isHigh = flag.level === "HIGH";
   const showDetails = isHigh || !collapsed;
@@ -104,17 +104,17 @@ export const RiskBanner: FC<RiskBannerProps> = ({
               {t(`helplineWorkspace.riskBanner.title.${flag.level}`)}
             </p>
             {!isHigh && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 aria-expanded={!collapsed}
                 aria-controls={detailsId}
                 onClick={() => setCollapsed(current => !current)}
-                className="min-h-[40px] flex-shrink-0 rounded-full px-2 py-0.5 text-xs font-medium underline-offset-2 md:min-h-0 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
               >
                 {collapsed
                   ? t("helplineWorkspace.riskBanner.showSteps")
                   : t("helplineWorkspace.riskBanner.hideSteps")}
-              </button>
+              </Button>
             )}
           </div>
           {raised && (
@@ -169,20 +169,13 @@ export const RiskBanner: FC<RiskBannerProps> = ({
             <ul className="mt-1 flex flex-col gap-1">
               {checklist.map((item, index) => (
                 <li key={`${index}-${item}`} className="flex flex-col gap-1.5">
-                  <label className="flex items-start gap-2 text-sm text-typography-900">
-                    {/* Named explicitly: some accessibility trees read a wrapped
-                      checkbox by its value ("on") rather than its label. */}
-                    <input
-                      type="checkbox"
-                      aria-labelledby={`${stepId}-${index}`}
-                      checked={Boolean(ticked[index])}
-                      onChange={event =>
-                        setTicked(current => ({ ...current, [index]: event.target.checked }))
-                      }
-                      className="mt-0.5 h-4 w-4 flex-shrink-0"
-                    />
-                    <span id={`${stepId}-${index}`}>{item}</span>
-                  </label>
+                  <Checkbox
+                    label={item}
+                    checked={Boolean(ticked[index])}
+                    onCheckedChange={checked =>
+                      setTicked(current => ({ ...current, [index]: checked }))
+                    }
+                  />
                   {alertSupervisor && index === supervisorStep && (
                     <div className="pl-6">{alertSupervisor}</div>
                   )}
@@ -198,14 +191,13 @@ export const RiskBanner: FC<RiskBannerProps> = ({
             <label htmlFor={noteId} className="text-xs font-medium">
               {t("helplineWorkspace.riskBanner.noteLabel")}
             </label>
-            <textarea
+            <Textarea
               id={noteId}
               rows={2}
               value={note}
               maxLength={HELPLINE_LIMITS.RISK_NOTE_MAX}
               placeholder={t("helplineWorkspace.riskBanner.notePlaceholder")}
               onChange={event => setNote(event.target.value)}
-              className="rounded-lg border border-border-medium bg-white px-2 py-1 text-sm text-typography-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             />
             {failed && (
               <p role="alert" className="text-xs font-medium">
@@ -213,26 +205,20 @@ export const RiskBanner: FC<RiskBannerProps> = ({
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={saving !== null}
-                onClick={() => void submit("CONFIRMED")}
-                className="min-h-[44px] rounded-full bg-typography-900 px-4 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60 md:min-h-[36px]"
-              >
+              <Button disabled={saving !== null} onClick={() => void submit("CONFIRMED")}>
                 {saving === "CONFIRMED"
                   ? t("helplineWorkspace.riskBanner.saving")
                   : t("helplineWorkspace.riskBanner.acknowledge")}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="secondary"
                 disabled={saving !== null}
                 onClick={() => void submit("FALSE_POSITIVE")}
-                className="min-h-[44px] rounded-full border border-current bg-white px-4 text-sm text-typography-900 hover:bg-background-secondary disabled:opacity-60 md:min-h-[36px]"
               >
                 {saving === "FALSE_POSITIVE"
                   ? t("helplineWorkspace.riskBanner.saving")
                   : t("helplineWorkspace.riskBanner.falsePositive")}
-              </button>
+              </Button>
             </div>
           </div>
         )}

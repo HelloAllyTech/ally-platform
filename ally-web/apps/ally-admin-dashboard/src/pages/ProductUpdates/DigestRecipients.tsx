@@ -3,6 +3,7 @@ import { FC, FormEvent, useState } from "react";
 import { Delete } from "@icons";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   useAddDigestRecipientMutation,
   useGetDigestRecipientsQuery,
@@ -67,19 +68,20 @@ export const DigestRecipients: FC<{ className?: string }> = ({ className = RECIP
           <label htmlFor="digest-recipient-email" className="text-xs text-typography-700">
             {t.emailLabel}
           </label>
-          <input
-            id="digest-recipient-email"
-            type="email"
-            value={email}
-            onChange={e => {
-              setEmail(e.target.value);
-              setError(null);
-            }}
-            placeholder={t.emailPlaceholder}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "digest-recipient-error" : undefined}
-            className="w-full md:w-[320px] rounded border border-border-light px-3 py-2 bg-white text-sm outline-none focus:border-primary-500"
-          />
+          <div className="w-full md:w-[320px]">
+            <Input
+              id="digest-recipient-email"
+              type="email"
+              value={email}
+              onChange={e => {
+                setEmail(e.target.value);
+                setError(null);
+              }}
+              placeholder={t.emailPlaceholder}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "digest-recipient-error" : undefined}
+            />
+          </div>
         </div>
         <Button
           type="submit"
@@ -114,15 +116,15 @@ export const DigestRecipients: FC<{ className?: string }> = ({ className = RECIP
                 className="flex items-center justify-between gap-3 py-1.5 text-sm text-typography-900"
               >
                 <span className="break-all">{recipient.email}</span>
-                <button
-                  type="button"
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   onClick={() => handleRemove(recipient.id, recipient.email)}
                   aria-label={t.remove(recipient.email)}
                   title={t.remove(recipient.email)}
-                  className="shrink-0 p-1 text-typography-700 hover:text-destructive-500"
-                >
-                  <Delete size={18} />
-                </button>
+                  icon={<Delete size={18} />}
+                />
               </li>
             ))}
           </ul>

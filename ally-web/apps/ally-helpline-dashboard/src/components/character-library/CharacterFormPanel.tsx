@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button as DsButton, Combobox, Input, Select } from "@ally-ui-mono/design-system";
 import { useCreateCharacterMutation, useGetAvailableLanguagesQuery } from "@api";
 import { ArrowLeft, CloseIcon } from "@assets";
 import {
@@ -82,35 +83,34 @@ const Field: React.FC<FieldProps> = ({ label, children, required = false, error 
   </div>
 );
 
-const NativeSelect: React.FC<{
+const OptionSelect: React.FC<{
   value: string;
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
   placeholder: string;
   ariaLabel: string;
-  invalid?: boolean;
   disabled?: boolean;
-}> = ({ value, onChange, options, placeholder, ariaLabel, invalid, disabled }) => (
-  <select
-    value={value}
-    onChange={e => onChange(e.target.value)}
-    aria-label={ariaLabel}
-    aria-invalid={invalid || undefined}
-    disabled={disabled}
-    className={`w-full text-base border-b bg-transparent py-2 focus:outline-none focus:border-primary-500 disabled:opacity-70 disabled:cursor-not-allowed ${
-      invalid ? "border-destructive-500" : "border-border-light"
-    }`}
-  >
-    <option value="" disabled>
-      {placeholder}
-    </option>
-    {options.map(option => (
-      <option key={option.value} value={option.value}>
-        {option.label}
-      </option>
-    ))}
-  </select>
-);
+}> = ({ value, onChange, options, placeholder, ariaLabel, disabled }) =>
+  // The library asks for a searchable Combobox from 8 options up.
+  options.length >= 8 ? (
+    <Combobox
+      value={value}
+      onValueChange={onChange}
+      options={options}
+      placeholder={placeholder}
+      aria-label={ariaLabel}
+      disabled={disabled}
+    />
+  ) : (
+    <Select
+      value={value}
+      onValueChange={onChange}
+      options={options}
+      placeholder={placeholder}
+      aria-label={ariaLabel}
+      disabled={disabled}
+    />
+  );
 
 interface CharacterFormPanelProps {
   isOpen: boolean;
@@ -385,25 +385,24 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
         className="w-full sm:w-[50%] relative sm:min-w-[600px] max-w-[800px] h-full bg-white shadow-xl flex flex-col"
       >
         <div className="flex items-center justify-between p-4 sm:p-6">
-          <button
+          <DsButton
+            variant="ghost"
             onClick={requestClose}
-            className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800"
+            icon={<ArrowLeft width={14} height={14} />}
           >
-            <ArrowLeft width={14} height={14} />
-            <span id={TITLE_ID} className="text-base font-tertiary font-[500]">
+            <span id={TITLE_ID}>
               {readOnly ? strings.viewCharacter : strings.createNewCharacter}
             </span>
-          </button>
+          </DsButton>
           {/* The back arrow doubled as the title, which read as a heading
               rather than as the way out. Give the panel a real close control. */}
-          <button
-            type="button"
+          <DsButton
+            variant="ghost"
+            iconOnly
             onClick={requestClose}
             aria-label={strings.closeForm}
-            className="rounded p-3 sm:p-1 text-typography-600 hover:bg-surface-100 hover:text-neutral-800"
-          >
-            <CloseIcon width={14} height={14} />
-          </button>
+            icon={<CloseIcon width={14} height={14} />}
+          />
         </div>
 
         <div className="flex-1 px-4 sm:px-10 pt-2 sm:pt-6 pb-6 overflow-y-auto min-h-0 custom-scrollbar">
@@ -425,7 +424,7 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
           </Field>
 
           <Field label={t("characterLibrary.age")} required error={errorFor("age")}>
-            <input
+            <Input
               type="number"
               inputMode="numeric"
               ref={node => {
@@ -446,11 +445,6 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
               aria-label={t("characterLibrary.age")}
               aria-invalid={missingFields.has("age") || undefined}
               readOnly={readOnly}
-              // Matches the underline every sibling field has; this one used
-              // to sit borderless in the middle of the form.
-              className={`w-full px-0 py-2 text-base bg-transparent border-b focus:outline-none focus:border-primary-500 ${
-                missingFields.has("age") ? "border-destructive-500" : "border-border-light"
-              }`}
               // Scrolling over a focused number input silently changes its
               // value in the browser — blur so the page scrolls instead.
               onWheel={e => e.currentTarget.blur()}
@@ -458,13 +452,12 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
           </Field>
 
           <Field label={t("characterLibrary.gender")} required error={errorFor("gender")}>
-            <NativeSelect
+            <OptionSelect
               value={formData.gender}
               onChange={value => handleFieldChange("gender", value)}
               options={GENDER_OPTIONS}
               placeholder={t("characterLibrary.genderPlaceholder")}
               ariaLabel={t("characterLibrary.gender")}
-              invalid={missingFields.has("gender")}
               disabled={readOnly}
             />
           </Field>
@@ -506,13 +499,12 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
             required
             error={errorFor("genderIdentity")}
           >
-            <NativeSelect
+            <OptionSelect
               value={formData.genderIdentity}
               onChange={value => handleFieldChange("genderIdentity", value)}
               options={GENDER_IDENTITY_OPTIONS}
               placeholder={t("characterLibrary.genderIdentityPlaceholder")}
               ariaLabel={t("characterLibrary.genderIdentity")}
-              invalid={missingFields.has("genderIdentity")}
               disabled={readOnly}
             />
           </Field>
@@ -522,13 +514,12 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
             required
             error={errorFor("sexualOrientation")}
           >
-            <NativeSelect
+            <OptionSelect
               value={formData.sexualOrientation}
               onChange={value => handleFieldChange("sexualOrientation", value)}
               options={SEXUAL_ORIENTATION_OPTIONS}
               placeholder={t("characterLibrary.sexualOrientationPlaceholder")}
               ariaLabel={t("characterLibrary.sexualOrientation")}
-              invalid={missingFields.has("sexualOrientation")}
               disabled={readOnly}
             />
           </Field>
@@ -558,20 +549,16 @@ export const CharacterFormPanel: React.FC<CharacterFormPanelProps> = ({
                   {languageTabs.map(tab => {
                     const isActive = tab.id === activeLanguageId;
                     return (
-                      <button
+                      <DsButton
                         key={tab.id}
-                        type="button"
                         role="tab"
                         aria-selected={isActive}
+                        variant={isActive ? "primary" : "secondary"}
+                        size="sm"
                         onClick={() => setSelectedLanguageId(tab.id)}
-                        className={`px-3 py-1 rounded-full text-sm border transition-colors ${
-                          isActive
-                            ? "border-primary-500 text-primary-700 bg-primary-50"
-                            : "border-border-light text-typography-600 hover:text-typography-800"
-                        }`}
                       >
                         {tab.label}
-                      </button>
+                      </DsButton>
                     );
                   })}
                 </div>

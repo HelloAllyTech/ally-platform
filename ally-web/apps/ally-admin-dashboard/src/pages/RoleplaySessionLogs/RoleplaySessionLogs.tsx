@@ -1,7 +1,9 @@
 import { FC, useState } from "react";
 
+import { X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import { Button as DsButton, Field, Input } from "@ally-ui-mono/design-system";
 import {
   SelectItem,
   Table,
@@ -134,16 +136,16 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
 
       {/* Toolbar: search + status + date range. */}
       <div className="flex flex-wrap items-end gap-3 mt-4 md:mt-6 shrink-0">
-        <div className="flex flex-col gap-1 w-full md:w-auto">
-          <label className="text-xs text-typography-700">Search</label>
-          <input
-            type="search"
-            enterKeyHint="search"
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
-            placeholder="User name, email or scenario"
-            className="w-full md:w-[260px] rounded border border-border-light px-3 py-2 bg-white text-sm outline-none focus:border-primary-500"
-          />
+        <div className="w-full md:w-[260px]">
+          <Field label="Search">
+            <Input
+              type="search"
+              enterKeyHint="search"
+              value={searchInput}
+              onChange={e => setSearchInput(e.target.value)}
+              placeholder="User name, email or scenario"
+            />
+          </Field>
         </div>
         <div className="flex flex-col gap-1">
           <label className="text-xs text-typography-700">Status</label>
@@ -203,40 +205,36 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
             ))}
           </Select>
         </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-typography-700">From</label>
-          <input
+        <Field label="From">
+          <Input
             type="date"
             value={dateFrom}
             max={dateTo || undefined}
             onChange={e => onDateFromChange(e.target.value)}
-            className="rounded border border-border-light px-3 py-2 bg-white text-sm outline-none focus:border-primary-500"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-typography-700">To</label>
-          <input
+        </Field>
+        <Field label="To">
+          <Input
             type="date"
             value={dateTo}
             min={dateFrom || undefined}
             onChange={e => onDateToChange(e.target.value)}
-            className="rounded border border-border-light px-3 py-2 bg-white text-sm outline-none focus:border-primary-500"
           />
-        </div>
+        </Field>
         {scenarioId ? (
           <span
             className="inline-flex h-[40px] items-center gap-2 rounded-full border border-border-light bg-white px-3 text-sm"
             data-testid="scenario-filter-chip"
           >
             Scenario {scenarioId}
-            <button
-              type="button"
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
               aria-label="Remove scenario filter"
               onClick={clearScenario}
-              className="text-typography-600 hover:text-typography-900"
-            >
-              ×
-            </button>
+              icon={<X aria-hidden className="h-4 w-4" />}
+            />
           </span>
         ) : null}
         {hasActiveFilters && (

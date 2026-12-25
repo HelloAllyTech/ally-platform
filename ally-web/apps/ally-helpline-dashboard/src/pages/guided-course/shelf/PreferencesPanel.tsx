@@ -1,7 +1,8 @@
-import { FC, useId, useState } from "react";
+import { FC, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { RadioGroup } from "@ally-ui-mono/design-system";
 import { useGetGuidePrefsQuery, usePutGuidePrefsMutation } from "@api";
 
 import { SettingSwitch, ShelfLoadFailed, ShelfLoading, UtilityPage } from "./shelfParts";
@@ -22,7 +23,6 @@ export const PreferencesPanel: FC<{
   onGuidanceChange: (level: GuidanceLevel) => void;
 }> = ({ guidance, onGuidanceChange }) => {
   const { t } = useTranslation();
-  const name = useId();
   const { data: prefs, isLoading, isError, refetch } = useGetGuidePrefsQuery();
   const [putPrefs, { isLoading: saving }] = usePutGuidePrefsMutation();
   const [failed, setFailed] = useState(false);
@@ -69,31 +69,24 @@ export const PreferencesPanel: FC<{
           {/* The rule goes on a wrapper: a fieldset's legend sits on its own top border. */}
           <div className="border-t border-[var(--g-line)] pt-4">
             <fieldset data-testid="outreach">
-              <legend className="font-primary text-[15px] font-semibold text-[var(--g-ink)]">
+              <legend className="ds-type-label text-[var(--g-ink)]">
                 {t("guide.prefs.outreach")}
               </legend>
-              <p className="mb-2 font-primary text-sm text-[var(--g-ink-soft)]">
+              <p className="ds-type-body-compact mb-2 text-[var(--g-ink-soft)]">
                 {t("guide.prefs.outreachHint")}
               </p>
-              {OUTREACH.map(option => (
-                <label
-                  key={option}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-2 hover:bg-[var(--g-ground)]"
-                >
-                  <input
-                    type="radio"
-                    name={name}
-                    value={option}
-                    checked={prefs.outreach === option}
-                    disabled={saving}
-                    onChange={() => void save({ outreach: option })}
-                    className="accent-[var(--g-progress)]"
-                  />
-                  <span className="font-primary text-[15px] text-[var(--g-ink)]">
-                    {t(`guide.prefs.outreach_${option}`)}
-                  </span>
-                </label>
-              ))}
+              <RadioGroup
+                label={t("guide.prefs.outreach")}
+                value={prefs.outreach}
+                disabled={saving}
+                onValueChange={option =>
+                  void save({ outreach: option as (typeof OUTREACH)[number] })
+                }
+                options={OUTREACH.map(option => ({
+                  value: option,
+                  label: t(`guide.prefs.outreach_${option}`),
+                }))}
+              />
             </fieldset>
           </div>
           {failed && (

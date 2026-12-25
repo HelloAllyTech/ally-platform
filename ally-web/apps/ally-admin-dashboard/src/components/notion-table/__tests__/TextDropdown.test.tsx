@@ -84,7 +84,7 @@ describe("TextDropdown", () => {
 
       const button = screen.getByRole("button");
       expect(button).toBeDisabled();
-      expect(button).toHaveClass("cursor-not-allowed");
+      expect(button).toHaveClass("disabled:cursor-not-allowed");
     });
 
     it("does not open dropdown when disabled", () => {
@@ -100,7 +100,7 @@ describe("TextDropdown", () => {
       render(<TextDropdown {...defaultProps} disabled={true} />);
 
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("cursor-not-allowed");
+      expect(button).toHaveClass("disabled:cursor-not-allowed");
     });
   });
 
@@ -695,16 +695,15 @@ describe("TextDropdown", () => {
       expect(mockOnLoadMore).toHaveBeenCalledTimes(1);
     });
 
-    it("Load More button has correct styling", () => {
+    it("Load More is a design-system button", () => {
       const mockOnLoadMore = vi.fn();
-      const { container } = render(<TextDropdown {...defaultProps} onLoadMore={mockOnLoadMore} />);
+      render(<TextDropdown {...defaultProps} onLoadMore={mockOnLoadMore} />);
 
       const button = screen.getByRole("button");
       fireEvent.mouseDown(button);
 
-      const loadMoreButton = screen.getByText("Load More");
-      expect(loadMoreButton).toHaveClass("text-typography-500");
-      expect(loadMoreButton).toHaveClass("hover:text-typography-700");
+      const loadMoreButton = screen.getByRole("button", { name: "Load More" });
+      expect(loadMoreButton).toHaveAttribute("data-variant", "ghost");
     });
 
     it("Load More button is separated by border", () => {

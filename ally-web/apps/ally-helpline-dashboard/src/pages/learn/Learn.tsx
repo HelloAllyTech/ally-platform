@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetScenariosQuery,
   useGetScenarioPathwaysQuery,
@@ -229,12 +230,7 @@ export const Learn: FC = () => {
     return (
       <div className="flex flex-col items-center justify-center w-full py-8 min-h-[30vh]">
         <div className="text-typography-700 text-lg mb-4">{t(`learn.empty.${type}` as any)}</div>
-        <button
-          onClick={() => refetchFunction()}
-          className="px-4 py-2 max-md:min-h-11 bg-primary-500 text-white rounded-md hover:bg-primary-600 transition-colors"
-        >
-          {t("learn.empty.refresh")}
-        </button>
+        <Button onClick={() => refetchFunction()}>{t("learn.empty.refresh")}</Button>
       </div>
     );
   };

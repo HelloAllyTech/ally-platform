@@ -2,6 +2,7 @@ import { FC, useCallback, useMemo, useState } from "react";
 
 import { useWatch } from "react-hook-form";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { useGetAvailableLanguageVoicesQuery } from "@api";
 import { APP_TRANSLATION_LANGUAGE_CODES, FORM_FIELD_IDS } from "@constants";
 import { useResolvedPrimaryLanguageId } from "@hooks";
@@ -193,14 +194,14 @@ export const TitleTranslationsPanel: FC<TitleTranslationsPanelProps> = ({
         onTabChange={setSelectedLanguageId}
       >
         <div className="p-4">
-          <input
+          <Input
             type="text"
             value={valueForActiveTab}
             onChange={e => handleChange(e.target.value)}
             placeholder={readOnly ? "" : "Enter title"}
             maxLength={TITLE_MAX_LENGTH}
             readOnly={readOnly}
-            className="w-full px-3 py-2 text-sm text-typography-800 bg-transparent focus:outline-none"
+            aria-label="Title"
           />
         </div>
       </LanguageTabPanel>

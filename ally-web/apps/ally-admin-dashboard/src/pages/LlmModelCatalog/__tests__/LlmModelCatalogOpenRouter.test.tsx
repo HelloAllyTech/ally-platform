@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@assets", () => ({
@@ -47,7 +48,7 @@ describe("Language Models: OpenRouter rows (12-17)", () => {
     // Not offered for a direct provider.
     expect(screen.queryByText("Check on OpenRouter")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Provider"), { target: { value: "openrouter" } });
+    await pickOption(screen.getByLabelText("Provider"), "OpenRouter");
     const id = screen.getByLabelText("Model id");
     expect(id.getAttribute("placeholder")).toBe("google/gemini-2.5-flash");
     fireEvent.change(id, { target: { value: "google/gemini-2.5-flash" } });

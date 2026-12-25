@@ -18,12 +18,18 @@ export interface TabsProps {
   /** "segmented" is for switching a view of the same data; "underline" for sections of a page. */
   variant?: "underline" | "segmented";
   label: string;
+  /** Fill the parent's height: the active panel takes the rest and scrolls on its own. */
+  fill?: boolean;
 }
 
-export function Tabs({ items, variant = "underline", label, ...rest }: TabsProps) {
+export function Tabs({ items, variant = "underline", label, fill = false, ...rest }: TabsProps) {
   const seg = variant === "segmented";
   return (
-    <TabsPrimitive.Root defaultValue={rest.value ?? rest.defaultValue ?? items[0]?.value} {...rest}>
+    <TabsPrimitive.Root
+      defaultValue={rest.value ?? rest.defaultValue ?? items[0]?.value}
+      className={fill ? "flex h-full flex-col" : undefined}
+      {...rest}
+    >
       <TabsPrimitive.List
         aria-label={label}
         className={cx(
@@ -54,7 +60,10 @@ export function Tabs({ items, variant = "underline", label, ...rest }: TabsProps
         <TabsPrimitive.Content
           key={t.value}
           value={t.value}
-          className="pt-ds-4 focus-visible:outline-none"
+          className={cx(
+            "pt-ds-4 focus-visible:outline-none",
+            fill && "min-h-0 flex-1 overflow-auto",
+          )}
         >
           {t.content}
         </TabsPrimitive.Content>

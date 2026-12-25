@@ -209,6 +209,7 @@ vi.mock("@constants", () => ({
       noMenuResults: "No matching tabs",
       noMenuAccess: "Your account can't open any page here yet.",
       clearSearch: "Clear search",
+      closeMenu: "Close menu",
     },
     roadmapV2: {
       reduceMotion: { label: "Reduce motion", help: "Replaces movement with quick fades." },

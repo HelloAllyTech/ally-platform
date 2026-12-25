@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import {
   useGetDebriefChangeQuery,
   useGetDebriefChangesQuery,
@@ -328,21 +328,25 @@ export const ChangesView: React.FC<{
                 <span className="font-normal">{g.items.length}</span>
               </h2>
               {g.items.map(i => (
-                <button
+                <div
                   key={i.id}
-                  type="button"
-                  onClick={() => onSelect(i.id)}
-                  aria-current={i.id === shown?.id ? "true" : undefined}
-                  data-testid="change-item"
-                  className={`flex min-w-0 flex-col items-start gap-0.5 border-l-2 px-3 py-2 text-left ${i.id === shown?.id ? "border-primary-500 bg-neutral-50" : "border-transparent bg-transparent"}`}
+                  className={`min-w-0 border-l-2 ${i.id === shown?.id ? "border-primary-500 bg-neutral-50" : "border-transparent bg-transparent"}`}
                 >
-                  <span className="w-full truncate text-sm font-semibold" title={i.title}>
-                    {i.title}
-                  </span>
-                  <span className="w-full truncate text-xs text-neutral-600">
-                    {[i.kind, i.when].filter(Boolean).join(" · ")}
-                  </span>
-                </button>
+                  <RowButton
+                    onClick={() => onSelect(i.id)}
+                    aria-current={i.id === shown?.id ? "true" : undefined}
+                    data-testid="change-item"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                      <span className="w-full truncate text-sm font-semibold" title={i.title}>
+                        {i.title}
+                      </span>
+                      <span className="w-full truncate text-xs text-neutral-600">
+                        {[i.kind, i.when].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                  </RowButton>
+                </div>
               ))}
             </section>
           ))}

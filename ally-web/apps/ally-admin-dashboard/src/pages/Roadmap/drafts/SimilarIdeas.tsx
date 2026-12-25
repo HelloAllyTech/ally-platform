@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -57,13 +58,13 @@ export const SimilarIdeas: React.FC<SimilarIdeasProps> = ({
           {copy.draft.similarTitle}
         </h3>
         <Tooltip label={copy.draft.addMyPointHelp} align="right">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<TooltipIcon />}
             aria-label={copy.draft.addMyPointHelp}
-          >
-            <TooltipIcon />
-          </button>
+          />
         </Tooltip>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">

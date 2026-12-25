@@ -2,6 +2,7 @@ import React from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -24,14 +25,14 @@ export const CopyRef: React.FC<{ value: string; help: string }> = ({ value, help
   const t = en.roleplayLab;
   return (
     <Tooltip description={help} align="bottom">
-      <button
-        type="button"
+      <DsButton
+        variant="secondary"
+        size="sm"
         aria-label={t.copy(value)}
         onClick={() => void copyToClipboard(value)}
-        className="inline-flex cursor-pointer items-center rounded border border-border-light bg-gray-50 px-2 py-0.5 font-mono text-xs text-typography-900 hover:bg-gray-100"
       >
         {value}
-      </button>
+      </DsButton>
     </Tooltip>
   );
 };

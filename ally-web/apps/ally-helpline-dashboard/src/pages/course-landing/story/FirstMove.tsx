@@ -2,6 +2,7 @@ import { FC, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { PublicTrackStory } from "@types";
 
 interface FirstMoveProps {
@@ -75,19 +76,11 @@ export const FirstMove: FC<FirstMoveProps> = ({
           aria-label={firstMove.prompt ?? undefined}
         >
           {firstMove.replies.map((option, index) => (
-            <button
-              key={index}
-              type="button"
-              onClick={() => pick(index)}
-              aria-pressed={picked === index}
-              className={`w-full rounded-[10px] border px-4 py-3 text-left font-secondary text-base leading-normal transition-colors max-md:min-h-11 ${
-                picked === index
-                  ? "border-primary-200 bg-gray-800 text-gray-50"
-                  : "border-gray-700 bg-gray-900 text-gray-50 hover:border-gray-500"
-              }`}
-            >
-              “{option.text}”
-            </button>
+            <div key={index} className="rounded-ds-card bg-ds-surface">
+              <RowButton onClick={() => pick(index)} selected={picked === index}>
+                “{option.text}”
+              </RowButton>
+            </div>
           ))}
         </div>
 
@@ -105,22 +98,13 @@ export const FirstMove: FC<FirstMoveProps> = ({
             )}
             <div className="mt-4 flex flex-wrap gap-2">
               {onContinue && (
-                <button
-                  type="button"
-                  onClick={onContinue}
-                  disabled={isBusy}
-                  className="rounded-full bg-primary-500 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-60 max-md:min-h-11"
-                >
+                <Button onClick={onContinue} disabled={isBusy} size="sm">
                   {isBusy ? t("common.starting") : t("courseLanding.story.firstMove.continue")}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                onClick={() => setPicked(null)}
-                className="rounded-full border border-gray-700 px-5 py-2 text-sm font-medium text-gray-50 transition-colors hover:border-gray-500 max-md:min-h-11"
-              >
+              <Button variant="secondary" size="sm" onClick={() => setPicked(null)}>
                 {t("courseLanding.story.firstMove.tryAnother")}
-              </button>
+              </Button>
             </div>
             {onContinue && !isSignedIn && (
               <p className="mt-3 text-xs text-gray-300">

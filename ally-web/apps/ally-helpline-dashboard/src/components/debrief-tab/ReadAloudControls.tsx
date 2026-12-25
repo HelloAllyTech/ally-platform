@@ -3,13 +3,12 @@ import { FC, createContext, useContext } from "react";
 import { Pause, Play, Square, Volume2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button, Select } from "@ally-ui-mono/design-system";
+
 import { READ_ALOUD_SPEEDS, ReadAloud, ReadAloudSpeed } from "./useDebriefReadAloud";
 
 /** The debrief's read-aloud, shared by the header bar and every card. */
 export const ReadAloudContext = createContext<ReadAloud | null>(null);
-
-const iconButton =
-  "inline-flex min-h-[44px] items-center gap-1 rounded-md px-2 font-primary text-sm text-typography-800 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600";
 
 /**
  * "Listen all" in the header strip: plays every card in order, with pause,
@@ -24,47 +23,54 @@ export const ListenAllBar: FC<{ sections: string[] }> = ({ sections }) => {
   return (
     <div data-testid="debrief-listen-all" className="flex flex-wrap items-center gap-1">
       {!active && (
-        <button
-          type="button"
-          className={`${iconButton} text-white`}
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => ra.play(sections)}
+          icon={<Volume2 aria-hidden="true" className="h-4 w-4" />}
         >
-          <Volume2 aria-hidden="true" className="h-4 w-4" />
           {t("postSim.debriefCards.listen.all")}
-        </button>
+        </Button>
       )}
       {ra.status === "playing" && (
-        <button type="button" className={`${iconButton} text-white`} onClick={ra.pause}>
-          <Pause aria-hidden="true" className="h-4 w-4" />
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={ra.pause}
+          icon={<Pause aria-hidden="true" className="h-4 w-4" />}
+        >
           {t("postSim.debriefCards.listen.pause")}
-        </button>
+        </Button>
       )}
       {ra.status === "paused" && (
-        <button type="button" className={`${iconButton} text-white`} onClick={ra.resume}>
-          <Play aria-hidden="true" className="h-4 w-4" />
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={ra.resume}
+          icon={<Play aria-hidden="true" className="h-4 w-4" />}
+        >
           {t("postSim.debriefCards.listen.resume")}
-        </button>
+        </Button>
       )}
       {active && (
-        <button type="button" className={`${iconButton} text-white`} onClick={ra.stop}>
-          <Square aria-hidden="true" className="h-4 w-4" />
-          {t("postSim.debriefCards.listen.stop")}
-        </button>
-      )}
-      <label className="flex items-center gap-1 font-primary text-xs text-white">
-        {t("postSim.debriefCards.listen.speed")}
-        <select
-          value={ra.speed}
-          onChange={e => ra.setSpeed(Number(e.target.value) as ReadAloudSpeed)}
-          className="min-h-[32px] rounded-md bg-white/90 px-1 text-typography-900"
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={ra.stop}
+          icon={<Square aria-hidden="true" className="h-4 w-4" />}
         >
-          {READ_ALOUD_SPEEDS.map(s => (
-            <option key={s} value={s}>
-              {s}×
-            </option>
-          ))}
-        </select>
-      </label>
+          {t("postSim.debriefCards.listen.stop")}
+        </Button>
+      )}
+      <div className="flex items-center gap-1 font-primary text-xs text-white">
+        <span aria-hidden="true">{t("postSim.debriefCards.listen.speed")}</span>
+        <Select
+          aria-label={t("postSim.debriefCards.listen.speed")}
+          value={String(ra.speed)}
+          onValueChange={value => ra.setSpeed(Number(value) as ReadAloudSpeed)}
+          options={READ_ALOUD_SPEEDS.map(s => ({ value: String(s), label: `${s}×` }))}
+        />
+      </div>
     </div>
   );
 };
@@ -97,24 +103,28 @@ export const ListenButton: FC<{ section: string; cardLabel: string }> = ({
   if (!ra) return null;
   const reading = ra.current === section && ra.status === "playing";
   return (
-    <button
-      type="button"
-      data-testid="debrief-listen-card"
-      className={`${iconButton} self-start`}
-      aria-label={
-        reading
-          ? t("postSim.debriefCards.listen.pause")
-          : t("postSim.debriefCards.listen.cardLabel", { card: cardLabel })
-      }
-      onClick={() => (reading ? ra.pause() : ra.play([section]))}
-    >
-      {reading ? (
-        <Pause aria-hidden="true" className="h-3.5 w-3.5" />
-      ) : (
-        <Volume2 aria-hidden="true" className="h-3.5 w-3.5" />
-      )}
-      {reading ? t("postSim.debriefCards.listen.pause") : t("postSim.debriefCards.listen.card")}
-    </button>
+    <div className="self-start">
+      <Button
+        variant="ghost"
+        size="sm"
+        data-testid="debrief-listen-card"
+        aria-label={
+          reading
+            ? t("postSim.debriefCards.listen.pause")
+            : t("postSim.debriefCards.listen.cardLabel", { card: cardLabel })
+        }
+        onClick={() => (reading ? ra.pause() : ra.play([section]))}
+        icon={
+          reading ? (
+            <Pause aria-hidden="true" className="h-3.5 w-3.5" />
+          ) : (
+            <Volume2 aria-hidden="true" className="h-3.5 w-3.5" />
+          )
+        }
+      >
+        {reading ? t("postSim.debriefCards.listen.pause") : t("postSim.debriefCards.listen.card")}
+      </Button>
+    </div>
   );
 };
 

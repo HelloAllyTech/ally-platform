@@ -1,5 +1,7 @@
 import { CSSProperties, FC, useEffect, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { safetyCopyFor } from "../copy/safetyCopy";
 
 const IN_SECONDS = 4;
@@ -86,13 +88,7 @@ export const BreatheWithMe: FC<{
       {state === null && (
         <>
           <p className="g-prose max-w-sm">{copy.breatheIntro}</p>
-          <button
-            type="button"
-            onClick={() => setElapsed(0)}
-            className="min-h-11 rounded-[10px] bg-[var(--g-action)] px-5 font-primary text-[15px] font-semibold text-[var(--g-on-action)]"
-          >
-            {copy.breatheStart}
-          </button>
+          <Button onClick={() => setElapsed(0)}>{copy.breatheStart}</Button>
         </>
       )}
 
@@ -104,13 +100,9 @@ export const BreatheWithMe: FC<{
           <p className="g-caption" aria-label={`${state.round} / ${ROUNDS}`}>
             {Array.from({ length: ROUNDS }, (_, i) => (i < state.round ? "●" : "○")).join(" ")}
           </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-11 rounded-[10px] border border-[var(--g-ink)] px-5 font-primary text-[15px] font-semibold"
-          >
+          <Button variant="secondary" onClick={onClose}>
             {copy.breatheStop}
-          </button>
+          </Button>
         </>
       )}
 
@@ -119,14 +111,9 @@ export const BreatheWithMe: FC<{
           <p className="g-prose">{copy.breatheHow}</p>
           <div className="flex flex-wrap justify-center gap-2">
             {[copy.breatheBetter, copy.breatheHeavy, copy.backToCourse].map(reply => (
-              <button
-                key={reply}
-                type="button"
-                onClick={() => onReply(reply)}
-                className="min-h-11 rounded-lg border border-[var(--g-line)] bg-[var(--g-card)] px-3 font-primary text-sm"
-              >
+              <Button key={reply} variant="secondary" size="sm" onClick={() => onReply(reply)}>
                 {reply}
-              </button>
+              </Button>
             ))}
           </div>
         </>

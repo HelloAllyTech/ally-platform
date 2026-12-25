@@ -1,5 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { COPY } from "../copy";
 import { useSyncInfo } from "../sync/useReaderSync";
 
@@ -32,9 +34,9 @@ export const SyncLine = ({ className }: { className?: string }) => {
     body = (
       <>
         {S.offline}{" "}
-        <button type="button" className="book-textbtn book-textbtn--small" onClick={syncNow}>
+        <Button variant="link" size="sm" onClick={syncNow}>
           {S.retry}
-        </button>
+        </Button>
       </>
     );
   } else if (status === "signed-out") {

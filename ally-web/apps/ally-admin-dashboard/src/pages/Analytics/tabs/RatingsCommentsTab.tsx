@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import {
   MultiSelect,
   Search,
@@ -127,29 +128,29 @@ const SummaryStrip = ({
         {summary.distribution.map(d => {
           const active = stars.length === 1 && stars[0] === d.rating;
           return (
-            <button
+            <div
               key={d.rating}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onPickStar(d.rating)}
-              title={`${d.count} rated ${d.rating}, ${d.withComment} with a comment`}
-              className={`flex flex-col gap-1 rounded border px-2 py-2 text-left text-xs transition-colors ${
-                active
-                  ? "border-blue-600 bg-blue-50"
-                  : "border-border-light hover:bg-background-secondary"
-              }`}
+              className={`rounded-ds-control border ${active ? "border-ds-accent" : "border-ds-line"}`}
             >
-              <span className="font-medium text-typography-900">{d.rating} ★</span>
-              <span
-                className="block h-1.5 rounded-sm bg-neutral-400"
-                style={{ width: `${Math.max(4, (d.count / max) * 100)}%` }}
-                aria-hidden="true"
-              />
-              <span className="text-typography-600">
-                {d.count}
-                <span className="max-sm:hidden"> · {d.withComment} with a comment</span>
-              </span>
-            </button>
+              <RowButton
+                selected={active}
+                onClick={() => onPickStar(d.rating)}
+                title={`${d.count} rated ${d.rating}, ${d.withComment} with a comment`}
+              >
+                <span className="ds-type-caption flex w-full flex-col gap-1">
+                  <span className="font-medium text-ds-ink">{d.rating} ★</span>
+                  <span
+                    className="block h-1.5 rounded-sm bg-neutral-400"
+                    style={{ width: `${Math.max(4, (d.count / max) * 100)}%` }}
+                    aria-hidden="true"
+                  />
+                  <span className="text-ds-muted">
+                    {d.count}
+                    <span className="max-sm:hidden"> · {d.withComment} with a comment</span>
+                  </span>
+                </span>
+              </RowButton>
+            </div>
           );
         })}
       </div>

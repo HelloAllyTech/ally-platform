@@ -11,6 +11,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import {
   Accordion,
   AccordionItem,
@@ -488,18 +489,18 @@ const ConversationSidebar = ({
               const active = conversation.id === activeId;
               return (
                 <li key={conversation.id}>
-                  <button
-                    type="button"
-                    title={conversation.title}
-                    aria-current={active ? "true" : undefined}
-                    disabled={disabled}
-                    onClick={() => onSelect(conversation)}
-                    className={`w-full cursor-pointer truncate rounded px-2 py-2 text-left text-sm text-typography-900 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60 ${
-                      active ? "bg-neutral-100 font-medium" : ""
-                    }`}
+                  <div
+                    className={`ds-type-body-compact rounded-ds-control ${active ? "bg-ds-sunken font-medium" : ""}`}
                   >
-                    {conversation.title}
-                  </button>
+                    <RowButton
+                      title={conversation.title}
+                      aria-current={active ? "true" : undefined}
+                      disabled={disabled}
+                      onClick={() => onSelect(conversation)}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{conversation.title}</span>
+                    </RowButton>
+                  </div>
                 </li>
               );
             })}

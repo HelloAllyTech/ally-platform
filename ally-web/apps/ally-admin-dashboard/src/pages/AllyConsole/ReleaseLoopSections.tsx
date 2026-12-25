@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -387,14 +388,14 @@ export const ShadowSection: React.FC<{ release: AllyGuideRelease; canEdit: boole
                     </TableCell>
                     <TableCell className="py-2 pr-4 tabular-nums">{report.turnCount}</TableCell>
                     <TableCell className="whitespace-nowrap py-2 pr-4">
-                      <button
-                        type="button"
-                        className="text-primary-500 hover:underline"
+                      <DsButton
+                        variant="link"
+                        size="sm"
                         aria-label={strings.shadowOpen(when)}
                         onClick={() => setOpenId(openId === report.id ? null : report.id)}
                       >
                         {when}
-                      </button>
+                      </DsButton>
                     </TableCell>
                     <TableCell className="py-2 pr-4 tabular-nums">
                       {formatUsd(report.costUsd)}

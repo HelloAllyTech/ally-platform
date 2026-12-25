@@ -3,6 +3,7 @@ import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetLearnTrackProgressQuery, useLazyGetNextTrackItemQuery } from "@api";
 import { ArrowRight } from "@assets";
 import { ROUTES, buildTrackItemRoute, buildTrackRoute } from "@constants";
@@ -54,12 +55,9 @@ export const TrackProgress: FC = () => {
         <div className="mb-4 text-lg text-typography-700">
           {t("tracks2.progressDashboard.notFound")}
         </div>
-        <button
-          onClick={() => navigate(`${ROUTES.LEARN}?tab=courses`)}
-          className="rounded-md bg-primary-500 px-4 py-2 text-white transition-colors hover:bg-primary-600 max-md:min-h-11"
-        >
+        <Button onClick={() => navigate(`${ROUTES.LEARN}?tab=courses`)}>
           {t("common.backToLearn")}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -67,12 +65,9 @@ export const TrackProgress: FC = () => {
   return (
     <div className="mx-auto min-h-full w-full max-w-3xl bg-white px-4 pb-16 font-primary sm:px-6">
       <div className="pt-4 pb-3 flex items-center gap-2 text-sm text-typography-700 min-w-0">
-        <button
-          onClick={() => navigate(buildTrackRoute(trackId))}
-          className="hover:text-primary-500 transition-colors whitespace-nowrap truncate max-md:min-h-11"
-        >
+        <Button variant="link" size="sm" onClick={() => navigate(buildTrackRoute(trackId))}>
           {dashboard.title}
-        </button>
+        </Button>
         <ArrowRight />
         <span className="text-primary-500 font-medium truncate">
           {t("tracks2.progressDashboard.title")}

@@ -365,7 +365,7 @@ describe("CustomDropdown", () => {
 
       const trigger = screen.getByText("Select Organization");
       expect(trigger.parentElement).toHaveClass("border");
-      expect(trigger.parentElement).toHaveClass("rounded-md");
+      expect(trigger.parentElement).toHaveClass("rounded-ds-control");
       expect(trigger.parentElement).toHaveClass("cursor-pointer");
     });
 
@@ -382,7 +382,7 @@ describe("CustomDropdown", () => {
       const trigger = screen.getByText("Select Organization");
       fireEvent.click(trigger);
 
-      const dropdown = document.body.querySelector("[class*='shadow-lg']");
+      const dropdown = document.body.querySelector("[class*='shadow-ds-float']");
       expect(dropdown).toBeInTheDocument();
       expect(dropdown).toHaveStyle({ maxHeight: "240px" });
       const scrollable = dropdown?.querySelector(".overflow-auto");

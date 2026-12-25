@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { copy } from "./copy";
 
 /** The `?` reference card. Focus goes to Close on open and Escape closes it. */
@@ -41,14 +43,11 @@ export const KeyboardHelp: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           ))}
         </dl>
         <p className="mt-3 text-xs text-typography-600">{copy.keysTyping}</p>
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          className="mt-4 min-h-11 cursor-pointer rounded bg-primary-600 px-4 text-sm text-white"
-        >
-          {copy.keysClose}
-        </button>
+        <div className="mt-4">
+          <Button ref={closeRef} onClick={onClose}>
+            {copy.keysClose}
+          </Button>
+        </div>
       </div>
     </div>
   );

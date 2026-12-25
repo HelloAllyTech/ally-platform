@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { Link as LinkIcon } from "@icons";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -97,15 +98,15 @@ export const RunsTable: FC<RunsTableProps> = ({
                   {runDisplayDuration(run)}
                 </TableCell>
                 <TableCell className="py-3 pr-4 whitespace-nowrap">
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
                     onClick={() => openLinkInNewTab(run.htmlUrl)}
                     title="View on GitHub"
                     aria-label="View run on GitHub"
-                    className="text-typography-600 hover:text-typography-900"
-                  >
-                    <LinkIcon size={16} />
-                  </button>
+                    icon={<LinkIcon size={16} />}
+                  />
                 </TableCell>
               </TableRow>
             );

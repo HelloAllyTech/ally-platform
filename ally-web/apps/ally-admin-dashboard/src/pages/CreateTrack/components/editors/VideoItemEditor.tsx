@@ -1,9 +1,9 @@
-import { FC, useRef, useState } from "react";
+import { FC, useState } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, FilePicker, Input } from "@ally-ui-mono/design-system";
 import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { SegmentedToggle, Button } from "@components";
@@ -69,7 +69,6 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
   const { control, setValue } = useFormContext<TrackFormValues>();
   const { upload, isUploading } = useTrackMediaUpload();
   const base = `sections.${sectionIndex}.items.${itemIndex}` as const;
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const video = useWatch({ control, name: `${base}.video` }) as VideoContent | undefined;
   const source = video?.source ?? "s3";
@@ -119,8 +118,8 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
     setShowAddInterjectionMenu(false);
   };
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleFiles = async (files: File[]) => {
+    const file = files[0];
     if (!file) return;
     if (!file.type.startsWith("video/")) {
       toast.error("Please choose a video file.");
@@ -130,7 +129,6 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
     if (publicUrl) {
       setVideo({ source: "s3", url: publicUrl });
     }
-    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleEmbedApply = () => {
@@ -178,25 +176,20 @@ export const VideoItemEditor: FC<VideoItemEditorProps> = ({
 
         {mode === "upload" ? (
           <div className="flex flex-col gap-3">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="video/*"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-            <Button
-              variant={ButtonVariant.SECONDARY}
-              className="!h-10 w-fit text-sm"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading}
-            >
-              {isUploading
-                ? "Uploading…"
-                : source === "s3" && url
-                  ? "Replace video"
-                  : "Upload video"}
-            </Button>
+            <div className="w-fit">
+              <FilePicker
+                accept="video/*"
+                disabled={isUploading}
+                onFiles={handleFiles}
+                label={
+                  isUploading
+                    ? "Uploading…"
+                    : source === "s3" && url
+                      ? "Replace video"
+                      : "Upload video"
+                }
+              />
+            </div>
             {source === "s3" && url && (
               <video
                 src={url}

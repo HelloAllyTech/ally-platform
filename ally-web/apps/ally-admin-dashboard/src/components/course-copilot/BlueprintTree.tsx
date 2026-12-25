@@ -17,9 +17,9 @@ import {
 } from "@dnd-kit/sortable";
 import { Plus, TooltipIcon } from "@icons";
 
+import { Button as DsButton, Input, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type {
   CourseBlueprint,
@@ -373,13 +373,9 @@ export const BlueprintTree: React.FC<BlueprintTreeProps> = ({
     saveState === "error" ? (
       <span className="flex items-center gap-2 text-xs text-destructive-600" role="status">
         {strings.saveFailed}
-        <button
-          type="button"
-          onClick={() => void flush()}
-          className="font-medium underline hover:no-underline"
-        >
+        <DsButton variant="link" size="sm" onClick={() => void flush()}>
           {strings.retrySave}
-        </button>
+        </DsButton>
       </span>
     ) : isSaving ? (
       <span className="text-xs text-typography-700" role="status">
@@ -405,22 +401,31 @@ export const BlueprintTree: React.FC<BlueprintTreeProps> = ({
                 {title || strings.untitledCourse}
               </h2>
             ) : (
-              <input
-                type="text"
-                value={title}
-                placeholder={strings.untitledCourse}
-                aria-label={strings.courseTitleLabel}
-                onChange={event => applyEdit(current => renameCourse(current, event.target.value))}
-                className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-base font-semibold text-typography-900 hover:border-neutral-300 focus:border-primary-500 focus:outline-none"
-              />
+              <div className="min-w-0 flex-1">
+                <Input
+                  type="text"
+                  value={title}
+                  placeholder={strings.untitledCourse}
+                  aria-label={strings.courseTitleLabel}
+                  onChange={event =>
+                    applyEdit(current => renameCourse(current, event.target.value))
+                  }
+                />
+              </div>
             )}
             <div className="shrink-0">{indicator}</div>
             {!readOnly && (
-              <Tooltip label={strings.editHint} align="bottom">
-                <button type="button" className="inline-flex shrink-0 cursor-pointer items-center">
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <TooltipProvider>
+                <Tooltip label={strings.editHint}>
+                  <DsButton
+                    variant="ghost"
+                    size="xs"
+                    iconOnly
+                    icon={<TooltipIcon />}
+                    aria-label={strings.editHint}
+                  />
+                </Tooltip>
+              </TooltipProvider>
             )}
           </div>
           {description && <p className="text-xs text-typography-700">{description}</p>}

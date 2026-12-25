@@ -4,6 +4,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, DragIndicator, Trash } from "@icons";
 
+import { Button, Input, Select } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { CourseBlueprintItem, CourseItemType } from "@types";
 import { asAgentText } from "@utils";
@@ -126,42 +127,45 @@ export const BlueprintItemRow: React.FC<BlueprintItemRowProps> = ({
     >
       <div className="flex items-start gap-2">
         {!readOnly && (
-          <button
+          <Button
             {...attributes}
             {...listeners}
-            type="button"
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<DragIndicator className="h-4 w-4" />}
             title={strings.dragItem}
             aria-label={strings.dragItem}
-            className="mt-1 shrink-0 cursor-grab text-typography-500 hover:text-typography-900 active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
-            <DragIndicator className="h-4 w-4" />
-          </button>
+          />
         )}
 
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             {!readOnly && canChangeItemType(item.type) ? (
-              <label className="relative inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary-50 py-0.5 pl-2 pr-1 text-xs text-typography-900">
+              <div
+                className="inline-flex shrink-0 items-center gap-1"
+                title={strings.changeTypeHint}
+              >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
-                <select
-                  aria-label={strings.changeType(title || typeLabel)}
-                  title={strings.changeTypeHint}
-                  value={item.type}
-                  onChange={event => onTypeChange(item.id, event.target.value as CourseItemType)}
-                  className="cursor-pointer rounded bg-transparent py-0.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-                >
-                  {/* A VIDEO item can become an inline type but is never a switch target,
-                      so its own type is listed only while it is the current one. */}
-                  {item.type === "VIDEO" && (
-                    <option value="VIDEO">{getItemTypeLabel("VIDEO")}</option>
-                  )}
-                  {INLINE_ITEM_TYPES.map(type => (
-                    <option key={type} value={type}>
-                      {getItemTypeLabel(type)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <div className="w-44">
+                  <Select
+                    aria-label={strings.changeType(title || typeLabel)}
+                    value={item.type}
+                    onValueChange={next => onTypeChange(item.id, next as CourseItemType)}
+                    options={[
+                      // A VIDEO item can become an inline type but is never a switch target,
+                      // so its own type is listed only while it is the current one.
+                      ...(item.type === "VIDEO"
+                        ? [{ value: "VIDEO", label: getItemTypeLabel("VIDEO") }]
+                        : []),
+                      ...INLINE_ITEM_TYPES.map(type => ({
+                        value: type,
+                        label: getItemTypeLabel(type),
+                      })),
+                    ]}
+                  />
+                </div>
+              </div>
             ) : (
               <span
                 className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary-50 px-2 py-0.5 text-xs text-typography-900"
@@ -177,15 +181,16 @@ export const BlueprintItemRow: React.FC<BlueprintItemRowProps> = ({
                 {title || strings.untitledItem}
               </span>
             ) : (
-              <input
-                ref={titleRef}
-                type="text"
-                value={title}
-                placeholder={strings.untitledItem}
-                aria-label={strings.itemTitleLabel}
-                onChange={event => onTitleChange(item.id, event.target.value)}
-                className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-sm font-medium text-typography-900 hover:border-neutral-300 focus:border-primary-500 focus:outline-none"
-              />
+              <div className="min-w-0 flex-1">
+                <Input
+                  ref={titleRef}
+                  type="text"
+                  value={title}
+                  placeholder={strings.untitledItem}
+                  aria-label={strings.itemTitleLabel}
+                  onChange={event => onTitleChange(item.id, event.target.value)}
+                />
+              </div>
             )}
 
             <span className="shrink-0 text-xs text-typography-700">{strings.minutes(minutes)}</span>
@@ -224,7 +229,7 @@ export const BlueprintItemRow: React.FC<BlueprintItemRowProps> = ({
               )
             ) : (
               <div>
-                <input
+                <Input
                   type="url"
                   inputMode="url"
                   value={urlText}
@@ -236,13 +241,6 @@ export const BlueprintItemRow: React.FC<BlueprintItemRowProps> = ({
                     setUrlText(raw);
                     setUrlRejected(!onVideoUrlChange(item.id, raw));
                   }}
-                  className={`w-full rounded border bg-white px-2 py-1 text-xs text-typography-900 focus:outline-none ${
-                    urlRejected && urlText.trim()
-                      ? "border-destructive-500"
-                      : needsLink
-                        ? "border-warning-300 focus:border-primary-500"
-                        : "border-neutral-300 focus:border-primary-500"
-                  }`}
                 />
                 {urlRejected && urlText.trim() && (
                   <p className="mt-1 text-xs text-destructive-600">{strings.videoLinkInvalid}</p>
@@ -253,35 +251,35 @@ export const BlueprintItemRow: React.FC<BlueprintItemRowProps> = ({
 
         {!readOnly && (
           <div className="flex shrink-0 flex-col items-center gap-0.5">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<ArrowUp className="h-4 w-4" />}
               title={moveUpLabel}
               aria-label={moveUpLabel}
               disabled={isFirstOverall}
               onClick={() => onMove(item.id, -1)}
-              className="rounded p-0.5 text-typography-700 hover:bg-neutral-50 hover:text-typography-900 disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-            >
-              <ArrowUp className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<ArrowDown className="h-4 w-4" />}
               title={moveDownLabel}
               aria-label={moveDownLabel}
               disabled={isLastOverall}
               onClick={() => onMove(item.id, 1)}
-              className="rounded p-0.5 text-typography-700 hover:bg-neutral-50 hover:text-typography-900 disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-            >
-              <ArrowDown className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<Trash className="h-4 w-4" />}
               title={strings.removeItem}
               aria-label={strings.removeItemNamed(title || typeLabel)}
               onClick={() => onRemove(item.id)}
-              className="rounded p-0.5 text-destructive-500 hover:bg-destructive-50 hover:text-destructive-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-            >
-              <Trash className="h-4 w-4" />
-            </button>
+            />
           </div>
         )}
       </div>

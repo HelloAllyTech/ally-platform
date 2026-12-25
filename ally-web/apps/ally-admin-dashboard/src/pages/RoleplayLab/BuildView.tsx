@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button as DsButton, Field, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
 import {
   useAbortRoleplayLabBuildMutation,
   useCreateRoleplayLabBuildMutation,
@@ -33,14 +34,9 @@ export const BUILD_POLL_MS = 2500;
 /** Reads in a row that must miss the builder before the view says so. */
 export const OFFLINE_READS = 2;
 
-const fieldClass =
-  "w-full rounded-lg border border-border-light bg-white p-2 text-sm text-typography-900 focus:outline-none focus:ring-2 focus:ring-primary-300";
-
 const Help: React.FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button type="button" className="cursor-pointer inline-flex items-center" aria-label={label}>
-      <TooltipIcon />
-    </button>
+    <DsButton variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
   </Tooltip>
 );
 
@@ -445,15 +441,15 @@ export const SuggestedReplies: React.FC<{
       <span className="text-xs font-semibold text-typography-500">{t.label}</span>
       <div className="flex flex-wrap gap-2">
         {data.replies.map(reply => (
-          <button
+          <DsButton
             key={reply}
-            type="button"
+            variant="secondary"
+            size="sm"
             disabled={disabled}
             onClick={() => onSend(reply)}
-            className="rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-left text-sm text-primary-800 hover:bg-primary-100 disabled:opacity-50"
           >
             {reply}
-          </button>
+          </DsButton>
         ))}
       </div>
     </div>
@@ -645,8 +641,7 @@ const Conversation: React.FC<{ id: string; onOpenReview?: (reviewId: string) => 
           />
         )}
         <div className="flex flex-col gap-2">
-          <textarea
-            className={fieldClass}
+          <Textarea
             disabled={frozen}
             rows={3}
             value={draft}
@@ -807,18 +802,15 @@ export const BriefWriter: React.FC<{
           {t.close}
         </Button>
       </div>
-      <label className="text-xs font-semibold text-typography-500" htmlFor="brief-idea">
-        {t.ideaLabel}
-      </label>
-      <textarea
-        id="brief-idea"
-        className={fieldClass}
-        rows={3}
-        maxLength={4000}
-        value={idea}
-        placeholder={t.ideaPlaceholder}
-        onChange={event => setIdea(event.target.value)}
-      />
+      <Field label={t.ideaLabel}>
+        <Textarea
+          rows={3}
+          maxLength={4000}
+          value={idea}
+          placeholder={t.ideaPlaceholder}
+          onChange={event => setIdea(event.target.value)}
+        />
+      </Field>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           kind={brief ? "secondary" : "primary"}
@@ -837,28 +829,17 @@ export const BriefWriter: React.FC<{
       )}
       {brief && (
         <>
-          <label className="text-xs font-semibold text-typography-500" htmlFor="brief-title">
-            {en.roleplayLab.build.newTitle}
-          </label>
-          <input
-            id="brief-title"
-            className={fieldClass}
-            maxLength={120}
-            value={title}
-            onChange={event => setTitle(event.target.value)}
-          />
-          <label className="text-xs font-semibold text-typography-500" htmlFor="brief-text">
-            {t.briefLabel}
-          </label>
-          <p className="text-xs text-typography-500">{t.briefHint}</p>
-          <textarea
-            id="brief-text"
-            className={`${fieldClass} font-normal leading-relaxed`}
-            rows={16}
-            maxLength={8000}
-            value={brief}
-            onChange={event => setBrief(event.target.value)}
-          />
+          <Field label={en.roleplayLab.build.newTitle}>
+            <Input maxLength={120} value={title} onChange={event => setTitle(event.target.value)} />
+          </Field>
+          <Field label={t.briefLabel} hint={t.briefHint}>
+            <Textarea
+              rows={16}
+              maxLength={8000}
+              value={brief}
+              onChange={event => setBrief(event.target.value)}
+            />
+          </Field>
           <div>
             <Button
               kind="primary"
@@ -996,17 +977,14 @@ export const BuildView: React.FC<{
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-semibold text-typography-500" htmlFor="new-build">
-                {t.newTitle}
-              </label>
-              <input
-                id="new-build"
-                className={fieldClass}
-                value={title}
-                maxLength={120}
-                placeholder={t.newPlaceholder}
-                onChange={event => setTitle(event.target.value)}
-              />
+              <Field label={t.newTitle}>
+                <Input
+                  value={title}
+                  maxLength={120}
+                  placeholder={t.newPlaceholder}
+                  onChange={event => setTitle(event.target.value)}
+                />
+              </Field>
               <Button kind="primary" size="sm" disabled={creating} onClick={() => void start()}>
                 {creating ? t.starting : t.start}
               </Button>
@@ -1044,23 +1022,22 @@ export const BuildView: React.FC<{
             <ul className="flex flex-col gap-1">
               {shownBuilds.map(build => (
                 <li key={build.id}>
-                  <button
-                    type="button"
-                    aria-current={open === build.id}
-                    onClick={() => onOpen(build.id)}
-                    className={`w-full rounded-lg px-3 py-2 text-left text-sm ${
-                      open === build.id ? "bg-primary-50" : "hover:bg-neutral-50"
-                    }`}
+                  <div
+                    className={`rounded-ds-control ${open === build.id ? "bg-ds-accent-soft" : ""}`}
                   >
-                    <span className="block text-typography-900">
-                      {build.title}
-                      <BuildLabelTag build={build} />
-                    </span>
-                    <span className="block text-xs text-typography-500">
-                      {build.roleplay?.code ? `${build.roleplay.code} · ` : ""}
-                      {t.by(build.createdBy.split("@")[0], formatDateTime(build.createdAt))}
-                    </span>
-                  </button>
+                    <RowButton aria-current={open === build.id} onClick={() => onOpen(build.id)}>
+                      <span className="block min-w-0 flex-1 text-sm">
+                        <span className="block text-typography-900">
+                          {build.title}
+                          <BuildLabelTag build={build} />
+                        </span>
+                        <span className="block text-xs text-typography-500">
+                          {build.roleplay?.code ? `${build.roleplay.code} · ` : ""}
+                          {t.by(build.createdBy.split("@")[0], formatDateTime(build.createdAt))}
+                        </span>
+                      </span>
+                    </RowButton>
+                  </div>
                 </li>
               ))}
             </ul>

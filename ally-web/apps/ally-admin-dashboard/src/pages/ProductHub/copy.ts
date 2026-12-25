@@ -2031,7 +2031,7 @@ export const boardCopy = {
   days: (n: number) => `${n}d`,
   empty: "No Opportunities yet. An idea becomes one once it's accepted.",
   column: {
-    to_build: { name: "Opportunity", about: "PRD settled, waiting to be accepted" },
+    to_build: { name: "Opportunity", about: "Moved back, not being built yet" },
     accepted: { name: "Accepted for building", about: "Leader picked who builds it" },
     building: { name: "Building", about: "Being built now" },
     released: { name: "Released", about: "Live, newest first" },
@@ -3520,4 +3520,11 @@ export const needsHeadCopy = {
     "When every question is answered, the draft comes back as one card for the product owners to accept or reject.",
   draftLoading: "Loading the draft…",
   draftFailed: "Couldn't load this draft.",
+};
+
+/** Decisions' full screen. */
+export const focusModeCopy = {
+  enter: "Full screen",
+  exit: "Exit full screen",
+  exitHint: "Or press Esc",
 };

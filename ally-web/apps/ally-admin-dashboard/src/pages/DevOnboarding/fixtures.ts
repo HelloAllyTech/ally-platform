@@ -216,3 +216,7 @@ export const READING_FINDINGS = [
 ];
 
 export { say };
+
+/** The brand colours the dev preview shows in "Make it yours" (data, not styling). */
+export const PREVIEW_ACCENT = "#C4512D";
+export const PREVIEW_ACCENT_CONTRAST = "#B5431F";

@@ -1,5 +1,6 @@
 import { FC, useEffect, useMemo, useState } from "react";
 
+import { Button as DsButton, Input, RowButton } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -83,20 +84,20 @@ export const Contacts: FC = () => {
         className="py-3 pr-4 font-medium"
         aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}
       >
-        <button
-          type="button"
+        <DsButton
+          variant="ghost"
+          size="sm"
           onClick={() => setSort(prev => nextSort(prev, key))}
           title={active ? t.filters.sortedBy(columnLabel[key], sort.direction) : undefined}
-          className={`inline-flex items-center gap-1 font-medium hover:text-typography-900 ${
-            active ? "text-typography-900" : ""
-          }`}
           data-testid={`sort-${key}`}
+          icon={
+            active ? (
+              <span aria-hidden="true">{sort.direction === "asc" ? "▲" : "▼"}</span>
+            ) : undefined
+          }
         >
           {columnLabel[key]}
-          <span aria-hidden="true" className="w-3 text-xs">
-            {active ? (sort.direction === "asc" ? "▲" : "▼") : ""}
-          </span>
-        </button>
+        </DsButton>
       </TableHeader>
     );
   };
@@ -153,15 +154,16 @@ export const Contacts: FC = () => {
           >
             {t.searchLabel}
           </label>
-          <input
-            id="crm-search"
-            type="search"
-            enterKeyHint="search"
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
-            placeholder={t.searchPlaceholder}
-            className="w-full md:w-[320px] h-11 md:h-auto rounded border border-border-light px-3 py-2 bg-white text-base md:text-sm outline-none focus:border-primary-500"
-          />
+          <div className="w-full md:w-[320px]">
+            <Input
+              id="crm-search"
+              type="search"
+              enterKeyHint="search"
+              value={searchInput}
+              onChange={e => setSearchInput(e.target.value)}
+              placeholder={t.searchPlaceholder}
+            />
+          </div>
         </div>
         <div className="min-w-0 md:w-52">
           <ChoiceDropdown
@@ -229,31 +231,31 @@ export const Contacts: FC = () => {
           <ul className="flex flex-col divide-y divide-border-light border-y border-border-light">
             {contacts.map(contact => (
               <li key={contact.id}>
-                <button
-                  type="button"
+                <RowButton
                   onClick={() => setTarget({ id: contact.id })}
                   aria-label={t.filters.openContact(contact.fullName)}
-                  className="flex w-full min-h-[64px] flex-col gap-0.5 px-1 py-3 text-left active:bg-background-secondary"
                   data-testid="contact-card"
                 >
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-base font-medium text-typography-900">
-                      {contact.fullName}
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate text-base font-medium text-typography-900">
+                        {contact.fullName}
+                      </span>
+                      <span className="shrink-0 text-xs text-typography-700">
+                        {contact.lastLoggedOn ? formatDay(contact.lastLoggedOn) : t.table.never}
+                      </span>
                     </span>
-                    <span className="shrink-0 text-xs text-typography-700">
-                      {contact.lastLoggedOn ? formatDay(contact.lastLoggedOn) : t.table.never}
+                    <span className="truncate text-sm text-typography-700">
+                      {[contact.organization, contact.jobTitle].filter(Boolean).join(" · ") || "—"}
+                    </span>
+                    <span className="truncate text-xs text-typography-700">
+                      {t.columns.manager}:{" "}
+                      <span className="text-typography-900">
+                        {contact.relationshipManagerName ?? t.table.unassigned}
+                      </span>
                     </span>
                   </span>
-                  <span className="truncate text-sm text-typography-700">
-                    {[contact.organization, contact.jobTitle].filter(Boolean).join(" · ") || "—"}
-                  </span>
-                  <span className="truncate text-xs text-typography-700">
-                    {t.columns.manager}:{" "}
-                    <span className="text-typography-900">
-                      {contact.relationshipManagerName ?? t.table.unassigned}
-                    </span>
-                  </span>
-                </button>
+                </RowButton>
               </li>
             ))}
           </ul>

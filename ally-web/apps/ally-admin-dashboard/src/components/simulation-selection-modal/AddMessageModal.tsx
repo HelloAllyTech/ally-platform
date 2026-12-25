@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useForm } from "react-hook-form";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { PopupWrapper, Button } from "@components";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
@@ -53,12 +54,7 @@ export const AddMessageModal: FC<AddMessageModalProps> = ({
           rows={5}
         />
       ) : (
-        <input
-          id={field.id}
-          {...register(field.id)}
-          placeholder={field.placeholder}
-          className="border rounded-md px-2 py-2 outline-none text-base font-primary placeholder:text-typography-placeholder"
-        />
+        <Input id={field.id} {...register(field.id)} placeholder={field.placeholder} />
       )}
     </div>
   );

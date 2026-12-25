@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Input } from "@ally-ui-mono/design-system";
 import {
   CarbonToggle as Toggle,
   ComboBox,
@@ -158,14 +159,15 @@ export const Logs: FC = () => {
 
         <div className="flex flex-col gap-1 w-full sm:w-auto">
           <label className="text-xs text-typography-700">Search</label>
-          <input
-            type="search"
-            enterKeyHint="search"
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
-            placeholder="Filter log message"
-            className="w-full sm:w-[220px] rounded border border-border-light px-3 py-2 bg-white text-sm outline-none focus:border-primary-500"
-          />
+          <div className="w-full sm:w-[220px]">
+            <Input
+              type="search"
+              enterKeyHint="search"
+              value={searchInput}
+              onChange={e => setSearchInput(e.target.value)}
+              placeholder="Filter log message"
+            />
+          </div>
         </div>
 
         <Toggle

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { RadioGroup } from "@ally-ui-mono/design-system";
 import { useSaveAllyGuideTurnAsEvalCaseMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -60,24 +61,15 @@ export const SaveEvalCaseButton: React.FC<{ turnId: string }> = ({ turnId }) => 
         onClose={close}
       >
         <p>{strings.body}</p>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-xs tracking-wide text-typography-700">
-            {strings.kindLabel}
-          </legend>
-          {KINDS.map(option => (
-            <label key={option} className="flex items-start gap-2 text-sm text-typography-900">
-              <input
-                type="radio"
-                name={`eval-case-kind-${turnId}`}
-                value={option}
-                checked={kind === option}
-                onChange={() => setKind(option)}
-                className="mt-1"
-              />
-              <span>{strings[option]}</span>
-            </label>
-          ))}
-        </fieldset>
+        <div className="flex flex-col gap-2">
+          <p className="mb-1 text-xs tracking-wide text-typography-700">{strings.kindLabel}</p>
+          <RadioGroup
+            label={strings.kindLabel}
+            value={kind}
+            onValueChange={next => setKind(next as (typeof KINDS)[number])}
+            options={KINDS.map(option => ({ value: option, label: strings[option] }))}
+          />
+        </div>
         <TextInput
           id={`eval-case-title-${turnId}`}
           labelText={strings.titleLabel}

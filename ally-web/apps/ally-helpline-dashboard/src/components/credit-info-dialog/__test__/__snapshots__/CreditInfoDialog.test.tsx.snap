@@ -25,7 +25,7 @@ exports[`CreditInfoDialog > should match snapshot when fully populated 1`] = `
           class="cds--layer-two cds--modal-content cds--modal-scroll-content--no-fade p-0"
         >
           <div
-            class="bg-white h-fit w-[min(400px,95vw)] flex flex-col gap-6 rounded-[8px] items-center justify-center pb-10"
+            class="bg-white h-fit w-[min(400px,95vw)] flex flex-col gap-6 rounded-ds-card items-center justify-center pb-10"
           >
             <svg
               class="cursor-pointer self-end"

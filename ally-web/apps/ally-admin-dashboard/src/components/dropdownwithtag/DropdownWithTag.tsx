@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { ArrowSolid, Close } from "@assets";
 import { en } from "@constants";
 import { useCreatePortal } from "@hooks";
@@ -64,10 +65,10 @@ export const DropdownwithTag: React.FC<dropdownWithTagProps> = ({
   return (
     <>
       {initialValue.length > 0 && (
-        <div className="flex flex-wrap gap-x-1 text-base text-neutral-800">
+        <div className="flex flex-wrap gap-x-1 ds-type-body text-ds-ink">
           {en.userManagement.currentRoles}
           {initialValue.map((roleName, index) => (
-            <span key={roleName} className="text-typography-800">
+            <span key={roleName} className="text-ds-ink-2">
               {formatCapitalizedEnum(roleName)}
               {index < initialValue.length - 1 ? ", " : ""}
             </span>
@@ -76,37 +77,35 @@ export const DropdownwithTag: React.FC<dropdownWithTagProps> = ({
       )}
 
       <div className="w-full" ref={dropdownRef}>
-        <label className="block text-neutral-800 mb-2 font-primary text-base">
-          {label} {required && <span className="text-destructive-500">*</span>}
+        <label className="block text-ds-ink mb-2 ds-type-body">
+          {label} {required && <span className="text-ds-danger">*</span>}
         </label>
         <div className="relative" ref={triggerRef}>
           <div
-            className="border border-border-light rounded-md flex items-center gap-2 px-2 py-1 min-h-[40px] cursor-pointer"
+            className="border border-ds-line-strong rounded-ds-control flex items-center gap-2 px-2 py-1 min-h-[40px] cursor-pointer"
             onClick={() => setOpen(!open)}
           >
             <div className="flex flex-1 min-w-0 flex-wrap items-center gap-1.5 py-0.5">
               {value.length > 0 ? (
                 value.map(roleName => (
-                  <span
-                    key={roleName}
-                    className="flex max-w-full items-center bg-neutral-100 text-typography-900 pl-3 rounded-full text-base font-primary"
-                  >
+                  <Tag key={roleName}>
                     <span className="truncate">{formatCapitalizedEnum(roleName)}</span>
-                    <button
-                      className="px-2 flex-shrink-0"
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      iconOnly
                       onClick={e => handleClose(e, roleName)}
                       aria-label={en.userManagement.removeRole(formatCapitalizedEnum(roleName))}
-                    >
-                      <Close />
-                    </button>
-                  </span>
+                      icon={<Close />}
+                    />
+                  </Tag>
                 ))
               ) : (
-                <span className="text-typography-600 text-base font-primary">{placeholder}</span>
+                <span className="text-ds-muted ds-type-body">{placeholder}</span>
               )}
             </div>
 
-            <div className="flex-shrink-0 text-typography-800">
+            <div className="flex-shrink-0 text-ds-muted">
               <ArrowSolid />
             </div>
           </div>
@@ -118,7 +117,7 @@ export const DropdownwithTag: React.FC<dropdownWithTagProps> = ({
         createPortal(
           <div
             ref={portalRef}
-            className="fixed bg-white border rounded-md shadow-lg max-h-[180px] overflow-auto z-[9999] custom-scrollbar"
+            className="fixed bg-ds-surface border border-ds-line rounded-ds-control shadow-ds-float max-h-44 overflow-auto z-[9999] custom-scrollbar"
             style={{
               top: dropdownPosition.top,
               left: dropdownPosition.left,
@@ -132,7 +131,7 @@ export const DropdownwithTag: React.FC<dropdownWithTagProps> = ({
               return (
                 <div
                   key={role.id || role.value}
-                  className={`px-3 py-2 text-sm cursor-pointer font-primary ${isSelected ? "bg-neutral-100" : ""}`}
+                  className={`ds-type-body-compact px-3 py-2 cursor-pointer text-ds-ink ${isSelected ? "bg-ds-sunken" : ""}`}
                   onClick={() => toggleRole(role)}
                 >
                   {formatCapitalizedEnum(roleName)}

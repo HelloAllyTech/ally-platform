@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -68,13 +69,13 @@ export const PlanComposer: React.FC<{
       <div className="flex items-center gap-1">
         <h3 className="m-0 text-xs font-semibold text-typography-primary">{copy.composerLabel}</h3>
         <Tooltip label={copy.composerHelp} align="top">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<TooltipIcon />}
             aria-label={copy.composerHelp}
-          >
-            <TooltipIcon />
-          </button>
+          />
         </Tooltip>
       </div>
       {!spoken && (
@@ -83,13 +84,13 @@ export const PlanComposer: React.FC<{
             {copy.startAgent}
           </Button>
           <Tooltip label={copy.startAgentHelp} align="top">
-            <button
-              type="button"
-              className="inline-flex cursor-pointer items-center"
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon={<TooltipIcon />}
               aria-label={copy.startAgentHelp}
-            >
-              <TooltipIcon />
-            </button>
+            />
           </Tooltip>
         </div>
       )}

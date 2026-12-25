@@ -3,6 +3,7 @@ import React, { useState, useCallback, useMemo, useRef } from "react";
 import { useDispatch } from "react-redux";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateBadgeMutation,
   useUpdateBadgeMutation,
@@ -12,9 +13,10 @@ import {
   useDeleteBadgeIconMutation,
   baseAPI,
 } from "@api";
-import { DoubleArrowRight, TooltipIcon, Trash, ArrowDownFilled } from "@assets";
+import { DoubleArrowRight, Trash, ArrowDownFilled } from "@assets";
 import { ActionConfirmationPopup, Button, ToggleSwitch } from "@components";
-import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { InfoTip } from "@components/ally-guide/InfoTip";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { IconUploader } from "@components/icon-uploader";
 import { ImageSourceField } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";
@@ -46,24 +48,18 @@ const PanelHeader: React.FC<{
   onDelete?: () => void;
 }> = ({ onClose, isEditMode, onDelete }) => (
   <div className="flex items-center justify-between p-4 md:p-6">
-    <button
-      onClick={onClose}
-      className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800 max-md:min-h-10"
-    >
-      <DoubleArrowRight width={14} height={14} />
-      <span className="text-base font-tertiary font-[500]">
-        {isEditMode ? en.badge.editBadge : en.badge.createBadge}
-      </span>
-    </button>
+    <DsButton variant="ghost" onClick={onClose} icon={<DoubleArrowRight width={14} height={14} />}>
+      {isEditMode ? en.badge.editBadge : en.badge.createBadge}
+    </DsButton>
     {isEditMode && onDelete && (
-      <button
+      <DsButton
+        variant="ghost"
         onClick={onDelete}
-        className="p-2 text-typography-500 flex items-center gap-2 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
         title={en.badge.deleteBadge}
+        icon={<Trash width={18} height={18} />}
       >
-        <Trash width={18} height={18} />
-        <span className="text-base font-tertiary font-medium">{en.badge.deleteBadge}</span>
-      </button>
+        {en.badge.deleteBadge}
+      </DsButton>
     )}
   </div>
 );
@@ -530,11 +526,7 @@ export const CreateBadgeSidePanel: React.FC<CreateBadgeSidePanelProps> = ({
             <div className="flex items-center gap-1 shrink-0">
               <span>Criteria</span>
               {/* The shared Tooltip opens on tap and focus too; the hand-rolled one was hover-only. */}
-              <Tooltip label={en.badge.cannotChangeAfterPublishing} align="top">
-                <button type="button" className="cursor-pointer inline-flex items-center">
-                  <TooltipIcon />
-                </button>
-              </Tooltip>
+              <InfoTip label={en.badge.cannotChangeAfterPublishing} />
             </div>
             <div className="border-t border-border-light w-full" />
           </div>
@@ -550,44 +542,49 @@ export const CreateBadgeSidePanel: React.FC<CreateBadgeSidePanelProps> = ({
             >
               <Field label={criteriaConfig.label} required>
                 <div className="inline-flex items-center">
-                  <input
-                    type="number"
-                    min="0"
-                    value={formData.achievementParams?.count || 0}
-                    onChange={event => {
-                      const value = parseInt(event.target.value, 10);
-                      handleAchievementParamsChange(isNaN(value) ? 0 : value);
-                    }}
-                    placeholder="0"
-                    className={`border-none focus:outline-none text-base bg-transparent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
-                      criteriaConfig.unit ? "w-8 text-right" : "w-6 text-center"
-                    }`}
-                    // Scrolling over a focused number input silently changes its
-                    // value in the browser — blur so the page scrolls instead.
-                    onWheel={e => e.currentTarget.blur()}
-                  />
+                  <div className="w-24">
+                    <Input
+                      type="number"
+                      min="0"
+                      value={formData.achievementParams?.count || 0}
+                      onChange={event => {
+                        const value = parseInt(event.target.value, 10);
+                        handleAchievementParamsChange(isNaN(value) ? 0 : value);
+                      }}
+                      placeholder="0"
+                      // Scrolling over a focused number input silently changes its
+                      // value in the browser — blur so the page scrolls instead.
+                      onWheel={e => e.currentTarget.blur()}
+                    />
+                  </div>
                   {criteriaConfig.unit && (
                     <span className="text-base text-typography-600 ml-1 capitalize">
                       {criteriaConfig.unit}
                     </span>
                   )}
-                  <div className="flex flex-col justify-center items-center ml-2">
-                    <button
-                      type="button"
+                  <div className="flex items-center ml-2">
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label="Increase"
                       data-testid="criteria-increment-btn"
                       onClick={handleCriteriaIncrement}
-                      className="text-typography-400 p-2 md:p-1 rotate-180 hover:text-typography-600 leading-none"
-                    >
-                      <ArrowDownFilled width={10} height={10} />
-                    </button>
-                    <button
-                      type="button"
+                      icon={
+                        <span className="rotate-180">
+                          <ArrowDownFilled width={10} height={10} />
+                        </span>
+                      }
+                    />
+                    <DsButton
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      aria-label="Decrease"
                       data-testid="criteria-decrement-btn"
                       onClick={handleCriteriaDecrement}
-                      className="text-typography-400 p-2 md:p-1 hover:text-typography-600 leading-none"
-                    >
-                      <ArrowDownFilled width={10} height={10} />
-                    </button>
+                      icon={<ArrowDownFilled width={10} height={10} />}
+                    />
                   </div>
                 </div>
               </Field>

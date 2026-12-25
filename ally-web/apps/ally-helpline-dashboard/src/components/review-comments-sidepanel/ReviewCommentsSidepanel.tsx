@@ -2,6 +2,7 @@ import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
 import { CloseIcon } from "@assets";
 import { GeneralCommentsToShow, ThreadsToShow } from "@components";
@@ -82,14 +83,15 @@ const ReviewCommentsSidepanel = ({
           {t("review.details.comments")}
         </div>
         {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            className="lg:hidden -mr-2 inline-flex h-10 w-10 items-center justify-center text-typography-700"
-          >
-            <CloseIcon />
-          </button>
+          <div className="lg:hidden -mr-2">
+            <Button
+              variant="ghost"
+              iconOnly
+              onClick={onClose}
+              aria-label={t("common.close")}
+              icon={<CloseIcon />}
+            />
+          </div>
         )}
       </div>
       <div className="w-full px-4">

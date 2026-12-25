@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Controller } from "react-hook-form";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { ImageUpload, Tabs } from "@ally-ui-mono/ui-shared";
 import {
   Button,
@@ -135,15 +136,13 @@ export const UserModal: React.FC<UserModalProps> = ({
               {field.label}
               {field.required && <span className="text-destructive-500">*</span>}
             </label>
-            <input
+            <Input
               {...controllerField}
               value={controllerField.value ?? ""}
               id={field.id}
               type={field.inputType}
               placeholder={field.placeholder}
-              className={`border rounded-md px-2 py-2 outline-none text-base font-primary placeholder:text-typography-placeholder ${
-                fieldState.error ? "border-destructive-500" : "border-border-light"
-              }`}
+              aria-invalid={fieldState.error ? true : undefined}
             />
             {fieldState.error?.type === "maxLength" && (
               <span className="text-destructive-500 text-base">
@@ -321,13 +320,12 @@ export const UserModal: React.FC<UserModalProps> = ({
           {field.label}
         </label>
 
-        <input
+        <Input
           id={field.id}
           type={field.inputType}
           value={details?.[field.id] ?? ""}
           placeholder={field.placeholder ?? ""}
           disabled
-          className="border rounded-md px-2 py-2 outline-none text-base font-primary"
         />
       </div>
     );
@@ -430,7 +428,6 @@ export const UserModal: React.FC<UserModalProps> = ({
                       switchStyles={{
                         height: "20px",
                         width: "20px",
-                        boxShadow: "0px 0.67px 1.33px 0px #0000001A",
                         transform: tab.value ? "translateX(23px)" : "translateX(2px)",
                       }}
                     />

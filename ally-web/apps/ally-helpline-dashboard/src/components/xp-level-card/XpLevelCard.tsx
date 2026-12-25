@@ -3,6 +3,7 @@ import { FC } from "react";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { ProgressSummary } from "@types";
 import { cn } from "@utils";
 
@@ -64,15 +65,17 @@ const XpLevelCard: FC<XpLevelCardProps> = ({ summary, onViewProgress, className 
           </div>
         </div>
         {onViewProgress && (
-          <button
-            type="button"
-            onClick={onViewProgress}
-            className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm text-typography-700 hover:bg-white max-md:min-h-11"
-            data-testid="progress-hero-view"
-          >
-            {t("progress.hero.viewProgress")}
-            <ChevronRight className="h-4 w-4" aria-hidden />
-          </button>
+          <div className="shrink-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onViewProgress}
+              data-testid="progress-hero-view"
+            >
+              {t("progress.hero.viewProgress")}
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </Button>
+          </div>
         )}
       </div>
 

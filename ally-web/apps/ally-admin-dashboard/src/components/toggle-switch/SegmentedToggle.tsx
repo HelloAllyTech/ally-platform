@@ -1,3 +1,5 @@
+import { Button } from "@ally-ui-mono/design-system";
+
 export interface SegmentedToggleOption<T extends string = string> {
   label: string;
   value: T;
@@ -15,35 +17,24 @@ export const SegmentedToggle = <T extends string = string>({
   options,
   onChange,
   label = "Segmented toggle",
-}: SegmentedToggleProps<T>) => {
-  return (
-    <div
-      // Carbon content switcher: square segments in one bordered strip; the selected
-      // segment is inverse (text-primary ground, white label), labels stay Regular.
-      className="inline-flex items-stretch border border-typography-900 bg-white"
-      role="tablist"
-      aria-label={label}
-    >
-      {options.map(option => {
-        const isSelected = option.value === value;
-
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="tab"
-            aria-selected={isSelected}
-            className={`h-8 px-4 text-sm font-normal transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 ${
-              isSelected
-                ? "bg-typography-900 text-white"
-                : "text-typography-700 hover:bg-gray-100 hover:text-typography-900"
-            }`}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-};
+}: SegmentedToggleProps<T>) => (
+  // One strip of library buttons: the selected segment is the filled one. The library's Tabs
+  // would need panels and selects on mouse down, so the tab roles are set here instead.
+  <div className="inline-flex items-stretch gap-1" role="tablist" aria-label={label}>
+    {options.map(option => {
+      const isSelected = option.value === value;
+      return (
+        <Button
+          key={option.value}
+          role="tab"
+          aria-selected={isSelected}
+          variant={isSelected ? "secondary" : "ghost"}
+          size="sm"
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </Button>
+      );
+    })}
+  </div>
+);

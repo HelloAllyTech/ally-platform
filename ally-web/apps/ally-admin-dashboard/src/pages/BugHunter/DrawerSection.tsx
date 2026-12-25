@@ -2,6 +2,8 @@ import { FC, ReactNode, useId, useState } from "react";
 
 import { ArrowDown } from "@icons";
 
+import { RowButton } from "@ally-ui-mono/design-system";
+
 /**
  * One collapsed section of the bug drawer: a full-width header that opens and
  * closes it, closed by default.
@@ -28,22 +30,22 @@ export const DrawerSection: FC<{
 
   return (
     <section data-testid={testId} className="border-t border-border-light">
-      <button
-        type="button"
+      <RowButton
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen(isOpen => !isOpen)}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 py-3 text-left"
       >
-        <span className="text-sm font-semibold text-typography-900">{title}</span>
-        <span className="flex items-center gap-2 text-xs text-typography-500 tabular-nums">
-          {hint}
-          <ArrowDown
-            aria-hidden="true"
-            className={`transition-transform ${open ? "rotate-180" : ""}`}
-          />
+        <span className="flex w-full items-center justify-between gap-3">
+          <span className="text-sm font-semibold text-typography-900">{title}</span>
+          <span className="flex items-center gap-2 text-xs text-typography-500 tabular-nums">
+            {hint}
+            <ArrowDown
+              aria-hidden="true"
+              className={`transition-transform ${open ? "rotate-180" : ""}`}
+            />
+          </span>
         </span>
-      </button>
+      </RowButton>
       {open && (
         <div id={bodyId} className="flex flex-col gap-3 pb-4">
           {children}

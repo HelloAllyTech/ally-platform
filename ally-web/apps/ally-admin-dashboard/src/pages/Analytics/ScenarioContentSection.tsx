@@ -172,7 +172,8 @@ export const OpportunityGrid = ({
                   style={{
                     background: style.background,
                     color: style.color,
-                    boxShadow: cell.tagged ? `inset 0 0 0 2px ${TAGGED_OUTLINE}` : undefined,
+                    outline: cell.tagged ? `2px solid ${TAGGED_OUTLINE}` : undefined,
+                    outlineOffset: cell.tagged ? -2 : undefined,
                   }}
                 >
                   {cell.value === null ? "—" : Math.round(cell.value)}
@@ -199,7 +200,7 @@ export const OpportunityGrid = ({
         <span
           aria-hidden
           className="inline-block h-3 w-4 rounded-sm"
-          style={{ boxShadow: `inset 0 0 0 2px ${TAGGED_OUTLINE}` }}
+          style={{ outline: `2px solid ${TAGGED_OUTLINE}`, outlineOffset: -2 }}
         />
         tagged on the scenario
       </span>

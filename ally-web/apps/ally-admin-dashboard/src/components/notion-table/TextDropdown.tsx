@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 
 import clsx from "clsx";
 
+import { Button as DsButton, Input, RowButton } from "@ally-ui-mono/design-system";
 import { ArrowDownFilled } from "@assets";
 import { useClickOutside, useCreatePortal } from "@hooks";
 
@@ -228,28 +229,21 @@ export const TextDropdown = ({
     <div className={clsx("relative w-full", className)}>
       {/* Dropdown Trigger */}
       <div ref={triggerRef}>
-        <button
-          type="button"
+        <RowButton
           onMouseDown={e => {
             e.stopPropagation();
             toggleDropdown();
           }}
           onKeyDown={handleKeyDown}
           disabled={disabled}
-          className={clsx(
-            "w-full bg-transparent py-2 text-left",
-            "flex items-center justify-between",
-            {
-              "bg-background-secondary cursor-not-allowed": disabled,
-              "cursor-pointer": !disabled,
-            },
-          )}
         >
-          <div className={clsx("break-words mr-1", { "text-typography-placeholder": !value })}>
-            {finalDisplayValue}
-          </div>
-          {!disabled && <ArrowDownFilled width={8} height={8} />}
-        </button>
+          <span className="flex w-full items-center justify-between">
+            <span className={clsx("break-words mr-1", { "text-typography-placeholder": !value })}>
+              {finalDisplayValue}
+            </span>
+            {!disabled && <ArrowDownFilled width={8} height={8} />}
+          </span>
+        </RowButton>
       </div>
 
       {/* Dropdown Menu */}
@@ -266,7 +260,7 @@ export const TextDropdown = ({
           {/* Search Input */}
           {isSearchable && (
             <div className="p-2 border-b border-border-light">
-              <input
+              <Input
                 ref={searchInputRef}
                 type="text"
                 placeholder={searchPlaceholder}
@@ -279,7 +273,6 @@ export const TextDropdown = ({
                 // typed, and keyboard navigation of a filtered list is worth
                 // having regardless.
                 onKeyDown={handleKeyDown}
-                className="w-full px-2 py-1 text-sm border border-border-light rounded focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
               />
             </div>
           )}
@@ -291,17 +284,19 @@ export const TextDropdown = ({
             ago, which is exactly when someone is looking for it.
           */}
           {canCommitCustomValue && (
-            <button
-              type="button"
-              data-testid="dropdown-use-typed-value"
-              onMouseDown={e => {
-                e.stopPropagation();
-                commitCustomValue();
-              }}
-              className="w-full px-3 py-2 text-left text-sm text-primary-600 hover:bg-background-secondary border-b border-border-light"
-            >
-              Use “{trimmedSearch}”
-            </button>
+            <div className="border-b border-border-light">
+              <DsButton
+                variant="ghost"
+                size="sm"
+                data-testid="dropdown-use-typed-value"
+                onMouseDown={e => {
+                  e.stopPropagation();
+                  commitCustomValue();
+                }}
+              >
+                Use “{trimmedSearch}”
+              </DsButton>
+            </div>
           )}
 
           {/* Options List */}
@@ -368,13 +363,9 @@ export const TextDropdown = ({
             {/* Load More Button */}
             {onLoadMore && (
               <div className="px-3 py-2 border-t border-border-light">
-                <button
-                  type="button"
-                  onClick={onLoadMore}
-                  className="w-full text-sm text-center text-typography-500 hover:text-typography-700 font-medium"
-                >
+                <DsButton variant="ghost" size="sm" onClick={onLoadMore}>
                   Load More
-                </button>
+                </DsButton>
               </div>
             )}
           </div>

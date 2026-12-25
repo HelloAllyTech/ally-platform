@@ -3,6 +3,8 @@ import "@constants";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
+
 const { toastFn, state } = vi.hoisted(() => ({
   toastFn: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
   state: {
@@ -72,9 +74,9 @@ describe("BlogShareReview", () => {
     expect(state.create).toHaveBeenCalledWith({ id: "p1", days: 14 });
   });
 
-  it("creates with the chosen number of days", () => {
+  it("creates with the chosen number of days", async () => {
     render(<BlogShareReview post={draft} onClose={vi.fn()} />);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "60" } });
+    await pickOption(screen.getByRole("combobox"), /60/);
     fireEvent.click(screen.getByTestId("blog-share-create"));
     expect(state.create).toHaveBeenCalledWith({ id: "p1", days: 60 });
   });

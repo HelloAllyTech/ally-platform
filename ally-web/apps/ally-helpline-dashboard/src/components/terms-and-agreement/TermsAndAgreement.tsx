@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Checkbox } from "@ally-ui-mono/design-system";
 import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components";
 import { PRIVACY_POLICY_URL } from "@constants";
@@ -40,7 +41,7 @@ const TermsAndAgreement = ({ isOpen, handleAgreeButtonClick }) => {
                   {item.content.map((content, index) => (
                     <div key={index} className="flex flex-row w-full">
                       <div className="w-[6px] h-[6px] bg-typography-900 rounded-full mr-2 ml-3 mt-[9px]" />
-                      <div className="flex text-[14px] flex-wrap text-typography-800 w-[96%]">
+                      <div className="ds-type-body-compact flex flex-wrap text-typography-800 w-[96%]">
                         {parseContent(content)}
                       </div>
                     </div>
@@ -49,7 +50,7 @@ const TermsAndAgreement = ({ isOpen, handleAgreeButtonClick }) => {
               </div>
             ))}
           </div>
-          <div className="text-[12px] text-typography-900 font-primary text-center pt-2">
+          <div className="ds-type-caption text-ds-ink text-center pt-2">
             {t("terms.footerPrefix")}
             <a
               href={PRIVACY_POLICY_URL}
@@ -63,15 +64,11 @@ const TermsAndAgreement = ({ isOpen, handleAgreeButtonClick }) => {
           </div>
           <div className="pt-2 flex text-typography-700 font-primary justify-between items-center">
             <div className="flex items-center gap-2 p-2">
-              <input
-                type="checkbox"
-                id="agreement_checkbox"
+              <Checkbox
+                label={t("terms.agreeLabel")}
                 checked={agreeCheck}
-                onChange={() => setAgreeCheck(prev => !prev)}
+                onCheckedChange={setAgreeCheck}
               />
-              <label htmlFor="agreement_checkbox" className="text-[13px] text-typography-900">
-                {t("terms.agreeLabel")}
-              </label>
             </div>
             <Button
               className="w-[100px] h-[40px] font-semibold text-base font-tertiary"

@@ -3,6 +3,8 @@ import { FC } from "react";
 import { Loader2, Pause, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { useDescriptionNarration } from "./useDescriptionNarration";
 
 interface DescriptionNarrationButtonProps {
@@ -26,21 +28,22 @@ export const DescriptionNarrationButton: FC<DescriptionNarrationButtonProps> = (
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <button
-        type="button"
+      <Button
+        variant="secondary"
         data-testid="description-narration-button"
         data-state={status}
         aria-label={label}
         onClick={toggle}
         disabled={status === "loading"}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-primary-500 px-3 font-primary text-sm text-primary-500 transition-colors hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:opacity-60"
+        icon={
+          <Icon
+            aria-hidden="true"
+            className={`h-4 w-4 ${status === "loading" ? "animate-spin" : ""}`}
+          />
+        }
       >
-        <Icon
-          aria-hidden="true"
-          className={`h-4 w-4 ${status === "loading" ? "animate-spin" : ""}`}
-        />
         {label}
-      </button>
+      </Button>
       {status === "error" && (
         <span role="alert" className="font-primary text-xs text-red-600">
           {t(

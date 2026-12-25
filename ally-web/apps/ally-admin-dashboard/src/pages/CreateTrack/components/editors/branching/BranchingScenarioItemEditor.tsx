@@ -7,8 +7,11 @@ import {
   Button as DsButton,
   Combobox,
   Field,
+  FileInput,
+  type FileInputHandle,
   Input,
   RadioGroup,
+  RowButton,
 } from "@ally-ui-mono/design-system";
 import { TooltipIcon, Trash } from "@assets";
 import { Button } from "@components";
@@ -519,42 +522,46 @@ export const BranchingScenarioItemEditor: FC<BranchingScenarioItemEditorProps> =
                 const isStart = node.id === content.startNodeId;
                 const nodeEnding = isEnding(node);
                 return (
-                  <button
+                  <div
                     key={node.id}
-                    type="button"
-                    onClick={() => setSelectedId(node.id)}
-                    aria-current={node.id === selected.id}
-                    className={`text-left rounded-md border px-3 py-2 transition-colors ${
+                    className={`rounded-ds-control border ${
                       node.id === selected.id
-                        ? "border-primary-400 bg-primary-50"
-                        : "border-border-light hover:bg-secondary-50"
+                        ? "border-ds-accent bg-ds-accent-soft"
+                        : "border-ds-line"
                     }`}
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-medium text-typography-900">
-                        {sceneLabel(node)}
+                    <RowButton
+                      onClick={() => setSelectedId(node.id)}
+                      aria-current={node.id === selected.id}
+                    >
+                      <span className="block min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-medium text-ds-ink">
+                            {sceneLabel(node)}
+                          </span>
+                          {problemNodeIds.has(node.id) && (
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full bg-destructive-500"
+                              role="img"
+                              aria-label="Needs attention"
+                            />
+                          )}
+                        </span>
+                        <span className="block text-xs text-ds-muted">
+                          {isStart ? "Start · " : ""}
+                          {nodeEnding
+                            ? `Ending · ${
+                                node.outcome
+                                  ? OUTCOME_OPTIONS.find(o => o.value === node.outcome)?.label
+                                  : "No outcome"
+                              } · ${endingScore(node)}`
+                            : node.choices?.length === 1
+                              ? "Scene · 1 button"
+                              : `Scene · ${node.choices?.length ?? 0} choices`}
+                        </span>
                       </span>
-                      {problemNodeIds.has(node.id) && (
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full bg-destructive-500"
-                          role="img"
-                          aria-label="Needs attention"
-                        />
-                      )}
-                    </span>
-                    <span className="block text-xs text-typography-500">
-                      {isStart ? "Start · " : ""}
-                      {nodeEnding
-                        ? `Ending · ${
-                            node.outcome
-                              ? OUTCOME_OPTIONS.find(o => o.value === node.outcome)?.label
-                              : "No outcome"
-                          } · ${endingScore(node)}`
-                        : node.choices?.length === 1
-                          ? "Scene · 1 button"
-                          : `Scene · ${node.choices?.length ?? 0} choices`}
-                    </span>
-                  </button>
+                    </RowButton>
+                  </div>
                 );
               })}
             </div>
@@ -848,12 +855,11 @@ const SceneImageField: FC<SceneImageFieldProps> = ({
   castOptions,
 }) => {
   const { upload, isUploading } = useTrackMediaUpload();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<FileInputHandle>(null);
   const image = node.image;
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (fileInputRef.current) fileInputRef.current.value = "";
+  const handleFileChange = async (files: File[]) => {
+    const file = files[0];
     if (!file) return;
     if (!QUESTION_IMAGE_CONTENT_TYPES.includes(file.type)) {
       toast.error("Choose a JPG, PNG, WebP or GIF image.");
@@ -877,12 +883,10 @@ const SceneImageField: FC<SceneImageFieldProps> = ({
         <span className={labelClass}>Image (optional)</span>
         <HelpTip label="A picture shown with the scene — a face, a room, a screen. JPG, PNG, WebP or GIF up to 5 MB. Keep it small: the learner has to load it before they can read on." />
       </span>
-      <input
+      <FileInput
         ref={fileInputRef}
-        type="file"
         accept="image/*"
-        className="hidden"
-        onChange={handleFileChange}
+        onFiles={handleFileChange}
         data-testid="branching-image-file-input"
       />
       <ImageSourceField
@@ -919,7 +923,7 @@ const SceneImageField: FC<SceneImageFieldProps> = ({
               <Button
                 variant={ButtonVariant.SECONDARY}
                 className="!h-8 w-fit text-xs"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => fileInputRef.current?.open()}
                 disabled={isUploading}
               >
                 {isUploading ? "Uploading…" : "Replace"}
@@ -938,7 +942,7 @@ const SceneImageField: FC<SceneImageFieldProps> = ({
           <Button
             variant={ButtonVariant.SECONDARY}
             className="!h-9 w-fit text-sm"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => fileInputRef.current?.open()}
             disabled={isUploading}
           >
             {isUploading ? "Uploading…" : "Upload image"}

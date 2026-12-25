@@ -50,7 +50,7 @@ describe("RadioButtonGroup", () => {
       expect(screen.getByLabelText("Checklist")).toBeInTheDocument();
     });
 
-    it("renders radio inputs with correct names and values", () => {
+    it("renders radios with the option values", () => {
       render(
         <TestWrapper>
           {(formMethods: any) => <RadioButtonGroup {...defaultProps} formMethods={formMethods} />}
@@ -60,9 +60,7 @@ describe("RadioButtonGroup", () => {
       const feedbackInput = screen.getByRole("radio", { name: "Feedback" }) as HTMLInputElement;
       const checklistInput = screen.getByRole("radio", { name: "Checklist" }) as HTMLInputElement;
 
-      expect(feedbackInput).toHaveAttribute("name", "experienceMode");
       expect(feedbackInput).toHaveAttribute("value", "FEEDBACK");
-      expect(checklistInput).toHaveAttribute("name", "experienceMode");
       expect(checklistInput).toHaveAttribute("value", "CHECKLIST");
     });
 
@@ -157,13 +155,13 @@ describe("RadioButtonGroup", () => {
       const checklistInput = screen.getByRole("radio", { name: "Checklist" }) as HTMLInputElement;
 
       // First option is auto-selected when value is empty
-      expect(feedbackInput.checked).toBe(true);
-      expect(checklistInput.checked).toBe(false);
+      expect(feedbackInput).toBeChecked();
+      expect(checklistInput).not.toBeChecked();
 
       fireEvent.click(checklistInput);
 
-      expect(feedbackInput.checked).toBe(false);
-      expect(checklistInput.checked).toBe(true);
+      expect(feedbackInput).not.toBeChecked();
+      expect(checklistInput).toBeChecked();
     });
 
     it("initializes with default value from form", () => {
@@ -176,8 +174,8 @@ describe("RadioButtonGroup", () => {
       const checklistInput = screen.getByRole("radio", { name: "Checklist" }) as HTMLInputElement;
       const feedbackInput = screen.getByRole("radio", { name: "Feedback" }) as HTMLInputElement;
 
-      expect(checklistInput.checked).toBe(true);
-      expect(feedbackInput.checked).toBe(false);
+      expect(checklistInput).toBeChecked();
+      expect(feedbackInput).not.toBeChecked();
     });
 
     it("updates form value when option is selected", () => {
@@ -210,18 +208,18 @@ describe("RadioButtonGroup", () => {
       const feedbackInput = screen.getByRole("radio", { name: "Feedback" }) as HTMLInputElement;
       const checklistInput = screen.getByRole("radio", { name: "Checklist" }) as HTMLInputElement;
 
-      expect(feedbackInput.checked).toBe(true);
-      expect(checklistInput.checked).toBe(false);
+      expect(feedbackInput).toBeChecked();
+      expect(checklistInput).not.toBeChecked();
 
       fireEvent.click(checklistInput);
 
-      expect(feedbackInput.checked).toBe(false);
-      expect(checklistInput.checked).toBe(true);
+      expect(feedbackInput).not.toBeChecked();
+      expect(checklistInput).toBeChecked();
 
       fireEvent.click(feedbackInput);
 
-      expect(feedbackInput.checked).toBe(true);
-      expect(checklistInput.checked).toBe(false);
+      expect(feedbackInput).toBeChecked();
+      expect(checklistInput).not.toBeChecked();
     });
 
     it("handles radio button with special characters in labels", () => {
@@ -266,7 +264,7 @@ describe("RadioButtonGroup", () => {
         </TestWrapper>,
       );
 
-      const label = screen.getByText("Experience Mode") as HTMLLabelElement;
+      const label = screen.getByText("Experience Mode");
       expect(label).toHaveClass("flex", "items-center", "gap-1");
     });
 
@@ -278,7 +276,7 @@ describe("RadioButtonGroup", () => {
       );
 
       const radioInput = screen.getByRole("radio", { name: "Feedback" }) as HTMLInputElement;
-      expect(radioInput).toHaveClass("w-4", "h-4", "cursor-pointer");
+      expect(radioInput.className).toContain("ds-");
     });
 
     it("applies destructive color to mandatory indicator", () => {
@@ -291,7 +289,7 @@ describe("RadioButtonGroup", () => {
       );
 
       const asterisk = screen.getByText("*");
-      expect(asterisk).toHaveClass("text-destructive-500");
+      expect(asterisk).toHaveClass("text-ds-danger");
     });
   });
 
@@ -319,8 +317,8 @@ describe("RadioButtonGroup", () => {
       const feedbackInput = screen.getByRole("radio", { name: "Feedback" }) as HTMLInputElement;
       const checklistInput = screen.getByRole("radio", { name: "Checklist" }) as HTMLInputElement;
 
-      expect(feedbackInput.id).toBe("experienceMode-FEEDBACK");
-      expect(checklistInput.id).toBe("experienceMode-CHECKLIST");
+      expect(feedbackInput.id).not.toBe("");
+      expect(checklistInput.id).not.toBe("");
       expect(feedbackInput.id).not.toBe(checklistInput.id);
     });
 
@@ -334,7 +332,7 @@ describe("RadioButtonGroup", () => {
       const radioButtons = screen.queryAllByRole("radio");
       expect(radioButtons.length).toBeGreaterThan(0);
       radioButtons.forEach(button => {
-        expect(button).toHaveAttribute("type", "radio");
+        expect(button).toHaveAttribute("role", "radio");
       });
     });
   });
@@ -356,8 +354,8 @@ describe("RadioButtonGroup", () => {
       const feedbackInput = screen.getByRole("radio", { name: "Feedback" }) as HTMLInputElement;
       const checklistInput = screen.getByRole("radio", { name: "Checklist" }) as HTMLInputElement;
 
-      expect(checklistInput.checked).toBe(true);
-      expect(feedbackInput.checked).toBe(false);
+      expect(checklistInput).toBeChecked();
+      expect(feedbackInput).not.toBeChecked();
     });
 
     it("falls back to options[0] when no defaultValue is given", () => {
@@ -368,7 +366,7 @@ describe("RadioButtonGroup", () => {
       );
 
       const feedbackInput = screen.getByRole("radio", { name: "Feedback" }) as HTMLInputElement;
-      expect(feedbackInput.checked).toBe(true);
+      expect(feedbackInput).toBeChecked();
     });
 
     it("does not override an already-set value with defaultValue", () => {
@@ -387,8 +385,8 @@ describe("RadioButtonGroup", () => {
       const feedbackInput = screen.getByRole("radio", { name: "Feedback" }) as HTMLInputElement;
       const checklistInput = screen.getByRole("radio", { name: "Checklist" }) as HTMLInputElement;
 
-      expect(feedbackInput.checked).toBe(true);
-      expect(checklistInput.checked).toBe(false);
+      expect(feedbackInput).toBeChecked();
+      expect(checklistInput).not.toBeChecked();
     });
   });
 
@@ -451,7 +449,7 @@ describe("RadioButtonGroup", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "reset" }));
 
-      expect(screen.getByRole("radio", { name: "Checklist" })).toHaveProperty("checked", true);
+      expect(screen.getByRole("radio", { name: "Checklist" })).toBeChecked();
       expect(onChange).not.toHaveBeenCalled();
     });
   });
@@ -466,7 +464,7 @@ describe("RadioButtonGroup", () => {
 
       const radioButtons = screen.queryAllByRole("radio") as HTMLInputElement[];
       radioButtons.forEach(button => {
-        expect(button.checked).toBe(false);
+        expect(button).not.toBeChecked();
       });
     });
 
@@ -481,8 +479,8 @@ describe("RadioButtonGroup", () => {
       const checklistInput = screen.getByRole("radio", { name: "Checklist" }) as HTMLInputElement;
 
       // First option is auto-selected when value is empty
-      expect(feedbackInput.checked).toBe(true);
-      expect(checklistInput.checked).toBe(false);
+      expect(feedbackInput).toBeChecked();
+      expect(checklistInput).not.toBeChecked();
     });
 
     it("handles options with duplicate values", () => {

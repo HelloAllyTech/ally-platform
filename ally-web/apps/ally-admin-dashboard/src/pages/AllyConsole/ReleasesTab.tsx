@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -175,9 +176,9 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
                   data-testid="release-row"
                 >
                   <TableCell className="py-3 pr-4">
-                    <button
-                      type="button"
-                      className="font-medium text-primary-500 hover:underline"
+                    <DsButton
+                      variant="link"
+                      size="sm"
                       aria-label={strings.open(version)}
                       onClick={event => {
                         event.stopPropagation();
@@ -185,7 +186,7 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
                       }}
                     >
                       {version}
-                    </button>
+                    </DsButton>
                   </TableCell>
                   <TableCell className="py-3 pr-4">
                     <ReleaseStatusPill

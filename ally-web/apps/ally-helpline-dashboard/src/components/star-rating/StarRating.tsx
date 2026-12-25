@@ -1,5 +1,6 @@
 import { FC, KeyboardEvent, useState } from "react";
 
+import { Button, type ButtonSize } from "@ally-ui-mono/design-system";
 import { STAR_PALETTE, StarState } from "@constants/rating";
 
 export type StarRatingSize = "sm" | "md" | "lg";
@@ -19,6 +20,8 @@ interface StarRatingProps {
 }
 
 const TOTAL_STARS = 5;
+
+const BUTTON_SIZE: Record<StarRatingSize, ButtonSize> = { sm: "sm", md: "sm", lg: "lg" };
 
 const SIZE_PX: Record<StarRatingSize, number> = { sm: 20, md: 26, lg: 34 };
 
@@ -102,9 +105,11 @@ export const StarRating: FC<StarRatingProps> = ({
         const isActive = star <= activeCount;
         const state: StarState = isActive ? (hovered ? "hover" : "filled") : "empty";
         return (
-          <button
+          <Button
             key={star}
-            type="button"
+            variant="ghost"
+            size={BUTTON_SIZE[size]}
+            iconOnly
             role="radio"
             aria-checked={star === current}
             aria-label={starLabel(star, TOTAL_STARS)}
@@ -116,12 +121,8 @@ export const StarRating: FC<StarRatingProps> = ({
             onMouseEnter={() => !readOnly && setHovered(star)}
             onMouseLeave={() => !readOnly && setHovered(0)}
             onKeyDown={e => handleKeyDown(e, star)}
-            className={`flex items-center justify-center rounded p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 max-md:p-2 ${
-              readOnly ? "cursor-default" : "cursor-pointer hover:scale-110"
-            }`}
-          >
-            <StarGlyph state={state} px={px} />
-          </button>
+            icon={<StarGlyph state={state} px={px} />}
+          />
         );
       })}
     </div>

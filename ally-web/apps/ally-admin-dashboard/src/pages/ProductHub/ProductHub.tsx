@@ -24,6 +24,7 @@ import {
   NewInterviewNotePage,
 } from "./interviews/InterviewsPages";
 import { DecisionStream } from "./needs-you/DecisionStream";
+import { FocusMode } from "./needs-you/FocusMode";
 import { GeneratedDraftPage } from "./needs-you/GeneratedDraftPage";
 import { LeaderDecisionPage } from "./needs-you/LeaderDecisionPage";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
@@ -131,8 +132,10 @@ export const ProductHub: React.FC = () => {
       className={`hub-sans ${PHONE_CONTROLS} relative flex h-full flex-col overflow-hidden bg-ds-paper font-ds-serif text-ds-ink`}
       data-testid="product-hub"
     >
-      <HubHeader needsYouCount={count} onMenu={() => setMenu(true)} />
-      <HubTabs needsYouCount={count} needs={needsYou} />
+      <div className="contents" data-focus-hide>
+        <HubHeader needsYouCount={count} onMenu={() => setMenu(true)} />
+        <HubTabs needsYouCount={count} needs={needsYou} />
+      </div>
       <div className="flex min-h-0 flex-1">
         <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto" data-testid="hub-page">
           <Routes>
@@ -142,17 +145,23 @@ export const ProductHub: React.FC = () => {
             {/* 12-22: the notes feed is under Home's box; one note opens read-only. */}
             <Route path={HUB_SEGMENTS.notes} element={<Navigate to={hubPath.home()} replace />} />
             <Route path={`${HUB_SEGMENTS.notes}/:id`} element={<NotePage />} />
-            <Route
-              path={HUB_SEGMENTS.needsYou}
-              element={<DecisionStream whenEmpty={<NeedsYouPage />} />}
-            />
-            {/* 12-15 (HP11): a product owner's decision, under Decisions. */}
-            <Route path={`${HUB_SEGMENTS.needsYou}/decide/:id`} element={<OwnerDecisionPage />} />
-            <Route
-              path={`${HUB_SEGMENTS.needsYou}/leader/:code`}
-              element={<LeaderDecisionPage />}
-            />
-            <Route path={`${HUB_SEGMENTS.needsYou}/drafts/:id`} element={<GeneratedDraftPage />} />
+            {/* Every Decisions page, so full screen stays on between them. */}
+            <Route element={<FocusMode />}>
+              <Route
+                path={HUB_SEGMENTS.needsYou}
+                element={<DecisionStream whenEmpty={<NeedsYouPage />} />}
+              />
+              {/* 12-15 (HP11): a product owner's decision, under Decisions. */}
+              <Route path={`${HUB_SEGMENTS.needsYou}/decide/:id`} element={<OwnerDecisionPage />} />
+              <Route
+                path={`${HUB_SEGMENTS.needsYou}/leader/:code`}
+                element={<LeaderDecisionPage />}
+              />
+              <Route
+                path={`${HUB_SEGMENTS.needsYou}/drafts/:id`}
+                element={<GeneratedDraftPage />}
+              />
+            </Route>
             <Route element={<ToolColumn tool="bugs" />}>
               <Route path={HUB_SEGMENTS.bugs} element={<BugsHome />} />
               <Route path={`${HUB_SEGMENTS.bugs}/report/:reportId`} element={<BugReportPage />} />

@@ -3,6 +3,7 @@ import { FC, ReactNode, useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
+import { Checkbox, Input } from "@ally-ui-mono/design-system";
 import {
   DropdownField,
   Loading,
@@ -145,9 +146,8 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
                 onChange={e => handleChange(field.fieldDefinitionId, e.target.value || null)}
                 type={field.fieldType === CustomFieldType.NUMBER ? "number" : "text"}
                 inputStyles={{
-                  color: isEditable ? "#29261f" : "#928b7c",
+                  color: isEditable ? "var(--ds-ink)" : "var(--ds-muted)",
                   fontSize: "16px",
-                  fontFamily: "IBM_Plex_Serif",
                 }}
                 InputProps={{ readOnly: !isEditable }}
                 showBorder={false}
@@ -300,8 +300,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
       return (
         <div key={field.fieldDefinitionId} className={carbonField.group}>
           {labelEl}
-          <input
-            className={carbonField.input}
+          <Input
             type={field.fieldType === CustomFieldType.NUMBER ? "number" : "text"}
             disabled={!isEditable}
             value={value ?? ""}
@@ -351,18 +350,15 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
       return (
         <div key={field.fieldDefinitionId} className={carbonField.group}>
           {labelEl}
-          <div className="flex flex-col gap-2 bg-[#f0eee7] border-b border-[#928b7c] p-3">
+          <div className="flex flex-col gap-2 bg-ds-sunken border-b border-ds-line-strong p-3">
             {(field.options ?? []).map(o => (
-              <label key={o.id} className={carbonField.checkboxRow}>
-                <input
-                  type="checkbox"
-                  className={carbonField.checkbox}
-                  disabled={!isEditable}
-                  checked={selectedIds.includes(o.id)}
-                  onChange={() => toggle(o.id)}
-                />
-                {o.label}
-              </label>
+              <Checkbox
+                key={o.id}
+                label={o.label}
+                disabled={!isEditable}
+                checked={selectedIds.includes(o.id)}
+                onCheckedChange={() => toggle(o.id)}
+              />
             ))}
           </div>
         </div>
@@ -373,9 +369,8 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
       return (
         <div key={field.fieldDefinitionId} className={carbonField.group}>
           {labelEl}
-          <input
+          <Input
             type="date"
-            className={carbonField.input}
             disabled={!isEditable}
             value={normalizeCustomFieldDate(value) ?? ""}
             onChange={e => handleChange(field.fieldDefinitionId, e.target.value || null)}

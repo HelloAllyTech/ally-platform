@@ -4,6 +4,7 @@ import { ChevronUp } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { useDismissManualDraftMutation, useSaveManualDraftMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
@@ -176,27 +177,27 @@ export const DraftsTray: React.FC<{
   if (shown.length === 0) return null;
   return (
     <section aria-label={copy.label} className="flex min-h-0 flex-col border-t border-border-light">
-      <button
-        type="button"
+      <RowButton
         onClick={() => setOpen(value => !value)}
         aria-expanded={open}
         aria-label={open ? copy.hide : copy.show}
-        className="flex h-10 shrink-0 items-center gap-2 px-4 text-sm font-semibold text-typography-900 hover:bg-neutral-50"
       >
-        {copy.title}
-        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1.5 text-xs font-normal text-white">
-          {shown.length}
+        <span className="ds-type-label flex w-full items-center gap-ds-2">
+          {copy.title}
+          <span className="ds-type-caption inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ds-accent px-ds-2 text-ds-on-accent">
+            {shown.length}
+          </span>
+          <span className="sr-only">{copy.count(shown.length)}</span>
+          <motion.span
+            className="ml-auto flex"
+            initial={false}
+            animate={{ rotate: open ? 180 : 0 }}
+            transition={motionTransition("fast", "productive", reduced)}
+          >
+            <ChevronUp size={16} aria-hidden />
+          </motion.span>
         </span>
-        <span className="sr-only">{copy.count(shown.length)}</span>
-        <motion.span
-          className="ml-auto flex"
-          initial={false}
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={motionTransition("fast", "productive", reduced)}
-        >
-          <ChevronUp size={16} aria-hidden />
-        </motion.span>
-      </button>
+      </RowButton>
       <AnimatePresence initial={false}>
         {open && (
           <motion.div

@@ -668,7 +668,7 @@ describe("ContextLibrary loop settings", () => {
   it("saves the sample rate once the slider settles", async () => {
     vi.useFakeTimers();
     renderAt("?view=settings&collection=first_principles");
-    const slider = screen.getByTestId("cl-sample-rate");
+    const slider = screen.getByRole("slider");
     expect(slider).toHaveValue("20");
     fireEvent.change(slider, { target: { value: "30" } });
     fireEvent.change(slider, { target: { value: "35" } });
@@ -710,7 +710,7 @@ describe("ContextLibrary loop settings", () => {
     const loops = screen.getByTestId("cl-loops");
     expect(within(loops).queryByRole("switch")).not.toBeInTheDocument();
     expect(within(loops).getAllByText("Paused")).toHaveLength(1);
-    expect(screen.queryByTestId("cl-sample-rate")).not.toBeInTheDocument();
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
     expect(loops).toHaveTextContent("20% of searches");
     expect(screen.queryByTestId("cl-run-nightly")).not.toBeInTheDocument();
   });

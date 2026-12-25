@@ -3,6 +3,7 @@ import { FC, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
+import { Button, Combobox } from "@ally-ui-mono/design-system";
 import {
   useGetHelplineMonitorQuery,
   useGetHelplineQaQuery,
@@ -77,22 +78,18 @@ const SupervisorQa: FC = () => {
           >
             {t("helplineWorkspace.qa.listenerFilter")}
           </label>
-          <select
+          <Combobox
             id={filterId}
             value={listenerId === undefined ? "" : String(listenerId)}
-            onChange={event => {
+            onValueChange={value => {
               setPage(1);
-              setListenerId(event.target.value ? Number(event.target.value) : undefined);
+              setListenerId(value ? Number(value) : undefined);
             }}
-            className="min-h-[40px] w-full rounded-lg border border-border-medium bg-white px-2 font-primary text-sm text-typography-900 sm:w-auto md:min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-          >
-            <option value="">{t("helplineWorkspace.qa.allListeners")}</option>
-            {options.map(option => (
-              <option key={option.id} value={String(option.id)}>
-                {option.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: t("helplineWorkspace.qa.allListeners") },
+              ...options.map(option => ({ value: String(option.id), label: option.name })),
+            ]}
+          />
         </div>
       </div>
 
@@ -178,23 +175,23 @@ const SupervisorQa: FC = () => {
           </div>
           {pages > 1 && (
             <div className="flex items-center justify-between font-primary text-sm text-typography-800">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page <= 1}
                 onClick={() => setPage(current => Math.max(1, current - 1))}
-                className="min-h-[40px] rounded-full border border-border-medium px-3 py-1 disabled:opacity-50 md:min-h-0"
               >
                 {t("helplineWorkspace.history.previous")}
-              </button>
+              </Button>
               <span>{t("helplineWorkspace.history.page", { page, pages })}</span>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page >= pages}
                 onClick={() => setPage(current => Math.min(pages, current + 1))}
-                className="min-h-[40px] rounded-full border border-border-medium px-3 py-1 disabled:opacity-50 md:min-h-0"
               >
                 {t("helplineWorkspace.history.next")}
-              </button>
+              </Button>
             </div>
           )}
         </>

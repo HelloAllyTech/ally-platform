@@ -284,7 +284,7 @@ describe("BranchingScenarioPlayer — one-choice scenes", () => {
     // "Scene two" has one choice: a single button, no list.
     expect(screen.queryByRole("list", { name: "tracks2.branching.choicesLabel" })).toBeNull();
     const button = screen.getByRole("button", { name: "Ask" });
-    expect(button.className).toContain("bg-primary-500");
+    expect(button).toHaveAttribute("data-variant", "primary");
     fireEvent.click(button);
     await waitFor(() =>
       expect(recordResult).toHaveBeenCalledWith({ itemId: "item-1", path: ["c1", "c3"] }),

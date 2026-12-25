@@ -4,6 +4,7 @@ import { Menu } from "@icons";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 // Direct paths, not the @components barrel: suites mock these two on their own.
+import { Button } from "@ally-ui-mono/design-system";
 import { AssistantOnlyHeader } from "@components/assistant-only/AssistantOnlyHeader";
 import { CommandPaletteProvider } from "@components/command-palette/CommandPaletteProvider";
 import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
@@ -163,18 +164,20 @@ const SignedInShell: React.FC = () => {
               >
                 {/* Phone only: the menu button is the one way into navigation there. */}
                 {!hideSidebar && (
-                  <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border-light bg-white px-2 md:hidden">
-                    <button
-                      type="button"
+                  <div
+                    data-focus-hide
+                    className="flex h-14 shrink-0 items-center gap-2 border-b border-border-light bg-white px-2 md:hidden"
+                  >
+                    <Button
+                      variant="ghost"
+                      iconOnly
                       onClick={() => setIsMobileNavOpen(true)}
                       aria-label={en.common.openMenu}
                       aria-expanded={isMobileNavOpen}
                       aria-controls="admin-nav-sidebar"
                       data-testid="admin-mobile-menu-button"
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-background-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-                    >
-                      <Menu size={24} aria-hidden="true" />
-                    </button>
+                      icon={<Menu size={24} aria-hidden="true" />}
+                    />
                     <div className="ml-auto">
                       <NotificationBell placement="below" />
                     </div>

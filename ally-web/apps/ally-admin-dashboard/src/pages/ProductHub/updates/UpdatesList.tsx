@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Filter } from "@carbon/icons-react";
 import { Link, useLocation } from "react-router-dom";
 
-import { Button as DsButton, Checkbox, RadioGroup } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Checkbox, Input, RadioGroup } from "@ally-ui-mono/design-system";
 import type { ProductUpdate, ProductUpdateKind } from "@api";
 import { en } from "@constants";
 import {
@@ -363,34 +363,32 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
               }
             }}
           >
-            <input
-              ref={inputRef}
-              role="combobox"
-              aria-label={c.field}
-              aria-expanded={open}
-              aria-controls={open ? listboxId : undefined}
-              aria-autocomplete="list"
-              aria-activedescendant={open ? `${listboxId}-${menuViews[active]}` : undefined}
-              data-testid="hub-updates-field"
-              value={open || query ? query : ""}
-              placeholder={open ? c.placeholder : c.views[view]}
-              onFocus={() => {
-                setOpen(true);
-                setFiltersOpen(false);
-                setActive(q ? 0 : Math.max(0, UPDATES_VIEWS.indexOf(view)));
-              }}
-              onChange={e => {
-                setQuery(e.target.value);
-                setActive(0);
-                setOpen(true);
-              }}
-              onKeyDown={onKey}
-              className={`h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-typography-900 outline-none ${
-                open
-                  ? "placeholder:text-neutral-400"
-                  : "font-medium placeholder:text-typography-900"
-              }`}
-            />
+            <div className="flex h-full min-w-0 flex-1 items-center">
+              <Input
+                bare
+                ref={inputRef}
+                role="combobox"
+                aria-label={c.field}
+                aria-expanded={open}
+                aria-controls={open ? listboxId : undefined}
+                aria-autocomplete="list"
+                aria-activedescendant={open ? `${listboxId}-${menuViews[active]}` : undefined}
+                data-testid="hub-updates-field"
+                value={open || query ? query : ""}
+                placeholder={open ? c.placeholder : c.views[view]}
+                onFocus={() => {
+                  setOpen(true);
+                  setFiltersOpen(false);
+                  setActive(q ? 0 : Math.max(0, UPDATES_VIEWS.indexOf(view)));
+                }}
+                onChange={e => {
+                  setQuery(e.target.value);
+                  setActive(0);
+                  setOpen(true);
+                }}
+                onKeyDown={onKey}
+              />
+            </div>
             {!open && query && (
               <span className="mr-2 shrink-0 text-xs text-typography-500">
                 {c.searchingIn(c.views[view])}

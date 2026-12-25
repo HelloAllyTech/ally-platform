@@ -2,6 +2,7 @@ import { FC, useEffect, useId, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { HELPLINE_TIMINGS } from "@constants/helpline";
 import type { ListenerSettingsDto, SummaryDto } from "@types";
 
@@ -134,7 +135,7 @@ export const SummaryReviewModal: FC<SummaryReviewModalProps> = ({
                         {field.description}
                       </p>
                     )}
-                    <textarea
+                    <Textarea
                       id={id}
                       rows={3}
                       value={values[field.key] ?? ""}
@@ -143,7 +144,6 @@ export const SummaryReviewModal: FC<SummaryReviewModalProps> = ({
                         setTouched(true);
                         setValues(current => ({ ...current, [field.key]: event.target.value }));
                       }}
-                      className="rounded-lg border border-border-medium px-3 py-2 text-sm text-typography-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     />
                   </div>
                 );
@@ -153,22 +153,15 @@ export const SummaryReviewModal: FC<SummaryReviewModalProps> = ({
         </div>
 
         <div className="flex flex-wrap justify-end gap-2 border-t border-border-light p-4">
-          <button
-            type="button"
-            onClick={onSkip}
-            disabled={saving}
-            className="min-h-[40px] rounded-full border border-border-medium px-4 text-sm text-typography-900 hover:bg-background-secondary disabled:opacity-60"
-          >
+          <Button variant="secondary" onClick={onSkip} disabled={saving}>
             {t("helplineWorkspace.summary.skip")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             onClick={() => onSave(values)}
             disabled={saving || drafting || fields.length === 0}
-            className="min-h-[40px] rounded-full bg-primary-500 px-5 text-sm font-medium text-white hover:bg-primary-600 disabled:opacity-50"
           >
             {saving ? t("helplineWorkspace.summary.saving") : t("helplineWorkspace.summary.save")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

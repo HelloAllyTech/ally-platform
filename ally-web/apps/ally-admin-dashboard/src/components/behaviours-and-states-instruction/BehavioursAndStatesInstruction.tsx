@@ -2,10 +2,12 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { FilterableMultiSelect, SelectItem } from "@ally-ui-mono/ui-shared";
-import { Close, TooltipIcon, Trash } from "@assets";
+import { Close, Trash } from "@assets";
 import { Button, NotionTable } from "@components";
-import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { InfoTip } from "@components/ally-guide/InfoTip";
+import { Select } from "@components/design-system-v2/adapters/Controls";
 import {
   BEHAVIOURS_AND_STATES_INSTRUCTION_TABLE_COLUMNS,
   BEHAVIOURS_INSTRUCTION_CATEGORIES,
@@ -497,11 +499,7 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
               <>
                 <span aria-hidden>·</span>
                 {en.countedBehaviours.rubricColumn}
-                <Tooltip label={en.countedBehaviours.rubricTooltip} align="top">
-                  <button type="button" className="cursor-pointer inline-flex items-center">
-                    <TooltipIcon />
-                  </button>
-                </Tooltip>
+                <InfoTip label={en.countedBehaviours.rubricTooltip} />
               </>
             )}
           </div>
@@ -600,14 +598,16 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
                 />
               </div>
               <div className="flex items-center justify-center">
-                <button
-                  type="button"
-                  onClick={() => handleRemoveBehaviourFromRow(rowId, tag.id)}
-                  aria-label={en.common.delete}
-                  className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity text-typography-400 hover:text-destructive-500 p-1 max-md:p-2.5"
-                >
-                  <Close className="w-3.5 h-3.5" />
-                </button>
+                <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    onClick={() => handleRemoveBehaviourFromRow(rowId, tag.id)}
+                    aria-label={en.common.delete}
+                    icon={<Close className="w-3.5 h-3.5" />}
+                  />
+                </div>
               </div>
             </div>
           ))
@@ -663,24 +663,20 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
           </div>
         )}
       </div>
-      <button
-        type="button"
-        onClick={() => setPendingRow({ category: "SHOULD_DO" })}
-        className="self-start text-sm text-primary hover:text-primary-700 mt-2 px-3 py-2"
-      >
-        + {en.simulation.newRow}
-      </button>
+      <div className="self-start mt-2 px-3 py-2">
+        <DsButton variant="link" size="sm" onClick={() => setPendingRow({ category: "SHOULD_DO" })}>
+          + {en.simulation.newRow}
+        </DsButton>
+      </div>
     </>
   );
 
   const tableFooter = (
-    <button
-      type="button"
-      onClick={handleAddRow}
-      className="self-start text-sm text-primary hover:text-primary-700 mt-2 px-3 py-2"
-    >
-      + {en.simulation.newRow}
-    </button>
+    <div className="self-start mt-2 px-3 py-2">
+      <DsButton variant="link" size="sm" onClick={handleAddRow}>
+        + {en.simulation.newRow}
+      </DsButton>
+    </div>
   );
 
   const tableStyle = { paddingBottom: "10px" };

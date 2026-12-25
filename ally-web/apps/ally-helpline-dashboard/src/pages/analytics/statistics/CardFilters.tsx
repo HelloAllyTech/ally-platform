@@ -2,6 +2,7 @@ import { FunctionComponent, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import type {
   StatisticsChartFilter,
   StatisticsFilterKey,
@@ -50,16 +51,12 @@ export const CardFilters: FunctionComponent<CardFiltersProps> = ({
         {filters.map(filter => {
           const value = values[filter.key];
           return (
-            <button
+            <Button
               key={filter.key}
-              type="button"
+              variant={value ? "primary" : "secondary"}
+              size="sm"
               aria-expanded={open === filter.key}
               onClick={() => setOpen(current => (current === filter.key ? null : filter.key))}
-              className={`inline-flex min-h-8 max-w-full items-center gap-1 rounded-full border px-3 text-xs font-medium ${
-                value
-                  ? "border-[#264d8e] bg-[#dce6f6] text-[#1c3a6e]"
-                  : "border-[#cfc9bb] bg-white text-typography-700"
-              }`}
               data-testid={`statistics-filter-${filter.key}`}
             >
               <span className="truncate">
@@ -70,7 +67,7 @@ export const CardFilters: FunctionComponent<CardFiltersProps> = ({
                     : t(`statisticsLibrary.filters.all.${filter.key}`)}
               </span>
               <span aria-hidden>▾</span>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -80,19 +77,19 @@ export const CardFilters: FunctionComponent<CardFiltersProps> = ({
           data-testid="statistics-filter-menu"
         >
           {!filters.find(f => f.key === open)?.required && values[open] && (
-            <button
-              type="button"
-              onClick={() => {
-                const next = { ...values };
-                delete next[open];
-                setOpen(null);
-                onChange(next);
-              }}
-              className="mb-2 min-h-9 w-full rounded border border-border-light bg-white px-3 text-left text-sm text-typography-900"
-              data-testid="statistics-filter-clear"
-            >
-              {t(`statisticsLibrary.filters.all.${open}`)}
-            </button>
+            <div className="mb-2">
+              <RowButton
+                onClick={() => {
+                  const next = { ...values };
+                  delete next[open];
+                  setOpen(null);
+                  onChange(next);
+                }}
+                data-testid="statistics-filter-clear"
+              >
+                {t(`statisticsLibrary.filters.all.${open}`)}
+              </RowButton>
+            </div>
           )}
           <ScopeChooser
             kind={open}

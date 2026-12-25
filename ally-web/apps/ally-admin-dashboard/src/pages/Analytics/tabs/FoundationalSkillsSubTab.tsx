@@ -2,6 +2,7 @@ import { ReactNode, useMemo, useState } from "react";
 
 import { ScaleTypes } from "@carbon/charts";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetFoundationalSkillsAdvancedBehavioursQuery,
   useGetFoundationalSkillsBehavioursQuery,
@@ -1361,13 +1362,9 @@ export const FoundationalSkillsSubTab = () => {
                   {pageRows.map(r => (
                     <tr key={r.id} className="border-t border-border-light align-top">
                       <td className="py-2 pr-3">
-                        <button
-                          type="button"
-                          className="cursor-pointer text-left text-primary-500 underline-offset-2 hover:underline max-sm:min-h-8"
-                          onClick={() => setOpenLearner(r.id)}
-                        >
+                        <DsButton variant="link" size="sm" onClick={() => setOpenLearner(r.id)}>
                           {learnerName(r)}
-                        </button>
+                        </DsButton>
                       </td>
                       <td className="py-2 pr-3 tabular-nums">{r.cutsReached}</td>
                       <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-typography-500">
@@ -1428,22 +1425,22 @@ export const FoundationalSkillsSubTab = () => {
                   {learnerRows.length}
                 </span>
                 <span className="flex gap-2">
-                  <button
-                    type="button"
-                    className="cursor-pointer disabled:cursor-default disabled:opacity-40 max-sm:min-h-10 max-sm:px-2"
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
                     disabled={page === 0}
                     onClick={() => setPage(page - 1)}
                   >
                     Previous
-                  </button>
-                  <button
-                    type="button"
-                    className="cursor-pointer disabled:cursor-default disabled:opacity-40 max-sm:min-h-10 max-sm:px-2"
+                  </DsButton>
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
                     disabled={(page + 1) * PAGE_SIZE >= learnerRows.length}
                     onClick={() => setPage(page + 1)}
                   >
                     Next
-                  </button>
+                  </DsButton>
                 </span>
               </div>
             )}

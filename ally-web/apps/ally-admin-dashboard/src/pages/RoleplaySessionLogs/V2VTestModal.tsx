@@ -2,6 +2,7 @@ import { FC, useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Field, Input } from "@ally-ui-mono/design-system";
 import {
   useGetScenarioLanguagesQuery,
   useGetSimulationsQuery,
@@ -85,17 +86,14 @@ export const V2VTestModal: FC<V2VTestModalProps> = ({ open, onClose }) => {
         </div>
 
         <div className="flex flex-col gap-2">
-          <label htmlFor="v2v-scenario-search" className="text-sm text-typography-900 font-primary">
-            Find a scenario
-          </label>
-          <input
-            id="v2v-scenario-search"
-            type="search"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Title or part of it — searches every simulation"
-            className="border rounded-md px-3 py-2 bg-white w-full outline-none font-primary text-base"
-          />
+          <Field label="Find a scenario">
+            <Input
+              type="search"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Title or part of it — searches every simulation"
+            />
+          </Field>
           <span className="text-xs text-typography-700">
             {isSearching
               ? "Searching…"
@@ -123,17 +121,17 @@ export const V2VTestModal: FC<V2VTestModalProps> = ({ open, onClose }) => {
         />
 
         <div className="flex flex-col gap-2">
-          <label className="text-sm text-typography-900 font-primary">Max exchanges</label>
-          <input
-            type="number"
-            min={1}
-            value={maxExchanges}
-            onChange={e => setMaxExchanges(Number(e.target.value))}
-            className="border rounded-md px-3 py-2 bg-white w-full outline-none font-primary text-base"
-            // Scrolling over a focused number input silently changes its
-            // value in the browser — blur so the page scrolls instead.
-            onWheel={e => e.currentTarget.blur()}
-          />
+          <Field label="Max exchanges">
+            <Input
+              type="number"
+              min={1}
+              value={maxExchanges}
+              onChange={e => setMaxExchanges(Number(e.target.value))}
+              // Scrolling over a focused number input silently changes its
+              // value in the browser — blur so the page scrolls instead.
+              onWheel={e => e.currentTarget.blur()}
+            />
+          </Field>
         </div>
 
         <div className="flex justify-end gap-3 mt-auto">

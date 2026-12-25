@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AgentQuestionEvent } from "@types";
 
@@ -54,14 +55,9 @@ export const LanguageVoiceQuestion: React.FC<LanguageVoiceQuestionProps> = ({
           <span className="text-xs text-typography-600">
             {picked ? strings.pickedCount(picked) : strings.pickOne}
           </span>
-          <button
-            type="button"
-            disabled={!picked || disabled}
-            onClick={() => onConfirm(draft)}
-            className="rounded bg-primary px-4 py-2 text-sm text-white disabled:opacity-50"
-          >
+          <Button disabled={!picked || disabled} onClick={() => onConfirm(draft)}>
             {strings.confirm}
-          </button>
+          </Button>
         </div>
       )}
     </div>

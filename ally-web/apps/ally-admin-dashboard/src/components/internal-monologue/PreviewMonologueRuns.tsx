@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import {
   useGetPreviewMonologuesQuery,
   useGetScenarioLanguagesQuery,
@@ -35,29 +36,28 @@ const RunRow: React.FC<{
   const t = en.previewMonologueRuns;
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      title={formatTimestamp(run.startedAt)}
-      className={`w-full rounded-md border px-3 py-2 text-left transition-colors ${
-        isSelected
-          ? "border-primary-500 bg-primary-50"
-          : "border-border-light bg-white hover:bg-gray-50"
-      }`}
+    <div
+      className={`rounded-ds-control border ${isSelected ? "border-ds-accent" : "border-ds-line"}`}
     >
-      <p className="text-xs font-medium text-typography-900">{formatRelativeTime(run.startedAt)}</p>
-      <p className="mt-0.5 text-xs text-typography-600">
-        {run.endedAt ? t.turns(run.turnCount) : t.inProgress}
-        {run.startedByName ? ` · ${t.ranBy(run.startedByName)}` : ""}
-      </p>
-      {(languageLabel || run.scenarioVersionId) && (
-        <p className="mt-0.5 text-xs text-typography-600">
-          {[languageLabel, run.scenarioVersionId ? t.draftVersion : null]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      )}
-    </button>
+      <RowButton selected={isSelected} onClick={onSelect} title={formatTimestamp(run.startedAt)}>
+        <div className="flex min-w-0 flex-col">
+          <p className="text-xs font-medium text-typography-900">
+            {formatRelativeTime(run.startedAt)}
+          </p>
+          <p className="mt-0.5 text-xs text-typography-600">
+            {run.endedAt ? t.turns(run.turnCount) : t.inProgress}
+            {run.startedByName ? ` · ${t.ranBy(run.startedByName)}` : ""}
+          </p>
+          {(languageLabel || run.scenarioVersionId) && (
+            <p className="mt-0.5 text-xs text-typography-600">
+              {[languageLabel, run.scenarioVersionId ? t.draftVersion : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+        </div>
+      </RowButton>
+    </div>
   );
 };
 
@@ -171,13 +171,9 @@ export const PreviewMonologueRuns: React.FC<PreviewMonologueRunsProps> = ({
               <h2 className="text-base font-medium text-typography-900">{t.title}</h2>
               <p className="mt-0.5 text-xs text-typography-600">{t.subtitle}</p>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="text-sm text-typography-600 hover:text-typography-900 shrink-0 max-md:min-h-10 max-md:px-2"
-            >
+            <Button variant="ghost" size="sm" onClick={onClose}>
               {t.close}
-            </button>
+            </Button>
           </header>
 
           {/* Below md the run list stacks above the reader with a capped height. */}

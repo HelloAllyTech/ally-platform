@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { ArrowDown, ArrowUp } from "@icons";
 
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import { IconButton, Slider } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, Tag, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
@@ -43,11 +44,10 @@ export interface StrategyQuestionCardProps {
   onOpenEvidence: (id: string) => void;
 }
 
-const optionClass = (selected: boolean) =>
-  `flex min-h-11 w-full cursor-pointer flex-col items-start gap-1 rounded border p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-60 ${
-    selected
-      ? "border-primary-600 bg-primary-50 ring-1 ring-primary-600"
-      : "border-neutral-500 bg-white hover:border-primary-600"
+/** The card around an option's row button: the border and fill say which one is chosen. */
+const optionFrame = (selected: boolean) =>
+  `rounded-ds-control border ${
+    selected ? "border-ds-accent bg-ds-accent-soft" : "border-ds-line-strong bg-ds-surface"
   }`;
 
 const Kbd: React.FC<{ n: number }> = ({ n }) => (
@@ -170,19 +170,19 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
         const selected = draft.optionId === option.id;
         return (
           <div key={option.id}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={sending}
-              onClick={() => update({ optionId: option.id })}
-              className={optionClass(selected)}
-            >
-              <span className="flex items-start gap-2">
-                <Kbd n={i + 1} />
-                <span className="flex flex-col gap-1">{optionText(option)}</span>
-              </span>
-            </button>
+            <div className={optionFrame(selected)}>
+              <RowButton
+                role="radio"
+                aria-checked={selected}
+                disabled={sending}
+                onClick={() => update({ optionId: option.id })}
+              >
+                <span className="flex items-start gap-2">
+                  <Kbd n={i + 1} />
+                  <span className="flex flex-col gap-1">{optionText(option)}</span>
+                </span>
+              </RowButton>
+            </div>
             {optionEvidence(option)}
           </div>
         );
@@ -207,19 +207,19 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
                 </span>
               )}
               <div className="flex flex-col">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={sending}
-                  onClick={() => update({ optionId: option.id })}
-                  className={`${optionClass(selected)} h-full`}
-                >
-                  <span className="flex items-start gap-2">
-                    <Kbd n={i + 1} />
-                    <span className="flex flex-col gap-1">{optionText(option)}</span>
-                  </span>
-                </button>
+                <div className={`${optionFrame(selected)} h-full`}>
+                  <RowButton
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={sending}
+                    onClick={() => update({ optionId: option.id })}
+                  >
+                    <span className="flex items-start gap-2">
+                      <Kbd n={i + 1} />
+                      <span className="flex flex-col gap-1">{optionText(option)}</span>
+                    </span>
+                  </RowButton>
+                </div>
                 {optionEvidence(option)}
               </div>
             </React.Fragment>
@@ -350,22 +350,18 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
             {steps.map((value, i) => {
               const selected = draft.value === value;
               return (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
-                  disabled={sending}
-                  onClick={() => update({ value })}
-                  className={`min-h-11 min-w-11 flex-1 cursor-pointer rounded border px-2 text-base font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-60 ${
-                    selected
-                      ? "border-primary-600 bg-primary-600 text-white"
-                      : "border-neutral-500 bg-white text-typography-900 hover:border-primary-600"
-                  }`}
-                >
-                  {value}
-                </button>
+                <div key={value} className="flex min-w-ds-11 flex-1 [&>button]:w-full">
+                  <DsButton
+                    role="radio"
+                    aria-checked={selected}
+                    aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
+                    variant={selected ? "primary" : "secondary"}
+                    disabled={sending}
+                    onClick={() => update({ value })}
+                  >
+                    {value}
+                  </DsButton>
+                </div>
               );
             })}
           </div>

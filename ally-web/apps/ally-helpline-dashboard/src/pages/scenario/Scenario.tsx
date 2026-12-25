@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { DropdownField, MaxActiveUsersDialog } from "@ally-ui-mono/ui-shared";
 import {
   useEndSimulationMutation,
@@ -364,18 +365,20 @@ export const Scenario: FC = () => {
                 />
               </div>
               {canSeeSharedReviews && peerSessionCount > 0 && (
-                <button
-                  type="button"
-                  data-testid="watch-peer-sessions-button"
-                  onClick={() => setIsPeerDrawerOpen(true)}
-                  className="flex w-full max-w-[600px] items-center justify-center gap-2 rounded-lg border border-primary-500 py-3 font-tertiary text-base text-primary-500 transition-colors hover:bg-primary-50"
-                >
-                  <PlayIcon className="h-5 w-5" />
-                  <span>
-                    {t("learn.scenario.peerSessions.button", "Watch how peers handled this")} (
-                    {peerSessionCount})
-                  </span>
-                </button>
+                <div className="w-full max-w-[600px]">
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    data-testid="watch-peer-sessions-button"
+                    onClick={() => setIsPeerDrawerOpen(true)}
+                    icon={<PlayIcon className="h-5 w-5" />}
+                  >
+                    <span>
+                      {t("learn.scenario.peerSessions.button", "Watch how peers handled this")} (
+                      {peerSessionCount})
+                    </span>
+                  </Button>
+                </div>
               )}
               {canSeeSharedReviews && isPeerDrawerOpen && (
                 <PeerSessionsDrawer scenarioId={id} onClose={() => setIsPeerDrawerOpen(false)} />

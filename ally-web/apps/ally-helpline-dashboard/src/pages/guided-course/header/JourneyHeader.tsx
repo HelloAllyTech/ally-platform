@@ -2,6 +2,8 @@ import { FC, useEffect, useId, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, RadioGroup, RowButton } from "@ally-ui-mono/design-system";
+
 import { GUIDANCE_LEVELS, GuidanceLevel } from "../contract/bootstrap";
 import { AllyPresence, OrbState } from "../presence/AllyPresence";
 import { SHELF_UTILITIES, ShelfUtility } from "../shelf/shelfParts";
@@ -18,35 +20,19 @@ export const GuidanceDial: FC<{
   onChange: (level: GuidanceLevel) => void;
 }> = ({ value, onChange }) => {
   const { t } = useTranslation();
-  const name = useId();
   return (
     <fieldset className="flex flex-col gap-1" data-testid="guidance-dial">
       <legend className="g-label mb-1 text-[var(--g-ink-faint)]">{t("guide.dial.label")}</legend>
-      {GUIDANCE_LEVELS.map(level => (
-        <label
-          key={level}
-          className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-[10px] px-2 py-2 ${
-            value === level ? "bg-[var(--g-learner-bubble)]" : "hover:bg-[var(--g-ground)]"
-          }`}
-        >
-          <input
-            type="radio"
-            name={name}
-            value={level}
-            checked={value === level}
-            onChange={() => onChange(level)}
-            className="mt-1 accent-[var(--g-progress)]"
-          />
-          <span className="flex flex-col">
-            <span className="font-primary text-[15px] font-semibold text-[var(--g-ink)]">
-              {t(`guide.dial.${level}`)}
-            </span>
-            <span className="font-primary text-sm text-[var(--g-ink-soft)]">
-              {t(`guide.dial.${level}Hint`)}
-            </span>
-          </span>
-        </label>
-      ))}
+      <RadioGroup
+        label={t("guide.dial.label")}
+        value={value}
+        onValueChange={level => onChange(level as GuidanceLevel)}
+        options={GUIDANCE_LEVELS.map(level => ({
+          value: level,
+          label: t(`guide.dial.${level}`),
+          description: t(`guide.dial.${level}Hint`),
+        }))}
+      />
     </fieldset>
   );
 };
@@ -101,20 +87,16 @@ const CourseLanguage: FC<{
         {languages.map(code => {
           const selected = code === value || code === current;
           return (
-            <button
+            <Button
               key={code}
-              type="button"
+              variant={selected ? "primary" : "secondary"}
+              size="sm"
               lang={code}
               aria-pressed={selected}
               onClick={() => !selected && onChange(code)}
-              className={`min-h-11 rounded-lg border px-3 font-primary text-sm ${
-                selected
-                  ? "border-[var(--g-ink)] font-semibold text-[var(--g-ink)]"
-                  : "border-[var(--g-line)] text-[var(--g-ink-soft)] hover:border-[var(--g-ink-faint)]"
-              }`}
             >
               {languageEndonym(code)}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -175,23 +157,24 @@ export const JourneyHeader: FC<JourneyHeaderProps> = ({
 
   return (
     <header className="relative z-20 flex h-14 shrink-0 items-center gap-2 border-b border-[var(--g-line)] bg-[var(--g-rail)] px-2 sm:px-4">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        iconOnly
         onClick={onExit}
         aria-label={exitLabel ?? t("guide.header.exit")}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-[var(--g-ink-soft)] hover:bg-[var(--g-ground)]"
-      >
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path
-            d="M10 3.5L5.5 8l4.5 4.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
+        icon={
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path
+              d="M10 3.5L5.5 8l4.5 4.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        }
+      />
       <AllyPresence state={orbState} size={32} label={t(`guide.presence.label.${orbState}`)} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-primary text-sm font-semibold text-[var(--g-ally-label)]">
@@ -201,33 +184,26 @@ export const JourneyHeader: FC<JourneyHeaderProps> = ({
       </div>
 
       {showSupport && (
-        <button
-          type="button"
-          onClick={onSupport}
-          data-testid="support-chip"
-          className="min-h-9 shrink-0 rounded-lg border border-[var(--g-ink)] px-3 font-primary text-sm font-semibold text-[var(--g-ink)] max-md:min-h-11"
-        >
+        <Button variant="secondary" size="sm" onClick={onSupport} data-testid="support-chip">
           {t("guide.header.support")}
-        </button>
+        </Button>
       )}
 
       {!quiet && (
         <>
-          <button
-            type="button"
-            onClick={onClassic}
-            className="hidden min-h-9 shrink-0 px-2 font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2 sm:block"
-          >
-            {t("guide.header.classic")}
-          </button>
-          <button
+          <span className="hidden shrink-0 sm:block">
+            <Button variant="link" size="sm" onClick={onClassic}>
+              {t("guide.header.classic")}
+            </Button>
+          </span>
+          <Button
             ref={buttonRef}
-            type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => setMenuOpen(open => !open)}
             aria-expanded={menuOpen}
             aria-controls={menuId}
             aria-label={`${t("guide.dial.label")}: ${t(`guide.dial.${guidance}`)}`}
-            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-[10px] px-2 font-primary text-sm text-[var(--g-ink)] hover:bg-[var(--g-ground)]"
           >
             {/* On a narrow phone the dial is an icon, so the AI disclosure keeps its room. */}
             <svg
@@ -253,7 +229,7 @@ export const JourneyHeader: FC<JourneyHeaderProps> = ({
             <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
               <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
             </svg>
-          </button>
+          </Button>
         </>
       )}
 
@@ -261,7 +237,7 @@ export const JourneyHeader: FC<JourneyHeaderProps> = ({
         <div
           id={menuId}
           ref={menuRef}
-          className="absolute right-2 top-14 z-30 w-[min(320px,calc(100vw-16px))] rounded-2xl border border-[var(--g-line)] bg-[var(--g-card)] p-3 shadow-lg"
+          className="absolute right-2 top-14 z-30 w-[min(320px,calc(100vw-16px))] rounded-ds-card border border-[var(--g-line)] bg-[var(--g-card)] p-3 shadow-ds-float"
         >
           <GuidanceDial
             value={guidance}
@@ -277,17 +253,15 @@ export const JourneyHeader: FC<JourneyHeaderProps> = ({
               className="mt-3 flex flex-col border-t border-[var(--g-line)] pt-2"
             >
               {SHELF_UTILITIES.map(utility => (
-                <button
+                <RowButton
                   key={utility}
-                  type="button"
                   onClick={() => {
                     setMenuOpen(false);
                     onOpenUtility(utility);
                   }}
-                  className="min-h-11 w-full rounded-[10px] px-2 text-left font-primary text-[15px] text-[var(--g-ink)] hover:bg-[var(--g-ground)]"
                 >
                   {t(`guide.shelf.${utility}`)}
-                </button>
+                </RowButton>
               ))}
             </nav>
           )}
@@ -301,24 +275,24 @@ export const JourneyHeader: FC<JourneyHeaderProps> = ({
               }}
             />
           )}
-          <button
-            type="button"
-            onClick={onClassic}
-            className="mt-2 min-h-11 w-full rounded-[10px] px-2 text-left font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2 sm:hidden"
-          >
-            {t("guide.header.classic")}
-          </button>
+          <div className="mt-2 sm:hidden">
+            <Button variant="link" size="sm" onClick={onClassic}>
+              {t("guide.header.classic")}
+            </Button>
+          </div>
           {onSignIn && (
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                onSignIn();
-              }}
-              className="mt-2 min-h-11 w-full rounded-[10px] px-2 text-left font-primary text-sm font-semibold text-[var(--g-ink)] underline underline-offset-2"
-            >
-              {t("guide.header.signIn")}
-            </button>
+            <div className="mt-2">
+              <Button
+                variant="link"
+                size="sm"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onSignIn();
+                }}
+              >
+                {t("guide.header.signIn")}
+              </Button>
+            </div>
           )}
         </div>
       )}

@@ -1,6 +1,8 @@
 import { Bookmark } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { PersonalPage } from "./PersonalPage";
 import { useBookData, useBookUi, useProgress } from "../BookContext";
 import { StatusMark } from "../components/Marks";
@@ -62,9 +64,9 @@ export const SavedView = () => {
                     )}
                     <StatusMark status={statusOf(c.id)} />
                   </Link>
-                  <button
-                    type="button"
-                    className="book-textbtn book-textbtn--small"
+                  <Button
+                    variant="link"
+                    size="sm"
                     aria-label={S.removeFor(c.title)}
                     onClick={() => {
                       dispatch({ type: "toggleBookmark", chapterId: c.id, on: false });
@@ -72,7 +74,7 @@ export const SavedView = () => {
                     }}
                   >
                     {S.remove}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateCharacterMutation,
   useGetAvailableLanguageVoicesQuery,
@@ -97,22 +98,17 @@ const PanelHeader: React.FC<{
   readOnly?: boolean;
 }> = ({ characterId, onClose, onDelete, hasCharacter, isNewCharacter, readOnly }) => (
   <div className="flex items-center justify-between p-4 md:p-6">
-    <button
-      onClick={onClose}
-      className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800 max-md:min-h-10"
-    >
-      <DoubleArrowRight width={14} height={14} />
-      <span className="text-base font-tertiary font-[500]">
-        {isNewCharacter ? "Create character" : readOnly ? "Character" : "Edit character"}
-      </span>
-    </button>
+    <DsButton variant="ghost" onClick={onClose} icon={<DoubleArrowRight width={14} height={14} />}>
+      {isNewCharacter ? "Create character" : readOnly ? "Character" : "Edit character"}
+    </DsButton>
     {hasCharacter && !isNewCharacter && !readOnly && onDelete && (
-      <button onClick={() => onDelete(characterId)} className="flex items-center gap-2">
-        <Trash width={14} height={14} />
-        <span className="text-base font-tertiary font-medium text-typography-900">
-          {en.simulation.deleteCharacter}
-        </span>
-      </button>
+      <DsButton
+        variant="ghost"
+        onClick={() => onDelete(characterId)}
+        icon={<Trash width={14} height={14} />}
+      >
+        {en.simulation.deleteCharacter}
+      </DsButton>
     )}
   </div>
 );
@@ -479,14 +475,14 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
             </Field>
 
             <Field label="Age" required>
-              <input
+              <Input
                 type="number"
+                aria-label="Age"
                 value={formData.age}
                 onChange={e => handleFieldChange("age", parseInt(e.target.value) || "")}
                 placeholder="0"
                 min="0"
                 max="150"
-                className="min-w-[60px] px-0 py-2 text-base border-none focus:outline-none"
                 // Scrolling over a focused number input silently changes its
                 // value in the browser — blur so the page scrolls instead.
                 onWheel={e => e.currentTarget.blur()}
@@ -618,13 +614,13 @@ export const CharacterSidePanel: React.FC<CharacterSidePanelProps> = ({
                                 (activeVoiceId ? activeVoiceId : "—")}
                             </span>
                             {activeVoiceId && !readOnly && (
-                              <button
-                                type="button"
-                                className="text-sm text-destructive-500 hover:underline"
+                              <DsButton
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => setForActiveLanguage("voices", undefined)}
                               >
                                 {en.simulation.removeVoiceDisableLanguage}
-                              </button>
+                              </DsButton>
                             )}
                           </div>
                           <p className="text-xs text-typography-600">

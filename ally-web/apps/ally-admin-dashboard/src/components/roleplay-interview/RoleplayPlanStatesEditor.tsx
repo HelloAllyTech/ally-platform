@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 
-import { TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Button as DsButton, Field, Input, Textarea } from "@ally-ui-mono/design-system";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en } from "@constants";
 import { RoleplayInterviewPlanState, RoleplayInterviewPlanStateEdit } from "@types";
 
@@ -129,15 +129,7 @@ export const RoleplayPlanStatesEditor: React.FC<RoleplayPlanStatesEditorProps> =
     <div className="flex flex-col gap-3" data-testid="plan-states-editor">
       <p className="flex items-center gap-1 text-xs text-typography-600">
         {s.help}
-        <Tooltip label={s.rules(MIN_STATE_WIDTH)} align="top">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
-            aria-label={s.rulesLabel}
-          >
-            <TooltipIcon />
-          </button>
-        </Tooltip>
+        <InfoTip label={s.rules(MIN_STATE_WIDTH)} ariaLabel={s.rulesLabel} />
       </p>
       <ol className="flex flex-col gap-3">
         {rows.map((row, index) => {
@@ -150,44 +142,44 @@ export const RoleplayPlanStatesEditor: React.FC<RoleplayPlanStatesEditorProps> =
               data-testid={`plan-state-row-${index}`}
             >
               <div className="flex flex-wrap items-end gap-2">
-                <label className="flex min-w-[10rem] flex-1 flex-col gap-1 text-xs text-typography-600">
-                  {s.name}
-                  <input
-                    value={row.name}
-                    onChange={event => update(index, { name: event.target.value })}
-                    readOnly={isFixed(index)}
-                    title={isFixed(index) ? s.fixedName : undefined}
-                    maxLength={80}
-                    className="rounded border border-border-light px-2 py-1.5 text-sm text-typography-900 read-only:bg-neutral-50"
-                  />
-                </label>
-                <label className="flex w-24 flex-col gap-1 text-xs text-typography-600">
-                  {s.from}
-                  <input
-                    type="number"
-                    value={lower}
-                    onChange={event =>
-                      index === 0 &&
-                      setRuptureLower(Math.min(-1, Math.round(Number(event.target.value))))
-                    }
-                    readOnly={index !== 0}
-                    title={index === 0 ? undefined : s.fromLinked}
-                    className="rounded border border-border-light px-2 py-1.5 text-sm text-typography-900 read-only:bg-neutral-50"
-                  />
-                </label>
-                <label className="flex w-24 flex-col gap-1 text-xs text-typography-600">
-                  {s.to}
-                  <input
-                    type="number"
-                    value={row.upper}
-                    onChange={event =>
-                      update(index, { upper: Math.round(Number(event.target.value)) })
-                    }
-                    readOnly={index === 0}
-                    title={index === 0 ? s.ruptureEnds : undefined}
-                    className="rounded border border-border-light px-2 py-1.5 text-sm text-typography-900 read-only:bg-neutral-50"
-                  />
-                </label>
+                <div className="min-w-[10rem] flex-1">
+                  <Field label={s.name}>
+                    <Input
+                      value={row.name}
+                      onChange={event => update(index, { name: event.target.value })}
+                      readOnly={isFixed(index)}
+                      title={isFixed(index) ? s.fixedName : undefined}
+                      maxLength={80}
+                    />
+                  </Field>
+                </div>
+                <div className="w-24">
+                  <Field label={s.from}>
+                    <Input
+                      type="number"
+                      value={lower}
+                      onChange={event =>
+                        index === 0 &&
+                        setRuptureLower(Math.min(-1, Math.round(Number(event.target.value))))
+                      }
+                      readOnly={index !== 0}
+                      title={index === 0 ? undefined : s.fromLinked}
+                    />
+                  </Field>
+                </div>
+                <div className="w-24">
+                  <Field label={s.to}>
+                    <Input
+                      type="number"
+                      value={row.upper}
+                      onChange={event =>
+                        update(index, { upper: Math.round(Number(event.target.value)) })
+                      }
+                      readOnly={index === 0}
+                      title={index === 0 ? s.ruptureEnds : undefined}
+                    />
+                  </Field>
+                </div>
                 <span
                   className={`pb-2 text-xs ${width < MIN_STATE_WIDTH ? "text-support-error" : "text-typography-500"}`}
                 >
@@ -199,38 +191,34 @@ export const RoleplayPlanStatesEditor: React.FC<RoleplayPlanStatesEditorProps> =
                   </span>
                 )}
                 {!isFixed(index) && rows.length > 3 && (
-                  <button
-                    type="button"
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
                     onClick={() => removeState(index)}
-                    className="pb-2 text-xs text-support-error hover:underline"
                     aria-label={s.removeLabel(row.name || s.untitled(index + 1))}
                   >
                     {s.remove}
-                  </button>
+                  </DsButton>
                 )}
               </div>
-              <label className="flex flex-col gap-1 text-xs text-typography-600">
-                {s.guidelines}
-                <textarea
+              <Field label={s.guidelines}>
+                <Textarea
                   value={row.guidelines}
                   onChange={event => update(index, { guidelines: event.target.value })}
                   rows={2}
                   maxLength={2000}
-                  className="rounded border border-border-light px-2 py-1.5 text-sm text-typography-900"
                 />
-              </label>
+              </Field>
             </li>
           );
         })}
       </ol>
       {rows.length < maxStates && (
-        <button
-          type="button"
-          onClick={addState}
-          className="self-start text-sm text-primary-700 hover:underline"
-        >
-          {s.add}
-        </button>
+        <div className="self-start">
+          <DsButton variant="link" size="sm" onClick={addState}>
+            {s.add}
+          </DsButton>
+        </div>
       )}
       {(problems.length > 0 || serverProblems.length > 0) && (
         <ul

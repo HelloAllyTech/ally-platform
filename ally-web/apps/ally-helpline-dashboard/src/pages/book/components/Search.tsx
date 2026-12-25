@@ -9,9 +9,10 @@ import {
 } from "react";
 
 import { skipToken } from "@reduxjs/toolkit/query";
-import { Search as SearchIcon, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { useSearchBookQuery } from "@api/handbookPublic";
 
 import { BOOK_EVENTS, BOOK_PROPS, useBookTrack } from "../analytics/bookAnalytics";
@@ -145,14 +146,12 @@ export const SearchInput = forwardRef<
   }, [focusRequest]);
   return (
     <div className="book-search" data-size={size}>
-      <SearchIcon className="book-search__icon" aria-hidden="true" size={18} />
-      <input
+      <Input
         ref={el => {
           local.current = el;
           if (typeof ref === "function") ref(el);
           else if (ref) ref.current = el;
         }}
-        className="book-search__input"
         type="search"
         enterKeyHint="search"
         autoComplete="off"
@@ -166,17 +165,19 @@ export const SearchInput = forwardRef<
         onKeyDown={onKeyDown}
       />
       {value ? (
-        <button
-          type="button"
-          className="book-search__clear"
-          aria-label={SQ.clear}
-          onClick={() => {
-            onChange("");
-            local.current?.focus();
-          }}
-        >
-          <X aria-hidden="true" size={16} />
-        </button>
+        <span className="book-search__clear">
+          <Button
+            variant="ghost"
+            size="xs"
+            iconOnly
+            icon={<X aria-hidden="true" size={16} />}
+            aria-label={SQ.clear}
+            onClick={() => {
+              onChange("");
+              local.current?.focus();
+            }}
+          />
+        </span>
       ) : (
         <kbd className="book-search__kbd" aria-hidden="true">
           {SQ.shortcut}

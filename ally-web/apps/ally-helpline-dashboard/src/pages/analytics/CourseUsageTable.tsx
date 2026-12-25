@@ -29,15 +29,15 @@ const getCourseStatusChipConfig = (
     case "ACTIVE":
       return {
         label: t("organizationMetrics.courseUsage.status.active"),
-        dotClassName: "bg-[#4e6b54]", // Green
-        outerDivClassName: "bg-[#dfe7dd]",
+        dotClassName: "bg-ds-success", // Green
+        outerDivClassName: "bg-ds-success-bg",
       };
     case "ARCHIVED":
     default:
       return {
         label: t("organizationMetrics.courseUsage.status.archived"),
-        dotClassName: "bg-[#6e6656]", // Gray
-        outerDivClassName: "bg-[#f0eee7]",
+        dotClassName: "bg-ds-muted", // Gray
+        outerDivClassName: "bg-ds-sunken",
       };
   }
 };

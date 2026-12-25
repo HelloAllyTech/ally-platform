@@ -2,6 +2,7 @@ import { FC, useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useEnhanceFieldMutation, useGetAutofillModelsQuery } from "@api";
 import { AutofillModelSelect } from "@components/autofill-model-select";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
@@ -133,7 +134,6 @@ export const EnhanceButton: FC<EnhanceButtonProps> = ({
         isLoading={isEnhancing}
         label={triggerLabel}
         disabled={disabled}
-        compact
       />
 
       {isOpen && (
@@ -165,14 +165,15 @@ export const EnhanceButton: FC<EnhanceButtonProps> = ({
           />
 
           {/* One action: blank box = auto-improve, typed = custom instruction. */}
-          <button
-            type="button"
-            data-testid="enhance-custom-submit"
-            onClick={() => runEnhance(customText)}
-            className="self-end text-sm bg-primary-500 text-white rounded-2xl px-4 py-1 hover:bg-primary-700 cursor-pointer"
-          >
-            {en.simulation.enhance.customSubmit}
-          </button>
+          <div className="self-end">
+            <Button
+              size="sm"
+              data-testid="enhance-custom-submit"
+              onClick={() => runEnhance(customText)}
+            >
+              {en.simulation.enhance.customSubmit}
+            </Button>
+          </div>
         </div>
       )}
     </div>

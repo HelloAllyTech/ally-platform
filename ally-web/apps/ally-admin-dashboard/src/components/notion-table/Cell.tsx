@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared/index";
 import { PauseIcon, PlayIcon, Trash } from "@assets";
 import { EmojiPickerComponent, TimeInput, TagList, HelperTag } from "@components";
@@ -462,13 +463,23 @@ export const Cell = ({
                 {isLoading ? (
                   <div className="w-5 h-5 border-2 border-gray-300 border-t-typography-800 rounded-full animate-spin" />
                 ) : isPlaying ? (
-                  <button type="button" onClick={() => onPause?.()}>
-                    <PauseIcon className="w-5 h-5" />
-                  </button>
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label="Pause voice preview"
+                    onClick={() => onPause?.()}
+                    icon={<PauseIcon className="w-5 h-5" />}
+                  />
                 ) : (
-                  <button type="button" onClick={() => onPlay?.(option.value)}>
-                    <PlayIcon className="w-5 h-5" />
-                  </button>
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label="Play voice preview"
+                    onClick={() => onPlay?.(option.value)}
+                    icon={<PlayIcon className="w-5 h-5" />}
+                  />
                 )}
               </div>
             )}
@@ -497,10 +508,11 @@ export const Cell = ({
 
       element = (
         <div className="flex items-center justify-center w-full">
-          <button
-            type="button"
+          <DsButton
+            variant="secondary"
+            size="sm"
+            iconOnly
             aria-label={isPreviewPlaying ? "Pause voice preview" : "Play voice preview"}
-            className="flex items-center justify-center w-8 h-8 rounded-full border border-border-light hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
             disabled={isPreviewDisabled || (isPreviewLoading && !isPreviewPlaying)}
             onClick={e => {
               e.stopPropagation();
@@ -510,15 +522,16 @@ export const Cell = ({
               }
               previewValue.onPlay?.();
             }}
-          >
-            {isPreviewLoading ? (
-              <div className="w-4 h-4 border-2 border-gray-300 border-t-typography-800 rounded-full animate-spin" />
-            ) : isPreviewPlaying ? (
-              <PauseIcon className="w-4 h-4" />
-            ) : (
-              <PlayIcon className="w-4 h-4" />
-            )}
-          </button>
+            icon={
+              isPreviewLoading ? (
+                <div className="w-4 h-4 border-2 border-gray-300 border-t-typography-800 rounded-full animate-spin" />
+              ) : isPreviewPlaying ? (
+                <PauseIcon className="w-4 h-4" />
+              ) : (
+                <PlayIcon className="w-4 h-4" />
+              )
+            }
+          />
         </div>
       );
       break;

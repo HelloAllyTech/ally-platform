@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -217,10 +217,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         </p>
 
         {condensed ? (
-          <button
-            type="button"
+          <RowButton
             onClick={() => setExpanded(true)}
-            className="flex items-center gap-2 self-start rounded px-1 py-0.5 text-left text-sm hover:bg-neutral-50"
             aria-label={`${copy.changeAnswer}: ${question.prompt}`}
           >
             <DrawnCheck met size={16} />
@@ -236,7 +234,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 · {answers.map(a => a.by.name).join(", ")}
               </span>
             )}
-          </button>
+          </RowButton>
         ) : (
           <>
             {/* Several answers, with names and roles. */}

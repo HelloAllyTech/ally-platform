@@ -1,5 +1,7 @@
 import { FC, ReactNode, useMemo, useState } from "react";
 
+import { Button, Combobox, Tag, Textarea } from "@ally-ui-mono/design-system";
+
 import { COPY_PATHS, describePath, hasTokenDrift, readCopy, sectionOf } from "./sjtCopy";
 import { SjtCopyProvider, T, fillNodes } from "./SjtCopyContext";
 import { ITEMS, OptionId } from "./sjtData";
@@ -7,6 +9,7 @@ import { SjtIntro } from "./SjtIntro";
 import { SjtQuestion } from "./SjtQuestion";
 import { SjtResults } from "./SjtResults";
 import { CopyOverrides, buildExport, coerceOverrides, useSjtCopy } from "./useSjtCopy";
+import { DesignSystemV2Scope } from "../../design-system-v2/DesignSystemV2Scope";
 import { usePageMeta } from "../blog/usePageMeta";
 
 import "./sjt.css";
@@ -117,6 +120,15 @@ export const SjtEdit: FC = () => {
     [changedPaths, overrides],
   );
 
+  const scenarioOptions = useMemo(
+    () =>
+      ITEMS.map((each, position) => ({
+        value: String(position),
+        label: `${position + 1}. ${each.phase} · ${copy.items[each.id].setting}`,
+      })),
+    [copy],
+  );
+
   const grouped = useMemo(() => {
     const sections = new Map<string, string[]>();
     COPY_PATHS.filter(path => path in overrides).forEach(path => {
@@ -215,259 +227,253 @@ export const SjtEdit: FC = () => {
   };
 
   return (
-    <div className="sjt sjt-editing">
-      <header className="sjt-ed-bar">
-        <div className="sjt-ed-bar-row">
-          <span className="sjt-ed-brand">
-            Editing <strong>/SJT1</strong>
-          </span>
-
-          <button
-            type="button"
-            className="sjt-ed-chip count"
-            onClick={() => setListOpen(!listOpen)}
-            aria-expanded={listOpen}
-          >
-            {changedPaths.length === 0
-              ? "No changes"
-              : `${changedPaths.length} ${changedPaths.length === 1 ? "change" : "changes"}`}
-          </button>
-
-          {drifted.length > 0 && (
-            <span className="sjt-ed-chip warn">
-              {drifted.length === 1
-                ? "1 line is missing a {placeholder}"
-                : `${drifted.length} lines are missing a {placeholder}`}
+    <DesignSystemV2Scope>
+      <div className="sjt sjt-editing">
+        <header className="sjt-ed-bar">
+          <div className="sjt-ed-bar-row">
+            <span className="sjt-ed-brand">
+              Editing <strong>/SJT1</strong>
             </span>
-          )}
 
-          <span className="sjt-ed-spacer" />
-
-          <button type="button" className="sjt-ed-chip" onClick={onCopy}>
-            Copy JSON
-          </button>
-          <button type="button" className="sjt-ed-chip" onClick={onDownload}>
-            Download
-          </button>
-          <button
-            type="button"
-            className="sjt-ed-chip"
-            onClick={() => setImportOpen(!importOpen)}
-            aria-expanded={importOpen}
-          >
-            Load a file
-          </button>
-          <button type="button" className="sjt-ed-chip" onClick={onResetAll}>
-            Reset all
-          </button>
-          <a className="sjt-ed-chip" href="/SJT1" target="_blank" rel="noreferrer">
-            Open /SJT1 ↗
-          </a>
-        </div>
-
-        <div className="sjt-ed-bar-row">
-          <span className="sjt-ed-label">Screen</span>
-          {(
-            [
-              ["intro", "Intro"],
-              ["quiz", "Scenario"],
-              ["results", "Results"],
-            ] as [EditStage, string][]
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={`sjt-ed-chip${stage === value ? " on" : ""}`}
-              onClick={() => setStage(value)}
-              aria-pressed={stage === value}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setListOpen(!listOpen)}
+              aria-expanded={listOpen}
             >
-              {label}
-            </button>
-          ))}
+              {changedPaths.length === 0
+                ? "No changes"
+                : `${changedPaths.length} ${changedPaths.length === 1 ? "change" : "changes"}`}
+            </Button>
 
-          {stage === "quiz" && (
-            <>
-              <label className="sjt-ed-label" htmlFor="sjt-ed-scenario">
-                Which
-              </label>
-              <select
-                id="sjt-ed-scenario"
-                className="sjt-ed-select"
-                value={index}
-                onChange={event => setIndex(Number(event.target.value))}
+            {drifted.length > 0 && (
+              <Tag tone="warning">
+                {drifted.length === 1
+                  ? "1 line is missing a {placeholder}"
+                  : `${drifted.length} lines are missing a {placeholder}`}
+              </Tag>
+            )}
+
+            <span className="sjt-ed-spacer" />
+
+            <Button variant="secondary" size="sm" onClick={onCopy}>
+              Copy JSON
+            </Button>
+            <Button variant="secondary" size="sm" onClick={onDownload}>
+              Download
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setImportOpen(!importOpen)}
+              aria-expanded={importOpen}
+            >
+              Load a file
+            </Button>
+            <Button variant="secondary" size="sm" onClick={onResetAll}>
+              Reset all
+            </Button>
+            <a className="sjt-ed-chip" href="/SJT1" target="_blank" rel="noreferrer">
+              Open /SJT1 ↗
+            </a>
+          </div>
+
+          <div className="sjt-ed-bar-row">
+            <span className="sjt-ed-label">Screen</span>
+            {(
+              [
+                ["intro", "Intro"],
+                ["quiz", "Scenario"],
+                ["results", "Results"],
+              ] as [EditStage, string][]
+            ).map(([value, label]) => (
+              <Button
+                key={value}
+                variant={stage === value ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => setStage(value)}
+                aria-pressed={stage === value}
               >
-                {ITEMS.map((each, position) => (
-                  <option key={each.id} value={position}>
-                    {position + 1}. {each.phase} · {copy.items[each.id].setting}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className={`sjt-ed-chip${ranked ? " on" : ""}`}
-                onClick={() => setRanked(!ranked)}
-                aria-pressed={ranked}
-              >
-                {ranked ? "Ranked" : "Unranked"}
-              </button>
-            </>
+                {label}
+              </Button>
+            ))}
+
+            {stage === "quiz" && (
+              <>
+                <label className="sjt-ed-label" htmlFor="sjt-ed-scenario">
+                  Which
+                </label>
+                <span className="sjt-ed-select">
+                  <Combobox
+                    id="sjt-ed-scenario"
+                    options={scenarioOptions}
+                    value={String(index)}
+                    onValueChange={value => setIndex(Number(value))}
+                  />
+                </span>
+                <Button
+                  variant={ranked ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => setRanked(!ranked)}
+                  aria-pressed={ranked}
+                >
+                  {ranked ? "Ranked" : "Unranked"}
+                </Button>
+              </>
+            )}
+          </div>
+
+          {status && (
+            <p className="sjt-ed-status" role="status">
+              {status}
+            </p>
           )}
-        </div>
+        </header>
 
-        {status && (
-          <p className="sjt-ed-status" role="status">
-            {status}
-          </p>
+        {listOpen && (
+          <div className="sjt-ed-panel">
+            {changedPaths.length === 0 ? (
+              <p className="sjt-ed-panel-empty">
+                Nothing changed yet. Click any line on the page below and type.
+              </p>
+            ) : (
+              grouped.map(([section, paths]) => (
+                <div className="sjt-ed-group" key={section}>
+                  <p className="sjt-ed-group-name">{section}</p>
+                  {paths.map(path => (
+                    <div className="sjt-ed-row" key={path}>
+                      <span className="sjt-ed-row-main">
+                        <span className="sjt-ed-row-name">{describePath(path)}</span>
+                        <span className="sjt-ed-row-text">{overrides[path]}</span>
+                      </span>
+                      <Button variant="secondary" size="sm" onClick={() => resetField(path)}>
+                        Revert
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              ))
+            )}
+          </div>
         )}
-      </header>
 
-      {listOpen && (
-        <div className="sjt-ed-panel">
-          {changedPaths.length === 0 ? (
+        {importOpen && (
+          <div className="sjt-ed-panel">
             <p className="sjt-ed-panel-empty">
-              Nothing changed yet. Click any line on the page below and type.
+              Paste an exported file to pick someone else's pass back up. It replaces the changes in
+              this browser, so export yours first if you want to keep them.
             </p>
-          ) : (
-            grouped.map(([section, paths]) => (
-              <div className="sjt-ed-group" key={section}>
-                <p className="sjt-ed-group-name">{section}</p>
-                {paths.map(path => (
-                  <div className="sjt-ed-row" key={path}>
-                    <span className="sjt-ed-row-main">
-                      <span className="sjt-ed-row-name">{describePath(path)}</span>
-                      <span className="sjt-ed-row-text">{overrides[path]}</span>
-                    </span>
-                    <button type="button" className="sjt-ed-chip" onClick={() => resetField(path)}>
-                      Revert
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ))
-          )}
-        </div>
-      )}
+            <div className="sjt-ed-area">
+              <Textarea
+                value={draft}
+                onChange={event => setDraft(event.target.value)}
+                rows={6}
+                aria-label="Exported changes to load"
+                placeholder={'{ "version": 1, "changes": { "intro.lede": "…" } }'}
+              />
+            </div>
+            <div className="sjt-ed-row">
+              <Button size="sm" onClick={onImport} disabled={!draft.trim()}>
+                Replace changes with this
+              </Button>
+            </div>
+          </div>
+        )}
 
-      {importOpen && (
-        <div className="sjt-ed-panel">
-          <p className="sjt-ed-panel-empty">
-            Paste an exported file to pick someone else's pass back up. It replaces the changes in
-            this browser, so export yours first if you want to keep them.
+        <div className="sjt-wrap sjt-ed-brief">
+          <p className="sjt-eyebrow">Reviewing the wording</p>
+          <p style={{ marginTop: 10 }}>
+            This is the page as a teacher meets it, with every line editable where it sits. Click a
+            line, type, then click away — <strong>Enter</strong> finishes an edit and{" "}
+            <strong>Esc</strong> abandons it. Emptying a line puts the previous wording back,
+            because the page has no state for a missing sentence.
           </p>
-          <textarea
-            className="sjt-ed-area"
-            value={draft}
-            onChange={event => setDraft(event.target.value)}
-            rows={6}
-            aria-label="Exported changes to load"
-            placeholder={'{ "version": 1, "changes": { "intro.lede": "…" } }'}
-          />
-          <div className="sjt-ed-row">
-            <button
-              type="button"
-              className="sjt-ed-chip on"
-              onClick={onImport}
-              disabled={!draft.trim()}
-            >
-              Replace changes with this
-            </button>
-          </div>
+          <p style={{ marginTop: 12 }}>
+            This is final text that teachers will read, so wording is the point — but the reasoning
+            under each option is what carries the page. Judge whether it is accurate, whether the
+            ranking it defends still holds, and whether it survives being read by someone having a
+            bad Tuesday. Use the <em>Screen</em> row above to reach every part: the ten scenarios,
+            and the results screen with a sample run behind it.
+          </p>
+          <p className="sjt-hint" style={{ marginTop: 12 }}>
+            Text in braces — <code>{"{remaining}"}</code>, <code>{"{pct}"}</code> — is filled in
+            when the page renders. Keep it, or that number disappears; anything missing one is
+            flagged above.
+          </p>
         </div>
-      )}
 
-      <div className="sjt-wrap sjt-ed-brief">
-        <p className="sjt-eyebrow">Reviewing the wording</p>
-        <p style={{ marginTop: 10 }}>
-          This is the page as a teacher meets it, with every line editable where it sits. Click a
-          line, type, then click away — <strong>Enter</strong> finishes an edit and{" "}
-          <strong>Esc</strong> abandons it. Emptying a line puts the previous wording back, because
-          the page has no state for a missing sentence.
-        </p>
-        <p style={{ marginTop: 12 }}>
-          This is final text that teachers will read, so wording is the point — but the reasoning
-          under each option is what carries the page. Judge whether it is accurate, whether the
-          ranking it defends still holds, and whether it survives being read by someone having a bad
-          Tuesday. Use the <em>Screen</em> row above to reach every part: the ten scenarios, and the
-          results screen with a sample run behind it.
-        </p>
-        <p className="sjt-hint" style={{ marginTop: 12 }}>
-          Text in braces — <code>{"{remaining}"}</code>, <code>{"{pct}"}</code> — is filled in when
-          the page renders. Keep it, or that number disappears; anything missing one is flagged
-          above.
-        </p>
-      </div>
-
-      <SjtCopyProvider copy={copy} editing isChanged={isChanged} setField={setField}>
-        {stage === "quiz" && (
-          <div className="sjt-rail">
-            <div className="sjt-rail-top">
-              <span>
-                <T path="rail.label" />
-              </span>
-              <span>
-                {index + 1} / {ITEMS.length}
-              </span>
-            </div>
-            <div className="sjt-ticks">
-              {ITEMS.map((tickItem, tickIndex) => (
-                <span
-                  key={tickItem.id}
-                  className={`sjt-tick${tickIndex === index ? " here" : " done"}`}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {stage === "intro" && <SjtIntro onStart={noop} />}
-
-        {stage === "quiz" && (
-          <SjtQuestion
-            item={item}
-            index={index}
-            total={ITEMS.length}
-            order={order}
-            onToggle={noop}
-            onClear={noop}
-            onNext={noop}
-            onBack={noop}
-          />
-        )}
-
-        {stage === "results" && <SjtResults answers={DEMO_ANSWERS} onRestart={noop} />}
-
-        <div className="sjt-wrap sjt-ed-also">
-          <div className="sjt-card">
-            <p className="sjt-eyebrow">Also on this page</p>
-            <p className="sjt-hint" style={{ marginTop: 8 }}>
-              Words a reader meets somewhere other than the screen you are on, and the few lines
-              that are mostly a number — those would be unreadable edited in place, so they are here
-              with a worked example of how each one comes out.
-            </p>
-
-            {ELSEWHERE.map(field => (
-              <div className="sjt-ed-field" key={field.path}>
-                <span className="sjt-ed-field-name">{field.label}</span>
-                <span className="sjt-ed-field-value">
-                  <T path={field.path} />
-                  {field.sample && (
-                    <span className="sjt-ed-field-eg">
-                      Renders as “{fillNodes(readCopy(copy, field.path), field.sample)}”
-                    </span>
-                  )}
+        <SjtCopyProvider copy={copy} editing isChanged={isChanged} setField={setField}>
+          {stage === "quiz" && (
+            <div className="sjt-rail">
+              <div className="sjt-rail-top">
+                <span>
+                  <T path="rail.label" />
+                </span>
+                <span>
+                  {index + 1} / {ITEMS.length}
                 </span>
               </div>
-            ))}
-          </div>
+              <div className="sjt-ticks">
+                {ITEMS.map((tickItem, tickIndex) => (
+                  <span
+                    key={tickItem.id}
+                    className={`sjt-tick${tickIndex === index ? " here" : " done"}`}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
-          <p className="sjt-note">
-            Changes are saved in this browser only. They do not change /SJT1 for anyone else, and
-            they are not sent anywhere — clearing this browser's site data loses them. To get a pass
-            into the page everyone reads, export it and hand the file over: it names each changed
-            line, so it can be applied and reviewed like any other change.
-          </p>
-        </div>
-      </SjtCopyProvider>
-    </div>
+          {stage === "intro" && <SjtIntro onStart={noop} />}
+
+          {stage === "quiz" && (
+            <SjtQuestion
+              item={item}
+              index={index}
+              total={ITEMS.length}
+              order={order}
+              onToggle={noop}
+              onClear={noop}
+              onNext={noop}
+              onBack={noop}
+            />
+          )}
+
+          {stage === "results" && <SjtResults answers={DEMO_ANSWERS} onRestart={noop} />}
+
+          <div className="sjt-wrap sjt-ed-also">
+            <div className="sjt-card">
+              <p className="sjt-eyebrow">Also on this page</p>
+              <p className="sjt-hint" style={{ marginTop: 8 }}>
+                Words a reader meets somewhere other than the screen you are on, and the few lines
+                that are mostly a number — those would be unreadable edited in place, so they are
+                here with a worked example of how each one comes out.
+              </p>
+
+              {ELSEWHERE.map(field => (
+                <div className="sjt-ed-field" key={field.path}>
+                  <span className="sjt-ed-field-name">{field.label}</span>
+                  <span className="sjt-ed-field-value">
+                    <T path={field.path} />
+                    {field.sample && (
+                      <span className="sjt-ed-field-eg">
+                        Renders as “{fillNodes(readCopy(copy, field.path), field.sample)}”
+                      </span>
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <p className="sjt-note">
+              Changes are saved in this browser only. They do not change /SJT1 for anyone else, and
+              they are not sent anywhere — clearing this browser's site data loses them. To get a
+              pass into the page everyone reads, export it and hand the file over: it names each
+              changed line, so it can be applied and reviewed like any other change.
+            </p>
+          </div>
+        </SjtCopyProvider>
+      </div>
+    </DesignSystemV2Scope>
   );
 };

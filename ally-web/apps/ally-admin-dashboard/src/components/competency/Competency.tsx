@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { Button, Checkbox, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateCompetencyMutation,
   useDeleteCompetencyMutation,
@@ -12,8 +13,8 @@ import {
   useSetCompetencyBehavioursMutation,
   useUpdateCompetencyMutation,
 } from "@api";
-import { ArrowSolid, Edit, Trash, TooltipIcon } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { ArrowSolid, Edit, Trash } from "@assets";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en, FORM_FIELD_IDS } from "@constants";
 import { useClickOutside, useUser } from "@hooks";
 import {
@@ -821,7 +822,7 @@ export const Competency: React.FC<CompetencyProps> = ({
         }}
       >
         {isRenaming ? (
-          <input
+          <Input
             autoFocus
             value={renameValue}
             onClick={e => e.stopPropagation()}
@@ -831,20 +832,18 @@ export const Competency: React.FC<CompetencyProps> = ({
               if (e.key === "Enter") void submitRename(competency);
               if (e.key === "Escape") setRenamingId(null);
             }}
-            className="w-full rounded border border-border-light px-2 py-0.5 text-base text-typography-900"
           />
         ) : (
           <>
             <span className="flex items-center gap-2 min-w-0">
               {!singleSelect && (
-                <input
-                  type="checkbox"
-                  readOnly
-                  checked={isSelected}
-                  disabled={isInert}
-                  tabIndex={-1}
-                  className="shrink-0 pointer-events-none accent-primary"
-                />
+                <span className="shrink-0 pointer-events-none">
+                  <Checkbox
+                    aria-label={displayNameFor(competency, userId)}
+                    checked={isSelected}
+                    disabled={isInert}
+                  />
+                </span>
               )}
               <span className="text-base truncate">{displayNameFor(competency, userId)}</span>
             </span>
@@ -853,30 +852,30 @@ export const Competency: React.FC<CompetencyProps> = ({
             )}
             {!coveringCluster && competency.isCustom && (
               <span className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   title={en.common.edit}
                   onClick={e => {
                     e.stopPropagation();
                     startRename(competency);
                   }}
                   aria-label={en.common.edit}
-                  className="text-typography-400 hover:text-primary p-1 max-md:p-2"
-                >
-                  <Edit className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
+                  icon={<Edit className="w-3.5 h-3.5" />}
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   title={en.common.delete}
                   onClick={e => {
                     e.stopPropagation();
                     setPendingDelete(competency);
                   }}
                   aria-label={en.common.delete}
-                  className="text-typography-400 hover:text-destructive-500 p-1 max-md:p-2"
-                >
-                  <Trash className="w-3.5 h-3.5" />
-                </button>
+                  icon={<Trash className="w-3.5 h-3.5" />}
+                />
               </span>
             )}
           </>
@@ -896,12 +895,11 @@ export const Competency: React.FC<CompetencyProps> = ({
         }`}
       >
         <div className="sticky top-0 p-2 bg-white">
-          <input
+          <Input
             type="text"
             placeholder={en.common.search}
             value={searchTerm}
             onChange={handleTextChange}
-            className="w-full rounded border border-border-light px-3 py-1 bg-white text-md cursor-pointer flex items-center justify-between focus-none"
           />
         </div>
         {isLoading ? (
@@ -933,13 +931,9 @@ export const Competency: React.FC<CompetencyProps> = ({
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     {!singleSelect && (
-                      <input
-                        type="checkbox"
-                        readOnly
-                        checked={isSelected}
-                        tabIndex={-1}
-                        className="shrink-0 pointer-events-none accent-primary"
-                      />
+                      <span className="shrink-0 pointer-events-none">
+                        <Checkbox aria-label={cluster.name} checked={isSelected} />
+                      </span>
                     )}
                     <span className="text-base truncate">{cluster.name}</span>
                     <span className="shrink-0 text-xs text-typography-600">
@@ -980,19 +974,14 @@ export const Competency: React.FC<CompetencyProps> = ({
         <span className="flex items-center gap-1.5">
           <FormLabel isMandatory={isMandatory}>{label}</FormLabel>
           {!singleSelect && (
-            <Tooltip
+            <InfoTip
               label={
                 "Pick as many competencies as this roleplay should assess. Competencies are " +
                 "grouped into clusters, and “Select all” on a cluster takes every competency " +
                 "in it. Each one selected adds a “should do” and a “should not do” row to the " +
                 "Scoring Rubric below."
               }
-              align="top"
-            >
-              <button type="button" className="cursor-pointer inline-flex items-center">
-                <TooltipIcon />
-              </button>
-            </Tooltip>
+            />
           )}
         </span>
       </div>

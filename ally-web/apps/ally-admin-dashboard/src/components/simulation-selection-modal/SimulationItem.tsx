@@ -5,9 +5,10 @@ import { CSS } from "@dnd-kit/utilities";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
-import { CloseRed, DragIndicator, TooltipIcon, Plus } from "@assets";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { CloseRed, DragIndicator, Plus } from "@assets";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { en } from "@constants";
 import { SimulationCardItemProps } from "@types";
 import { normalizeScore } from "@utils";
@@ -109,14 +110,16 @@ export const SimulationCardItem: FC<SimulationCardItemProps> = ({
       >
         {/* Remove Button */}
         {!isDisabled && (
-          <button
-            onClick={() => handleRemoveCard(index)}
-            className="absolute right-3 max-md:right-1 top-1/2 -translate-y-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition z-10 max-md:inline-flex max-md:h-10 max-md:w-10 max-md:items-center max-md:justify-center"
-            type="button"
-            aria-label={en.common.delete}
-          >
-            <CloseRed />
-          </button>
+          <div className="absolute right-3 max-md:right-1 top-1/2 -translate-y-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition z-10">
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              onClick={() => handleRemoveCard(index)}
+              aria-label={en.common.delete}
+              icon={<CloseRed />}
+            />
+          </div>
         )}
 
         {/* Drag Handle - Only this should trigger dragging */}
@@ -154,27 +157,25 @@ export const SimulationCardItem: FC<SimulationCardItemProps> = ({
 
           {/* Minimum score section */}
           <div className="flex items-center gap-3 md:self-center">
-            <Tooltip label={en.simulation.minScoreTooltip} align="top">
-              <button type="button" className="inline-flex items-center">
-                <TooltipIcon />
-              </button>
-            </Tooltip>
+            <InfoTip label={en.simulation.minScoreTooltip} />
 
             <span className="text-sm text-typography-800 font-primary whitespace-nowrap">
               {en.simulation.minScore}
             </span>
 
-            <input
-              type="number"
-              className="border outline-none w-16 p-1 bg-secondary-50 rounded-sm"
-              defaultValue={simulation.minimumScore}
-              onBlur={event => handleMinimumScoreChange(index, event.target.value, event)}
-              min={0}
-              disabled={isDisabled}
-              // Scrolling over a focused number input silently changes its
-              // value in the browser — blur so the page scrolls instead.
-              onWheel={e => e.currentTarget.blur()}
-            />
+            <div className="w-24">
+              <Input
+                type="number"
+                defaultValue={simulation.minimumScore}
+                onBlur={event => handleMinimumScoreChange(index, event.target.value, event)}
+                min={0}
+                disabled={isDisabled}
+                aria-label={en.simulation.minScore}
+                // Scrolling over a focused number input silently changes its
+                // value in the browser — blur so the page scrolls instead.
+                onWheel={e => e.currentTarget.blur()}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -183,15 +184,14 @@ export const SimulationCardItem: FC<SimulationCardItemProps> = ({
         {!simulation.messageTitle ? (
           <div className="relative flex justify-center my-4">
             <div ref={element => (addMessageRef.current[index] = element)}>
-              <button
-                className="border border-dashed rounded-md hover:bg-secondary-50 flex gap-2 text-typography-500 p-3"
+              <Button
+                variant="secondary"
                 onClick={() => handleMessageClick(index)}
-                type="button"
                 disabled={isDisabled}
+                icon={<Plus />}
               >
-                <Plus className="mt-1" />
                 {en.simulation.addMessage}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (

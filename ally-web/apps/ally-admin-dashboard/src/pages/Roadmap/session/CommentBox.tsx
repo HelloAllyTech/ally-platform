@@ -3,6 +3,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -42,13 +43,13 @@ export const OpenConversationButton: React.FC<{ code: string }> = ({ code }) => 
         {copy.openConversation}
       </Button>
       <Tooltip label={copy.openConversationHelp} align="top">
-        <button
-          type="button"
-          className="inline-flex cursor-pointer items-center"
+        <DsButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon={<TooltipIcon />}
           aria-label={copy.openConversationHelp}
-        >
-          <TooltipIcon />
-        </button>
+        />
       </Tooltip>
     </span>
   );
@@ -244,13 +245,13 @@ export const CommentBox: React.FC<CommentBoxProps> = ({
           <span className="text-xs text-typography-secondary">{copy.commentLabel}</span>
         )}
         <Tooltip label={copy.commentHelp} align="top">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<TooltipIcon />}
             aria-label={copy.commentHelp}
-          >
-            <TooltipIcon />
-          </button>
+          />
         </Tooltip>
       </div>
     </div>

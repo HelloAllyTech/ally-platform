@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabRoleplayVoiceQuery,
@@ -80,14 +81,14 @@ export const VoicePicker: React.FC<{ roleplay: RoleplayLabRoleplay; onClose: () 
       );
     }
     return (
-      <button
-        type="button"
+      <DsButton
+        variant="ghost"
+        size="sm"
+        iconOnly
         aria-label={current ? t.stop(voice.name) : t.play(voice.name)}
         onClick={() => (current ? preview.pause() : void preview.play(voice.id))}
-        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-typography-700 hover:bg-gray-100"
-      >
-        <CallIcon name={current ? "pause" : "play"} className="h-4 w-4" />
-      </button>
+        icon={<CallIcon name={current ? "pause" : "play"} className="h-4 w-4" />}
+      />
     );
   };
 

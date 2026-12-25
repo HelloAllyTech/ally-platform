@@ -1,8 +1,7 @@
 import React, { useCallback } from "react";
 
-import { TooltipIcon } from "@assets";
 import { NumberInput, TimeInput } from "@components";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { InfoTip } from "@components/ally-guide/InfoTip";
 import { DETECTION_CONFIG_FIELDS, EVENT_DETECTION_TYPES } from "@constants";
 import { isInfinityValue, toggleInfinityValue, getInfinityDisplay } from "@utils";
 
@@ -59,13 +58,7 @@ const FieldRow: React.FC<FieldRowProps> = ({ label, children, tooltip, tooltipTi
   <div className="flex flex-col gap-1 md:gap-0 md:flex-row min-h-[40px] md:items-center text-base justify-between">
     <div className="w-full md:w-[40%] flex items-center gap-2">
       <span className="text-base font-regular text-typography-800">{label}</span>
-      {tooltip && (
-        <Tooltip label={tooltipTitle || label} align="top">
-          <button type="button" className="cursor-pointer inline-flex items-center">
-            <TooltipIcon />
-          </button>
-        </Tooltip>
-      )}
+      {tooltip && <InfoTip label={tooltipTitle || label} />}
     </div>
     <div className="w-full md:w-[60%] flex text-left justify-start text-neutral-800">
       {children}

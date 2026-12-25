@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Switch } from "@ally-ui-mono/ui-shared";
 import {
   useGetHandbookFlagsQuery,
@@ -111,13 +112,9 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
                 <Tag type={flag.kind === "wrong" ? "red" : "cool-gray"} size="sm">
                   {copy.kinds[flag.kind] ?? copy.kinds.other}
                 </Tag>
-                <button
-                  type="button"
-                  className="text-left text-sm text-typography-900 underline"
-                  onClick={() => onOpenChapter(flag.nodeId)}
-                >
+                <DsButton variant="link" size="sm" onClick={() => onOpenChapter(flag.nodeId)}>
                   {flag.chapterTitle}
-                </button>
+                </DsButton>
                 <span className="text-xs text-typography-600">
                   {copy.meta(flag.revision, shortDate(flag.at))}
                 </span>

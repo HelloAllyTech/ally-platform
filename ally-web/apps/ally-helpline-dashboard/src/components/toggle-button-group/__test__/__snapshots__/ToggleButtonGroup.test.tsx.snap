@@ -3,36 +3,51 @@
 exports[`ToggleButtonGroup > should match snapshot when disabled 1`] = `
 <DocumentFragment>
   <div
-    class="inline-flex h-10 md:h-9 max-w-full items-stretch overflow-x-auto rounded-[4px] border-[0.5px] border-border-medium bg-neutral-100 p-0.5 font-tertiary"
+    class="inline-flex h-10 md:h-9 max-w-full items-stretch overflow-x-auto rounded-ds-control border border-ds-line bg-ds-sunken p-0.5"
     role="group"
   >
-    <button
-      aria-checked="false"
-      class="whitespace-nowrap rounded-[4px] px-6 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 text-sm shrink-0 text-typography-700 hover:bg-black/5"
-      disabled=""
-      role="radio"
-      type="button"
+    <div
+      class="flex items-stretch [&>button]:w-full shrink-0"
     >
-      Option A
-    </button>
-    <button
-      aria-checked="true"
-      class="whitespace-nowrap rounded-[4px] px-6 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 text-sm shrink-0 bg-white text-typography-800 shadow-sm"
-      disabled=""
-      role="radio"
-      type="button"
+      <button
+        aria-checked="false"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact"
+        data-variant="ghost"
+        disabled=""
+        role="radio"
+        type="button"
+      >
+        Option A
+      </button>
+    </div>
+    <div
+      class="flex items-stretch [&>button]:w-full shrink-0"
     >
-      Option B
-    </button>
-    <button
-      aria-checked="false"
-      class="whitespace-nowrap rounded-[4px] px-6 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 text-sm shrink-0 text-typography-700 hover:bg-black/5"
-      disabled=""
-      role="radio"
-      type="button"
+      <button
+        aria-checked="true"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-ds-surface text-ds-ink border border-ds-line-strong hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact"
+        data-variant="secondary"
+        disabled=""
+        role="radio"
+        type="button"
+      >
+        Option B
+      </button>
+    </div>
+    <div
+      class="flex items-stretch [&>button]:w-full shrink-0"
     >
-      Option C
-    </button>
+      <button
+        aria-checked="false"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact"
+        data-variant="ghost"
+        disabled=""
+        role="radio"
+        type="button"
+      >
+        Option C
+      </button>
+    </div>
   </div>
 </DocumentFragment>
 `;
@@ -40,33 +55,48 @@ exports[`ToggleButtonGroup > should match snapshot when disabled 1`] = `
 exports[`ToggleButtonGroup > should match snapshot when rendered with default props 1`] = `
 <DocumentFragment>
   <div
-    class="inline-flex h-10 md:h-9 max-w-full items-stretch overflow-x-auto rounded-[4px] border-[0.5px] border-border-medium bg-neutral-100 p-0.5 font-tertiary"
+    class="inline-flex h-10 md:h-9 max-w-full items-stretch overflow-x-auto rounded-ds-control border border-ds-line bg-ds-sunken p-0.5"
     role="group"
   >
-    <button
-      aria-checked="true"
-      class="whitespace-nowrap rounded-[4px] px-6 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 text-sm shrink-0 bg-white text-typography-800 shadow-sm"
-      role="radio"
-      type="button"
+    <div
+      class="flex items-stretch [&>button]:w-full shrink-0"
     >
-      Option A
-    </button>
-    <button
-      aria-checked="false"
-      class="whitespace-nowrap rounded-[4px] px-6 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 text-sm shrink-0 text-typography-700 hover:bg-black/5"
-      role="radio"
-      type="button"
+      <button
+        aria-checked="true"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-ds-surface text-ds-ink border border-ds-line-strong hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact"
+        data-variant="secondary"
+        role="radio"
+        type="button"
+      >
+        Option A
+      </button>
+    </div>
+    <div
+      class="flex items-stretch [&>button]:w-full shrink-0"
     >
-      Option B
-    </button>
-    <button
-      aria-checked="false"
-      class="whitespace-nowrap rounded-[4px] px-6 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 text-sm shrink-0 text-typography-700 hover:bg-black/5"
-      role="radio"
-      type="button"
+      <button
+        aria-checked="false"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact"
+        data-variant="ghost"
+        role="radio"
+        type="button"
+      >
+        Option B
+      </button>
+    </div>
+    <div
+      class="flex items-stretch [&>button]:w-full shrink-0"
     >
-      Option C
-    </button>
+      <button
+        aria-checked="false"
+        class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-8 px-ds-3 ds-type-body-compact"
+        data-variant="ghost"
+        role="radio"
+        type="button"
+      >
+        Option C
+      </button>
+    </div>
   </div>
 </DocumentFragment>
 `;

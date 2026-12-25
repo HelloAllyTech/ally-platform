@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -197,13 +198,13 @@ export const PlanClosedButton: React.FC<{
       </Button>
       {closed && !fullWidth && (
         <Tooltip label={copy.closePlanHelp} align="bottom">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<TooltipIcon />}
             aria-label={copy.closePlanHelp}
-          >
-            <TooltipIcon />
-          </button>
+          />
         </Tooltip>
       )}
     </span>
@@ -254,13 +255,13 @@ export const MarkReleasedButton: React.FC<{
       </Button>
       {!fullWidth && (
         <Tooltip label={copy.markReleasedHelp} align="bottom">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<TooltipIcon />}
             aria-label={copy.markReleasedHelp}
-          >
-            <TooltipIcon />
-          </button>
+          />
         </Tooltip>
       )}
     </span>
@@ -302,13 +303,7 @@ export const StartPlanningButton: React.FC<{ item: RoadmapItemDetail; fullWidth?
       </Button>
       {!fullWidth && (
         <Tooltip label={help} align="bottom">
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center"
-            aria-label={help}
-          >
-            <TooltipIcon />
-          </button>
+          <DsButton variant="ghost" size="sm" iconOnly icon={<TooltipIcon />} aria-label={help} />
         </Tooltip>
       )}
     </span>

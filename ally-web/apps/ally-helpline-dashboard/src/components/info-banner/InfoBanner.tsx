@@ -16,7 +16,7 @@ const InfoBanner: FC<InfoBannerProps> = ({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: "easeOut" }}
       data-testid="info-banner-wrapper"
-      className={`p-[10px] mb-4 flex items-center gap-2 border-[0.5px] rounded-[8px] ${wrapperClassName}`}
+      className={`p-[10px] mb-4 flex items-center gap-2 border-[0.5px] rounded-ds-control ${wrapperClassName}`}
     >
       <motion.div
         initial={{ scale: 0.8 }}

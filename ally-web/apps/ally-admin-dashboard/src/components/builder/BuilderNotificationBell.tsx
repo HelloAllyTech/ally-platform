@@ -3,6 +3,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import { Notification } from "@icons";
 import { useNavigate } from "react-router-dom";
 
+import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import { useGetBuilderNotificationsQuery, useMarkBuilderNotificationsReadMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
@@ -51,24 +52,23 @@ export const BuilderNotificationBell: FC = () => {
 
   return (
     <div ref={containerRef} className="relative">
-      <button
-        type="button"
+      <DsButton
+        variant="ghost"
+        iconOnly
+        icon={<Notification className="h-5 w-5" />}
         aria-label={strings.title}
         aria-expanded={isOpen}
         disabled={isLoading}
         onClick={() => setIsOpen(open => !open)}
-        className="relative flex cursor-pointer items-center justify-center rounded p-1.5 text-typography-700 hover:bg-neutral-100 disabled:opacity-50"
-      >
-        <Notification className="h-5 w-5" />
-        {!isLoading && unread > 0 && (
-          <span
-            aria-label={`${unread} unread`}
-            className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-600 px-1 text-xs font-semibold text-white"
-          >
-            {unread}
-          </span>
-        )}
-      </button>
+      />
+      {!isLoading && unread > 0 && (
+        <span
+          aria-label={`${unread} unread`}
+          className="pointer-events-none absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ds-accent px-1 ds-type-caption font-semibold text-ds-on-accent"
+        >
+          {unread}
+        </span>
+      )}
 
       {/* On a phone the bell is not at the right edge, so a right-anchored 320px panel would open
           off-screen; there it drops from the top bar at full width instead. */}
@@ -90,25 +90,25 @@ export const BuilderNotificationBell: FC = () => {
             ) : (
               items.map(notification => (
                 <li key={notification.id}>
-                  <button
-                    type="button"
-                    onClick={() => handleNotificationClick(notification)}
-                    className={`w-full cursor-pointer border-b border-b-border-light px-4 py-3 text-left hover:bg-neutral-50 ${
-                      notification.readAt ? "opacity-60" : ""
-                    }`}
+                  <div
+                    className={`border-b border-b-ds-line ${notification.readAt ? "opacity-60" : ""}`}
                   >
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-xs font-semibold tracking-wide text-typography-600">
-                        {strings.kinds[notification.kind] ?? notification.kind}
+                    <RowButton onClick={() => handleNotificationClick(notification)}>
+                      <span className="block min-w-0 flex-1">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-xs font-semibold tracking-wide text-ds-muted">
+                            {strings.kinds[notification.kind] ?? notification.kind}
+                          </span>
+                          <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-ds-muted">
+                            {formatDateTime(notification.createdAt)}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 break-words text-sm text-ds-ink">
+                          {notification.message}
+                        </p>
                       </span>
-                      <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-typography-500">
-                        {formatDateTime(notification.createdAt)}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 break-words text-sm text-typography-900">
-                      {notification.message}
-                    </p>
-                  </button>
+                    </RowButton>
+                  </div>
                 </li>
               ))
             )}

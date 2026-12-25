@@ -1,8 +1,9 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { Download, Info, Plus, RefreshCw, RotateCcw, UploadCloud } from "@icons";
 import { toast } from "sonner";
 
+import { Button as DsButton, Checkbox, FilePicker, Input } from "@ally-ui-mono/design-system";
 import {
   SelectItem,
   Table,
@@ -148,7 +149,6 @@ export const TranslationManagement: React.FC = () => {
   const [confirmAction, setConfirmAction] = useState<"publish" | "rollback" | null>(null);
   const [importPlanState, setImportPlanState] = useState<ImportPlan | null>(null);
   const [isImporting, setIsImporting] = useState(false);
-  const importInputRef = useRef<HTMLInputElement>(null);
 
   const languages = useMemo(() => aggregated?.languages ?? [], [aggregated?.languages]);
   const rows = useMemo(() => aggregated?.rows ?? [], [aggregated?.rows]);
@@ -394,10 +394,7 @@ export const TranslationManagement: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  const onImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
+  const onImportFile = async (file: File) => {
     const plan = planImport(parseCsv(await file.text()), rows, languages);
     if (plan.changes.length === 0) {
       toast.info(
@@ -477,13 +474,12 @@ export const TranslationManagement: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="group relative">
-              <button
-                type="button"
+              <DsButton
+                variant="secondary"
+                iconOnly
                 aria-label="Recent audit"
-                className="flex h-9 w-9 items-center justify-center rounded-md border border-neutral-300 bg-white text-typography-700 hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-primary-200"
-              >
-                <Info size={16} />
-              </button>
+                icon={<Info size={16} />}
+              />
               <div className="invisible absolute right-0 max-md:left-0 max-md:right-auto top-full z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-md border border-neutral-200 bg-white p-3 opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
                 <h3 className="font-secondary text-sm">Recent audit</h3>
                 <div className="mt-2 max-h-72 divide-y divide-neutral-100 overflow-auto">
@@ -541,23 +537,14 @@ export const TranslationManagement: React.FC = () => {
               <Download size={16} />
               Export
             </Button>
-            <Button
-              variant={ButtonVariant.TEXT}
-              onClick={() => importInputRef.current?.click()}
-              disabled={!canEdit || isUpdating || isImporting}
-              className="h-9 rounded-md px-3"
-              title="Upload a CSV in the exported format; you review the changes before they are saved as drafts"
-            >
-              <UploadCloud size={16} />
-              Import
-            </Button>
-            <input
-              ref={importInputRef}
-              type="file"
+            <FilePicker
+              variant="ghost"
+              label="Import"
+              icon={<UploadCloud size={16} />}
               accept=".csv,text/csv"
-              className="hidden"
+              disabled={!canEdit || isUpdating || isImporting}
+              onFiles={([file]) => void onImportFile(file)}
               data-testid="i18n-import-input"
-              onChange={onImportFile}
             />
             <Select
               id="i18n-missing-filter"
@@ -615,7 +602,7 @@ export const TranslationManagement: React.FC = () => {
                     <TableHeader className="sticky left-0 z-30 w-[160px] min-w-[160px] border-b border-neutral-200 bg-neutral-50 px-3 py-3">
                       Section
                     </TableHeader>
-                    <TableHeader className="md:sticky md:left-[160px] z-30 w-[280px] min-w-[280px] border-b border-r border-neutral-200 bg-neutral-50 px-3 py-3 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+                    <TableHeader className="md:sticky md:left-[160px] z-30 w-[280px] min-w-[280px] border-b border-r border-neutral-200 bg-neutral-50 px-3 py-3">
                       Key
                     </TableHeader>
                     {languages.map(lang => (
@@ -644,21 +631,19 @@ export const TranslationManagement: React.FC = () => {
                         ))}
                       </Select>
                     </TableHeader>
-                    <TableHeader className="md:sticky md:left-[160px] z-30 w-[280px] min-w-[280px] border-b border-r border-neutral-200 bg-white px-2 py-2 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
-                      <input
+                    <TableHeader className="md:sticky md:left-[160px] z-30 w-[280px] min-w-[280px] border-b border-r border-neutral-200 bg-white px-2 py-2">
+                      <Input
                         value={filters[KEY_FILTER_KEY] ?? ""}
                         onChange={event => setFilter(KEY_FILTER_KEY, event.target.value)}
                         placeholder="Filter key"
-                        className="h-8 w-full rounded-md border border-neutral-300 px-2 text-xs outline-none focus:border-primary-500"
                       />
                     </TableHeader>
                     {languages.map(lang => (
                       <TableHeader key={lang} className="border-b border-neutral-200 px-2 py-2">
-                        <input
+                        <Input
                           value={filters[lang] ?? ""}
                           onChange={event => setFilter(lang, event.target.value)}
                           placeholder={`Filter ${labelForLanguage(lang)}`}
-                          className="h-8 w-full rounded-md border border-neutral-300 px-2 text-xs outline-none focus:border-primary-500"
                         />
                       </TableHeader>
                     ))}
@@ -692,7 +677,7 @@ export const TranslationManagement: React.FC = () => {
                           {row.namespace}
                         </span>
                       </TableCell>
-                      <TableCell className="md:sticky md:left-[160px] z-10 w-[280px] min-w-[280px] border-b border-r border-neutral-100 bg-white px-3 py-3 font-mono text-xs text-typography-700 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)] group-hover:bg-neutral-50">
+                      <TableCell className="md:sticky md:left-[160px] z-10 w-[280px] min-w-[280px] border-b border-r border-neutral-100 bg-white px-3 py-3 font-mono text-xs text-typography-700 group-hover:bg-neutral-50">
                         {row.fullKey}
                         {row.placeholders.length > 0 && (
                           <div className="mt-1 flex flex-wrap gap-1">
@@ -852,14 +837,15 @@ export const TranslationManagement: React.FC = () => {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-sm font-medium text-typography-700">Section</label>
-                  <input
-                    list="add-key-section-options"
-                    value={addKeyNamespace}
-                    onChange={event => setAddKeyNamespace(event.target.value)}
-                    placeholder="e.g. review or new-section"
-                    className="mt-1 h-9 w-full rounded-md border border-neutral-300 px-3 text-sm outline-none focus:border-primary-500"
-                    disabled={addingKey}
-                  />
+                  <div className="mt-1">
+                    <Input
+                      list="add-key-section-options"
+                      value={addKeyNamespace}
+                      onChange={event => setAddKeyNamespace(event.target.value)}
+                      placeholder="e.g. review or new-section"
+                      disabled={addingKey}
+                    />
+                  </div>
                   <datalist id="add-key-section-options">
                     {sections.map(section => (
                       <option key={section} value={section} />
@@ -871,13 +857,14 @@ export const TranslationManagement: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-typography-700">Key</label>
-                  <input
-                    value={addKeyKey}
-                    onChange={event => setAddKeyKey(event.target.value)}
-                    placeholder="e.g. tabs.scribe"
-                    className="mt-1 h-9 w-full rounded-md border border-neutral-300 px-3 text-sm outline-none focus:border-primary-500"
-                    disabled={addingKey}
-                  />
+                  <div className="mt-1">
+                    <Input
+                      value={addKeyKey}
+                      onChange={event => setAddKeyKey(event.target.value)}
+                      placeholder="e.g. tabs.scribe"
+                      disabled={addingKey}
+                    />
+                  </div>
                   <p className="mt-1 text-xs text-typography-500">
                     Use dots for nested paths (e.g. <code>tabs.scribe</code>).
                   </p>
@@ -891,22 +878,20 @@ export const TranslationManagement: React.FC = () => {
                   </code>
                 </div>
               )}
-              <label className="flex items-start gap-2 rounded-md border border-primary-100 bg-primary-50 px-3 py-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={addKeyAutoTranslate}
-                  onChange={event => setAddKeyAutoTranslate(event.target.checked)}
-                  disabled={addingKey}
-                  className="mt-0.5"
-                />
-                <span>
-                  <span className="font-medium">Auto-translate from English</span>
-                  <span className="ml-1 text-typography-600">
-                    — fills Hindi, Marathi, Tamil and Kannada using OpenAI. Uncheck to type
-                    translations manually.
+              <Checkbox
+                checked={addKeyAutoTranslate}
+                onCheckedChange={setAddKeyAutoTranslate}
+                disabled={addingKey}
+                label={
+                  <span>
+                    <span className="font-medium">Auto-translate from English</span>
+                    <span className="ml-1 text-typography-600">
+                      — fills Hindi, Marathi, Tamil and Kannada using OpenAI. Uncheck to type
+                      translations manually.
+                    </span>
                   </span>
-                </span>
-              </label>
+                }
+              />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {(languages.length > 0 ? languages : FALLBACK_LANGUAGES)
                   .filter(lang => !addKeyAutoTranslate || lang === "en")

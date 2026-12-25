@@ -12,6 +12,7 @@ import { LineChart } from "@carbon/charts-react";
 import { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
+import { Button, Input, Select } from "@ally-ui-mono/design-system";
 import { useGetStatisticsChartQuery } from "@api";
 import type {
   ActivationData,
@@ -243,7 +244,7 @@ const HeadlineNumbers = ({ data, range }: DataRendererProps<HeadlineNumbersData>
       {tiles.map(tile => (
         <div
           key={tile.key}
-          className="flex flex-col gap-1.5 rounded-xl border border-[#e3ded2] bg-white px-5 py-4"
+          className="flex flex-col gap-1.5 rounded-xl border border-ds-line bg-white px-5 py-4"
           data-testid={`statistics-headline-${tile.key}`}
         >
           <p className="text-sm text-typography-600">{tile.label}</p>
@@ -259,10 +260,10 @@ const HeadlineNumbers = ({ data, range }: DataRendererProps<HeadlineNumbersData>
               style={{
                 color:
                   tile.change.tone === "up"
-                    ? "#1e6b3a"
+                    ? "var(--ds-success)"
                     : tile.change.tone === "down"
-                      ? "#8a3a08"
-                      : "#5a554b",
+                      ? "var(--ds-danger)"
+                      : "var(--ds-muted)",
               }}
               data-testid={`statistics-headline-${tile.key}-change`}
             >
@@ -315,23 +316,25 @@ const LearnerStatus = ({ data }: DataRendererProps<LearnerStatusCountsData>) => 
       <ul className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
         {STATUS_ORDER.map(s => (
           <li key={s}>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               disabled={data.counts[s] === 0 || (!openChart && !learnerTableOnPage)}
               onClick={() => seeLearners([s])}
-              className="flex min-h-11 items-center gap-2 rounded px-1 text-left hover:underline disabled:no-underline"
               aria-label={t("statisticsLibrary.status.seeStatus", {
                 status: label(s),
                 count: data.counts[s],
               })}
               data-testid={`statistics-status-${s}`}
+              icon={
+                <span
+                  className="inline-block h-3 w-3 rounded-sm"
+                  style={{ background: STATUS_STYLE[s].bar }}
+                />
+              }
             >
-              <span
-                className="inline-block h-3 w-3 rounded-sm"
-                style={{ background: STATUS_STYLE[s].bar }}
-              />
               {label(s)} <strong className="font-semibold">{data.counts[s]}</strong>
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -341,14 +344,16 @@ const LearnerStatus = ({ data }: DataRendererProps<LearnerStatusCountsData>) => 
         </p>
       )}
       {(openChart || learnerTableOnPage) && quiet > 0 && (
-        <button
-          type="button"
-          onClick={() => seeLearners(["dormant", "never_started"])}
-          className="min-h-11 self-start text-sm font-medium text-[#2a5db0] underline"
-          data-testid="statistics-see-learners"
-        >
-          {t("statisticsLibrary.status.seeLearners", { count: quiet })}
-        </button>
+        <div className="self-start">
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => seeLearners(["dormant", "never_started"])}
+            data-testid="statistics-see-learners"
+          >
+            {t("statisticsLibrary.status.seeLearners", { count: quiet })}
+          </Button>
+        </div>
       )}
     </div>
   );
@@ -381,9 +386,9 @@ const TopLearners = ({ data }: DataRendererProps<TopLearnersData>) => {
         <li key={row.id} className="flex items-center gap-3 text-sm">
           <span className="w-4 text-typography-500">{index + 1}</span>
           <span className="flex-[0_0_32%] truncate text-typography-900">{row.name}</span>
-          <span className="h-3 flex-1 rounded-md bg-[#efebe0]">
+          <span className="h-3 flex-1 rounded-md bg-ds-sunken">
             <span
-              className="block h-3 rounded-md bg-[#2a5db0]"
+              className="block h-3 rounded-md bg-ds-accent"
               style={{ width: `${top > 0 ? (row.practiceMinutes / top) * 100 : 0}%` }}
             />
           </span>
@@ -423,7 +428,7 @@ const AttentionLearners = ({ data }: DataRendererProps<AttentionLearnersData>) =
         </thead>
         <tbody>
           {data.rows.map(row => (
-            <tr key={row.id} className="border-t border-[#efebe0]">
+            <tr key={row.id} className="border-t border-ds-line">
               <td className="py-3 pr-2 text-typography-900">{row.name}</td>
               <td className="p-2 text-typography-700">{fmtDays(row.daysSinceLastActivity, t)}</td>
               <td className="p-2">
@@ -468,21 +473,18 @@ const UsageOverTime = ({ entry, data }: DataRendererProps<UsageOverTimeData>) =>
 
   return (
     <div data-testid="statistics-usage-over-time" className="flex flex-col gap-2">
-      <label className="flex items-center gap-2 self-end text-sm text-typography-700">
-        {t("statisticsLibrary.usage.measure")}
-        <select
-          className="min-h-9 rounded border border-[#cfc9bb] bg-white px-2 text-sm"
+      <div className="flex items-center gap-2 self-end text-sm text-typography-700">
+        <span aria-hidden="true">{t("statisticsLibrary.usage.measure")}</span>
+        <Select
           value={measure}
-          onChange={e => setMeasure(e.target.value as UsageMeasure)}
+          onValueChange={value => setMeasure(value as UsageMeasure)}
           aria-label={`${entry.question} ${t("statisticsLibrary.usage.measure")}`}
-        >
-          {USAGE_MEASURES.map(m => (
-            <option key={m} value={m}>
-              {t(`statisticsLibrary.usage.measures.${m}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={USAGE_MEASURES.map(m => ({
+            value: m,
+            label: t(`statisticsLibrary.usage.measures.${m}`),
+          }))}
+        />
+      </div>
       <LineChart
         data={rows}
         options={lineOpts({
@@ -520,9 +522,9 @@ const MostUsedSimulations = ({ data }: DataRendererProps<MostUsedSimulationsData
         <li key={simulation.scenarioId} className="flex items-center gap-3 text-sm">
           <span className="w-4 text-typography-500">{index + 1}</span>
           <span className="flex-[0_0_38%] truncate text-typography-900">{simulation.title}</span>
-          <span className="h-3 flex-1 rounded-md bg-[#efebe0]">
+          <span className="h-3 flex-1 rounded-md bg-ds-sunken">
             <span
-              className="block h-3 rounded-md bg-[#2a5db0]"
+              className="block h-3 rounded-md bg-ds-accent"
               style={{ width: `${top > 0 ? (simulation.sessionCount / top) * 100 : 0}%` }}
             />
           </span>
@@ -573,22 +575,22 @@ const Pager = ({
             })}
       </span>
       <span className="flex gap-2">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={offset === 0}
           onClick={() => onChange(Math.max(0, offset - TABLE_PAGE_SIZE))}
-          className="min-h-11 rounded border border-[#cfc9bb] bg-white px-3 text-sm font-medium disabled:opacity-50"
         >
           {t("statisticsLibrary.table.previous")}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={offset + shown >= total}
           onClick={() => onChange(offset + TABLE_PAGE_SIZE)}
-          className="min-h-11 rounded border border-[#cfc9bb] bg-white px-3 text-sm font-medium disabled:opacity-50"
         >
           {t("statisticsLibrary.table.next")}
-        </button>
+        </Button>
       </span>
     </div>
   );
@@ -644,19 +646,19 @@ const CourseTable = ({ entry }: SelfRendererProps) => {
                         ? Math.round((row.learnersCompleted100 / row.learnersAssigned) * 100)
                         : 0;
                     return (
-                      <tr key={row.id} className="border-t border-[#efebe0]">
+                      <tr key={row.id} className="border-t border-ds-line">
                         <td className="py-3 pr-2 text-typography-900">
                           {openChart ? (
-                            <button
-                              type="button"
+                            <Button
+                              variant="link"
+                              size="sm"
                               onClick={() =>
                                 openChart({ chartId: "TSQ-089", filters: { course: row.id } })
                               }
-                              className="min-h-11 text-left text-[#2a5db0] underline"
                               data-testid={`statistics-course-table-open-${row.id}`}
                             >
                               {row.title}
-                            </button>
+                            </Button>
                           ) : (
                             row.title
                           )}
@@ -664,8 +666,9 @@ const CourseTable = ({ entry }: SelfRendererProps) => {
                         <td className="p-2 text-typography-700">{row.learnersAssigned}</td>
                         <td className="p-2 text-typography-700">
                           {notStarted > 0 && openChart ? (
-                            <button
-                              type="button"
+                            <Button
+                              variant="link"
+                              size="sm"
                               onClick={() =>
                                 openChart({
                                   chartId: "TSQ-089",
@@ -673,13 +676,12 @@ const CourseTable = ({ entry }: SelfRendererProps) => {
                                   show: "not_started",
                                 })
                               }
-                              className="min-h-11 text-[#2a5db0] underline"
                               aria-label={t("statisticsLibrary.courseLinks.seeWho", {
                                 title: row.title,
                               })}
                             >
                               {notStarted}
-                            </button>
+                            </Button>
                           ) : (
                             notStarted
                           )}
@@ -687,9 +689,9 @@ const CourseTable = ({ entry }: SelfRendererProps) => {
                         <td className="p-2 text-typography-700">{row.learnersStarted}</td>
                         <td className="p-2 text-typography-700">
                           <span className="flex items-center gap-2">
-                            <span className="h-2 w-16 rounded bg-[#efebe0]" aria-hidden="true">
+                            <span className="h-2 w-16 rounded bg-ds-sunken" aria-hidden="true">
                               <span
-                                className="block h-2 rounded bg-[#1e6b3a]"
+                                className="block h-2 rounded bg-ds-success"
                                 style={{ width: `${donePct}%` }}
                               />
                             </span>
@@ -741,20 +743,22 @@ const Bars = ({
       {rows.map(row => (
         <li key={row.key} className="flex items-center gap-3 text-sm">
           {row.onOpen ? (
-            <button
-              type="button"
-              onClick={row.onOpen}
-              aria-label={row.openLabel}
-              title={row.label}
-              className="min-h-11 flex-[0_0_38%] truncate text-left text-[#2a5db0] underline"
-              data-testid={`statistics-bar-open-${row.key}`}
-            >
-              {row.label}
-            </button>
+            <div className="min-w-0 flex-[0_0_38%] [&>button]:max-w-full [&>button]:justify-start">
+              <Button
+                variant="link"
+                size="sm"
+                onClick={row.onOpen}
+                aria-label={row.openLabel}
+                title={row.label}
+                data-testid={`statistics-bar-open-${row.key}`}
+              >
+                <span className="truncate">{row.label}</span>
+              </Button>
+            </div>
           ) : (
             <span className="flex-[0_0_38%] truncate text-typography-900">{row.label}</span>
           )}
-          <span className="h-3 flex-1 rounded-md bg-[#efebe0]">
+          <span className="h-3 flex-1 rounded-md bg-ds-sunken">
             <span
               className="block h-3 rounded-md"
               style={{ width: `${(row.count / top) * 100}%`, background: row.colour }}
@@ -778,8 +782,8 @@ const CoursesInUse = ({ data }: DataRendererProps<CoursesInUseData>) => {
     return <p className="text-sm text-typography-600">{t("statisticsLibrary.courses.none")}</p>;
   }
   const parts = [
-    { key: "inUse", count: data.inUse, colour: "#2a5db0" },
-    { key: "idle", count: data.idle, colour: "#8f8a7e" },
+    { key: "inUse", count: data.inUse, colour: "var(--ds-accent)" },
+    { key: "idle", count: data.idle, colour: "var(--ds-muted)" },
   ];
   return (
     <div className="flex flex-col gap-4" data-testid="statistics-courses-in-use">
@@ -857,10 +861,14 @@ const makeCourseRanking = (noneKey: string, colour: string, show: string) =>
     );
   };
 
-const StalledCourses = makeCourseRanking("statisticsLibrary.stalled.none", "#b4490a", "stalled");
+const StalledCourses = makeCourseRanking(
+  "statisticsLibrary.stalled.none",
+  "var(--ds-danger)",
+  "stalled",
+);
 const NotStartedCourses = makeCourseRanking(
   "statisticsLibrary.notStarted.none",
-  "#c98a1b",
+  "var(--ds-warning)",
   "not_started",
 );
 
@@ -897,12 +905,12 @@ const CourseFunnel = ({ data }: DataRendererProps<CourseFunnelData>) => {
             <span className="flex-[0_0_88px] text-typography-900">
               {t(`statisticsLibrary.funnel.${stage.key}`)}
             </span>
-            <span className="h-6 flex-1 rounded bg-[#efebe0]">
+            <span className="h-6 flex-1 rounded bg-ds-sunken">
               <span
                 className="block h-6 rounded"
                 style={{
                   width: `${pct}%`,
-                  background: stage.key === "completed" ? "#1e6b3a" : "#2a5db0",
+                  background: stage.key === "completed" ? "var(--ds-success)" : "var(--ds-accent)",
                 }}
               />
             </span>
@@ -945,7 +953,7 @@ const ScoreDistribution = ({ data }: DataRendererProps<ScoreDistributionData>) =
   return (
     <div className="flex flex-col gap-1" data-testid="statistics-score-distribution">
       <div
-        className="flex h-36 items-end gap-1.5 border-b border-[#cfc9bb]"
+        className="flex h-36 items-end gap-1.5 border-b border-ds-line"
         role="img"
         aria-label={data.bins.map((n, i) => `${BIN_LABELS[i]}: ${n}`).join(", ")}
       >
@@ -956,13 +964,13 @@ const ScoreDistribution = ({ data }: DataRendererProps<ScoreDistributionData>) =
             className="flex-1 rounded-t"
             style={{
               height: `${(n / top) * 100}%`,
-              background: i < 4 ? "#b4490a" : "#2a5db0",
+              background: i < 4 ? "var(--ds-danger)" : "var(--ds-accent)",
               minHeight: n > 0 ? 2 : 0,
             }}
           />
         ))}
       </div>
-      <div className="flex gap-1.5 text-[11px] text-typography-600">
+      <div className="flex gap-1.5 ds-type-caption text-typography-600">
         {BIN_LABELS.map(label => (
           <span key={label} className="flex-1 text-center">
             {label}
@@ -981,9 +989,9 @@ const scoreDistributionTakeaway = (data: ScoreDistributionData, t: TFunction) =>
 // ── TSQ-021 Improving, holding or declining ────────────────────
 
 const TREND_PARTS = [
-  { key: "improving", colour: "#1e6b3a" },
-  { key: "holding", colour: "#8f8a7e" },
-  { key: "declining", colour: "#b4490a" },
+  { key: "improving", colour: "var(--ds-success)" },
+  { key: "holding", colour: "var(--ds-muted)" },
+  { key: "declining", colour: "var(--ds-danger)" },
 ] as const;
 
 const LearnerTrends = ({ data }: DataRendererProps<LearnerTrendData>) => {
@@ -1044,12 +1052,12 @@ const ScenarioScores = ({ data }: DataRendererProps<ScenarioScoresData>) => {
             <span className="flex-[0_0_44%] truncate text-typography-900" title={row.title}>
               {row.title}
             </span>
-            <span className="h-3 flex-1 rounded-md bg-[#efebe0]">
+            <span className="h-3 flex-1 rounded-md bg-ds-sunken">
               <span
                 className="block h-3 rounded-md"
                 style={{
                   width: `${row.averageScore}%`,
-                  background: row.averageScore < 60 ? "#b4490a" : "#2a5db0",
+                  background: row.averageScore < 60 ? "var(--ds-danger)" : "var(--ds-accent)",
                 }}
               />
             </span>
@@ -1104,9 +1112,9 @@ const Ratings = ({ data }: DataRendererProps<RatingsData>) => {
             <span className="w-14 text-typography-700">
               {t("statisticsLibrary.ratings.stars", { count: star })}
             </span>
-            <span className="h-3 flex-1 rounded-md bg-[#efebe0]">
+            <span className="h-3 flex-1 rounded-md bg-ds-sunken">
               <span
-                className="block h-3 rounded-md bg-[#2a5db0]"
+                className="block h-3 rounded-md bg-ds-accent"
                 style={{ width: `${(data.stars[star - 1] / top) * 100}%` }}
               />
             </span>
@@ -1145,11 +1153,11 @@ const ReviewCoverage = ({ data }: DataRendererProps<ReviewCoverageData>) => {
         </span>
       </p>
       <span
-        className="h-3 rounded-md bg-[#efebe0]"
+        className="h-3 rounded-md bg-ds-sunken"
         role="img"
         aria-label={t("statisticsLibrary.reviews.percent", { percent: pct })}
       >
-        <span className="block h-3 rounded-md bg-[#1e6b3a]" style={{ width: `${pct}%` }} />
+        <span className="block h-3 rounded-md bg-ds-success" style={{ width: `${pct}%` }} />
       </span>
     </div>
   );
@@ -1166,7 +1174,13 @@ const reviewCoverageTakeaway = (data: ReviewCoverageData, t: TFunction) =>
 // ── TSQ-005 Practice by weekday and hour ───────────────────────
 
 const HOUR_BANDS = [0, 3, 6, 9, 12, 15, 18, 21];
-const HEAT_RAMP = ["#eaf0fa", "#bcd0ee", "#7fa3d9", "#3f73c2", "#1d4a94"];
+const HEAT_RAMP = [
+  "var(--ds-sunken)",
+  "color-mix(in srgb, var(--ds-accent) 25%, var(--ds-surface))",
+  "color-mix(in srgb, var(--ds-accent) 50%, var(--ds-surface))",
+  "color-mix(in srgb, var(--ds-accent) 75%, var(--ds-surface))",
+  "var(--ds-accent)",
+];
 
 /** Short weekday names in the page language: 1 January 2024 was a Monday. */
 const weekdayNames = (language: string): string[] =>
@@ -1184,7 +1198,7 @@ const PracticeHeatmap = ({ data }: DataRendererProps<PracticeHeatmapData>) => {
   const level = (n: number) => (n === 0 ? 0 : Math.min(4, Math.ceil((n / top) * 4)));
   return (
     <div className="flex flex-col gap-2" data-testid="statistics-practice-heatmap">
-      <div className="grid grid-cols-[56px_repeat(8,minmax(0,1fr))] gap-1 text-[11px] text-typography-600">
+      <div className="grid grid-cols-[56px_repeat(8,minmax(0,1fr))] gap-1 ds-type-caption text-typography-600">
         <span />
         {HOUR_BANDS.map(h => (
           <span key={h} className="text-center">
@@ -1262,7 +1276,7 @@ const SessionLength = ({ data }: DataRendererProps<SessionLengthData>) => {
           key: String(i),
           label: label(i),
           count,
-          colour: "#2a5db0",
+          colour: "var(--ds-accent)",
         }))}
       />
     </div>
@@ -1294,12 +1308,13 @@ const Activation = ({ data }: DataRendererProps<ActivationData>) => {
             <span className="flex-[0_0_42%] text-typography-900">
               {t(`statisticsLibrary.activation.${stage.key}`)}
             </span>
-            <span className="h-6 flex-1 rounded bg-[#efebe0]">
+            <span className="h-6 flex-1 rounded bg-ds-sunken">
               <span
                 className="block h-6 rounded"
                 style={{
                   width: `${pct}%`,
-                  background: index === data.stages.length - 1 ? "#1e6b3a" : "#2a5db0",
+                  background:
+                    index === data.stages.length - 1 ? "var(--ds-success)" : "var(--ds-accent)",
                 }}
               />
             </span>
@@ -1326,9 +1341,9 @@ const activationTakeaway = (data: ActivationData, t: TFunction) => {
 // ── TSQ-012 Regular and bursty practice ────────────────────────
 
 const REGULARITY_PARTS = [
-  { key: "regular", colour: "#2a5db0" },
-  { key: "occasional", colour: "#c98a1b" },
-  { key: "bursty", colour: "#8f8a7e" },
+  { key: "regular", colour: "var(--ds-accent)" },
+  { key: "occasional", colour: "var(--ds-warning)" },
+  { key: "bursty", colour: "var(--ds-muted)" },
 ] as const;
 
 const Regularity = ({ data }: DataRendererProps<RegularityData>) => {
@@ -1411,12 +1426,12 @@ const ItemFormats = ({ data }: DataRendererProps<ItemFormatData>) => {
               })}
             </span>
           </span>
-          <span className="h-3 rounded-md bg-[#efebe0]">
+          <span className="h-3 rounded-md bg-ds-sunken">
             <span
               className="block h-3 rounded-md"
               style={{
                 width: `${row.completedPercent}%`,
-                background: row.completedPercent < 80 ? "#b4490a" : "#1e6b3a",
+                background: row.completedPercent < 80 ? "var(--ds-danger)" : "var(--ds-success)",
               }}
             />
           </span>
@@ -1460,12 +1475,12 @@ const QuizPass = ({ data }: DataRendererProps<QuizPassData>) => {
               })}
             </span>
           </span>
-          <span className="h-3 rounded-md bg-[#efebe0]">
+          <span className="h-3 rounded-md bg-ds-sunken">
             <span
               className="block h-3 rounded-md"
               style={{
                 width: `${row.passRatePercent}%`,
-                background: row.passRatePercent < 50 ? "#b4490a" : "#2a5db0",
+                background: row.passRatePercent < 50 ? "var(--ds-danger)" : "var(--ds-accent)",
               }}
             />
           </span>
@@ -1502,7 +1517,7 @@ const SkillChange = ({ data }: DataRendererProps<SkillChangeData>) => {
     <div className="flex flex-col gap-3" data-testid="statistics-skill-change">
       <div className="flex flex-wrap gap-4 text-xs text-typography-600">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full border-2 border-[#2a5db0] bg-white" />
+          <span className="inline-block h-3 w-3 rounded-full border-2 border-ds-accent bg-white" />
           {t("statisticsLibrary.skills.first")}
         </span>
         <span className="flex items-center gap-1.5">
@@ -2440,7 +2455,7 @@ const learnerChangeTakeaway = (data: LearnerChangeData, t: TFunction) =>
 
 const gridShade = (level: number) => {
   const share = Math.min(1, Math.max(0, (level - 1) / 3));
-  return `rgba(42, 93, 176, ${0.12 + share * 0.7})`;
+  return `color-mix(in srgb, var(--ds-accent) ${Math.round((0.12 + share * 0.7) * 100)}%, transparent)`;
 };
 
 const SkillGrid = ({ data }: DataRendererProps<SkillGridData>) => {
@@ -2774,7 +2789,7 @@ const SHOW_TO_STATE: Record<string, CourseLearnerState> = {
 const STATE_COLOUR: Record<CourseLearnerState, string> = {
   completed: "rgb(var(--color-tone-sage))",
   inProgress: "rgb(var(--color-primary-500))",
-  stalled: "#b4490a",
+  stalled: "var(--ds-danger)",
   notStarted: "rgb(var(--color-border-dark))",
 };
 
@@ -2901,67 +2916,62 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
         aria-label={t("statisticsLibrary.courseLearners.filterBy")}
       >
         {(["all", ...COURSE_LEARNER_STATES] as const).map(s => (
-          <button
+          <Button
             key={s}
-            type="button"
+            variant={state === s ? "secondary" : "ghost"}
+            size="sm"
             aria-pressed={state === s}
             onClick={() => {
               setState(s);
               setShowAll(false);
             }}
-            className={`flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm ${
-              state === s
-                ? "border-primary-500 bg-primary-50 font-medium text-primary-700"
-                : "border-border-light bg-white text-typography-700"
-            }`}
             data-testid={`statistics-course-learners-state-${s}`}
+            icon={
+              s !== "all" ? (
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-full"
+                  style={{ background: STATE_COLOUR[s] }}
+                  aria-hidden="true"
+                />
+              ) : undefined
+            }
           >
-            {s !== "all" && (
-              <span
-                className="inline-block h-2.5 w-2.5 rounded-full"
-                style={{ background: STATE_COLOUR[s] }}
-                aria-hidden="true"
-              />
-            )}
             {s === "all"
               ? t("statisticsLibrary.courseLearners.allStates", { count: data.rows.length })
               : t(`statisticsLibrary.courseLearners.stateCount.${s}`, { count: counts[s] })}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <label className="flex max-w-xs flex-1 flex-col gap-1 text-xs text-typography-600">
           {t("statisticsLibrary.table.search")}
-          <input
+          <Input
             type="search"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder={t("statisticsLibrary.courseLearners.searchNameOrEmail")}
-            className="min-h-11 rounded border border-border-light px-3 text-sm text-typography-900"
             data-testid="statistics-course-learners-search"
           />
         </label>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={onCopyEmails}
             disabled={matching.length === 0}
-            className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900 disabled:opacity-50"
             data-testid="statistics-course-learners-copy"
           >
             {copied
               ? t("statisticsLibrary.courseLearners.copied")
               : t("statisticsLibrary.courseLearners.copyEmails", { count: matching.length })}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="secondary"
             onClick={onDownload}
             disabled={matching.length === 0}
-            className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900 disabled:opacity-50"
             data-testid="statistics-course-learners-download"
           >
             {t("statisticsLibrary.courseLearners.download")}
-          </button>
+          </Button>
         </div>
       </div>
       {matching.length === 0 ? (
@@ -3060,20 +3070,20 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
                       <td className={TD}>{date(r.lastActivityAt)}</td>
                       {modules.length > 0 && (
                         <td className={TD}>
-                          <button
-                            type="button"
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() => toggleTimes(r.learnerId)}
                             aria-expanded={timesOpen}
                             aria-label={t("statisticsLibrary.courseLearners.showTimesFor", {
                               name: r.name,
                             })}
-                            className="min-h-11 rounded border border-border-light bg-white px-3 text-sm font-medium text-typography-900"
                             data-testid="statistics-course-learners-times-toggle"
                           >
                             {timesOpen
                               ? t("statisticsLibrary.courseLearners.hideTimes")
                               : t("statisticsLibrary.courseLearners.showTimes")}
-                          </button>
+                          </Button>
                         </td>
                       )}
                     </tr>
@@ -3127,16 +3137,15 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
             t("statisticsLibrary.courseLearners.truncated", { count: data.rows.length })}
         </span>
         {matching.length > COURSE_LEARNER_PREVIEW && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={() => setShowAll(v => !v)}
-            className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900"
             data-testid="statistics-course-learners-toggle"
           >
             {showAll
               ? t("statisticsLibrary.courseLearners.showFewer")
               : t("statisticsLibrary.courseLearners.showAll", { count: matching.length })}
-          </button>
+          </Button>
         )}
       </div>
     </div>

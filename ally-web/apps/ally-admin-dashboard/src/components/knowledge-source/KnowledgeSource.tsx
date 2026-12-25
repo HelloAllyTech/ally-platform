@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Close, Delete, Plus, Search } from "@assets";
+import { Button, Input, Select } from "@ally-ui-mono/design-system";
+import { Close, Delete, Plus } from "@assets";
 import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en, ENHANCE_TYPE } from "@constants";
 import { useIsPlaceholderUsed } from "@hooks";
@@ -12,6 +13,9 @@ import { EnhanceButton } from "../enhance-button";
 import { ladderOrder, stateLabel } from "./memoryLocks";
 
 import type { SimulationStateFormValue } from "../states-editor/types";
+
+/** Radix Select cannot take an empty item value, so "always unlocked" (null) uses this stand-in. */
+const ALWAYS_UNLOCKED = "__always__";
 
 /**
  * How many knowledge documents to generate when the form is empty and the
@@ -145,31 +149,25 @@ export const KnowledgeSource: React.FC<KnowledgeSourceProps> = ({
               Documents ({knowledgeSources.length})
             </span>
             <Tooltip label={en.knowledgeSource.addNewTab} align="top">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
+                iconOnly
                 onClick={handleAddTab}
                 aria-label={en.knowledgeSource.addNewTab}
-                className="w-10 h-10 md:w-6 md:h-6 rounded-sm border border-border-light hover:bg-background-secondary flex items-center justify-center text-typography-600 hover:text-typography-900 transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
+                icon={<Plus className="w-4 h-4" />}
+              />
             </Tooltip>
           </div>
 
           {/* Search Input */}
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-typography-500"
-              aria-hidden
-            />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              placeholder={en.knowledgeSource.search}
-              className="w-full rounded bg-background-secondary py-2 pl-10 pr-3 text-sm focus:outline-none"
-            />
-          </div>
+          <Input
+            type="text"
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            placeholder={en.knowledgeSource.search}
+            aria-label={en.knowledgeSource.search}
+          />
         </div>
 
         {/* Tab List - Vertical */}
@@ -205,16 +203,18 @@ export const KnowledgeSource: React.FC<KnowledgeSourceProps> = ({
                     </span>
                   )}
 
-                  <Tooltip label={en.knowledgeSource.remove} align="top">
-                    <button
-                      type="button"
-                      onClick={event => handleRemoveTab(event, item.id)}
-                      aria-label={en.knowledgeSource.remove}
-                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity text-typography-500 hover:text-destructive-500 text-lg leading-none flex-shrink-0 max-md:p-2 max-md:-m-2"
-                    >
-                      <Close className="w-4 h-4" />
-                    </button>
-                  </Tooltip>
+                  <span className="flex-shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+                    <Tooltip label={en.knowledgeSource.remove} align="top">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        onClick={event => handleRemoveTab(event, item.id)}
+                        aria-label={en.knowledgeSource.remove}
+                        icon={<Close className="w-4 h-4" />}
+                      />
+                    </Tooltip>
+                  </span>
                 </div>
               </div>
             );
@@ -230,35 +230,37 @@ export const KnowledgeSource: React.FC<KnowledgeSourceProps> = ({
         {activeTab ? (
           <div className="flex flex-col gap-1 h-full min-h-0">
             <div className="flex-shrink-0 min-w-0 overflow-hidden">
-              <input
+              <Input
                 type="text"
                 value={activeTab.title}
                 onChange={e => handleUpdateTab(activeTabIndex, "title", e.target.value)}
                 placeholder={en.knowledgeSource.title}
-                className="w-full min-w-0 rounded border-none bg-white p-1 text-base focus:outline-none"
               />
             </div>
 
             {(promptUsesStates || activeTab.unlocksFromStateId) && (
               <div className="flex-shrink-0 flex flex-col gap-1 px-1 pb-1">
-                <label className="flex items-center gap-2 text-sm text-typography-700">
+                <div className="flex items-center gap-2 text-sm text-typography-700">
                   {en.knowledgeSource.unlocksAt}
-                  <select
+                  <Select
                     aria-label={en.knowledgeSource.unlocksAt}
-                    value={activeTab.unlocksFromStateId ?? ""}
-                    onChange={e =>
-                      handleUpdateTab(activeTabIndex, "unlocksFromStateId", e.target.value || null)
+                    value={activeTab.unlocksFromStateId ?? ALWAYS_UNLOCKED}
+                    onValueChange={value =>
+                      handleUpdateTab(
+                        activeTabIndex,
+                        "unlocksFromStateId",
+                        value === ALWAYS_UNLOCKED ? null : value,
+                      )
                     }
-                    className="rounded border border-border-light bg-white px-2 py-1 text-sm focus:outline-none"
-                  >
-                    <option value="">{en.knowledgeSource.unlocksAtAlways}</option>
-                    {ladder.map((state, index) => (
-                      <option key={state.id} value={state.id}>
-                        {stateLabel(state, index)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={[
+                      { value: ALWAYS_UNLOCKED, label: en.knowledgeSource.unlocksAtAlways },
+                      ...ladder.map((state, index) => ({
+                        value: state.id,
+                        label: stateLabel(state, index),
+                      })),
+                    ]}
+                  />
+                </div>
                 {activeTab.unlocksFromStateId && (
                   <p className="text-xs text-typography-500">{en.knowledgeSource.lockedHint}</p>
                 )}
@@ -284,14 +286,14 @@ export const KnowledgeSource: React.FC<KnowledgeSourceProps> = ({
                   {activeTab.content.length}/{MAX_CONTENT_LENGTH}
                 </span>
                 <Tooltip label={en.knowledgeSource.deleteContent} align="top">
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
                     onClick={handleDeleteAllContent}
                     aria-label={en.knowledgeSource.deleteContent}
-                    className="text-destructive-500 hover:text-destructive-600 transition-colors max-md:p-2 max-md:-m-2"
-                  >
-                    <Delete className="w-4 h-4" />
-                  </button>
+                    icon={<Delete className="w-4 h-4" />}
+                  />
                 </Tooltip>
               </div>
             </div>

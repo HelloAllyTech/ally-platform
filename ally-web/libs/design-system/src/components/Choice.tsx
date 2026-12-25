@@ -1,9 +1,9 @@
-import { useId, type ReactNode } from "react";
+import { useId, type MouseEventHandler, type ReactNode } from "react";
 
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import * as SwitchPrimitive from "@radix-ui/react-switch";
-import { Check } from "lucide-react";
+import { Check, Minus } from "lucide-react";
 
 import { cx } from "../lib/cx";
 
@@ -16,34 +16,66 @@ const BOX = cx(
 );
 
 export interface CheckboxProps {
-  label: ReactNode;
+  /** The visible label. Optional only when `aria-label` names the checkbox instead. */
+  label?: ReactNode;
+  /** Names a checkbox that has no visible label (e.g. a row selector in a table). */
+  "aria-label"?: string;
   checked?: boolean | "indeterminate";
+  /** Shorthand for `checked="indeterminate"`: the mixed state of a "select all" box. */
+  indeterminate?: boolean;
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
   disabled?: boolean;
   name?: string;
+  /** Keeps clicks on the checkbox (and its label) from reaching a clickable parent such as a row. */
+  stopPropagation?: boolean;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
+  onClickCapture?: MouseEventHandler<HTMLButtonElement>;
 }
 
-export function Checkbox({ label, onCheckedChange, ...rest }: CheckboxProps) {
+export function Checkbox({
+  label,
+  onCheckedChange,
+  indeterminate = false,
+  stopPropagation = false,
+  checked,
+  "aria-label": ariaLabel,
+  ...rest
+}: CheckboxProps) {
   const id = useId();
+  if (label === undefined && !ariaLabel) {
+    throw new Error("Checkbox: needs a visible label or an aria-label");
+  }
+  const state = indeterminate ? "indeterminate" : checked;
   return (
-    <div className="flex items-center gap-ds-2">
+    <div
+      className="flex items-center gap-ds-2"
+      onClick={stopPropagation ? e => e.stopPropagation() : undefined}
+    >
       <CheckboxPrimitive.Root
         id={id}
+        aria-label={ariaLabel}
+        checked={state}
         onCheckedChange={v => onCheckedChange?.(v === true)}
         className={cx(
           BOX,
-          "rounded-ds-sm data-[state=checked]:border-ds-accent data-[state=checked]:bg-ds-accent",
+          "rounded-ds-sm data-[state=checked]:border-ds-accent data-[state=checked]:bg-ds-accent data-[state=indeterminate]:border-ds-accent data-[state=indeterminate]:bg-ds-accent",
         )}
         {...rest}
       >
         <CheckboxPrimitive.Indicator className="text-ds-on-accent">
-          <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
+          {state === "indeterminate" ? (
+            <Minus aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
+          ) : (
+            <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
+          )}
         </CheckboxPrimitive.Indicator>
       </CheckboxPrimitive.Root>
-      <label htmlFor={id} className="ds-type-body-compact cursor-pointer text-ds-ink">
-        {label}
-      </label>
+      {label !== undefined && (
+        <label htmlFor={id} className="ds-type-body-compact cursor-pointer text-ds-ink">
+          {label}
+        </label>
+      )}
     </div>
   );
 }
@@ -62,13 +94,22 @@ export interface RadioGroupProps {
   onValueChange?: (value: string) => void;
   /** "cards" is for the few choices that matter most (large, selectable). */
   display?: "list" | "cards";
+  /** Disables every option; an option's own `disabled` still works on its own. */
+  disabled?: boolean;
 }
 
-export function RadioGroup({ label, options, display = "list", ...rest }: RadioGroupProps) {
+export function RadioGroup({
+  label,
+  options,
+  display = "list",
+  disabled = false,
+  ...rest
+}: RadioGroupProps) {
   const base = useId();
   return (
     <RadioGroupPrimitive.Root
       aria-label={label}
+      disabled={disabled}
       className={cx("flex gap-ds-3", display === "cards" ? "flex-col sm:flex-row" : "flex-col")}
       {...rest}
     >
@@ -82,7 +123,7 @@ export function RadioGroup({ label, options, display = "list", ...rest }: RadioG
               "flex cursor-pointer items-start gap-ds-3",
               display === "cards" &&
                 "flex-1 rounded-ds-card border border-ds-line bg-ds-surface p-ds-4 transition-[border-color,background-color] duration-ds-base ease-ds-standard has-[[data-state=checked]]:border-ds-accent has-[[data-state=checked]]:bg-ds-accent-soft",
-              o.disabled && "cursor-not-allowed opacity-50",
+              (disabled || o.disabled) && "cursor-not-allowed opacity-50",
             )}
           >
             <RadioGroupPrimitive.Item

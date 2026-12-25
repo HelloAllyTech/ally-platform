@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** MESH1: Assistants admin → Models & routing. */
@@ -250,12 +251,14 @@ describe("Models & routing", () => {
       render(<ModelMapPanel />);
       const row = screen.getByTestId("mr-job-whatsapp-agent-step");
       fireEvent.click(within(row).getByRole("button", { name: "Change" }));
-      fireEvent.change(screen.getByLabelText("whatsapp-agent-step: Standard model"), {
-        target: { value: "openai/gpt-5.4" },
-      });
-      fireEvent.change(screen.getByLabelText("whatsapp-agent-step: Fallback model"), {
-        target: { value: "anthropic/claude-haiku-5.5" },
-      });
+      await pickOption(
+        screen.getByLabelText("whatsapp-agent-step: Standard model"),
+        "openai/gpt-5.4",
+      );
+      await pickOption(
+        screen.getByLabelText("whatsapp-agent-step: Fallback model"),
+        "anthropic/claude-haiku-5.5",
+      );
       fireEvent.click(within(row).getByRole("button", { name: "Save" }));
       await waitFor(() =>
         expect(m.setModels).toHaveBeenCalledWith({

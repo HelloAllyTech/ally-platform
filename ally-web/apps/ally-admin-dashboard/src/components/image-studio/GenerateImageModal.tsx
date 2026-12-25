@@ -3,6 +3,14 @@ import { FC, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
+  Button as DsButton,
+  Checkbox,
+  Input,
+  RadioGroup,
+  RowButton,
+  Textarea,
+} from "@ally-ui-mono/design-system";
+import {
   useAcceptImageMutation,
   useDescribeImageMutation,
   useGetImageHistoryQuery,
@@ -393,26 +401,24 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
     const pressed = selectedRefs.has(option.key);
     const full = !pressed && selectedRefs.size >= maxReferences;
     return (
-      <button
+      <DsButton
         key={option.key}
-        type="button"
+        variant={pressed ? "primary" : "secondary"}
+        size="sm"
         aria-pressed={pressed}
         disabled={full}
         onClick={() => toggleReference(option.key)}
-        className={`flex max-w-[220px] shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-          pressed
-            ? "border-primary-500 bg-primary-50 text-primary-700"
-            : "border-border-light bg-white text-typography-700 hover:bg-secondary-50"
-        }`}
+        icon={
+          <img
+            src={option.thumbnailUrl}
+            alt=""
+            className="h-6 w-6 shrink-0 rounded-full bg-gray-100 object-cover"
+          />
+        }
       >
-        <img
-          src={option.thumbnailUrl}
-          alt=""
-          className="h-7 w-7 shrink-0 rounded-full bg-gray-100 object-cover"
-        />
-        <span className="truncate">{option.label}</span>
+        <span className="max-w-[160px] truncate">{option.label}</span>
         <span aria-hidden="true">{pressed ? "✓" : "+"}</span>
-      </button>
+      </DsButton>
     );
   };
 
@@ -446,13 +452,13 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
             </div>
           )}
           {failedCheck && (
-            <span className="absolute left-1 top-1 rounded bg-warning-50 px-1.5 py-0.5 text-[11px] font-medium text-warning-800 shadow-sm">
+            <span className="absolute left-1 top-1 rounded bg-warning-50 px-1.5 py-0.5 ds-type-caption font-medium text-warning-800 shadow-sm">
               ⚠ {copy.checkWarning}
             </span>
           )}
         </div>
         {failedCheck && image.check?.issues?.length ? (
-          <ul className="list-disc pl-4 text-[11px] text-warning-800">
+          <ul className="list-disc pl-4 ds-type-caption text-warning-800">
             {image.check.issues.map(issue => (
               <li key={issue}>{issue}</li>
             ))}
@@ -483,13 +489,11 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
           </div>
         )}
         {image.status === "failed" && (
-          <button
-            type="button"
-            onClick={() => jobs.dismiss(image.id)}
-            className="self-start text-xs text-typography-500 hover:text-typography-700"
-          >
-            {copy.dismiss}
-          </button>
+          <div className="self-start">
+            <DsButton variant="link" size="sm" onClick={() => jobs.dismiss(image.id)}>
+              {copy.dismiss}
+            </DsButton>
+          </div>
         )}
         {isRefining && (
           <div className="flex flex-col gap-1">
@@ -499,7 +503,7 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
             >
               {copy.refineLabel}
             </label>
-            <input
+            <Input
               id={`refine-${image.id}`}
               type="text"
               value={refining.instruction}
@@ -515,7 +519,6 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
                 }
               }}
               placeholder={copy.refinePlaceholder}
-              className="w-full rounded-md border border-border-light px-2 py-1 text-sm outline-none focus:border-primary-400"
             />
             <div className="flex gap-2">
               <Button
@@ -559,14 +562,14 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
           <h3 id={titleId} className="text-sm font-semibold text-typography-900">
             {title}
           </h3>
-          <button
-            type="button"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
             onClick={onClose}
             aria-label={copy.close}
-            className="text-typography-500 hover:text-typography-700"
-          >
-            <Close className="h-4 w-4" />
-          </button>
+            icon={<Close className="h-4 w-4" />}
+          />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-5">
@@ -599,16 +602,16 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
               >
                 {copy.descriptionLabel}
               </label>
-              <button
-                type="button"
+              <DsButton
+                variant="link"
+                size="sm"
                 onClick={() => void handleSuggest()}
                 disabled={isDescribing}
-                className="text-xs font-medium text-primary-500 hover:text-primary-600 disabled:cursor-not-allowed disabled:text-typography-disabled"
               >
                 {isDescribing ? copy.suggesting : copy.suggest}
-              </button>
+              </DsButton>
             </div>
-            <textarea
+            <Textarea
               id={`image-studio-description-${slotKind}`}
               ref={descriptionRef}
               value={description}
@@ -617,7 +620,6 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
               rows={3}
               placeholder={copy.descriptionPlaceholder}
               aria-describedby={`image-studio-description-hint-${slotKind}`}
-              className="w-full resize-y rounded-md border border-border-light px-3 py-2 text-sm leading-relaxed outline-none focus:border-primary-400"
             />
             <p
               id={`image-studio-description-hint-${slotKind}`}
@@ -639,30 +641,29 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
               <legend className="mb-1 inline-flex items-center gap-1 text-sm font-medium text-typography-800">
                 {copy.castLabel}
                 <Tooltip label={copy.castHelp} align="top">
-                  <button type="button" className="inline-flex cursor-pointer items-center">
-                    <TooltipIcon />
-                  </button>
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label={copy.castHelp}
+                    icon={<TooltipIcon />}
+                  />
                 </Tooltip>
               </legend>
               {castOptions.map(option => (
-                <label
+                <Checkbox
                   key={option.characterId}
-                  className="inline-flex items-center gap-1.5 text-sm text-typography-800"
-                >
-                  <input
-                    type="checkbox"
-                    checked={castTicked.has(option.characterId)}
-                    onChange={() =>
-                      setCastTicked(current => {
-                        const next = new Set(current);
-                        if (next.has(option.characterId)) next.delete(option.characterId);
-                        else next.add(option.characterId);
-                        return next;
-                      })
-                    }
-                  />
-                  {option.name}
-                </label>
+                  label={option.name}
+                  checked={castTicked.has(option.characterId)}
+                  onCheckedChange={() =>
+                    setCastTicked(current => {
+                      const next = new Set(current);
+                      if (next.has(option.characterId)) next.delete(option.characterId);
+                      else next.add(option.characterId);
+                      return next;
+                    })
+                  }
+                />
               ))}
             </fieldset>
           )}
@@ -673,9 +674,13 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
               <span className="inline-flex items-center gap-1 text-sm font-medium text-typography-800">
                 {copy.referencesLabel}
                 <Tooltip label={copy.referencesHelp} align="top">
-                  <button type="button" className="inline-flex cursor-pointer items-center">
-                    <TooltipIcon />
-                  </button>
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label={copy.referencesHelp}
+                    icon={<TooltipIcon />}
+                  />
                 </Tooltip>
                 <span className="text-xs font-normal text-typography-500">
                   {copy.referencesMax(maxReferences)}
@@ -687,37 +692,41 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
               </div>
               {availableOnly.length > 0 && (
                 <>
-                  <button
-                    type="button"
-                    aria-expanded={showCourseImages}
-                    onClick={() => setShowCourseImages(open => !open)}
-                    className="self-start text-xs font-medium text-primary-500 hover:text-primary-600"
-                  >
-                    {showCourseImages ? copy.hideCourseImages : copy.addFromCourse}
-                  </button>
+                  <div className="self-start">
+                    <DsButton
+                      variant="link"
+                      size="sm"
+                      aria-expanded={showCourseImages}
+                      onClick={() => setShowCourseImages(open => !open)}
+                    >
+                      {showCourseImages ? copy.hideCourseImages : copy.addFromCourse}
+                    </DsButton>
+                  </div>
                   {showCourseImages && (
                     <ul className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
                       {availableOnly.map(option => {
                         const pressed = selectedRefs.has(option.key);
                         return (
                           <li key={option.key} className="shrink-0">
-                            <button
-                              type="button"
-                              aria-pressed={pressed}
-                              aria-label={option.label}
-                              title={option.label}
-                              disabled={!pressed && selectedRefs.size >= maxReferences}
-                              onClick={() => toggleReference(option.key)}
-                              className={`block h-16 w-24 overflow-hidden rounded-md border-2 disabled:opacity-50 ${
-                                pressed ? "border-primary-500" : "border-transparent"
+                            <div
+                              className={`w-28 overflow-hidden rounded-ds-control border-2 ${
+                                pressed ? "border-ds-accent" : "border-transparent"
                               }`}
                             >
-                              <img
-                                src={option.thumbnailUrl}
-                                alt=""
-                                className="h-full w-full object-cover"
-                              />
-                            </button>
+                              <RowButton
+                                selected={pressed}
+                                aria-label={option.label}
+                                title={option.label}
+                                disabled={!pressed && selectedRefs.size >= maxReferences}
+                                onClick={() => toggleReference(option.key)}
+                              >
+                                <img
+                                  src={option.thumbnailUrl}
+                                  alt=""
+                                  className="h-16 w-full object-cover"
+                                />
+                              </RowButton>
+                            </div>
                           </li>
                         );
                       })}
@@ -731,40 +740,15 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
           {/* ---- Variations + Generate ---- */}
           {!disabledByConfig && (
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <div
-                role="radiogroup"
-                aria-label={copy.variationsLabel}
-                className="flex flex-col gap-1"
-              >
-                <span aria-hidden="true" className="text-xs font-medium text-typography-700">
-                  {copy.variationsLabel}
-                </span>
-                <div className="inline-flex overflow-hidden rounded-md border border-border-light">
-                  {VARIATION_OPTIONS.filter(option => option <= maxVariants).map(option => {
-                    const checked = effectiveVariants === option;
-                    return (
-                      <label
-                        key={option}
-                        className={`cursor-pointer px-3 py-1 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-400 ${
-                          checked
-                            ? "bg-typography-900 text-white"
-                            : "bg-white text-typography-700 hover:bg-gray-100"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name={`image-studio-variants-${slotKind}`}
-                          value={option}
-                          checked={checked}
-                          onChange={() => setVariants(option)}
-                          className="sr-only"
-                        />
-                        {option}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
+              <RadioGroup
+                label={copy.variationsLabel}
+                value={String(effectiveVariants)}
+                onValueChange={value => setVariants(Number(value))}
+                options={VARIATION_OPTIONS.filter(option => option <= maxVariants).map(option => ({
+                  value: String(option),
+                  label: String(option),
+                }))}
+              />
               <Button
                 type="button"
                 className="!h-9 text-sm"
@@ -818,20 +802,22 @@ export const GenerateImageModal: FC<GenerateImageModalProps> = ({
               <ul className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
                 {earlierTries.map((image, index) => (
                   <li key={image.id} className="shrink-0">
-                    <button
-                      type="button"
-                      aria-pressed={historyPick === image.id}
-                      onClick={() => setHistoryPick(historyPick === image.id ? null : image.id)}
-                      className={`block h-16 w-24 overflow-hidden rounded-md border-2 ${
-                        historyPick === image.id ? "border-primary-500" : "border-transparent"
+                    <div
+                      className={`w-28 overflow-hidden rounded-ds-control border-2 ${
+                        historyPick === image.id ? "border-ds-accent" : "border-transparent"
                       }`}
                     >
-                      <img
-                        src={image.imageUrl}
-                        alt={image.altText || copy.historyAlt(index + 1)}
-                        className="h-full w-full object-cover"
-                      />
-                    </button>
+                      <RowButton
+                        selected={historyPick === image.id}
+                        onClick={() => setHistoryPick(historyPick === image.id ? null : image.id)}
+                      >
+                        <img
+                          src={image.imageUrl}
+                          alt={image.altText || copy.historyAlt(index + 1)}
+                          className="h-16 w-full object-cover"
+                        />
+                      </RowButton>
+                    </div>
                   </li>
                 ))}
               </ul>

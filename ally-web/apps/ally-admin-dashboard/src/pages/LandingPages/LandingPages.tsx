@@ -3,6 +3,7 @@ import { FC, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   Search,
   SelectItem,
@@ -116,9 +117,9 @@ export const LandingPages: FC = () => {
       ) : isError ? (
         <p role="alert">
           Couldn&apos;t load the landing pages.{" "}
-          <button type="button" className="underline" onClick={() => refetch()}>
+          <DsButton variant="link" onClick={() => refetch()}>
             Try again
-          </button>
+          </DsButton>
         </p>
       ) : pages.length === 0 ? (
         <div className="py-12 text-center">
@@ -150,13 +151,9 @@ export const LandingPages: FC = () => {
               {pages.map(page => (
                 <TableRow key={page.id}>
                   <TableCell>
-                    <button
-                      type="button"
-                      className="underline"
-                      onClick={() => navigate(`/landing-pages/${page.id}`)}
-                    >
+                    <DsButton variant="link" onClick={() => navigate(`/landing-pages/${page.id}`)}>
                       {page.name}
-                    </button>
+                    </DsButton>
                   </TableCell>
                   <TableCell>{page.tenantName}</TableCell>
                   <TableCell>

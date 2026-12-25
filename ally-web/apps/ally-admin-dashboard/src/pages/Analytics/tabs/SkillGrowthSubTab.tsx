@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetCompetencyMapQuery,
   useGetSkillGrowthLearnersQuery,
@@ -445,13 +446,9 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
                   <td className="py-2 pr-3">
                     {/* The named control is the button in the cell, not the row:
                         a role="button" on a <TableRow> yields unnamed buttons. */}
-                    <button
-                      type="button"
-                      className="cursor-pointer text-left text-primary-500 underline-offset-2 hover:underline max-sm:min-h-8"
-                      onClick={() => setOpenLearner(r.learnerId)}
-                    >
+                    <DsButton variant="link" size="sm" onClick={() => setOpenLearner(r.learnerId)}>
                       {learnerName(r)}
-                    </button>
+                    </DsButton>
                   </td>
                   <td className="py-2 pr-3 tabular-nums">{r.evaluatedSessions}</td>
                   <td className="py-2 pr-3 tabular-nums text-typography-500">
@@ -479,22 +476,22 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
               {offset + 1}–{Math.min(offset + PAGE_SIZE, total)} of {total}
             </span>
             <span className="flex gap-2">
-              <button
-                type="button"
-                className="cursor-pointer disabled:cursor-default disabled:opacity-40 max-sm:min-h-10 max-sm:px-2"
+              <DsButton
+                variant="ghost"
+                size="sm"
                 disabled={offset === 0}
                 onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
               >
                 Previous
-              </button>
-              <button
-                type="button"
-                className="cursor-pointer disabled:cursor-default disabled:opacity-40 max-sm:min-h-10 max-sm:px-2"
+              </DsButton>
+              <DsButton
+                variant="ghost"
+                size="sm"
                 disabled={offset + PAGE_SIZE >= total}
                 onClick={() => setOffset(offset + PAGE_SIZE)}
               >
                 Next
-              </button>
+              </DsButton>
             </span>
           </div>
         )}

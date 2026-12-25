@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Search as CarbonSearch } from "@ally-ui-mono/ui-shared";
 import { Add, Close, Plus } from "@assets";
 import { Button } from "@components";
@@ -99,30 +100,29 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
           <Tooltip label={formatCapitalizedEnum(chip.allValue.join(", "))} align="top">
             <span className="font-medium mr-1 text-xs">{formatCapitalizedEnum(chip.value)}</span>
           </Tooltip>
-          <button
-            type="button"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={`Clear ${chip.label}`}
             onClick={chip.onClear}
-            className="inline-flex h-8 w-8 -mr-2 items-center justify-center md:h-auto md:w-auto md:mr-0 text-typography-800 hover:text-typography-900"
-          >
-            <Close />
-          </button>
+            icon={<Close />}
+          />
         </div>
       </div>
     );
   };
 
   const addFilterButton = addFilterCta ? (
-    <button
+    <DsButton
       ref={addFilterButtonRef}
+      variant="ghost"
+      size="sm"
       onClick={addFilterCta.onClick}
-      type="button"
-      className="inline-flex min-h-[40px] md:min-h-0 items-center text-typography-800 hover:text-typography-900 text-xs"
+      icon={<Plus />}
     >
-      <span className="mr-1 text-base p-[1px]">
-        <Plus />
-      </span>
       {addFilterCta.label}
-    </button>
+    </DsButton>
   ) : null;
 
   const renderActionButton = (actionProps: typeof action) =>

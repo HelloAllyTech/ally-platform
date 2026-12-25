@@ -111,6 +111,7 @@ export const RecentChatsRail: React.FC = () => {
     return (
       <div
         data-testid="hub-recent-rail"
+        data-focus-hide
         data-open="false"
         className="hidden w-10 shrink-0 flex-col items-center border-0 border-l border-solid border-border-light bg-white pt-2 lg:flex"
       >
@@ -130,6 +131,7 @@ export const RecentChatsRail: React.FC = () => {
     <aside
       aria-label={c.recentChats}
       data-testid="hub-recent-rail"
+      data-focus-hide
       data-open="true"
       className="hidden w-[280px] shrink-0 flex-col border-0 border-l border-solid border-border-light bg-white lg:flex"
     >

@@ -6,10 +6,11 @@ import { cx } from "../lib/cx";
 import { stripStyle, type NoStyle } from "../lib/types";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "link";
-export type ButtonSize = "sm" | "md" | "lg";
+export type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 export interface ButtonProps extends NoStyle<ButtonHTMLAttributes<HTMLButtonElement>> {
   variant?: ButtonVariant;
+  /** "xs" (24px) is for icon-only buttons in dense rows; give it an `aria-label`. */
   size?: ButtonSize;
   /** Shows progress and blocks clicks; the label stays so the button keeps its width. */
   loading?: boolean;
@@ -17,6 +18,10 @@ export interface ButtonProps extends NoStyle<ButtonHTMLAttributes<HTMLButtonElem
   "aria-label"?: string;
   icon?: ReactNode;
   iconOnly?: boolean;
+  /** Where the label and icon sit when the button is wider than its content. */
+  align?: "start" | "center";
+  /** Lets a long label wrap onto several lines; the button grows in height instead of clipping. */
+  wrap?: boolean;
 }
 
 const VARIANT: Record<ButtonVariant, string> = {
@@ -27,15 +32,24 @@ const VARIANT: Record<ButtonVariant, string> = {
   link: "bg-transparent text-ds-accent border border-transparent underline underline-offset-4 hover:text-ds-accent-hover px-0",
 };
 const SIZE: Record<ButtonSize, string> = {
+  xs: "h-6 px-ds-2 ds-type-caption [&_svg]:h-3.5 [&_svg]:w-3.5",
   sm: "h-8 px-ds-3 ds-type-body-compact",
   md: "h-ds-control px-ds-4 ds-type-label",
   lg: "h-12 px-ds-6 ds-type-label",
 };
 const ICON_ONLY: Record<ButtonSize, string> = {
+  xs: "h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5",
   sm: "h-8 w-8",
   md: "h-ds-control w-ds-control",
   lg: "h-12 w-12",
 };
+
+/** A size's classes without its fixed height, for a button that grows with a wrapped label. */
+const growing = (size: ButtonSize) =>
+  SIZE[size]
+    .split(" ")
+    .filter(c => !c.startsWith("h-"))
+    .join(" ");
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
@@ -45,6 +59,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       loading = false,
       icon,
       iconOnly = false,
+      align = "center",
+      wrap = false,
       children,
       disabled,
       type = "button",
@@ -64,12 +80,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={loading || undefined}
         data-variant={variant}
         className={cx(
-          "relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap",
+          "relative inline-flex items-center",
+          align === "start" ? "justify-start" : "justify-center",
+          "gap-ds-2 overflow-hidden rounded-ds-control",
+          wrap ? "whitespace-normal" : "whitespace-nowrap",
           "transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard",
           "active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent",
           VARIANT[variant],
-          iconOnly ? ICON_ONLY[size] : SIZE[size],
+          iconOnly ? ICON_ONLY[size] : wrap ? cx(growing(size), "h-auto py-ds-2") : SIZE[size],
           variant === "link" && "h-auto",
         )}
         {...rest}

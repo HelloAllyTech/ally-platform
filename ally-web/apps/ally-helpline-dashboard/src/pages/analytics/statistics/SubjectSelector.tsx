@@ -2,6 +2,7 @@ import { FunctionComponent, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetStatisticsScopeOptionsQuery } from "@api";
 import type { StatisticsFilterKey } from "@types";
 
@@ -37,18 +38,17 @@ export const SubjectSelector: FunctionComponent<SubjectSelectorProps> = ({
       <span className="text-xs text-typography-600">
         {t(`statisticsLibrary.subject.label.${kind}`)}
       </span>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(current => !current)}
-        className={`flex min-h-11 min-w-[260px] max-w-full items-center justify-between gap-3 rounded border bg-white px-3 text-left text-sm font-medium ${
-          value ? "border-[#264d8e] text-typography-900" : "border-border-light text-typography-600"
-        }`}
-        data-testid="statistics-subject-button"
-      >
-        <span className="truncate">{label ?? t(`statisticsLibrary.subject.choose.${kind}`)}</span>
-        <span aria-hidden>▾</span>
-      </button>
+      <div className="min-w-[260px] max-w-full [&>button]:w-full">
+        <Button
+          variant="secondary"
+          aria-expanded={open}
+          onClick={() => setOpen(current => !current)}
+          data-testid="statistics-subject-button"
+          icon={<span aria-hidden>▾</span>}
+        >
+          <span className="truncate">{label ?? t(`statisticsLibrary.subject.choose.${kind}`)}</span>
+        </Button>
+      </div>
       {open && (
         <div
           className="rounded border border-border-light bg-white p-3 shadow-sm"

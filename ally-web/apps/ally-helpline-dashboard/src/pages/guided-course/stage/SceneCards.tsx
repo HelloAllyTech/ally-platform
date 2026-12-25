@@ -2,6 +2,8 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { CheckGlyph } from "../cards/CardGlyph";
 
 import type { SceneState } from "../state/guideFeedReducer";
@@ -44,13 +46,9 @@ export const SceneTitleCard: FC<{
             : t("guide.scene.chapter")}
         </p>
         {onSkipIntro && (
-          <button
-            type="button"
-            onClick={onSkipIntro}
-            className="min-h-6 font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2 max-md:min-h-11"
-          >
+          <Button variant="link" size="sm" onClick={onSkipIntro}>
             {t("guide.scene.skipIntro")}
-          </button>
+          </Button>
         )}
       </div>
       <h2 className="mt-1 font-primary text-2xl font-semibold leading-8 text-[var(--g-ink)] [text-wrap:balance]">
@@ -93,14 +91,9 @@ export const SceneReceipt: FC<{
             ? t("guide.scene.chapterDone", { index: chapterIndex + 1 })
             : t("guide.scene.done", { title: scene.title })}
         </p>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={expanded}
-          className="min-h-6 font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2 max-md:min-h-11"
-        >
+        <Button variant="link" size="sm" onClick={onToggle} aria-expanded={expanded}>
           {expanded ? t("guide.scene.collapse") : t("guide.scene.expand")}
-        </button>
+        </Button>
       </div>
       {receipt && receipt.behaviourLabels.length > 0 && (
         <p className="mt-1 font-secondary text-base text-[var(--g-ink)]">

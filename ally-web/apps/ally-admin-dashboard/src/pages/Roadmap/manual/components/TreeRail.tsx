@@ -206,25 +206,27 @@ export const TreeRail: React.FC<TreeRailProps> = ({
             />
           )}
           {hasChildren ? (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
+              iconOnly
               tabIndex={-1}
               aria-label={expanded ? copy.collapse(node.title) : copy.expand(node.title)}
               onClick={event => {
                 event.stopPropagation();
                 toggle(node.slug);
               }}
-              className="flex h-5 w-5 shrink-0 items-center justify-center text-typography-500"
-            >
-              <motion.span
-                className="flex"
-                initial={false}
-                animate={{ rotate: expanded ? 90 : 0 }}
-                transition={motionTransition("fast", "productive", reduced)}
-              >
-                <ChevronRight size={14} aria-hidden />
-              </motion.span>
-            </button>
+              icon={
+                <motion.span
+                  className="flex"
+                  initial={false}
+                  animate={{ rotate: expanded ? 90 : 0 }}
+                  transition={motionTransition("fast", "productive", reduced)}
+                >
+                  <ChevronRight size={14} aria-hidden />
+                </motion.span>
+              }
+            />
           ) : (
             <span className="w-5 shrink-0" aria-hidden />
           )}

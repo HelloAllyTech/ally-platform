@@ -2,6 +2,7 @@ import { FC, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
 import { useRecordBugHunterV2VerdictMutation } from "@api";
 import { TooltipIcon } from "@assets";
@@ -28,13 +29,7 @@ const FIXES: BugHunterV2FixVerdict[] = ["worked", "needed_edits", "wrong", "none
 
 const Help: FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <button
-      type="button"
-      className="ml-1 inline-flex cursor-pointer items-center"
-      aria-label={label}
-    >
-      <TooltipIcon />
-    </button>
+    <DsButton variant="ghost" size="sm" iconOnly aria-label={label} icon={<TooltipIcon />} />
   </Tooltip>
 );
 

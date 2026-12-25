@@ -114,7 +114,7 @@ const csv = (name = "orgs.csv", type = "text/csv", size?: number) => {
 };
 
 const pickFile = (file: File) =>
-  fireEvent.change(screen.getByLabelText(t.fileLabel), { target: { files: [file] } });
+  fireEvent.change(screen.getByTestId("targets-upload-file"), { target: { files: [file] } });
 
 describe("Strategy → Targets", () => {
   beforeEach(() => {

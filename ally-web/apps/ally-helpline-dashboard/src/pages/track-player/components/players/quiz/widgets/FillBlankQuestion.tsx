@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { SanitizedQuizQuestion } from "@types";
 
 import { QuizAnswerState } from "../quizAnswerState";
@@ -28,14 +29,14 @@ export const FillBlankQuestion: FC<FillBlankQuestionProps> = ({ question, state,
         segment.kind === "text" ? (
           <span key={i}>{segment.value}</span>
         ) : (
-          <input
-            key={i}
-            type="text"
-            value={blanks[segment.blankId] ?? ""}
-            onChange={e => setBlank(segment.blankId, e.target.value)}
-            aria-label={`blank ${segment.blankId}`}
-            className="mx-1 inline-block min-w-[6rem] max-w-[12rem] border-b-2 border-primary-400 bg-primary-50 px-2 py-0.5 text-base text-typography-900 outline-none focus:border-primary-600"
-          />
+          <span key={i} className="mx-1 inline-block w-48 max-w-full align-middle">
+            <Input
+              type="text"
+              value={blanks[segment.blankId] ?? ""}
+              onChange={e => setBlank(segment.blankId, e.target.value)}
+              aria-label={`blank ${segment.blankId}`}
+            />
+          </span>
         ),
       )}
     </p>

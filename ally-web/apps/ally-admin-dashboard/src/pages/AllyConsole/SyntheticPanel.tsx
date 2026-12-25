@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   SidePanel,
   Table,
@@ -233,9 +234,9 @@ export const SyntheticPanel: React.FC = () => {
                   data-testid="synthetic-run-row"
                 >
                   <TableCell className="whitespace-nowrap py-3 pr-4">
-                    <button
-                      type="button"
-                      className="font-medium text-primary-500 hover:underline"
+                    <DsButton
+                      variant="link"
+                      size="sm"
                       aria-label={strings.open(run.night)}
                       onClick={event => {
                         event.stopPropagation();
@@ -243,7 +244,7 @@ export const SyntheticPanel: React.FC = () => {
                       }}
                     >
                       {run.night}
-                    </button>
+                    </DsButton>
                   </TableCell>
                   <TableCell className="py-3 pr-4">{releaseLabel(run.releaseId)}</TableCell>
                   <TableCell className="py-3 pr-4">

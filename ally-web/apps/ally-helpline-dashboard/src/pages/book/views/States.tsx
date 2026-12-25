@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { useBookData } from "../BookContext";
 import { COPY } from "../copy";
 import { bookHref } from "../model/format";
@@ -30,9 +32,7 @@ export const LoadFailed = ({ onRetry }: { onRetry: () => void }) => (
       {COPY.states.loadFailedTitle}
     </h1>
     <p>{COPY.states.loadFailedBody}</p>
-    <button type="button" className="book-button" onClick={onRetry}>
-      {COPY.states.retry}
-    </button>
+    <Button onClick={onRetry}>{COPY.states.retry}</Button>
   </div>
 );
 

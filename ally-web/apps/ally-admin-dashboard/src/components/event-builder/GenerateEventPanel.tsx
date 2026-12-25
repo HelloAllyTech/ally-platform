@@ -1,5 +1,6 @@
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import type { EventBuilderField } from "@api";
 import { CheckCircle, DoubleArrowRight, FailIcon, Refresh, TooltipIcon } from "@assets";
@@ -51,8 +52,8 @@ const Spinner = () => (
 
 const TaskStatusIcon: FC<{ status: GenerationTaskStatus }> = ({ status }) => {
   if (status === "active") return <Spinner />;
-  if (status === "done") return <CheckCircle size={16} className="shrink-0 text-[#43A047]" />;
-  if (status === "error") return <FailIcon size={16} className="shrink-0 text-[#FE6F64]" />;
+  if (status === "done") return <CheckCircle size={16} className="shrink-0 text-ds-success" />;
+  if (status === "error") return <FailIcon size={16} className="shrink-0 text-ds-danger" />;
   // waiting / empty / aborted — a muted dash, so a row that has not started is
   // not showing a spinner for work that is not running.
   return <span className="inline-block h-4 w-4 shrink-0 text-center text-typography-400">–</span>;
@@ -93,22 +94,26 @@ const Field: FC<FieldProps> = ({
       <span className="text-base font-regular text-typography-800">{label}</span>
       {tooltip && (
         <Tooltip label={tooltip} align="top">
-          <button type="button" className="cursor-pointer inline-flex items-center">
-            <TooltipIcon />
-          </button>
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={tooltip}
+            icon={<TooltipIcon />}
+          />
         </Tooltip>
       )}
       {onRegenerate && (
         <Tooltip label={`Regenerate ${label.toLowerCase()}`} align="top">
-          <button
-            type="button"
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
             aria-label={`Regenerate ${label.toLowerCase()}`}
             onClick={onRegenerate}
             disabled={regenerating}
-            className="cursor-pointer inline-flex items-center text-typography-500 hover:text-primary-600 disabled:opacity-40"
-          >
-            <Refresh width={14} height={14} />
-          </button>
+            icon={<Refresh width={14} height={14} />}
+          />
         </Tooltip>
       )}
     </div>
@@ -202,13 +207,13 @@ export const GenerateEventPanel: FC<GenerateEventPanelProps> = ({
 
       <div className="flex w-full md:w-[50%] md:min-w-[700px] flex-col border-l-[1px] border-border-light bg-white shadow-xl">
         <div className="flex items-center justify-between p-4 md:p-6">
-          <button
+          <DsButton
+            variant="ghost"
             onClick={onClose}
-            className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800"
+            icon={<DoubleArrowRight width={14} height={14} />}
           >
-            <DoubleArrowRight width={14} height={14} />
-            <span className="font-tertiary text-base font-[500]">New event</span>
-          </button>
+            New event
+          </DsButton>
         </div>
 
         <div className="custom-scrollbar flex-1 overflow-y-auto px-4 md:px-10 md:pl-[46px]">
@@ -220,9 +225,13 @@ export const GenerateEventPanel: FC<GenerateEventPanelProps> = ({
                 label="Describe one thing the counsellor does, as it would look in a single sentence they say. The classifier sees one utterance at a time with no history."
                 align="top"
               >
-                <button type="button" className="cursor-pointer inline-flex items-center">
-                  <TooltipIcon />
-                </button>
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  aria-label="What to describe"
+                  icon={<TooltipIcon />}
+                />
               </Tooltip>
             </div>
             <AutoExpandableTextarea
@@ -256,7 +265,7 @@ export const GenerateEventPanel: FC<GenerateEventPanelProps> = ({
             <div className="mt-4 flex flex-col gap-3">
               <div className="rounded-md border border-border-light bg-neutral-50 p-3">
                 <div className="flex items-center gap-2 text-sm font-medium text-typography-800">
-                  {isRunning ? <Spinner /> : <CheckCircle size={16} className="text-[#43A047]" />}
+                  {isRunning ? <Spinner /> : <CheckCircle size={16} className="text-ds-success" />}
                   Writing the event ({settledCount}/{tasks.length})
                 </div>
                 <div className="mt-2 flex flex-col gap-0.5 pl-1">
@@ -268,7 +277,7 @@ export const GenerateEventPanel: FC<GenerateEventPanelProps> = ({
                         <span
                           className={
                             task.status === "error"
-                              ? "text-[#FE6F64]"
+                              ? "text-ds-danger"
                               : task.status === "done"
                                 ? "text-typography-800"
                                 : "text-typography-500"
@@ -302,12 +311,12 @@ export const GenerateEventPanel: FC<GenerateEventPanelProps> = ({
 
           {/* The draft. Editable from the first render, generated or not. */}
           <div className="space-y-3 pb-8">
-            <input
+            <Input
               type="text"
+              aria-label="Event name"
               value={draft.name}
               onChange={event => patchDraft({ name: event.target.value })}
               placeholder="Event name"
-              className="w-full border-none text-2xl font-light focus:outline-none"
             />
 
             <Field
@@ -331,15 +340,15 @@ export const GenerateEventPanel: FC<GenerateEventPanelProps> = ({
               <div className="flex items-center gap-2">
                 <span className="text-base font-regular text-typography-800">Examples</span>
                 <Tooltip label="Regenerate examples" align="top">
-                  <button
-                    type="button"
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
                     aria-label="Regenerate examples"
                     onClick={() => handleRegenerate("examples")}
                     disabled={isRunning}
-                    className="cursor-pointer inline-flex items-center text-typography-500 hover:text-primary-600 disabled:opacity-40"
-                  >
-                    <Refresh width={14} height={14} />
-                  </button>
+                    icon={<Refresh width={14} height={14} />}
+                  />
                 </Tooltip>
               </div>
               <ClassifierExamplesEditor

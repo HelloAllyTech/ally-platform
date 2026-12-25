@@ -543,7 +543,7 @@ describe("UserOptionDropdown", () => {
         // All except last should have border-b
         const optionsWithBorder = options.slice(0, -1);
         optionsWithBorder.forEach(option => {
-          expect(option.className).toContain("border-b");
+          expect(option.closest("div.flex-col")?.className).toContain("border-b");
         });
       });
     });
@@ -578,7 +578,7 @@ describe("UserOptionDropdown", () => {
 
       await waitFor(() => {
         const option = screen.getByText(UserMenuOptions.EDIT_DETAILS);
-        expect(option.className).toContain("cursor-pointer");
+        expect(option.closest("button")).toBeInTheDocument();
       });
     });
 

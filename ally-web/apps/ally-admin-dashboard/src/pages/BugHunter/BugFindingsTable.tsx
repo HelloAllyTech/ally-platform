@@ -2,7 +2,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Select as DsSelect } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Checkbox, Select as DsSelect } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -136,44 +136,6 @@ const STALENESS_STYLES = {
 const FINDINGS_BASE_LIMIT = 100;
 const FINDINGS_LOAD_INCREMENT = 100;
 
-/**
- * A checkbox that can render the third state.
- *
- * Same shape as `NotionTable`'s: `indeterminate` is a DOM property with no HTML
- * attribute, so it can only be set through a ref. A header checkbox for a
- * partial selection has to show it — a plain unchecked box next to twelve
- * selected rows reads as "nothing is selected".
- */
-const TriStateCheckbox: FC<{
-  id: string;
-  checked: boolean;
-  indeterminate?: boolean;
-  onChange: () => void;
-  label: string;
-  disabled?: boolean;
-}> = ({ id, checked, indeterminate = false, onChange, label, disabled }) => {
-  const ref = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = indeterminate && !checked;
-  }, [indeterminate, checked]);
-
-  return (
-    <input
-      ref={ref}
-      id={id}
-      type="checkbox"
-      checked={checked}
-      disabled={disabled}
-      aria-label={label}
-      onChange={onChange}
-      // Stops a click on the box from also opening the row underneath it.
-      onClick={event => event.stopPropagation()}
-      className="w-4 h-4 text-black border-border-light rounded focus:ring-black cursor-pointer disabled:cursor-not-allowed"
-    />
-  );
-};
-
 const SortableHeader: FC<{
   sortKey: SortKey;
   label: string;
@@ -201,11 +163,7 @@ const SortableHeader: FC<{
       aria-sort={isActive ? (direction === "asc" ? "ascending" : "descending") : "none"}
     >
       <span className="inline-flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onSort(sortKey)}
-          className="inline-flex items-center gap-1 cursor-pointer hover:text-typography-900"
-        >
+        <DsButton variant="ghost" size="sm" onClick={() => onSort(sortKey)}>
           {label}
           {/* The inactive marker is deliberately faint rather than absent:
               every column here sorts now, and a caret that appears only on the
@@ -217,16 +175,20 @@ const SortableHeader: FC<{
           >
             {isActive ? (direction === "asc" ? "▲" : "▼") : "↕"}
           </span>
-        </button>
+        </DsButton>
         {tooltip && (
           // `autoAlign` is on by default in the shared wrapper, which matters
           // here specifically: this header is `position: sticky` at the top of
           // the page's scroll container, so a top-aligned tooltip would open
           // into the chrome above it and flips itself instead.
           <Tooltip label={tooltip} align="top">
-            <button type="button" className="cursor-pointer inline-flex items-center">
-              <TooltipIcon />
-            </button>
+            <DsButton
+              variant="ghost"
+              size="xs"
+              iconOnly
+              aria-label={tooltip}
+              icon={<TooltipIcon />}
+            />
           </Tooltip>
         )}
       </span>
@@ -1045,12 +1007,12 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                       <TableHeader className={`py-2.5 pl-3 pr-3 w-8 ${STICKY_HEADER}`}>
                         <Tooltip label={en.bugHunter.selectAllTooltip} align="right">
                           <span className="inline-flex">
-                            <TriStateCheckbox
-                              id="bug-findings-select-all"
+                            <Checkbox
                               checked={allPageSelected}
-                              indeterminate={somePageSelected}
-                              onChange={togglePage}
-                              label={en.bugHunter.selectAllLabel}
+                              indeterminate={somePageSelected && !allPageSelected}
+                              onCheckedChange={togglePage}
+                              aria-label={en.bugHunter.selectAllLabel}
+                              stopPropagation
                             />
                           </span>
                         </Tooltip>
@@ -1131,11 +1093,14 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                           cell on the row one place left. */}
                         {canTriage && (
                           <TableCell className={`${rowPadding} pl-3 pr-3`}>
-                            <TriStateCheckbox
-                              id={`bug-finding-select-${finding.id}`}
+                            <Checkbox
                               checked={isSelected}
-                              onChange={() => toggleId(finding.id)}
-                              label={en.bugHunter.rowSelectLabel.replace("{title}", finding.title)}
+                              onCheckedChange={() => toggleId(finding.id)}
+                              aria-label={en.bugHunter.rowSelectLabel.replace(
+                                "{title}",
+                                finding.title,
+                              )}
+                              stopPropagation
                             />
                           </TableCell>
                         )}
@@ -1172,11 +1137,12 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                               the table for a screen reader, so the row stays a
                               row and one cell holds a named control. It doubles
                               as the keyboard cursor's focus target. */}
-                            <button
+                            <DsButton
                               ref={element => {
                                 rowButtonRefs.current[index] = element;
                               }}
-                              type="button"
+                              variant="ghost"
+                              size="sm"
                               aria-label={en.bugHunter.rowOpenLabel.replace(
                                 "{title}",
                                 finding.title,
@@ -1187,10 +1153,9 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                                 event.stopPropagation();
                                 setBug(finding.id);
                               }}
-                              className="min-w-0 truncate text-left rounded cursor-pointer hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                             >
-                              {finding.title}
-                            </button>
+                              <span className="min-w-0 truncate">{finding.title}</span>
+                            </DsButton>
                             {duplicateCount != null && (
                               <Tooltip
                                 label={en.bugHunter.duplicateTooltip.replace(

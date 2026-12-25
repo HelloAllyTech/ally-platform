@@ -3,6 +3,7 @@ import { FC, FormEvent, useState } from "react";
 import { Circle, CircleCheck, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
   StaffTodoSubtask,
   useAddStaffTodoSubtaskMutation,
@@ -59,8 +60,9 @@ export const TodoSubtasks: FC<TodoSubtasksProps> = ({ todoId, subtasks }) => {
         <ul className="flex flex-col divide-y divide-border-light border-y border-border-light">
           {subtasks.map(subtask => (
             <li key={subtask.id} className="flex items-center gap-1">
-              <button
-                type="button"
+              <DsButton
+                variant="ghost"
+                iconOnly
                 role="checkbox"
                 aria-checked={subtask.done}
                 aria-label={t.subtaskToggle(subtask.title, subtask.done)}
@@ -73,14 +75,14 @@ export const TodoSubtasks: FC<TodoSubtasksProps> = ({ todoId, subtasks }) => {
                     }),
                   )
                 }
-                className="flex h-11 w-11 shrink-0 items-center justify-center text-typography-700 hover:text-primary-500"
-              >
-                {subtask.done ? (
-                  <CircleCheck size={20} className="text-primary-500" aria-hidden />
-                ) : (
-                  <Circle size={20} aria-hidden />
-                )}
-              </button>
+                icon={
+                  subtask.done ? (
+                    <CircleCheck size={20} className="text-ds-accent" aria-hidden />
+                  ) : (
+                    <Circle size={20} aria-hidden />
+                  )
+                }
+              />
               <span
                 className={`min-w-0 flex-1 break-words text-base md:text-sm ${
                   subtask.done ? "text-typography-700 line-through" : "text-typography-900"
@@ -88,14 +90,13 @@ export const TodoSubtasks: FC<TodoSubtasksProps> = ({ todoId, subtasks }) => {
               >
                 {subtask.title}
               </span>
-              <button
-                type="button"
+              <DsButton
+                variant="ghost"
+                iconOnly
                 aria-label={t.removeSubtask(subtask.title)}
                 onClick={async () => fail(await deleteSubtask({ todoId, subtaskId: subtask.id }))}
-                className="flex h-11 w-11 shrink-0 items-center justify-center text-typography-700 hover:text-destructive-500"
-              >
-                <X size={16} aria-hidden />
-              </button>
+                icon={<X size={16} aria-hidden />}
+              />
             </li>
           ))}
         </ul>
@@ -104,16 +105,17 @@ export const TodoSubtasks: FC<TodoSubtasksProps> = ({ todoId, subtasks }) => {
         <label htmlFor="todo-subtask-new" className="sr-only">
           {t.subtaskPlaceholder}
         </label>
-        <input
-          id="todo-subtask-new"
-          type="text"
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          placeholder={t.subtaskPlaceholder}
-          maxLength={300}
-          enterKeyHint="enter"
-          className="h-11 md:h-10 min-w-0 flex-1 border-b border-border-dark bg-background-secondary px-3 text-base md:text-sm outline-none focus:outline focus:outline-2 focus:outline-primary-500"
-        />
+        <div className="min-w-0 flex-1">
+          <Input
+            id="todo-subtask-new"
+            type="text"
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            placeholder={t.subtaskPlaceholder}
+            maxLength={300}
+            enterKeyHint="enter"
+          />
+        </div>
         <Button
           type="submit"
           variant={ButtonVariant.TERTIARY}

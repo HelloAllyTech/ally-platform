@@ -2,6 +2,8 @@ import { FC, ReactNode, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, Switch } from "@ally-ui-mono/design-system";
+
 /** The Shelf's utility panels (plan §10 `shelf/`), opened from the journey menu. */
 export type ShelfUtility = "notebook" | "memory" | "preferences";
 
@@ -30,18 +32,12 @@ export const ShelfLoadFailed: FC<{ onRetry: () => void }> = ({ onRetry }) => {
   return (
     <div className="flex flex-col items-start gap-3" role="status">
       <p className="g-prose">{t("guide.shelf.loadFailed")}</p>
-      <button type="button" onClick={onRetry} className={quietButton}>
+      <Button variant="secondary" onClick={onRetry}>
         {t("guide.common.retry")}
-      </button>
+      </Button>
     </div>
   );
 };
-
-export const quietButton =
-  "min-h-11 rounded-[10px] border border-[var(--g-line)] bg-[var(--g-card)] px-3 font-primary text-sm text-[var(--g-ink)] hover:border-[var(--g-ink-faint)] disabled:opacity-50";
-
-export const linkButton =
-  "min-h-11 font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2 disabled:opacity-50";
 
 /**
  * An on/off setting. A real switch (`role="switch"`), with the label and the
@@ -55,30 +51,9 @@ export const SettingSwitch: FC<{
   onChange: (checked: boolean) => void;
   testId?: string;
 }> = ({ label, hint, checked, disabled, onChange, testId }) => (
-  <div className="flex items-start gap-3">
-    <div className="min-w-0 flex-1">
-      <p className="font-primary text-[15px] font-semibold text-[var(--g-ink)]">{label}</p>
-      {hint && <p className="font-primary text-sm text-[var(--g-ink-soft)]">{hint}</p>}
-    </div>
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      data-testid={testId}
-      onClick={() => onChange(!checked)}
-      className={`relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
-        checked ? "bg-[var(--g-action)]" : "bg-[var(--g-line)]"
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`absolute top-1 h-5 w-5 rounded-full bg-[var(--g-card)] shadow transition-[left] ${
-          checked ? "left-6" : "left-1"
-        }`}
-      />
-    </button>
+  <div className="flex flex-col gap-1" data-testid={testId}>
+    <Switch label={label} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    {hint && <p className="ds-type-body-compact text-[var(--g-ink-soft)]">{hint}</p>}
   </div>
 );
 
@@ -97,17 +72,17 @@ export const ConfirmRemove: FC<{
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <button type="button" className={linkButton} onClick={() => setAsking(true)} disabled={busy}>
+      <Button variant="link" size="sm" onClick={() => setAsking(true)} disabled={busy}>
         {label}
-      </button>
+      </Button>
     );
   }
   return (
     <span className="flex flex-wrap items-center gap-x-3" role="group" aria-label={question}>
-      <span className="font-primary text-sm text-[var(--g-ink)]">{question}</span>
-      <button
-        type="button"
-        className={`${linkButton} font-semibold text-[var(--g-ink)]`}
+      <span className="ds-type-body-compact text-[var(--g-ink)]">{question}</span>
+      <Button
+        variant="link"
+        size="sm"
         onClick={() => {
           setAsking(false);
           onConfirm();
@@ -115,10 +90,10 @@ export const ConfirmRemove: FC<{
         disabled={busy}
       >
         {confirmLabel}
-      </button>
-      <button type="button" className={linkButton} onClick={() => setAsking(false)}>
+      </Button>
+      <Button variant="link" size="sm" onClick={() => setAsking(false)}>
         {t("guide.shelf.keep")}
-      </button>
+      </Button>
     </span>
   );
 };

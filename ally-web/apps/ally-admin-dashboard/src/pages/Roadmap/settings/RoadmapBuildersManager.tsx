@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
 import { useListRoadmapRolesQuery, useSetRoadmapRoleForMutation } from "@api";
 import { TooltipIcon } from "@assets";
@@ -108,9 +109,13 @@ export const RoadmapBuildersManager: React.FC = () => {
       <div className="flex items-center gap-1.5">
         <span className="text-sm font-medium text-typography-900">{copy.label}</span>
         <Tooltip label={copy.hint} align="top">
-          <button type="button" className="inline-flex cursor-pointer items-center">
-            <TooltipIcon />
-          </button>
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<TooltipIcon />}
+            aria-label={copy.hint}
+          />
         </Tooltip>
       </div>
 

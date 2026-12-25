@@ -2,6 +2,7 @@ import { FC, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { QuestionMedia as QuestionMediaValue } from "@types";
 
 interface QuestionMediaProps {
@@ -52,7 +53,7 @@ export const QuestionMedia: FC<QuestionMediaProps> = ({ media }) => {
       return (
         <div
           data-testid="question-media-failed"
-          className="mb-4 rounded-[12px] border border-border-light bg-neutral-50 p-3 text-sm text-typography-600"
+          className="mb-4 rounded-ds-control border border-ds-line bg-ds-sunken p-3 text-sm text-typography-600"
         >
           {t("tracks2.question.media.imageFailed")}
           {media.alt ? <span className="mt-1 block italic">{media.alt}</span> : null}
@@ -61,20 +62,20 @@ export const QuestionMedia: FC<QuestionMediaProps> = ({ media }) => {
     }
     return (
       <>
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          aria-label={t("tracks2.question.media.viewLarger")}
-          className="mb-4 block w-full cursor-zoom-in overflow-hidden rounded-[12px] border border-border-light bg-neutral-50"
-        >
-          <img
-            data-testid="question-media-image"
-            src={media.url}
-            alt={media.alt ?? ""}
-            onError={() => setFailed(true)}
-            className="max-h-[320px] w-full object-contain"
-          />
-        </button>
+        <div className="mb-4 w-full overflow-hidden rounded-ds-control border border-ds-line bg-ds-sunken">
+          <RowButton
+            onClick={() => setExpanded(true)}
+            aria-label={t("tracks2.question.media.viewLarger")}
+          >
+            <img
+              data-testid="question-media-image"
+              src={media.url}
+              alt={media.alt ?? ""}
+              onError={() => setFailed(true)}
+              className="max-h-[320px] w-full object-contain"
+            />
+          </RowButton>
+        </div>
         {expanded && (
           <div
             role="dialog"
@@ -88,13 +89,11 @@ export const QuestionMedia: FC<QuestionMediaProps> = ({ media }) => {
               alt={media.alt ?? ""}
               className="max-h-full max-w-full object-contain"
             />
-            <button
-              type="button"
-              onClick={() => setExpanded(false)}
-              className="absolute right-4 top-4 rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-typography-900 max-md:min-h-11"
-            >
-              {t("tracks2.question.media.close")}
-            </button>
+            <div className="absolute right-4 top-4">
+              <Button variant="secondary" onClick={() => setExpanded(false)}>
+                {t("tracks2.question.media.close")}
+              </Button>
+            </div>
           </div>
         )}
       </>
@@ -110,7 +109,7 @@ export const QuestionMedia: FC<QuestionMediaProps> = ({ media }) => {
         controls
         preload="metadata"
         playsInline
-        className="mb-4 max-h-[320px] w-full rounded-[12px] bg-black"
+        className="mb-4 max-h-[320px] w-full rounded-ds-control bg-black"
       />
     );
   }
@@ -129,7 +128,7 @@ export const QuestionMedia: FC<QuestionMediaProps> = ({ media }) => {
     );
   }
   return (
-    <div className="mb-4 aspect-video w-full overflow-hidden rounded-[12px]">
+    <div className="mb-4 aspect-video w-full overflow-hidden rounded-ds-control">
       <iframe
         data-testid="question-media-embed"
         src={embedUrl}

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetRoleplayLabRoleplaysQuery,
@@ -172,14 +173,14 @@ const RunRow: React.FC<{ run: RoleplayLabRunSummary; onOpen: (ref: string) => vo
   return (
     <tr className="border-b border-border-light last:border-b-0">
       <td className={cell}>
-        <button
-          type="button"
+        <DsButton
+          variant="link"
+          size="sm"
           aria-label={t.open(run.ref)}
           onClick={() => onOpen(run.ref)}
-          className="cursor-pointer font-mono text-xs text-primary-600 underline"
         >
           {run.ref}
-        </button>
+        </DsButton>
       </td>
       <td className={cell}>
         {run.roleplayTitle}

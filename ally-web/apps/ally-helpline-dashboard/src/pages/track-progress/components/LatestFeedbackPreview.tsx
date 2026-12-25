@@ -3,6 +3,7 @@ import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { TrackRoleplaySessionFeedback } from "@types";
 
 const PREVIEW_LENGTH = 220;
@@ -44,12 +45,13 @@ export const LatestFeedbackPreview: FC<LatestFeedbackPreviewProps> = ({ session 
         {t("tracks2.progressDashboard.latestFeedbackHeading")}
       </h3>
       <p className="mb-2 text-sm text-typography-700">{previewText(session.evaluationMarkdown)}</p>
-      <button
+      <Button
+        variant="link"
+        size="sm"
         onClick={() => navigate(`/simulation-summary/${session.scenarioSessionId}`)}
-        className="text-sm font-medium text-primary-500 hover:text-primary-600 max-md:min-h-11"
       >
         {t("tracks2.progressDashboard.readFullFeedback")}
-      </button>
+      </Button>
     </div>
   );
 };

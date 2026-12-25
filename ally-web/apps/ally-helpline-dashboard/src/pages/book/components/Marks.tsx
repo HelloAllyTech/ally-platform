@@ -1,5 +1,7 @@
 import { Check } from "lucide-react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { COPY } from "../copy";
 
 import type { ChapterStatus } from "../model/status";
@@ -51,9 +53,9 @@ export const MarksLegend = ({ onClose }: { onClose: () => void }) => (
         <span>{M.legendNone}</span>
       </li>
     </ul>
-    <button type="button" className="book-textbtn" onClick={onClose}>
+    <Button variant="link" size="sm" onClick={onClose}>
       {M.gotIt}
-    </button>
+    </Button>
   </div>
 );
 

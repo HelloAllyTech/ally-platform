@@ -11,7 +11,10 @@ import {
   useRef,
 } from "react";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
+
 import { DEFAULT_COPY, SjtCopy, describePath, hasTokenDrift, readCopy } from "./sjtCopy";
+import { DesignSystemV2Scope } from "../../design-system-v2/DesignSystemV2Scope";
 
 interface SjtCopyContextValue {
   copy: SjtCopy;
@@ -212,17 +215,41 @@ export const SjtButton: FC<SjtButtonProps> = ({
 
   if (editing) return <span className={`${className} sjt-ed-static`}>{children}</span>;
 
+  // The page's button classes say which library control draws it: a ranked option and the
+  // breakdown card's header are clickable rows, the quiet underlined one is a link-style
+  // button, everything else is the filled action.
+  const kinds = className.split(/\s+/);
+  const isOption = kinds.includes("sjt-opt");
+
+  if (isOption || kinds.includes("sjt-rev-head")) {
+    return (
+      <DesignSystemV2Scope>
+        <div className={isOption ? "sjt-row-slot" : undefined}>
+          <RowButton
+            onClick={onClick}
+            disabled={disabled}
+            selected={pressed}
+            aria-expanded={expanded}
+          >
+            <span className={`sjt-row-fill${isOption ? "" : " split"}`}>{children}</span>
+          </RowButton>
+        </div>
+      </DesignSystemV2Scope>
+    );
+  }
+
   return (
-    <button
-      type="button"
-      className={className}
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={pressed}
-      aria-expanded={expanded}
-    >
-      {children}
-    </button>
+    <DesignSystemV2Scope>
+      <Button
+        variant={kinds.includes("sjt-btn-ghost") ? "link" : "primary"}
+        onClick={onClick}
+        disabled={disabled}
+        aria-pressed={pressed}
+        aria-expanded={expanded}
+      >
+        {children}
+      </Button>
+    </DesignSystemV2Scope>
   );
 };
 

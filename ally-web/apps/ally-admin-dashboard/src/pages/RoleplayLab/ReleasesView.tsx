@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabReleaseHistoryQuery,
   useGetRoleplayLabReleasesQuery,
@@ -194,13 +195,7 @@ const DebriefCheckbox: React.FC<{
         onChange={(_event: unknown, { checked: next }: { checked: boolean }) => onChange(next)}
       />
       <Tooltip label={t.help} align="top">
-        <button
-          type="button"
-          aria-label={t.help}
-          className="inline-flex cursor-pointer items-center"
-        >
-          <TooltipIcon />
-        </button>
+        <DsButton variant="ghost" size="sm" iconOnly aria-label={t.help} icon={<TooltipIcon />} />
       </Tooltip>
     </span>
   );

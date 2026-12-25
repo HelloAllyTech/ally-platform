@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Field, RowButton, Select, Textarea } from "@ally-ui-mono/design-system";
 import {
   useApproveRoleplayLabReviewMutation,
   useGetRoleplayLabReviewQuery,
@@ -18,9 +19,6 @@ import { Lines } from "./TestsView";
 
 /** The shortest reason the builder can act on (ally-be's REASON_MIN). */
 export const REASON_MIN = 10;
-
-const fieldClass =
-  "w-full rounded-lg border border-border-light bg-white p-2 text-sm text-typography-900 focus:outline-none focus:ring-2 focus:ring-primary-300";
 
 const errorText = (error: unknown, fallback: string): string => {
   const message = (error as { data?: { message?: string | string[] } } | undefined)?.data?.message;
@@ -121,24 +119,22 @@ const Queue: React.FC<{ onOpen: (id: string) => void }> = ({ onOpen }) => {
           <ul className="flex flex-col gap-1">
             {data.decided.map(review => (
               <li key={review.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(review.id)}
-                  className="flex w-full flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-50"
-                >
-                  <span className="font-mono text-xs text-typography-500">{review.code}</span>
-                  <span className="text-typography-900">{review.title}</span>
-                  <span
-                    className={`rounded px-1.5 text-xs ${review.status === "approved" ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700"}`}
-                  >
-                    {review.status === "approved"
-                      ? t.approvedTag(review.bundleVersion)
-                      : t.rejectedTag}
+                <RowButton onClick={() => onOpen(review.id)}>
+                  <span className="flex w-full flex-wrap items-center gap-2 text-sm">
+                    <span className="font-mono text-xs text-typography-500">{review.code}</span>
+                    <span className="text-typography-900">{review.title}</span>
+                    <span
+                      className={`rounded px-1.5 text-xs ${review.status === "approved" ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700"}`}
+                    >
+                      {review.status === "approved"
+                        ? t.approvedTag(review.bundleVersion)
+                        : t.rejectedTag}
+                    </span>
+                    <span className="text-xs text-typography-500">
+                      {t.decidedBy(who(review.decidedBy), formatDateTime(review.decidedAt ?? ""))}
+                    </span>
                   </span>
-                  <span className="text-xs text-typography-500">
-                    {t.decidedBy(who(review.decidedBy), formatDateTime(review.decidedAt ?? ""))}
-                  </span>
-                </button>
+                </RowButton>
               </li>
             ))}
           </ul>
@@ -240,19 +236,15 @@ const Decision: React.FC<{
       )}
       {rejecting && (
         <div className="flex flex-col gap-2 rounded-lg border border-border-light p-3">
-          <label htmlFor="review-reason" className="text-sm font-semibold text-typography-900">
-            {t.reasonLabel}
-          </label>
-          <p className="text-xs text-typography-500">{t.reasonHint}</p>
-          <textarea
-            id="review-reason"
-            className={fieldClass}
-            rows={4}
-            maxLength={2000}
-            value={reason}
-            placeholder={t.reasonPlaceholder}
-            onChange={event => setReason(event.target.value)}
-          />
+          <Field label={t.reasonLabel} hint={t.reasonHint}>
+            <Textarea
+              rows={4}
+              maxLength={2000}
+              value={reason}
+              placeholder={t.reasonPlaceholder}
+              onChange={event => setReason(event.target.value)}
+            />
+          </Field>
           {tried && tooShort && (
             <p role="alert" className="text-xs text-destructive-700">
               {t.reasonTooShort}
@@ -261,18 +253,12 @@ const Decision: React.FC<{
           <label htmlFor="review-kind" className="text-xs text-typography-500">
             {t.kindLabel}
           </label>
-          <select
+          <Select
             id="review-kind"
-            className={fieldClass}
             value={kind}
-            onChange={event => setKind(event.target.value)}
-          >
-            {Object.entries(t.kinds).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
+            onValueChange={setKind}
+            options={Object.entries(t.kinds).map(([value, label]) => ({ value, label }))}
+          />
           <div className="flex flex-wrap items-center gap-2">
             <Button kind="primary" size="sm" disabled={busy} onClick={() => void sendBack()}>
               {rejection.isLoading ? t.sendingBack : t.sendBack}

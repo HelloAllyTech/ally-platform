@@ -3,6 +3,7 @@ import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton, Input, Select } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { useGetSttConfigsQuery } from "@api";
 import { DoubleArrowRight } from "@assets";
@@ -11,6 +12,9 @@ import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en, ROUTES } from "@constants";
 import { ScenarioLanguage } from "@types";
+
+/** Radix Select cannot take an empty item value, so "no registry config" uses this stand-in. */
+const PLATFORM_DEFAULT = "__platform_default__";
 
 interface LanguageManagementSidePanelProps {
   selectedLanguage: ScenarioLanguage | null;
@@ -43,15 +47,9 @@ const PanelHeader: React.FC<{
   hasLanguage: boolean;
 }> = ({ onClose, hasLanguage }) => (
   <div className="flex items-center justify-between p-4 md:p-6">
-    <button
-      onClick={onClose}
-      className="flex flex-row items-center justify-center gap-2 text-typography-600 hover:text-neutral-800 max-md:min-h-10"
-    >
-      <DoubleArrowRight width={14} height={14} />
-      <span className="text-base font-tertiary font-[500]">
-        {hasLanguage ? en.simulation.editLanguage : en.simulation.createLanguage}
-      </span>
-    </button>
+    <DsButton variant="ghost" onClick={onClose} icon={<DoubleArrowRight width={14} height={14} />}>
+      {hasLanguage ? en.simulation.editLanguage : en.simulation.createLanguage}
+    </DsButton>
   </div>
 );
 
@@ -241,12 +239,11 @@ export const LanguageManagementSidePanel: React.FC<LanguageManagementSidePanelPr
 
         <div className="h-[calc(100dvh-72px)] md:h-[calc(100vh-100px)] px-4 md:px-10 md:pl-[46px] pt-2 overflow-y-auto custom-scrollbar">
           <div className="mb-4">
-            <input
+            <Input
               type="text"
               value={formData.label || ""}
               onChange={event => handleFieldChange("label", event.target.value)}
               placeholder="New Language"
-              className="border-none focus:outline-none text-2xl font-light w-full"
             />
           </div>
 
@@ -297,21 +294,21 @@ export const LanguageManagementSidePanel: React.FC<LanguageManagementSidePanelPr
                 one referenced row, not a copy per language. */}
             <Field label="Speech Recognition">
               <div className="w-full">
-                <select
+                <Select
                   id="language-stt-config"
                   aria-label="Speech Recognition"
-                  className="w-full border border-border-light rounded-md h-10 px-3 text-typography-900 bg-transparent"
-                  value={formData.sttConfigId ?? ""}
-                  onChange={event => handleFieldChange("sttConfigId", event.target.value || null)}
-                >
-                  <option value="">Platform default</option>
-                  {sttConfigs.map(config => (
-                    <option key={config.id} value={config.id}>
-                      {config.name}
-                      {config.active ? "" : " (inactive)"}
-                    </option>
-                  ))}
-                </select>
+                  value={formData.sttConfigId ?? PLATFORM_DEFAULT}
+                  onValueChange={value =>
+                    handleFieldChange("sttConfigId", value === PLATFORM_DEFAULT ? null : value)
+                  }
+                  options={[
+                    { value: PLATFORM_DEFAULT, label: "Platform default" },
+                    ...sttConfigs.map(config => ({
+                      value: config.id,
+                      label: `${config.name}${config.active ? "" : " (inactive)"}`,
+                    })),
+                  ]}
+                />
                 {legacySttConfigSummary && (
                   <div className="text-typography-500 text-sm mt-2">
                     Legacy config still stored on this language:{" "}

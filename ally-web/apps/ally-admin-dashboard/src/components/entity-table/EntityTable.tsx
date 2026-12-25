@@ -2,6 +2,7 @@ import React from "react";
 
 import { ArrowDown, ArrowUp, Delete, Edit } from "@icons";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -41,7 +42,6 @@ export interface EntityTableAction<T> {
   onClick: (row: T) => void;
   /** Hide this action for a given row — e.g. Retry only on a failed document. */
   hidden?: (row: T) => boolean;
-  className?: string;
 }
 
 interface EntityTableProps<T extends { id: string }> {
@@ -124,11 +124,7 @@ export function EntityTable<T extends { id: string }>({
                   }
                 >
                   {sortKey ? (
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 hover:text-primary-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-                      onClick={() => toggleSort(sortKey)}
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => toggleSort(sortKey)}>
                       {col.label}
                       {isSorted &&
                         (sort?.direction === "asc" ? (
@@ -136,7 +132,7 @@ export function EntityTable<T extends { id: string }>({
                         ) : (
                           <ArrowDown size={14} />
                         ))}
-                    </button>
+                    </Button>
                   ) : (
                     col.label
                   )}
@@ -174,38 +170,38 @@ export function EntityTable<T extends { id: string }>({
                     {actions
                       ?.filter(action => !action.hidden?.(row))
                       .map(action => (
-                        <button
-                          type="button"
+                        <Button
                           key={action.key}
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
                           onClick={() => action.onClick(row)}
-                          className={`inline-flex h-10 w-10 items-center justify-center md:h-auto md:w-auto hover:text-primary-600 ${action.className ?? ""}`}
                           aria-label={action.label}
                           title={action.label}
-                        >
-                          {action.icon}
-                        </button>
+                          icon={action.icon}
+                        />
                       ))}
                     {onEdit && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
                         onClick={() => onEdit(row)}
-                        className="inline-flex h-10 w-10 items-center justify-center md:h-auto md:w-auto hover:text-primary-600"
                         aria-label="Edit"
                         title="Edit"
-                      >
-                        <Edit size={18} />
-                      </button>
+                        icon={<Edit size={18} />}
+                      />
                     )}
                     {onDelete && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
                         onClick={() => onDelete(row)}
-                        className="inline-flex h-10 w-10 items-center justify-center md:h-auto md:w-auto hover:text-destructive-600"
                         aria-label="Delete"
                         title="Delete"
-                      >
-                        <Delete size={18} />
-                      </button>
+                        icon={<Delete size={18} />}
+                      />
                     )}
                   </div>
                 </TableCell>

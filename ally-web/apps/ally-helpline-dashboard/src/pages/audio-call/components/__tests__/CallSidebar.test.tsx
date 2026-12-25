@@ -172,10 +172,10 @@ describe("CallSidebar", () => {
       const motionDiv = screen.getByTestId("motion-div");
       expect(motionDiv).toHaveClass(
         "h-full",
-        "bg-[#29261f]",
+        "bg-ds-immersive-surface",
         "overflow-hidden",
         "border-l-[0.5px]",
-        "border-l-[#565045]",
+        "border-l-ds-immersive-line",
         "z-20",
       );
     });
@@ -325,12 +325,12 @@ describe("CallSidebar", () => {
 
     it("should render divider with correct styling", () => {
       // The MUI Divider was replaced with a plain <hr> that carries the same
-      // translucent-white separator colour via an inline style.
+      // separator colour through the immersive line token.
       const { container } = render(<CallSidebar {...defaultProps} />);
 
       const divider = container.querySelector("hr");
       expect(divider).toBeInTheDocument();
-      expect(divider).toHaveStyle({ borderColor: "rgba(255, 255, 255, 0.12)" });
+      expect(divider).toHaveClass("border-ds-immersive-line");
     });
   });
 

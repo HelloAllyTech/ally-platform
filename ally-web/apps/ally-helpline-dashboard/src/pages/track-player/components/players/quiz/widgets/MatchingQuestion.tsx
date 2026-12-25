@@ -2,6 +2,7 @@ import { FC, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { SanitizedQuizQuestion } from "@types";
 
 import { QuizAnswerState } from "../quizAnswerState";
@@ -79,19 +80,18 @@ export const MatchingQuestion: FC<MatchingQuestionProps> = ({ question, state, o
             const color = colorForLeft(option.id);
             const isPending = pendingLeft === option.id;
             return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => handleLeftClick(option.id)}
-                className={`rounded-[10px] border p-3 text-left text-sm transition-colors ${
-                  color ??
-                  (isPending
-                    ? "border-primary-500 bg-primary-50 text-primary-700"
-                    : "border-border-light bg-white text-typography-900 hover:border-primary-300")
-                }`}
-              >
-                {option.text}
-              </button>
+              <RowButton key={option.id} onClick={() => handleLeftClick(option.id)}>
+                <span
+                  className={`w-full rounded-ds-control border p-3 text-left text-sm transition-colors ${
+                    color ??
+                    (isPending
+                      ? "border-primary-500 bg-primary-50 text-primary-700"
+                      : "border-border-light bg-white text-typography-900")
+                  }`}
+                >
+                  {option.text}
+                </span>
+              </RowButton>
             );
           })}
         </div>
@@ -99,17 +99,15 @@ export const MatchingQuestion: FC<MatchingQuestionProps> = ({ question, state, o
           {(question.right ?? []).map(option => {
             const color = colorForRight(option.id);
             return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => handleRightClick(option.id)}
-                className={`rounded-[10px] border p-3 text-left text-sm transition-colors ${
-                  color ??
-                  "border-border-light bg-white text-typography-900 hover:border-primary-300"
-                }`}
-              >
-                {option.text}
-              </button>
+              <RowButton key={option.id} onClick={() => handleRightClick(option.id)}>
+                <span
+                  className={`w-full rounded-ds-control border p-3 text-left text-sm transition-colors ${
+                    color ?? "border-border-light bg-white text-typography-900"
+                  }`}
+                >
+                  {option.text}
+                </span>
+              </RowButton>
             );
           })}
         </div>

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button as DsButton, Combobox, Input } from "@ally-ui-mono/design-system";
 import {
   type ModelRouterJob,
   useGetModelRouterLiveQuery,
@@ -173,15 +174,16 @@ export const ModelsLivePanel: React.FC = () => {
       <StatusBar />
       <div role="group" aria-label="Window" className="mb-3 flex gap-2">
         {Object.entries(C.live.windows).map(([id, label]) => (
-          <button
+          <DsButton
+            size="sm"
+            variant={window === id ? "primary" : "secondary"}
             key={id}
             type="button"
-            className="aa-onboarding__day"
             aria-pressed={window === id}
             onClick={() => setWindow(id)}
           >
             {label}
-          </button>
+          </DsButton>
         ))}
       </div>
       {isLoading && <SkeletonText paragraph lineCount={4} />}
@@ -251,20 +253,13 @@ const ModelSelect: React.FC<{
   codeLabel: string;
   onChange: (v: string) => void;
 }> = ({ id, label, value, options, codeLabel, onChange }) => (
-  <select
+  <Combobox
     id={id}
     aria-label={label}
-    className="min-h-[44px] rounded border border-border-light bg-white px-2 text-sm"
     value={value}
-    onChange={e => onChange(e.target.value)}
-  >
-    <option value="">{codeLabel}</option>
-    {options.map(m => (
-      <option key={m} value={m}>
-        {m}
-      </option>
-    ))}
-  </select>
+    onValueChange={onChange}
+    options={[{ value: "", label: codeLabel }, ...options.map(m => ({ value: m, label: m }))]}
+  />
 );
 
 const JobRow: React.FC<{ job: ModelRouterJob; models: readonly string[] }> = ({ job, models }) => {
@@ -351,9 +346,10 @@ const JobRow: React.FC<{ job: ModelRouterJob; models: readonly string[] }> = ({ 
           </span>
         ) : editing ? (
           <>
-            <button
+            <DsButton
+              size="sm"
+              variant="secondary"
               type="button"
-              className="aa-onboarding__day"
               disabled={saving}
               onClick={() =>
                 void save(async () => {
@@ -367,26 +363,27 @@ const JobRow: React.FC<{ job: ModelRouterJob; models: readonly string[] }> = ({ 
               }
             >
               {C.map.save}
-            </button>{" "}
-            <button type="button" className="aa-onboarding__day" onClick={() => setEditing(false)}>
+            </DsButton>{" "}
+            <DsButton size="sm" variant="secondary" type="button" onClick={() => setEditing(false)}>
               {C.map.cancel}
-            </button>
+            </DsButton>
           </>
         ) : (
           <>
-            <button type="button" className="aa-onboarding__day" onClick={() => setEditing(true)}>
+            <DsButton size="sm" variant="secondary" type="button" onClick={() => setEditing(true)}>
               {C.map.edit}
-            </button>
+            </DsButton>
             {overridden && (
               <>
                 {" "}
-                <button
+                <DsButton
+                  size="sm"
+                  variant="secondary"
                   type="button"
-                  className="aa-onboarding__day"
                   onClick={() => void save(() => reset(job.id).unwrap())}
                 >
                   {C.map.reset}
-                </button>
+                </DsButton>
               </>
             )}
           </>
@@ -473,13 +470,14 @@ export const ModelListPanel: React.FC = () => {
                 {C.list.noStrict}
               </Tag>
             )}
-            <button
+            <DsButton
+              size="sm"
+              variant="secondary"
               type="button"
-              className="aa-onboarding__day"
               onClick={() => setDraft(list.filter(x => x !== m))}
             >
               {C.list.remove}
-            </button>
+            </DsButton>
           </li>
         ))}
       </ul>
@@ -495,22 +493,24 @@ export const ModelListPanel: React.FC = () => {
         <label htmlFor="mr-add-model" className="sr-only">
           {C.list.add}
         </label>
-        <input
-          id="mr-add-model"
-          className="min-h-[44px] flex-1 rounded border border-border-light px-2 text-base"
-          placeholder={C.list.addPlaceholder}
-          value={adding}
-          onChange={e => setAdding(e.target.value)}
-        />
-        <button type="submit" className="aa-onboarding__day">
+        <div className="flex-1">
+          <Input
+            id="mr-add-model"
+            placeholder={C.list.addPlaceholder}
+            value={adding}
+            onChange={e => setAdding(e.target.value)}
+          />
+        </div>
+        <DsButton size="sm" variant="secondary" type="submit">
           {C.list.add}
-        </button>
+        </DsButton>
       </form>
       {draft && (
         <p className="mt-3">
-          <button
+          <DsButton
+            size="sm"
+            variant="primary"
             type="button"
-            className="aa-onboarding__day"
             aria-pressed
             disabled={saving}
             onClick={() =>
@@ -521,7 +521,7 @@ export const ModelListPanel: React.FC = () => {
             }
           >
             {C.list.save}
-          </button>
+          </DsButton>
         </p>
       )}
     </section>
@@ -565,38 +565,41 @@ export const ModelKeyPanel: React.FC = () => {
         <label htmlFor="mr-key-input" className="sr-only">
           {C.key.field}
         </label>
-        <input
-          id="mr-key-input"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          className="min-h-[44px] flex-1 rounded border border-border-light px-2 text-base"
-          placeholder={C.key.field}
-          value={value}
-          onChange={e => setValue(e.target.value)}
-          disabled={!k.canStore}
-        />
-        <button
+        <div className="flex-1">
+          <Input
+            id="mr-key-input"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={C.key.field}
+            value={value}
+            onChange={e => setValue(e.target.value)}
+            disabled={!k.canStore}
+          />
+        </div>
+        <DsButton
+          size="sm"
+          variant="secondary"
           type="submit"
-          className="aa-onboarding__day"
           disabled={saving || !k.canStore || !value.trim()}
         >
           {k.source === "screen" ? C.key.replace : C.key.save}
-        </button>
+        </DsButton>
       </form>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button
+        <DsButton
+          size="sm"
+          variant="secondary"
           type="button"
-          className="aa-onboarding__day"
           disabled={testing || k.source === "none"}
           onClick={() => void testKey()}
         >
           {C.key.test}
-        </button>
+        </DsButton>
         {k.source === "screen" && !confirming && (
-          <button type="button" className="aa-onboarding__day" onClick={() => setConfirming(true)}>
+          <DsButton size="sm" variant="secondary" type="button" onClick={() => setConfirming(true)}>
             {C.key.remove}
-          </button>
+          </DsButton>
         )}
       </div>
       {confirming && (
@@ -606,9 +609,10 @@ export const ModelKeyPanel: React.FC = () => {
           aria-label={C.key.remove}
         >
           <p>{C.key.confirmRemove}</p>
-          <button
+          <DsButton
+            size="sm"
+            variant="secondary"
             type="button"
-            className="aa-onboarding__day"
             onClick={() =>
               void save(async () => {
                 await removeKey().unwrap();
@@ -617,10 +621,15 @@ export const ModelKeyPanel: React.FC = () => {
             }
           >
             {C.key.remove}
-          </button>{" "}
-          <button type="button" className="aa-onboarding__day" onClick={() => setConfirming(false)}>
+          </DsButton>{" "}
+          <DsButton
+            size="sm"
+            variant="secondary"
+            type="button"
+            onClick={() => setConfirming(false)}
+          >
             {C.map.cancel}
-          </button>
+          </DsButton>
         </div>
       )}
       {test && (

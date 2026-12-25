@@ -110,7 +110,7 @@ const TextField: FC<TextFieldProps> = ({
       <div
         className={
           hasAdornment
-            ? `relative flex items-center gap-2 w-full ${showBorder ? "border border-[#e3dbce] rounded" : ""}`
+            ? `relative flex items-center gap-2 w-full ${showBorder ? "border border-ds-line rounded-ds-sm" : ""}`
             : "w-full"
         }
       >

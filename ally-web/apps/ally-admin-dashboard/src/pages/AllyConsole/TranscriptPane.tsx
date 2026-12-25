@@ -1,5 +1,6 @@
 import React from "react";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideTranscriptQuery } from "@api";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Pill } from "@components/ally-guide/Pill";
@@ -46,23 +47,23 @@ const MessageRow: React.FC<{
     </>
   );
 
-  const frame = `border-l-4 p-3 text-left ${
+  const frame = `border-l-4 text-left ${
     active ? "border-primary-500 bg-primary-50" : "border-border-light bg-white"
   } ${isLearner ? "" : "ml-4"}`;
 
   return (
     <li data-testid="transcript-message" data-role={message.role}>
       {message.turnId ? (
-        <button
-          type="button"
-          className={`block w-full ${frame} hover:bg-background-secondary`}
-          aria-label={`${isLearner ? strings.learner : strings.ally}: ${strings.jumpToTurn}`}
-          onClick={() => onSelectTurn(message.turnId as string)}
-        >
-          {body}
-        </button>
+        <div className={frame}>
+          <RowButton
+            aria-label={`${isLearner ? strings.learner : strings.ally}: ${strings.jumpToTurn}`}
+            onClick={() => onSelectTurn(message.turnId as string)}
+          >
+            <div className="min-w-0 flex-1">{body}</div>
+          </RowButton>
+        </div>
       ) : (
-        <div className={frame}>{body}</div>
+        <div className={`${frame} p-3`}>{body}</div>
       )}
     </li>
   );
