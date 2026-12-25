@@ -434,7 +434,11 @@ const VersionMenu: React.FC<{
 }> = ({ doc, v, onPick }) => (
   <label className="hidden min-w-0 items-center text-sm text-typography-700 md:inline-flex">
     <span className="sr-only">{d.version}</span>
-    <span className="min-w-0 max-w-[220px]" data-testid="prd-version-menu">
+    {/* The library's Select does not shorten a long value; without this it runs over the header. */}
+    <span
+      className="min-w-0 max-w-[220px] [&>button>span:first-child]:truncate"
+      data-testid="prd-version-menu"
+    >
       <Select
         aria-label={d.version}
         value={String(v.version)}
