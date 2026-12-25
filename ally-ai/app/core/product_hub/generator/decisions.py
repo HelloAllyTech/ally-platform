@@ -48,7 +48,7 @@ import asyncio
 import hashlib
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from app.core.llm import decision as dm
 from app.core.llm_usage.emitter import emit_llm_usage
@@ -166,18 +166,23 @@ def same_change_question(title: str, problem: str) -> dm.Noul:
 
 
 async def same_change(
-    run: HubRun, key: str, text: str, candidates: List[Tuple[str, str]]
+    run: HubRun,
+    key: str,
+    text: str,
+    candidates: List[Tuple[str, str]],
+    question: Callable[[str, str], dm.Noul] = same_change_question,
+    role: str = "duplicates",
 ) -> Optional[List[float]]:
     """P(same change) for each (title, problem) candidate, in order: every candidate
     is asked, 32 to a request, side by side (about $0.0015 for 400). None when the
     check could not run (the reviewer model then judges duplicates alone). Records a
-    `duplicates:<key>` step."""
+    `<role>:<key>` step."""
     started = time.monotonic()
     if not candidates:
         return None
     # Each request costs about $0.0001; refuse once the run's cap is that close.
     if run.guard.remaining_usd <= 0.0001 * (len(candidates) // dm.MAX_QUESTIONS + 1):
-        run.step(f"duplicates:{key}", "budget", started)
+        run.step(f"{role}:{key}", "budget", started)
         return None
     chunks = [
         candidates[i : i + dm.MAX_QUESTIONS]
@@ -189,7 +194,7 @@ async def same_change(
         async with gate:
             return await dm.decide(
                 f"Proposal: {text[:NOTE_CHARS]}",
-                {f"o{i}": same_change_question(t, p) for i, (t, p) in enumerate(chunk)},
+                {f"o{i}": question(t, p) for i, (t, p) in enumerate(chunk)},
             )
 
     got = await asyncio.gather(*[ask(c) for c in chunks], return_exceptions=True)
@@ -215,18 +220,18 @@ async def same_change(
                 "feature": FEATURE,
                 "aiTaskId": TASK_ID,
                 "runId": run.request.run_id,
-                "role": "duplicates",
+                "role": role,
                 "engine": "ai",
             },
         )
     if error:
         # A partial answer could miss the one duplicate: skip the check instead.
         run.step(
-            f"duplicates:{key}", "error", started, error=error, cost_usd=round(cost, 6)
+            f"{role}:{key}", "error", started, error=error, cost_usd=round(cost, 6)
         )
         return None
     run.step(
-        f"duplicates:{key}",
+        f"{role}:{key}",
         "ok",
         started,
         model=model,

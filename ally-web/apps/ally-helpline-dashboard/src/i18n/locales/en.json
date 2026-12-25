@@ -2282,7 +2282,9 @@
       "required": "Required",
       "saving": "Saving...",
       "saved": "Saved",
-      "saveFailed": "Save failed"
+      "saveFailed": "Save failed",
+      "yourAnswer": "Your answer",
+      "noAnswer": "No answer saved."
     },
     "roleplay": {
       "intro": "Practice this scenario in a live roleplay.",
@@ -2421,7 +2423,9 @@
         "missed_other": "{{count}} missed",
         "notHere": "{{count}} marked in error",
         "notHere_other": "{{count}} marked in error"
-      }
+      },
+      "pickLabel": "Pick a label, then tap the lines that show it.",
+      "tapLines": "Now tap every line that shows: {{label}}"
     },
     "bucketSort": {
       "whereDoesItGo": "Where does this belong?",

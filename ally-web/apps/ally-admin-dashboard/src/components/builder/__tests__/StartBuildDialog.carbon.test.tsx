@@ -45,6 +45,13 @@ describe("StartBuildDialog on real Carbon", () => {
       />,
     );
 
+    // The library dialog renders nothing while closed; mounting it closed must not throw.
+    expect(screen.queryByText("Approve the technical design first")).toBeNull();
+  });
+
+  it("shows the design block when opened", () => {
+    render(<StartBuildDialog {...baseProps} isOpen designBlock="notApproved" />);
+
     expect(screen.getByText("Approve the technical design first")).toBeInTheDocument();
   });
 

@@ -37,6 +37,7 @@ import { useOtherWaitingCount } from "./decisionRows";
 import { DecidedContext, DecisionsBar } from "./DecisionsBar";
 import { TodayShort } from "./TodayShort";
 import { InlineLoading } from "../HubControls";
+import { outcomesCopy } from "../roadmap/outcomesCopy";
 
 const sourceName = (s: string) => c.source[s] ?? c.source.other;
 
@@ -70,6 +71,8 @@ const SourceLink: React.FC<{ label: string; url: string }> = ({ label, url }) =>
 
 /** 12-25: a note that looks like a bug: its words, and a button for each answer. */
 const BUG_SOURCE = "hub_bug_question";
+/** 12-25: "Did this solve the problem?": one of its answers, with a note if they like. */
+const OUTCOME_SOURCE = "hub_outcome";
 
 /** The card that waits on me, as the shared card, with where it stands in the queue. */
 const StreamCard: React.FC<{
@@ -84,6 +87,7 @@ const StreamCard: React.FC<{
   const [skip, s] = useSkipHubDecisionCardMutation();
   const own = hasOwnInput(card);
   const several = card.format === "pick_several";
+  const outcome = card.source === OUTCOME_SOURCE;
 
   // A new card starts clean, on its recommended option when it has one.
   const lastId = useRef(card.id);
@@ -173,19 +177,25 @@ const StreamCard: React.FC<{
       {bar}
       <DecisionCard
         kind="decision"
-        kindLabel={c.kind(sourceName(card.source))}
+        kindLabel={outcome ? outcomesCopy.card.kind : c.kind(sourceName(card.source))}
         compact
         id={`decision-card-${card.id}`}
         testId="product-hub-stream-card"
         context={card.priority === "blocking" ? c.blocking : undefined}
         question={card.title}
         hint={
-          [card.resumeError ? c.answerNotUsed : "", card.context].filter(Boolean).join("\n\n") ||
-          undefined
+          outcome ? (
+            <span className="whitespace-pre-line">
+              {[card.resumeError, card.context].filter(Boolean).join("\n")}
+            </span>
+          ) : (
+            [card.resumeError ? c.answerNotUsed : "", card.context].filter(Boolean).join("\n\n") ||
+            undefined
+          )
         }
         before={
           <div className="flex flex-col gap-2.5">
-            {sources(c.sources)}
+            {sources(outcome ? outcomesCopy.card.about : c.sources)}
             {help && <p className="m-0 text-xs text-typography-700">{help}</p>}
             {own && <FormatInput card={card} state={format} onChange={setFormat} />}
           </div>
@@ -194,13 +204,13 @@ const StreamCard: React.FC<{
         multi={several}
         draft={draft}
         onDraft={setDraft}
-        box={showBox ? (own ? c.note : c.box) : false}
+        box={showBox ? (own || outcome ? c.note : c.box) : false}
         boxMultiline={own}
         busy={s.isLoading}
         primary={{
           label: c.confirm,
           onConfirm: d => onDecide(card, formatAnswer(card, format, d)),
-          ready: d => formatReady(card, format, d),
+          ready: d => (outcome ? d.picked.length > 0 : formatReady(card, format, d)),
         }}
         moves={[
           card.allowNotSure && {

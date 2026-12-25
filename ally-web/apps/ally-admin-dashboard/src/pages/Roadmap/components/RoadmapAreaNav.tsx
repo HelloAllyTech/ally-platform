@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 
-import { ThreeDot } from "@icons";
+import { MoreHorizontal } from "lucide-react";
 import { createPortal } from "react-dom";
 import { NavLink, useNavigate } from "react-router-dom";
 
-import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
-import { OverflowMenu } from "@components/design-system-v2/adapters/Controls";
+import { Button, Menu, type MenuItem } from "@ally-ui-mono/design-system";
 import { FeatureToggleKey, ROUTES, en } from "@constants";
 import type { RoadmapRole } from "@types";
 import { hasFeature, hubHoldsAgents, hubTakesOverOldRoadmap } from "@utils";
@@ -72,42 +71,53 @@ export const RoadmapMoreMenu: React.FC<{
   const interviewsInHub = hubTakesOverOldRoadmap(features);
   const label = en.roadmapV2Tools.tabs.moreTitle;
   const [isMyReportsOpen, setIsMyReportsOpen] = useState(false);
+  const menuItems: MenuItem[] = [
+    ...roleTabsFor(role).map(tab => ({
+      id: tab.key,
+      label: `${active === tab.key ? "✓ " : ""}${tabLabel(tab.key)}`,
+      onSelect: () => navigate(tab.to),
+    })),
+    ...(canSeePmAgent
+      ? [
+          {
+            id: "suggested",
+            label: `${active === "suggested" ? "✓ " : ""}${en.pmAgent.tabLabel}`,
+            onSelect: () => navigate(ROUTES.ROADMAP_SUGGESTED),
+          },
+        ]
+      : []),
+    ...(!interviewsInHub
+      ? [
+          {
+            id: "interviews",
+            label: `${active === "interviews" ? "✓ " : ""}${en.nav.items.userInterviews}`,
+            onSelect: () => navigate(ROUTES.USER_INTERVIEWS),
+          },
+        ]
+      : []),
+    ...(showShortcuts
+      ? [{ id: "shortcuts", label: copy.shortcuts, onSelect: requestShortcuts }]
+      : []),
+    {
+      id: "my-bug-reports",
+      label: en.roadmapV2.newIdea.myBugReports,
+      onSelect: () => setIsMyReportsOpen(true),
+    },
+  ];
   return (
     <>
-      <OverflowMenu
-        aria-label={label}
-        iconDescription={label}
-        flipped
-        menuOptionsClass="!z-[9100] !w-72 [&_.cds--overflow-menu-options\_\_btn]:!max-w-none"
-        renderIcon={() => <ThreeDot size={16} aria-hidden />}
-        className="!h-8 !w-8"
-      >
-        {roleTabsFor(role).map(tab => (
-          <OverflowMenuItem
-            key={tab.key}
-            itemText={`${active === tab.key ? "✓ " : ""}${tabLabel(tab.key)}`}
-            onClick={() => navigate(tab.to)}
+      <Menu
+        trigger={
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={label}
+            icon={<MoreHorizontal aria-hidden />}
           />
-        ))}
-        {canSeePmAgent && (
-          <OverflowMenuItem
-            itemText={`${active === "suggested" ? "✓ " : ""}${en.pmAgent.tabLabel}`}
-            onClick={() => navigate(ROUTES.ROADMAP_SUGGESTED)}
-          />
-        )}
-        {!interviewsInHub && (
-          <OverflowMenuItem
-            itemText={`${active === "interviews" ? "✓ " : ""}${en.nav.items.userInterviews}`}
-            onClick={() => navigate(ROUTES.USER_INTERVIEWS)}
-          />
-        )}
-        {showShortcuts && <OverflowMenuItem itemText={copy.shortcuts} onClick={requestShortcuts} />}
-        <OverflowMenuItem
-          itemText={en.roadmapV2.newIdea.myBugReports}
-          hasDivider
-          onClick={() => setIsMyReportsOpen(true)}
-        />
-      </OverflowMenu>
+        }
+        items={menuItems}
+      />
       {isMyReportsOpen &&
         createPortal(
           <MyBugReportsModal open onClose={() => setIsMyReportsOpen(false)} />,

@@ -11,7 +11,8 @@ import {
   RowButton,
   Skeleton,
 } from "@ally-ui-mono/design-system";
-import { Accordion, AccordionItem, Tile } from "@ally-ui-mono/ui-shared";
+import { Card } from "@ally-ui-mono/design-system";
+import { Accordion, AccordionItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetAnalyticsAuditQuery,
   useGetAnalyticsAuditsQuery,
@@ -121,72 +122,77 @@ const AuditEntry = ({ entry }: { entry: AnalyticsAuditedMessage }) => {
   const verdict = verdictMeta(audit ? audit.verdict : "error");
 
   return (
-    <Tile className="min-w-0">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="break-words rounded bg-neutral-100 px-3 py-2 text-sm text-typography-900">
-            {entry.question}
-          </div>
-          <p className="text-xs text-typography-500 mt-1">
-            {fill(strings.askedAt, { date: formatDate(entry.askedAt) })}
-          </p>
-        </div>
-        <Tag type={verdict.type} className="shrink-0">
-          {verdict.label}
-        </Tag>
-      </div>
-
-      {audit ? (
-        <div className="mt-3 min-w-0">
-          <div className="break-words text-sm text-typography-900">
-            <ReactMarkdown components={sharedMarkdownComponents} remarkPlugins={[remarkGfm]}>
-              {audit.summary}
-            </ReactMarkdown>
-          </div>
-
-          {audit.issues.length > 0 ? (
-            <div className="mt-3 border-l-2 border-border-light pl-3">
-              <p className="text-xs font-medium text-typography-700">{strings.issuesTitle}</p>
-              <ul className="mt-1 flex flex-col gap-2">
-                {audit.issues.map((issue, index) => {
-                  const severity = severityMeta(issue.severity);
-                  return (
-                    <li key={index} className="flex items-start gap-2 text-sm text-typography-800">
-                      <Tag size="sm" type={severity.type} className="shrink-0">
-                        {severity.label}
-                      </Tag>
-                      <span className="min-w-0 break-words">{issue.description}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+    <div className="min-w-0">
+      <Card>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="break-words rounded bg-neutral-100 px-3 py-2 text-sm text-typography-900">
+              {entry.question}
             </div>
-          ) : (
-            <p className="mt-2 text-xs text-typography-600">{strings.noIssues}</p>
-          )}
+            <p className="text-xs text-typography-500 mt-1">
+              {fill(strings.askedAt, { date: formatDate(entry.askedAt) })}
+            </p>
+          </div>
+          <Tag type={verdict.type} className="shrink-0">
+            {verdict.label}
+          </Tag>
         </div>
-      ) : (
-        // The auditor failing is not the answer being wrong, so it is not styled
-        // as a verdict on it: it says what happened and that it will be retried.
-        <div className="mt-3 max-w-full">
-          <InlineMessage tone="danger" title={strings.entryFailedTitle}>
-            {[entry.error, strings.entryFailedNote].filter(Boolean).join(" ")}
-          </InlineMessage>
-        </div>
-      )}
 
-      {entry.answer && (
-        <Accordion size="sm" className="mt-3">
-          <AccordionItem title={strings.showAnswer}>
+        {audit ? (
+          <div className="mt-3 min-w-0">
             <div className="break-words text-sm text-typography-900">
               <ReactMarkdown components={sharedMarkdownComponents} remarkPlugins={[remarkGfm]}>
-                {entry.answer}
+                {audit.summary}
               </ReactMarkdown>
             </div>
-          </AccordionItem>
-        </Accordion>
-      )}
-    </Tile>
+
+            {audit.issues.length > 0 ? (
+              <div className="mt-3 border-l-2 border-border-light pl-3">
+                <p className="text-xs font-medium text-typography-700">{strings.issuesTitle}</p>
+                <ul className="mt-1 flex flex-col gap-2">
+                  {audit.issues.map((issue, index) => {
+                    const severity = severityMeta(issue.severity);
+                    return (
+                      <li
+                        key={index}
+                        className="flex items-start gap-2 text-sm text-typography-800"
+                      >
+                        <Tag size="sm" type={severity.type} className="shrink-0">
+                          {severity.label}
+                        </Tag>
+                        <span className="min-w-0 break-words">{issue.description}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-typography-600">{strings.noIssues}</p>
+            )}
+          </div>
+        ) : (
+          // The auditor failing is not the answer being wrong, so it is not styled
+          // as a verdict on it: it says what happened and that it will be retried.
+          <div className="mt-3 max-w-full">
+            <InlineMessage tone="danger" title={strings.entryFailedTitle}>
+              {[entry.error, strings.entryFailedNote].filter(Boolean).join(" ")}
+            </InlineMessage>
+          </div>
+        )}
+
+        {entry.answer && (
+          <Accordion size="sm" className="mt-3">
+            <AccordionItem title={strings.showAnswer}>
+              <div className="break-words text-sm text-typography-900">
+                <ReactMarkdown components={sharedMarkdownComponents} remarkPlugins={[remarkGfm]}>
+                  {entry.answer}
+                </ReactMarkdown>
+              </div>
+            </AccordionItem>
+          </Accordion>
+        )}
+      </Card>
+    </div>
   );
 };
 
@@ -245,14 +251,14 @@ const AuditRun = ({ run }: { run: AnalyticsAuditDetail }) => {
 
       {/* Still going: say how many are left, rather than a list that looks done. */}
       {run.status === "running" && pending > 0 && (
-        <Tile>
+        <Card>
           <p className="text-sm text-typography-600">
             {fill(strings.morePending, { count: pending })}
           </p>
           <div className="mt-2 w-full h-16">
             <Skeleton block />
           </div>
-        </Tile>
+        </Card>
       )}
 
       {run.status === "completed" && run.messages.length === 0 && (

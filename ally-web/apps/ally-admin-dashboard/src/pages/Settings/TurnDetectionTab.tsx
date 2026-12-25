@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { NumberInput } from "@ally-ui-mono/ui-shared";
+import { Field, NumberField } from "@ally-ui-mono/design-system";
 import { useGetTurnEndpointingQuery, useUpdateTurnEndpointingMutation } from "@api";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -46,11 +46,8 @@ export const TurnDetectionTab: React.FC = () => {
   const showPairError = hasBothValues && !isMaxGreaterThanMin;
 
   const handleNumberChange =
-    (setValue: React.Dispatch<React.SetStateAction<NumberFieldValue>>) =>
-    (_event: unknown, state: { value: number | string } | undefined) => {
-      const next = state?.value;
-      setValue(next === "" || next === undefined ? "" : Number(next));
-    };
+    (setValue: React.Dispatch<React.SetStateAction<NumberFieldValue>>) => (next: number | null) =>
+      setValue(next === null ? "" : next);
 
   const handleSave = async () => {
     if (!isValid) return;
@@ -68,36 +65,38 @@ export const TurnDetectionTab: React.FC = () => {
   return (
     <section className="flex flex-col gap-4 max-w-md">
       <div className="flex flex-col gap-1">
-        <NumberInput
-          id="turn-endpointing-min-delay"
-          label={en.settings.turnDetectionMinLabel}
-          value={minDelay}
-          allowEmpty
-          min={TURN_ENDPOINTING_MIN_FLOOR}
-          max={TURN_ENDPOINTING_MIN_CEILING}
-          step={0.05}
-          hideSteppers
-          disabled={isLoading}
-          onChange={handleNumberChange(setMinDelay)}
-        />
+        <Field id="turn-endpointing-min-delay" label={en.settings.turnDetectionMinLabel}>
+          <NumberField
+            value={minDelay === "" ? null : minDelay}
+            min={TURN_ENDPOINTING_MIN_FLOOR}
+            max={TURN_ENDPOINTING_MIN_CEILING}
+            step={0.05}
+            disabled={isLoading}
+            decrementLabel={`Decrease ${en.settings.turnDetectionMinLabel}`}
+            incrementLabel={`Increase ${en.settings.turnDetectionMinLabel}`}
+            onValueChange={handleNumberChange(setMinDelay)}
+          />
+        </Field>
         <span className="text-xs text-typography-400">{en.settings.turnDetectionMinHelp}</span>
       </div>
 
       <div className="flex flex-col gap-1">
-        <NumberInput
+        <Field
           id="turn-endpointing-max-delay"
           label={en.settings.turnDetectionMaxLabel}
-          value={maxDelay}
-          allowEmpty
-          min={TURN_ENDPOINTING_MAX_FLOOR}
-          max={TURN_ENDPOINTING_MAX_CEILING}
-          step={0.05}
-          hideSteppers
-          disabled={isLoading}
-          invalid={showPairError}
-          invalidText={en.settings.turnDetectionPairError}
-          onChange={handleNumberChange(setMaxDelay)}
-        />
+          error={showPairError ? en.settings.turnDetectionPairError : undefined}
+        >
+          <NumberField
+            value={maxDelay === "" ? null : maxDelay}
+            min={TURN_ENDPOINTING_MAX_FLOOR}
+            max={TURN_ENDPOINTING_MAX_CEILING}
+            step={0.05}
+            disabled={isLoading}
+            decrementLabel={`Decrease ${en.settings.turnDetectionMaxLabel}`}
+            incrementLabel={`Increase ${en.settings.turnDetectionMaxLabel}`}
+            onValueChange={handleNumberChange(setMaxDelay)}
+          />
+        </Field>
         <span className="text-xs text-typography-400">{en.settings.turnDetectionMaxHelp}</span>
       </div>
 

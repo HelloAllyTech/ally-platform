@@ -108,7 +108,7 @@ export class BugQuestionStore implements BugQuestionStorePort {
        SELECT s."noteId" FROM "product_hub_draft_signals" s
          JOIN "product_hub_generated_drafts" g ON g."id" = s."draftId"
         WHERE s."noteId" = ANY($1::uuid[])
-          AND g."state" IN ('candidate', 'asking', 'with_owner', 'accepted')`,
+          AND g."state" IN ('candidate', 'waiting', 'asking', 'with_owner', 'accepted')`,
       [noteIds],
     );
     return rows.map((r) => r.noteId);

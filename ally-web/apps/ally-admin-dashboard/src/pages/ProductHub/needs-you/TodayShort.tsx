@@ -19,9 +19,18 @@ export const todayShortLine = (t: HubAgentToday): string | null => {
               .map(x => (c.kinds[x.kind] ?? c.kinds.other)(x.count))
               .join(", "),
           )
-        : c.nothing
+        : t.asking || t.stopped
+          ? ""
+          : c.nothing
       : c[t.short];
-  return `${c.count(t.sent, t.min)} ${why}`;
+  return [
+    c.count(t.sent, t.min),
+    why,
+    t.asking && c.asking(t.asking),
+    t.stopped && c.stopped(t.stopped),
+  ]
+    .filter(Boolean)
+    .join(" ");
 };
 
 /**

@@ -17,6 +17,7 @@ import { UserRole } from 'src/common/constants/user.constants';
 import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
 import { ProductHubIdeasController } from '../controller/product-hub-ideas.controller';
 import { ProductHubFrontDoorController } from '../controller/product-hub-front-door.controller';
+import { ProductHubAgentLessonsController } from '../controller/product-hub-agent-lessons.controller';
 import { ProductHubGeneratorController } from '../controller/product-hub-generator.controller';
 import { ProductHubInterviewController } from '../controller/product-hub-interview.controller';
 import { ProductHubNeedsYouController } from '../controller/product-hub-needs-you.controller';
@@ -99,6 +100,8 @@ describe('Product Hub with the toggle off', () => {
     ...routesOf(ProductHubOwnerDecisionsController),
     // Chunk 13g: the Hub agent's runs, generated drafts and their questions.
     ...routesOf(ProductHubGeneratorController),
+    // 12-25: what the Hub agent learned, and how often its doubts were overruled.
+    ...routesOf(ProductHubAgentLessonsController),
   ];
 
   it.each([

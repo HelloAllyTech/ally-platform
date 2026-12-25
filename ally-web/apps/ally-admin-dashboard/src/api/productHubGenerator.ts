@@ -54,6 +54,8 @@ export interface HubAgentSettings {
   candidateCards?: boolean;
   /** 12-24: the agent writes up its strongest ideas; off, product owners pick from cards first. */
   autoDraft?: boolean;
+  /** 12-25: lessons and accepted examples are read when it writes (older ally-be: absent). */
+  useLessons?: boolean;
   candidatesPerRun?: number;
   /** The split in percent; the three add up to 100. */
   bucketLane?: number;
@@ -112,6 +114,9 @@ export interface HubAgentToday {
   short: "evidence" | "waiting_full" | "budget_spent" | "failed" | null;
   /** What it found and left out, the biggest group first. */
   leftOut: { kind: string; count: number }[];
+  /** 12-25: ideas waiting for someone's answer, and ideas an answer ended (absent at zero). */
+  asking?: number;
+  stopped?: number;
 }
 
 export type HubAgentRunStatus = "running" | "finished" | "failed" | "skipped";
@@ -167,6 +172,24 @@ export interface HubAgentLesson {
   createdAt: string;
 }
 
+/** 12-25: a change the agent made to its lessons by itself. */
+export interface HubAgentLessonChange {
+  id: string;
+  kind: "against" | "again" | "same" | "clash" | "newer" | "full";
+  count: number;
+  of: number;
+  was: string[];
+  /** Null: nothing stands there now. */
+  now: string | null;
+  at: string;
+  canUndo: boolean;
+}
+
+export interface HubAgentLessons {
+  lessons: HubAgentLesson[];
+  changes?: HubAgentLessonChange[];
+}
+
 /** 12-25: how product owners decided proposals one check had doubted. */
 export interface HubOverrule {
   check: HubDoubtCheck;
@@ -180,6 +203,8 @@ export interface HubAgentRunDetail extends HubAgentRun {
     watching?: { themeKey?: string; summary?: string; missing?: string }[];
     written?: { themeKey: string; draftId: string; title: string | null }[];
     dropped?: { themeKey: string; title?: string | null; reason: string; by: "agent" | "gate" }[];
+    /** 12-25: ideas a person's answer ended. */
+    stopped?: { draftId: string; title?: string | null; kind: string; code?: string | null }[];
     error?: string;
   } | null;
   drafts: {
@@ -377,6 +402,33 @@ export const productHubGeneratorApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    /** "I don't know": the next person is asked; null when nobody is left. */
+    unsureHubDraftQuestion: builder.mutation<
+      { passedTo: { userId: number; name: string | null } | null },
+      { draftId: string; questionId: string }
+    >({
+      query: ({ draftId, questionId }) => ({
+        url: P.HUB_AGENT_DRAFT_QUESTION(draftId, questionId, "unsure"),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    getHubAgentLessons: builder.query<HubAgentLessons, void>({
+      query: () => ({ url: P.HUB_AGENT_LESSONS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    restoreHubAgentLesson: builder.mutation<HubAgentLessons, string>({
+      query: id => ({ url: P.HUB_AGENT_LESSON_RESTORE(id), method: HttpMethod.POST }),
+      invalidatesTags: (_r, error) => (error ? [] : [TAG_TYPES.PRODUCT_HUB_SETTINGS, tag]),
+    }),
+    removeHubAgentLesson: builder.mutation<HubAgentLessons, string>({
+      query: id => ({ url: P.HUB_AGENT_LESSON_REMOVE(id), method: HttpMethod.POST }),
+      invalidatesTags: (_r, error) => (error ? [] : [TAG_TYPES.PRODUCT_HUB_SETTINGS, tag]),
+    }),
+    getHubAgentOverrules: builder.query<{ overrules: HubOverrule[] }, void>({
+      query: () => ({ url: P.HUB_AGENT_OVERRULES, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
   }),
 });
 
@@ -395,4 +447,9 @@ export const {
   useGetHubGeneratedDraftQuery,
   useAnswerHubDraftQuestionMutation,
   usePassHubDraftQuestionMutation,
+  useUnsureHubDraftQuestionMutation,
+  useGetHubAgentLessonsQuery,
+  useRemoveHubAgentLessonMutation,
+  useRestoreHubAgentLessonMutation,
+  useGetHubAgentOverrulesQuery,
 } = productHubGeneratorApi;

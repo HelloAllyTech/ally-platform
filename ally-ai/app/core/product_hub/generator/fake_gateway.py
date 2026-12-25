@@ -25,6 +25,7 @@ import re
 import uuid
 from typing import Any, Dict, List, Optional, Set
 
+from app.core.product_hub.generator.asking import answer_source_ref
 from app.core.product_hub.generator.schemas import GeneratorRunRequest, SubmitDrafts
 from app.core.product_hub.generator.signals import sentences
 
@@ -168,6 +169,7 @@ class FakeGeneratorGateway:
         kept = [s for c in req.candidates for s in c.signals]
         note_ids = {n.id for n in req.notes} | {s.note_id for s in kept if s.note_id}
         packed = {s.source_ref for s in req.signals} | {s.source_ref for s in kept}
+        packed |= {answer_source_ref(c, a) for c in req.candidates for a in c.answers}
         allowed_people = {n.author_user_id for n in req.notes if n.author_user_id} | {
             p.user_id for p in req.people
         }
@@ -208,6 +210,14 @@ class FakeGeneratorGateway:
                 {"id": draft_id, "state": "asking", **d.model_dump(by_alias=True)}
             )
             out.append({"themeKey": d.theme_key, "draftId": draft_id})
+        for h in payload.held:
+            self.written.append(
+                {
+                    "id": h.candidate_draft_id,
+                    "state": "waiting",
+                    **h.model_dump(by_alias=True),
+                }
+            )
         for c in payload.candidates[: req.max_candidates]:
             cid = str(uuid.uuid4())
             self.written.append(

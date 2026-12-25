@@ -150,6 +150,19 @@ export class ProductHubGeneratorController {
     return this.generator.answer(req.user.id, id, questionId, dto);
   }
 
+  @Post('drafts/:id/questions/:questionId/unsure')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "I don't know: the question goes to the next person",
+  })
+  unsure(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('questionId', ParseUUIDPipe) questionId: string,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.generator.unsure(req.user.id, id, questionId);
+  }
+
   @Post('drafts/:id/questions/:questionId/pass')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

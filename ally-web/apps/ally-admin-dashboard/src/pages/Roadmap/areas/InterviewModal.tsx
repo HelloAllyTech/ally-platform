@@ -2,15 +2,13 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Dialog } from "@ally-ui-mono/design-system";
 import {
   useCreateRoadmapInterviewNoteMutation,
   useRoadmapAiSummariseMutation,
   useUpdateRoadmapInterviewNoteMutation,
 } from "@api";
-import { Button } from "@components";
 import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
-import { ButtonVariant } from "@components/types";
 import { RoadmapInterviewNote } from "@types";
 
 const TITLE_MAX = 200;
@@ -101,85 +99,87 @@ export const InterviewModal: React.FC<InterviewModalProps> = ({
     !isSaving;
 
   return (
-    <ComposedModal open onClose={onClose} size="lg">
-      <ModalBody>
-        <div className="flex flex-col gap-4">
-          <h2 className="text-typography-primary text-xl">
-            {note ? (readOnly ? "Interview note" : "Edit interview note") : "New interview note"}
-          </h2>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <TextInput
-              id="interview-title"
-              labelText="Title"
-              value={title}
-              readOnly={readOnly}
-              maxLength={TITLE_MAX}
-              placeholder="Counsellor onboarding call"
-              onChange={event => setTitle(event.target.value)}
-            />
-            <TextInput
-              id="interview-interviewee"
-              labelText="Interviewee (optional)"
-              value={interviewee}
-              readOnly={readOnly}
-              placeholder="Name, role, or leave blank to anonymise"
-              onChange={event => setInterviewee(event.target.value)}
-            />
-          </div>
-
-          <TextArea
-            id="interview-transcript"
-            labelText="Transcript (optional)"
-            helperText="Paste the raw call transcript to generate a summary from it."
-            rows={6}
-            value={transcript}
-            readOnly={readOnly}
-            maxLength={TRANSCRIPT_MAX}
-            onChange={event => setTranscript(event.target.value)}
-            className="font-mono"
-          />
-
+    <Dialog
+      open
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+      title={note ? (readOnly ? "Interview note" : "Edit interview note") : "New interview note"}
+      size="lg"
+      footer={
+        <>
+          <DsButton variant="secondary" onClick={onClose}>
+            {readOnly ? "Close" : "Cancel"}
+          </DsButton>
           {!readOnly && (
-            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
-              <Button
-                variant={ButtonVariant.SECONDARY}
-                onClick={runSummarise}
-                disabled={!transcript.trim() || isSummarising}
-              >
-                {isSummarising ? "Summarising…" : "Summarise transcript"}
-              </Button>
-              <span className="text-typography-secondary text-xs">
-                Produces a first draft you can edit — it is never saved without your review.
-              </span>
-            </div>
+            <DsButton variant="primary" onClick={save} disabled={!canSave}>
+              {isSaving ? "Saving…" : note ? "Save changes" : "Add interview"}
+            </DsButton>
           )}
-
-          <TextArea
-            id="interview-summary"
-            labelText="Summary"
-            rows={10}
-            value={summary}
+        </>
+      }
+    >
+      <div className="flex flex-col gap-ds-4">
+        <div className="flex flex-col gap-ds-3 sm:flex-row">
+          <TextInput
+            id="interview-title"
+            labelText="Title"
+            value={title}
             readOnly={readOnly}
-            maxLength={SUMMARY_MAX}
-            maxCount={SUMMARY_MAX}
-            enableCounter
-            placeholder="Themes, pain points, feature requests, notable quotes."
-            onChange={event => setSummary(event.target.value)}
+            maxLength={TITLE_MAX}
+            placeholder="Counsellor onboarding call"
+            onChange={event => setTitle(event.target.value)}
           />
-
-          <div className="flex justify-end gap-2">
-            <Button variant={ButtonVariant.SECONDARY} onClick={onClose}>
-              {readOnly ? "Close" : "Cancel"}
-            </Button>
-            {!readOnly && (
-              <Button variant={ButtonVariant.PRIMARY} onClick={save} disabled={!canSave}>
-                {isSaving ? "Saving…" : note ? "Save changes" : "Add interview"}
-              </Button>
-            )}
-          </div>
+          <TextInput
+            id="interview-interviewee"
+            labelText="Interviewee (optional)"
+            value={interviewee}
+            readOnly={readOnly}
+            placeholder="Name, role, or leave blank to anonymise"
+            onChange={event => setInterviewee(event.target.value)}
+          />
         </div>
-      </ModalBody>
-    </ComposedModal>
+
+        <TextArea
+          id="interview-transcript"
+          labelText="Transcript (optional)"
+          helperText="Paste the raw call transcript to generate a summary from it."
+          rows={6}
+          value={transcript}
+          readOnly={readOnly}
+          maxLength={TRANSCRIPT_MAX}
+          onChange={event => setTranscript(event.target.value)}
+          className="font-mono"
+        />
+
+        {!readOnly && (
+          <div className="flex flex-col items-start gap-ds-2 sm:flex-row sm:items-center">
+            <DsButton
+              variant="secondary"
+              onClick={runSummarise}
+              disabled={!transcript.trim() || isSummarising}
+            >
+              {isSummarising ? "Summarising…" : "Summarise transcript"}
+            </DsButton>
+            <span className="text-ds-muted ds-type-caption">
+              Produces a first draft you can edit — it is never saved without your review.
+            </span>
+          </div>
+        )}
+
+        <TextArea
+          id="interview-summary"
+          labelText="Summary"
+          rows={10}
+          value={summary}
+          readOnly={readOnly}
+          maxLength={SUMMARY_MAX}
+          maxCount={SUMMARY_MAX}
+          enableCounter
+          placeholder="Themes, pain points, feature requests, notable quotes."
+          onChange={event => setSummary(event.target.value)}
+        />
+      </div>
+    </Dialog>
   );
 };

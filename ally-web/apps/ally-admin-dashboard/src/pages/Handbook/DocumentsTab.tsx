@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
 
+import { MoreVertical } from "lucide-react";
 import { toast } from "sonner";
 
 import {
   Button as DsButton,
   Checkbox,
+  Menu,
   Progress,
   TableBody,
   TableCell,
@@ -13,7 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetHandbookVersionsQuery,
   useRemoveHandbookSourceMutation,
@@ -23,7 +24,7 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { OverflowMenu, Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
@@ -417,28 +418,33 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
       </TableCell>
       <TableCell>
         {source ? (
-          <OverflowMenu
-            size="sm"
-            flipped
-            align="bottom"
-            autoAlign
-            iconDescription={copy.rowActions(label)}
-            menuOptionsClass="handbook-row-menu"
-          >
-            <OverflowMenuItem
-              itemText={source.alias ? en.handbook.actions.editAlias : en.handbook.actions.addAlias}
-              onClick={onEditAlias}
-            />
-            {source.canRetry && (
-              <OverflowMenuItem itemText={en.handbook.actions.retry} onClick={onRetry} />
-            )}
-            <OverflowMenuItem
-              itemText={en.handbook.actions.remove}
-              isDelete
-              hasDivider
-              onClick={onRemove}
-            />
-          </OverflowMenu>
+          <Menu
+            trigger={
+              <DsButton
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label={copy.rowActions(label)}
+                icon={<MoreVertical aria-hidden />}
+              />
+            }
+            items={[
+              {
+                id: "alias",
+                label: source.alias ? en.handbook.actions.editAlias : en.handbook.actions.addAlias,
+                onSelect: onEditAlias,
+              },
+              ...(source.canRetry
+                ? [{ id: "retry", label: en.handbook.actions.retry, onSelect: onRetry }]
+                : []),
+              {
+                id: "remove",
+                label: en.handbook.actions.remove,
+                danger: true,
+                onSelect: onRemove,
+              },
+            ]}
+          />
         ) : uploadFailed ? (
           <div className="flex gap-2">
             {entry?.retryable && (

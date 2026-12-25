@@ -62,3 +62,16 @@ describe("Spinner", () => {
     expect(screen.getByRole("status").textContent).toBe("Saving");
   });
 });
+
+describe("overlay sizes", () => {
+  it("sizes a dialog", async () => {
+    const { Dialog } = await import("../index");
+    render(<Dialog open onOpenChange={() => undefined} title="Small dialog" size="sm" />);
+    expect(screen.getByRole("dialog", { name: "Small dialog" }).className).toContain("max-w-sm");
+  });
+  it("sizes a side panel", async () => {
+    const { SidePanel } = await import("../index");
+    render(<SidePanel open onOpenChange={() => undefined} title="Wide panel" size="lg" />);
+    expect(screen.getByRole("dialog", { name: "Wide panel" }).className).toContain("max-w-4xl");
+  });
+});

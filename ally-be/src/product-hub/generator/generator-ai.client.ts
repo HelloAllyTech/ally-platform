@@ -5,6 +5,7 @@ import { AppConfigService } from 'src/config/config.service';
 import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import { GENERATOR_LIMITS } from './generator.constants';
 import type { PackedOpportunity } from './generator.store';
+import type { LessonOutcome } from './agent-lessons.rules';
 import type { AskKind, LessonFrom } from './ask.constants';
 
 /**
@@ -102,8 +103,20 @@ export interface GenerationRunRequest {
    * 12-25: how many questions it may ask before dropping. Absent: it never asks.
    */
   askLimits?: { perIdea: number; perRun: number };
+  /** 12-25: whether the writing steps read the lessons and examples (Settings › Agent). */
+  useLessons?: boolean;
   /** 12-25: what the drafter learned, a person's lessons first. */
-  lessons?: { id: string; text: string; from: LessonFrom }[];
+  lessons?: {
+    id: string;
+    text: string;
+    from: LessonFrom;
+    /** A person put it back: read, never changed. */
+    pinned?: boolean;
+    /** Not compared with the others yet. */
+    unchecked?: boolean;
+    /** What came of the proposals written with it, once enough were decided. */
+    outcomes?: Pick<LessonOutcome, 'feedback' | 'edited'>[];
+  }[];
   /** 12-25: lessons a person removed; never learned again. */
   removedLessons?: string[];
   /** 12-25: a few accepted proposals, unchanged ones first. */

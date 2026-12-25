@@ -8,6 +8,12 @@ import {
 import { LoggerService } from 'src/logger/logger.service';
 import { RoadmapOpportunityEffort } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
 import {
+  OUTCOME_LIMITS,
+  STOP_REASONS,
+  type StopReason,
+} from '../outcomes/outcomes.constants';
+import { STOP_REASON_LABEL } from '../outcomes/outcomes.rules';
+import {
   OPPORTUNITY_LIMITS,
   type OpportunityEventKind,
 } from './opportunities.constants';
@@ -28,6 +34,13 @@ const SIZES = Object.values(RoadmapOpportunityEffort) as string[];
 const NO_RIGHTS =
   "Only this Opportunity's owner, its leader or the person who chooses leaders can change it.";
 const RACE = 'Someone changed this Opportunity just now. Look again and retry.';
+
+const stopReasonOf = (raw: unknown): StopReason | null => {
+  if (raw == null) return null;
+  const found = STOP_REASONS.find((r) => r === raw);
+  if (!found) throw new BadRequestException('Choose a reason from the list.');
+  return found;
+};
 
 export interface DetailsPatch {
   title?: unknown;
@@ -190,7 +203,14 @@ export class OpportunityLifecycleService {
     return this.opportunities.detail(userId, code);
   }
 
-  async notPursuing(userId: number, code: string, reason: unknown) {
+  /** `stopReason` is 12-25's; an older admin sends only the reason. */
+  async notPursuing(
+    userId: number,
+    code: string,
+    reason: unknown,
+    stopReason?: unknown,
+  ) {
+    const stop = stopReasonOf(stopReason);
     const text = typeof reason === 'string' ? reason.trim() : '';
     if (!text)
       throw new BadRequestException('Say why it is not being pursued.');
@@ -211,9 +231,11 @@ export class OpportunityLifecycleService {
         notPursuingReason: text,
         notPursuingAt: new Date(),
         notPursuingBy: userId,
+        stopReason: stop,
+        stopNote: null,
       },
       'not_pursuing',
-      { from: bornStage(facts), reason: text },
+      { from: bornStage(facts), reason: text, stopReason: stop },
     );
     // 12-15: the idea's owner hears that it was set aside, and why.
     if (
@@ -228,7 +250,7 @@ export class OpportunityLifecycleService {
           questionId: null,
           actorUserId: userId,
           opportunityId: facts.id,
-          text: `${facts.code} "${facts.title}" is Not pursuing: ${text}`.slice(
+          text: `${facts.code} "${facts.title}" is Not pursuing: ${stop ? `${STOP_REASON_LABEL[stop]}. ` : ''}${text}`.slice(
             0,
             OPPORTUNITY_LIMITS.TEXT_MAX,
           ),
@@ -251,21 +273,47 @@ export class OpportunityLifecycleService {
     await this.apply(
       facts,
       userId,
-      { notPursuingReason: null, notPursuingAt: null, notPursuingBy: null },
+      {
+        notPursuingReason: null,
+        notPursuingAt: null,
+        notPursuingBy: null,
+        stopReason: null,
+        stopNote: null,
+      },
       'reopened',
-      { reason: facts.notPursuingReason ?? null },
+      {
+        reason: facts.notPursuingReason ?? null,
+        stopReason: facts.stopReason ?? null,
+      },
     );
     return this.opportunities.detail(userId, code);
   }
 
-  async archive(userId: number, code: string) {
+  /** Archiving a Not pursuing one keeps why it was put aside. */
+  async archive(
+    userId: number,
+    code: string,
+    why: { stopReason?: unknown; note?: unknown } = {},
+  ) {
+    const stop = stopReasonOf(why.stopReason);
+    const note = typeof why.note === 'string' ? why.note.trim() : '';
+    if (note.length > OUTCOME_LIMITS.NOTE_MAX)
+      throw new BadRequestException(
+        `Keep the note to ${OUTCOME_LIMITS.NOTE_MAX} characters.`,
+      );
     const facts = await this.mayChange(userId, code);
     if (facts.archivedAt)
       throw new ConflictException('It is already archived.');
     await this.apply(
       facts,
       userId,
-      { archivedAt: new Date(), archivedBy: userId },
+      {
+        archivedAt: new Date(),
+        archivedBy: userId,
+        ...(facts.notPursuingAt
+          ? {}
+          : { stopReason: stop, stopNote: note || null }),
+      },
       'archived',
       { from: bornStage(facts) },
     );
@@ -278,9 +326,18 @@ export class OpportunityLifecycleService {
     await this.apply(
       facts,
       userId,
-      { archivedAt: null, archivedBy: null },
+      {
+        archivedAt: null,
+        archivedBy: null,
+        ...(facts.notPursuingAt ? {} : { stopReason: null, stopNote: null }),
+      },
       'unarchived',
-      {},
+      facts.notPursuingAt
+        ? {}
+        : {
+            stopReason: facts.stopReason ?? null,
+            note: facts.stopNote ?? null,
+          },
     );
     return this.opportunities.detail(userId, code);
   }

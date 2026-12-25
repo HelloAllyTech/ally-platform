@@ -1,8 +1,9 @@
 import { FC } from "react";
 
 import { AnimatePresence, motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
-import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
+import { Dialog } from "@ally-ui-mono/design-system";
 import { SessionType } from "@types";
 
 import { CallFeedback, SimulationFeedback } from "./components";
@@ -18,6 +19,7 @@ const FeedbackDialog: FC<FeedbackDialogProps> = ({
   initialComment,
   initialTags,
 }) => {
+  const { t } = useTranslation();
   const motionVariants = {
     initial: { opacity: 0, y: 16, scale: 0.98 },
     animate: { opacity: 1, y: 0, scale: 1 },
@@ -43,27 +45,34 @@ const FeedbackDialog: FC<FeedbackDialogProps> = ({
 
   return (
     <AnimatePresence>
-      <ComposedModal open={open} onClose={onClose} size="sm" className="font-primary">
-        {/* Scrolls on phones: with the keyboard up for the comment box there
-            can be less height than the form, and clipping hid Submit. */}
-        <ModalBody className="overflow-hidden p-6 max-md:overflow-y-auto max-md:p-4">
-          <motion.div
-            initial={motionVariants.initial}
-            animate={motionVariants.animate}
-            exit={motionVariants.exit}
-            transition={{
-              duration: 0.25,
-              ease: [0.4, 0, 0.2, 1],
-              layout: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
-            }}
-            layout
-            className="flex flex-col items-center gap-4 font-primary"
-            style={{ overflow: "hidden", width: "100%" }}
-          >
-            {getFeedbackContent()}
-          </motion.div>
-        </ModalBody>
-      </ComposedModal>
+      <Dialog
+        open={open}
+        onOpenChange={next => {
+          if (!next) onClose();
+        }}
+        size="sm"
+        title={
+          sessionType === SessionType.SIMULATION
+            ? t("postSim.feedback.dialog.header")
+            : t("callFeedback.rateTitle")
+        }
+      >
+        <motion.div
+          initial={motionVariants.initial}
+          animate={motionVariants.animate}
+          exit={motionVariants.exit}
+          transition={{
+            duration: 0.25,
+            ease: [0.4, 0, 0.2, 1],
+            layout: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
+          }}
+          layout
+          className="flex flex-col items-center gap-4 font-primary"
+          style={{ overflow: "hidden", width: "100%" }}
+        >
+          {getFeedbackContent()}
+        </motion.div>
+      </Dialog>
     </AnimatePresence>
   );
 };

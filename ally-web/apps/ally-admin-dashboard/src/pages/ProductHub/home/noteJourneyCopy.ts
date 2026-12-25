@@ -59,6 +59,11 @@ export const noteJourneyCopy = {
     strategy_question: "it's a strategy question, which is answered on the Strategy page",
     unfinished: "couldn't finish it",
   } satisfies Record<StepOf<"not_written" | "left_out">["why"], string>,
+  /** 12-25: asked before the idea was written up or left out. */
+  asked: "The agent needs to know more before it goes on",
+  noAnswer: "Nobody could say what was missing, so the idea was set aside",
+  notAProblem: (by: string | null) => `${some(by)} said it isn't a real problem`,
+  sameAs: (by: string | null) => `${some(by)} said it's the same as `,
   shortlisted: "Picked as a possible opportunity: ",
   proposed: "Used in a proposed opportunity: ",
   sources: (mine: boolean, n: number) => {
@@ -77,10 +82,15 @@ export const noteJourneyCopy = {
     mine
       ? "Only you and the product owners see this reason."
       : "Only the note's author and the product owners see this reason.",
+  answerPrivate: (mine: boolean) =>
+    mine
+      ? "Only you and the product owners see this answer."
+      : "Only the note's author and the product owners see this answer.",
   stopped: "Taken off the Roadmap",
   next: "Next",
   /** What to expect now; nothing once it is released. */
   comes: ({ status, reads, steps, bugAsked }: HubNoteJourney, mine: boolean): string | null => {
+    const now = steps[steps.length - 1]?.kind;
     switch (status) {
       case "unread":
         return reads === "off"
@@ -91,7 +101,9 @@ export const noteJourneyCopy = {
       case "read":
       case "watching":
         // 12-25: left out for good, so more notes alone wouldn't change it.
-        if (status === "read" && steps[steps.length - 1]?.kind === "left_out")
+        if (status === "read" && now === "same_as")
+          return "The note is kept. You can follow that item on the Roadmap.";
+        if (status === "read" && (now === "left_out" || now === "not_a_problem"))
           return "The note is kept. If you don't agree, talk to a product owner.";
         return reads === "off"
           ? "New notes about this count towards it once the Hub agent is switched back on."
@@ -110,6 +122,8 @@ export const noteJourneyCopy = {
       case "bug_reported":
         return "Bug Hunter looks into it. You can follow it on the bug's page.";
       case "shortlisted":
+        if (now === "asked")
+          return "Someone who may know is asked. The Hub agent goes on with the idea once they answer.";
         return "If it's chosen, the Hub agent writes it up as a proposal.";
       case "with_owner":
         return "A product owner decides whether to take it forward.";

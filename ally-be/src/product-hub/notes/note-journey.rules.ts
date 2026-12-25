@@ -1,3 +1,5 @@
+import type { WaitingFor } from '../generator/ask.constants';
+import { readStop } from '../generator/ask.rules';
 import type { NoteRow } from './notes.store';
 
 /**
@@ -37,6 +39,11 @@ export interface NoteDraftRow {
   state: string;
   /** Why the checks refused it, for our logs: `writeUpProblem` turns it into a kind people read. */
   dropReason?: string | null;
+  /** 12-25: what it waits for a person to say, or waited for. */
+  waiting?: WaitingFor | null;
+  /** 12-25: the answer that ended it, and the Roadmap item it is the same as. */
+  stopAnswer?: { name: string | null; text: string } | null;
+  sameAsTitle?: string | null;
   createdAt: Date;
   updatedAt: Date;
   withOwnerAt: Date | null;
@@ -96,6 +103,24 @@ export type NoteStep =
   /** 12-25: read, and left out for a reason more notes wouldn't change by themselves. */
   | { kind: 'left_out'; at: Date; why: WriteUpProblem }
   | { kind: 'shortlisted'; at: Date; title: string }
+  /** 12-25: a person is asked what is missing, before the idea is written up or dropped. */
+  | { kind: 'asked'; at: Date; missing: string }
+  /** 12-25: nobody could say, so the idea was set aside. */
+  | { kind: 'no_answer'; at: Date; missing: string }
+  /** 12-25: what someone answered ended the idea. `words`: as `declined`'s reason. */
+  | {
+      kind: 'not_a_problem';
+      at: Date;
+      by: string | null;
+      words: string | null;
+    }
+  | {
+      kind: 'same_as';
+      at: Date;
+      by: string | null;
+      code: string;
+      title: string | null;
+    }
   | {
       kind: 'proposed';
       at: Date;
@@ -182,7 +207,8 @@ export type WriteUpProblem = (typeof WRITE_UP_PROBLEMS)[number];
 
 /** ally-ai's and the gate's drop reasons, sorted. One it doesn't know is only "unfinished". */
 export function writeUpProblem(reason: string | null): WriteUpProblem {
-  const r = (reason ?? '').toLowerCase();
+  // After it, the agent's own words on why nobody was asked (12-25).
+  const r = (reason ?? '').toLowerCase().split('; nobody was asked:')[0];
   // The reviewer names the checks that failed before its own words: read only those names.
   const failed = /^reviewer said no to ([a-z_, ]+)/.exec(r)?.[1];
   if (failed) {
@@ -243,8 +269,13 @@ function refusedSteps(drafts: NoteDraftRow[], proposed: boolean): NoteStep[] {
   return [...last].map(([why, at]) => ({ kind: 'not_written', at, why }));
 }
 
+/** 12-25: set aside after a person was asked: nobody knew, or their answer ended it. */
+const setAside = (d: NoteDraftRow): boolean =>
+  d.state === 'lapsed' && (!!d.waiting || !!readStop(d.dropReason));
+
 /** Never a proposal on the page: a card a newer one replaced, and a draft the checks refused. */
-const HIDDEN = new Set(['lapsed', 'dropped']);
+const hidden = (d: NoteDraftRow): boolean =>
+  d.state === 'dropped' || (d.state === 'lapsed' && !setAside(d));
 
 /** One draft's steps, and where it got to. */
 function draftSteps(
@@ -254,10 +285,41 @@ function draftSteps(
   const reason = (text: string | null) =>
     viewer.seesReason ? text?.trim() || null : null;
   // Candidates are the agent's own list: no product owner has been asked for a decision yet.
-  if (['candidate', 'later', 'declined'].includes(d.state)) {
+  if (
+    ['candidate', 'later', 'declined', 'waiting', 'lapsed'].includes(d.state)
+  ) {
     const steps: NoteStep[] = [
       { kind: 'shortlisted', at: d.createdAt, title: d.title },
     ];
+    if (d.waiting)
+      steps.push({
+        kind: 'asked',
+        at: new Date(d.waiting.since),
+        missing: d.waiting.missing,
+      });
+    if (d.state === 'lapsed') {
+      const at = d.updatedAt;
+      const stop = readStop(d.dropReason);
+      const by = d.stopAnswer?.name ?? null;
+      if (stop?.kind === 'same_as' && stop.opportunityCode)
+        steps.push({
+          kind: 'same_as',
+          at,
+          by,
+          code: stop.opportunityCode,
+          title: d.sameAsTitle ?? null,
+        });
+      else if (stop)
+        steps.push({
+          kind: 'not_a_problem',
+          at,
+          by,
+          words: reason(d.stopAnswer?.text ?? null),
+        });
+      else if (d.waiting)
+        steps.push({ kind: 'no_answer', at, missing: d.waiting.missing });
+      return { status: stop ? 'read' : 'watching', steps };
+    }
     if (d.state !== 'declined') return { status: 'shortlisted', steps };
     steps.push({
       kind: 'declined',
@@ -369,7 +431,7 @@ function topicSteps(topics: NoteTopicRow[]): {
 
 /**
  * The whole story. Once a note is in a proposal, later runs' groupings are left out: the proposal
- * is what the reader follows from there.
+ * is what the reader follows from there. After an idea was set aside they count again.
  */
 export function noteJourney(
   note: Pick<NoteRow, 'createdAt' | 'readByAgentAt'>,
@@ -379,13 +441,23 @@ export function noteJourney(
   bug: NoteBugRow | null = null,
 ): NoteJourney {
   const shown = drafts
-    .filter((d) => !HIDDEN.has(d.state))
+    .filter((d) => !hidden(d))
     .sort((a, b) => +a.createdAt - +b.createdAt);
+  const live = shown.filter((d) => !setAside(d));
+  const ended = shown.filter(setAside);
   const before = topics
-    .filter((t) => !shown.length || +t.at <= +shown[0].createdAt)
+    .filter(
+      (t) =>
+        (!live.length || +t.at <= +live[0].createdAt) &&
+        !ended.some((d) => +t.at > +d.createdAt && +t.at < +d.updatedAt),
+    )
     .sort((a, b) => +a.at - +b.at);
   const grouped = topicSteps(before);
-  const parts = shown.map((d) => draftSteps(d, viewer));
+  const parts = live.map((d) => draftSteps(d, viewer));
+  const over = ended.map((d) => ({
+    ...draftSteps(d, viewer),
+    at: d.updatedAt,
+  }));
 
   const steps: NoteStep[] = [{ kind: 'posted', at: note.createdAt }];
   if (note.readByAgentAt) steps.push({ kind: 'read', at: note.readByAgentAt });
@@ -407,14 +479,18 @@ export function noteJourney(
   steps.push(
     ...[
       ...grouped.steps,
-      ...parts.flatMap((p) => p.steps),
-      ...refusedSteps(drafts, shown.length > 0),
+      ...[...over, ...parts].flatMap((p) => p.steps),
+      ...refusedSteps(drafts, live.length > 0),
       ...answered,
     ].sort((a, b) => +a.at - +b.at),
   );
 
   let status: NoteStatus = note.readByAgentAt ? 'read' : 'unread';
   if (!parts.length && grouped.status) status = grouped.status;
+  const last = over.sort((a, b) => +b.at - +a.at)[0];
+  // Unless a later run looked at it again.
+  if (!parts.length && last && !before.some((t) => +t.at >= +last.at))
+    status = last.status;
   if (!parts.length && bug?.status === 'reported') status = 'bug_reported';
   // Said not to be a bug since it was held as one: back with the others.
   if (status === 'bug' && bug?.status === 'not_bug') status = 'watching';

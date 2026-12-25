@@ -1,18 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Download, Edit } from "@icons";
+import { Edit } from "@icons";
+import { Download } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
-import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Menu } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import {
-  OverflowMenu,
-  Tag,
-  TextArea,
-  Tooltip,
-} from "@components/design-system-v2/adapters/Controls";
+import { Tag, TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderChatMessage, BuilderPrdDocument, BuilderPrdReadiness } from "@types";
 import { asAgentText, asAgentTextList } from "@utils";
@@ -314,25 +310,21 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
               than leaving an admin to download both and compare. */}
           <Tooltip label={strings.export.hint} align="top">
             <span className="inline-flex items-center">
-              {/* Carbon's OverflowMenu, not two buttons: it brings keyboard
-                  navigation, click-outside and focus return with it, and
-                  `iconDescription` (not aria-label) is what names the trigger —
-                  Carbon points the button at its own tooltip with
-                  aria-labelledby and drops an aria-label on the floor. */}
-              <OverflowMenu
-                size="sm"
-                flipped
-                align="bottom"
-                autoAlign
-                renderIcon={Download}
-                iconDescription={strings.export.menuLabel}
-              >
-                <OverflowMenuItem itemText={strings.export.pdf} onClick={() => runExport("pdf")} />
-                <OverflowMenuItem
-                  itemText={strings.export.markdown}
-                  onClick={() => runExport("md")}
-                />
-              </OverflowMenu>
+              <Menu
+                trigger={
+                  <DsButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label={strings.export.menuLabel}
+                    icon={<Download aria-hidden />}
+                  />
+                }
+                items={[
+                  { id: "pdf", label: strings.export.pdf, onSelect: () => runExport("pdf") },
+                  { id: "md", label: strings.export.markdown, onSelect: () => runExport("md") },
+                ]}
+              />
             </span>
           </Tooltip>
         </div>

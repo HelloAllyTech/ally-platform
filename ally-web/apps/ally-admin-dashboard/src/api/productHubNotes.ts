@@ -74,6 +74,11 @@ export type HubNoteStep = { at: string } & (
         | "unfinished";
     }
   | { kind: "shortlisted"; title: string }
+  /** 12-25: a person is asked what is missing; `no_answer`: nobody could say. */
+  | { kind: "asked" | "no_answer"; missing: string }
+  /** 12-25: an answer ended the idea. `words` as `declined`'s reason. */
+  | { kind: "not_a_problem"; by: string | null; words: string | null }
+  | { kind: "same_as"; by: string | null; code: string; title: string | null }
   /** `draftId` only for a product owner, who may open it. */
   | { kind: "proposed"; title: string; draftId: string | null; sources: number }
   /** `reason` only for the note's author and the product owners. */

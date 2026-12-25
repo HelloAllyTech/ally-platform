@@ -30,4 +30,6 @@ export interface OutcomeFigure {
   source: string | null;
   at: string;
   why: string | null;
+  /** The query behind the figure before, run again after release. Never sent to a page. */
+  sql?: string;
 }

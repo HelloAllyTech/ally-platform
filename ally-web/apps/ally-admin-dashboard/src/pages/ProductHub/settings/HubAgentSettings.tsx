@@ -30,6 +30,7 @@ import {
   NUMBER_NAMES,
   type NumberKey,
 } from "./agent.rules";
+import { LearnedBlock, OverruledBlock } from "./AgentLearning";
 import { lastRunAt, runResult, usd } from "./AgentRuns";
 import {
   gradesItself,
@@ -414,6 +415,9 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
           </div>
         )}
       </SettingsBlock>
+
+      <LearnedBlock use={!!values.useLessons} onUse={useLessons => set({ useLessons })} />
+      <OverruledBlock />
 
       {history && <AgentHistoryPanel modelLabel={modelLabel} onClose={() => setHistory(false)} />}
     </SettingsPage>

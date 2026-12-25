@@ -163,18 +163,40 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
                   )}
                 </div>
               </div>
-              <TextArea
-                id={`journal-response-${prompt.id}`}
-                labelText={prompt.prompt}
-                aria-label={prompt.prompt}
-                hideLabel
-                value={responses[index] ?? ""}
-                onChange={e => updateResponse(index, e.target.value)}
-                placeholder={prompt.placeholder ?? t("tracks2.journal.placeholder")}
-                disabled={submitted}
-                rows={4}
-                className="w-full"
-              />
+              {submitted ? (
+                // OPP-1053: a submitted journal shows what the learner wrote as
+                // text. The old greyed-out, not-allowed box read as "locked and
+                // empty", so learners thought their answer was lost.
+                <div
+                  data-testid={`journal-answer-${prompt.id}`}
+                  className="rounded-md bg-neutral-50 px-3 py-2"
+                >
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-typography-500">
+                    {t("tracks2.journal.yourAnswer")}
+                  </p>
+                  {(responses[index] ?? "").trim() ? (
+                    <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-typography-900">
+                      {responses[index]}
+                    </p>
+                  ) : (
+                    <p className="text-sm italic text-typography-500">
+                      {t("tracks2.journal.noAnswer")}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <TextArea
+                  id={`journal-response-${prompt.id}`}
+                  labelText={prompt.prompt}
+                  aria-label={prompt.prompt}
+                  hideLabel
+                  value={responses[index] ?? ""}
+                  onChange={e => updateResponse(index, e.target.value)}
+                  placeholder={prompt.placeholder ?? t("tracks2.journal.placeholder")}
+                  rows={4}
+                  className="w-full"
+                />
+              )}
             </div>
           ))}
         </div>

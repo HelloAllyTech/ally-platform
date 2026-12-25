@@ -143,7 +143,7 @@ class FakeStore {
   draftsWithOpenQuestions = jest.fn(async () =>
     this.drafts.filter(
       (d) =>
-        ['asking', 'with_owner'].includes(d.state) &&
+        ['asking', 'with_owner', 'waiting'].includes(d.state) &&
         d.questions.some((q) => q.status === 'asked'),
     ),
   );
@@ -151,8 +151,9 @@ class FakeStore {
     async (id: string, fn: (d: GeneratedDraftRow) => Promise<any>) => {
       const d = this.drafts.find((x) => x.id === id);
       if (!d) return null;
-      const { questions, out } = await fn(d);
+      const { questions, move, out } = await fn(d);
       if (questions) d.questions = questions;
+      if (move) Object.assign(d, { state: move, draftRunId: null });
       return out;
     },
   );
@@ -312,6 +313,35 @@ class FakeStore {
       return true;
     },
   );
+  // 12-25: asking before dropping.
+  holdCandidate = jest.fn(async (_m: unknown, h: any, questions: any[]) => {
+    const d = this.drafts.find((x) => x.id === h.draftId)!;
+    Object.assign(d, {
+      state: 'waiting',
+      waiting: { ...h.waiting, since: new Date().toISOString() },
+      summary: h.summary || d.summary,
+      prd: h.prd,
+      claims: h.claims,
+      questions,
+      draftRunId: null,
+    });
+    return true;
+  });
+  stopCandidate = jest.fn(async (_m: unknown, id: string, reason: string) => {
+    const d = this.drafts.find((x) => x.id === id)!;
+    Object.assign(d, { state: 'lapsed', dropReason: reason });
+  });
+  putBack = jest.fn(async (_m: unknown, id: string) => {
+    this.drafts.find((x) => x.id === id)!.draftRunId = null;
+  });
+  given = new Map<number, number>();
+  givenSince = jest.fn(async () => new Map(this.given));
+  earlier: DraftQuestion[] = [];
+  earlierQuestions = jest.fn(async () => this.earlier);
+  tests = new Set<string>();
+  testFeedback = jest.fn(async () => this.tests);
+  accepted: any[] = [];
+  acceptedExamples = jest.fn(async () => this.accepted);
   failCandidateDraft = jest.fn(
     async (_m: unknown, id: string, reason: string) => {
       const d = this.drafts.find((x) => x.id === id)!;
@@ -339,6 +369,7 @@ function world(
     /** 12-25: "Looks like a bug" (absent: nobody is asked, as before). */
     bugQuestions?: Record<string, jest.Mock>;
     autoDraft?: boolean;
+    lessons?: Record<string, jest.Mock>;
   } = {},
 ) {
   const store = new FakeStore();
@@ -517,6 +548,7 @@ function world(
     undefined,
     opts.plans as never,
     opts.bugQuestions as never,
+    opts.lessons as never,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -540,6 +572,7 @@ function world(
     research,
     code,
     analyticsAgent,
+    decisions,
   };
 }
 
@@ -1747,8 +1780,8 @@ describe('Hub agent run report size (12-17)', () => {
       ...over,
     });
 
-    function laneWorld() {
-      const w = world({ candidates: true });
+    function laneWorld(opts: Parameters<typeof world>[0] = {}) {
+      const w = world({ candidates: true, ...opts });
       (w.service as any).strategy.statements = jest.fn(async () => ({
         version: 1,
         statements: [
@@ -1946,8 +1979,8 @@ describe('Hub agent run report size (12-17)', () => {
       expect((await w.store.signals(id))[0].authorUserId).toBe(AUTHOR);
     });
 
-    async function withCandidate() {
-      const w = laneWorld();
+    async function withCandidate(opts: Parameters<typeof world>[0] = {}) {
+      const w = laneWorld(opts);
       const run = (await w.service.runNow(OWNER))!;
       const out = await w
         .tool(GENERATOR_TOOLS.SUBMIT)
@@ -2206,6 +2239,416 @@ describe('Hub agent run report size (12-17)', () => {
         expect(await w.service.questionsFor(OWNER)).toHaveLength(0);
         await w.service.answer(AUTHOR, d.id, 'q1', { text: 'The mic step' });
         expect(d.questions[0].status).toBe('answered');
+        expect(d.state).toBe('with_owner');
+      });
+    });
+
+    describe('12-25: asks a person before an idea is dropped', () => {
+      const HELPER = 7;
+      const lessons = () => ({
+        active: jest.fn(async (): Promise<any[]> => []),
+        removedTexts: jest.fn(async (): Promise<string[]> => []),
+        learn: jest.fn(async (x: any[]) => x.length),
+        care: jest.fn(async () => 0),
+      });
+
+      /** One picked idea, and a way to hand in what the run made of it. */
+      async function picked(opts: Parameters<typeof world>[0] = {}) {
+        const w = await withCandidate({
+          hub: [OWNER, AUTHOR, HELPER],
+          ...opts,
+        });
+        await w.service.react(OWNER, w.id, { reaction: 'up' });
+        const idea = w.store.drafts.find((x) => x.id === w.id)!;
+        const submit = async (input: Record<string, unknown>) => {
+          const run = w.store.runs[w.store.runs.length - 1];
+          await w
+            .tool(GENERATOR_TOOLS.SUBMIT)
+            .run(
+              { runId: run.id, spendUsd: 0.1, drafts: [], ...input },
+              w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+            );
+          return run;
+        };
+        const held = (over: Record<string, unknown> = {}, q = {}) => ({
+          candidateDraftId: w.id,
+          title: 'Shorter first-run setup',
+          summary: '',
+          prd: {},
+          claims: [],
+          signals: [],
+          questions: [
+            {
+              text: 'Who else has seen this?',
+              proposedAnswers: ['Others too', 'Only me'],
+              recipients: [{ userId: AUTHOR, why: 'author' }],
+              ...q,
+            },
+          ],
+          waiting: {
+            kind: 'evidence',
+            understood: 'Setup is slow.',
+            missing: 'Only one person has said so.',
+            unsure: [],
+          },
+          ...over,
+        });
+        const again = async () => {
+          await w.service.tick(new Date());
+          return w.posted[w.posted.length - 1];
+        };
+        return { ...w, idea, submit, held, again };
+      }
+
+      it('waits with its writer, is no proposal meanwhile, and goes on with the answer', async () => {
+        const w = await picked();
+        expect(w.posted[1].askLimits).toEqual({ perIdea: 2, perRun: 3 });
+        const run = await w.submit({ held: [w.held()] });
+        expect(w.idea.state).toBe('waiting');
+        expect(w.idea.questions[0]).toMatchObject({
+          kind: 'evidence',
+          holders: [AUTHOR],
+        });
+        expect(run.report).toMatchObject({
+          written: [],
+          held: [{ draftId: w.id, kind: 'evidence' }],
+        });
+        expect(w.store.sentToOwners).toEqual([]);
+
+        const seen = await w.service.draft(AUTHOR, w.id);
+        expect(seen.waiting).toMatchObject({
+          missing: 'Only one person has said so.',
+        });
+        expect(seen.questions[0]).toMatchObject({
+          mine: true,
+          askedBefore: [],
+        });
+        await expect(w.service.draft(HELPER, w.id)).rejects.toThrow();
+
+        const q = w.idea.questions[0].id;
+        await w.service.answer(AUTHOR, w.id, q, { chosen: 0 });
+        expect(w.idea.state).toBe('candidate');
+        const next = await w.again();
+        expect(next.candidates![0].answers).toEqual([
+          expect.objectContaining({
+            questionId: q,
+            kind: 'evidence',
+            answer: 'Others too',
+            userId: AUTHOR,
+            ownNote: true,
+          }),
+        ]);
+      });
+
+      it('"I don\'t know" asks the next person at once; with nobody left the idea is set aside', async () => {
+        const w = await picked();
+        await w.submit({ held: [w.held()] });
+        const q = w.idea.questions[0].id;
+        await expect(w.service.unsure(HELPER, w.id, q)).rejects.toThrow();
+        expect(await w.service.unsure(AUTHOR, w.id, q)).toEqual({
+          passedTo: { userId: OWNER, name: `P${OWNER}` },
+        });
+        const seen = await w.service.draft(AUTHOR, w.id);
+        expect(seen.questions[0].askedBefore).toEqual([
+          { userId: AUTHOR, name: `P${AUTHOR}`, at: expect.any(String) },
+        ]);
+        expect(seen.questions[0].mine).toBe(false);
+        expect(await w.service.unsure(OWNER, w.id, q)).toEqual({
+          passedTo: null,
+        });
+        expect(w.idea.state).toBe('lapsed');
+        expect(w.idea.questions[0].status).toBe('expired');
+      });
+
+      it('nobody answering in time ends the same way', async () => {
+        const w = await picked({ hub: [OWNER, AUTHOR] });
+        await w.submit({ held: [w.held()] });
+        const later = (days: number) =>
+          new Date(Date.now() + days * 24 * 3600 * 1000);
+        await w.service.askNext(later(10));
+        expect(w.idea.questions[0].holders).toEqual([AUTHOR, OWNER]);
+        expect(w.idea.state).toBe('waiting');
+        await w.service.askNext(later(20));
+        expect(w.idea.state).toBe('lapsed');
+      });
+
+      it('passes over someone with two questions today, and waits when only they are left', async () => {
+        const w = await picked();
+        w.store.given = new Map([[AUTHOR, 2]]);
+        await w.submit({ held: [w.held()] });
+        expect(w.idea.questions[0].holders).toEqual([OWNER]);
+
+        const busy = await picked();
+        busy.store.given = new Map([
+          [AUTHOR, 2],
+          [OWNER, 2],
+        ]);
+        await busy.submit({ held: [busy.held()] });
+        expect(busy.idea.state).toBe('waiting');
+        expect(busy.idea.questions[0].holders).toEqual([]);
+        busy.store.given = new Map();
+        await busy.service.askNext(new Date());
+        expect(busy.idea.questions[0].holders).toEqual([AUTHOR]);
+        expect(busy.idea.state).toBe('waiting');
+      });
+
+      it('never asks who else has seen it of the person who wrote it', async () => {
+        const w = await picked();
+        await w.submit({ held: [w.held({}, { recipients: [] })] });
+        expect(w.idea.questions[0].holders).toEqual([OWNER]);
+      });
+
+      it('asks two questions at most, and not the same one again', async () => {
+        const w = await picked();
+        await w.submit({ held: [w.held()] });
+        const answer = async () => {
+          const open = w.idea.questions.find((x) => x.status === 'asked')!;
+          await w.service.answer(AUTHOR, w.id, open.id, { text: 'Some' });
+          await w.again();
+        };
+        await answer();
+        await w.submit({ held: [w.held()] });
+        expect(w.idea.state).toBe('dropped');
+
+        const x = await picked();
+        const other = (text: string) =>
+          x.held({ waiting: { kind: 'goal', missing: 'The goal.' } }, { text });
+        await x.submit({ held: [x.held()] });
+        for (const text of ['What for?', 'And why?']) {
+          const open = x.idea.questions.find((y) => y.status === 'asked')!;
+          await x.service.answer(AUTHOR, x.id, open.id, { text: 'Some' });
+          await x.again();
+          await x.submit({ held: [other(text)] });
+        }
+        expect(x.idea.questions).toHaveLength(2);
+        expect(x.idea.state).toBe('dropped');
+      });
+
+      it("an idea past the run's questions goes back in line", async () => {
+        const w = await picked();
+        await w.submit({
+          report: {
+            dropped: [
+              {
+                themeKey: 'setup',
+                reason: 'waits to ask: enough questions in one run',
+              },
+            ],
+          },
+        });
+        expect(w.idea.state).toBe('candidate');
+        expect(w.idea.draftRunId).toBeNull();
+      });
+
+      async function answered(text: string) {
+        const w = await picked();
+        await w.submit({ held: [w.held()] });
+        const q = w.idea.questions[0].id;
+        await w.service.answer(AUTHOR, w.id, q, { text });
+        await w.again();
+        const stop = (over = {}) => ({
+          candidateDraftId: w.id,
+          kind: 'not_a_problem',
+          questionId: q,
+          ...over,
+        });
+        return { ...w, q, stop };
+      }
+
+      it('stops on a clear answer: set aside, and nobody rejected it', async () => {
+        const w = await answered('That was a one-off');
+        const run = await w.submit({ stopped: [w.stop()] });
+        expect(w.idea.state).toBe('lapsed');
+        expect(w.idea.dropReason).toBe(`stopped:not_a_problem:${w.q}:`);
+        expect(run.report).toMatchObject({ written: [], dropped: [] });
+      });
+
+      it('checks the item it is the same as: one released since is new evidence', async () => {
+        const w = await answered('Same as the voice notes one');
+        const code = 'OPP-0001';
+        (w.store.oppRows[0] as any).stage = 'released';
+        await w.submit({
+          stopped: [w.stop({ kind: 'same_as', opportunityCode: code })],
+        });
+        expect(w.idea.state).toBe('candidate');
+        (w.store.oppRows[0] as any).stage = 'active';
+        await w.again();
+        await w.submit({
+          stopped: [w.stop({ kind: 'same_as', opportunityCode: code })],
+        });
+        expect(w.idea.dropReason).toBe(`stopped:same_as:${w.q}:${code}`);
+      });
+
+      it('an idea that comes back brings what people said before', async () => {
+        const w = await withCandidate();
+        w.store.earlier = [
+          {
+            id: 'old-q',
+            kind: 'evidence',
+            text: 'Who else?',
+            proposedAnswers: [],
+            recipients: [],
+            holders: [AUTHOR],
+            status: 'answered',
+            answer: {
+              text: 'It was a one-off',
+              chosen: null,
+              userId: AUTHOR,
+              name: 'P3',
+              at: '2026-12-01T00:00:00Z',
+            },
+            passes: [],
+            askedAt: '2026-12-01T00:00:00Z',
+          },
+        ];
+        await w.service.react(OWNER, w.id, { reaction: 'up' });
+        expect(w.posted[1].candidates![0].answers).toHaveLength(1);
+        // The gate knows the answer, so the write-up may cite it.
+        const refs = w.store.runs[1].inputRefs as any;
+        expect(refs.answers).toEqual({
+          [`draft_answer:${w.id}:old-q`]: null,
+        });
+      });
+
+      it('sends the lessons without where they came from, and saves the new ones', async () => {
+        const port = lessons();
+        port.active.mockResolvedValue([
+          { id: 'l1', text: 'Be brief.', from: 'rejected', about: 'A title' },
+        ]);
+        port.removedTexts.mockResolvedValue(['Never this.']);
+        const w = await picked({ lessons: port });
+        expect(w.posted[1]).toMatchObject({
+          lessons: [{ id: 'l1', text: 'Be brief.', from: 'rejected' }],
+          removedLessons: ['Never this.'],
+          useLessons: true,
+        });
+        expect(JSON.stringify(w.posted[1])).not.toContain('A title');
+        await w.submit({
+          lessons: [
+            {
+              text: 'Say who has it.',
+              from: 'answered',
+              candidateDraftId: w.id,
+            },
+            { text: 'x'.repeat(300), from: 'answered' },
+          ],
+        });
+        expect(port.learn).toHaveBeenCalledWith([
+          {
+            text: 'Say who has it.',
+            from: 'answered',
+            draftId: w.id,
+            replaces: [],
+          },
+        ]);
+      });
+
+      it('sends how a lesson did once enough was decided, and saves what the run made of it', async () => {
+        const [A, B] = ['a', 'b'].map(
+          (c) => `${c.repeat(8)}-0000-4000-8000-000000000000`,
+        );
+        const port = lessons();
+        const old = { from: 'rejected', createdAt: '2020-01-01T00:00:00Z' };
+        port.active.mockResolvedValue([
+          {
+            id: A,
+            text: 'Be brief.',
+            ...old,
+            lookedAt: '2020-01-02T00:00:00Z',
+          },
+          { id: B, text: 'Be long.', ...old, lookedAt: null, pinned: true },
+        ]);
+        const w = await picked({ lessons: port });
+        expect(w.posted[1].lessons).toEqual([
+          { id: A, text: 'Be brief.', from: 'rejected' },
+          {
+            id: B,
+            text: 'Be long.',
+            from: 'rejected',
+            pinned: true,
+            unchecked: true,
+          },
+        ]);
+        port.care.mockRejectedValue(new Error('down'));
+        const change = {
+          ids: [A],
+          kind: 'against',
+          text: 'Say more.',
+          count: 2,
+          of: 3,
+        };
+        await w.submit({
+          lessonChanges: [change, { ids: ['x'], kind: 'same' }],
+          lessonsLookedAt: [A, 'x'],
+          lessons: [{ text: 'Say who.', from: 'answered' }],
+        });
+        expect(port.care).toHaveBeenCalledWith([change], [A], expect.any(Date));
+        // Saving the changes failed: what it learned is still saved.
+        expect(port.learn).toHaveBeenCalledTimes(1);
+      });
+
+      it("lessons that can't be read never stop a run", async () => {
+        const port = lessons();
+        port.active.mockRejectedValue(new Error('down'));
+        const w = await picked({ lessons: port });
+        expect(w.posted[1].lessons).toBeUndefined();
+        expect(w.posted[1].candidates).toHaveLength(1);
+      });
+
+      it('leaves decisions made while testing out of the feedback', async () => {
+        const w = laneWorld();
+        const f = (decisionId: string, title: string, feedback: string) => ({
+          decisionId,
+          origin: 'agent',
+          title,
+          feedback,
+          decidedAt: new Date(),
+        });
+        w.store.tests = new Set(['d3']);
+        w.decisions.rejectionFeedbackSince.mockResolvedValue([
+          f('d1', 'Real', 'Too vague'),
+          f('d2', 'Old', '[TEST] too vague'),
+          f('d3', 'On a test note', 'Too vague'),
+        ] as never);
+        await w.service.runNow(OWNER);
+        expect(w.posted[0].feedback.map((x) => x.decisionId)).toEqual(['d1']);
+      });
+
+      it('sends examples only when there are at least two', async () => {
+        const w = await withCandidate();
+        const one = { title: 'A', summary: 's', prd: {}, edited: [] };
+        w.store.accepted = [one];
+        await w.service.react(OWNER, w.id, { reaction: 'up' });
+        expect(w.posted[1].examples).toBeUndefined();
+        const x = await withCandidate();
+        x.store.accepted = [one, { ...one, title: 'Something else' }];
+        await x.service.react(OWNER, x.id, { reaction: 'up' });
+        expect(x.posted[1].examples).toHaveLength(2);
+      });
+
+      it('"I don\'t know" on a proposal with nobody left lets it go on without the answer', async () => {
+        const w = await withCandidate({ hub: [OWNER, AUTHOR] });
+        const d = w.store.drafts.find((x) => x.id === w.id)!;
+        Object.assign(d, {
+          state: 'asking',
+          reaction: 'up',
+          questions: [
+            {
+              id: 'q1',
+              text: 'Which step is slow?',
+              proposedAnswers: ['One', 'Two'],
+              status: 'asked',
+              answer: null,
+              askedAt: new Date().toISOString(),
+              holders: [AUTHOR],
+              passes: [],
+              recipients: [{ userId: AUTHOR, why: 'author' }],
+            },
+          ],
+        });
+        expect(await w.service.unsure(AUTHOR, d.id, 'q1')).toEqual({
+          passedTo: null,
+        });
         expect(d.state).toBe('with_owner');
       });
     });

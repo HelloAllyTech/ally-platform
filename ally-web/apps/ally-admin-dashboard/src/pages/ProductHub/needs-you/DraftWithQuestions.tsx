@@ -9,6 +9,7 @@ import { Button } from "../HubButton";
 import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { QuestionCard, SECTIONS } from "./GeneratedDraftPage";
+import { UnfinishedMark, UnsureMark, WhenAnswered, WrittenOrUnderstood } from "./WaitingIdea";
 
 const sectionLabel = (draft: HubGeneratedDraft, key: string): string =>
   draft.case?.criteria.find(x => x.key === key)?.label ?? hubAgentCopy.draft.sections[key] ?? key;
@@ -56,48 +57,52 @@ const Body: React.FC<{ draft: HubGeneratedDraft; tag?: React.ReactNode }> = ({ d
         className="flex min-w-0 flex-col gap-3 border border-solid border-border-light bg-white p-4 sm:p-6 lg:flex-[1.35]"
       >
         {tag}
+        <UnfinishedMark draft={draft} />
         <h2 className="m-0 text-xl font-semibold text-typography-900">{draft.title}</h2>
         {draft.summary && (
           <p className="m-0 text-base text-typography-900" data-testid="hub-decision-context">
             {draft.summary}
           </p>
         )}
-        {keys.length > 0 && (
-          <div className="lg:hidden">
-            <Button kind="ghost" size="sm" onClick={() => setReading(v => !v)}>
-              {reading ? c.hideDraft : c.readDraft(keys.length)}
-            </Button>
+        <WrittenOrUnderstood draft={draft}>
+          {keys.length > 0 && (
+            <div className="lg:hidden">
+              <Button kind="ghost" size="sm" onClick={() => setReading(v => !v)}>
+                {reading ? c.hideDraft : c.readDraft(keys.length)}
+              </Button>
+            </div>
+          )}
+          <div className={`${reading ? "flex" : "hidden"} flex-col gap-3 lg:flex`}>
+            {keys.map(k => {
+              const lit = filling.has(k);
+              return (
+                <section
+                  key={k}
+                  data-testid="hub-draft-card-section"
+                  data-filling={lit || undefined}
+                  className={`flex flex-col gap-1 border border-solid p-3 ${
+                    lit ? "border-primary-500 bg-primary-50" : "border-transparent"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="m-0 text-sm font-semibold text-typography-700">
+                      {sectionLabel(draft, k)}
+                    </h3>
+                    <UnsureMark draft={draft} section={k} />
+                    {lit && (
+                      <span className="bg-white px-1.5 text-xs text-primary-600">
+                        {c.yourQuestionFills}
+                      </span>
+                    )}
+                  </div>
+                  <p className="m-0 whitespace-pre-wrap text-sm text-typography-900">
+                    {draft.prd[k] || hubAgentCopy.draft.notAnswered}
+                  </p>
+                </section>
+              );
+            })}
           </div>
-        )}
-        <div className={`${reading ? "flex" : "hidden"} flex-col gap-3 lg:flex`}>
-          {keys.map(k => {
-            const lit = filling.has(k);
-            return (
-              <section
-                key={k}
-                data-testid="hub-draft-card-section"
-                data-filling={lit || undefined}
-                className={`flex flex-col gap-1 border border-solid p-3 ${
-                  lit ? "border-primary-500 bg-primary-50" : "border-transparent"
-                }`}
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="m-0 text-sm font-semibold text-typography-700">
-                    {sectionLabel(draft, k)}
-                  </h3>
-                  {lit && (
-                    <span className="bg-white px-1.5 text-xs text-primary-600">
-                      {c.yourQuestionFills}
-                    </span>
-                  )}
-                </div>
-                <p className="m-0 whitespace-pre-wrap text-sm text-typography-900">
-                  {draft.prd[k] || hubAgentCopy.draft.notAnswered}
-                </p>
-              </section>
-            );
-          })}
-        </div>
+        </WrittenOrUnderstood>
         <Link to={hubPath.generatedDraft(draft.id)} className="self-start text-sm text-primary-500">
           {c.openDraft}
         </Link>
@@ -119,7 +124,7 @@ const Body: React.FC<{ draft: HubGeneratedDraft; tag?: React.ReactNode }> = ({ d
                 {c.fills(sectionLabel(draft, q.criterionKey))}
               </span>
             )}
-            <QuestionCard draftId={draft.id} question={q} />
+            <QuestionCard draft={draft} question={q} />
           </div>
         ))}
         {others.map(q => (
@@ -139,7 +144,7 @@ const Body: React.FC<{ draft: HubGeneratedDraft; tag?: React.ReactNode }> = ({ d
             <p className="m-0 text-sm text-typography-700">{q.text}</p>
           </div>
         ))}
-        <p className="m-0 text-xs text-typography-700">{c.whenAnswered}</p>
+        <WhenAnswered draft={draft} />
       </aside>
     </div>
   );

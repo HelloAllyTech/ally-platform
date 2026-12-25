@@ -1,6 +1,11 @@
 """The drafter subagent: one structured call per theme, side by side.
 
     plan --Send(theme)--> draft_one (parallel) --> report
+    plan --Send(idea)--> take_up --> draft_one | ask | report
+
+`take_up` (12-25) comes first for an idea picked to be written up: it goes on from what
+people answered, which may end the idea, and one with too little behind it goes to `ask`
+before a draft is paid for (asking.py). A step that keeps failing costs only its idea.
 
 Each call writes the draft PRD (every required section), a two-sentence summary,
 claims with the refs that support them, the strategy goal it serves (or none), and
@@ -16,20 +21,42 @@ from __future__ import annotations
 import json
 import re
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Literal, Optional
 
 from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import Send
+from langgraph.types import Command, Send
 
+from app.core.product_hub.generator.asking import (
+    answer_signals,
+    ask,
+    kinds_left,
+    read_answers,
+    stop_of,
+)
+from app.core.product_hub.generator.lessons import is_test, read_by_writer
 from app.core.product_hub.generator.lookup import look_up
 from app.core.product_hub.generator.mini_prd import (
     MINI_PRD_SCHEMA,
     read_mini_prd,
     rejections_for,
 )
-from app.core.product_hub.generator.runtime import BudgetSpentError, HubRun
-from app.core.product_hub.generator.signals import cosine, keys_named, shown
+from app.core.product_hub.generator.prompts import GO_ON_ASK, READ_ASK
+from app.core.product_hub.generator.runtime import (
+    RETRY,
+    BudgetSpentError,
+    HubRun,
+    not_judged,
+)
+from app.core.product_hub.generator.schemas import CandidateIn
+from app.core.product_hub.generator.signals import (
+    BELOW_BAR,
+    bar_counts,
+    cosine,
+    keys_named,
+    meets_bar,
+    shown,
+)
 from app.core.product_hub.generator.state import SubagentState
 
 #: Similar Opportunities shown to the drafter (and whose people are candidates).
@@ -250,7 +277,7 @@ async def similar_opportunities(run: HubRun, theme: Dict[str, Any]):
 
 async def past_rejections(run: HubRun, theme: Dict[str, Any]) -> List[Dict[str, Any]]:
     """What the product owner turned down before, and why, for this theme's draft."""
-    past = [f for f in run.request.feedback if f.title]
+    past = [f for f in run.request.feedback if f.title and not is_test(f)]
     if not past:
         return []
     vectors = await run.embed(
@@ -260,7 +287,17 @@ async def past_rejections(run: HubRun, theme: Dict[str, Any]) -> List[Dict[str, 
     return rejections_for(past, [cosine(vectors[0], v) for v in vectors[1:]])
 
 
-def build_drafter_graph(run: HubRun):
+async def _nothing_settled(c: CandidateIn, theme: Dict[str, Any]) -> bool:
+    return False
+
+
+def build_drafter_graph(
+    run: HubRun,
+    settled: Callable[
+        [CandidateIn, Dict[str, Any]], Awaitable[bool]
+    ] = _nothing_settled,
+):
+    """`settled`: whether no answer could save this idea (the reviewer's hard stops)."""
     req = run.request
     # Piece 12: with the Opportunity case's criteria, the draft answers them, as the
     # manual interview does; otherwise the older PRD sections.
@@ -277,6 +314,7 @@ def build_drafter_graph(run: HubRun):
         ]
     )
     goal_ids = {g.id for g in req.strategy.goals}
+    ideas = {c.theme_key: c for c in req.candidates}
 
     def plan(state: SubagentState):
         themes = state.get("themes") or {}
@@ -288,7 +326,7 @@ def build_drafter_graph(run: HubRun):
             return [Send("report", {"key": ""})]
         return [
             Send(
-                "draft_one",
+                "take_up" if k in ideas else "draft_one",
                 {
                     "key": k,
                     "themes": themes,
@@ -297,6 +335,47 @@ def build_drafter_graph(run: HubRun):
             )
             for k in keys
         ]
+
+    async def take_up(
+        state: SubagentState,
+    ) -> Command[Literal["draft_one", "ask", "report"]]:
+        key = state["key"]
+        c = ideas[key]
+        await read_answers(run, c)
+        stop = await stop_of(run, c)
+        if stop:
+            reason = f"a person's answer ended it: {stop['kind']}"
+            verdict = {"passed": False, "reason": reason, "stopped": stop}
+            return Command(update={"verdicts": {key: verdict}}, goto="report")
+        theme = state["themes"][key]
+        signals = {**theme["signals"], **answer_signals(run, c)}
+        found = list(signals.values())
+        theme = {
+            **theme,
+            "signals": signals,
+            "refs": list(signals),
+            "counts": bar_counts(found),
+        }
+        picked = req.owner_chosen if c.picked is None else c.picked
+        short = None if picked else meets_bar(found, req.evidence_bar)
+        step = {
+            "key": key,
+            "themes": {key: theme},
+            "findings": state.get("findings") or {},
+        }
+        if short and kinds_left(run, c) and not await settled(c, theme):
+            goto = Send("ask", {**step, "failed": f"{BELOW_BAR}: {short}"})
+        else:
+            goto = Send("draft_one", step)
+        return Command(update={"themes": {key: theme}}, goto=goto)
+
+    async def ask_first(state: SubagentState) -> Dict[str, Any]:
+        key = state["key"]
+        c = ideas[key]
+        signals = list(state["themes"][key]["signals"].values())
+        earlier = c.draft.model_dump(by_alias=True) if c.draft else None
+        verdict = await ask(run, c, state["failed"], signals, earlier)
+        return {"verdicts": {key: verdict}}
 
     async def draft_one(state: SubagentState) -> Dict[str, Any]:
         key = state["key"]
@@ -362,10 +441,25 @@ def build_drafter_graph(run: HubRun):
                 else {}
             ),
         }
+        idea = f"{theme['title']}. {theme['problem']}"
+        learned = await read_by_writer(run, key, idea)
+        body.update(learned)
+        before = ideas.get(key)
+        answered = bool(before and before.answers)
+        if answered:
+            body["answersFromPeople"] = [
+                {"asked": a.question, "answer": a.answer, "by": a.name, "on": a.at[:10]}
+                for a in before.answers
+            ]
+            if before.draft:
+                body["earlierVersion"] = before.draft.model_dump(by_alias=True)
         out = await run.guard.structured(
             "drafter",
             role,
-            "Write the draft Opportunity for this theme.\n\n"
+            "Write the draft Opportunity for this theme."
+            + (GO_ON_ASK if answered else "")
+            + (READ_ASK if learned else "")
+            + "\n\n"
             + json.dumps(body, ensure_ascii=False),
         )
         if out.status == "budget":
@@ -454,9 +548,16 @@ def build_drafter_graph(run: HubRun):
         return {"messages": [AIMessage(content=text)]}
 
     g = StateGraph(SubagentState)
-    g.add_node("draft_one", draft_one)
-    g.add_node("report", report)
-    g.add_conditional_edges(START, plan, ["draft_one", "report"])
+    for name, step in (
+        ("take_up", take_up),
+        ("ask", ask_first),
+        ("draft_one", draft_one),
+    ):
+        g.add_node(name, step, retry_policy=RETRY, error_handler=not_judged(run))
+    # Once, when every idea is done, however many steps each took.
+    g.add_node("report", report, defer=True)
+    g.add_conditional_edges(START, plan, ["take_up", "draft_one", "report"])
     g.add_edge("draft_one", "report")
+    g.add_edge("ask", "report")
     g.add_edge("report", END)
     return g.compile(name="product_hub_drafter")

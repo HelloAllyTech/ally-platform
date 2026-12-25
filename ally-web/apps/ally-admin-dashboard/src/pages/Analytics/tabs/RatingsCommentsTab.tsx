@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 
 import {
+  Card,
   RowButton,
   TableFrame,
   TableBody,
@@ -12,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { MultiSelect, Search, Tile } from "@ally-ui-mono/ui-shared";
+import { MultiSelect, Search } from "@ally-ui-mono/ui-shared";
 import { useGetLearnerFeedbackQuery, useGetTenantsQuery } from "@api";
 import { Button } from "@components";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
@@ -92,14 +93,14 @@ const SummaryStrip = ({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Tile className="analytics-kpi">
+        <Card>
           <p className="text-sm text-typography-600 mb-2">Ratings</p>
           <p className="text-2xl font-medium text-typography-900">
             {summary.ratings.toLocaleString()}
           </p>
           <p className="text-xs text-typography-500 mt-1">Roleplays a learner rated</p>
-        </Tile>
-        <Tile className="analytics-kpi">
+        </Card>
+        <Card>
           <p className="text-sm text-typography-600 mb-2">With a comment</p>
           <p className="text-2xl font-medium text-typography-900">
             {summary.withComment.toLocaleString()}
@@ -107,14 +108,14 @@ const SummaryStrip = ({
           <p className="text-xs text-typography-500 mt-1">
             {commentPct === null ? "—" : `${commentPct}% of ratings`}
           </p>
-        </Tile>
-        <Tile className="analytics-kpi">
+        </Card>
+        <Card>
           <p className="text-sm text-typography-600 mb-2">Average rating</p>
           <p className="text-2xl font-medium text-typography-900">
             {summary.avgRating === null ? "—" : `${summary.avgRating.toFixed(2)} / 5`}
           </p>
           <p className="text-xs text-typography-500 mt-1">Mean of the 1–5 stars</p>
-        </Tile>
+        </Card>
       </div>
       {/* One button per star: the bar is the count, the click narrows the feed
           to that star (and clicking it again clears it). */}

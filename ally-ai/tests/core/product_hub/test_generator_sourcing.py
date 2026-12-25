@@ -173,6 +173,22 @@ async def test_a_repair_that_cannot_be_shown_to_work_fails(
 
 
 @pytest.mark.asyncio
+async def test_an_error_after_the_rewrite_never_pays_for_it_again(judged, monkeypatch):
+    real = sourcing._ask
+
+    async def ask(run, state, questions):
+        if run.guard.calls:
+            raise TimeoutError("provider")
+        return await real(run, state, questions)
+
+    monkeypatch.setattr(sourcing, "_ask", ask)
+    run, did = make_run(Guard(WITHOUT)), sourcing.Repair()
+    draft = make_draft(OK, ("outcome", "It saves an hour", []))
+    assert await sourcing.source_or_remove(run, "k", draft, did=did) is None
+    assert did.retried and did.slip is None and len(run.guard.calls) == 1
+
+
+@pytest.mark.asyncio
 async def test_what_hurts_still_needs_a_source(judged):
     run = make_run(Guard(WITHOUT))
     draft = make_draft(

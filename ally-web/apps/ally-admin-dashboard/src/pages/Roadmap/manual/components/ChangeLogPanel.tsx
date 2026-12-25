@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 
+import { MoreVertical } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { OverflowMenuItem, SidePanel } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Dialog, Menu, SidePanel } from "@ally-ui-mono/design-system";
 import { useGetManualChangesQuery, useRevertManualPageMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, OverflowMenu, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { ManualChangeRow } from "@types";
@@ -68,14 +69,18 @@ const ChangeList: React.FC<{
             </p>
           </div>
           {onRestore && slug && index > 0 && (
-            <OverflowMenu
-              aria-label={copy.actions}
-              iconDescription={copy.actions}
-              flipped
-              size="sm"
-            >
-              <OverflowMenuItem itemText={copy.restore} onClick={() => onRestore(change)} />
-            </OverflowMenu>
+            <Menu
+              trigger={
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  aria-label={copy.actions}
+                  icon={<MoreVertical aria-hidden />}
+                />
+              }
+              items={[{ id: "restore", label: copy.restore, onSelect: () => onRestore(change) }]}
+            />
           )}
         </li>
       ))}
@@ -113,10 +118,10 @@ export const ChangeLogPanel: React.FC<{
     <>
       <SidePanel
         open={open}
-        onClose={onClose}
-        side="right"
-        width="28rem"
-        closeLabel={copy.close}
+        onOpenChange={next => {
+          if (!next) onClose();
+        }}
+        size="sm"
         title={slug ? copy.title(pageTitle ?? slug) : copy.recentTitle}
       >
         <div className="ally-v2 px-1">
@@ -125,20 +130,28 @@ export const ChangeLogPanel: React.FC<{
           )}
         </div>
       </SidePanel>
-      <Modal
+      <Dialog
         open={!!restoring}
-        size="xs"
-        modalHeading={copy.confirmTitle}
-        primaryButtonText={copy.confirm}
-        secondaryButtonText={copy.cancel}
-        primaryButtonDisabled={isLoading}
-        onRequestClose={() => setRestoring(null)}
-        onRequestSubmit={restore}
+        size="sm"
+        title={copy.confirmTitle}
+        onOpenChange={next => {
+          if (!next) setRestoring(null);
+        }}
+        footer={
+          <>
+            <DsButton variant="secondary" onClick={() => setRestoring(null)}>
+              {copy.cancel}
+            </DsButton>
+            <DsButton variant="primary" disabled={isLoading} onClick={() => void restore()}>
+              {copy.confirm}
+            </DsButton>
+          </>
+        }
       >
         <p className="text-sm text-typography-800">
           {restoring ? copy.confirmBody(formatRelativeTime(restoring.at)) : ""}
         </p>
-      </Modal>
+      </Dialog>
     </>
   );
 };

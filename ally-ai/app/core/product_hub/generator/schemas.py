@@ -261,6 +261,20 @@ class AskLimitsIn(_Camel):
     per_run: int = 3
 
 
+class EditIn(_Camel):
+    section: str
+    before: str = ""
+    after: str = ""
+
+
+class LessonOutcomeIn(_Camel):
+    """One decided proposal: what the product owner said or changed. Neither: it was
+    accepted as it was."""
+
+    feedback: str = ""
+    edited: List[EditIn] = Field(default_factory=list)
+
+
 class LessonIn(_Camel):
     """12-25: something the drafter learned about writing. All but `check` came from a
     person, and win over it."""
@@ -268,12 +282,13 @@ class LessonIn(_Camel):
     id: str
     text: str
     source: LessonFrom = Field(alias="from")
-
-
-class EditIn(_Camel):
-    section: str
-    before: str = ""
-    after: str = ""
+    #: Put back by a person: read, and never changed by the agent again.
+    pinned: bool = False
+    #: Not compared with the others yet.
+    unchecked: bool = False
+    #: What came of the proposals written with it; only when enough were decided since
+    #: it was last looked at.
+    outcomes: List[LessonOutcomeIn] = Field(default_factory=list)
 
 
 class ExampleIn(_Camel):
@@ -359,6 +374,8 @@ class GeneratorRunRequest(_Camel):
     candidates: List[CandidateIn] = Field(default_factory=list)
     #: 12-25 (additive): None (an older ally-be): it never asks, and drops as before.
     ask_limits: Optional[AskLimitsIn] = None
+    #: Off: still learned (and not repeated), but no writing step reads them.
+    use_lessons: bool = True
     lessons: List[LessonIn] = Field(default_factory=list)
     removed_lessons: List[str] = Field(default_factory=list)
     examples: List[ExampleIn] = Field(default_factory=list)
@@ -449,6 +466,8 @@ class DraftOut(_Camel):
     lane_id: Optional[str] = None
     #: 12-25: the doubts the product owner reads, by the check that raised each.
     doubts: List[DoubtOut] = Field(default_factory=list)
+    #: 12-25: the lessons its writing steps read, so what became of it says how they do.
+    lesson_ids: List[str] = Field(default_factory=list)
 
 
 class WaitingForOut(_Camel):
@@ -489,6 +508,20 @@ class LessonOut(_Camel):
     candidate_draft_id: Optional[str] = None
     #: Active lessons it merges or stands in for.
     replaces: List[str] = Field(default_factory=list)
+
+
+class LessonChangeOut(_Camel):
+    """12-25: active lessons (`ids`) the agent rewrote or merged into `text`, or with no
+    `text` took off the list."""
+
+    ids: List[str]
+    #: People went `against` it, the problem came `again`, or two say the `same` or
+    #: `clash`.
+    kind: Literal["against", "again", "same", "clash"]
+    text: Optional[str] = None
+    #: How many of the decided proposals said so.
+    count: int = 0
+    of: int = 0
 
 
 class CandidateOut(_Camel):
@@ -557,6 +590,8 @@ class SubmitDrafts(_Camel):
     held: List[HeldOut] = Field(default_factory=list)
     stopped: List[StoppedOut] = Field(default_factory=list)
     lessons: List[LessonOut] = Field(default_factory=list)
+    lesson_changes: List[LessonChangeOut] = Field(default_factory=list)
+    lessons_looked_at: List[str] = Field(default_factory=list)
     report: ReportOut = Field(default_factory=ReportOut)
 
     def wire(self) -> Dict[str, Any]:

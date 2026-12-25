@@ -38,8 +38,15 @@ export interface GeneratedDraftDecisionPort {
     ideaId?: string;
     pinned?: boolean;
   }>;
-  /** After the accept commits: the PRD writer writes the full PRD (12-24: on every accept). */
-  afterAccept?(out: { ideaId?: string; pinned?: boolean }): void;
+  /**
+   * After the accept commits: the PRD writer writes the full PRD (12-24: on every accept), and
+   * the success signal's figure is saved (12-25).
+   */
+  afterAccept?(out: {
+    opportunityId?: string;
+    ideaId?: string;
+    pinned?: boolean;
+  }): void;
   /** Mark the draft rejected. Nobody reopens a generated draft; the feedback stays on the row. */
   reject(
     m: EntityManager,

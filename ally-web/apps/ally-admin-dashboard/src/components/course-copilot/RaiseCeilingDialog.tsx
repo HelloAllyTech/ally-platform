@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { ComposedModal, ModalBody, NumberInput } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button as DsButton, Dialog, Field, NumberField } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { formatUsd } from "./courseCopilotFormat";
@@ -84,64 +83,69 @@ export const RaiseCeilingDialog: React.FC<RaiseCeilingDialogProps> = ({
   };
 
   return (
-    <ComposedModal open={isOpen} onClose={onClose} size="sm">
-      <ModalBody>
-        <div className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold text-typography-900">{strings.title}</h2>
-          <p className="text-sm text-typography-800">{held ? strings.heldIntro : strings.intro}</p>
+    <Dialog
+      open={isOpen}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+      size="sm"
+      title={strings.title}
+      footer={
+        <>
+          <DsButton variant="secondary" onClick={onClose}>
+            {strings.cancel}
+          </DsButton>
+          <DsButton
+            variant="primary"
+            disabled={!isValid || isSaving}
+            onClick={() => void handleSubmit()}
+          >
+            {held ? strings.submitHeld : strings.submit}
+          </DsButton>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <p className="text-sm text-typography-800">{held ? strings.heldIntro : strings.intro}</p>
 
-          <dl className="flex gap-6 text-sm">
-            <div>
-              <dt className="text-xs tracking-wide text-typography-700">{strings.spentLabel}</dt>
-              <dd className="font-medium text-typography-900">{formatUsd(spentUsd)}</dd>
-            </div>
-            <div>
-              <dt className="text-xs tracking-wide text-typography-700">{strings.currentLabel}</dt>
-              <dd className="font-medium text-typography-900">
-                {ceilingUsd > 0 ? formatUsd(ceilingUsd) : strings.currentNone}
-              </dd>
-            </div>
-            {neededUsd !== null && (
-              <div>
-                <dt className="text-xs tracking-wide text-typography-700">
-                  {strings.estimateLabel}
-                </dt>
-                <dd className="font-medium text-typography-900">{formatUsd(neededUsd)}</dd>
-              </div>
-            )}
-          </dl>
-
+        <dl className="flex gap-6 text-sm">
           <div>
-            <NumberInput
-              id="course-copilot-raise-budget"
-              label={strings.newLabel}
-              hideSteppers
-              min={0}
-              value={value}
-              invalid={value.trim() !== "" && !isValid}
-              invalidText={strings.invalid(formatUsd(spentUsd))}
-              onChange={(_event: unknown, state: { value: number | string } | undefined) =>
-                setValue(state?.value === undefined ? "" : String(state.value))
-              }
-            />
-            <p className="mt-1 text-xs text-typography-700">{strings.newHint}</p>
+            <dt className="text-xs tracking-wide text-typography-700">{strings.spentLabel}</dt>
+            <dd className="font-medium text-typography-900">{formatUsd(spentUsd)}</dd>
           </div>
+          <div>
+            <dt className="text-xs tracking-wide text-typography-700">{strings.currentLabel}</dt>
+            <dd className="font-medium text-typography-900">
+              {ceilingUsd > 0 ? formatUsd(ceilingUsd) : strings.currentNone}
+            </dd>
+          </div>
+          {neededUsd !== null && (
+            <div>
+              <dt className="text-xs tracking-wide text-typography-700">{strings.estimateLabel}</dt>
+              <dd className="font-medium text-typography-900">{formatUsd(neededUsd)}</dd>
+            </div>
+          )}
+        </dl>
 
-          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <Button kind="tertiary" className="max-sm:!w-full max-sm:!max-w-none" onClick={onClose}>
-              {strings.cancel}
-            </Button>
-            <Button
-              kind="primary"
-              className="max-sm:!w-full max-sm:!max-w-none"
-              disabled={!isValid || isSaving}
-              onClick={() => void handleSubmit()}
-            >
-              {held ? strings.submitHeld : strings.submit}
-            </Button>
-          </div>
+        <div>
+          <Field
+            id="course-copilot-raise-budget"
+            label={strings.newLabel}
+            error={
+              value.trim() !== "" && !isValid ? strings.invalid(formatUsd(spentUsd)) : undefined
+            }
+          >
+            <NumberField
+              min={0}
+              value={parsed !== null && Number.isFinite(parsed) ? parsed : null}
+              decrementLabel={`Decrease ${strings.newLabel}`}
+              incrementLabel={`Increase ${strings.newLabel}`}
+              onValueChange={next => setValue(next === null ? "" : String(next))}
+            />
+          </Field>
+          <p className="mt-1 text-xs text-typography-700">{strings.newHint}</p>
         </div>
-      </ModalBody>
-    </ComposedModal>
+      </div>
+    </Dialog>
   );
 };

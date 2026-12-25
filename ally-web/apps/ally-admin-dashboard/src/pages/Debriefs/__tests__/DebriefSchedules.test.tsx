@@ -184,7 +184,9 @@ describe("Settings › Schedules: engineering only", () => {
     page();
     expect(screen.queryByRole("link", { name: s.columns.job })).toBeNull();
     // More holds only the tabs that overflow below lg (it is hidden at lg and up): no Schedules.
-    fireEvent.click(screen.getByRole("button", { name: en.debriefs.settingsPage.more }));
+    fireEvent.keyDown(screen.getByRole("button", { name: en.debriefs.settingsPage.more }), {
+      key: "Enter",
+    });
     expect(
       within(screen.getByRole("menu"))
         .getAllByRole("menuitem")
@@ -211,7 +213,9 @@ describe("Settings › Schedules: engineering only", () => {
     h.features = ["debrief_schedules"];
     page();
     expect(screen.queryByTestId("schedules-table")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: en.debriefs.settingsPage.more }));
+    fireEvent.keyDown(screen.getByRole("button", { name: en.debriefs.settingsPage.more }), {
+      key: "Enter",
+    });
     const menu = screen.getByRole("menu");
     expect(
       within(menu)
@@ -244,7 +248,9 @@ describe("Settings › Schedules: engineering only", () => {
     h.features = [FeatureToggleKey.CONTEXT_LIBRARY];
     h.permissions = [Permissions.VIEW_CONTEXT_LIBRARY];
     page();
-    fireEvent.click(screen.getByRole("button", { name: en.debriefs.settingsPage.more }));
+    fireEvent.keyDown(screen.getByRole("button", { name: en.debriefs.settingsPage.more }), {
+      key: "Enter",
+    });
     const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
     expect(items.map(i => i.textContent)).toEqual([
       en.debriefs.settingsPage.nav.weights,

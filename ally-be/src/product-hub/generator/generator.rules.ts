@@ -1,3 +1,4 @@
+import { lessonIdsOf } from './agent-lessons.rules';
 import { PRD_ALL_SECTIONS } from '../prd-document/prd-document.constants';
 import { parseMiniPrd, type MiniPrd } from './mini-prd.rules';
 import {
@@ -21,6 +22,7 @@ import {
   type RecipientReason,
   type SignalSource,
 } from './generator.constants';
+import { DOUBT_CHECKS, type Doubt } from './ask.constants';
 
 /**
  * Chunk 13g: the generator's pure rules: Settings › Hub agent, the weekly schedule in IST, the
@@ -112,6 +114,7 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
       r.candidateCards === undefined
         ? HUB_AGENT_DEFAULTS.candidateCards
         : r.candidateCards === true,
+    useLessons: r.useLessons !== false,
     dailyNotes:
       r.dailyNotes === undefined
         ? HUB_AGENT_DEFAULTS.dailyNotes
@@ -195,7 +198,8 @@ export function patchHubAgentSettings(
       key === 'autoDraft' ||
       key === 'candidateCards' ||
       key === 'laneHypotheses' ||
-      key === 'dailyNotes'
+      key === 'dailyNotes' ||
+      key === 'useLessons'
     ) {
       if (typeof value !== 'boolean') fail('That switch must be on or off.');
       next[key] = value as boolean;
@@ -380,6 +384,10 @@ export const NOT_WRITTEN = 'The Hub agent did not write a draft for it.';
 export const neverJudged = (reason: string): boolean =>
   reason === NOT_WRITTEN || /^not reviewed/.test(reason);
 
+/** The words ally-ai gives an idea it couldn't ask about: the run had asked enough already. */
+export const asksLater = (reason: string): boolean =>
+  /^waits to ask/.test(reason);
+
 /** Today's themes left out, each counted once however many runs met it, the biggest group first. */
 export function leftOutToday(
   reports: (Record<string, unknown> | null | undefined)[],
@@ -390,6 +398,8 @@ export function leftOutToday(
     for (const x of Array.isArray(report?.dropped)
       ? (report.dropped as Record<string, unknown>[])
       : []) {
+      // 12-25: one that only waits its turn to ask a person isn't left out.
+      if (asksLater(String(x?.reason ?? ''))) continue;
       const key = str(x?.themeKey, L.THEME_KEY_MAX) ?? `-${nameless++}`;
       kinds.set(key, leftOutKind(String(x?.reason ?? '')));
     }
@@ -398,6 +408,21 @@ export function leftOutToday(
   return LEFT_OUT_KINDS.map((kind) => ({ kind, count: count(kind) }))
     .filter((x) => x.count > 0)
     .sort((a, b) => b.count - a.count);
+}
+
+/** 12-25: how many ideas today's runs asked a person about, and how many an answer ended. */
+export function askedToday(
+  reports: (Record<string, unknown> | null | undefined)[],
+): { asking: number; stopped: number } {
+  const ideas = (key: 'held' | 'stopped') =>
+    new Set(
+      reports.flatMap((r) =>
+        Array.isArray(r?.[key])
+          ? (r[key] as { draftId?: string }[]).map((x) => x?.draftId)
+          : [],
+      ),
+    ).size;
+  return { asking: ideas('held'), stopped: ideas('stopped') };
 }
 
 /** What this run may spend: the cap, or what is left this month, whichever is less. */
@@ -546,6 +571,10 @@ export interface GateDraft {
     /** 12-23: how a proposal the product owner asked for doesn't fit the definitions. */
     remark?: string;
   };
+  /** 12-25: what the product owner is warned about, by the check that raised it. */
+  doubts?: Doubt[];
+  /** 12-25: the lessons its writing steps read. */
+  lessonIds?: string[];
   exploration: boolean;
   /** Piece 12: the idea type the draft picked, when the run sent types. */
   typeId?: string | null;
@@ -602,6 +631,11 @@ export interface GateContext {
   seenRefs: Set<string>;
   /** Piece 7: source refs of the signals packed into this run's inputs. */
   packedRefs?: Set<string>;
+  /**
+   * 12-25: what people answered about the ideas this run drafts, by source ref: who it counts for in
+   * the evidence bar, or null when it is about their own note (never a second source).
+   */
+  answers?: Map<string, number | null>;
   /** Piece 12: the Opportunity case the run sent; drafts answer it in place of PRD sections. */
   case?: GateCase | null;
   /** Piece 12: the idea types the run sent, key → id. */
@@ -653,7 +687,7 @@ export function titleOverlap(a: string, b: string): number {
 }
 
 /** A submit's signals: shape only (whether each was in the run is `signalProblem`'s job). */
-function parseSignals(raw: unknown): GateSignal[] | string {
+export function parseSignals(raw: unknown): GateSignal[] | string {
   if (!Array.isArray(raw) || !raw.length) return 'no signals';
   if (raw.length > L.SIGNALS_MAX) return 'too many signals';
   const signals: GateSignal[] = [];
@@ -748,6 +782,57 @@ export function withinQuestions(d: GateDraft, max: number): GateDraft {
   return { ...d, prd, questions: d.questions.slice(0, max) };
 }
 
+/** One question's shape, or why it isn't one. `knows`: whether an answer may settle that check. */
+export function parseQuestion(
+  q: Record<string, unknown>,
+  knows: (criterionKey: string) => boolean,
+): GateQuestion | string {
+  const text = str(q?.text, L.QUESTION_MAX);
+  if (!text) return 'a question without text';
+  const answers = Array.isArray(q.proposedAnswers)
+    ? (q.proposedAnswers as unknown[])
+        .map((a) => str(a, L.ANSWER_OPTION_MAX))
+        .filter((a): a is string => !!a)
+    : [];
+  if (answers.length < L.ANSWERS_MIN || answers.length > L.ANSWERS_MAX)
+    return `a question needs ${L.ANSWERS_MIN} to ${L.ANSWERS_MAX} proposed answers`;
+  const recipients = Array.isArray(q.recipients)
+    ? (q.recipients as Record<string, unknown>[]).map((r) => ({
+        userId: Number(r?.userId),
+        why: r?.why as RecipientReason,
+      }))
+    : [];
+  // 12-25: with nobody named it goes to whoever Settings lists, then the owners (`questionsOf`).
+  if (
+    recipients.length > L.RECIPIENTS_MAX ||
+    recipients.some(
+      (r) =>
+        !Number.isInteger(r.userId) ||
+        r.userId <= 0 ||
+        !RECIPIENT_REASONS.includes(r.why),
+    )
+  )
+    return "a question for someone who can't be asked";
+  return {
+    text,
+    proposedAnswers: answers,
+    recipients,
+    ...(typeof q?.criterionKey === 'string' && knows(q.criterionKey)
+      ? { criterionKey: q.criterionKey }
+      : {}),
+  };
+}
+
+function parseDoubts(raw: unknown): Doubt[] {
+  return (Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [])
+    .flatMap((x) => {
+      const check = DOUBT_CHECKS.find((k) => k === x?.check);
+      const text = typeof x?.text === 'string' ? x.text.trim() : '';
+      return check && text ? [{ check, text: text.slice(0, 600) }] : [];
+    })
+    .slice(0, DOUBT_CHECKS.length);
+}
+
 export function parseDraft(
   raw: unknown,
   kase?: GateCase | null,
@@ -814,42 +899,9 @@ export function parseDraft(
   if (d.questions.length > L.QUESTIONS_MAX) return 'too many questions';
   const questions: GateQuestion[] = [];
   for (const q of d.questions as Record<string, unknown>[]) {
-    const text = str(q?.text, L.QUESTION_MAX);
-    if (!text) return 'a question without text';
-    const answers = Array.isArray(q.proposedAnswers)
-      ? (q.proposedAnswers as unknown[])
-          .map((a) => str(a, L.ANSWER_OPTION_MAX))
-          .filter((a): a is string => !!a)
-      : [];
-    if (answers.length < L.ANSWERS_MIN || answers.length > L.ANSWERS_MAX)
-      return `a question needs ${L.ANSWERS_MIN} to ${L.ANSWERS_MAX} proposed answers`;
-    const recipients = Array.isArray(q.recipients)
-      ? (q.recipients as Record<string, unknown>[]).map((r) => ({
-          userId: Number(r?.userId),
-          why: r?.why as RecipientReason,
-        }))
-      : [];
-    // 12-25: with nobody named it goes to whoever Settings lists, then the owners (`questionsOf`).
-    if (
-      recipients.length > L.RECIPIENTS_MAX ||
-      recipients.some(
-        (r) =>
-          !Number.isInteger(r.userId) ||
-          r.userId <= 0 ||
-          !RECIPIENT_REASONS.includes(r.why),
-      )
-    )
-      return "a question for someone who can't be asked";
-    const criterionKey =
-      kase && typeof q?.criterionKey === 'string' && prd[q.criterionKey]
-        ? q.criterionKey
-        : undefined;
-    questions.push({
-      text,
-      proposedAnswers: answers,
-      recipients,
-      ...(criterionKey ? { criterionKey } : {}),
-    });
+    const read = parseQuestion(q, (key) => !!kase && !!prd[key]);
+    if (typeof read === 'string') return read;
+    questions.push(read);
   }
 
   const rv = (d.reviewer ?? {}) as Record<string, unknown>;
@@ -873,6 +925,8 @@ export function parseDraft(
         ? { remark: rv.remark.trim().slice(0, 600) }
         : {}),
     },
+    doubts: parseDoubts(d.doubts),
+    lessonIds: lessonIdsOf(d.lessonIds),
     exploration: d.exploration === true,
     typeId:
       typeof d.typeKey === 'string' ? (typeIds?.get(d.typeKey) ?? null) : null,
@@ -889,8 +943,10 @@ export function parseDraft(
 }
 
 /** Why a signal can't be cited in this run, or null when it can. */
-function signalProblem(s: GateSignal, ctx: GateContext): string | null {
+export function signalProblem(s: GateSignal, ctx: GateContext): string | null {
   const enabled = new Set<string>(enabledSources(ctx.settings));
+  if (ctx.answers?.has(s.sourceRef))
+    return s.source === 'draft_answers' ? null : 'an answer cited as a note';
   if (
     s.source !== 'feedback' &&
     s.source !== 'opportunity' &&
@@ -956,8 +1012,16 @@ function draftProblem(
   }
   const distinct = new Set(
     d.signals
-      .filter((s) => !CONTEXT_SOURCES.has(s.source))
-      .map((s) => (SIZING_SOURCES.has(s.source) ? s.source : s.sourceRef)),
+      .filter(
+        (s) =>
+          !CONTEXT_SOURCES.has(s.source) &&
+          ctx.answers?.get(s.sourceRef) !== null,
+      )
+      .map((s) => {
+        const by = ctx.answers?.get(s.sourceRef);
+        if (by) return `answer:${by}`;
+        return SIZING_SOURCES.has(s.source) ? s.source : s.sourceRef;
+      }),
   );
   const personNotes = new Set(
     d.signals

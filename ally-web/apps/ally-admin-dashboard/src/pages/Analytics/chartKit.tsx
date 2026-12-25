@@ -3,8 +3,7 @@ import { ReactNode, createContext, useContext, useEffect, useMemo, useRef, useSt
 import { ScaleTypes } from "@carbon/charts";
 import { Maximize } from "@icons";
 
-import { Button as DsButton, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown, Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -962,67 +961,69 @@ export const KpiTile = ({
     : formatDelta(delta, { higherIsBetter, suffix: deltaSuffix, decimals: deltaDecimals });
 
   return (
-    <Tile className="analytics-kpi">
-      <div className="mb-2 flex items-start justify-between gap-2">
-        <p className="text-sm text-typography-600">{label}</p>
-        <ChartIdBadge id={chartId} />
-      </div>
+    <div className="analytics-kpi">
+      <Card>
+        <div className="mb-2 flex items-start justify-between gap-2">
+          <p className="text-sm text-typography-600">{label}</p>
+          <ChartIdBadge id={chartId} />
+        </div>
 
-      {loading ? (
-        <div className="analytics-kpi-skeleton">
-          <Skeleton block />
-        </div>
-      ) : error ? (
-        <div className="flex flex-col items-start gap-2">
-          <InlineMessage tone="danger" title="Couldn't load">
-            There was a problem fetching this number.
-          </InlineMessage>
-          {onRetry && (
-            <Button kind="tertiary" size="sm" onClick={onRetry}>
-              Retry
-            </Button>
-          )}
-        </div>
-      ) : thin ? (
-        <>
-          <p className="text-lg font-medium text-typography-500">Not enough data</p>
-          <p className="text-xs text-typography-500 mt-1">
-            {formatN(n, nUnit)} · need {minN}
-          </p>
-        </>
-      ) : (
-        <>
-          {/* Wraps rather than overflows: two-up on a phone, a tile is too
-              narrow for a long count beside its sparkline. */}
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <p className="min-w-0 break-words text-2xl font-medium text-typography-900 sm:text-3xl">
-              {value}
+        {loading ? (
+          <div className="analytics-kpi-skeleton">
+            <Skeleton block />
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-start gap-2">
+            <InlineMessage tone="danger" title="Couldn't load">
+              There was a problem fetching this number.
+            </InlineMessage>
+            {onRetry && (
+              <Button kind="tertiary" size="sm" onClick={onRetry}>
+                Retry
+              </Button>
+            )}
+          </div>
+        ) : thin ? (
+          <>
+            <p className="text-lg font-medium text-typography-500">Not enough data</p>
+            <p className="text-xs text-typography-500 mt-1">
+              {formatN(n, nUnit)} · need {minN}
             </p>
-            {spark && spark.length > 1 && <Sparkline values={spark} label={`${label} trend`} />}
-          </div>
-          <div className="mt-1 min-h-4">
-            {d && (
-              <span className="text-xs font-medium" style={{ color: d.color }}>
-                {d.arrow} {d.label}
-                {comparisonLabel && (
-                  <span className="text-typography-500 font-normal"> {comparisonLabel}</span>
-                )}
-              </span>
-            )}
-            {!d && n !== null && n !== undefined && (
-              <span className="text-xs text-typography-500">{formatN(n, nUnit)}</span>
-            )}
-          </div>
-        </>
-      )}
+          </>
+        ) : (
+          <>
+            {/* Wraps rather than overflows: two-up on a phone, a tile is too
+              narrow for a long count beside its sparkline. */}
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <p className="min-w-0 break-words text-2xl font-medium text-typography-900 sm:text-3xl">
+                {value}
+              </p>
+              {spark && spark.length > 1 && <Sparkline values={spark} label={`${label} trend`} />}
+            </div>
+            <div className="mt-1 min-h-4">
+              {d && (
+                <span className="text-xs font-medium" style={{ color: d.color }}>
+                  {d.arrow} {d.label}
+                  {comparisonLabel && (
+                    <span className="text-typography-500 font-normal"> {comparisonLabel}</span>
+                  )}
+                </span>
+              )}
+              {!d && n !== null && n !== undefined && (
+                <span className="text-xs text-typography-500">{formatN(n, nUnit)}</span>
+              )}
+            </div>
+          </>
+        )}
 
-      {/* Rendered in every state, including loading — it describes the metric,
+        {/* Rendered in every state, including loading — it describes the metric,
           not the value, so hiding it until data arrives would only shift the
           layout under the reader. */}
-      {description && (
-        <p className="mt-2 text-xs leading-snug text-typography-500">{description}</p>
-      )}
-    </Tile>
+        {description && (
+          <p className="mt-2 text-xs leading-snug text-typography-500">{description}</p>
+        )}
+      </Card>
+    </div>
   );
 };
 
@@ -1330,5 +1331,9 @@ export const ChartCard = ({
   );
 
   if (bare) return <div>{body}</div>;
-  return <Tile className={wide ? "xl:col-span-2" : undefined}>{body}</Tile>;
+  return (
+    <div className={wide ? "xl:col-span-2" : undefined}>
+      <Card>{body}</Card>
+    </div>
+  );
 };

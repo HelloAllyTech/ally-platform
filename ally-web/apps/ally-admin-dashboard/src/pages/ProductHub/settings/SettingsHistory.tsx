@@ -136,6 +136,10 @@ export const AgentHistoryPanel: React.FC<{
       (edit.detail?.after ?? {}) as AgentValues,
       modelLabel,
     ).map(x => settingsBarCopy.changed(x.name, x.was, x.now));
+    const lesson = edit.detail?.before?.lesson;
+    if (typeof lesson === "string") lines.push(a.lessonRemoved(lesson));
+    const back = edit.detail?.after?.lessonBack;
+    if (typeof back === "string") lines.push(a.lessonBack(back));
     return lines.length ? [{ edit, lines }] : [];
   });
   return (

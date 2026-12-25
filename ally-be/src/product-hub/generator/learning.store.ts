@@ -83,7 +83,9 @@ export class LearningStore implements LearningStorePort {
                 WHERE s."draftId" = g."id" AND s."source" <> 'codebase') AS "signalCount",
               ${SOURCES} AS "sources"
          FROM "product_hub_generated_drafts" g
-        WHERE (g."reaction" = 'down' OR (g."reaction" = 'up' AND g."reactedBy" IS NOT NULL) OR g."state" IN ('accepted', 'rejected'))
+        WHERE (g."reaction" = 'down'
+            OR (g."reaction" = 'up' AND g."reactedBy" IS NOT NULL AND g."state" NOT IN ('waiting', 'lapsed'))
+            OR g."state" IN ('accepted', 'rejected'))
           AND COALESCE(g."decidedAt", g."reactedAt") >= $1`,
       [since],
     );
@@ -98,7 +100,9 @@ export class LearningStore implements LearningStorePort {
   async decisionsSince(since: Date): Promise<number> {
     const [row] = await this.db.query(
       `SELECT count(*)::int AS "n" FROM "product_hub_generated_drafts" g
-        WHERE (g."reaction" = 'down' OR (g."reaction" = 'up' AND g."reactedBy" IS NOT NULL) OR g."state" IN ('accepted', 'rejected'))
+        WHERE (g."reaction" = 'down'
+            OR (g."reaction" = 'up' AND g."reactedBy" IS NOT NULL AND g."state" NOT IN ('waiting', 'lapsed'))
+            OR g."state" IN ('accepted', 'rejected'))
           AND COALESCE(g."decidedAt", g."reactedAt") >= $1`,
       [since],
     );

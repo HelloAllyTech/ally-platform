@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
+import { Card } from "@ally-ui-mono/design-system";
 import { useGetRagQualityQuery } from "@api";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -191,7 +191,7 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
         </div>
       )}
 
-      <Tile className="p-4">
+      <Card>
         <div className="grid grid-cols-2 gap-6 md:grid-cols-5">
           <CountStat
             label={en.ragQuality.retrievalsJudged}
@@ -227,9 +227,9 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
           />
         </div>
         <p className="mt-3 text-xs text-typography-500">{en.ragQuality.superficialHelp}</p>
-      </Tile>
+      </Card>
 
-      <Tile className="p-4">
+      <Card>
         <div className="flex items-center gap-2">
           <h3 className="text-sm text-typography-900 font-secondary">{en.ragQuality.floorTitle}</h3>
           <ChartIdBadge id="AAQ-122" />
@@ -256,9 +256,9 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
           </TableFrame>
         </div>
         <p className="mt-2 text-xs text-typography-500">{en.ragQuality.floorCaveat}</p>
-      </Tile>
+      </Card>
 
-      <Tile className="p-4">
+      <Card>
         <div className="flex items-center gap-2">
           <h3 className="text-sm text-typography-900 font-secondary">
             {en.ragQuality.consumerTitle}
@@ -287,9 +287,9 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
             </TableBody>
           </TableFrame>
         </div>
-      </Tile>
+      </Card>
 
-      <Tile className="p-4">
+      <Card>
         <div className="flex items-center gap-2">
           <h3 className="text-sm text-typography-900 font-secondary">{en.ragQuality.gapsTitle}</h3>
           <ChartIdBadge id="AAQ-124" />
@@ -341,7 +341,7 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
             ))}
           </ul>
         )}
-      </Tile>
+      </Card>
     </div>
   );
 };

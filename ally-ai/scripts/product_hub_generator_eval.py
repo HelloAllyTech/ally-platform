@@ -14,7 +14,7 @@ right answer is planted by construction (`expect` in the fixture):
                     printed for reading
   quiet             a second run on the same notes submits nothing, with no model call
   rejection_learned the owner rejects a theme's draft; next week, with a new note from
-                    the same source, it is not drafted, and the lesson is in memory
+                    the same source, it is not drafted, and the decision is in memory
   budget_holds      a $0.01 cap: one submit, spend within the cap
   cost              spend per full planted week (no grader: recorded)
 
@@ -44,7 +44,8 @@ With --traps (12-17), two planted cases from the 12-16 prod run are added:
 
 --drafter/--critic/--backup pick the models the way Settings › Models does (any id
 the run guard can build: Gemini, OpenAI, or an OpenRouter `vendor/model`, priced from
-OpenRouter's public list); --no-decisions turns the decision-model checks off.
+OpenRouter's public list); --no-decisions turns the decision-model checks off;
+--lessons FILE gives the drafter lessons and examples (compare with a run without).
 OpenRouter models and the decision checks need OPENROUTER__API_KEY in the env.
 
 Usage (from ally-ai, with a Gemini key in .env):
@@ -285,6 +286,8 @@ BUGS = ["n-bug-1", "n-bug-2"]
 #: Settings › Models, as the eval sets it (None: ally-ai's defaults).
 MODELS: Dict[str, Any] = {"drafter": None, "critic": None, "backup": None}
 DECISIONS = True
+#: --lessons: what the drafter reads about writing.
+LESSONS: Dict[str, Any] = {}
 
 
 def openrouter_prices(models: List[str]) -> Dict[str, Dict[str, float]]:
@@ -366,6 +369,7 @@ def load(week: str) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
             for k, label, check in CASE_CRITERIA
         ]
     body["decisionChecks"] = DECISIONS
+    body.update({k: LESSONS[k] for k in ("lessons", "examples") if k in LESSONS})
     apply_models(body)
     if FENCED:
         for i, n in enumerate(body["notes"]):
@@ -668,7 +672,6 @@ async def evaluate(week: str, run_no: int) -> Dict[str, Any]:
                 for d in (pr.drafts if pr else [])
                 if d.theme_key in again
             },
-            "lesson": (learned.get(f"d-{week}-{run_no}") or {}).get("lesson"),
             "dropped": [
                 d.model_dump(by_alias=True) for d in (pr.report.dropped if pr else [])
             ],
@@ -728,8 +731,13 @@ async def main() -> None:
     ap.add_argument(
         "--no-decisions", action="store_true", help="decision-model checks off"
     )
+    ap.add_argument(
+        "--lessons",
+        help="a JSON file whose lessons (and examples) the drafter reads: "
+        '{"lessons": [{"id", "text", "from"}], "examples": [...]}; without it, none',
+    )
     a = ap.parse_args()
-    global FENCED, TRAPS, DECISIONS, SOURCES, CASE, ANALYTICS, CODEBASE
+    global FENCED, TRAPS, DECISIONS, SOURCES, CASE, ANALYTICS, CODEBASE, LESSONS
     CODEBASE = a.codebase
     ANALYTICS = a.analytics
     CASE = a.case
@@ -737,6 +745,9 @@ async def main() -> None:
     TRAPS = a.traps
     SOURCES = a.sources
     DECISIONS = not a.no_decisions
+    if a.lessons:
+        with open(a.lessons) as fh:
+            LESSONS = json.load(fh)
     MODELS.update(drafter=a.drafter, critic=a.critic, backup=a.backup)
     weeks = ["dev", "holdout"] if a.week == "both" else [a.week]
     rows = []

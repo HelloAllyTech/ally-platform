@@ -99,6 +99,38 @@ export interface HubRoadmap {
   >;
 }
 
+/** 12-25: why work stopped, asked with Not pursuing and Archive (ally-be STOP_REASONS). */
+export type HubStopReason =
+  | "no_time"
+  | "priorities_changed"
+  | "solved_another_way"
+  | "not_right_idea";
+
+export type HubOutcomeAnswer = "yes" | "partly" | "no" | "too_early";
+
+/** The success signal's figure; `value` null: there is none, and `why` says so. */
+export interface HubOutcomeFigure {
+  value: string | null;
+  source: string | null;
+  at: string;
+  why: string | null;
+}
+
+/** 12-25: an accepted proposal's figures, and each time it was asked whether it solved the problem. */
+export interface HubOutcome {
+  figureBefore: HubOutcomeFigure | null;
+  checks: {
+    round: number;
+    status: "open" | "answered" | "closed";
+    askedAt: string;
+    figureAfter: HubOutcomeFigure | null;
+    answer: HubOutcomeAnswer | null;
+    note: string | null;
+    answeredBy: HubPerson | null;
+    answeredAt: string | null;
+  }[];
+}
+
 /** A Hub-born Opportunity's details and lifecycle (an imported one's live on its old item). */
 export interface HubOpportunityDetails {
   plannedMonth: string | null;
@@ -110,6 +142,9 @@ export interface HubOpportunityDetails {
   notPursuing: { reason: string; at: string; by: HubPerson | null } | null;
   archivedAt: string | null;
   archivedBy: HubPerson | null;
+  /** 12-25: null on older rows, absent from an older ally-be. `stopNote` goes with an archive. */
+  stopReason?: HubStopReason | null;
+  stopNote?: string | null;
 }
 
 export interface HubComment {
@@ -162,6 +197,8 @@ export interface HubOpportunity {
   };
   /** Chunk 13g: the Hub agent's draft it was accepted from; its PRD was written without an interview. */
   generatedDraftId?: string | null;
+  /** 12-25: only an accepted proposal of the Hub agent's (absent from an older ally-be). */
+  outcome?: HubOutcome | null;
   documents: {
     pieceKey: string;
     name: string;

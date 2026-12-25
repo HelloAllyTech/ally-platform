@@ -172,7 +172,12 @@ def bar_counts(signals: Sequence[Dict[str, Any]]) -> Dict[str, int]:
     by the same author are one signal; every other source counts each distinct ref."""
     persons: Set[str] = set()
     others: Set[str] = set()
-    signals = [s for s in signals if s.get("source") not in CONTEXT_SOURCES]
+    # `uncounted` (12-25): an answer about the writer's own note is no second source.
+    signals = [
+        s
+        for s in signals
+        if s.get("source") not in CONTEXT_SOURCES and not s.get("uncounted")
+    ]
     for s in signals:
         if is_person_note(s):
             persons.add(s.get("authorUserId") or s["ref"])

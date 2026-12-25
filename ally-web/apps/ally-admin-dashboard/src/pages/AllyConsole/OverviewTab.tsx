@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
 import {
+  Card,
   Skeleton,
   TableBody,
   TableCell,
@@ -9,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Switch, Tile } from "@ally-ui-mono/ui-shared";
+import { Switch } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideAlertCountsQuery, useGetAllyGuideOverviewQuery } from "@api";
 import {
   formatCount,
@@ -42,15 +43,17 @@ interface StatTileProps {
 }
 
 const StatTile: React.FC<StatTileProps> = ({ label, help, value, detail, testId, children }) => (
-  <Tile className="flex flex-col gap-1" data-testid={testId}>
-    <div className="flex items-center gap-1 text-xs tracking-wide text-typography-700">
-      <span>{label}</span>
-      <InfoTip label={help} ariaLabel={`About ${label}`} />
+  <Card data-testid={testId}>
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-1 text-xs tracking-wide text-typography-700">
+        <span>{label}</span>
+        <InfoTip label={help} ariaLabel={`About ${label}`} />
+      </div>
+      <div className="text-3xl font-normal text-typography-900">{value}</div>
+      {detail && <div className="text-sm text-typography-700">{detail}</div>}
+      {children}
     </div>
-    <div className="text-3xl font-normal text-typography-900">{value}</div>
-    {detail && <div className="text-sm text-typography-700">{detail}</div>}
-    {children}
-  </Tile>
+  </Card>
 );
 
 /**

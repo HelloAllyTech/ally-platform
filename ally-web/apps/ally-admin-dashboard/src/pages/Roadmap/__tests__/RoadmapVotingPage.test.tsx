@@ -353,12 +353,12 @@ describe("RoadmapVotingPage on a laptop or desktop: a board of pairs", () => {
 
     const drawer = screen.getByRole("dialog");
     expect(within(drawer).getByTestId("idea-view")).toHaveTextContent("OPP-2b");
-    expect(within(drawer).getByText(/IDEA-2b/)).toBeInTheDocument();
+    expect(within(drawer).getByRole("heading", { name: /IDEA-2b/ })).toBeInTheDocument();
     // No new tab on a board: the idea reads in place.
     expect(screen.queryByRole("link", { name: copy.openIdeaLabel("IDEA-2b") })).toBeNull();
     expect(screen.getByTestId("voting-pair-2")).toBeInTheDocument();
 
-    fireEvent.click(within(drawer).getByRole("button", { name: copy.closeIdea }));
+    fireEvent.click(within(drawer).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByTestId("voting-pair-5")).toBeInTheDocument();
   });

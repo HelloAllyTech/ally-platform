@@ -183,6 +183,9 @@ describe('Hub agent rules (chunk 13g)', () => {
       expect(patchHubAgentSettings(s, { dailyNotes: false }).dailyNotes).toBe(
         false,
       );
+      expect(s.useLessons).toBe(true);
+      const off = patchHubAgentSettings(s, { useLessons: false });
+      expect(hubAgentSettings(off).useLessons).toBe(false);
     });
 
     it('starts the month at IST midnight on the 1st', () => {

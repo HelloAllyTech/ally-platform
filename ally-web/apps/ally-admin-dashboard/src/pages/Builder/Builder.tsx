@@ -4,8 +4,7 @@ import { BarChart3, Book, Chemistry, MachineLearningModel, Settings, Timer } fro
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Tile } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Card } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useArchiveBuilderSessionMutation,
@@ -28,7 +27,6 @@ import { BuilderSession, BuilderSessionStatus } from "@types";
 import { sessionTitleFrom, startErrorMessage } from "./builderStart";
 import {
   BUILDER_STATUS_TAG_TYPE,
-  builderTransition,
   prefersReducedMotion,
   staggerDelayMs,
 } from "../../motion/builderMotion";
@@ -73,94 +71,85 @@ const SessionCard: React.FC<{
   const cost = formatCost(session.totalCostUsd);
 
   return (
-    <Tile
-      className="cursor-pointer hover:border-primary-400"
+    <div
       style={
         prefersReducedMotion()
           ? undefined
           : {
               animation: "builderFadeIn 240ms both",
               animationDelay: `${staggerDelayMs(index)}ms`,
-              transition: builderTransition(["border-color"], "fast"),
             }
       }
-      onClick={() => onOpen(session.id)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(event: React.KeyboardEvent) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onOpen(session.id);
-        }
-      }}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-typography-900">{session.title}</p>
-          <p className="mt-0.5 truncate text-xs text-typography-500">
-            {session.repos?.length ? session.repos.join(", ") : strings.noReposYet}
-          </p>
-          {/* Sessions are shared across Builder users, so each card says whose it is. */}
-          {session.createdByName && (
+      <Card interactive onClick={() => onOpen(session.id)}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-typography-900">{session.title}</p>
             <p className="mt-0.5 truncate text-xs text-typography-500">
-              {strings.startedBy(session.createdByName)}
+              {session.repos?.length ? session.repos.join(", ") : strings.noReposYet}
             </p>
-          )}
-          {session.requestedBy && strings.requestedFor[session.requestedBy] && (
-            <p
-              className="mt-0.5 truncate text-xs text-typography-500"
-              data-testid="builder-session-requested-for"
-            >
-              {strings.requestedFor[session.requestedBy]}
-            </p>
-          )}
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <Tag type={BUILDER_STATUS_TAG_TYPE[session.status]} size="sm">
-            {strings.status[session.status] ?? session.status}
-          </Tag>
-          {/* Only shown once something has actually been spent — a "$0.00" on
+            {/* Sessions are shared across Builder users, so each card says whose it is. */}
+            {session.createdByName && (
+              <p className="mt-0.5 truncate text-xs text-typography-500">
+                {strings.startedBy(session.createdByName)}
+              </p>
+            )}
+            {session.requestedBy && strings.requestedFor[session.requestedBy] && (
+              <p
+                className="mt-0.5 truncate text-xs text-typography-500"
+                data-testid="builder-session-requested-for"
+              >
+                {strings.requestedFor[session.requestedBy]}
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <Tag type={BUILDER_STATUS_TAG_TYPE[session.status]} size="sm">
+              {strings.status[session.status] ?? session.status}
+            </Tag>
+            {/* Only shown once something has actually been spent — a "$0.00" on
               a fresh session is noise dressed up as information. */}
-          {cost && <span className="text-xs text-typography-500">{cost}</span>}
+            {cost && <span className="text-xs text-typography-500">{cost}</span>}
+          </div>
         </div>
-      </div>
-      {session.currentStage && session.status === "BUILDING" && (
-        // The raw enum (GATE, REMEDIATING) is plumbing; the stage labels are
-        // what the rest of Builder calls these.
-        <p className="mt-2 text-xs text-typography-600">
-          {strings.stages[session.currentStage] ?? session.currentStage}
-        </p>
-      )}
-      {isArchived ? (
-        <div className="mt-2 flex justify-end">
-          <Button
-            kind="ghost"
-            size="sm"
-            onClick={(event: React.MouseEvent) => {
-              event.stopPropagation();
-              onUnarchive?.(session.id);
-            }}
-          >
-            {strings.unarchiveAction}
-          </Button>
-        </div>
-      ) : (
-        ARCHIVABLE.includes(session.status) && (
+        {session.currentStage && session.status === "BUILDING" && (
+          // The raw enum (GATE, REMEDIATING) is plumbing; the stage labels are
+          // what the rest of Builder calls these.
+          <p className="mt-2 text-xs text-typography-600">
+            {strings.stages[session.currentStage] ?? session.currentStage}
+          </p>
+        )}
+        {isArchived ? (
           <div className="mt-2 flex justify-end">
             <Button
               kind="ghost"
               size="sm"
               onClick={(event: React.MouseEvent) => {
                 event.stopPropagation();
-                onArchive?.(session.id);
+                onUnarchive?.(session.id);
               }}
             >
-              {strings.archiveAction}
+              {strings.unarchiveAction}
             </Button>
           </div>
-        )
-      )}
-    </Tile>
+        ) : (
+          ARCHIVABLE.includes(session.status) && (
+            <div className="mt-2 flex justify-end">
+              <Button
+                kind="ghost"
+                size="sm"
+                onClick={(event: React.MouseEvent) => {
+                  event.stopPropagation();
+                  onArchive?.(session.id);
+                }}
+              >
+                {strings.archiveAction}
+              </Button>
+            </div>
+          )
+        )}
+      </Card>
+    </div>
   );
 };
 

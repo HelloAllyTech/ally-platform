@@ -4,12 +4,15 @@ import { Chat, Close, DockToRight, Maximize } from "@icons";
 import { AnimatePresence, PanInfo, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  SidePanel as DsSidePanel,
+  TabStrip,
+} from "@ally-ui-mono/design-system";
 import {
   Accordion,
   AccordionItem,
   CarbonTabs,
-  SidePanel,
   Tab,
   TabList,
   TabPanel,
@@ -551,15 +554,16 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
         )}
       </div>
       {panelMode === "overlay" && (
-        <SidePanel
+        <DsSidePanel
           open={overlayOpen}
-          onClose={() => setOverlayOpen(false)}
+          onOpenChange={next => {
+            if (!next) setOverlayOpen(false);
+          }}
           title={copy.idea.panel}
-          closeLabel={copy.idea.panelCollapse}
-          width={`${panelWidth}px`}
+          size={panelWidth <= 448 ? "sm" : "md"}
         >
           {tabbedPanel}
-        </SidePanel>
+        </DsSidePanel>
       )}
       {panelMode === "sheet" && (
         <BottomSheet

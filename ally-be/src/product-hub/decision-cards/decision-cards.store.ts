@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { returnedRows } from '../front-door/hub-events';
 import type {
   DecisionAnswer,
   DecisionFormatConfig,
@@ -145,7 +146,7 @@ export class DecisionCardStore implements DecisionCardStorePort {
         RETURNING "id"`,
       [id, userId, JSON.stringify(a)],
     );
-    return res.length > 0;
+    return returnedRows(res).length > 0;
   }
 
   async skip(id: string, userId: number) {
@@ -154,7 +155,7 @@ export class DecisionCardStore implements DecisionCardStorePort {
         WHERE "id" = $1 AND "recipientUserId" = $2 AND "status" = 'open' RETURNING "id"`,
       [id, userId],
     );
-    return res.length > 0;
+    return returnedRows(res).length > 0;
   }
 
   async reopen(id: string, userId: number) {
@@ -168,7 +169,7 @@ export class DecisionCardStore implements DecisionCardStorePort {
         WHERE "id" = $1 AND "recipientUserId" = $2 AND "status" = 'answered' RETURNING "id"`,
       [id, userId],
     );
-    return res.length > 0;
+    return returnedRows(res).length > 0;
   }
 
   async withdraw(source: string, externalRef: string) {
@@ -177,7 +178,7 @@ export class DecisionCardStore implements DecisionCardStorePort {
         WHERE "source" = $1 AND "externalRef" = $2 AND "status" = 'open' RETURNING "id"`,
       [source, externalRef],
     );
-    return res.length > 0;
+    return returnedRows(res).length > 0;
   }
 
   async markResumed(id: string, error: string | null) {

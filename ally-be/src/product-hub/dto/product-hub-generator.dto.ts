@@ -140,6 +140,14 @@ export class ProductHubHubAgentSettingsDto {
 
   @ApiPropertyOptional({
     description:
+      'The agent reads its lessons and accepted examples when it writes a proposal',
+  })
+  @IsOptional()
+  @IsBoolean()
+  useLessons?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       'The agent writes up its strongest ideas; off, product owners pick from short cards first',
   })
   @IsOptional()

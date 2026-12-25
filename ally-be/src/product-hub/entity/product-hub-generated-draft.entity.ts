@@ -128,6 +128,10 @@ export class ProductHubGeneratedDraft {
   @Column({ type: 'jsonb', default: () => `'[]'::jsonb` })
   doubts!: Doubt[];
 
+  /** 12-25: the lessons the agent read while writing it. */
+  @Column({ type: 'uuid', array: true, default: () => `'{}'` })
+  lessonIds!: string[];
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 

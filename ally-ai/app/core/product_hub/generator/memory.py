@@ -1,13 +1,14 @@
 """The Hub agent's memory: LangGraph's Postgres store (the PM agent's store, on the
 checkpointer's pool; in memory without that database), under its own namespace.
 
-- `("product_hub_agent", "memories")`: the agent's own files under `/memories/`
-  (`AGENTS.md`: lessons it wrote, in its own words). Loaded into every run.
+- `("product_hub_agent", "memories")`: `/memories/AGENTS.md`, the themes being watched.
+  Code writes it before each weekly run and the agent reads it. No lessons (12-25):
+  those are Settings' list, sent with the request.
 - `("product_hub_agent", "themes")`: one item per theme key, written by code at the
   end of a run: watching / drafted, its title and problem, the sources and note ids it
   used, the rejection feedback once the product owner rejects its draft.
-- `("product_hub_agent", "feedback")`: one item per owner decision learned from, with
-  the agent's lesson; a decision is learned once.
+- `("product_hub_agent", "feedback")`: one item per owner decision learned from; a
+  decision is learned once.
 - `("product_hub_agent", "seen")`: the note ids earlier finished runs considered, so a
   week with nothing new stays quiet without a model call; and (key `signals`, 12-21) the
   signal refs earlier runs were given, so a candidate-card run is quiet only when no
@@ -37,22 +38,26 @@ MEMORY_FILE = "/memories/AGENTS.md"
 #: comes back counts as new again.
 SEEN_CAP = 5000
 
-MEMORY_SEED = """\
-# Hub agent memory
-
-Nothing recorded yet. Keep here, briefly: what the product owner accepted and rejected \
-and why (in your words), which sources helped, and themes worth watching. Rewrite \
-rather than append forever.
-"""
+#: Watched themes the file lists.
+WATCHED_MAX = 40
 
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-async def seed_memory(store: BaseStore) -> None:
-    if await store.aget(MEMORY_NAMESPACE, "/AGENTS.md") is None:
-        await store.aput(MEMORY_NAMESPACE, "/AGENTS.md", create_file_data(MEMORY_SEED))
+async def write_watched(store: BaseStore, known: Dict[str, Dict[str, Any]]) -> None:
+    """The memory file, written new by code before every weekly run: the themes being
+    watched, and nothing else. What the agent once wrote there itself (its lessons too,
+    before 12-25) goes with the first write; lessons come only from Settings."""
+    lines = [
+        f"- {k}: {t.get('title') or k}"
+        + (f" (missing: {t['missing']})" if t.get("missing") else "")
+        for k, t in known.items()
+        if t.get("status") == "watching"
+    ][:WATCHED_MAX]
+    text = "\n".join(["# Themes being watched", "", *(lines or ["None yet."])])
+    await store.aput(MEMORY_NAMESPACE, "/AGENTS.md", create_file_data(text + "\n"))
 
 
 async def themes(store: BaseStore) -> Dict[str, Dict[str, Any]]:

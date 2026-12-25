@@ -261,6 +261,46 @@ describe("a note opened", () => {
     expect(screen.getByTestId("note-next").textContent).toMatch(/talk to a product owner/);
   });
 
+  it("says what is missing while someone is asked, and when nobody could say (12-25)", () => {
+    const missing = "Only one person has said so.";
+    api.note.current = note({
+      mine: true,
+      journey: journey("shortlisted", [{ kind: "posted" }, { kind: "asked", missing }]),
+    });
+    const { unmount } = renderAt();
+    expect(screen.getByText(missing)).toBeTruthy();
+    expect(screen.getByTestId("note-next").textContent).toMatch(/Someone who may know is asked/);
+    unmount();
+    api.note.current = note({
+      mine: true,
+      journey: journey("watching", [{ kind: "posted" }, { kind: "no_answer", missing }]),
+    });
+    renderAt();
+    expect(screen.getByTestId("note-journey").textContent).toMatch(/the idea was set aside/);
+    expect(screen.getByTestId("note-next").textContent).toMatch(/New notes about this count/);
+  });
+
+  it("says whose answer ended the idea, their words only when sent, or the item it matches (12-25)", () => {
+    const ended = (step: Record<string, unknown>) =>
+      note({ mine: true, journey: journey("read", [{ kind: "posted" }, step]) });
+    api.note.current = ended({ kind: "not_a_problem", by: "Meera", words: "It was a one-off" });
+    const first = renderAt();
+    expect(screen.getByText("It was a one-off")).toBeTruthy();
+    expect(screen.getByText("Only you and the product owners see this answer.")).toBeTruthy();
+    expect(screen.getByTestId("note-next").textContent).toMatch(/talk to a product owner/);
+    first.unmount();
+    api.note.current = ended({ kind: "not_a_problem", by: "Meera", words: null });
+    const second = renderAt();
+    expect(screen.queryByText(/see this answer/)).toBeNull();
+    second.unmount();
+    api.note.current = ended({ kind: "same_as", by: null, code: "OPP-0007", title: "Captions" });
+    renderAt();
+    expect(screen.getByTestId("note-journey").textContent).toMatch(/Someone said it's the same as/);
+    expect(screen.getByRole("link", { name: "Captions" }).getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0007",
+    );
+  });
+
   it("follows it to release, with a link to the Opportunity and nothing left to come", () => {
     api.note.current = note({
       mine: false,

@@ -3,7 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea, NumberInput } from "@ally-ui-mono/ui-shared";
+import { Field, NumberField } from "@ally-ui-mono/design-system";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { useGetChatbotSettingsQuery, useUpdateChatbotSettingsMutation } from "@api";
 import { Button } from "@components";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
@@ -405,24 +406,22 @@ const InheritedNumber: React.FC<{
   onChange: (value: number | undefined) => void;
 }> = ({ label, defaultValue, value, min, max, step, canEdit, onChange }) => (
   <div className="flex flex-col gap-1">
-    <NumberInput
+    <Field
       id={`wa-org-${label.replace(/\s+/g, "-").toLowerCase()}`}
       label={label}
-      value={value ?? ""}
-      placeholder={`${t.defaultLabel}: ${defaultValue}`}
-      helperText={value === undefined ? `${t.usingDefault} (${defaultValue})` : t.customised}
-      min={min}
-      max={max}
-      step={step}
-      hideSteppers
-      allowEmpty
-      disabled={!canEdit}
-      onChange={(_event: unknown, state: { value: number | string } | undefined) => {
-        const raw = state?.value;
-        if (raw === "" || raw === undefined) return onChange(undefined);
-        const next = Number(raw);
-        if (!Number.isNaN(next)) onChange(next);
-      }}
-    />
+      hint={value === undefined ? `${t.usingDefault} (${defaultValue})` : t.customised}
+    >
+      <NumberField
+        value={value ?? null}
+        placeholder={`${t.defaultLabel}: ${defaultValue}`}
+        min={min}
+        max={max}
+        step={step}
+        disabled={!canEdit}
+        decrementLabel={`Decrease ${label}`}
+        incrementLabel={`Increase ${label}`}
+        onValueChange={next => onChange(next ?? undefined)}
+      />
+    </Field>
   </div>
 );

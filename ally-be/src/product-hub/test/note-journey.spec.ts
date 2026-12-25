@@ -178,6 +178,10 @@ describe('what happened to a note', () => {
     ['not a good opportunity by our definitions: big', 'not_good'],
     ["question with no one to ask: 'Which'", 'unfinished'],
     ['not reviewed (budget)', 'unfinished'],
+    [
+      'below the evidence bar: 1 more signal; nobody was asked: it fits no strategy, a duplicate',
+      'too_little',
+    ],
     [null, 'unfinished'],
   ])('sorts %s as %s', (reason, kind) => {
     expect(writeUpProblem(reason)).toBe(kind);
@@ -240,6 +244,103 @@ describe('what happened to a note', () => {
       all,
     );
     expect(j.status).toBe('roadmap');
+  });
+});
+
+describe('an idea a person is asked about (12-25)', () => {
+  const waiting = {
+    kind: 'evidence' as const,
+    since: day(6).toISOString(),
+    understood: null,
+    missing: 'Only one person has said so.',
+    unsure: [],
+  };
+  const idea = (over: Partial<NoteDraftRow> = {}) =>
+    draft({ state: 'waiting', withOwnerAt: null, waiting, ...over });
+  const ended = (dropReason: string | null, over = {}) =>
+    idea({ state: 'lapsed', updatedAt: day(8), dropReason, ...over });
+
+  it('says what is missing while it waits, and is no proposal', () => {
+    const j = noteJourney(note, [], [idea()], all);
+    expect(j.steps.slice(-2)).toEqual([
+      { kind: 'shortlisted', at: day(5), title: 'Work offline' },
+      { kind: 'asked', at: day(6), missing: waiting.missing },
+    ]);
+    expect(j.status).toBe('shortlisted');
+  });
+
+  it('says it was set aside when nobody could say, and later runs count again', () => {
+    const j = noteJourney(note, [topic({ at: day(7) })], [ended(null)], all);
+    expect(kinds(j)).toEqual([
+      'posted',
+      'read',
+      'shortlisted',
+      'asked',
+      'no_answer',
+    ]);
+    expect(j.status).toBe('watching');
+    const again = noteJourney(
+      note,
+      [topic({ at: day(9), outcome: 'bug' })],
+      [ended(null)],
+      all,
+    );
+    expect(kinds(again).slice(-3)).toEqual(['no_answer', 'grouped', 'bug']);
+    expect(again.status).toBe('bug');
+  });
+
+  it('gives the answer that ended it only to those who may read answers', () => {
+    const d = ended('stopped:not_a_problem:q1:', {
+      stopAnswer: { name: 'Asha', text: 'It was a one-off' },
+    });
+    const last = (viewer: typeof all) =>
+      noteJourney(note, [], [d], viewer).steps.slice(-1)[0];
+    expect(last(all)).toEqual({
+      kind: 'not_a_problem',
+      at: day(8),
+      by: 'Asha',
+      words: 'It was a one-off',
+    });
+    expect(last({ seesReason: false, opensDraft: false })).toMatchObject({
+      by: 'Asha',
+      words: null,
+    });
+    expect(noteJourney(note, [], [d], all).status).toBe('read');
+  });
+
+  it('points to the item it is the same as', () => {
+    const j = noteJourney(
+      note,
+      [],
+      [
+        ended('stopped:same_as:q1:OPP-0007', {
+          stopAnswer: { name: 'Asha', text: 'Same as OPP-0007' },
+          sameAsTitle: 'Voice notes',
+        }),
+      ],
+      all,
+    );
+    expect(j.steps.slice(-1)[0]).toEqual({
+      kind: 'same_as',
+      at: day(8),
+      by: 'Asha',
+      code: 'OPP-0007',
+      title: 'Voice notes',
+    });
+  });
+
+  it('follows a new proposal from the same note', () => {
+    const j = noteJourney(
+      note,
+      [],
+      [
+        ended(null),
+        draft({ draftId: 'd2', createdAt: day(10), withOwnerAt: day(10) }),
+      ],
+      all,
+    );
+    expect(kinds(j).slice(-2)).toEqual(['no_answer', 'proposed']);
+    expect(j.status).toBe('with_owner');
   });
 });
 

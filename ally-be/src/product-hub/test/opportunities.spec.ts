@@ -1707,6 +1707,45 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           );
         });
 
+        it('keeps why work stopped, and clears it when work goes on (12-25)', async () => {
+          await expect(
+            life.notPursuing(ME, 'OPP-0142', 'No', 'bored'),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          let d = await life.notPursuing(
+            ME,
+            'OPP-0142',
+            'Next year.',
+            'no_time',
+          );
+          expect(d.details).toMatchObject({
+            stopReason: 'no_time',
+            notPursuing: { reason: 'Next year.' },
+          });
+          // Archiving and un-archiving a Not pursuing one keeps its reason.
+          await life.archive(ME, 'OPP-0142', { stopReason: 'not_right_idea' });
+          d = await life.unarchive(ME, 'OPP-0142');
+          expect(d.details.stopReason).toBe('no_time');
+          d = await life.reopen(ME, 'OPP-0142');
+          expect(d.details.stopReason).toBeNull();
+
+          await expect(
+            life.archive(ME, 'OPP-0142', { note: 'x'.repeat(1001) }),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          d = await life.archive(ME, 'OPP-0142', {
+            stopReason: 'priorities_changed',
+            note: ' After the audit. ',
+          });
+          expect(d.details).toMatchObject({
+            stopReason: 'priorities_changed',
+            stopNote: 'After the audit.',
+          });
+          d = await life.unarchive(ME, 'OPP-0142');
+          expect(d.details).toMatchObject({ stopReason: null, stopNote: null });
+          // An older admin sends no type.
+          d = await life.archive(ME, 'OPP-0142');
+          expect(d.details.stopReason).toBeNull();
+        });
+
         it('edits the title, goal, planned month and size, checking each', async () => {
           const d = await life.patch(ME, 'OPP-0142', {
             title: ' Funder-ready quiz reports ',

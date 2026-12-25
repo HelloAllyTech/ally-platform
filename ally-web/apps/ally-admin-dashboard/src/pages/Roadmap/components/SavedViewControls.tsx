@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 
-import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { MoreVertical } from "lucide-react";
+
+import { Button as DsButton, Menu } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, OverflowMenu, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Modal, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapSavedView } from "@types";
 
@@ -49,21 +51,28 @@ export const SavedViewControls: React.FC<{
         </Button>
       )}
       {active && (
-        <OverflowMenu
-          aria-label={copy.menu(active.name)}
-          iconDescription={copy.menu(active.name)}
-          flipped
-          size="sm"
-        >
-          <OverflowMenuItem
-            itemText={copy.rename}
-            onClick={() => {
-              setName(active.name);
-              setDialog("rename");
-            }}
-          />
-          <OverflowMenuItem itemText={copy.delete} isDelete onClick={() => setDialog("delete")} />
-        </OverflowMenu>
+        <Menu
+          trigger={
+            <DsButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={copy.menu(active.name)}
+              icon={<MoreVertical aria-hidden />}
+            />
+          }
+          items={[
+            {
+              id: "rename",
+              label: copy.rename,
+              onSelect: () => {
+                setName(active.name);
+                setDialog("rename");
+              },
+            },
+            { id: "delete", label: copy.delete, danger: true, onSelect: () => setDialog("delete") },
+          ]}
+        />
       )}
 
       <Modal

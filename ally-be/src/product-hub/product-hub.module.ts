@@ -20,6 +20,8 @@ import {
 import { ProductHubInterviewController } from './controller/product-hub-interview.controller';
 import { ProductHubDraftNotesController } from './controller/product-hub-draft-notes.controller';
 import { ProductHubNotesController } from './controller/product-hub-notes.controller';
+import { HubOutcomesService } from './outcomes/outcomes.service';
+import { OUTCOME_STORE, OutcomeStore } from './outcomes/outcomes.store';
 import { NotesService } from './notes/notes.service';
 import { NOTES_STORE, NotesStore } from './notes/notes.store';
 import { PlanImportService } from './plans/plan-import.service';
@@ -153,6 +155,7 @@ import {
   HubAgentAiClient,
 } from './front-door/hub-agent-ai.client';
 import { HubAgentTools } from './front-door/hub-agent-tools.service';
+import { ProductHubAgentLessonsController } from './controller/product-hub-agent-lessons.controller';
 import { ProductHubGeneratorController } from './controller/product-hub-generator.controller';
 import {
   GENERATOR_AI,
@@ -161,6 +164,12 @@ import {
 import { HUB_GENERATOR_GATEWAY } from './generator/generator-gateway.port';
 import { GENERATOR_WEB, GeneratorWebSearch } from './generator/generator-web';
 import { HubGeneratorService } from './generator/generator.service';
+import { AgentLessonsService } from './generator/agent-lessons.service';
+import {
+  AGENT_LESSONS_STORE,
+  AgentLessonsStore,
+} from './generator/agent-lessons.store';
+import { HUB_LESSONS } from './generator/lessons.port';
 import { HubAgentLearningService } from './generator/learning.service';
 import { LEARNING_STORE, LearningStore } from './generator/learning.store';
 import { GENERATOR_STORE, GeneratorStore } from './generator/generator.store';
@@ -270,6 +279,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubRoadmapController,
     ProductHubFrontDoorController,
     ProductHubGeneratorController,
+    ProductHubAgentLessonsController,
   ],
   providers: [
     HubPrivacyFence,
@@ -342,6 +352,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // 12-25: "Looks like a bug": the Hub asks, a person decides.
     { provide: BUG_QUESTION_STORE, useClass: BugQuestionStore },
     HubBugQuestionsService,
+    // 12-25: what became of accepted proposals: figures, and "Did this solve the problem?".
+    { provide: OUTCOME_STORE, useClass: OutcomeStore },
+    HubOutcomesService,
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
     { provide: DRAFT_NOTES_STORE, useClass: DraftNotesStore },
@@ -404,6 +417,10 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: HUB_GENERATOR_GATEWAY, useExisting: HubGeneratorService },
     { provide: LEARNING_STORE, useClass: LearningStore },
     HubAgentLearningService,
+    // 12-25: what the agent learned about writing; its runs read and add to it.
+    { provide: AGENT_LESSONS_STORE, useClass: AgentLessonsStore },
+    AgentLessonsService,
+    { provide: HUB_LESSONS, useExisting: AgentLessonsService },
     // 12-23: the agent keeps the Roadmap in order, around what a product owner placed.
     { provide: ROADMAP_ORDER_STORE, useClass: RoadmapOrderStore },
     { provide: ROADMAP_ORDER_WRITER, useClass: LlmRoadmapOrderWriter },

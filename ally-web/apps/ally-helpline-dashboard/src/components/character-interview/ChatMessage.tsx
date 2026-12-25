@@ -1,7 +1,8 @@
 import React from "react";
 
 import { InlineMessage, Spinner } from "@ally-ui-mono/design-system";
-import { Tag, Tile } from "@ally-ui-mono/ui-shared";
+import { Card } from "@ally-ui-mono/design-system";
+import { Tag } from "@ally-ui-mono/ui-shared";
 import { characterInterviewStrings as strings } from "@constants";
 import { CharacterInterviewChatMessage } from "@types";
 
@@ -61,18 +62,18 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           </div>
         )}
         {message.content ? (
-          <Tile className="rounded-2xl rounded-bl-sm">
+          <Card>
             <p className="text-sm text-typography-900 whitespace-pre-wrap break-words">
               {message.content}
             </p>
             {message.interrupted && (
               <span className="text-xs italic text-typography-500">{strings.interrupted}</span>
             )}
-          </Tile>
+          </Card>
         ) : message.streaming ? (
-          <Tile className="rounded-2xl rounded-bl-sm">
+          <Card>
             <Spinner size="sm" label={strings.thinking} showLabel />
-          </Tile>
+          </Card>
         ) : null}
         {message.error && (
           <div className="mt-1">

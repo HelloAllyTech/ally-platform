@@ -1,123 +1,75 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`ActionDialog snapshot > matches the snapshot 1`] = `
-<div>
+<div
+  aria-labelledby="radix-:rg:"
+  class="fixed z-50 flex flex-col border border-ds-line bg-ds-surface text-ds-ink shadow-ds-float left-1/2 top-1/2 max-h-[85vh] w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-ds-card"
+  data-state="open"
+  id="radix-:rh:"
+  role="dialog"
+  style="pointer-events: auto;"
+  tabindex="-1"
+>
   <div
-    aria-hidden="false"
-    class="cds--layer-one cds--modal is-visible font-primary"
-    role="presentation"
+    class="flex flex-col gap-ds-1 border-b border-ds-line p-ds-5 pr-ds-10"
   >
-    <div
-      aria-modal="true"
-      class="cds--modal-container cds--modal-container--sm"
-      role="dialog"
+    <h2
+      class="ds-type-h3"
+      id="radix-:rg:"
     >
-      <button
-        class="cds--visually-hidden"
-        type="button"
-      >
-        Focus sentinel
-      </button>
-      <div
-        class="cds--modal-container-body"
-      >
-        <div
-          class="cds--modal-header"
-        >
-          <h2
-            class="cds--modal-header__heading cds--type-beta"
-            id="cds--modal-header__heading--id-:r1h:"
-          >
-            Snapshot Test
-          </h2>
-          <div
-            class="cds--modal-close-button"
-          >
-            <span
-              class="cds--popover-container cds--popover--caret cds--popover--high-contrast cds--popover--open cds--popover--left cds--tooltip cds--icon-tooltip"
-            >
-              <div
-                class="cds--tooltip-trigger__wrapper"
-              >
-                <button
-                  aria-label="Close"
-                  aria-labelledby="tooltip-:r1j:"
-                  class="cds--modal-close cds--btn cds--btn--primary cds--btn--icon-only"
-                  type="button"
-                >
-                  <svg
-                    aria-hidden="true"
-                    class="cds--modal-close__icon"
-                    fill="currentColor"
-                    focusable="false"
-                    height="20"
-                    preserveAspectRatio="xMidYMid meet"
-                    viewBox="0 0 32 32"
-                    width="20"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M17.4141 16 24 9.4141 22.5859 8 16 14.5859 9.4143 8 8 9.4141 14.5859 16 8 22.5859 9.4143 24 16 17.4141 22.5859 24 24 22.5859 17.4141 16z"
-                    />
-                  </svg>
-                </button>
-              </div>
-              <span
-                aria-hidden="false"
-                class="cds--popover"
-                id="tooltip-:r1j:"
-                role="tooltip"
-              >
-                <span
-                  class="cds--popover-content cds--tooltip-content"
-                >
-                  Close
-                </span>
-                <span
-                  class="cds--popover-caret"
-                />
-              </span>
-            </span>
-          </div>
-        </div>
-        <div
-          class="cds--layer-two cds--modal-content cds--modal-scroll-content--no-fade"
-        >
-          <span>
-            Snapshot Content
-          </span>
-        </div>
-        <div
-          aria-busy="false"
-          class="cds--modal-footer cds--btn-set"
-        >
-          <div
-            class="flex gap-4 items-center w-full"
-          >
-            <button
-              class="h-10 flex items-center justify-center gap-2 py-2 px-4 whitespace-nowrap text-sm font-medium rounded-ds-full
-        transition-transform duration-150 ease-out hover:-translate-y-[1px] disabled:hover:translate-y-0
-        disabled:cursor-default disabled:opacity-50 border border-secondary hover:bg-accent hover:text-typography-900 disabled:bg-accent/50 text-typography-900 font-tertiary  flex-1"
-            >
-              Secondary
-            </button>
-            <button
-              class="h-10 flex items-center justify-center gap-2 py-2 px-4 whitespace-nowrap text-sm font-medium rounded-ds-full
-        transition-transform duration-150 ease-out hover:-translate-y-[1px] disabled:hover:translate-y-0
-        disabled:cursor-default disabled:opacity-50 text-primary-foreground bg-primary-500 hover:bg-primary-600 disabled:bg-primary/50 font-tertiary  text-base flex-1"
-            >
-              Primary
-            </button>
-          </div>
-        </div>
-      </div>
-      <button
-        class="cds--visually-hidden"
-        type="button"
-      >
-        Focus sentinel
-      </button>
-    </div>
+      Snapshot Test
+    </h2>
   </div>
+  <div
+    class="flex-1 overflow-auto p-ds-5"
+  >
+    <span>
+      Snapshot Content
+    </span>
+  </div>
+  <div
+    class="flex justify-end gap-ds-2 border-t border-ds-line p-ds-4"
+  >
+    <button
+      class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-ds-surface text-ds-ink border border-ds-line-strong hover:bg-ds-sunken h-ds-control px-ds-4 ds-type-label"
+      data-variant="secondary"
+      type="button"
+    >
+      Secondary
+    </button>
+    <button
+      class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-ds-accent text-ds-on-accent hover:bg-ds-accent-hover border border-transparent h-ds-control px-ds-4 ds-type-label"
+      data-variant="primary"
+      type="button"
+    >
+      Primary
+    </button>
+  </div>
+  <button
+    aria-label="Close"
+    class="absolute right-ds-3 top-ds-3 rounded-ds-sm p-ds-1 text-ds-muted hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent"
+    type="button"
+  >
+    <svg
+      aria-hidden="true"
+      class="lucide lucide-x h-4 w-4"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+      viewBox="0 0 24 24"
+      width="24"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M18 6 6 18"
+      />
+      <path
+        d="m6 6 12 12"
+      />
+    </svg>
+  </button>
 </div>
 `;

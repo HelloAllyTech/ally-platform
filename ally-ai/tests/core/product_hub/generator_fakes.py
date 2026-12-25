@@ -133,6 +133,22 @@ def _payload(messages) -> Dict[str, Any]:
     return json.loads(text[start:]) if start >= 0 else {}
 
 
+def _question(p: Dict[str, Any]) -> Dict[str, Any]:
+    """What the question call decides, by the words of the check that failed."""
+    words = {"evidence bar": "evidence", "empty": "answer", "fits_strategy": "goal"}
+    kind = next((k for w, k in words.items() if w in p["checkFailed"]), "source")
+    return {
+        "worthAsking": "yes" if kind in p["kinds"] else "no",
+        "why": "People clearly have this problem.",
+        "kind": kind,
+        "question": f"What would you add ({len(p['answersSoFar']) + 1})?",
+        "suggestedAnswers": ["It happens often", "It happened once"],
+        "understood": "Trainers retype scores.",
+        "missing": "How often it happens.",
+        "unsure": p["leftEmpty"],
+    }
+
+
 TOO_SMALL = "This looks too small, because one click fixes it."
 
 
@@ -149,6 +165,21 @@ class RuleModel(BaseChatModel):
     never_met: List[str] = Field(default_factory=list)
     #: 12-23: titles of what doesn't fit the definitions, when it is asked.
     unfit: List[str] = Field(default_factory=list)
+    misfit: str = "too_small"
+    #: 12-25: titles the definitions pull both ways on.
+    borderline: List[str] = Field(default_factory=list)
+    #: review question -> how many reviews still answer it "no".
+    say_no: Dict[str, int] = Field(default_factory=dict)
+    #: A sentence the drafter gives no source for.
+    bare: Optional[str] = None
+    #: Criteria the drafter and every rewrite leave empty.
+    empty: List[str] = Field(default_factory=list)
+    #: What the question (over `_question`) and lesson calls answer; requests by tool.
+    question: Dict[str, Any] = Field(default_factory=dict)
+    lessons: List[Dict[str, Any]] = Field(default_factory=list)
+    #: The new words for a lesson that is rewritten or merged.
+    new_lesson: str = ""
+    asked: Dict[str, List[str]] = Field(default_factory=dict)
 
     @property
     def _llm_type(self) -> str:
@@ -158,6 +189,7 @@ class RuleModel(BaseChatModel):
         clone = self.model_copy()
         clone.bound = [convert_to_openai_tool(t)["function"]["name"] for t in tools]
         clone.log = self.log
+        clone.asked, clone.say_no = self.asked, self.say_no
         return clone
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
@@ -172,6 +204,26 @@ class RuleModel(BaseChatModel):
 
     def _answer(self, messages) -> AIMessage:
         b = set(self.bound)
+        for tool in b:
+            self.asked.setdefault(tool, []).append(str(messages[-1].content))
+        if "submit_question" in b:
+            args = {**_question(_payload(messages)), **self.question}
+            return _ai(calls=[{"name": "submit_question", "args": args}])
+        if "submit_lessons" in b:
+            args = {"lessons": self.lessons}
+            return _ai(calls=[{"name": "submit_lessons", "args": args}])
+        if "submit_lesson" in b:
+            args = {"text": self.new_lesson}
+            return _ai(calls=[{"name": "submit_lesson", "args": args}])
+        if "submit_without" in b:
+            p = _payload(messages)
+            args = {
+                "title": p["title"],
+                "summary": p["summary"],
+                "answers": {k: f"{k}: without it." for k in p["answers"]},
+                "userStories": p["userStories"],
+            }
+            return _ai(calls=[{"name": "submit_without", "args": args}])
         if "submit_names" in b:
             return self._names(_payload(messages))
         if "submit_draft" in b:
@@ -186,7 +238,9 @@ class RuleModel(BaseChatModel):
                             "answers": {
                                 f["key"]: f"{f['key']}: {REWRITTEN}"
                                 for f in p["failed"]
+                                if f["key"] not in self.empty
                             },
+                            "notIncluded": ["The rest of the work."],
                             "claims": [
                                 {
                                     "section": p["failed"][0]["key"],
@@ -201,6 +255,13 @@ class RuleModel(BaseChatModel):
         if "submit_review" in b:
             yes = {"answer": "yes", "evidence": "the cited notes say so"}
             p = _payload(messages)
+
+            def said(check: str):
+                if self.say_no.get(check, 0) <= 0:
+                    return yes
+                self.say_no[check] -= 1
+                return {"answer": "no", "evidence": f"{check} is not shown."}
+
             asked = str(messages[-1].content)
             mine = set(topics_of(p["draft"]["title"]))
             same = [
@@ -224,19 +285,30 @@ class RuleModel(BaseChatModel):
                     {
                         "name": "submit_review",
                         "args": {
-                            "supported": yes,
+                            "supported": said("supported"),
                             "not_duplicate": (
                                 {"answer": "no", "evidence": f"Same as {same[0]}"}
                                 if same
                                 else yes
                             ),
-                            "fits_strategy": yes,
+                            "fits_strategy": said("fits_strategy"),
                             **(
                                 {
                                     "good_opportunity": (
-                                        {"answer": "no", "evidence": TOO_SMALL}
+                                        {
+                                            "answer": "no",
+                                            "evidence": TOO_SMALL,
+                                            "problem": self.misfit,
+                                        }
                                         if p["draft"]["title"] in self.unfit
-                                        else yes
+                                        else (
+                                            {
+                                                "answer": "borderline",
+                                                "evidence": TOO_SMALL,
+                                            }
+                                            if p["draft"]["title"] in self.borderline
+                                            else yes
+                                        )
                                     )
                                 }
                                 if "good_opportunity" in asked
@@ -319,7 +391,7 @@ class RuleModel(BaseChatModel):
             "strategyGoalId": GOALS.get(re.sub(r"-\d+$", "", key), "none"),
             **({"typeKey": p["types"][1]["key"]} if p.get("types") else {}),
             "prd": {
-                s: f"{s}: from the notes."
+                s: "" if s in self.empty else f"{s}: from the notes."
                 for s in p.get("requiredSections")
                 or [c["key"] for c in p.get("caseCriteria") or []]
             },
@@ -348,7 +420,12 @@ class RuleModel(BaseChatModel):
                     ),
                     "text": p["theme"]["problem"],
                     "signalRefs": refs,
-                }
+                },
+                *(
+                    [{"section": "scope", "text": self.bare, "signalRefs": []}]
+                    if self.bare
+                    else []
+                ),
             ],
             "questions": [
                 {
@@ -492,6 +569,7 @@ class RuleModel(BaseChatModel):
             first = _payload(
                 messages[:1] + [m for m in messages if isinstance(m, HumanMessage)][:1]
             )
+            # A live prompt may still ask for these; `finish` leaves them out.
             lessons = [
                 {
                     "decisionId": d["decisionId"],

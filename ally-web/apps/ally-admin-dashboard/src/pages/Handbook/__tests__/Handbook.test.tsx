@@ -7,7 +7,7 @@ import {
   FakeServer,
   installFakeFetch,
   installFakeXhr,
-  rowMenu,
+  openRowMenu,
   renderWithStore,
   source,
 } from "./harness";
@@ -290,13 +290,13 @@ describe("Handbook: Documents table", () => {
   it("edits an alias: the dialog carries the hint, and Save sends only the alias", async () => {
     open([source({ id: "a", label: "Document 014" })]);
     await goDocuments();
-    fireEvent.click(rowMenu("Document 014"));
+    openRowMenu("Document 014");
     fireEvent.click(await screen.findByText("Add alias"));
 
     const dialog = await screen.findByTestId("handbook-alias-dialog");
     expect(dialog).toHaveTextContent("Optional. Use a private code, not the real title.");
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "  Q3   red " } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(server.count("PATCH", "/api/v1/handbooks/ai/sources/a")).toBe(1));
     const patch = server.requests.find(r => r.method === "PATCH");
@@ -319,11 +319,11 @@ describe("Handbook: Documents table", () => {
     ]);
     await goDocuments();
 
-    fireEvent.click(rowMenu("Document 002"));
+    openRowMenu("Document 002");
     expect(screen.queryByText("Try again")).not.toBeInTheDocument();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
-    fireEvent.click(rowMenu("Document 001"));
+    openRowMenu("Document 001");
     fireEvent.click(await screen.findByText("Try again"));
     await waitFor(() =>
       expect(server.count("POST", "/api/v1/handbooks/ai/sources/a/retry")).toBe(1),
@@ -334,10 +334,10 @@ describe("Handbook: Documents table", () => {
     it("says what goes and that it can't be undone, and Cancel changes nothing", async () => {
       open([source({ id: "a", label: "Document 014", noteCount: 40 })]);
       await goDocuments();
-      fireEvent.click(rowMenu("Document 014"));
+      openRowMenu("Document 014");
       fireEvent.click(await screen.findByText("Remove from handbook"));
 
-      const dialog = await screen.findByTestId("handbook-remove-dialog");
+      const dialog = await screen.findByRole("dialog");
       expect(dialog).toHaveTextContent("Remove Document 014 from the handbook?");
       expect(dialog).toHaveTextContent("Its 40 key points will be deleted.");
       expect(dialog).toHaveTextContent("This can't be undone.");
@@ -356,9 +356,9 @@ describe("Handbook: Documents table", () => {
         source({ id: "b", label: "Document 015" }),
       ]);
       await goDocuments();
-      fireEvent.click(rowMenu("Document 014"));
+      openRowMenu("Document 014");
       fireEvent.click(await screen.findByText("Remove from handbook"));
-      const dialog = await screen.findByTestId("handbook-remove-dialog");
+      const dialog = await screen.findByRole("dialog");
       fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
 
       await waitFor(() => expect(server.count("DELETE", "/api/v1/handbooks/ai/sources/a")).toBe(1));
@@ -371,9 +371,9 @@ describe("Handbook: Documents table", () => {
       open([source({ id: "a", label: "Document 014" })]);
       await goDocuments();
       server.failures.set("DELETE /api/v1/handbooks/ai/sources/a", 500);
-      fireEvent.click(rowMenu("Document 014"));
+      openRowMenu("Document 014");
       fireEvent.click(await screen.findByText("Remove from handbook"));
-      const dialog = await screen.findByTestId("handbook-remove-dialog");
+      const dialog = await screen.findByRole("dialog");
       fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
       expect(await within(dialog).findByRole("alert")).toHaveTextContent("Nothing was changed");
       expect(screen.getAllByTestId("handbook-row")).toHaveLength(1);
@@ -392,7 +392,7 @@ describe("Handbook: Documents table", () => {
       expect(bar).toHaveTextContent("2 selected");
       fireEvent.click(within(bar).getByRole("button", { name: "Remove selected" }));
 
-      const dialog = await screen.findByTestId("handbook-remove-dialog");
+      const dialog = await screen.findByRole("dialog");
       expect(dialog).toHaveTextContent("Remove 2 documents from the handbook?");
       expect(dialog).toHaveTextContent("Their key points will be deleted.");
       expect(dialog).toHaveTextContent("This can't be undone.");

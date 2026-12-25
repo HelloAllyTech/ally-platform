@@ -541,5 +541,27 @@ describe('AnalyticsAgentService', () => {
         reason: 'Not in the data.',
       });
     });
+
+    it('repeats a query it answered with, asking no model', async () => {
+      executor.run.mockResolvedValue({
+        columns: ['status', 'people'],
+        rows: [{ status: 'ENDED', people: '52' }],
+        truncated: false,
+        durationMs: 3,
+      });
+      await expect(service.repeatTotals(good)).resolves.toMatchObject({
+        ok: true,
+        lines: ['status: ENDED, people: 52'],
+      });
+      expect(mockedAxios.post).not.toHaveBeenCalled();
+    });
+
+    it('checks a repeated query as it checked the first', async () => {
+      const out = await service.repeatTotals(
+        'SELECT counselor_id, COUNT(*) AS n FROM analytics_agent_scenario_sessions GROUP BY counselor_id LIMIT 10',
+      );
+      expect(out.ok).toBe(false);
+      expect(executor.run).not.toHaveBeenCalled();
+    });
   });
 });

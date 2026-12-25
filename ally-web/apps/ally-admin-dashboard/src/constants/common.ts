@@ -1735,6 +1735,13 @@ export const ApiEndpoints = {
     HUB_AGENT_RUN: (id: string) => `/v1/product-hub/hub-agent/runs/${encodeURIComponent(id)}`,
     HUB_AGENT_QUESTIONS: "/v1/product-hub/hub-agent/questions",
     HUB_AGENT_PASS_OPTIONS: "/v1/product-hub/hub-agent/pass-options",
+    /** 12-25: what the agent learned, and how its doubts were decided. */
+    HUB_AGENT_LESSONS: "/v1/product-hub/hub-agent/lessons",
+    HUB_AGENT_LESSON_RESTORE: (id: string) =>
+      `/v1/product-hub/hub-agent/lessons/${encodeURIComponent(id)}/restore`,
+    HUB_AGENT_LESSON_REMOVE: (id: string) =>
+      `/v1/product-hub/hub-agent/lessons/${encodeURIComponent(id)}/remove`,
+    HUB_AGENT_OVERRULES: "/v1/product-hub/hub-agent/overrules",
     /** Pieces 8-9: candidate cards and the owner's reaction. */
     HUB_AGENT_CANDIDATES: "/v1/product-hub/hub-agent/candidates",
     /** Piece 10: the Hub agent's suggestions and strategy questions. */
@@ -1744,7 +1751,7 @@ export const ApiEndpoints = {
     HUB_AGENT_CANDIDATE_REACTION: (id: string) =>
       `/v1/product-hub/hub-agent/candidates/${encodeURIComponent(id)}/reaction`,
     HUB_AGENT_DRAFT: (id: string) => `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}`,
-    HUB_AGENT_DRAFT_QUESTION: (id: string, questionId: string, act: "answer" | "pass") =>
+    HUB_AGENT_DRAFT_QUESTION: (id: string, questionId: string, act: "answer" | "pass" | "unsure") =>
       `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}/${act}`,
     SETTINGS_PEOPLE_OPTIONS: "/v1/product-hub/settings/people-options",
     SETTINGS_GENERAL: "/v1/product-hub/settings/general",

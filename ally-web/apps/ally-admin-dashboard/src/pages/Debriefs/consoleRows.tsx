@@ -1,11 +1,11 @@
 import React from "react";
 
-import { Keyboard, SlidersHorizontal } from "lucide-react";
+import { Keyboard, MoreHorizontal, SlidersHorizontal } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { Button, Tag } from "@ally-ui-mono/design-system";
-import { DismissibleTag, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
-import { OverflowMenu, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Button, Menu, Tag } from "@ally-ui-mono/design-system";
+import { DismissibleTag } from "@ally-ui-mono/ui-shared";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 /**
@@ -44,6 +44,22 @@ export type MoreAction = {
   belowLgOnly?: boolean;
 };
 
+/** True while the viewport is at least `px` wide. */
+const useMinWidth = (px: number) => {
+  const query = `(min-width: ${px}px)`;
+  const supported = typeof window.matchMedia === "function";
+  const [matches, setMatches] = React.useState(() => supported && window.matchMedia(query).matches);
+  React.useEffect(() => {
+    if (!supported) return undefined;
+    const mql = window.matchMedia(query);
+    const update = () => setMatches(mql.matches);
+    update();
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
+  }, [query, supported]);
+  return matches;
+};
+
 /** The "More ⋯" overflow at the end of a row: the actions after the first two or three. */
 export const MoreActions: React.FC<{
   items: MoreAction[];
@@ -51,26 +67,29 @@ export const MoreActions: React.FC<{
   label?: string;
 }> = ({ items, testId, label = en.debriefs.rows.moreActions }) => {
   const navigate = useNavigate();
+  const wide = useMinWidth(1056);
   if (items.length === 0) return null;
+  // `belowLgOnly` items are visible in the row at lg and up, so More lists them only below it.
+  const shown = items.filter(item => !(wide && item.belowLgOnly));
   return (
-    <OverflowMenu
-      size="md"
-      flipped
-      align="bottom-end"
-      iconDescription={label}
-      aria-label={label}
-      className="shrink-0"
-      data-testid={testId}
-    >
-      {items.map(item => (
-        <OverflowMenuItem
-          key={item.id}
-          itemText={item.label}
-          wrapperClassName={item.belowLgOnly ? "min-[1056px]:!hidden" : undefined}
-          onClick={() => (item.to ? navigate(item.to) : item.onClick?.())}
-        />
-      ))}
-    </OverflowMenu>
+    <span className="inline-flex shrink-0" data-testid={testId}>
+      <Menu
+        trigger={
+          <Button
+            variant="ghost"
+            size="md"
+            iconOnly
+            aria-label={label}
+            icon={<MoreHorizontal aria-hidden />}
+          />
+        }
+        items={shown.map(item => ({
+          id: item.id,
+          label: item.label,
+          onSelect: () => (item.to ? navigate(item.to) : item.onClick?.()),
+        }))}
+      />
+    </span>
   );
 };
 

@@ -2,15 +2,14 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 
 import { Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
+import { MoreVertical } from "lucide-react";
 import { useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
-import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Input, Menu } from "@ally-ui-mono/design-system";
 import { roadmapV2API, useGetRoadmapProductGoalsQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { OverflowMenu } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
@@ -758,14 +757,25 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
       )}
       {/* Discarding is the author's alone: the server refuses anyone else. */}
       {!notMine && (
-        <OverflowMenu
-          aria-label={copy.moreActions}
-          iconDescription={copy.moreActions}
-          flipped
-          size={touch ? "lg" : "sm"}
-        >
-          <OverflowMenuItem itemText={copy.discard} isDelete onClick={() => setDiscardOpen(true)} />
-        </OverflowMenu>
+        <Menu
+          trigger={
+            <DsButton
+              variant="ghost"
+              size={touch ? "lg" : "sm"}
+              iconOnly
+              aria-label={copy.moreActions}
+              icon={<MoreVertical aria-hidden />}
+            />
+          }
+          items={[
+            {
+              id: "discard",
+              label: copy.discard,
+              danger: true,
+              onSelect: () => setDiscardOpen(true),
+            },
+          ]}
+        />
       )}
     </>
   );

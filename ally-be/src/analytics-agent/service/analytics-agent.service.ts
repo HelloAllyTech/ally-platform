@@ -303,6 +303,33 @@ export class AnalyticsAgentService {
     return refuse(last, sql);
   }
 
+  /** Runs a query `askTotals` answered with again, through the same checks; no model is asked. */
+  async repeatTotals(sql: string): Promise<AnalyticsTotalsAnswer> {
+    const guard = guardSelectQuery(sql);
+    const check = guard.ok ? checkTotalsQuery(guard.sql) : guard;
+    if (!guard.ok || !check.ok)
+      return { ok: false, reason: check.ok ? '' : check.reason };
+    const result = await this.executor
+      .run(guard.sql)
+      .catch((e) => ({ error: this.summariseDbError(e) }));
+    if ('error' in result) return { ok: false, reason: result.error };
+    const rows = checkTotalsResult(result.columns, result.rows);
+    if (!rows.ok) return { ok: false, reason: rows.reason };
+    void this.audit(undefined, {
+      outcome: AnalyticsAgentOutcome.ANSWER,
+      caller: 'agent',
+      question: 'The same figure again',
+      sql: guard.sql,
+      rowCount: result.rows.length,
+      durationMs: result.durationMs,
+    });
+    return {
+      ok: true,
+      lines: totalsLines(result.columns, result.rows),
+      sql: guard.sql,
+    };
+  }
+
   /** The readable catalogue, for the "what can I ask about?" panel. */
   async getCatalog(): Promise<AnalyticsAgentCatalogResponseDto> {
     const tables = await this.schemaCatalog.getCatalog();

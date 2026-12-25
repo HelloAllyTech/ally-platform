@@ -65,6 +65,7 @@ const SWITCH_NAMES: Record<string, string> = {
   enabled: c.enabledName,
   dailyNotes: c.when.dailyNotes,
   laneHypotheses: c.fine.undecidedBets,
+  useLessons: c.learned.use,
   composerAgent: c.when.readsEach,
   researchWebSearch: c.when.web,
   composerReportsBugs: c.when.bugs,

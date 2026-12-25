@@ -3,7 +3,7 @@ import { FC, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/design-system";
 import { en, FeatureToggleKey } from "@constants";
 import { RootState } from "@store";
 import { hasFeature } from "@utils";
@@ -84,9 +84,11 @@ export const BugHunter: FC = () => {
 
       <SidePanel
         open={showHelp}
-        onClose={() => setShowHelp(false)}
+        onOpenChange={open => {
+          if (!open) setShowHelp(false);
+        }}
         title={en.bugHunter.faqTitle}
-        className="w-[36rem]"
+        size="md"
       >
         <AboutAgent />
       </SidePanel>

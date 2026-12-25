@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import {
   Button as DsButton,
+  SidePanel,
   TableFrame,
   TableBody,
   TableCell,
@@ -9,7 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useGetAllyGuideEvalCasesQuery,
   useGetAllyGuideEvalRunOutputsQuery,
@@ -315,19 +315,18 @@ export const EvalRunsPanel: React.FC = () => {
 
       <SidePanel
         open={openRun !== null}
-        onClose={() => setOpenRun(null)}
+        onOpenChange={next => {
+          if (!next) setOpenRun(null);
+        }}
         title={
-          <h2 className="truncate text-lg font-semibold text-typography-900">
-            {openRun
-              ? strings.detail.title(
-                  releaseLabel(openRun.releaseId),
-                  strings.kinds[openRun.kind] ?? openRun.kind,
-                )
-              : ""}
-          </h2>
+          openRun
+            ? strings.detail.title(
+                releaseLabel(openRun.releaseId),
+                strings.kinds[openRun.kind] ?? openRun.kind,
+              )
+            : ""
         }
-        closeLabel={strings.detail.close}
-        className="w-[min(860px,100vw)]"
+        size="lg"
       >
         {openRun && <RunDetail key={openRun.id} runId={openRun.id} />}
       </SidePanel>

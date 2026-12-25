@@ -6,6 +6,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
 import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import type { NewNotification } from '../needs-you/needs-you.store';
+import type { OutcomeFigure, StopReason } from '../outcomes/outcomes.constants';
 import {
   OPPORTUNITY_CODE_SQL,
   OPPORTUNITY_LIMITS,
@@ -49,6 +50,9 @@ export interface LifecycleColumns {
   builderSessionId?: string | null;
   builderSentAt?: Date | null;
   builderSentBy?: number | null;
+  /** 12-25: why work stopped; the note is an archive's (Not pursuing has its own reason). */
+  stopReason?: StopReason | null;
+  stopNote?: string | null;
 }
 
 export const LIFECYCLE_KEYS: (keyof LifecycleColumns)[] = [
@@ -68,6 +72,8 @@ export const LIFECYCLE_KEYS: (keyof LifecycleColumns)[] = [
   'builderSessionId',
   'builderSentAt',
   'builderSentBy',
+  'stopReason',
+  'stopNote',
 ];
 
 export interface CommentRow {
@@ -153,6 +159,8 @@ export interface OpportunityFacts extends OpportunityRow, LifecycleColumns {
   /** Landed by the old Roadmap import (it kept its old code): its old row is the source of truth. */
   imported?: boolean;
   goalName?: string | null;
+  /** 12-25: its success signal's figure when it was accepted. */
+  figureBefore?: OutcomeFigure | null;
   words: string;
   typeName: string | null;
   area: string | null;
@@ -263,7 +271,7 @@ const OPP_COLUMNS = `o."id", o."ideaId", o."code", o."status", o."leaderUserId",
 
 /** Chunk 10d: a Hub-born Opportunity's lifecycle and details. */
 const LIFECYCLE_COLUMNS = `o."stageOverride", o."stageOverrideBy", o."stageOverrideAt",\n  o."releasedAt", o."releasedBy", o."notPursuingReason", o."notPursuingAt", o."notPursuingBy",\n  o."archivedAt", o."archivedBy", o."plannedMonth", o."size", o."goalId",
-  o."builderSessionId", o."builderSentAt", o."builderSentBy"`;
+  o."builderSessionId", o."builderSentAt", o."builderSentBy", o."stopReason", o."stopNote"`;
 
 const first = <T>(rows: unknown): T | null => {
   const list = Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0] : rows;
@@ -498,7 +506,7 @@ export class OpportunityStore implements OpportunityStorePort {
 
   async byCode(code: string): Promise<OpportunityFacts | null> {
     const [row] = await this.db.query(
-      `SELECT ${OPP_COLUMNS}, ${LIFECYCLE_COLUMNS}, i."title", i."words", t."name" AS "typeName", i."area",
+      `SELECT ${OPP_COLUMNS}, ${LIFECYCLE_COLUMNS}, o."figureBefore" - 'sql' AS "figureBefore", i."title", i."words", t."name" AS "typeName", i."area",
               i."ownerUserId", i."createdAt" AS "ideaCreatedAt", i."state" AS "ideaState",
               COALESCE(o."code" = i."oldRoadmapCode", false) AS "imported", g."name" AS "goalName"
          FROM "product_hub_opportunities" o
