@@ -263,4 +263,26 @@ describe('AF2 list tools (gateway over the eval sandbox)', () => {
     expect(undo.receipt.checks[0].ok).toBe(true);
     expect(await h.list('waiting_list')).toBeUndefined();
   });
+
+  it('S-96: a list the Copilot makes can then take entries from the bot', async () => {
+    const h = harness();
+    await h.approve('create_list', {
+      name: 'Bookings',
+      value: JSON.stringify([
+        { label: 'Day', type: 'date', required: true },
+        { label: 'Staff note', type: 'text', agent_write: false },
+        'Reason',
+      ]),
+    });
+    const made = (await h.list('bookings'))!;
+    const fills = Object.fromEntries(
+      made.fields.map((f: any) => [f.key, f.agent_write]),
+    );
+    expect(fills).toEqual({ day: true, staff_note: false, reason: true });
+    const card = await h.gateway.propose('set_list_abilities', 'Bearer x', {
+      list: 'bookings',
+      value: { add: 'on' },
+    });
+    expect(card).toMatchObject({ ok: true });
+  });
 });

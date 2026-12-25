@@ -269,6 +269,9 @@ const createList: ScreenTool = {
         label,
         type,
         ...(f?.required ? { required: true } : {}),
+        // S-96: a detail the Copilot makes is one the bot asks for, so it may fill it in; whether
+        // the bot adds or changes entries is still the list's switches. "No" keeps it off.
+        agent_write: f?.agent_write !== false,
         ...(type === ListFieldType.SELECT && Array.isArray(f?.options)
           ? { options: { choices: f!.options.map(String).slice(0, 30) } }
           : {}),
