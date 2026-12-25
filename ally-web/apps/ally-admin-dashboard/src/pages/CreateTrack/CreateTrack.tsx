@@ -4,8 +4,8 @@ import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { ANALYTICS_EVENTS, SelectItem, useAnalytics } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Combobox, Select } from "@ally-ui-mono/design-system";
+import { ANALYTICS_EVENTS, useAnalytics } from "@ally-ui-mono/ui-shared";
 import {
   useCreateTrackMutation,
   useGetTrackTranslationsQuery,
@@ -16,7 +16,7 @@ import {
 } from "@api";
 import { WandStars, WarningAlt } from "@assets";
 import { ActionConfirmationPopup, Button, Header } from "@components";
-import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { CourseImageContext, CourseImageContextValue } from "@components/image-studio";
 import { ButtonVariant } from "@components/types";
 import { DEFAULT_TRACK_FORM_VALUES, ROUTES, TRACK_ENTITY_LABEL, en } from "@constants";
@@ -509,29 +509,40 @@ export const CreateTrack: FC = () => {
                     Move to section
                   </span>
                 </Tooltip>
-                <Select
-                  id={`move-item-${item.localId}`}
-                  labelText="Move this component to another section"
-                  hideLabel
-                  value={String(sectionIndex)}
-                  onChange={(event: React.ChangeEvent<HTMLSelectElement>) => {
-                    const target = Number(event.target.value);
-                    if (Number.isNaN(target) || target === sectionIndex) return;
-                    handleMoveItem(
-                      { sectionIndex, itemIndex },
-                      { sectionIndex: target, itemIndex: sections[target]?.items?.length ?? 0 },
+                <div className="w-64">
+                  {(() => {
+                    const moveOptions = sections.map((section, index) => ({
+                      value: String(index),
+                      label: `${index + 1}. ${sectionName(index)}`,
+                    }));
+                    const onMove = (value: string) => {
+                      const target = Number(value);
+                      if (Number.isNaN(target) || target === sectionIndex) return;
+                      handleMoveItem(
+                        { sectionIndex, itemIndex },
+                        { sectionIndex: target, itemIndex: sections[target]?.items?.length ?? 0 },
+                      );
+                      toast(`Moved to the end of "${sectionName(target)}"`);
+                    };
+                    return moveOptions.length >= 8 ? (
+                      <Combobox
+                        id={`move-item-${item.localId}`}
+                        aria-label="Move this component to another section"
+                        options={moveOptions}
+                        value={String(sectionIndex)}
+                        onValueChange={onMove}
+                      />
+                    ) : (
+                      <Select
+                        id={`move-item-${item.localId}`}
+                        aria-label="Move this component to another section"
+                        options={moveOptions}
+                        value={String(sectionIndex)}
+                        onValueChange={onMove}
+                      />
                     );
-                    toast(`Moved to the end of "${sectionName(target)}"`);
-                  }}
-                >
-                  {sections.map((_, index) => (
-                    <SelectItem
-                      key={sections[index].localId}
-                      value={String(index)}
-                      text={`${index + 1}. ${sectionName(index)}`}
-                    />
-                  ))}
-                </Select>
+                  })()}
+                </div>
               </div>
             )}
             <DsButton

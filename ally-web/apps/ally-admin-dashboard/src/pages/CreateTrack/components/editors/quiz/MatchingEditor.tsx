@@ -2,10 +2,9 @@ import { FC } from "react";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button, Input, Select } from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
-import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { MatchingPair, QuizOption, TrackFormValues } from "@types";
 
 import { QuestionPath } from "../../../trackFormUtils";
@@ -95,23 +94,21 @@ export const MatchingEditor: FC<MatchingEditorProps> = ({ questionPath, graded =
               onChange={event => updateRightText(index, event.target.value)}
               placeholder={`Right ${index + 1}`}
             />
-            <Select
-              id={`matching-${leftEntry.id}`}
-              labelText="Match to…"
-              hideLabel
-              className="max-w-[160px]"
-              value={getMatchFor(leftEntry.id)}
-              onChange={event => setMatchFor(leftEntry.id, event.target.value)}
-            >
-              <SelectItem value="" text="Match to…" />
-              {right.map(rightEntry => (
-                <SelectItem
-                  key={rightEntry.id}
-                  value={rightEntry.id}
-                  text={rightEntry.text || "(untitled)"}
-                />
-              ))}
-            </Select>
+            <div className="w-40 max-w-full">
+              <Select
+                id={`matching-${leftEntry.id}`}
+                aria-label="Match to…"
+                value={getMatchFor(leftEntry.id)}
+                onValueChange={v => setMatchFor(leftEntry.id, v)}
+                options={[
+                  { value: "", label: "Match to…" },
+                  ...right.map(rightEntry => ({
+                    value: rightEntry.id,
+                    label: rightEntry.text || "(untitled)",
+                  })),
+                ]}
+              />
+            </div>
             {left.length > 2 && (
               <Button
                 variant="ghost"

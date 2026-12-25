@@ -7,10 +7,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Combobox,
+  Field,
   InlineMessage,
   Skeleton,
 } from "@ally-ui-mono/design-system";
-import { ComboBox, Tile } from "@ally-ui-mono/ui-shared";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import { AnalyticsWindowQuery, useGetSimulationsQuery } from "@api";
 import { Button, EmptyState } from "@components";
 import { LineChart } from "@components/charts";
@@ -105,16 +107,14 @@ export const LatencySessionsPanel = ({
     >
       <div className="flex flex-col gap-4">
         <div className="w-full sm:w-72">
-          <ComboBox
-            id="latency-sessions-scenario"
-            size="sm"
-            titleText="Simulation"
-            placeholder="Search simulations…"
-            items={scenarioItems}
-            selectedItem={selectedScenario}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => setScenarioId(selectedItem?.id ?? undefined)}
-          />
+          <Field label="Simulation">
+            <Combobox
+              placeholder="Search simulations…"
+              options={scenarioItems.map(i => ({ value: String(i.id), label: i.label }))}
+              value={selectedScenario ? String(selectedScenario.id) : undefined}
+              onValueChange={value => setScenarioId(value ? Number(value) : undefined)}
+            />
+          </Field>
         </div>
 
         {!scenarioId ? (

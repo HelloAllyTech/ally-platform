@@ -2,8 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Checkbox as DsCheckbox, RowButton } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Checkbox as DsCheckbox, RowButton, Select } from "@ally-ui-mono/design-system";
 import { hubErrorMessage, isHubConflict, useGetHubPeopleOptionsQuery } from "@api/productHub";
 import {
   type DecisionRules,
@@ -16,7 +15,7 @@ import {
 
 import { decisionRulesCopy as c } from "../copy";
 import { Button } from "../HubButton";
-import { InlineLoading, Select } from "../HubControls";
+import { InlineLoading } from "../HubControls";
 import { hubPath } from "../hubRoutes";
 import { pickerLabeller } from "../pickerLabels";
 import { usePhone } from "../usePhone";
@@ -470,17 +469,14 @@ const Checks: React.FC<{
                 />
                 <Select
                   id={`hub-check-needed-${x.id}`}
-                  labelText={k.tick(k.needed, x.label)}
-                  hideLabel
-                  size="sm"
+                  aria-label={k.tick(k.needed, x.label)}
                   value={x.required ? "required" : "optional"}
-                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                    onChange({ ...x, required: e.target.value === "required" })
-                  }
-                >
-                  <SelectItem value="required" text={k.required} />
-                  <SelectItem value="optional" text={k.optional} />
-                </Select>
+                  onValueChange={value => onChange({ ...x, required: value === "required" })}
+                  options={[
+                    { value: "required", label: k.required },
+                    { value: "optional", label: k.optional },
+                  ]}
+                />
                 <EditButton label={c.editNamed(x.label)} onClick={() => onOpen(x.id)} />
               </li>
             ))}

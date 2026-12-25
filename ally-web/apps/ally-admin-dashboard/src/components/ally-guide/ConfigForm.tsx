@@ -1,8 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
 import {
+  Combobox,
+  Field,
+  Select,
   TableBody,
   TableCell,
   TableFrame,
@@ -10,9 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Select, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { AllyGuideConfigLayerField, AllyGuideConfigLayerView } from "@types";
@@ -83,12 +85,15 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
   const [showErrors, setShowErrors] = useState(false);
 
   // A different layer (or a reload that brought a new version) starts the form clean.
-  useEffect(() => {
+  const viewKey = `${view.layer}|${view.scopeId}|${view.version}`;
+  const [seenViewKey, setSeenViewKey] = useState(viewKey);
+  if (seenViewKey !== viewKey) {
+    setSeenViewKey(viewKey);
     setDrafts({});
     setResets(new Set());
     setFailure(null);
     setShowErrors(false);
-  }, [view.layer, view.scopeId, view.version]);
+  }
 
   const change = useMemo(
     () => buildChange(view.fields, drafts, resets),
@@ -226,6 +231,10 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                   ? errorText(field, parsed.error)
                   : "";
               const flagged = invalid || serverMessages.length > 0;
+              const enumOptions = [
+                ...(field.nullable ? [{ value: NULL_CHOICE, label: strings.offChoice }] : []),
+                ...(field.enum ?? []).map(option => ({ value: option, label: option })),
+              ];
               const hint = [
                 field.min !== undefined || field.max !== undefined
                   ? strings.limits(field.min, field.max, field.unit ?? null)
@@ -274,24 +283,23 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                         }
                       />
                     ) : field.type === "enum" ? (
-                      <Select
-                        id={id}
-                        labelText={field.key}
-                        value={typeof input === "string" ? input : ""}
-                        disabled={disabled}
-                        invalid={flagged}
-                        invalidText={invalidText}
-                        onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                          edit(field.key, event.target.value)
-                        }
-                      >
-                        {field.nullable && (
-                          <SelectItem value={NULL_CHOICE} text={strings.offChoice} />
+                      <Field label={field.key} error={flagged ? invalidText : undefined}>
+                        {enumOptions.length >= 8 ? (
+                          <Combobox
+                            options={enumOptions}
+                            value={typeof input === "string" ? input : ""}
+                            disabled={disabled}
+                            onValueChange={value => edit(field.key, value)}
+                          />
+                        ) : (
+                          <Select
+                            options={enumOptions}
+                            value={typeof input === "string" ? input : ""}
+                            disabled={disabled}
+                            onValueChange={value => edit(field.key, value)}
+                          />
                         )}
-                        {(field.enum ?? []).map(option => (
-                          <SelectItem key={option} value={option} text={option} />
-                        ))}
-                      </Select>
+                      </Field>
                     ) : (
                       <TextInput
                         id={id}

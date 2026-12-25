@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 
 import {
+  Combobox,
+  Field,
   TableBody,
   TableCell,
   TableFrame,
@@ -8,7 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetAllyGuideAnalyticsCoursesQuery,
   useGetAllyGuideAnalyticsSummaryQuery,
@@ -17,7 +18,6 @@ import {
   useGetTenantsQuery,
 } from "@api";
 import { ComboChart, LineChart } from "@components/charts";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyRate, AllyWeek } from "@types";
 
@@ -218,17 +218,18 @@ export const AllyGuideTab = ({ query }: AnalyticsTabFilters) => {
     <div className="flex flex-col gap-6" data-testid="ally-guide-analytics">
       {!orgScope.restricted && (
         <TabControls>
-          <Select
-            id="ally-analytics-org"
-            labelText="Organisation"
-            value={orgId}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) => setOrgId(event.target.value)}
-          >
-            <SelectItem value="" text="All organisations" />
-            {orgItems.map(item => (
-              <SelectItem key={item.id} value={item.id} text={item.label} />
-            ))}
-          </Select>
+          <div className="w-64">
+            <Field label="Organisation">
+              <Combobox
+                value={orgId}
+                onValueChange={setOrgId}
+                options={[
+                  { value: "", label: "All organisations" },
+                  ...orgItems.map(item => ({ value: item.id, label: item.label })),
+                ]}
+              />
+            </Field>
+          </div>
         </TabControls>
       )}
 

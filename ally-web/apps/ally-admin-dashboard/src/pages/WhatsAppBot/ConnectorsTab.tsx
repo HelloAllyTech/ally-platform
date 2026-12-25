@@ -2,10 +2,9 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox } from "@ally-ui-mono/design-system";
 import { useBindConnectorMutation } from "@api";
 import { Button, EmptyState, useConfirm } from "@components";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
@@ -100,19 +99,17 @@ export const AllConnectorsTab: React.FC<{ bots: Chatbot[]; onCreateAgent: () => 
             emptyHint={ch.allEmptyHint}
             trailing={number => (
               <div className="w-56">
-                <Select
+                <Combobox
                   id={`channel-agent-${number.id}`}
-                  labelText={t.bot}
-                  hideLabel
+                  aria-label={t.bot}
                   disabled={isMoving || !number.connectorId}
                   value={number.chatbotId ?? ""}
-                  onChange={e => void move(number, e.target.value || null)}
-                >
-                  <SelectItem value="" text={t.none} />
-                  {bots.map(bot => (
-                    <SelectItem key={bot.id} value={bot.id} text={bot.name} />
-                  ))}
-                </Select>
+                  onValueChange={value => void move(number, value || null)}
+                  options={[
+                    { value: "", label: t.none },
+                    ...bots.map(bot => ({ value: bot.id, label: bot.name })),
+                  ]}
+                />
               </div>
             )}
           />

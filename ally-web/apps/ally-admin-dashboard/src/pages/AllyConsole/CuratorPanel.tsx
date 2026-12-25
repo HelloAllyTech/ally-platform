@@ -4,6 +4,8 @@ import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
+  Field,
+  Select,
   TableBody,
   TableCell,
   TableFrame,
@@ -11,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useApproveAllyGuideLessonMutation,
   useGetAllyGuideLearningAuditQuery,
@@ -26,7 +27,7 @@ import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/Con
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";
@@ -229,31 +230,30 @@ export const CuratorPanel: React.FC = () => {
           <InfoTip label={strings.lessonsHelp} ariaLabel="About proposed changes" />
         </div>
         <div className="flex flex-wrap items-end gap-4">
-          <Select
-            id="curator-status"
-            labelText={strings.statusLabel}
-            value={status}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-              setStatus(event.target.value as StatusFilter)
-            }
-          >
-            {STATUS_FILTERS.map(name => (
-              <SelectItem key={name} value={name} text={strings.statuses[name]} />
-            ))}
-          </Select>
-          <Select
-            id="curator-scope"
-            labelText={strings.scopeFilter}
-            value={scope}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-              setScope(event.target.value as "" | AllyGuideLessonScope)
-            }
-          >
-            <SelectItem value="" text={strings.allScopes} />
-            {SCOPES.map(name => (
-              <SelectItem key={name} value={name} text={strings.scopes[name]} />
-            ))}
-          </Select>
+          <div className="w-48">
+            <Field label={strings.statusLabel}>
+              <Select
+                value={status}
+                onValueChange={value => setStatus(value as StatusFilter)}
+                options={STATUS_FILTERS.map(name => ({
+                  value: name,
+                  label: strings.statuses[name],
+                }))}
+              />
+            </Field>
+          </div>
+          <div className="w-48">
+            <Field label={strings.scopeFilter}>
+              <Select
+                value={scope}
+                onValueChange={value => setScope(value as "" | AllyGuideLessonScope)}
+                options={[
+                  { value: "", label: strings.allScopes },
+                  ...SCOPES.map(name => ({ value: name, label: strings.scopes[name] })),
+                ]}
+              />
+            </Field>
+          </div>
         </div>
 
         {lessons.isError ? (

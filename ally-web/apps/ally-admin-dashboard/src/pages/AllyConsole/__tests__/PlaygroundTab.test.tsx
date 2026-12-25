@@ -389,7 +389,7 @@ describe("PlaygroundTab", () => {
       fireEvent.click(screen.getByRole("button", { name: "Start over" }));
 
       expect(screen.queryByTestId("pane-reply")).not.toBeInTheDocument();
-      expect(screen.getByRole("combobox", { name: "Choose a course" })).toHaveTextContent(
+      expect(screen.getByRole("combobox", { name: "Choose a course" })).toHaveValue(
         "Active listening",
       );
     });

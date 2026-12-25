@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { NumberInput, SelectItem, Switch } from "@ally-ui-mono/ui-shared";
+import { Field, Select } from "@ally-ui-mono/design-system";
+import { NumberInput, Switch } from "@ally-ui-mono/ui-shared";
 import {
   useConfirmPmAgentLessonMutation,
   useDeletePmAgentMemoryMutation,
@@ -16,7 +17,7 @@ import {
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Select, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { PmAgentStateResponse, PmLesson, PmSettingsPatch } from "@types";
 
@@ -93,19 +94,22 @@ const SettingsSection: React.FC<{ state: PmAgentStateResponse }> = ({ state }) =
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Pick up server changes (another tab, a socket push) unless the user is mid-edit.
-  useEffect(() => {
-    setBudgetText(String(settings.monthlyBudgetUsd));
-    setCap(String(settings.queueCap));
-    setHour(String(settings.runHourIst));
-    setMandate(settings.mandate);
-    setWeekday(String(settings.lessonsWeekday ?? 1));
-  }, [
+  const serverKey = [
     settings.monthlyBudgetUsd,
     settings.queueCap,
     settings.runHourIst,
     settings.mandate,
     settings.lessonsWeekday,
-  ]);
+  ].join("|");
+  const [seenKey, setSeenKey] = useState(serverKey);
+  if (seenKey !== serverKey) {
+    setSeenKey(serverKey);
+    setBudgetText(String(settings.monthlyBudgetUsd));
+    setCap(String(settings.queueCap));
+    setHour(String(settings.runHourIst));
+    setMandate(settings.mandate);
+    setWeekday(String(settings.lessonsWeekday ?? 1));
+  }
 
   const pct =
     budget.monthlyBudgetUsd > 0
@@ -211,18 +215,15 @@ const SettingsSection: React.FC<{ state: PmAgentStateResponse }> = ({ state }) =
           {hasLessons && (
             <div className="flex flex-col gap-1">
               <div className="flex items-end gap-2">
-                <Select
-                  id="pm-lessons-weekday"
-                  labelText={a.lessonsWeekday}
-                  value={weekday}
-                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setWeekday(e.target.value)}
-                  invalid={Boolean(errors.weekday)}
-                  invalidText={errors.weekday ?? ""}
-                >
-                  {a.weekdays.map((name, i) => (
-                    <SelectItem key={name} value={String(i)} text={name} />
-                  ))}
-                </Select>
+                <div className="w-full">
+                  <Field label={a.lessonsWeekday} error={errors.weekday || undefined}>
+                    <Select
+                      value={weekday}
+                      onValueChange={setWeekday}
+                      options={a.weekdays.map((name, i) => ({ value: String(i), label: name }))}
+                    />
+                  </Field>
+                </div>
                 <InfoTip label={a.lessonsWeekdayTip} ariaLabel="About the lesson day" />
               </div>
             </div>

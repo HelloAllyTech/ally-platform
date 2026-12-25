@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { en } from "@constants";
 import { BugFindingSource, BugFindingStatus } from "@types";
 
@@ -350,7 +351,7 @@ describe("BugFindingDrawer — fix session", () => {
     renderDrawer(finding({ independentVerification: "confirmed", repo: null }));
     fireEvent.click(screen.getByText("Put me on it"));
 
-    fireEvent.change(screen.getByLabelText("Which codebase?"), { target: { value: "ally-web" } });
+    await pickOption(screen.getByLabelText("Which codebase?"), "ally-web");
     fireEvent.click(screen.getByText("Start now"));
 
     await waitFor(() =>

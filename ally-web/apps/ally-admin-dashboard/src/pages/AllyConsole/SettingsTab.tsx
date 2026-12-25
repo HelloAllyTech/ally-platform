@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox } from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideSettingsQuery,
   useGetTenantsQuery,
@@ -14,7 +14,6 @@ import { ErrorPanel, LoadingBlock, ViewOnlyNote } from "@components/ally-guide/C
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideSwitches, UpdateAllyGuideSwitchesBody } from "@types";
@@ -105,20 +104,17 @@ const OrganisationAdder: React.FC<{
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
       <div className="min-w-0 flex-1">
-        <Select
+        <Combobox
           id="ally-settings-tenant-select"
-          labelText={strings.label}
-          hideLabel
-          size="md"
+          aria-label={strings.label}
           value={choice}
           disabled={disabled}
-          onChange={(event: React.ChangeEvent<HTMLSelectElement>) => setChoice(event.target.value)}
-        >
-          <SelectItem value="" text={strings.selectPlaceholder} />
-          {available.map(option => (
-            <SelectItem key={option.id} value={option.id} text={option.name} />
-          ))}
-        </Select>
+          onValueChange={setChoice}
+          options={[
+            { value: "", label: strings.selectPlaceholder },
+            ...available.map(option => ({ value: option.id, label: option.name })),
+          ]}
+        />
       </div>
       <Button
         kind="tertiary"

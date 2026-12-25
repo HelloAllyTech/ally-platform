@@ -1,14 +1,17 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
   Button as DsButton,
+  Combobox,
+  Field as DsField,
+  Select,
   Tooltip as DsTooltip,
   TooltipProvider,
 } from "@ally-ui-mono/design-system";
-import { NumberInput, RadioButton, RadioButtonGroup, SelectItem } from "@ally-ui-mono/ui-shared";
+import { NumberInput, RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderRepoMapsQuery,
   useGetBuilderSettingsQuery,
@@ -19,7 +22,6 @@ import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 import { BuilderAutonomyLevel, BuilderSettings as BuilderSettingsType } from "@types";
@@ -162,11 +164,13 @@ export const BuilderSettings: React.FC = () => {
   const [confirmEnable, setConfirmEnable] = useState(false);
   // Set while an instant switch is saving: the refetch that follows then
   // updates the switches only, so edits still waiting on Save survive it.
-  const syncSwitchesOnly = useRef(false);
+  const [syncSwitchesOnly, setSyncSwitchesOnly] = useState(false);
+  const [seenData, setSeenData] = useState<typeof data>(undefined);
 
-  useEffect(() => {
-    if (data && syncSwitchesOnly.current) {
-      syncSwitchesOnly.current = false;
+  if (data !== seenData) {
+    setSeenData(data);
+    if (data && syncSwitchesOnly) {
+      setSyncSwitchesOnly(false);
       setDraft(current =>
         current
           ? {
@@ -177,9 +181,7 @@ export const BuilderSettings: React.FC = () => {
             }
           : current,
       );
-      return;
-    }
-    if (data) {
+    } else if (data) {
       setLevel(
         data.autonomyLevel ??
           levelOf({
@@ -209,7 +211,7 @@ export const BuilderSettings: React.FC = () => {
         verifierModel: data.verifierModel,
       });
     }
-  }, [data]);
+  }
 
   const set = <K extends keyof SettingsDraft>(key: K, value: SettingsDraft[K]) =>
     setDraft(current => (current ? { ...current, [key]: value } : current));
@@ -254,12 +256,12 @@ export const BuilderSettings: React.FC = () => {
     if (!draft) return;
     const previous = Boolean(draft[key]);
     set(key, value);
-    syncSwitchesOnly.current = true;
+    setSyncSwitchesOnly(true);
     try {
       await updateSettings({ [key]: value }).unwrap();
       toast.success(strings.switchApplied(label, value));
     } catch {
-      syncSwitchesOnly.current = false;
+      setSyncSwitchesOnly(false);
       set(key, previous);
       toast.error(strings.switchFailed(label, previous));
     }
@@ -685,31 +687,38 @@ export const BuilderSettings: React.FC = () => {
                   ["coderModel", "builder-settings-coder-model", strings.coderModelLabel],
                   ["verifierModel", "builder-settings-verifier-model", strings.verifierModelLabel],
                 ] as const
-              ).map(([field, id, label]) => (
-                <Select
-                  key={field}
-                  id={id}
-                  labelText={label}
-                  value={draft[field] ?? ""}
-                  onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                    set(field, event.target.value || null)
-                  }
-                >
-                  <SelectItem value="" text={strings.modelPlaceholder} />
-                  {/* A tier already pointing at something the catalog no longer
-                      offers keeps its own row, so opening this page cannot
-                      silently reset a deliberate choice. */}
-                  {draft[field] && !models.some(model => model.model === draft[field]) ? (
-                    <SelectItem value={draft[field] as string} text={draft[field] as string} />
-                  ) : null}
-                  {models.map(model => (
-                    <SelectItem
-                      key={model.model}
-                      value={model.model}
-                      text={model.label ? `${model.label} (${model.model})` : model.model}
-                    />
-                  ))}
-                </Select>
+              ).map(([field, , label]) => (
+                <DsField key={field} label={label}>
+                  {(() => {
+                    const current = draft[field];
+                    const modelOptions = [
+                      { value: "", label: strings.modelPlaceholder },
+                      // A tier already pointing at something the catalog no longer
+                      // offers keeps its own row, so opening this page cannot
+                      // silently reset a deliberate choice.
+                      ...(current && !models.some(model => model.model === current)
+                        ? [{ value: current, label: current }]
+                        : []),
+                      ...models.map(model => ({
+                        value: model.model,
+                        label: model.label ? `${model.label} (${model.model})` : model.model,
+                      })),
+                    ];
+                    return modelOptions.length >= 8 ? (
+                      <Combobox
+                        options={modelOptions}
+                        value={current ?? ""}
+                        onValueChange={v => set(field, v || null)}
+                      />
+                    ) : (
+                      <Select
+                        options={modelOptions}
+                        value={current ?? ""}
+                        onValueChange={v => set(field, v || null)}
+                      />
+                    );
+                  })()}
+                </DsField>
               ))}
             </div>
           </section>

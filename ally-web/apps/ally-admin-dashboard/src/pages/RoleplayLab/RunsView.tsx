@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Field, Select } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabRoleplaysQuery,
   useGetRoleplayLabRunQuery,
@@ -9,7 +8,7 @@ import {
   type RoleplayLabRunSummary,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Select } from "@components/design-system-v2/adapters/Controls";
+import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -50,33 +49,32 @@ export const RunsList: React.FC<RunsListProps> = ({ code, mine, onFilter, onOpen
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-72">
-          <Select
-            id="roleplay-lab-runs-code"
-            labelText={t.roleplayFilter}
-            value={code}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-              onFilter({ code: event.target.value, mine })
-            }
-          >
-            <SelectItem value="" text={t.allRoleplays} />
-            {codes.map(r => (
-              <SelectItem key={r.code} value={r.code ?? ""} text={`${r.code} · ${r.title}`} />
-            ))}
-          </Select>
+          <Field label={t.roleplayFilter}>
+            <Select
+              value={code}
+              onValueChange={v => onFilter({ code: v, mine })}
+              options={[
+                { value: "", label: t.allRoleplays },
+                ...codes.map(r => ({
+                  value: r.code ?? "",
+                  label: `${r.code} · ${r.title}`,
+                })),
+              ]}
+            />
+          </Field>
         </div>
         <div className="w-56">
-          <Select
-            id="roleplay-lab-runs-audience"
-            labelText={en.roleplayLabRelease.runs.audienceFilter}
-            value={audience}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-              setAudience(event.target.value as "" | "staff" | "counselor")
-            }
-          >
-            <SelectItem value="" text={en.roleplayLabRelease.runs.all} />
-            <SelectItem value="staff" text={en.roleplayLabRelease.runs.staff} />
-            <SelectItem value="counselor" text={en.roleplayLabRelease.runs.counselor} />
-          </Select>
+          <Field label={en.roleplayLabRelease.runs.audienceFilter}>
+            <Select
+              value={audience}
+              onValueChange={v => setAudience(v as "" | "staff" | "counselor")}
+              options={[
+                { value: "", label: en.roleplayLabRelease.runs.all },
+                { value: "staff", label: en.roleplayLabRelease.runs.staff },
+                { value: "counselor", label: en.roleplayLabRelease.runs.counselor },
+              ]}
+            />
+          </Field>
         </div>
         <Checkbox
           id="roleplay-lab-runs-mine"

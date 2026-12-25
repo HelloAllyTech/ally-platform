@@ -157,7 +157,7 @@ describe("CustomFieldValuesPanel — carbon (New note drawer) values", () => {
         onValueChange={vi.fn()}
       />,
     );
-    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("uuid-run");
+    expect(screen.getByRole("combobox")).toHaveTextContent("Running away");
   });
 });
 

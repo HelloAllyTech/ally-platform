@@ -3,11 +3,9 @@ import React, { useCallback, useState } from "react";
 import { Delete } from "@icons";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Input, Select } from "@ally-ui-mono/design-system";
 import { useGetQuestionSetsQuery, useLazyGetQuestionSetQuery } from "@api";
 import { Button } from "@components";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { LabEvalQuestionType } from "@types";
@@ -95,20 +93,17 @@ export const QuestionBuilderFields: React.FC<QuestionBuilderFieldsProps> = ({
             <div className="flex-1">
               <Select
                 id="question-builder-import-set"
-                labelText={en.aiLab.questionSets.importLabel}
-                hideLabel
+                aria-label={en.aiLab.questionSets.importLabel}
                 value={selectedSetId}
-                onChange={e => setSelectedSetId(e.target.value)}
-              >
-                <SelectItem value="" text={en.aiLab.questionSets.importPlaceholder} />
-                {importableSets.map(set => (
-                  <SelectItem
-                    key={set.id}
-                    value={set.id}
-                    text={`${set.name} (${en.aiLab.questionSets.questionCount(set.questionCount)})`}
-                  />
-                ))}
-              </Select>
+                onValueChange={setSelectedSetId}
+                options={[
+                  { value: "", label: en.aiLab.questionSets.importPlaceholder },
+                  ...importableSets.map(set => ({
+                    value: set.id,
+                    label: `${set.name} (${en.aiLab.questionSets.questionCount(set.questionCount)})`,
+                  })),
+                ]}
+              />
             </div>
             <Button
               variant={ButtonVariant.SECONDARY}
@@ -154,33 +149,32 @@ export const QuestionBuilderFields: React.FC<QuestionBuilderFieldsProps> = ({
               <label className="text-xs text-typography-500">{en.aiLab.publish.typeLabel}</label>
               <Select
                 id={`question-builder-type-${index}`}
-                labelText={en.aiLab.publish.typeLabel}
-                hideLabel
+                aria-label={en.aiLab.publish.typeLabel}
                 value={question.type}
-                onChange={e =>
-                  updateQuestion(index, { type: e.target.value as LabEvalQuestionType })
+                onValueChange={value =>
+                  updateQuestion(index, { type: value as LabEvalQuestionType })
                 }
-              >
-                <SelectItem value="RATING" text={en.aiLab.publish.typeRating} />
-                <SelectItem value="YES_NO" text={en.aiLab.publish.typeYesNo} />
-                <SelectItem value="TEXT" text={en.aiLab.publish.typeText} />
-                <SelectItem value="DESCRIPTION" text={en.aiLab.publish.typeDescription} />
-              </Select>
+                options={[
+                  { value: "RATING", label: en.aiLab.publish.typeRating },
+                  { value: "YES_NO", label: en.aiLab.publish.typeYesNo },
+                  { value: "TEXT", label: en.aiLab.publish.typeText },
+                  { value: "DESCRIPTION", label: en.aiLab.publish.typeDescription },
+                ]}
+              />
             </div>
             {question.type === "RATING" && (
               <div className="flex flex-col gap-1 w-[160px]">
                 <label className="text-xs text-typography-500">{en.aiLab.publish.scaleLabel}</label>
                 <Select
                   id={`question-builder-scale-${index}`}
-                  labelText={en.aiLab.publish.scaleLabel}
-                  hideLabel
-                  value={question.scaleMax}
-                  onChange={e => updateQuestion(index, { scaleMax: Number(e.target.value) })}
-                >
-                  {SCALE_OPTIONS.map(max => (
-                    <SelectItem key={max} value={max} text={en.aiLab.publish.scaleOption(max)} />
-                  ))}
-                </Select>
+                  aria-label={en.aiLab.publish.scaleLabel}
+                  value={String(question.scaleMax)}
+                  onValueChange={value => updateQuestion(index, { scaleMax: Number(value) })}
+                  options={SCALE_OPTIONS.map(max => ({
+                    value: String(max),
+                    label: en.aiLab.publish.scaleOption(max),
+                  }))}
+                />
               </div>
             )}
           </div>

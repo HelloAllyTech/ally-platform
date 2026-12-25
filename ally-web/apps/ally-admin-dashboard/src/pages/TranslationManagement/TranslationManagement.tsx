@@ -3,9 +3,16 @@ import React, { useMemo, useState } from "react";
 import { Download, Info, Plus, RefreshCw, RotateCcw, UploadCloud } from "@icons";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox, FilePicker, Input } from "@ally-ui-mono/design-system";
 import {
-  SelectItem,
+  Button as DsButton,
+  Checkbox,
+  Combobox,
+  FilePicker,
+  Input,
+  Select,
+  type SelectOption,
+} from "@ally-ui-mono/design-system";
+import {
   Table,
   TableBody,
   TableCell,
@@ -23,7 +30,7 @@ import {
   useUpdateI18nTranslationsMutation,
 } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
-import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { Permissions } from "@constants";
 import { useUser } from "@hooks";
@@ -122,6 +129,35 @@ const ChangeList: React.FC<{
     </div>
   );
 };
+
+/** The library asks for a searchable Combobox from 8 options up, a plain Select below. */
+const OptionPicker: React.FC<{
+  id: string;
+  ariaLabel: string;
+  value: string;
+  options: SelectOption[];
+  disabled?: boolean;
+  onValueChange: (value: string) => void;
+}> = ({ id, ariaLabel, value, options, disabled, onValueChange }) =>
+  options.length >= 8 ? (
+    <Combobox
+      id={id}
+      aria-label={ariaLabel}
+      value={value}
+      options={options}
+      disabled={disabled}
+      onValueChange={onValueChange}
+    />
+  ) : (
+    <Select
+      id={id}
+      aria-label={ariaLabel}
+      value={value}
+      options={options}
+      disabled={disabled}
+      onValueChange={onValueChange}
+    />
+  );
 
 export const TranslationManagement: React.FC = () => {
   const { permissions } = useUser();
@@ -508,25 +544,22 @@ export const TranslationManagement: React.FC = () => {
               <RefreshCw size={16} />
               Refresh
             </Button>
-            <Select
-              id="i18n-rollback-version"
-              labelText="Version"
-              hideLabel
-              value={rollbackVersion}
-              onChange={event =>
-                setRollbackVersion(event.target.value ? Number(event.target.value) : "")
-              }
-              disabled={!canEdit || isRollingBack}
-            >
-              <SelectItem value="" text="Versions" />
-              {status?.versions?.map(version => (
-                <SelectItem
-                  key={version.name}
-                  value={version.version}
-                  text={`${version.name}${version.current ? " (live)" : ""}`}
-                />
-              ))}
-            </Select>
+            <div className="w-48">
+              <OptionPicker
+                id="i18n-rollback-version"
+                ariaLabel="Version"
+                value={String(rollbackVersion)}
+                onValueChange={value => setRollbackVersion(value ? Number(value) : "")}
+                disabled={!canEdit || isRollingBack}
+                options={[
+                  { value: "", label: "Versions" },
+                  ...(status?.versions ?? []).map(version => ({
+                    value: String(version.version),
+                    label: `${version.name}${version.current ? " (live)" : ""}`,
+                  })),
+                ]}
+              />
+            </div>
             <Button
               variant={ButtonVariant.TEXT}
               onClick={exportCsv}
@@ -546,21 +579,21 @@ export const TranslationManagement: React.FC = () => {
               onFiles={([file]) => void onImportFile(file)}
               data-testid="i18n-import-input"
             />
-            <Select
-              id="i18n-missing-filter"
-              labelText="Missing translations"
-              hideLabel
-              value={missingFilter}
-              onChange={event => setMissingFilter(event.target.value)}
-            >
-              <SelectItem value="" text="All keys" />
-              <SelectItem value={MISSING_ANY} text="Missing a translation" />
-              {languages
-                .filter(lang => lang !== SOURCE_LANGUAGE)
-                .map(lang => (
-                  <SelectItem key={lang} value={lang} text={`Missing ${labelForLanguage(lang)}`} />
-                ))}
-            </Select>
+            <div className="w-56">
+              <OptionPicker
+                id="i18n-missing-filter"
+                ariaLabel="Missing translations"
+                value={missingFilter}
+                onValueChange={setMissingFilter}
+                options={[
+                  { value: "", label: "All keys" },
+                  { value: MISSING_ANY, label: "Missing a translation" },
+                  ...languages
+                    .filter(lang => lang !== SOURCE_LANGUAGE)
+                    .map(lang => ({ value: lang, label: `Missing ${labelForLanguage(lang)}` })),
+                ]}
+              />
+            </div>
             <Button
               variant={ButtonVariant.SECONDARY}
               onClick={() => setConfirmAction("rollback")}
@@ -617,19 +650,18 @@ export const TranslationManagement: React.FC = () => {
                   </TableRow>
                   <TableRow className="bg-white">
                     <TableHeader className="sticky left-0 z-30 w-[160px] min-w-[160px] border-b border-neutral-200 bg-white px-2 py-2">
-                      <Select
-                        id="i18n-section-filter"
-                        labelText="Section"
-                        hideLabel
-                        value={filters[SECTION_FILTER_KEY] ?? ""}
-                        onChange={event => setFilter(SECTION_FILTER_KEY, event.target.value)}
-                        className="w-full"
-                      >
-                        <SelectItem value="" text="All sections" />
-                        {sections.map(section => (
-                          <SelectItem key={section} value={section} text={section} />
-                        ))}
-                      </Select>
+                      <div className="w-full">
+                        <OptionPicker
+                          id="i18n-section-filter"
+                          ariaLabel="Section"
+                          value={filters[SECTION_FILTER_KEY] ?? ""}
+                          onValueChange={value => setFilter(SECTION_FILTER_KEY, value)}
+                          options={[
+                            { value: "", label: "All sections" },
+                            ...sections.map(section => ({ value: section, label: section })),
+                          ]}
+                        />
+                      </div>
                     </TableHeader>
                     <TableHeader className="md:sticky md:left-[160px] z-30 w-[280px] min-w-[280px] border-b border-r border-neutral-200 bg-white px-2 py-2">
                       <Input

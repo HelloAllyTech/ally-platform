@@ -1,8 +1,9 @@
 import { FC, useEffect, useMemo, useState } from "react";
 
-import { ComboBox, SelectItem } from "@ally-ui-mono/ui-shared";
+import { Field, Select } from "@ally-ui-mono/design-system";
+import { ComboBox } from "@ally-ui-mono/ui-shared";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Checkbox, Modal, Select, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Checkbox, Modal, TextInput } from "@components/design-system-v2/adapters/Controls";
 
 import {
   blankLandingPageForm,
@@ -178,22 +179,16 @@ export const LandingPageFormDialog: FC<LandingPageFormDialogProps> = ({
         </fieldset>
 
         {values.languages.length > 1 && (
-          <Select
-            id="landing-form-default-language"
-            labelText="Opens in"
-            value={values.defaultLanguage}
-            onChange={event =>
-              set({ defaultLanguage: event.target.value as typeof values.defaultLanguage })
-            }
-          >
-            {values.languages.map(language => (
-              <SelectItem
-                key={language}
-                value={language}
-                text={LANDING_LANGUAGE_NAMES_EN[language]}
-              />
-            ))}
-          </Select>
+          <Field label="Opens in">
+            <Select
+              options={values.languages.map(language => ({
+                value: language,
+                label: LANDING_LANGUAGE_NAMES_EN[language],
+              }))}
+              value={values.defaultLanguage}
+              onValueChange={v => set({ defaultLanguage: v as typeof values.defaultLanguage })}
+            />
+          </Field>
         )}
 
         <CarbonToggle

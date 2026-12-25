@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox, Field } from "@ally-ui-mono/design-system";
 import { useGetTracksQuery } from "@api";
-import { Select, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 const PAGE = 50;
@@ -54,20 +54,19 @@ export const CoursePicker: React.FC<CoursePickerProps> = ({
         value={search}
         onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
       />
-      <Select
-        id={`${idPrefix}-select`}
-        labelText={strings.choose}
-        value={value?.id ?? ""}
-        onChange={(event: React.ChangeEvent<HTMLSelectElement>) => {
-          const picked = options.find(option => option.id === event.target.value);
-          onChange(picked ? { id: picked.id, title: picked.title } : null);
-        }}
-      >
-        <SelectItem value="" text={strings.choose} />
-        {options.map(option => (
-          <SelectItem key={option.id} value={option.id} text={option.title} />
-        ))}
-      </Select>
+      <Field label={strings.choose}>
+        <Combobox
+          options={[
+            { value: "", label: strings.choose },
+            ...options.map(option => ({ value: option.id, label: option.title })),
+          ]}
+          value={value?.id ?? ""}
+          onValueChange={id => {
+            const picked = options.find(option => option.id === id);
+            onChange(picked ? { id: picked.id, title: picked.title } : null);
+          }}
+        />
+      </Field>
       {isLoading && <p className="text-xs text-typography-700">{strings.loading}</p>}
       {isError && (
         <p className="text-xs text-destructive-600" role="alert">

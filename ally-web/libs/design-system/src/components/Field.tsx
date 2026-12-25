@@ -31,12 +31,15 @@ export interface FieldProps {
   /** Validation message. Setting it marks the control invalid. */
   error?: string;
   required?: boolean;
+  /** Fixes the control's id (for tests and deep links); otherwise one is generated. */
+  id?: string;
   children: ReactNode;
 }
 
 /** Label above, control, then hint or error: the one form-row layout. */
-export function Field({ label, hint, error, required = false, children }: FieldProps) {
-  const id = useId();
+export function Field({ label, hint, error, required = false, id: idProp, children }: FieldProps) {
+  const generated = useId();
+  const id = idProp ?? generated;
   const msgId = `${id}-msg`;
   const message = error ?? hint;
   return (

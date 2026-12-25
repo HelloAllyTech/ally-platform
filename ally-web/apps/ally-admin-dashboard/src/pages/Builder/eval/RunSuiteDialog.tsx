@@ -2,10 +2,10 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Field, Select } from "@ally-ui-mono/design-system";
 import { useStartBuilderEvalSuiteMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Modal, Select } from "@components/design-system-v2/adapters/Controls";
+import { Checkbox, Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";
@@ -142,17 +142,16 @@ export const RunSuiteDialog: React.FC<RunSuiteDialogProps> = ({
           ))}
         </fieldset>
 
-        <Select
-          id="builder-eval-run-repetitions"
-          labelText={strings.repetitionsLabel}
-          helperText={strings.repetitionsHelper}
-          value={String(repetitions)}
-          onChange={event => setRepetitions(Number(event.target.value))}
-        >
-          {REPETITION_OPTIONS.map(count => (
-            <SelectItem key={count} value={String(count)} text={String(count)} />
-          ))}
-        </Select>
+        <Field label={strings.repetitionsLabel} hint={strings.repetitionsHelper}>
+          <Select
+            value={String(repetitions)}
+            onValueChange={value => setRepetitions(Number(value))}
+            options={REPETITION_OPTIONS.map(count => ({
+              value: String(count),
+              label: String(count),
+            }))}
+          />
+        </Field>
       </div>
     </Modal>
   );

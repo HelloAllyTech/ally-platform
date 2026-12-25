@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { ChevronRight } from "@carbon/icons-react";
 
-import { RowButton } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox, RowButton } from "@ally-ui-mono/design-system";
 import {
   type HubJob,
   type HubRole,
@@ -14,7 +13,7 @@ import {
 
 import { peopleCopy as c } from "../copy";
 import { Button } from "../HubButton";
-import { InlineLoading, Select } from "../HubControls";
+import { InlineLoading } from "../HubControls";
 import { HubLoadFailed } from "../hubLive";
 import { usePhone } from "../usePhone";
 import { runHubSave } from "./feedback";
@@ -125,23 +124,18 @@ const NextAfter: React.FC<{ days: number; readOnly: boolean }> = ({ days, readOn
     <li className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-0 border-t border-solid border-border-light py-2.5">
       <span className="text-base">{phone ? c.work.nextAfterShort : c.work.nextAfter}</span>
       <div className="w-[200px]">
-        <Select
+        <Combobox
           id="hub-reminder-days"
-          labelText={c.work.nextAfter}
-          hideLabel
-          size="sm"
+          aria-label={c.work.nextAfter}
+          options={DAYS.map(n => ({ value: String(n), label: c.work.days(n) }))}
           value={String(days)}
           disabled={readOnly || isLoading}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-            const reminderWorkingDays = Number(e.target.value);
+          onValueChange={v => {
+            const reminderWorkingDays = Number(v);
             if (reminderWorkingDays !== days)
               void runHubSave(() => save({ reminderWorkingDays }), c.saved);
           }}
-        >
-          {DAYS.map(n => (
-            <SelectItem key={n} value={String(n)} text={c.work.days(n)} />
-          ))}
-        </Select>
+        />
       </div>
     </li>
   );

@@ -4,13 +4,13 @@ import { Add, Delete } from "@icons";
 
 import {
   Button as DsButton,
+  Select,
   Tooltip as DsTooltip,
   TooltipProvider,
 } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalChecklistItem, BuilderEvalChecklistKind } from "@types";
 
@@ -78,18 +78,17 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
                 <span className="font-mono text-xs text-typography-500">{item.id}</span>
                 <Select
                   id={`builder-eval-checklist-kind-${item.id}`}
-                  labelText={strings.kindLabel(item.id)}
-                  hideLabel
-                  size="sm"
+                  aria-label={strings.kindLabel(item.id)}
                   value={item.kind}
                   disabled={disabled}
-                  onChange={event =>
-                    update(item.id, { kind: event.target.value as BuilderEvalChecklistKind })
+                  onValueChange={kind =>
+                    update(item.id, { kind: kind as BuilderEvalChecklistKind })
                   }
-                >
-                  <SelectItem value="must" text={strings.kindMust} />
-                  <SelectItem value="must_not" text={strings.kindMustNot} />
-                </Select>
+                  options={[
+                    { value: "must", label: strings.kindMust },
+                    { value: "must_not", label: strings.kindMustNot },
+                  ]}
+                />
               </div>
               <div className="min-w-0 flex-1">
                 <TextArea

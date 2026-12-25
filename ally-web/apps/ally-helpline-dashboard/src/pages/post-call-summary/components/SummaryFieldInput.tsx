@@ -1,7 +1,7 @@
 import { FC, ReactNode } from "react";
 
-import { Input } from "@ally-ui-mono/design-system";
-import { DropdownField, Select, SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox, Input, Select } from "@ally-ui-mono/design-system";
+import { DropdownField } from "@ally-ui-mono/ui-shared";
 import { TextField } from "@components";
 import { carbonField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
@@ -59,22 +59,32 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
     const labelEl = <label className={carbonField.label}>{field.label}</label>;
 
     if (field.type === FieldType.Dropdown) {
+      const dropdownOptions = [
+        { value: "", label: field.placeholder ?? "--" },
+        ...(options ?? []).map(opt => ({ value: opt, label: opt })),
+      ];
       return (
         <div className={carbonField.group}>
           {labelEl}
-          <Select
-            id={`summary-field-${field.key}`}
-            labelText={field.label}
-            hideLabel
-            disabled={disabled}
-            value={value ?? ""}
-            onChange={e => onChange(field.key, e.target.value)}
-          >
-            <SelectItem value="" text={field.placeholder ?? "--"} />
-            {(options ?? []).map(opt => (
-              <SelectItem key={opt} value={opt} text={opt} />
-            ))}
-          </Select>
+          {dropdownOptions.length >= 8 ? (
+            <Combobox
+              id={`summary-field-${field.key}`}
+              aria-label={field.label}
+              disabled={disabled}
+              value={value ?? ""}
+              onValueChange={next => onChange(field.key, next)}
+              options={dropdownOptions}
+            />
+          ) : (
+            <Select
+              id={`summary-field-${field.key}`}
+              aria-label={field.label}
+              disabled={disabled}
+              value={value ?? ""}
+              onValueChange={next => onChange(field.key, next)}
+              options={dropdownOptions}
+            />
+          )}
         </div>
       );
     }

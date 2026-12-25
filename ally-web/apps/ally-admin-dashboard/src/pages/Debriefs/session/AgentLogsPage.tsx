@@ -1,14 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { useParams, useSearchParams } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Combobox, Field, Select } from "@ally-ui-mono/design-system";
 import { useGetDebriefModelsQuery, useGetDebriefRunLogsQuery } from "@api";
 import { formatMs, formatUsd, releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Select } from "@components/design-system-v2/adapters/Controls";
+import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { AgentLogEntry, AgentLogsView } from "@types";
 
@@ -208,11 +207,14 @@ const Given: React.FC<{ entry: AgentLogEntry; expandAll: boolean }> = ({ entry: 
     [modelFacts, codeRows],
   );
   const hiddenDetails = codeRows.length > meaningfulRows(codeRows).length;
-  const [open, setOpen] = useState<Set<string>>(new Set());
-  useEffect(
-    () => setOpen(expandAll ? new Set(items.map(i => i.key)) : new Set()),
-    [expandAll, items],
+  const [open, setOpen] = useState<Set<string>>(() =>
+    expandAll ? new Set(items.map(i => i.key)) : new Set(),
   );
+  const [seen, setSeen] = useState({ expandAll, items });
+  if (seen.expandAll !== expandAll || seen.items !== items) {
+    setSeen({ expandAll, items });
+    setOpen(expandAll ? new Set(items.map(i => i.key)) : new Set());
+  }
   if (!items.length && !e.prompt && !facts.length && !hiddenDetails) return null;
   const toggle = (k: string) =>
     setOpen(s => {
@@ -466,59 +468,57 @@ const FilterRow: React.FC<{
   steps: { value: string; label: string }[];
   expandAll: boolean;
   onExpandAll: () => void;
-}> = ({ filters, onChange, steps, expandAll, onExpandAll }) => (
-  <div
-    className="sticky top-0 z-[2] flex min-w-0 flex-nowrap items-end gap-4 border-b border-neutral-100 bg-white py-2"
-    data-testid="agent-logs-filters"
-  >
-    <div className="w-[160px] shrink-0">
-      <Select
-        id="agent-logs-source"
-        labelText="Source"
-        size="sm"
-        value={filters.source}
-        onChange={(ev: React.ChangeEvent<HTMLSelectElement>) =>
-          onChange({ ...filters, source: ev.target.value as SourceFilter })
-        }
-      >
-        {SOURCES.map(s => (
-          <SelectItem key={s.value} value={s.value} text={s.label} />
-        ))}
-      </Select>
+}> = ({ filters, onChange, steps, expandAll, onExpandAll }) => {
+  const stepChoices = [{ value: "all", label: "All steps" }, ...steps];
+  return (
+    <div
+      className="sticky top-0 z-[2] flex min-w-0 flex-nowrap items-end gap-4 border-b border-neutral-100 bg-white py-2"
+      data-testid="agent-logs-filters"
+    >
+      <div className="w-[160px] shrink-0">
+        <Field label="Source">
+          <Select
+            options={SOURCES.map(s => ({ value: s.value, label: s.label }))}
+            value={filters.source}
+            onValueChange={v => onChange({ ...filters, source: v as SourceFilter })}
+          />
+        </Field>
+      </div>
+      <div className="w-[200px] shrink-0">
+        <Field label="Step">
+          {stepChoices.length >= 8 ? (
+            <Combobox
+              options={stepChoices}
+              value={filters.step}
+              onValueChange={v => onChange({ ...filters, step: v })}
+            />
+          ) : (
+            <Select
+              options={stepChoices}
+              value={filters.step}
+              onValueChange={v => onChange({ ...filters, step: v })}
+            />
+          )}
+        </Field>
+      </div>
+      <div className="shrink-0 whitespace-nowrap pb-1">
+        <Checkbox
+          id="agent-logs-problems"
+          labelText="Only problems"
+          checked={filters.onlyProblems}
+          onChange={(_: unknown, { checked }: { checked: boolean }) =>
+            onChange({ ...filters, onlyProblems: checked })
+          }
+        />
+      </div>
+      <div className="ml-auto shrink-0">
+        <Button kind="tertiary" size="sm" onClick={onExpandAll}>
+          {expandAll ? "Collapse all" : "Expand all"}
+        </Button>
+      </div>
     </div>
-    <div className="w-[200px] shrink-0">
-      <Select
-        id="agent-logs-step"
-        labelText="Step"
-        size="sm"
-        value={filters.step}
-        onChange={(ev: React.ChangeEvent<HTMLSelectElement>) =>
-          onChange({ ...filters, step: ev.target.value })
-        }
-      >
-        <SelectItem value="all" text="All steps" />
-        {steps.map(s => (
-          <SelectItem key={s.value} value={s.value} text={s.label} />
-        ))}
-      </Select>
-    </div>
-    <div className="shrink-0 whitespace-nowrap pb-1">
-      <Checkbox
-        id="agent-logs-problems"
-        labelText="Only problems"
-        checked={filters.onlyProblems}
-        onChange={(_: unknown, { checked }: { checked: boolean }) =>
-          onChange({ ...filters, onlyProblems: checked })
-        }
-      />
-    </div>
-    <div className="ml-auto shrink-0">
-      <Button kind="tertiary" size="sm" onClick={onExpandAll}>
-        {expandAll ? "Collapse all" : "Expand all"}
-      </Button>
-    </div>
-  </div>
-);
+  );
+};
 
 // ---------------------------------------------------------------- page
 

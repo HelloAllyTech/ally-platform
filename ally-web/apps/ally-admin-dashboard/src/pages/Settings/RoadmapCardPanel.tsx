@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Field, Select } from "@ally-ui-mono/design-system";
 import {
   PublicRoadmapCategory,
   PublicRoadmapItem,
@@ -13,7 +13,7 @@ import {
 } from "@api";
 import { EntityField, EntitySidePanel } from "@components";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Select, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { ROADMAP_CATEGORIES, ROADMAP_LIMITS, ROADMAP_STAGES } from "./roadmap";
@@ -77,9 +77,11 @@ export const RoadmapCardPanel: React.FC<RoadmapCardPanelProps> = ({
   const [form, setForm] = useState<FormState>(initial);
 
   // Reset to the card (or the blank form) each time the panel opens.
-  useEffect(() => {
+  const [synced, setSynced] = useState({ isOpen, initial });
+  if (synced.isOpen !== isOpen || synced.initial !== initial) {
+    setSynced({ isOpen, initial });
     if (isOpen) setForm(initial);
-  }, [isOpen, initial]);
+  }
 
   const set = <K extends keyof FormState>(field: K, value: FormState[K]) =>
     setForm(prev => ({ ...prev, [field]: value }));
@@ -163,30 +165,23 @@ export const RoadmapCardPanel: React.FC<RoadmapCardPanelProps> = ({
       </EntityField>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Select
-          id="roadmap-card-category"
-          labelText={strings.categoryLabel}
-          value={form.category}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            set("category", e.target.value as PublicRoadmapCategory)
-          }
-        >
-          {ROADMAP_CATEGORIES.map(category => (
-            <SelectItem key={category} value={category} text={strings.categories[category]} />
-          ))}
-        </Select>
-        <Select
-          id="roadmap-card-stage"
-          labelText={strings.stageLabel}
-          value={form.stage}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            set("stage", e.target.value as PublicRoadmapStage)
-          }
-        >
-          {ROADMAP_STAGES.map(stage => (
-            <SelectItem key={stage} value={stage} text={strings.stages[stage]} />
-          ))}
-        </Select>
+        <Field label={strings.categoryLabel}>
+          <Select
+            value={form.category}
+            onValueChange={value => set("category", value as PublicRoadmapCategory)}
+            options={ROADMAP_CATEGORIES.map(category => ({
+              value: category,
+              label: strings.categories[category],
+            }))}
+          />
+        </Field>
+        <Field label={strings.stageLabel}>
+          <Select
+            value={form.stage}
+            onValueChange={value => set("stage", value as PublicRoadmapStage)}
+            options={ROADMAP_STAGES.map(stage => ({ value: stage, label: strings.stages[stage] }))}
+          />
+        </Field>
         {item && (
           <span className="text-xs text-typography-400 sm:col-span-2">{strings.placementHelp}</span>
         )}

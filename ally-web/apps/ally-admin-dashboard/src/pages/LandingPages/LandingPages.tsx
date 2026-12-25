@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import {
   Button as DsButton,
+  Select,
   TableBody,
   TableCell,
   TableFrame,
@@ -12,9 +13,9 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Search, SelectItem } from "@ally-ui-mono/ui-shared";
+import { Search } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, Select, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Modal, Tag } from "@components/design-system-v2/adapters/Controls";
 
 import { errorMessage } from "./landingPageErrors";
 import { LandingPageFormDialog } from "./LandingPageFormDialog";
@@ -94,21 +95,22 @@ export const LandingPages: FC = () => {
             }}
           />
         </div>
-        <Select
-          id="landing-pages-status"
-          labelText="Status"
-          hideLabel
-          size="md"
-          value={status}
-          onChange={event => {
-            setStatus(event.target.value as StatusFilter);
-            setLimit(PAGE_SIZE);
-          }}
-        >
-          <SelectItem value="ALL" text="All" />
-          <SelectItem value="PUBLISHED" text="Live" />
-          <SelectItem value="DRAFT" text="Drafts" />
-        </Select>
+        <div className="w-40">
+          <Select
+            id="landing-pages-status"
+            aria-label="Status"
+            options={[
+              { value: "ALL", label: "All" },
+              { value: "PUBLISHED", label: "Live" },
+              { value: "DRAFT", label: "Drafts" },
+            ]}
+            value={status}
+            onValueChange={v => {
+              setStatus(v as StatusFilter);
+              setLimit(PAGE_SIZE);
+            }}
+          />
+        </div>
       </div>
 
       {isLoading ? (

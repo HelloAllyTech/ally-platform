@@ -2,12 +2,11 @@ import React, { useState } from "react";
 
 import { ArrowDown, ArrowUp, Close, User } from "@carbon/icons-react";
 
-import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Combobox, RowButton } from "@ally-ui-mono/design-system";
 import type { HubJob, HubJobHolder, HubRolesView } from "@api/productHub";
 
 import { peopleCopy as c } from "../copy";
-import { Select, TextInput } from "../HubControls";
+import { TextInput } from "../HubControls";
 import { holderFromKey, holderKey, jobName, type PeopleLabels } from "./people.rules";
 
 /** Beside someone who can't open the Hub. */
@@ -228,21 +227,16 @@ export const Takeovers: React.FC<{
       return (
         <div key={job.key} className="flex flex-col gap-1.5">
           <span className="text-base">{name}</span>
-          <Select
+          <Combobox
             id={`hub-takeover-${job.key}`}
-            labelText={c.remove.takesOver(name)}
-            hideLabel
-            size="md"
+            aria-label={c.remove.takesOver(name)}
             value={value[job.key] ?? ""}
-            onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-              onChange({ ...value, [job.key]: e.target.value })
-            }
-          >
-            <SelectItem value="" text={c.remove.pick} />
-            {options.map(h => (
-              <SelectItem key={holderKey(h)} value={holderKey(h)} text={l.holder(h)} />
-            ))}
-          </Select>
+            onValueChange={next => onChange({ ...value, [job.key]: next })}
+            options={[
+              { value: "", label: c.remove.pick },
+              ...options.map(h => ({ value: holderKey(h), label: l.holder(h) })),
+            ]}
+          />
         </div>
       );
     })}

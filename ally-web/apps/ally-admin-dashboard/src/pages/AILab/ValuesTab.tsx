@@ -2,8 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Input } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox, Input, Select } from "@ally-ui-mono/design-system";
 import {
   useGetLabValuesQuery,
   useGetLabVariablesQuery,
@@ -12,7 +11,7 @@ import {
   useDeleteLabValueMutation,
 } from "@api";
 import { ActionConfirmationPopup, EmptyState, ListToolbar } from "@components";
-import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { LabValue } from "@types";
@@ -36,6 +35,10 @@ export const ValuesTab: React.FC = () => {
   const { data: variablesData } = useGetLabVariablesQuery({ limit: 500 });
   const variables = variablesData?.items ?? EMPTY_VARIABLES;
   const hasVariables = variables.length > 0;
+  const variableOptions = useMemo(
+    () => variables.map(variable => ({ value: variable.id, label: `{{${variable.name}}}` })),
+    [variables],
+  );
 
   const [createValue] = useCreateLabValueMutation();
   const [updateValue] = useUpdateLabValueMutation();
@@ -183,18 +186,27 @@ export const ValuesTab: React.FC = () => {
         onSave={handleSave}
       >
         <LabField label={en.aiLab.values.variableLabel} required>
-          <Select
-            id="ailab-values-variable"
-            labelText={en.aiLab.values.variableLabel}
-            hideLabel
-            value={form.variableId}
-            onChange={e => setForm(f => ({ ...f, variableId: e.target.value }))}
-          >
-            <SelectItem value="" text={en.aiLab.values.variablePlaceholder} disabled />
-            {variables.map(variable => (
-              <SelectItem key={variable.id} value={variable.id} text={`{{${variable.name}}}`} />
-            ))}
-          </Select>
+          <div className="w-full">
+            {variableOptions.length >= 8 ? (
+              <Combobox
+                id="ailab-values-variable"
+                aria-label={en.aiLab.values.variableLabel}
+                options={variableOptions}
+                value={form.variableId}
+                placeholder={en.aiLab.values.variablePlaceholder}
+                onValueChange={variableId => setForm(f => ({ ...f, variableId }))}
+              />
+            ) : (
+              <Select
+                id="ailab-values-variable"
+                aria-label={en.aiLab.values.variableLabel}
+                options={variableOptions}
+                value={form.variableId}
+                placeholder={en.aiLab.values.variablePlaceholder}
+                onValueChange={variableId => setForm(f => ({ ...f, variableId }))}
+              />
+            )}
+          </div>
         </LabField>
         <LabField label={en.aiLab.values.labelLabel}>
           <Input

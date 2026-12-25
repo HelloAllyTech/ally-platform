@@ -1,7 +1,6 @@
 import { FC } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Select } from "@ally-ui-mono/design-system";
 import {
   LANDING_LANGUAGE_NAMES_EN,
   LANDING_TEMPLATES,
@@ -9,7 +8,7 @@ import {
   LandingTemplate,
 } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 
 export type EditorView = "latest" | "live";
 
@@ -116,23 +115,19 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
           </DsButton>
         </div>
 
-        <Select
-          id="landing-editor-template"
-          labelText="Template"
-          hideLabel
-          size="sm"
-          value={template}
-          disabled={!editing}
-          onChange={event => onTemplateChange(event.target.value as LandingTemplate)}
-        >
-          {LANDING_TEMPLATES.map(item => (
-            <SelectItem
-              key={item}
-              value={item}
-              text={`${TEMPLATE_LABELS[item]}: ${TEMPLATE_HINTS[item]}`}
-            />
-          ))}
-        </Select>
+        <div>
+          <Select
+            id="landing-editor-template"
+            aria-label="Template"
+            value={template}
+            disabled={!editing}
+            onValueChange={value => onTemplateChange(value as LandingTemplate)}
+            options={LANDING_TEMPLATES.map(item => ({
+              value: item,
+              label: `${TEMPLATE_LABELS[item]}: ${TEMPLATE_HINTS[item]}`,
+            }))}
+          />
+        </div>
 
         {languages.length > 1 && (
           <span className="lp-toolbar-state ds-type-caption">

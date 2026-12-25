@@ -1,7 +1,10 @@
 import { FC } from "react";
 
 import {
+  Combobox,
+  Field,
   Input,
+  Select,
   TableFrame,
   TableBody,
   TableCell,
@@ -9,16 +12,9 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import {
-  CarbonToggle as Toggle,
-  ComboBox,
-  DatePicker,
-  DatePickerInput,
-  SelectItem,
-} from "@ally-ui-mono/ui-shared";
+import { CarbonToggle as Toggle, DatePicker, DatePickerInput } from "@ally-ui-mono/ui-shared";
 import { Button, EmptyState } from "@components";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { AwsLogLevel, AwsLogService } from "@types";
 import { formatDate } from "@utils";
@@ -62,8 +58,10 @@ export const Logs: FC = () => {
   } = useAwsLogs();
 
   const selectedRange = RANGE_PRESETS.find(p => p.id === rangePreset) ?? RANGE_PRESETS[0];
-  const streamItems = streams.map(s => ({ id: s.name, label: s.name }));
-  const selectedStream = logStreamName ? { id: logStreamName, label: logStreamName } : null;
+  const streamOptions = [
+    { value: "", label: "All streams" },
+    ...streams.map(s => ({ value: s.name, label: s.name })),
+  ];
 
   return (
     // Phones scroll the whole page; the fixed-height frame with a scrolling table is md+.
@@ -77,19 +75,14 @@ export const Logs: FC = () => {
 
       {/* Toolbar: service + time range + level + stream + search + live. */}
       <div className="flex flex-wrap items-end gap-3 mt-4 md:mt-6 shrink-0">
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-typography-700">Service</label>
-          <Select
-            id="aws-logs-service"
-            labelText="Service"
-            hideLabel
-            value={service}
-            onChange={e => onServiceChange(e.target.value as AwsLogService)}
-          >
-            {AWS_LOG_SERVICES.map(s => (
-              <SelectItem key={s.id} value={s.id} text={s.label} />
-            ))}
-          </Select>
+        <div className="min-w-40">
+          <Field label="Service">
+            <Select
+              options={AWS_LOG_SERVICES.map(s => ({ value: s.id, label: s.label }))}
+              value={service}
+              onValueChange={v => onServiceChange(v as AwsLogService)}
+            />
+          </Field>
         </div>
 
         <div className="w-full sm:w-52">
@@ -130,33 +123,28 @@ export const Logs: FC = () => {
           </DatePicker>
         )}
 
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-typography-700">Level</label>
-          <Select
-            id="aws-logs-level"
-            labelText="Level"
-            hideLabel
-            value={level}
-            onChange={e => onLevelChange(e.target.value as AwsLogLevel | "")}
-          >
-            <SelectItem value="" text="All levels" />
-            {AWS_LOG_LEVELS.map(l => (
-              <SelectItem key={l} value={l} text={l} />
-            ))}
-          </Select>
+        <div className="min-w-40">
+          <Field label="Level">
+            <Select
+              options={[
+                { value: "", label: "All levels" },
+                ...AWS_LOG_LEVELS.map(l => ({ value: l, label: l })),
+              ]}
+              value={level}
+              onValueChange={v => onLevelChange(v as AwsLogLevel | "")}
+            />
+          </Field>
         </div>
 
         <div className="w-full sm:w-56">
-          <ComboBox
-            id="aws-logs-stream"
-            size="md"
-            titleText="Log stream"
-            placeholder="All streams"
-            items={streamItems}
-            selectedItem={selectedStream}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => onLogStreamNameChange(selectedItem?.id ?? "")}
-          />
+          <Field label="Log stream">
+            <Combobox
+              placeholder="All streams"
+              options={streamOptions}
+              value={logStreamName}
+              onValueChange={onLogStreamNameChange}
+            />
+          </Field>
         </div>
 
         <div className="flex flex-col gap-1 w-full sm:w-auto">

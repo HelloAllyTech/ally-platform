@@ -75,7 +75,7 @@ describe("Dropdown Component", () => {
     fireEvent.keyDown(input, { key: "ArrowDown" });
 
     // Select "Option C"
-    fireEvent.click(screen.getByText("Option C"));
+    fireEvent.mouseDown(screen.getByText("Option C"));
 
     expect(mockOnChange).toHaveBeenCalledTimes(1);
     expect(mockOnChange).toHaveBeenCalledWith("C");
@@ -83,7 +83,7 @@ describe("Dropdown Component", () => {
 
   // --- Placeholder Test ---
   it("should display the correct placeholder", () => {
-    renderComponent({ placeholder: "Select an option" });
+    renderComponent({ value: "", placeholder: "Select an option" });
     const input = screen.getByPlaceholderText("Select an option");
     expect(input).toBeInTheDocument();
   });
