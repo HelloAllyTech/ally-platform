@@ -33,6 +33,7 @@ const s = vi.hoisted(() => ({
 
 const ok = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
 
+vi.mock("../settings/access", () => ({ useSeesSettings: () => true }));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );

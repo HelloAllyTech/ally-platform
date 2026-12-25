@@ -20,6 +20,8 @@ const s = vi.hoisted(() => ({
 
 // Recent chats (revamp R1) reads ideas and the Roadmap: its own suite covers it.
 // The badge's shared count reads what waits; here the server's count stands for it.
+const sees = vi.hoisted(() => ({ settings: true }));
+vi.mock("../settings/access", () => ({ useSeesSettings: () => sees.settings }));
 vi.mock("../needs-you/useDecisionsTotal", () => ({ useDecisionsTotal: (n: number) => n }));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
@@ -135,6 +137,13 @@ describe("the Hub's tabs (12-15)", () => {
     tabsAt("/product-hub/strategy");
     expect(names()).toEqual(["Home", "Decisions4", "Roadmap", "Bugs3", "Settings"]);
     expect(screen.queryByTestId("mid-strategy")).toBeNull();
+  });
+
+  it("has no Settings for someone who looks after no tab and can open no tool (12-25)", () => {
+    sees.settings = false;
+    tabsAt("/product-hub");
+    expect(names()).toEqual(["Home", "Decisions4", "Roadmap", "Bugs3"]);
+    sees.settings = true;
   });
 
   it("has no Bugs tab without the old Bugs tab's gate", () => {

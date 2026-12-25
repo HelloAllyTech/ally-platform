@@ -1718,8 +1718,12 @@ export const ApiEndpoints = {
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft/changes`,
     SETTINGS: "/v1/product-hub/settings",
     // Chunk 13g: Settings › Hub agent, its runs, and the drafts it writes.
+    /** 12-25: the Settings tabs you look after, and a tab's recent edits. */
+    SETTINGS_ACCESS: "/v1/product-hub/settings/access",
+    SETTINGS_AUDIT: (tab: string) =>
+      `/v1/product-hub/settings/audit?tab=${encodeURIComponent(tab)}`,
     SETTINGS_HUB_AGENT: "/v1/product-hub/settings/hub-agent",
-    /** 12-23: Settings › How things get decided. */
+    /** Settings › Opportunities. */
     SETTINGS_DECISION_RULES: "/v1/product-hub/settings/decision-rules",
     SETTINGS_DECISION_RULES_VERSIONS: "/v1/product-hub/settings/decision-rules/versions",
     SETTINGS_DECISION_RULES_VERSION: (version: number) =>

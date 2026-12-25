@@ -340,9 +340,9 @@ export class HubGeneratorService
 
   private async assertEditor(userId: number) {
     await this.assertHub(userId);
-    if (!(await this.access.canEdit(userId)))
+    if (!(await this.access.looksAfterSettings(userId)))
       throw new ForbiddenException(
-        'Only people who edit Hub Settings can see and run the Hub agent.',
+        'Only people who look after Settings can see and run the agent.',
       );
   }
 
@@ -1652,7 +1652,7 @@ export class HubGeneratorService
     const at = new Date().toISOString();
     for (const q of d.questions) {
       // 12-25: one person at a time, in order; `askNext` goes on to the next.
-      const first = await this.nextFor(q.recipients, new Set());
+      const first = await this.nextFor(q, new Set());
       out.push({
         id: randomUUID(),
         text: q.text,
@@ -1670,16 +1670,23 @@ export class HubGeneratorService
   }
 
   /**
-   * Who a draft's question goes to next: the people the draft names, then whoever Settings lists
-   * for the opportunity case. Only people who can open the Hub, each once.
+   * Who a draft's question goes to next: whoever its check names, the people the draft names, then
+   * whoever Settings lists for what it is about, then for the opportunity case. Only people who can open the Hub, each once.
    */
   private async nextFor(
-    recipients: { userId: number }[],
+    q: { recipients: { userId: number }[]; criterionKey?: string | null },
     asked: ReadonlySet<number>,
+    criteriaSetId?: string | null,
   ): Promise<number | null> {
+    const check = q.criterionKey
+      ? await this.store.checkAsk?.(q.criterionKey, criteriaSetId)
+      : null;
+    const jobs = await this.store.jobs();
     const order = [
-      ...recipients.map((r) => r.userId),
-      ...(await this.store.jobs()).answerers(CASE_PIECE_KEY),
+      ...(check?.named ?? []),
+      ...q.recipients.map((r) => r.userId),
+      ...(check ? jobs.answerers(check.pieceKey) : []),
+      ...jobs.answerers(CASE_PIECE_KEY),
     ];
     const can = new Set<number>();
     for (const id of new Set(order)) if (await this.hasHub(id)) can.add(id);
@@ -1704,11 +1711,12 @@ export class HubGeneratorService
         for (const q of row.questions) {
           const next = late(q)
             ? await this.nextFor(
-                q.recipients,
+                q,
                 new Set([
                   ...q.holders,
                   ...q.passes.flatMap((p) => [p.fromUserId, p.toUserId]),
                 ]),
+                row.caseCriteriaSetId,
               )
             : null;
           if (next != null) n += 1;
@@ -2016,7 +2024,7 @@ export class HubGeneratorService
 
   // ── Reads for the screens ──────────────────────────────────────────────────
 
-  /** Settings › Hub agent's run report list (people who edit Hub Settings). */
+  /** Settings › Agent's run report list, for whoever looks after Settings. */
   async runs(userId: number) {
     await this.assertEditor(userId);
     const s = await this.settings();
@@ -2036,13 +2044,13 @@ export class HubGeneratorService
 
   /**
    * 12-25: how today stands against the daily minimum and maximum, for the product owners and
-   * Settings editors, and why it is short once the agent has done looking. Null for anyone else.
+   * whoever looks after Settings, and why it is short once the agent has done looking. Null for anyone else.
    */
   async today(userId: number, now = new Date()) {
     await this.assertHub(userId);
     const [owners, editor] = await Promise.all([
       this.decisions.ownerIds(),
-      this.access.canEdit(userId),
+      this.access.looksAfterSettings(userId),
     ]);
     if (!editor && !owners.includes(userId)) return null;
     const s = await this.settings();
@@ -2126,7 +2134,7 @@ export class HubGeneratorService
 
   /**
    * One generated draft: its PRD draft, the signals it cites, its questions and answers. For the
-   * product owners, Settings editors, and anyone a question of it reached.
+   * product owners, whoever looks after Settings, and anyone a question of it reached.
    */
   async draft(userId: number, id: string) {
     await this.assertHub(userId);
@@ -2138,7 +2146,7 @@ export class HubGeneratorService
         q.holders.includes(userId) ||
         q.recipients.some((r) => r.userId === userId),
     );
-    if (!owner && !asked && !(await this.access.canEdit(userId)))
+    if (!owner && !asked && !(await this.access.looksAfterSettings(userId)))
       throw new NotFoundException(NOT_FOUND);
     const signals = await this.store.signals(id);
     const names = await this.store.names(

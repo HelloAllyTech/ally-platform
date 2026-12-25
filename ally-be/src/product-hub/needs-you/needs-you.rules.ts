@@ -142,6 +142,8 @@ export function countsFor(
 export function whyYou(input: {
   /** The piece this person answers for in Settings, or null when they aren't listed. */
   answersFor: string | null;
+  /** Settings names this person (or their role) for the check itself. */
+  named: boolean;
   /** The Hub moved it here: whoever had it didn't answer in time. */
   movedOn: boolean;
   passerName: string | null;
@@ -155,6 +157,7 @@ export function whyYou(input: {
       ? `${by} sent it back: "${input.reason}"`
       : `${by} sent it back to you.`;
   }
+  if (input.named) return 'Settings asks you this one, not the idea owner.';
   const answers = input.answersFor
     ? `You answer questions about the ${input.answersFor}`
     : null;

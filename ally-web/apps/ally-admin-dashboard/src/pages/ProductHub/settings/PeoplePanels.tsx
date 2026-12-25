@@ -292,7 +292,7 @@ export const RolePanel: React.FC<
         <div className="flex flex-col gap-2">
           <h3 className="m-0 text-sm font-semibold">{c.role.useFor}</h3>
           <p className="m-0 text-sm text-typography-700">{c.role.useForAbout}</p>
-          {(["answers", "decides", "told"] as const)
+          {(["answers", "decides", "told", "settings"] as const)
             .filter(g => all || g === FIRST_GROUP)
             .map(g => (
               <fieldset key={g} className="m-0 flex flex-col gap-2 border-0 p-0">

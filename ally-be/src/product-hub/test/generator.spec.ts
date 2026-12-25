@@ -396,7 +396,7 @@ function world(
     listEnabledHolderIds: jest.fn(async () => [...hub]),
   };
   const access = {
-    canEdit: jest.fn(async (id: number) =>
+    looksAfterSettings: jest.fn(async (id: number) =>
       (opts.editors ?? [OWNER]).includes(id),
     ),
     isEligiblePerson: jest.fn(async () => true),

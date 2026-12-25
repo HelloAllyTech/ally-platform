@@ -753,9 +753,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
 
   private async assertOwner(userId: number) {
     if (!(await this.owners()).includes(userId))
-      throw new ForbiddenException(
-        'Only a product owner (Settings › People) can decide this.',
-      );
+      throw new ForbiddenException('Only a product owner can decide this.');
   }
 
   private hasHub(userId: number): Promise<boolean> {

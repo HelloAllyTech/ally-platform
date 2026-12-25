@@ -5,13 +5,16 @@ import { FeatureToggleService } from 'src/authorization/service/feature-toggle.s
 import { UserRole } from 'src/common/constants/user.constants';
 import { UserStatus } from 'src/user/constants/user-status.constants';
 import { DataSource } from 'typeorm';
+import { loadHubJobs } from '../roles/hub-roles.store';
 
 /**
- * Who may do what with Hub Settings (chunk 01):
- *  - read: whoever holds the platform-only PRODUCT_HUB toggle. The routes enforce it with
- *    @RequireFeatureToggle;
- *  - edit: PRODUCT_HUB plus PRODUCT_HUB_SETTINGS, granted person by person. The owner names the
- *    first editors (PRD O-5).
+ * Who may do what with Hub Settings.
+ *  - Its tabs, People, Opportunities and Agent (12-25): whoever Settings › People says looks after
+ *    Settings, and who holds the platform-only PRODUCT_HUB toggle. They see and change all three;
+ *    nobody else sees any.
+ *  - PRODUCT_HUB_SETTINGS no longer opens them, with one exception: if nobody who can open the Hub
+ *    has the job, its holders do, so Settings can't be locked for good. It still gates what it did
+ *    outside the tabs (`canEdit`): the old Roadmap import, the Roadmap's order.
  */
 @Injectable()
 export class ProductHubAccessService {
@@ -26,6 +29,27 @@ export class ProductHubAccessService {
       this.toggles.hasToggle(userId, FeatureToggleKey.PRODUCT_HUB_SETTINGS),
     ]).catch(() => [false, false]);
     return hub && settings;
+  }
+
+  /** Whether this person sees and changes Settings' tabs. */
+  async looksAfterSettings(userId: number): Promise<boolean> {
+    const holders = await this.toggles
+      .listEnabledHolderIds(FeatureToggleKey.PRODUCT_HUB)
+      .catch(() => [] as number[]);
+    const hub = new Set(holders.map(Number));
+    if (!hub.has(Number(userId))) return false;
+    const jobs = await loadHubJobs(this.dataSource);
+    const keepers = jobs.ids('look_after_settings').filter((id) => hub.has(id));
+    return keepers.length
+      ? keepers.includes(Number(userId))
+      : this.canEdit(userId);
+  }
+
+  async assertSettings(userId: number): Promise<void> {
+    if (!(await this.looksAfterSettings(userId)))
+      throw new ForbiddenException(
+        "You don't look after Settings. Ask someone who does to add you under People.",
+      );
   }
 
   async assertEdit(userId: number): Promise<void> {

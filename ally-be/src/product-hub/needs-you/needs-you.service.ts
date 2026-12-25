@@ -700,6 +700,7 @@ export class NeedsYouService {
         answersFor: answererIds.includes(userId)
           ? (piece?.piece.name ?? null)
           : null,
+        named: lastIn?.kind === 'pass' && lastIn.fromUserId == null,
         movedOn: !!lastIn && lastIn.fromUserId == null,
         passerName,
         note: lastIn?.note ?? null,

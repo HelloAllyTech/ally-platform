@@ -12,7 +12,7 @@ import {
 } from '../service/product-hub-settings.rules';
 
 /**
- * Settings › How things get decided (12-23), as pure rules: what a save may hold, and which
+ * Settings › Opportunities (12-23), as pure rules: what a save may hold, and which
  * criteria set each manual check goes in. The person editing sees one flat list; underneath, a
  * check stays on the piece it came from (its interview agent, its PRD section), and a new one goes
  * on the Opportunity case.
@@ -27,6 +27,9 @@ export interface CheckInput {
   check: string;
   who?: CheckWho;
   required: boolean;
+  /** 12-25: who answers this check only, instead of the idea's owner: a role or a person. */
+  askRoleId?: string | null;
+  askUserId?: number | null;
 }
 
 /** A check as it is stored in a criteria set. */
@@ -39,6 +42,8 @@ export interface StoredCheck {
   answeredBy: ProductHubAnswerer;
   expertiseTagId: string | null;
   evidenceRule: ProductHubEvidenceRule;
+  askRoleId?: string | null;
+  askUserId?: number | null;
 }
 
 /** Where a check was first defined: its piece, and what counts as met. A rewording keeps both. */
@@ -59,7 +64,7 @@ const NEW_CHECK = {
 export function cleanChecks(
   input: CheckInput[],
   homes: ReadonlyMap<string, CheckHome>,
-  list: 'Manual opportunities' | 'Notes',
+  list: 'Manual opportunities' | 'Agent opportunities',
 ): StoredCheck[] {
   const max = PRODUCT_HUB_LIMITS.CRITERIA_PER_SET_MAX;
   if (!Array.isArray(input) || !input.some((c) => c.required))
@@ -89,15 +94,26 @@ export function cleanChecks(
       used.add(key);
     }
     const home = homes.get(key) ?? NEW_CHECK;
+    if (c.askRoleId && c.askUserId)
+      fail(`"${label}" can ask a role or a person, not both.`);
+    // The agent works it out and asks nobody by name: a manual check only asks when a person answers.
+    const asks = list === 'Agent opportunities' || c.who === 'person';
     return {
       key,
       label,
       check,
-      who: list === 'Notes' ? null : c.who === 'person' ? 'person' : 'agent',
+      who:
+        list === 'Agent opportunities'
+          ? null
+          : c.who === 'person'
+            ? 'person'
+            : 'agent',
       required: c.required === true,
       answeredBy: home.answeredBy,
       expertiseTagId: home.expertiseTagId,
       evidenceRule: home.evidenceRule,
+      askRoleId: (asks && c.askRoleId) || null,
+      askUserId: (asks && c.askUserId) || null,
     };
   });
 }
@@ -138,6 +154,8 @@ export function sameChecks(
         c.answeredBy,
         c.expertiseTagId ?? null,
         c.evidenceRule,
+        c.askRoleId ?? null,
+        c.askUserId == null ? null : Number(c.askUserId),
       ]),
     );
   return shape(a) === shape(b);

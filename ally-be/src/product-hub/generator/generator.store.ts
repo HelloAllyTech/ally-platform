@@ -1,4 +1,5 @@
 import type { HubJobs } from '../roles/hub-roles.rules';
+import type { CheckAsk } from '../roles/hub-roles.rules';
 import { loadHubJobs } from '../roles/hub-roles.store';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
@@ -371,6 +372,11 @@ export interface GeneratorStorePort {
   opportunities(limit: number): Promise<PackedOpportunity[]>;
   /** Settings' roles, and who does each job. */
   jobs(): Promise<HubJobs>;
+  /** 12-25: who a check of the agent's own opportunities names, and the piece it is about. */
+  checkAsk?(
+    key: string,
+    criteriaSetId?: string | null,
+  ): Promise<{ named: number[]; pieceKey: string } | null>;
   reminderWorkingDays(): Promise<number>;
   /** Who answers questions, and about which pieces (`expertise`: the pieces' names). */
   people(
@@ -1104,6 +1110,23 @@ export class GeneratorStore implements GeneratorStorePort {
 
   jobs(): Promise<HubJobs> {
     return loadHubJobs(this.db);
+  }
+
+  async checkAsk(key: string, criteriaSetId?: string | null) {
+    const [row]: (CheckAsk & { pieceKey: string })[] = await this.db.query(
+      `SELECT c."askRoleId", c."askUserId",
+              (SELECT p."key" FROM "product_hub_criteria" h
+                 JOIN "product_hub_criteria_sets" s ON s."id" = h."criteriaSetId"
+                 JOIN "product_hub_pieces" p ON p."id" = s."pieceId"
+                WHERE h."key" = c."key"
+                ORDER BY s."createdAt", s."version", p."position" LIMIT 1) AS "pieceKey"
+         FROM "product_hub_criteria" c
+        WHERE c."key" = $1 AND c."criteriaSetId" = COALESCE($2::uuid,
+                (SELECT "notesSetId" FROM "product_hub_decision_rules" WHERE "isCurrent"))`,
+      [key, criteriaSetId ?? null],
+    );
+    if (!row) return null;
+    return { named: (await this.jobs()).asked(row), pieceKey: row.pieceKey };
   }
 
   async reminderWorkingDays(): Promise<number> {

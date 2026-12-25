@@ -1,3 +1,4 @@
+import type { CheckAsk } from '../roles/hub-roles.rules';
 import { loadHubJobs } from '../roles/hub-roles.store';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
@@ -378,10 +379,24 @@ export class NeedsYouStore implements NeedsYouStorePort {
       [card.ideaPieceId],
     );
     if (!row) return [];
-    return (await loadHubJobs(this.db)).answerers(row.key, {
-      ideaOwnerId: row.ownerUserId,
-      leaderUserId: row.leaderUserId,
-    });
+    const jobs = await loadHubJobs(this.db);
+    // Whoever one of its checks names comes before the piece's list (12-25).
+    const asks: CheckAsk[] = await this.db.query(
+      `SELECT c."askRoleId", c."askUserId"
+         FROM "product_hub_idea_pieces" ip
+         JOIN "product_hub_criteria" c ON c."criteriaSetId" = ip."criteriaSetId"
+        WHERE ip."id" = $1 AND c."key" = ANY($2::text[]) ORDER BY c."position"`,
+      [card.ideaPieceId, card.criterionKeys],
+    );
+    return [
+      ...new Set([
+        ...asks.flatMap((c) => jobs.asked(c)),
+        ...jobs.answerers(row.key, {
+          ideaOwnerId: row.ownerUserId,
+          leaderUserId: row.leaderUserId,
+        }),
+      ]),
+    ];
   }
 
   async waiting(): Promise<HeldCard[]> {

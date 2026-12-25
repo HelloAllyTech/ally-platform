@@ -48,6 +48,7 @@ export class HubRolesService {
 
   /** Everything the page shows and picks from. */
   async view(userId: number) {
+    await this.access.assertSettings(userId);
     const jobs = await loadHubJobs(this.db);
     const pieces = await this.pieces(this.db);
     const [settings] = await this.db.query(
@@ -91,7 +92,7 @@ export class HubRolesService {
           a.userId - b.userId,
       );
     return {
-      canEdit: await this.access.canEdit(userId),
+      canEdit: true,
       reminderWorkingDays: Number(settings?.reminderWorkingDays ?? 2),
       people,
       roles: jobs.roles.map((r) => ({
@@ -151,6 +152,7 @@ export class HubRolesService {
       const role = this.role(jobs, id);
       const name = this.name(input.name, jobs, id);
       const userIds = await this.pickable(input.userIds, role.userIds);
+      if (!userIds.length) await this.notAsked(m, id);
       const next = new HubJobs(
         jobs.roles.map((r) => (r.id === id ? { ...r, name, userIds } : r)),
         jobs.holders,
@@ -186,6 +188,7 @@ export class HubRolesService {
           ]),
         ),
       );
+      await this.notAsked(m, id);
       await this.handOver(m, jobs, next, id, takeovers, true);
       await m.query(`DELETE FROM "product_hub_roles" WHERE "id" = $1`, [id]);
       await audit('role_delete', id, {
@@ -259,6 +262,23 @@ export class HubRolesService {
       } else if (!gone) continue;
       await this.saveHolders(m, job, holders);
     }
+  }
+
+  /** A check in use that names this role would be left with nobody to ask. */
+  private async notAsked(m: EntityManager, roleId: string): Promise<void> {
+    const rows: { label: string }[] = await m.query(
+      `SELECT DISTINCT c."label" FROM "product_hub_criteria" c
+         JOIN "product_hub_decision_rules" r ON r."isCurrent"
+          AND (c."criteriaSetId" = r."notesSetId" OR EXISTS (
+            SELECT 1 FROM jsonb_array_elements(r."manualSets") s
+             WHERE s->>'criteriaSetId' = c."criteriaSetId"::text))
+        WHERE c."askRoleId" = $1`,
+      [roleId],
+    );
+    if (rows.length)
+      throw new BadRequestException(
+        `The check "${rows[0].label}" asks this role. Choose who answers it under Opportunities first.`,
+      );
   }
 
   /** A job's list as it may be saved: allowed, known, each once, its fixed ones always there. */
@@ -400,10 +420,16 @@ export class HubRolesService {
     actor: number,
     fn: (m: EntityManager, jobs: HubJobs, audit: Audit) => Promise<void>,
   ): Promise<void> {
-    await this.access.assertEdit(actor);
+    await this.access.assertSettings(actor);
+    const hub = new Set(
+      (
+        await this.toggles.listEnabledHolderIds(FeatureToggleKey.PRODUCT_HUB)
+      ).map(Number),
+    );
     await this.db.transaction(async (m) => {
       await m.query('SELECT pg_advisory_xact_lock($1)', [SETTINGS_LOCK_KEY]);
-      await fn(m, await loadHubJobs(m), async (action, targetId, detail) => {
+      const before = await loadHubJobs(m);
+      await fn(m, before, async (action, targetId, detail) => {
         await m.query(
           `INSERT INTO "product_hub_settings_audit"
              ("area", "action", "targetId", "detail", "actorUserId")
@@ -418,6 +444,12 @@ export class HubRolesService {
       });
       // Read by everything that asks for the product owner or who decides opportunities.
       const after = await loadHubJobs(m);
+      const kept = (j: HubJobs) =>
+        j.ids('look_after_settings').some((id) => hub.has(id));
+      if (kept(before) && !kept(after))
+        throw new BadRequestException(
+          'Someone who can open the Hub has to look after Settings.',
+        );
       const owners = after.ids('decide_opportunity');
       if (!owners.length)
         throw new BadRequestException(

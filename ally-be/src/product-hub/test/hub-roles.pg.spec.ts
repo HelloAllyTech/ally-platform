@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { ForbiddenException } from '@nestjs/common';
 import { DataSource, type QueryRunner } from 'typeorm';
+import { AddProductHubSettingsAccess1996630000000 } from '../../database/migrations/1996630000000-AddProductHubSettingsAccess';
 import { AddProductHubRoles1996620000000 } from 'src/database/migrations/1996620000000-AddProductHubRoles';
 import { HubRolesService } from '../roles/hub-roles.service';
 import { loadHubJobs } from '../roles/hub-roles.store';
@@ -30,6 +31,8 @@ describePg('Settings › People, in Postgres (12-25)', () => {
     ).map((r: { id: number }) => Number(r.id));
     editor = ids[0];
     const m = new AddProductHubRoles1996620000000();
+    const access = new AddProductHubSettingsAccess1996630000000();
+    await access.down(qr);
     await m.down(qr);
     await qr.query(
       `UPDATE "product_hub_settings" SET "productOwnerUserId" = $1,
@@ -46,13 +49,24 @@ describePg('Settings › People, in Postgres (12-25)', () => {
     );
     await m.up(qr);
     await m.up(qr);
+    // Someone who edits Settings today and isn't a product owner, and one the Hub is off for.
+    await qr.query(
+      `DELETE FROM "admin_feature_toggles" WHERE "featureKey" IN ('product_hub', 'product_hub_settings')`,
+    );
+    await qr.query(
+      `INSERT INTO "admin_feature_toggles" ("userId", "featureKey", "enabled")
+       VALUES ($1, 'product_hub', true), ($1, 'product_hub_settings', true),
+              ($2, 'product_hub_settings', true), ($3, 'product_hub', true)`,
+      [ids[2], ids[3], ids[4]],
+    );
+    await access.up(qr);
+    await access.up(qr);
     service = new HubRolesService(
       qr.manager as unknown as DataSource,
       {
         people: async () => ids.slice(0, 4).map((id) => ({ id })),
         peopleIds: async () => new Set(ids.slice(0, 4)),
-        canEdit: async () => true,
-        assertEdit: async (u: number) => {
+        assertSettings: async (u: number) => {
           if (u !== editor) throw new ForbiddenException();
         },
       } as never,
@@ -86,7 +100,7 @@ describePg('Settings › People, in Postgres (12-25)', () => {
     });
     expect(v.roles).toHaveLength(2);
     expect(v.roles[1].userIds).toEqual([ids[3]]);
-    expect(v.jobs).toHaveLength(10);
+    expect(v.jobs).toHaveLength(11);
     const jobs = await loadHubJobs(qr);
     for (const j of v.jobs) expect(jobs.covered(j.key)).toBe(true);
     expect(jobs.ids('told_build')).toEqual([ids[2]]);
@@ -210,6 +224,29 @@ describePg('Settings › People, in Postgres (12-25)', () => {
     expect((await settings()).owners).toEqual([ids[1], ids[0]]);
   });
 
+  it('whoever can edit Settings today looks after Settings, once', async () => {
+    const po = await roleId('Product owner');
+    expect((await job('look_after_settings')).holders).toEqual([
+      { kind: 'role', roleId: po },
+      { kind: 'person', userId: ids[2] },
+    ]);
+  });
+
+  it('Settings always keeps someone who can open the Hub', async () => {
+    await expect(
+      service.setJob(
+        'look_after_settings',
+        [{ kind: 'person', userId: ids[3] }],
+        editor,
+      ),
+    ).rejects.toThrow('has to look after Settings');
+    await service.setJob(
+      'look_after_settings',
+      [{ kind: 'person', userId: ids[0] }],
+      editor,
+    );
+  });
+
   it('records each edit', async () => {
     const rows = await qr.query(
       `SELECT "action" FROM "product_hub_settings_audit" WHERE "area" = 'people'
@@ -217,6 +254,6 @@ describePg('Settings › People, in Postgres (12-25)', () => {
           -- This run only: now() is when its transaction started.
           AND "createdAt" >= now()`,
     );
-    expect(rows).toHaveLength(6);
+    expect(rows).toHaveLength(7);
   });
 });

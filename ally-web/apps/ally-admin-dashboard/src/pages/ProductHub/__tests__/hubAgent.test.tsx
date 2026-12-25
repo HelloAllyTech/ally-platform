@@ -23,9 +23,11 @@ vi.mock("../useHubSignedIn", () => ({
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (_e: unknown, fallback: string) => fallback,
   useGetHubPeopleOptionsQuery: () => ({ data: [{ userId: 7, name: "Shubham" }] }),
+  useGetHubSettingsAuditQuery: () => ({ data: audit.current }),
   useUpdateHubGeneralMutation: () => [saveGeneral, { isLoading: false }],
   useUpdateHubModelsMutation: () => [vi.fn(), { isLoading: false }],
 }));
+const audit = vi.hoisted(() => ({ current: [] as unknown[] }));
 const saveGeneral = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
@@ -33,24 +35,28 @@ vi.mock("sonner", () => ({ toast }));
 const { useDecisionRows } = await import("../needs-you/decisionRows");
 const { GeneratedDraftPage } = await import("../needs-you/GeneratedDraftPage");
 const { NeedsHead } = await import("../needs-you/NeedsHead");
-const { HubAgentSettings, HubAgentRunPage } = await import("../settings/HubAgentSettings");
+const { HubAgentSettings } = await import("../settings/HubAgentSettings");
+const { HubAgentRunPage, HubAgentRuns, lastRunAt } = await import("../settings/AgentRuns");
 
 const empty = { items: [], secondsPerCard: 30, updates: [], unread: 0 };
 
 // The design-system controls carry no ids: a control is found by its role and visible label.
 const BOXES: Record<string, [string, string | RegExp]> = {
-  "hub-agent-enabled": ["checkbox", "The agent is on"],
+  "hub-agent-enabled": ["switch", /^The agent is/],
   "hub-agent-dailyNotes": ["checkbox", /^On other days, also run/],
-  "hub-research-web-search": ["checkbox", "Interviews may search the web too"],
+  "hub-agent-cards": ["checkbox", /^Ask product owners to pick/],
+  "hub-research-web-search": ["checkbox", "Search the web during interviews"],
   "hub-composer-agent": ["checkbox", /^Work out what each message is/],
-  "hub-agent-questionDays": ["spinbutton", "Questions wait (days)"],
-  "hub-agent-weight-notes": ["spinbutton", "Note"],
-  "hub-agent-bucketLane": ["spinbutton", "Fits the strategy"],
+  "hub-agent-queueMax": ["spinbutton", "Waiting on a decision, at most"],
+  "hub-agent-weight-notes": ["spinbutton", "Notes people write"],
+  "hub-agent-bucketLane": ["spinbutton", "Fits the strategy (%)"],
 };
 const box = (id: string) => {
   const [role, name] = BOXES[id];
   return screen.queryByRole(role, { name }) as HTMLInputElement;
 };
+const block = (name: "many" | "when" | "reads" | "fine") =>
+  fireEvent.click(within(screen.getByTestId(`hub-block-${name}`)).getAllByRole("button")[0]);
 const saveButton = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
 
 const draft = (over: Record<string, unknown> = {}) => ({
@@ -542,85 +548,87 @@ describe("Hub agent (chunk 13g)", () => {
     );
   });
 
-  it("Settings › Agent is off by default and says so; switching it on saves with the page", async () => {
-    generatorApi.runs.current = {
-      runs: [],
-      monthSpentUsd: 0,
-      monthlyUsd: 30,
-      openDrafts: 0,
-      queueMax: 5,
-      running: false,
-    };
-    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+  const openAgent = (over: Record<string, unknown> = {}) =>
     render(
       <MemoryRouter>
-        <HubAgentSettings settings={settings()} />
+        <HubAgentSettings settings={settings(over)} />
       </MemoryRouter>,
     );
-    expect(screen.getByTestId("hub-agent-off")).toBeTruthy();
-    expect(screen.getByText("No runs yet.")).toBeTruthy();
+  const noRuns = {
+    runs: [],
+    monthSpentUsd: 0,
+    monthlyUsd: 30,
+    openDrafts: 0,
+    queueMax: 5,
+    running: false,
+  };
+
+  it("Settings › Agent says whether it is on; switching it on saves with the page", async () => {
+    generatorApi.runs.current = noRuns;
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    openAgent();
+    expect(screen.getByText("The agent is off")).toBeTruthy();
+    expect(screen.getByText("It hasn't run yet. $0.00 of $30 spent this month.")).toBeTruthy();
     fireEvent.click(box("hub-agent-enabled"));
     expect(generatorApi.save).not.toHaveBeenCalled();
+    expect(screen.getByText("The agent: off now, on after")).toBeTruthy();
     // A run uses what is saved, so edits come first.
     expect((screen.getByTestId("hub-agent-run-now") as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(saveButton());
     await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ enabled: true }));
   });
 
-  it("the daily check for new notes can be switched off, and is hidden for an older ally-be (12-23)", () => {
-    const { unmount } = render(
-      <MemoryRouter>
-        <HubAgentSettings settings={settings({ dailyNotes: true })} />
-      </MemoryRouter>,
-    );
-    expect(box("hub-agent-dailyNotes")).toBeChecked();
-    expect(screen.getByText(/up to \$1\.50 a run/)).toBeTruthy();
-    fireEvent.click(box("hub-agent-dailyNotes"));
-    expect(saveButton().disabled).toBe(false);
-    unmount();
-    render(
-      <MemoryRouter>
-        <HubAgentSettings settings={settings()} />
-      </MemoryRouter>,
-    );
-    expect(box("hub-agent-dailyNotes")).toBeNull();
+  it("each closed block says what is set (12-25)", () => {
+    openAgent({ minPerDay: 5, maxPerDay: 20 });
+    expect(screen.getByText("5 to 20 a day")).toBeTruthy();
+    expect(screen.getByText("Every day at 09:00, up to $30 a month")).toBeTruthy();
+    expect(screen.getByText("15 of 15 sources")).toBeTruthy();
+    expect(screen.getByText("Models on their defaults")).toBeTruthy();
+    expect(screen.queryByRole("spinbutton")).toBeNull();
   });
 
-  it("sets a least and a most a day and per opportunity, and stops a least over the most (12-25)", async () => {
+  it("offers to put back the runs for new notes only while they are off", () => {
+    const { unmount } = openAgent({ dailyNotes: true, minPerDay: 5 });
+    block("when");
+    expect(screen.getByText(/^Other days it runs for new notes/)).toBeTruthy();
+    expect(box("hub-agent-dailyNotes")).toBeNull();
+    unmount();
+    openAgent({ dailyNotes: false });
+    block("when");
+    expect(box("hub-agent-dailyNotes")).not.toBeChecked();
+  });
+
+  it("sets a least and a most a day, and stops a least over the most (12-25)", async () => {
     generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
-    const { unmount } = render(
-      <MemoryRouter>
-        <HubAgentSettings
-          settings={settings({ minPerDay: 5, maxPerDay: 20, questionsMin: 0, questionsMax: 5 })}
-        />
-      </MemoryRouter>,
-    );
-    const field = (group: string, name: string) =>
-      within(screen.getByRole("group", { name: group })).getByRole("spinbutton", {
-        name,
-      }) as HTMLInputElement;
-    const day = "Opportunities a day";
-    const each = "Questions per opportunity";
-    expect(field(day, "At least").value).toBe("5");
-    fireEvent.change(field(each, "At least"), { target: { value: "6" } });
+    openAgent({ minPerDay: 5, maxPerDay: 20 });
+    block("many");
+    fireEvent.change(screen.getByLabelText("At least"), { target: { value: "21" } });
+    expect(screen.getByText("Opportunities a day, at least: choose from 0 to 20.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("At least"), { target: { value: "15" } });
+    fireEvent.change(screen.getByLabelText("At most"), { target: { value: "10" } });
     expect(
-      screen.getByText("Questions per opportunity: the least can't be more than the most."),
+      screen.getByText("Opportunities a day: the least can't be more than the most."),
     ).toBeTruthy();
     expect(saveButton().disabled).toBe(true);
-    fireEvent.change(field(each, "At least"), { target: { value: "2" } });
-    fireEvent.change(field(day, "At most"), { target: { value: "12" } });
+    fireEvent.change(screen.getByLabelText("At least"), { target: { value: "5" } });
+    expect(screen.getByText("Opportunities a day, at most: 20 now, 10 after")).toBeTruthy();
     fireEvent.click(saveButton());
-    await waitFor(() =>
-      expect(generatorApi.save).toHaveBeenCalledWith({ questionsMin: 2, maxPerDay: 12 }),
-    );
-    unmount();
-    // An older ally-be has no such settings: the card isn't there.
-    render(
-      <MemoryRouter>
-        <HubAgentSettings settings={settings()} />
-      </MemoryRouter>,
-    );
-    expect(screen.queryByTestId("hub-agent-how-much")).toBeNull();
+    await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ maxPerDay: 10 }));
+  });
+
+  it("product owners picking from cards first turns off the agent's own pick (12-25)", async () => {
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    openAgent({ candidateCards: true, autoDraft: true });
+    block("many");
+    expect(box("hub-agent-cards")).not.toBeChecked();
+    expect(screen.queryByLabelText(/^Days its questions wait/)).toBeNull();
+    fireEvent.click(box("hub-agent-cards"));
+    expect(
+      screen.getByText("Ask product owners to pick from short cards first: off now, on after"),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/^Days its questions wait/)).toBeTruthy();
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ autoDraft: false }));
   });
 
   it("a day short of its least says how many and why, and other days say nothing (12-25)", () => {
@@ -647,56 +655,80 @@ describe("Hub agent (chunk 13g)", () => {
     );
   });
 
-  it("holds the two switches that were on People, and sends only what changed (12-23)", async () => {
+  it("holds Home's switches, and sends each change where it belongs", async () => {
     generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     saveGeneral.mockReturnValue({ unwrap: () => Promise.resolve({}) });
-    render(
-      <MemoryRouter>
-        <HubAgentSettings settings={settings()} />
-      </MemoryRouter>,
-    );
+    openAgent();
+    block("many");
+    block("when");
     expect(box("hub-research-web-search")).toBeChecked();
-    expect(box("hub-composer-agent")).toBeNull(); // Advanced is closed until opened.
-    fireEvent.click(screen.getByTestId("hub-agent-advanced-toggle"));
     expect(box("hub-composer-agent")).toBeChecked();
     fireEvent.click(box("hub-research-web-search"));
-    fireEvent.change(box("hub-agent-questionDays"), { target: { value: "9" } });
+    fireEvent.change(box("hub-agent-queueMax"), { target: { value: "9" } });
     fireEvent.click(saveButton());
     await waitFor(() => expect(saveGeneral).toHaveBeenCalledWith({ researchWebSearch: false }));
-    expect(generatorApi.save).toHaveBeenCalledWith({ questionDays: 9 });
+    expect(generatorApi.save).toHaveBeenCalledWith({ queueMax: 9 });
   });
 
-  it("a mix that isn't 100 opens Advanced and stops the save; source weights and moves stay (12-23)", async () => {
+  it("a mix that isn't 100 stops the save; source weights and theme moves stay", async () => {
     generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
-    render(
-      <MemoryRouter>
-        <HubAgentSettings
-          settings={settings({
-            candidateCards: true,
-            candidatesPerRun: 15,
-            bucketLane: 60,
-            bucketEmerging: 30,
-            bucketWildcard: 10,
-            sourceWeights: { notes: 2 },
-            themeBuckets: { "first-run": "lane", billing: "out" },
-          })}
-        />
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByTestId("hub-agent-advanced-toggle"));
+    openAgent({
+      candidatesPerRun: 15,
+      bucketLane: 60,
+      bucketEmerging: 30,
+      bucketWildcard: 10,
+      sourceWeights: { notes: 2 },
+      themeBuckets: { "first-run": "lane", billing: "out" },
+    });
+    block("fine");
     expect(box("hub-agent-weight-notes").value).toBe("2");
     fireEvent.change(box("hub-agent-bucketLane"), { target: { value: "50" } });
+    expect(screen.getByText(/adds up to 90/)).toBeTruthy();
     expect(saveButton().disabled).toBe(true);
     fireEvent.change(box("hub-agent-bucketLane"), { target: { value: "60" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Undo" })[0]);
+    expect(screen.getByText("First run: Counts as our strategy now, not moved after")).toBeTruthy();
     fireEvent.click(saveButton());
     await waitFor(() =>
       expect(generatorApi.save).toHaveBeenCalledWith({ themeBuckets: { billing: "out" } }),
     );
   });
 
-  it("runs read in plain words, and Run now starts one", async () => {
+  it("History says who changed what, in the page's own words (12-25)", () => {
+    audit.current = [
+      {
+        id: "e1",
+        area: "general",
+        action: "hub_agent",
+        detail: {
+          before: { maxPerDay: 20, sources: { web: true }, hourIst: 9 },
+          after: { maxPerDay: 10, sources: { web: false }, hourIst: 7 },
+        },
+        actor: { userId: 1, name: "Asha" },
+        at: "2026-12-24T06:00:00Z",
+      },
+    ];
+    openAgent();
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    const panel = within(screen.getByRole("dialog"));
+    expect(panel.getByText("Opportunities a day, at most: 20 to 10")).toBeTruthy();
+    expect(panel.getByText("The web: on to off")).toBeTruthy();
+    expect(panel.getByText("At (India time): 09:00 to 07:00")).toBeTruthy();
+    expect(panel.getByText(/^Asha, /)).toBeTruthy();
+  });
+
+  it("says when it last ran in India time", () => {
+    const now = new Date("2026-12-25T06:00:00Z");
+    expect(lastRunAt("2026-12-25T03:30:00Z", now)).toBe("today at 09:00");
+    // 01:00 in India, still the 24th in UTC.
+    expect(lastRunAt("2026-12-24T19:30:00Z", now)).toBe("today at 01:00");
+    expect(lastRunAt("2026-12-24T03:30:00Z", now)).toBe("yesterday at 09:00");
+    expect(lastRunAt("2026-12-21T03:30:00Z", now)).toBe("on 21 Dec at 09:00");
+  });
+
+  it("runs read in plain words on their own page, and Run now starts one", async () => {
     generatorApi.runs.current = {
+      ...noRuns,
       runs: [
         {
           id: "r1",
@@ -713,23 +745,26 @@ describe("Hub agent (chunk 13g)", () => {
           written: 0,
         },
       ],
-      monthSpentUsd: 4.12,
-      monthlyUsd: 30,
       openDrafts: 5,
-      queueMax: 5,
-      running: false,
     };
     generatorApi.runNow.mockReturnValue({ unwrap: () => Promise.resolve({ status: "running" }) });
+    const view = openAgent({ enabled: true });
+    expect(screen.getByRole("link", { name: "All runs" })).toHaveAttribute(
+      "href",
+      "/product-hub/settings/agent/runs",
+    );
+    fireEvent.click(screen.getByTestId("hub-agent-run-now"));
+    await waitFor(() => expect(generatorApi.runNow).toHaveBeenCalled());
+    expect(await screen.findByText(/^Started\./)).toBeTruthy();
+    view.unmount();
     render(
       <MemoryRouter>
-        <HubAgentSettings settings={settings({ enabled: true })} />
+        <HubAgentRuns />
       </MemoryRouter>,
     );
     expect(screen.getByText("Skipped: the drafts waiting are at the limit")).toBeTruthy();
     expect(screen.queryByText(/queue_full/)).toBeNull();
-    fireEvent.click(screen.getByTestId("hub-agent-run-now"));
-    await waitFor(() => expect(generatorApi.runNow).toHaveBeenCalled());
-    expect(await screen.findByText(/Started\./)).toBeTruthy();
+    expect(screen.getByText(/5 of 5 waiting on a decision/)).toBeTruthy();
   });
 
   it("a run's report lists drafts written and not written", () => {

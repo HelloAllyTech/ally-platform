@@ -134,7 +134,7 @@ export class World {
   }[] = [];
   moves: { questionId: string; kind: string; fromUserId: number | null }[] = [];
   notifications: NewNotification[] = [];
-  /** 12-23: Settings › How things get decided; null: the type decides, as before. */
+  /** 12-23: Settings › Opportunities; null: the type decides, as before. */
   manualPins: Awaited<ReturnType<NonNullable<PieceTx['manualPins']>>> = null;
   private n = 0;
   id(prefix: string) {

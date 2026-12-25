@@ -138,6 +138,14 @@ export class ProductHubHubAgentSettingsDto {
   @IsBoolean()
   candidateCards?: boolean;
 
+  @ApiPropertyOptional({
+    description:
+      'The agent writes up its strongest ideas; off, product owners pick from short cards first',
+  })
+  @IsOptional()
+  @IsBoolean()
+  autoDraft?: boolean;
+
   @ApiPropertyOptional({ description: 'Hypothesis bets count as lanes' })
   @IsOptional()
   @IsBoolean()

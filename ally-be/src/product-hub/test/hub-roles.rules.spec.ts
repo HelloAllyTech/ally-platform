@@ -39,10 +39,10 @@ describe('Hub roles and jobs (12-25)', () => {
     expect(jobs.covered('answers_engineering_doc')).toBe(true);
   });
 
-  it('has the agreed ten jobs, with the idea owner and leader fixed on builds', () => {
+  it('has the agreed jobs, with the idea owner and leader fixed on builds', () => {
     const defs = jobDefs(['a', 'b', 'c', 'd', 'e']);
-    expect(defs).toHaveLength(10);
-    expect(defs[defs.length - 1]).toMatchObject({
+    expect(defs).toHaveLength(11);
+    expect(defs.find((d) => d.key === 'told_build')).toMatchObject({
       key: 'told_build',
       locked: ['idea_owner', 'opportunity_leader'],
     });

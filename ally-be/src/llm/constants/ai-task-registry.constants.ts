@@ -2822,7 +2822,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'a reviewer checks each draft, and each answer against the checklist in Settings (the Opportunity case criteria); ' +
       'answers that fail are rewritten once by the drafter and reviewed again. ' +
       'Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
-      'Pieces 8-9 (12-18, Settings › How things get decided › Notes, on by default): the weekly run is a scout ' +
+      'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +
       '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
       "candidate's why and size); only candidates a product owner gives a 👍 are drafted, in a second run. " +
       "Capped per run at a quarter of the monthly budget ($30 by default) by the run guard in ally-ai, inside ally-be's reservation.",

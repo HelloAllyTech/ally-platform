@@ -155,11 +155,19 @@ export const hubRolesFixture = (over: Partial<HubRolesView> = {}): HubRolesView 
       locked: ["idea_owner", "opportunity_leader"],
       holders: [auto("idea_owner"), auto("opportunity_leader")],
     },
+    {
+      key: "look_after_settings",
+      group: "settings",
+      piece: null,
+      autos: [],
+      locked: [],
+      holders: [role("r-po")],
+    },
   ],
   ...over,
 });
 
-/** Settings › How things get decided (12-23). */
+/** Settings › Opportunities. */
 export const decisionRulesFixture: DecisionRules = {
   version: 3,
   isCurrent: true,
@@ -167,16 +175,21 @@ export const decisionRulesFixture: DecisionRules = {
   savedBy: { userId: 1, name: "Asha Rao" },
   manual: [
     { key: "clear_why", label: "Clear why", check: "Says why.", who: "person", required: true },
-    { key: "outcome", label: "Says what changes", check: "What.", who: "agent", required: true },
+    {
+      key: "outcome",
+      label: "Says what changes",
+      check: "What.",
+      who: "agent",
+      required: true,
+      topic: "prd",
+    },
     { key: "story", label: "Has a user story", check: "Who.", who: "agent", required: true },
   ],
   notes: [{ key: "clear_why", label: "Clear why", check: "Says why.", required: true }],
-  limits: {
-    evidenceMinSignals: 2,
-    evidenceMinPersonNotes: 0,
-    queueMax: 5,
-    candidateCards: true,
-  },
+  questions: { min: 0, max: 5 },
+  roles: [{ id: "r-po", name: "Product owner", people: 1 }],
+  topics: [{ id: "prd", name: "PRD", answers: ["Product owner", "Design"] }],
+  newTopic: "prd",
   definitions: {
     words: {
       note: { is: "Something noticed.", isNot: "A request." },

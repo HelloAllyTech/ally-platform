@@ -61,4 +61,49 @@ describe('ProductHubAccessService', () => {
     expect(await access.isEligiblePerson(1)).toBe(true);
     expect(await access.isEligiblePerson(2)).toBe(false);
   });
+
+  // Two reads: the roles with their people, then who does each job.
+  const kept = (keepers: number[], hub: number[], editors = [7]) =>
+    new ProductHubAccessService(
+      {
+        listEnabledHolderIds: jest.fn(async () => hub),
+        hasToggle: jest.fn(async (id: number, key: string) =>
+          key === FeatureToggleKey.PRODUCT_HUB
+            ? hub.includes(id)
+            : editors.includes(id),
+        ),
+      } as never,
+      {
+        query: jest.fn(async (sql: string) =>
+          sql.includes('product_hub_job_holders')
+            ? keepers.map((userId) => ({
+                job: 'look_after_settings',
+                roleId: null,
+                userId,
+                auto: null,
+              }))
+            : [],
+        ),
+      } as never,
+    );
+
+  it('Settings opens only for whoever looks after it, with the Hub on', async () => {
+    const access = kept([1, 3], [1, 2, 7]);
+    expect(await access.looksAfterSettings(1)).toBe(true);
+    expect(await access.looksAfterSettings(2)).toBe(false);
+    // The Hub is off for them.
+    expect(await access.looksAfterSettings(3)).toBe(false);
+    // The old Settings switch alone opens nothing now.
+    expect(await access.looksAfterSettings(7)).toBe(false);
+    await expect(access.assertSettings(1)).resolves.toBeUndefined();
+    await expect(access.assertSettings(2)).rejects.toThrow(
+      "You don't look after Settings",
+    );
+  });
+
+  it('falls back to the Settings switch when nobody who can open the Hub looks after it', async () => {
+    const access = kept([3], [1, 7]);
+    expect(await access.looksAfterSettings(7)).toBe(true);
+    expect(await access.looksAfterSettings(1)).toBe(false);
+  });
 });

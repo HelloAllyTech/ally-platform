@@ -30,8 +30,8 @@ import { HubRolesService, type Takeover } from '../roles/hub-roles.service';
 type AuthedRequest = { user: { id: number } };
 
 /**
- * Settings › People (12-25): roles, who is in them, and who does each job. Reading needs
- * PRODUCT_HUB; edits also need PRODUCT_HUB_SETTINGS, checked in the service. Every edit answers
+ * Settings › People (12-25): roles, who is in them, and who does each job. Every route
+ * needs PRODUCT_HUB and looking after the People tab, checked in the service. Every edit answers
  * with the page as it now stands.
  */
 @ApiTags('Product Hub')

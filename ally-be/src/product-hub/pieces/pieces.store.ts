@@ -67,6 +67,9 @@ export interface CriterionRow {
   expertiseTagId: string | null;
   /** Who answers it (12-23); null on a set from before that. */
   who?: CheckWho | null;
+  /** Who answers it instead of the idea's owner (12-25). */
+  askRoleId?: string | null;
+  askUserId?: number | null;
   position: number;
 }
 
@@ -145,7 +148,7 @@ export interface PieceTx {
     pieceIds: string[],
   ): Promise<{ pieceId: string; criteriaSetId: string }[]>;
   /**
-   * 12-23: what a manual idea pins now, from Settings › How things get decided, whatever its type.
+   * 12-23: what a manual idea pins now, from Settings › Opportunities, whatever its type.
    * Null when nothing is saved there (absent in older specs): its type decides, as before.
    */
   manualPins?(): Promise<{
@@ -244,7 +247,7 @@ export class SqlPieceTx implements PieceTx {
     if (!criteriaSetIds.length) return [];
     const rows: CriterionRow[] = await this.m.query(
       `SELECT "criteriaSetId", "key", "label", "check", "required", "evidenceRule",
-              "answeredBy", "expertiseTagId", "who", "position"
+              "answeredBy", "expertiseTagId", "who", "askRoleId", "askUserId", "position"
          FROM "product_hub_criteria" WHERE "criteriaSetId" = ANY($1::uuid[])
         ORDER BY "position", "key"`,
       [criteriaSetIds],

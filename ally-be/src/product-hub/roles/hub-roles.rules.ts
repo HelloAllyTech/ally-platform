@@ -13,7 +13,10 @@ export const AUTO_HOLDERS = [
 ] as const;
 export type AutoHolder = (typeof AUTO_HOLDERS)[number];
 
-export type JobGroup = 'decides' | 'answers' | 'told';
+export type JobGroup = 'decides' | 'answers' | 'told' | 'settings';
+
+/** Settings' own tabs (12-25). One job, `look_after_settings`, sees and changes all of them. */
+export type SettingsTab = 'people' | 'opportunities' | 'agent';
 
 export interface JobDef {
   key: string;
@@ -42,9 +45,16 @@ const FIXED_JOBS = {
     autos: ['idea_owner', 'opportunity_leader'],
     locked: ['idea_owner', 'opportunity_leader'],
   },
+  look_after_settings: { group: 'settings', autos: [] },
 } as const satisfies Record<string, Omit<JobDef, 'key'>>;
 
 export type FixedJob = keyof typeof FIXED_JOBS;
+
+/** Who a check names to answer it, for that check only: a role or a person. */
+export interface CheckAsk {
+  askRoleId?: string | null;
+  askUserId?: number | string | null;
+}
 
 const ANSWERS = 'answers_';
 export const answersJob = (pieceKey: string): string => `${ANSWERS}${pieceKey}`;
@@ -63,6 +73,7 @@ export const jobDefs = (pieceKeys: readonly string[]): JobDef[] => [
     autos: ['idea_owner', 'opportunity_leader'] as const,
   })),
   fixed('told_build'),
+  fixed('look_after_settings'),
 ];
 
 export interface HubRole {
@@ -135,6 +146,12 @@ export class HubJobs {
   /** Who answers questions about a piece, in the order they are asked. */
   answerers(pieceKey: string, facts: JobFacts = {}): number[] {
     return this.people(answersJob(pieceKey), facts).map((p) => p.userId);
+  }
+
+  /** Who a check names to answer it, in order; empty when it names nobody (or an empty role). */
+  asked(check: CheckAsk): number[] {
+    if (check.askRoleId) return this.byId.get(check.askRoleId)?.userIds ?? [];
+    return check.askUserId == null ? [] : [Number(check.askUserId)];
   }
 
   /** A piece nobody has set up yet: its idea's owner, then whoever decides opportunities. */

@@ -54,7 +54,7 @@ export type HubAutoHolder = Extract<HubJobHolder, { kind: "auto" }>["auto"];
 
 export interface HubJob {
   key: string;
-  group: "decides" | "answers" | "told";
+  group: "decides" | "answers" | "told" | "settings";
   /** The piece an answering job is about. */
   piece: string | null;
   /** The Hub-filled roles this job can use, and the ones that can't be taken off it. */
@@ -149,12 +149,26 @@ export interface HubModelsView {
   choices: HubModelChoice[];
 }
 
+/** 12-25: Settings' own tabs, seen and changed only by whoever looks after Settings. */
+export type HubSettingsTab = "people" | "opportunities" | "agent";
+
+/** One edit to Settings, for a tab's History. */
+export interface HubSettingsEdit {
+  id: string;
+  area: string;
+  action: string;
+  detail: { before?: Record<string, unknown>; after?: Record<string, unknown> } | null;
+  actor: HubPersonRef;
+  at: string;
+}
+
 export interface HubSettings {
+  /** May edit the old Roadmap import and the Roadmap's order; the tabs go by a job in People. */
   canEdit: boolean;
-  /** 12-17: Settings › Models. Older ally-be: absent. */
-  models?: HubModelsView;
-  /** Chunk 13g: Settings › Hub agent (off by default). Older ally-be: absent. */
-  hubAgent?: HubAgentSettings;
+  /** Null for someone who doesn't look after the Agent tab. */
+  models?: HubModelsView | null;
+  /** Null for someone who doesn't look after the Agent tab. */
+  hubAgent?: HubAgentSettings | null;
   general: {
     reminderWorkingDays: number;
     /** Chunk 10f: every composer message goes through the composer agent (off by default). */
@@ -201,6 +215,18 @@ export const productHubApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getHubSettings: builder.query<HubSettings, void>({
       query: () => ({ url: ApiEndpoints.PRODUCT_HUB.SETTINGS, method: HttpMethod.GET }),
+      providesTags: settingsTag,
+    }),
+    /** 12-25: whether this person sees and changes Settings. */
+    getHubSettingsAccess: builder.query<{ settings: boolean }, void>({
+      query: () => ({ url: ApiEndpoints.PRODUCT_HUB.SETTINGS_ACCESS, method: HttpMethod.GET }),
+      providesTags: settingsTag,
+    }),
+    getHubSettingsAudit: builder.query<HubSettingsEdit[], HubSettingsTab>({
+      query: tab => ({
+        url: ApiEndpoints.PRODUCT_HUB.SETTINGS_AUDIT(tab),
+        method: HttpMethod.GET,
+      }),
       providesTags: settingsTag,
     }),
     /** Who the Hub's pickers offer: platform admins, the only people who can reach the Hub. */
@@ -345,6 +371,8 @@ export const productHubApi = baseAPI.injectEndpoints({
 
 export const {
   useGetHubSettingsQuery,
+  useGetHubSettingsAccessQuery,
+  useGetHubSettingsAuditQuery,
   useUpdateHubGeneralMutation,
   useGetHubPeopleOptionsQuery,
   useGetHubRolesQuery,

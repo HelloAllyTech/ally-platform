@@ -24,7 +24,7 @@ import { HolderChip, HubOff } from "./PeopleParts";
 import { SettingsCard, SettingsHead } from "./SettingsParts";
 
 const DAYS = Array.from({ length: 20 }, (_, i) => i + 1);
-const GROUPS = ["decides", "answers", "told"] as const;
+const GROUPS = ["decides", "answers", "told", "settings"] as const;
 
 type Open = { job: HubJob } | { role: HubRole | null } | { remove: HubRole };
 

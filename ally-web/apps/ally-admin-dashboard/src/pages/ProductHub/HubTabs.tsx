@@ -16,6 +16,7 @@ import {
   type NeedsShow,
   needsShowHref,
 } from "./needs-you/NeedsWork";
+import { useSeesSettings } from "./settings/access";
 import { useLitTabInView } from "./useLitTabInView";
 import { usePhone } from "./usePhone";
 
@@ -67,6 +68,7 @@ export const HubTabs: React.FC<{
   // Bugs (chunk 10l), for whoever could open the old Roadmap's Bugs tab.
   const bugs = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
+  const seesSettings = useSeesSettings();
   // The unread updates are at the bottom of Home (12-23); a count on Home says so.
   const updatesMissed = useMissedUpdates().missed.length;
   const show = new URLSearchParams(search).get(NEEDS_SHOW_PARAM);
@@ -195,7 +197,7 @@ export const HubTabs: React.FC<{
             ]
           : []),
       ]}
-      endItems={[v2Item("settings", p.settings, hubPath.settings())]}
+      endItems={seesSettings ? [v2Item("settings", p.settings, hubPath.settings())] : []}
     />
   );
 
@@ -239,12 +241,16 @@ export const HubSections: React.FC<{ needsYouCount: number; onNavigate?: () => v
   const lit: HubTab = SETTINGS_TOOLS.includes(tab) ? "settings" : tab;
   const bugs = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
+  const seesSettings = useSeesSettings();
   const rows: { key: HubTab; label: string; to: string; n?: number; red?: boolean }[] = [
     { key: "home", label: p.home, to: hubPath.home() },
     { key: "needsYou", label: p.needsYou, to: hubPath.needsYou(), n: needsYouCount, red: true },
     { key: "roadmap", label: p.roadmap, to: hubPath.roadmap() },
     ...(bugs ? [{ key: "bugs" as HubTab, label: p.bugs, to: hubPath.bugs(), n: bugsWaiting }] : []),
-    { key: "settings", label: p.settings, to: hubPath.settings() },
+    // 12-25: not for someone who looks after no tab and can open no tool.
+    ...(seesSettings
+      ? [{ key: "settings" as HubTab, label: p.settings, to: hubPath.settings() }]
+      : []),
   ];
   return (
     <nav aria-label={p.sections} data-testid="hub-sections">

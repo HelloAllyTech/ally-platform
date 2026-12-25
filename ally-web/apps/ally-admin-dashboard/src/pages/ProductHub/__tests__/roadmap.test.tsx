@@ -914,11 +914,7 @@ describe("An Opportunity's page", () => {
     renderAt("/product-hub/roadmap/OPP-0142");
     // No dialog (board D): the card says why I'm choosing; typing a name finds anyone.
     const card = screen.getByTestId("opportunity-leader");
-    expect(
-      within(card).getByText(
-        "You're choosing because it's your idea. Settings › People says who can.",
-      ),
-    ).toBeTruthy();
+    expect(within(card).getByText("You're choosing because it's your idea.")).toBeTruthy();
     fireEvent.change(within(card).getByLabelText("Someone else: type a name"), {
       target: { value: "Meera" },
     });

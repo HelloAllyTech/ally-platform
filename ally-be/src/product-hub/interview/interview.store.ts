@@ -1,3 +1,5 @@
+import type { CheckAsk } from '../roles/hub-roles.rules';
+import { loadHubJobs } from '../roles/hub-roles.store';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
@@ -92,6 +94,8 @@ export interface NewQuestion {
   multi?: boolean;
   sources?: string[];
   noOptionsReason?: string | null;
+  /** 12-25: Settings names who answers this check: it goes to them, never to the idea's owner. */
+  passTo?: number | null;
 }
 
 /** How an answer was given (chunk 10q's measure). */
@@ -191,6 +195,8 @@ export interface InterviewStorePort {
   ): Promise<{ id: string; words: string; createdAt: Date }[]>;
   /** Null when the insert lost a race (the batch rules live in the gateway, chunk 10q). */
   insertQuestion(row: NewQuestion): Promise<string | null>;
+  /** 12-25: each of a piece's checks that Settings asks someone other than the owner, in order. */
+  askedOf?(ideaPieceId: string): Promise<Map<string, number[]>>;
   /** 12-23: its question is asked; it stops holding the idea and only looks things up. */
   keepLooking?(runId: string): Promise<void>;
   /** Only an `asked` card can be answered; false otherwise. */
@@ -278,6 +284,29 @@ function redateYourWords(label: string | null): string | null {
   if (!label || !label.startsWith(YOUR_WORDS)) return label;
   const i = label.indexOf(':');
   return i < 0 ? label : `${yourWords(new Date())}${label.slice(i)}`;
+}
+
+/**
+ * 12-25: which of the checks a card may cover, and who it goes to. Settings may name someone for a
+ * check; a card never mixes that check with one asked of anyone else. `to` null: the idea's owner,
+ * also when nobody named can open the Hub.
+ */
+export async function routeCard(
+  store: InterviewStorePort,
+  hasHub: (userId: number) => Promise<boolean>,
+  input: { ideaPieceId: string; ownerUserId: number; keys: string[] },
+): Promise<{ keys: string[]; to: number | null }> {
+  const asked = (await store.askedOf?.(input.ideaPieceId)) ?? new Map();
+  const who = async (key: string): Promise<number | null> => {
+    for (const id of asked.get(key) ?? [])
+      if (await hasHub(id)) return id === input.ownerUserId ? null : id;
+    return null;
+  };
+  if (!asked.size || !input.keys.length) return { keys: input.keys, to: null };
+  const to = await who(input.keys[0]);
+  const keys: string[] = [];
+  for (const k of input.keys) if ((await who(k)) === to) keys.push(k);
+  return { keys, to };
 }
 
 @Injectable()
@@ -554,14 +583,30 @@ export class InterviewStore implements InterviewStorePort {
     return rows.map((r) => r.hit);
   }
 
+  async askedOf(ideaPieceId: string): Promise<Map<string, number[]>> {
+    const rows: (CheckAsk & { key: string })[] = await this.db.query(
+      `SELECT c."key", c."askRoleId", c."askUserId"
+         FROM "product_hub_idea_pieces" ip
+         JOIN "product_hub_criteria" c ON c."criteriaSetId" = ip."criteriaSetId"
+        WHERE ip."id" = $1 AND c."who" = 'person'
+          AND (c."askRoleId" IS NOT NULL OR c."askUserId" IS NOT NULL)`,
+      [ideaPieceId],
+    );
+    if (!rows.length) return new Map();
+    const jobs = await loadHubJobs(this.db);
+    return new Map(rows.map((r) => [r.key, jobs.asked(r)]));
+  }
+
   async insertQuestion(row: NewQuestion): Promise<string | null> {
     try {
       return await this.db.transaction(async (m) => {
         const [out] = await m.query(
           `INSERT INTO "product_hub_interview_questions"
              ("ideaId", "ideaPieceId", "runId", "criterionKeys", "text", "why", "researchNote",
-              "format", "options", "multi", "sources", "noOptionsReason")
-           VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9::jsonb, $10, $11::jsonb, $12)
+              "format", "options", "multi", "sources", "noOptionsReason", "status",
+              "holderUserId", "heldSince")
+           VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9::jsonb, $10, $11::jsonb, $12,
+                   $13, $14::int, CASE WHEN $14::int IS NULL THEN NULL ELSE now() END)
            RETURNING "id"`,
           [
             row.ideaId,
@@ -576,8 +621,26 @@ export class InterviewStore implements InterviewStorePort {
             row.multi ?? false,
             JSON.stringify(row.sources ?? []),
             row.noOptionsReason ?? null,
+            row.passTo ? 'passed' : 'asked',
+            row.passTo ?? null,
           ],
         );
+        if (row.passTo) {
+          await m.query(
+            `INSERT INTO "product_hub_question_moves"
+               ("questionId", "ideaId", "kind", "fromUserId", "toUserId")
+             VALUES ($1, $2, 'pass', NULL, $3)`,
+            [out.id, row.ideaId, row.passTo],
+          );
+          await m.query(
+            `INSERT INTO "product_hub_notifications"
+               ("userId", "kind", "ideaId", "questionId", "text")
+             SELECT $1, 'passed_to_you', i."id", $2,
+                    left('A question on "' || i."title" || '" is yours to answer.', 300)
+               FROM "product_hub_ideas" i WHERE i."id" = $3`,
+            [row.passTo, out.id, row.ideaId],
+          );
+        }
         await recordHubEvent(m, {
           kind: 'question_asked',
           ideaId: row.ideaId,

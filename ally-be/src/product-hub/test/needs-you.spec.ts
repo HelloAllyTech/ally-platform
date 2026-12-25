@@ -169,6 +169,7 @@ describe('Passing questions and Needs you (chunk 07)', () => {
 
     it('says why you, from the list in Settings first, then the note, and credits honestly', () => {
       const base = {
+        named: false,
         answersFor: null,
         movedOn: false,
         passerName: 'Kriti',
@@ -182,6 +183,9 @@ describe('Passing questions and Needs you (chunk 07)', () => {
       expect(whyYou({ ...base, answersFor: 'Design doc', movedOn: true })).toBe(
         'You answer questions about the Design doc, and nobody before you answered.',
       );
+      expect(
+        whyYou({ ...base, answersFor: 'PRD', named: true, movedOn: true }),
+      ).toBe('Settings asks you this one, not the idea owner.');
       expect(whyYou(base)).toBe(
         'Kriti picked you: "You set up completion rules"',
       );

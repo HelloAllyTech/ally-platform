@@ -25,6 +25,7 @@ import {
   ProductHubSettingsAudit,
   ProductHubType,
 } from '../entity';
+import type { SettingsTab } from '../roles/hub-roles.rules';
 import { ProductHubAccessService } from './product-hub-access.service';
 import {
   HubAgentRuleError,
@@ -56,6 +57,62 @@ import {
   storedHubModels,
 } from '../hub-models';
 
+type GeneralPatch = {
+  productOwnerUserId?: number | null;
+  ownerAssignsLeaders?: boolean;
+  reminderWorkingDays?: number;
+  composerAgent?: boolean;
+  composerReportsBugs?: boolean;
+  researchWebSearch?: boolean;
+  buildWatcherUserIds?: number[];
+  decisionOwnerUserIds?: number[];
+};
+
+/** The Settings tab each setting that isn't about people by role sits on (12-25). */
+const QUESTION_KEYS = ['questionsMin', 'questionsMax'];
+const generalTabs = (keys: string[]): SettingsTab[] => [
+  ...new Set(
+    keys.map(
+      (k): SettingsTab =>
+        ['composerAgent', 'composerReportsBugs', 'researchWebSearch'].includes(
+          k,
+        )
+          ? 'agent'
+          : 'people',
+    ),
+  ),
+];
+const agentTabs = (keys: string[]): SettingsTab[] => [
+  ...new Set(
+    keys.map(
+      (k): SettingsTab =>
+        QUESTION_KEYS.includes(k) ? 'opportunities' : 'agent',
+    ),
+  ),
+];
+const changedKeys = (detail: unknown): string[] => {
+  const { before, after } = (detail ?? {}) as Record<
+    'before' | 'after',
+    Record<string, unknown> | undefined
+  >;
+  return Object.keys(after ?? {}).filter(
+    (k) => JSON.stringify(before?.[k]) !== JSON.stringify(after?.[k]),
+  );
+};
+/** The tabs a Settings edit belongs to, for each tab's History. */
+export function auditTabs(row: {
+  area: string;
+  action: string;
+  detail: unknown;
+}): SettingsTab[] {
+  if (['criteria', 'piece', 'type', 'matrix'].includes(row.area))
+    return ['opportunities'];
+  if (row.area !== 'general') return ['people'];
+  if (row.action === 'models') return ['agent'];
+  const keys = changedKeys(row.detail);
+  return row.action === 'hub_agent' ? agentTabs(keys) : generalTabs(keys);
+}
+
 /** Serialises every Settings write (low volume; versions must not race). */
 export const SETTINGS_LOCK_KEY = 1994520001;
 
@@ -81,23 +138,32 @@ export class ProductHubSettingsService {
 
   // ------------------------------------------------------------------------------------- reads
 
-  /** Everything the Settings screens show, in one call. */
+  /** What the Settings screens show, in one call. Without the job, only what isn't a tab. */
   async getAll(userId: number) {
     const m = this.dataSource.manager;
-    const [settings, pieces, pieceExpertise, types, sets, matrix, canEdit] =
-      await Promise.all([
-        this.settingsRow(m),
-        m.getRepository(ProductHubPiece).find({ order: { position: 'ASC' } }),
-        m
-          .getRepository(ProductHubPieceExpertise)
-          .find({ order: { position: 'ASC' } }),
-        m.getRepository(ProductHubType).find({ order: { position: 'ASC' } }),
-        m
-          .getRepository(ProductHubCriteriaSet)
-          .find({ where: { isCurrent: true } }),
-        this.currentMatrix(m),
-        this.access.canEdit(userId),
-      ]);
+    const [
+      settings,
+      pieces,
+      pieceExpertise,
+      types,
+      sets,
+      matrix,
+      mine,
+      canEdit,
+    ] = await Promise.all([
+      this.settingsRow(m),
+      m.getRepository(ProductHubPiece).find({ order: { position: 'ASC' } }),
+      m
+        .getRepository(ProductHubPieceExpertise)
+        .find({ order: { position: 'ASC' } }),
+      m.getRepository(ProductHubType).find({ order: { position: 'ASC' } }),
+      m
+        .getRepository(ProductHubCriteriaSet)
+        .find({ where: { isCurrent: true } }),
+      this.currentMatrix(m),
+      this.access.looksAfterSettings(userId),
+      this.access.canEdit(userId),
+    ]);
     const criteria = sets.length
       ? await m.getRepository(ProductHubCriterion).find({
           where: { criteriaSetId: In(sets.map((s) => s.id)) },
@@ -117,6 +183,7 @@ export class ProductHubSettingsService {
     const cells = matrix?.cells ?? [];
 
     return {
+      /** The old Roadmap import and the Roadmap's order, which aren't a tab. */
       canEdit,
       general: {
         productOwner: person(settings.productOwnerUserId),
@@ -143,13 +210,13 @@ export class ProductHubSettingsService {
         updatedBy: person(settings.updatedBy),
       },
       /** Chunk 13g: Settings › Hub agent (the weekly generator), defaults filled in. */
-      hubAgent: this.hubAgentView(settings),
+      hubAgent: mine ? this.hubAgentView(settings) : null,
       /** 12-17: Settings › Models, each role's model with today's defaults and the choices. */
-      models: await this.modelsView(settings),
+      models: mine ? await this.modelsView(settings) : null,
       // 12-25: replaced by roles (`settings/roles`); empty for a page loaded before then.
       decisions: [],
       expertise: [],
-      pieces: pieces.map((piece) => {
+      pieces: (mine ? pieces : []).map((piece) => {
         const set = sets.find((s) => s.pieceId === piece.id);
         const items = criteria.filter((c) => c.criteriaSetId === set?.id);
         return {
@@ -175,21 +242,22 @@ export class ProductHubSettingsService {
             .map((c) => ({ typeId: c.typeId, requirement: c.requirement })),
         };
       }),
-      types: types.map((t) => ({
+      types: (mine ? types : []).map((t) => ({
         id: t.id,
         key: t.key,
         name: t.name,
         position: t.position,
         archived: !!t.archivedAt,
       })),
-      matrix: matrix
-        ? {
-            version: matrix.version.version,
-            editedAt: matrix.version.createdAt,
-            editedBy: person(matrix.version.createdBy),
-            cells: this.fullGrid(types, pieces, cells),
-          }
-        : null,
+      matrix:
+        mine && matrix
+          ? {
+              version: matrix.version.version,
+              editedAt: matrix.version.createdAt,
+              editedBy: person(matrix.version.createdBy),
+              cells: this.fullGrid(types, pieces, cells),
+            }
+          : null,
     };
   }
 
@@ -309,13 +377,19 @@ export class ProductHubSettingsService {
     };
   }
 
-  async audit(limit = 50) {
+  /** Recent Settings edits, or one tab's, for whoever looks after Settings. */
+  async audit(userId: number, tab?: string, limit = 50) {
+    if (!(await this.access.looksAfterSettings(userId))) return [];
     const take = Math.min(Math.max(Math.trunc(limit) || 50, 1), 200);
     const m = this.dataSource.manager;
-    const rows = await m.getRepository(ProductHubSettingsAudit).find({
-      order: { createdAt: 'DESC' },
-      take,
-    });
+    const rows = (
+      await m.getRepository(ProductHubSettingsAudit).find({
+        order: { createdAt: 'DESC' },
+        take: 500,
+      })
+    )
+      .filter((r) => !tab || auditTabs(r).some((t) => t === tab))
+      .slice(0, take);
     const names = await this.names(
       m,
       rows.map((r) => r.actorUserId),
@@ -334,19 +408,7 @@ export class ProductHubSettingsService {
 
   // ------------------------------------------------------------------------------------ writes
 
-  async updateGeneral(
-    patch: {
-      productOwnerUserId?: number | null;
-      ownerAssignsLeaders?: boolean;
-      reminderWorkingDays?: number;
-      composerAgent?: boolean;
-      composerReportsBugs?: boolean;
-      researchWebSearch?: boolean;
-      buildWatcherUserIds?: number[];
-      decisionOwnerUserIds?: number[];
-    },
-    actor: number,
-  ) {
+  async updateGeneral(patch: GeneralPatch, actor: number) {
     // 12-25: people are set through roles. A page loaded before then still sends these.
     if (
       patch.productOwnerUserId !== undefined ||
@@ -798,7 +860,7 @@ export class ProductHubSettingsService {
       ) => Promise<void>,
     ) => Promise<T>,
   ): Promise<T> {
-    await this.access.assertEdit(actor);
+    await this.access.assertSettings(actor);
     return this.dataSource.transaction(async (m) => {
       await m.query('SELECT pg_advisory_xact_lock($1)', [SETTINGS_LOCK_KEY]);
       return fn(m, async (area, action, targetId, version, detail) => {

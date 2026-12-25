@@ -9,6 +9,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -18,7 +19,7 @@ import { PRODUCT_HUB_LIMITS } from '../constants/product-hub.constants';
 import { DEFINITION_LIMITS } from '../decision-rules/definitions.rules';
 import { HUB_AGENT_BOUNDS } from '../generator/generator.constants';
 
-/** One check on Settings › How things get decided (12-23). */
+/** One check on Settings › Opportunities. */
 export class ProductHubDecisionCheckDto {
   @ApiPropertyOptional({ description: 'Keep it to carry a check over' })
   @IsOptional()
@@ -47,6 +48,32 @@ export class ProductHubDecisionCheckDto {
   @ApiProperty()
   @IsBoolean()
   required!: boolean;
+
+  @ApiPropertyOptional({ description: 'The role that answers this check only' })
+  @IsOptional()
+  @IsUUID()
+  askRoleId?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'The person who answers this check only',
+  })
+  @IsOptional()
+  @IsInt()
+  askUserId?: number | null;
+}
+
+class ProductHubQuestionBoundsDto {
+  @ApiProperty()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.questionsMin[0])
+  @Max(HUB_AGENT_BOUNDS.questionsMin[1])
+  min!: number;
+
+  @ApiProperty()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.questionsMax[0])
+  @Max(HUB_AGENT_BOUNDS.questionsMax[1])
+  max!: number;
 }
 
 export class ProductHubDecisionLimitsDto {
@@ -186,10 +213,20 @@ export class ProductHubDecisionRulesDto {
   @Type(() => ProductHubDecisionCheckDto)
   notes!: ProductHubDecisionCheckDto[];
 
-  @ApiProperty({ type: ProductHubDecisionLimitsDto })
+  @ApiPropertyOptional({
+    type: ProductHubDecisionLimitsDto,
+    description: 'Set on the Agent tab now; left out, they stay as they are',
+  })
+  @IsOptional()
   @ValidateNested()
   @Type(() => ProductHubDecisionLimitsDto)
-  limits!: ProductHubDecisionLimitsDto;
+  limits?: ProductHubDecisionLimitsDto;
+
+  @ApiPropertyOptional({ type: ProductHubQuestionBoundsDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ProductHubQuestionBoundsDto)
+  questions?: ProductHubQuestionBoundsDto;
 
   @ApiPropertyOptional({
     type: ProductHubDefinitionsDto,

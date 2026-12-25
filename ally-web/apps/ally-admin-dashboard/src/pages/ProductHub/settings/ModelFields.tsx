@@ -36,7 +36,7 @@ export const gradesItself = (view: HubModelsView, draft: ModelsDraft) =>
   bareId(draft.critic || view.defaults.critic) === bareId(draft.drafter || view.defaults.drafter);
 
 /**
- * Settings › Agent, "Which models it uses" (12-17, its own tab until 12-23): one model per Hub
+ * Settings › Agent › Models (12-17): one model per Hub
  * job, from the Language Models list; "" keeps the job on today's model. A prompt's own model in
  * the Skills Store still wins for its one step.
  */
@@ -63,9 +63,9 @@ export const ModelFields: React.FC<{
           {c.noChoices}
         </p>
       )}
-      <div className="flex flex-wrap gap-x-8 gap-y-5">
+      <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
         {MODEL_ROLES.map(role => (
-          <div key={role} className="flex w-full max-w-[340px] flex-col gap-1">
+          <div key={role} className="flex min-w-0 flex-col gap-1">
             <Select
               id={`hub-models-${role}`}
               labelText={c.roles[role].label}
@@ -77,11 +77,11 @@ export const ModelFields: React.FC<{
                 <SelectItem key={ch.model} value={ch.model} text={choiceLabel(ch)} />
               ))}
               {/* A saved pick that left the list still shows, so the select never lies. */}
-              {draft[role] && !view.choices.some(ch => ch.model === draft[role]) && (
+              {!!draft[role] && !view.choices.some(ch => ch.model === draft[role]) && (
                 <SelectItem value={draft[role]} text={draft[role]} />
               )}
             </Select>
-            <span className="text-xs text-typography-700">{c.roles[role].hint}</span>
+            <span className="text-sm text-typography-700">{c.roles[role].hint}</span>
           </div>
         ))}
       </div>

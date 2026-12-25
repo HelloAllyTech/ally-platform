@@ -22,6 +22,7 @@ const api = vi.hoisted(() => {
   };
   return {
     settings: { current: null as unknown },
+    mine: { current: true },
     roles: { current: undefined as unknown, error: undefined as unknown },
     create: mutation(),
     update: mutation(),
@@ -45,6 +46,13 @@ vi.mock("@api/productHub", () => ({
     isError: false,
     refetch: api.refetch,
   }),
+  useGetHubSettingsAccessQuery: () => ({
+    data: { settings: api.mine.current },
+    isError: false,
+    refetch: api.refetch,
+  }),
+  useGetHubSettingsAuditQuery: () => ({ data: [] }),
+  useGetHubPeopleOptionsQuery: () => ({ data: [] }),
   useGetHubRolesQuery: () => ({
     data: api.roles.current,
     error: api.roles.error,
@@ -70,10 +78,16 @@ vi.mock("@api/productHubDecisionRules", async importOriginal => ({
 }));
 vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-// 12-15: the tools are Settings tabs; which ones show is each tool's own gate, set per test here.
+// The tools sit in Settings' Tools menu; which ones show is each tool's own gate, set per test.
 const tools = vi.hoisted(() => ({
-  current: [] as { key: string; label: string; about: string; to: string; leaves: boolean }[],
+  current: [] as { key: string; label: string; about: string; to: string; needsRole?: boolean }[],
 }));
+const role = vi.hoisted(() => ({ current: "idea" }));
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useGetRoadmapMeRoleQuery: () => ({ data: { role: role.current }, isLoading: false }),
+}));
+vi.mock("../manual/access", () => ({ useManualAccess: () => ({ manage: false, known: true }) }));
 vi.mock("../settings/OldRoadmap", () => ({ OldRoadmap: () => null }));
 vi.mock("../HubTools", () => ({
   useToolLinks: () => tools.current,
@@ -85,20 +99,27 @@ const { HubSettings } = await import("../settings/HubSettings");
 const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
 const rejected = (error: unknown) => ({ unwrap: () => Promise.reject(error) });
 
-const open = (section: string, canEdit = true) => {
-  api.settings.current = hubSettingsFixture({ canEdit });
-  api.roles.current = hubRolesFixture({ canEdit });
+const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
+const open = (section: string) => {
+  api.settings.current = hubSettingsFixture({ canEdit: true, hubAgent: hubAgentValues } as never);
+  api.roles.current = hubRolesFixture();
   return render(
     <MemoryRouter initialEntries={[`/product-hub/settings/${section}`]}>
+      <Where />
       <Routes>
         <Route path="/product-hub/settings/*" element={<HubSettings />} />
+        <Route path="*" element={null} />
       </Routes>
     </MemoryRouter>,
   );
 };
+const where = () => screen.getByTestId("where").textContent;
 
 beforeEach(() => {
   tools.current = [];
+  role.current = "idea";
+  api.mine.current = true;
+  generatorApi.runs.current = undefined;
   api.roles.current = hubRolesFixture();
   api.roles.error = undefined;
   for (const m of [api.other, api.create, api.update, api.remove, api.job]) {
@@ -107,70 +128,68 @@ beforeEach(() => {
   }
 });
 
-describe("Hub Settings: tabs as the canvas draws them", () => {
-  it("offers only the sections that exist: no Agents or Budget yet", () => {
-    open("people");
-    const nav = screen.getByRole("navigation");
-    expect(nav.textContent).toBe("PeopleHow things get decidedAgentMore ▾Old Roadmap import");
-    expect(within(nav).getAllByRole("link")).toHaveLength(4);
+describe("Hub Settings: its tabs, and Tools (12-25)", () => {
+  const link = (key: string, label: string, needsRole = false) => ({
+    key,
+    label,
+    about: `About ${label}`,
+    to: `/product-hub/${key}`,
+    needsRole,
   });
+  const names = () =>
+    within(screen.getByTestId("hub-settings-tabs"))
+      .getAllByRole("link", { hidden: true })
+      .map(a => a.getAttribute("data-testid")?.replace("hub-settings-tab-", ""));
 
-  it("the Agent tab is only for people who edit Settings", () => {
-    open("people", false);
-    const nav = screen.getByRole("navigation");
-    expect(nav.textContent).toBe("PeopleHow things get decidedMore ▾Old Roadmap import");
-  });
-
-  it("12-15: carries the tools the person can open as tabs, after the Hub's own sections", () => {
-    const link = (key: string, label: string, to: string, leaves = false) => ({
-      key,
-      label,
-      about: "",
-      to,
-      leaves,
-    });
+  it("one row: your tabs, then every tool in its order with the import last", () => {
     tools.current = [
-      link("strategy", "Strategy", "/product-hub/strategy"),
-      link("interviews", "Interviews", "/product-hub/interviews"),
-      link("updates", "Updates", "/product-hub/updates"),
-      link("roadmap", "Old Roadmap", "/roadmap", true),
+      link("updates", "Updates"),
+      link("pm-agent", "PM Agent"),
+      link("manual", "Manual", true),
+      link("strategy", "Strategy"),
+      link("interviews", "Interviews"),
+      link("roadmap", "Open the old Roadmap"),
     ];
     open("old-roadmap");
-    const nav = screen.getByTestId("hub-settings-tabs");
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map(a => a.textContent),
-    ).toEqual([
-      "People",
-      "How things get decided",
-      "Agent",
-      "Strategy",
-      "Interviews",
-      "Updates",
-      "Old Roadmap import",
+    expect(names()).toEqual([
+      "people",
+      "opportunities",
+      "agent",
+      "strategy",
+      "manual",
+      "pm-agent",
+      "interviews",
+      "updates",
+      "old-roadmap",
     ]);
-    expect(within(nav).getByRole("link", { name: "Strategy" }).getAttribute("href")).toBe(
-      "/product-hub/strategy",
-    );
-    // 12-24: the ones opened now and then sit under More, which carries the open one's name.
-    const more = within(nav).getByTestId("hub-settings-more") as HTMLDetailsElement;
-    expect(
-      within(more)
-        .getAllByRole("link")
-        .map(a => a.textContent),
-    ).toEqual(["Interviews", "Updates", "Old Roadmap import"]);
-    expect(more.querySelector("summary")?.textContent).toBe("Old Roadmap import ▾");
-    expect(more.open).toBe(false);
-    fireEvent.click(more.querySelector("summary")!);
-    expect(more.open).toBe(true);
+    // Inside a tool the menu carries its name.
+    const menu = screen.getByTestId("hub-settings-tools") as HTMLDetailsElement;
+    const summary = menu.querySelector("summary")!;
+    expect(summary.textContent).toBe("Old Roadmap import ▾");
+    expect(menu.open).toBe(false);
+    fireEvent.click(summary);
+    expect(menu.open).toBe(true);
+    expect(within(menu).getByText("About Strategy")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(more.open).toBe(false);
-    // The old Roadmap itself is not a tab: its import's page links to it, as before.
-    expect(within(nav).queryByRole("link", { name: /Open the old Roadmap/ })).toBeNull();
-    expect(
-      within(nav).getByRole("link", { name: "Old Roadmap import" }).getAttribute("aria-current"),
-    ).toBe("page");
+    expect(menu.open).toBe(false);
+  });
+
+  it("leaves out the Manual for someone with no Roadmap role", () => {
+    role.current = "none";
+    tools.current = [link("manual", "Manual", true), link("strategy", "Strategy")];
+    open("people");
+    expect(names()).not.toContain("manual");
+  });
+
+  it("someone who doesn't look after Settings sees Tools alone and lands on one; with none, on Home", () => {
+    api.mine.current = false;
+    tools.current = [link("interviews", "Interviews")];
+    const view = open("people");
+    expect(where()).toBe("/product-hub/interviews");
+    view.unmount();
+    tools.current = [];
+    open("people");
+    expect(where()).toBe("/product-hub");
   });
 });
 
@@ -186,9 +205,17 @@ const items = (list: string) =>
     .map(li => li.textContent);
 
 describe("Hub Settings › People: roles, then who does what (12-25)", () => {
+  it("has one row for who sees and changes Settings", () => {
+    open("people");
+    const row = screen.getByTestId("hub-job-look_after_settings");
+    expect(within(row).getByText("Sees and changes Settings")).toBeTruthy();
+    expect(within(row).getByText("Product owner")).toBeTruthy();
+    expect(screen.getByText("Nobody else sees People, Opportunities or Agent.")).toBeTruthy();
+  });
+
   it("shows each role with its people, and who can't open the Hub", () => {
     open("people");
-    expect(row("hub-role-r-po").getByText("3 jobs")).toBeTruthy();
+    expect(row("hub-role-r-po").getByText("4 jobs")).toBeTruthy();
     expect(row("hub-role-r-eng").getByText("Hub off")).toBeTruthy();
     expect(screen.getAllByText("Hub off")).toHaveLength(1);
   });
@@ -251,7 +278,7 @@ describe("Hub Settings › People: roles, then who does what (12-25)", () => {
     await add("Add a person", /Ravi K/);
     expect(panel().getByRole("note").textContent).toMatch(/^Ravi can't open the Hub yet/);
     expect(panel().getAllByRole("checkbox")).toHaveLength(2);
-    fireEvent.click(panel().getByRole("button", { name: "Show all 7 jobs" }));
+    fireEvent.click(panel().getByRole("button", { name: "Show all 8 jobs" }));
     fireEvent.click(panel().getByRole("checkbox", { name: "PRD" }));
     fireEvent.click(panel().getByRole("button", { name: "Create role" }));
     await waitFor(() =>
@@ -338,94 +365,22 @@ describe("Hub Settings › People: roles, then who does what (12-25)", () => {
 
 const select = (id: string) => document.getElementById(id) as HTMLElement;
 
-describe("Hub Settings: old links (12-23)", () => {
+describe("Hub Settings: old links", () => {
   it.each([
-    ["criteria", "hub-decision-rules"],
-    ["types", "hub-decision-rules"],
-    ["hub-agent", "hub-agent-settings"],
-    ["models", "hub-agent-settings"],
-    ["anything-else", "hub-settings-people"],
-  ])("%s opens the tab that replaced it", (section, testId) => {
-    generatorApi.runs.current = undefined;
-    api.settings.current = hubSettingsFixture({ hubAgent: hubAgentValues } as never);
-    render(
-      <MemoryRouter initialEntries={[`/product-hub/settings/${section}`]}>
-        <Routes>
-          <Route path="/product-hub/settings/*" element={<HubSettings />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    expect(screen.getByTestId(testId)).toBeTruthy();
+    ["decisions", "opportunities"],
+    ["criteria", "opportunities"],
+    ["types", "opportunities"],
+    ["hub-agent", "agent"],
+    ["models", "agent"],
+    ["hub-agent/runs/r1", "agent/runs/r1"],
+    ["anything-else", "people"],
+  ])("%s opens %s", (from, to) => {
+    open(from);
+    expect(where()).toBe(`/product-hub/settings/${to}`);
   });
 
-  it("notifications opens Home, and an old run link opens the run", () => {
-    const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
-    const at = (path: string) => {
-      api.settings.current = hubSettingsFixture({ canEdit: true });
-      const view = render(
-        <MemoryRouter initialEntries={[path]}>
-          <Where />
-          <Routes>
-            <Route path="/product-hub/settings/*" element={<HubSettings />} />
-          </Routes>
-        </MemoryRouter>,
-      );
-      const where = screen.getByTestId("where").textContent;
-      view.unmount();
-      return where;
-    };
-    expect(at("/product-hub/settings/notifications")).toBe("/product-hub");
-    expect(at("/product-hub/settings/hub-agent/runs/r1")).toBe(
-      "/product-hub/settings/agent/runs/r1",
-    );
-  });
-});
-
-describe("Hub Settings: read-only mode", () => {
-  it.each(["people", "decisions"])("says why in one line and offers no edit on %s", section => {
-    open(section, false);
-    expect(screen.getByTestId("hub-settings-read-only")).toHaveTextContent(
-      "You can look at these Settings but not change them. Ask the product owner for Settings access.",
-    );
-    for (const name of [/add a check/i, /new piece/i, /new role/i, /^edit/i]) {
-      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
-    }
-    // Saved values stay visible, but nothing can be changed.
-    for (const control of [
-      ...screen.queryAllByRole("combobox"),
-      ...screen.queryAllByRole("switch"),
-      ...screen.queryAllByRole("checkbox"),
-    ]) {
-      expect(control).toBeDisabled();
-    }
-  });
-
-  it("shows no read-only line to an editor", () => {
-    open("decisions", true);
-    expect(screen.queryByTestId("hub-settings-read-only")).toBeNull();
-  });
-});
-
-describe("Hub Settings: Home reports bugs, in Bugs (chunk 10l, moved 12-23)", () => {
-  // The design-system checkbox is found by its role and visible label, not by an id.
-  const box = () => screen.queryByRole("checkbox", { name: /broken typed on Home/ }) as HTMLElement;
-
-  it("is off by default, says a bug typed on Home isn't sent, and saves only that field", async () => {
-    open("decisions");
-    expect(box()).not.toBeChecked();
-    expect(screen.getByText(/is not sent to the Bug Hunter/)).toBeTruthy();
-    api.other.fn.mockReturnValue(resolved({}));
-    fireEvent.click(box());
-    await waitFor(() => expect(api.other.fn).toHaveBeenCalledWith({ composerReportsBugs: true }));
-  });
-
-  it("is read-only to people who can't edit Settings", () => {
-    open("decisions", false);
-    expect(box()).toBeDisabled();
-  });
-
-  it("isn't on People any more", () => {
-    open("people");
-    expect(box()).toBeNull();
+  it("notifications opens Home", () => {
+    open("notifications");
+    expect(where()).toBe("/product-hub");
   });
 });

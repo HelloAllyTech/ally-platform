@@ -354,7 +354,12 @@ export class PieceStateService {
         counts = answererAllowed(criterion, {
           userId,
           ideaOwnerId: loaded.idea.ownerUserId,
-          answererIds: await this.answererIds(tx, loaded.idea, piece),
+          answererIds: await this.answererIds(
+            tx,
+            loaded.idea,
+            piece,
+            criterion,
+          ),
         });
       } else {
         sourceLabel = text(input.sourceLabel, PIECE_LIMITS.SOURCE_LABEL_MAX);
@@ -1278,18 +1283,22 @@ export class PieceStateService {
     return answererAllowed(criterion, {
       userId: by,
       ideaOwnerId: idea.ownerUserId,
-      answererIds: await this.answererIds(tx, idea, piece),
+      answererIds: await this.answererIds(tx, idea, piece, criterion),
     });
   }
 
-  /** Who Settings lists to answer for this piece, for this idea. */
+  /** Who Settings lists to answer for this check, then for its piece, for this idea. */
   private async answererIds(
     tx: PieceTx,
     idea: IdeaFacts,
     piece: IdeaPieceRow,
+    criterion: CriterionRow,
   ): Promise<number[]> {
     const jobs = await tx.jobs();
-    return jobs.answerers(piece.pieceKey, await this.jobFacts(tx, idea));
+    return [
+      ...jobs.asked(criterion),
+      ...jobs.answerers(piece.pieceKey, await this.jobFacts(tx, idea)),
+    ];
   }
 
   private async jobFacts(tx: PieceTx, idea: IdeaFacts): Promise<JobFacts> {
@@ -1502,7 +1511,7 @@ export class PieceStateService {
           youAnswer: answererAllowed(c, {
             userId,
             ideaOwnerId: idea.ownerUserId,
-            answererIds,
+            answererIds: [...jobs.asked(c), ...answererIds],
           }),
           evidence: evidence
             .filter((e) => e.criterionKey === c.key)

@@ -167,9 +167,9 @@ export enum FeatureToggleKey {
   STRATEGY_AGENT = 'strategy_agent',
 
   // Product Hub (docs/product-hub/plan.md): the Roadmap's successor, where ideas are interviewed
-  // until their pieces lock and become Opportunities. PRODUCT_HUB opens the Hub and reads its
-  // Settings; PRODUCT_HUB_SETTINGS also lets the holder edit Settings (pieces, criteria, types,
-  // expertise, decisions). Both ship Dark: no backfill, no default, granted person by person.
+  // until their pieces lock and become Opportunities. PRODUCT_HUB opens the Hub. Who sees and
+  // edits each Settings tab is set in Settings › People (12-25); PRODUCT_HUB_SETTINGS edits the old
+  // Roadmap import and the Roadmap's order, and opens a tab that nobody is left looking after. Both ship Dark: no backfill, no default, granted person by person.
   PRODUCT_HUB = 'product_hub',
   PRODUCT_HUB_SETTINGS = 'product_hub_settings',
 
@@ -609,7 +609,7 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     key: FeatureToggleKey.PRODUCT_HUB,
     label: 'Product Hub',
     description:
-      'Open the Product Hub, which is replacing the Roadmap, and read its Settings. In development: nothing in it is ready for the team yet.',
+      'Open the Product Hub, which is replacing the Roadmap, and use its tools. In development: nothing in it is ready for the team yet.',
     // Inert like every key added after the role-collapse cutover: nobody holds it until granted.
     legacyGrants: SDA_ONLY,
     // Platform-wide product planning for all of Ally.
@@ -619,7 +619,7 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     key: FeatureToggleKey.PRODUCT_HUB_SETTINGS,
     label: 'Product Hub — Edit Settings',
     description:
-      "Edit the Product Hub's Settings: pieces and their criteria, types, expertise and who makes each decision. Needs Product Hub too.",
+      "Edit the old Roadmap import and the Roadmap's order in the Product Hub. Who sees the Hub's Settings is chosen in the Hub, under Settings, People; this opens them only if nobody there can. Needs Product Hub too.",
     legacyGrants: SDA_ONLY,
     platformOnly: true,
   },

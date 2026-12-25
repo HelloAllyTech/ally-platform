@@ -52,6 +52,8 @@ export interface HubAgentSettings {
   runCapUsd?: number;
   /** Pieces 8-10 (12-18): weekly candidate cards; only 👍 ones are drafted. */
   candidateCards?: boolean;
+  /** 12-24: the agent writes up its strongest ideas; off, product owners pick from cards first. */
+  autoDraft?: boolean;
   candidatesPerRun?: number;
   /** The split in percent; the three add up to 100. */
   bucketLane?: number;

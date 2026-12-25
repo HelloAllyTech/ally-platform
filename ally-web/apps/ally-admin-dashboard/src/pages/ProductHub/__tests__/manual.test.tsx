@@ -112,6 +112,11 @@ vi.mock("@api", async importOriginal => ({
   useDismissManualDraftMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@api/productHub", () => ({
+  useGetHubSettingsAccessQuery: () => ({
+    data: { settings: true },
+    isError: false,
+    refetch: vi.fn(),
+  }),
   useGetHubSettingsQuery: () => ({
     data: undefined,
     isLoading: true,

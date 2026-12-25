@@ -1037,7 +1037,7 @@ export class OpportunitiesService {
         ? "the idea's owner"
         : 'whoever Settings names';
     throw new ForbiddenException(
-      `Only ${who} chooses this Opportunity's leader (Settings › People).`,
+      `Only ${who} chooses this Opportunity's leader.`,
     );
   }
 

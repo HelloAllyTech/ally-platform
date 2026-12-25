@@ -12,6 +12,12 @@ import {
 } from '../generator/generator.rules';
 import type { HubAgentSettings } from '../generator/generator.constants';
 import { byPerson } from '../pieces/agent-written.rules';
+import {
+  type HubJobs,
+  type JobHolder,
+  jobDefs,
+} from '../roles/hub-roles.rules';
+import { loadHubJobs } from '../roles/hub-roles.store';
 import { ProductHubAccessService } from '../service/product-hub-access.service';
 import { ProductHubRuleError } from '../service/product-hub-settings.rules';
 import { SETTINGS_LOCK_KEY } from '../service/product-hub-settings.service';
@@ -44,11 +50,19 @@ export interface DecisionLimits {
   candidateCards: boolean;
 }
 
+export interface QuestionBounds {
+  min: number;
+  max: number;
+}
+
 export interface DecisionRulesInput {
   baseVersion: number;
   manual: CheckInput[];
   notes: CheckInput[];
-  limits: DecisionLimits;
+  /** On the Agent tab since 12-25: left out, they stay as they are. */
+  limits?: DecisionLimits;
+  /** The least and most questions for each opportunity; left out, they stay. */
+  questions?: QuestionBounds;
   /** Left out by a page from before 12-23's definitions: they stay as they are. */
   definitions?: HubDefinitions;
 }
@@ -74,8 +88,8 @@ const NOT_SET_UP =
   "The Hub's checks aren't set up yet. Ask an engineer to look.";
 
 /**
- * Settings › How things get decided (12-23): the checks a manual Opportunity's interview covers,
- * the Hub agent's own checks, and when it may propose something. One save writes one version. New
+ * Settings › Opportunities (12-23, one list since 12-25): what a good one looks like, the checks a
+ * manual Opportunity's interview covers and the agent's own, and how many questions each may ask. One save writes one version. New
  * interviews and drafts follow it; an idea keeps the criteria sets it was pinned to.
  */
 @Injectable()
@@ -86,30 +100,33 @@ export class DecisionRulesService {
   ) {}
 
   async current(userId: number) {
+    await this.access.assertSettings(userId);
     const m = this.db.manager;
     const row = await this.row(m);
     if (!row) throw new NotFoundException(NOT_SET_UP);
-    const [view, canEdit] = await Promise.all([
-      this.view(m, row),
-      this.access.canEdit(userId),
-    ]);
+    const view = await this.view(m, row);
+    const agent = await this.agentSettings(m);
     // The live limits: an accepted Hub agent suggestion can move one between saves.
     return {
       ...view,
       definitions: view.definitions ?? DEFAULT_DEFINITIONS,
-      limits: await this.liveLimits(m),
-      canEdit,
+      limits: this.limitsOfAgent(agent),
+      questions: { min: agent.questionsMin, max: agent.questionsMax },
+      ...(await this.askable(m, row)),
+      canEdit: true,
     };
   }
 
-  async version(version: number) {
+  async version(userId: number, version: number) {
+    await this.access.assertSettings(userId);
     const m = this.db.manager;
     const row = await this.row(m, version);
     if (!row) throw new NotFoundException('That version does not exist.');
     return this.view(m, row);
   }
 
-  async versions() {
+  async versions(userId: number) {
+    await this.access.assertSettings(userId);
     const rows: RulesRow[] = await this.db.query(
       `SELECT r."version", r."isCurrent", r."createdBy", u."name" AS "createdByName", r."createdAt"
          FROM "product_hub_decision_rules" r LEFT JOIN "users" u ON u."id" = r."createdBy"
@@ -119,7 +136,7 @@ export class DecisionRulesService {
   }
 
   async save(input: DecisionRulesInput, actor: number) {
-    await this.access.assertEdit(actor);
+    await this.access.assertSettings(actor);
     const saved = await this.db.transaction(async (m) => {
       await m.query('SELECT pg_advisory_xact_lock($1)', [SETTINGS_LOCK_KEY]);
       const row = await this.row(m);
@@ -138,13 +155,14 @@ export class DecisionRulesService {
           ? cleanDefinitions(input.definitions)
           : row.definitions,
         manual: cleanChecks(input.manual, homes, 'Manual opportunities'),
-        notes: cleanChecks(input.notes, homes, 'Notes'),
+        notes: cleanChecks(input.notes, homes, 'Agent opportunities'),
       }));
       const before = await this.checks(m, [
         ...row.manualSets.map((s) => s.criteriaSetId),
         row.notesSetId,
       ]);
       const of = (id: string) => before.filter((c) => c.criteriaSetId === id);
+      await this.assertAsks(m, [...manual, ...notes], before);
 
       const manualSets: RulesRow['manualSets'] = [];
       for (const [pieceId, checks] of checksByPiece(
@@ -174,6 +192,7 @@ export class DecisionRulesService {
         : await this.insertSet(m, casePieceId, notes, true, actor);
       const manualOrder = manual.map((c) => c.key);
       const limits = await this.saveLimits(m, input.limits, actor);
+      const asked = await this.saveQuestions(m, input.questions, actor);
 
       const next = { manualSets, manualOrder, notesSetId };
       const was = {
@@ -195,7 +214,7 @@ export class DecisionRulesService {
         !limits.changed &&
         !(definitions && reworded)
       )
-        return { version: row.version, created: false };
+        return { version: row.version, created: asked };
 
       await m.query(
         `UPDATE "product_hub_decision_rules" SET "isCurrent" = false WHERE "id" = $1`,
@@ -266,12 +285,16 @@ export class DecisionRulesService {
       ...r.manualSets.map((s) => s.criteriaSetId),
       r.notesSetId,
     ]);
+    const homes = await this.homes(m);
     const place = new Map(r.manualOrder.map((k, i) => [k, i]));
     const one = (c: SetCheck) => ({
       key: c.key,
       label: c.label,
       check: c.check,
       required: c.required,
+      askRoleId: c.askRoleId ?? null,
+      askUserId: c.askUserId == null ? null : Number(c.askUserId),
+      topic: homes.get(c.key)?.pieceId ?? null,
     });
     return {
       ...this.head(r),
@@ -293,7 +316,8 @@ export class DecisionRulesService {
   private checks(m: EntityManager, setIds: string[]): Promise<SetCheck[]> {
     return m.query(
       `SELECT c."criteriaSetId", p."key" AS "pieceKey", c."key", c."label", c."check", c."who",
-              c."required", c."answeredBy", c."expertiseTagId", c."evidenceRule"
+              c."required", c."answeredBy", c."expertiseTagId", c."evidenceRule",
+              c."askRoleId", c."askUserId"
          FROM "product_hub_criteria" c
          JOIN "product_hub_criteria_sets" s ON s."id" = c."criteriaSetId"
          JOIN "product_hub_pieces" p ON p."id" = s."pieceId"
@@ -339,8 +363,8 @@ export class DecisionRulesService {
       await m.query(
         `INSERT INTO "product_hub_criteria"
            ("criteriaSetId", "key", "label", "check", "who", "required", "answeredBy",
-            "expertiseTagId", "evidenceRule", "position")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+            "expertiseTagId", "evidenceRule", "position", "askRoleId", "askUserId")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
         [
           set.id,
           c.key,
@@ -352,16 +376,143 @@ export class DecisionRulesService {
           c.expertiseTagId,
           c.evidenceRule,
           position,
+          c.askRoleId ?? null,
+          c.askUserId ?? null,
         ],
       );
     return set.id;
   }
 
-  private async liveLimits(m: EntityManager): Promise<DecisionLimits> {
+  /** What "who answers" shows and picks from: roles, and who answers about each topic in People. */
+  private async askable(m: EntityManager, row: RulesRow) {
+    const jobs = await loadHubJobs(m);
+    const pieces: { id: string; key: string; name: string }[] = await m.query(
+      `SELECT "id", "key", "name" FROM "product_hub_pieces" ORDER BY "position"`,
+    );
+    const [home]: { pieceId: string }[] = await m.query(
+      `SELECT "pieceId" FROM "product_hub_criteria_sets" WHERE "id" = $1`,
+      [row.notesSetId],
+    );
+    const people = [
+      ...new Set([
+        ...jobs.roles.flatMap((r) => r.userIds),
+        ...[...jobs.holders.values()]
+          .flat()
+          .flatMap((h) => (h.kind === 'person' ? [h.userId] : [])),
+      ]),
+    ];
+    const users: { id: number; name: string | null }[] = await m.query(
+      `SELECT "id", "name" FROM "users" WHERE "id" = ANY($1::int[])`,
+      [people],
+    );
+    const named = new Map(users.map((u) => [Number(u.id), u.name?.trim()]));
+    const label = (h: JobHolder): string | null =>
+      h.kind === 'role'
+        ? (jobs.roles.find((r) => r.id === h.roleId)?.name ?? null)
+        : h.kind === 'person'
+          ? (named.get(h.userId) ?? null)
+          : null;
+    return {
+      roles: jobs.roles.map((r) => ({
+        id: r.id,
+        name: r.name,
+        people: r.userIds.length,
+      })),
+      topics: pieces.map((p) => ({
+        id: p.id,
+        name: p.name,
+        answers: this.answerersOf(jobs, p.key)
+          .map(label)
+          .filter((x): x is string => !!x),
+      })),
+      /** What a new check is about. */
+      newTopic: home?.pieceId ?? null,
+    };
+  }
+
+  private answerersOf(jobs: HubJobs, key: string): readonly JobHolder[] {
+    const def = jobDefs([key]).find((d) => d.key === `answers_${key}`);
+    return def ? jobs.holdersOf(def.key) : [];
+  }
+
+  /** Only a role with someone in it, or a person the pickers offer; one already named may stay. */
+  private async assertAsks(
+    m: EntityManager,
+    checks: StoredCheck[],
+    before: StoredCheck[],
+  ): Promise<void> {
+    const asks = checks.filter((c) => c.askRoleId || c.askUserId);
+    if (!asks.length) return;
+    const jobs = await loadHubJobs(m);
+    const people = await this.access.peopleIds();
+    for (const c of asks) {
+      const stays = before.some(
+        (b) =>
+          b.key === c.key &&
+          b.askUserId != null &&
+          Number(b.askUserId) === c.askUserId,
+      );
+      if (
+        c.askRoleId
+          ? !jobs.asked(c).length
+          : !stays && !people.has(c.askUserId!)
+      )
+        throw new BadRequestException(
+          c.askRoleId
+            ? `Nobody is in the role that answers "${c.label}". Add someone under People, or choose someone else.`
+            : `That person can't be picked for "${c.label}". Reload the page and choose again.`,
+        );
+    }
+  }
+
+  private async agentSettings(m: EntityManager): Promise<HubAgentSettings> {
     const [row] = await m.query(
       `SELECT "hubAgent" FROM "product_hub_settings" WHERE "id" = 1`,
     );
-    return this.limitsOfAgent(hubAgentSettings(row?.hubAgent));
+    return hubAgentSettings(row?.hubAgent);
+  }
+
+  /** The question limits live beside the agent's settings, and read as one of its edits. */
+  private async saveQuestions(
+    m: EntityManager,
+    questions: QuestionBounds | undefined,
+    actor: number,
+  ): Promise<boolean> {
+    if (!questions) return false;
+    const before = await this.agentSettings(m);
+    const after = this.patched(before, {
+      questionsMin: questions.min,
+      questionsMax: questions.max,
+    });
+    if (JSON.stringify(after) === JSON.stringify(before)) return false;
+    await this.writeAgent(m, after, actor);
+    await m.query(
+      `INSERT INTO "product_hub_settings_audit" ("area", "action", "detail", "actorUserId")
+       VALUES ('general', 'hub_agent', $1::jsonb, $2)`,
+      [JSON.stringify({ before, after }), actor],
+    );
+    return true;
+  }
+
+  private patched(
+    before: HubAgentSettings,
+    patch: Record<string, unknown>,
+  ): HubAgentSettings {
+    try {
+      return patchHubAgentSettings(before, patch);
+    } catch (e) {
+      if (e instanceof HubAgentRuleError)
+        throw new BadRequestException(e.message);
+      throw e;
+    }
+  }
+
+  private writeAgent(m: EntityManager, after: HubAgentSettings, actor: number) {
+    return m.query(
+      `UPDATE "product_hub_settings"
+          SET "hubAgent" = $1::jsonb, "updatedBy" = $2, "updatedAt" = now() WHERE "id" = 1`,
+      [JSON.stringify(after), actor],
+    );
   }
 
   /** 12-24: "Show a short card first" is off while the agent drafts its own pick (`autoDraft`). */
@@ -380,35 +531,21 @@ export class DecisionRulesService {
 
   private async saveLimits(
     m: EntityManager,
-    limits: DecisionLimits,
+    limits: DecisionLimits | undefined,
     actor: number,
   ) {
-    const [row] = await m.query(
-      `SELECT "hubAgent" FROM "product_hub_settings" WHERE "id" = 1`,
-    );
-    const before = hubAgentSettings(row?.hubAgent);
-    let after: typeof before;
-    try {
-      // The one switch: cards first, or the agent picks and drafts by itself.
-      after = patchHubAgentSettings(before, {
-        ...this.limitsOf(limits),
-        candidateCards: true,
-        autoDraft: !limits.candidateCards,
-      });
-    } catch (e) {
-      if (e instanceof HubAgentRuleError)
-        throw new BadRequestException(e.message);
-      throw e;
-    }
+    const before = await this.agentSettings(m);
+    if (!limits) return { after: this.limitsOfAgent(before), changed: false };
+    // The one switch: cards first, or the agent picks and drafts by itself.
+    const after = this.patched(before, {
+      ...this.limitsOf(limits),
+      candidateCards: true,
+      autoDraft: !limits.candidateCards,
+    });
     const next = this.limitsOfAgent(after);
     const changed =
       JSON.stringify(next) !== JSON.stringify(this.limitsOfAgent(before));
-    if (changed)
-      await m.query(
-        `UPDATE "product_hub_settings"
-            SET "hubAgent" = $1::jsonb, "updatedBy" = $2, "updatedAt" = now() WHERE "id" = 1`,
-        [JSON.stringify(after), actor],
-      );
+    if (changed) await this.writeAgent(m, after, actor);
     return { after: next, changed };
   }
 
