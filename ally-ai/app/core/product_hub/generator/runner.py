@@ -148,12 +148,15 @@ async def review_the_rest(
 
 def candidate_themes(run: HubRun) -> Dict[str, Any]:
     """Piece 9: the 👍 candidates as the drafter's themes, with the signals ally-be
-    stored for them (their quotes are the text the drafter reads)."""
+    stored for them (the drafter reads the note itself, or else the quote)."""
     themes: Dict[str, Any] = {}
+    notes = {n.id: n for n in run.request.notes}
     for c in run.request.candidates:
         signals = {}
         for s in c.signals:
-            text = (s.quote or "").strip()
+            note = notes.get(s.note_id) if s.note_id else None
+            # 12-25: the quote is a short cut; the note, when the run has it, is whole.
+            text = (note.body if note else s.quote or "").strip()
             signals[s.ref] = {
                 "ref": s.ref,
                 "source": s.source,
@@ -164,6 +167,9 @@ def candidate_themes(run: HubRun) -> Dict[str, Any]:
                 "text": text,
                 "authorUserId": s.author_user_id,
                 **({"packed": True} if s.ref.startswith("sig:") else {}),
+                # 12-25: without the mark, a card from one saved plan was drafted and
+                # then dropped as below the evidence bar.
+                **({"plan": True} if s.plan or (note and note.plan) else {}),
             }
         themes[c.theme_key] = {
             "key": c.theme_key,

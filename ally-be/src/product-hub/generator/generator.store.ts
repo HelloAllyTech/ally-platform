@@ -194,6 +194,8 @@ export interface DraftSignalRow {
   noteBody?: string | null;
   noteAuthorName?: string | null;
   noteAuthorUserId?: number | null;
+  /** 12-25: the note is a saved plan, which meets the evidence bar by itself. */
+  notePlan?: boolean | null;
   authorUserId?: number | null;
 }
 
@@ -1008,7 +1010,7 @@ export class GeneratorStore implements GeneratorStorePort {
     return this.db.query(
       `SELECT s."id", s."draftId", s."ref", s."source", s."sourceRef", s."noteId", s."seenAt",
               s."quote", s."authorUserId", n."body" AS "noteBody", u."name" AS "noteAuthorName",
-              n."authorUserId" AS "noteAuthorUserId"
+              n."authorUserId" AS "noteAuthorUserId", n."input" = 'plan' AS "notePlan"
          FROM "product_hub_draft_signals" s
          LEFT JOIN "product_hub_notes" n ON n."id" = s."noteId" AND n."withdrawnAt" IS NULL
          LEFT JOIN "users" u ON u."id" = n."authorUserId"

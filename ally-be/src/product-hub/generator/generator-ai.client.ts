@@ -112,6 +112,8 @@ export interface GenerationRunRequest {
       seenAt: string;
       quote: string | null;
       authorUserId: number | null;
+      /** 12-25: a saved plan: it meets the evidence bar by itself. */
+      plan?: true;
     }[];
   }[];
 }

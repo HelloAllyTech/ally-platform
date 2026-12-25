@@ -33,6 +33,8 @@ export interface NoteDraftRow {
   draftId: string;
   title: string;
   state: string;
+  /** Why the checks refused it, for our logs: `writeUpProblem` turns it into a kind people read. */
+  dropReason?: string | null;
   createdAt: Date;
   updatedAt: Date;
   withOwnerAt: Date | null;
@@ -87,6 +89,8 @@ export type NoteStep =
   | { kind: 'not_a_bug'; at: Date; by: string | null }
   /** Looked at, and not proposed. */
   | { kind: 'passed'; at: Date }
+  /** 12-25: written up, but refused by the checks. The kind only: never the raw reason. */
+  | { kind: 'not_written'; at: Date; why: WriteUpProblem }
   | { kind: 'shortlisted'; at: Date; title: string }
   | {
       kind: 'proposed';
@@ -157,7 +161,58 @@ export interface JourneyViewer {
   opensDraft: boolean;
 }
 
-/** Never on the page: a card a newer one replaced, and a draft the checks refused. */
+/** Why a write-up never reached a product owner, in the kinds a note's page has words for. */
+export const WRITE_UP_PROBLEMS = [
+  'unsourced',
+  'already_there',
+  'turned_down',
+  'too_little',
+  'not_good',
+  'off_strategy',
+  'unfinished',
+] as const;
+export type WriteUpProblem = (typeof WRITE_UP_PROBLEMS)[number];
+
+/** ally-ai's and the gate's drop reasons, sorted. One it doesn't know is only "unfinished". */
+export function writeUpProblem(reason: string | null): WriteUpProblem {
+  const r = (reason ?? '').toLowerCase();
+  // The reviewer names the checks that failed before its own words: read only those names.
+  const failed = /^reviewer said no to ([a-z_, ]+)/.exec(r)?.[1];
+  if (failed) {
+    if (failed.includes('not_duplicate')) return 'already_there';
+    if (failed.includes('supported')) return 'unsourced';
+    return 'off_strategy';
+  }
+  if (/^like rejected|rejected this theme|which was rejected/.test(r))
+    return 'turned_down';
+  if (
+    /^already proposed|^an? duplicate of|^duplicate of|repeats an opp/.test(r)
+  )
+    return 'already_there';
+  if (/^not a good opportunity/.test(r)) return 'not_good';
+  if (/^below the evidence bar/.test(r)) return 'too_little';
+  if (/claim/.test(r)) return 'unsourced';
+  if (/strategy goal/.test(r)) return 'off_strategy';
+  return 'unfinished';
+}
+
+/**
+ * Each kind of refused write-up once, when it last happened. One refused because the idea was there
+ * already says nothing new on a note whose proposal is on the page.
+ */
+function refusedSteps(drafts: NoteDraftRow[], proposed: boolean): NoteStep[] {
+  const last = new Map<WriteUpProblem, Date>();
+  for (const d of drafts) {
+    if (d.state !== 'dropped') continue;
+    const why = writeUpProblem(d.dropReason ?? null);
+    if (why === 'already_there' && proposed) continue;
+    const at = last.get(why);
+    if (!at || +d.updatedAt > +at) last.set(why, d.updatedAt);
+  }
+  return [...last].map(([why, at]) => ({ kind: 'not_written', at, why }));
+}
+
+/** Never a proposal on the page: a card a newer one replaced, and a draft the checks refused. */
 const HIDDEN = new Set(['lapsed', 'dropped']);
 
 /** One draft's steps, and where it got to. */
@@ -311,9 +366,12 @@ export function noteJourney(
         : [{ kind: 'not_a_bug', at: bug.answeredAt, by: bug.answeredByName }];
   // A stable sort: steps at one moment (grouped, then what is missing) keep their order.
   steps.push(
-    ...[...grouped.steps, ...parts.flatMap((p) => p.steps), ...answered].sort(
-      (a, b) => +a.at - +b.at,
-    ),
+    ...[
+      ...grouped.steps,
+      ...parts.flatMap((p) => p.steps),
+      ...refusedSteps(drafts, shown.length > 0),
+      ...answered,
+    ].sort((a, b) => +a.at - +b.at),
   );
 
   let status: NoteStatus = note.readByAgentAt ? 'read' : 'unread';

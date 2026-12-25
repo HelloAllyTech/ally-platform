@@ -57,6 +57,18 @@ export type HubNoteStep = { at: string } & (
       others: { id: string; authorName: string | null; body: string; createdAt: string }[];
     }
   | { kind: "not_enough"; needNotes: number; needSignals: number }
+  /** 12-25: written up, but refused by the agent's checks: only the kind of problem. */
+  | {
+      kind: "not_written";
+      why:
+        | "unsourced"
+        | "already_there"
+        | "turned_down"
+        | "too_little"
+        | "not_good"
+        | "off_strategy"
+        | "unfinished";
+    }
   | { kind: "shortlisted"; title: string }
   /** `draftId` only for a product owner, who may open it. */
   | { kind: "proposed"; title: string; draftId: string | null; sources: number }

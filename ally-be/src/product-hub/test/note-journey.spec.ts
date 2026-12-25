@@ -3,6 +3,7 @@ import {
   type NoteBugRow,
   type NoteDraftRow,
   type NoteTopicRow,
+  writeUpProblem,
 } from '../notes/note-journey.rules';
 import { bugGroupsOf, noteTopicsOf } from '../generator/generator.rules';
 
@@ -160,14 +161,65 @@ describe('what happened to a note', () => {
     expect(theirs.status).toBe('declined');
   });
 
-  it('never shows a dropped draft or a lapsed card, and copes with no read stamp', () => {
+  it.each([
+    ["claim without a cited signal: 'The chatbot'", 'unsourced'],
+    ['a claim cites a signal the draft does not list', 'unsourced'],
+    ['the reviewer found claims it could not support: x', 'unsourced'],
+    ['reviewer said no to supported: a duplicate of x', 'unsourced'],
+    ['reviewer said no to supported, not_duplicate: x', 'already_there'],
+    ['reviewer said no to fits_strategy: no claim', 'off_strategy'],
+    ['duplicate of OPP-1 (Export)', 'already_there'],
+    ['a duplicate of "Export", which is open or accepted', 'already_there'],
+    ['already proposed in run-1 (waiting or accepted)', 'already_there'],
+    ['like rejected OPP-2, with no evidence', 'turned_down'],
+    ['the product owner rejected this theme before; no', 'turned_down'],
+    ['close to "Export", which was rejected, with no', 'turned_down'],
+    ['below the evidence bar: 1 more signal', 'too_little'],
+    ['not a good opportunity by our definitions: big', 'not_good'],
+    ["question with no one to ask: 'Which'", 'unfinished'],
+    ['not reviewed (budget)', 'unfinished'],
+    [null, 'unfinished'],
+  ])('sorts %s as %s', (reason, kind) => {
+    expect(writeUpProblem(reason)).toBe(kind);
+  });
+
+  it('says a write-up was refused, once per kind and never in raw words', () => {
+    const refused = (d: number, dropReason: string) =>
+      draft({ state: 'dropped', updatedAt: day(d), dropReason });
+    const j = noteJourney(
+      note,
+      [topic()],
+      [
+        refused(6, "claim without a cited signal: 'Secret words'"),
+        refused(7, "claim without a cited signal: 'Secret words'"),
+        refused(8, 'duplicate of OPP-1 (Secret words)'),
+      ],
+      all,
+    );
+    expect(j.steps.slice(-2)).toEqual([
+      { kind: 'not_written', at: day(7), why: 'unsourced' },
+      { kind: 'not_written', at: day(8), why: 'already_there' },
+    ]);
+    expect(j.status).toBe('watching');
+    expect(JSON.stringify(j)).not.toContain('Secret');
+    // Its proposal is on the page: "it was there already" adds nothing.
+    const used = noteJourney(
+      note,
+      [],
+      [draft(), refused(8, 'already proposed in r1 (waiting)')],
+      all,
+    );
+    expect(kinds(used)).not.toContain('not_written');
+  });
+
+  it('never shows a dropped draft as a proposal, nor a lapsed card, and copes with no read stamp', () => {
     const j = noteJourney(
       { ...note, readByAgentAt: null },
       [],
       [draft({ state: 'dropped' }), draft({ state: 'lapsed' })],
       all,
     );
-    expect(kinds(j)).toEqual(['posted']);
+    expect(kinds(j)).toEqual(['posted', 'not_written']);
     const used = noteJourney(
       { ...note, readByAgentAt: null },
       [],

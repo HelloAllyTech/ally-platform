@@ -2057,6 +2057,16 @@ describe('Hub agent run report size (12-17)', () => {
       expect(w.store.sentToOwners).toEqual([w.id]);
     });
 
+    it('a 👍 card from a saved plan is sent as one, so it still meets the bar when drafted', async () => {
+      const w = await withCandidate();
+      const own = await w.store.signals(w.id);
+      w.store.signals.mockResolvedValue(
+        own.map((x: object) => ({ ...x, notePlan: true })),
+      );
+      await w.service.react(OWNER, w.id, { reaction: 'up' });
+      expect(w.posted[1].candidates![0].signals[0].plan).toBe(true);
+    });
+
     it('a 👍 candidate the run did not draft says why', async () => {
       const w = await withCandidate();
       await w.service.react(OWNER, w.id, { reaction: 'up' });

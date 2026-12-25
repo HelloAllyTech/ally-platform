@@ -82,6 +82,8 @@ const StepText: React.FC<{ step: HubNoteStep; note: HubNote }> = ({ step, note }
       return line(c.notABug(step.by));
     case "passed":
       return line(c.passed);
+    case "not_written":
+      return line(c.notWritten[step.why] ?? c.notWritten.unfinished);
     case "shortlisted":
       return line(
         <>
@@ -149,6 +151,7 @@ const KNOWN = new Set<HubNoteStep["kind"]>([
   "bug_reported",
   "not_a_bug",
   "passed",
+  "not_written",
   "shortlisted",
   "proposed",
   "accepted",

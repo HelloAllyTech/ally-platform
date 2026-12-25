@@ -116,7 +116,9 @@ Empty rather than something nobody would expect.
 - claims: every factual sentence you rely on, with the refs of the signals that \
 support it, and the section (criterion key) it belongs to; never a claim without a \
 ref. An answer with no claim shows "No source yet"; Who has the \
-problem and what hurts each need at least one claim: the signals always say so.
+problem and what hurts each need at least one claim: the signals always say so. A \
+strategy goal is what Ally aims for, not evidence: it is never a claim, only the \
+strategy field below, and an answer may name it by its words;
 - typeKey: when you are given types, the one this is (a new capability, an \
 improvement to one, platform health or research);
 - strategy: the goal id it serves, or null and say plainly that it has none;

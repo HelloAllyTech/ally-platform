@@ -43,6 +43,18 @@ export const noteJourneyCopy = {
   notABug: (by: string | null) =>
     `${some(by)} said it isn't a bug, so it's back with the other notes`,
   passed: "Looked at, but not suggested as an opportunity this time",
+  /** The agent wrote it up and its checks refused it. It never says it will try again: it may not. */
+  notWritten: {
+    unsourced: "The agent tried to write this up, but couldn't back up everything it said",
+    already_there: "The agent tried to write this up, but there's already an opportunity for it",
+    turned_down:
+      "The agent tried to write this up, but a product owner turned down something similar",
+    too_little: "The agent tried to write this up, but there wasn't enough behind it yet",
+    not_good:
+      "The agent tried to write this up, but it didn't meet our definition of a good opportunity",
+    off_strategy: "The agent tried to write this up, but it didn't fit our strategy",
+    unfinished: "The agent tried to write this up, but couldn't finish it",
+  } satisfies Record<StepOf<"not_written">["why"], string>,
   shortlisted: "Picked as a possible opportunity: ",
   proposed: "Used in a proposed opportunity: ",
   sources: (mine: boolean, n: number) => {

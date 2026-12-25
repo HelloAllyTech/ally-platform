@@ -2846,7 +2846,9 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       "the words of Settings' definitions (a bug is not drafted: a person is asked whether to report it). " +
       'And in the reviewer, for each finished draft: does it ask for the same ' +
       'change as each open Opportunity, every one asked, 32 to a request (a draft is dropped as a duplicate on ' +
-      'that, not on embedding similarity). Pieces 8-9 (12-18): in a candidates run, one request per theme ' +
+      'that, not on embedding similarity); and, before that, only when a draft has a claim with no source (12-25, ' +
+      'sourcing.py): does each signal or strategy goal say this sentence, and does the rewritten text still say a ' +
+      'removed one (no answer drops the draft, as before). Pieces 8-9 (12-18): in a candidates run, one request per theme ' +
       'classifies it against the strategy lanes (which decided bet or measure it serves, or none) and each ' +
       'decided non-goal (a match is left out). Through OpenRouter at the Standard privacy level, on text the privacy ' +
       'fence already cleaned; charged to the run guard. A failed call skips the check, never the run.',

@@ -177,7 +177,17 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
         reaction: null,
         card: expect.objectContaining({ why: 'Why it matters.', score: 1.5 }),
       });
-      expect((await store.signals(up))[0].authorUserId).toBe(user);
+      const [sig] = await store.signals(up);
+      expect(sig).toMatchObject({ authorUserId: user, notePlan: false });
+      await ds.query(
+        `UPDATE "product_hub_notes" SET "input" = 'plan' WHERE "id" = $1`,
+        [note],
+      );
+      expect((await store.signals(up))[0].notePlan).toBe(true);
+      await ds.query(
+        `UPDATE "product_hub_notes" SET "input" = 'typed' WHERE "id" = $1`,
+        [note],
+      );
 
       // 12-22: only the named, still-unanswered cards lapse (in the run's transaction).
       const [extra] = (

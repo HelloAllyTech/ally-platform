@@ -227,6 +227,24 @@ describe("a note opened", () => {
     expect(screen.getByTestId("note-next").textContent).toMatch(/looks again when one comes in/);
   });
 
+  it("says a write-up was refused in plain words, whatever kind it is sent", () => {
+    api.note.current = note({
+      mine: true,
+      journey: journey("watching", [
+        { kind: "posted" },
+        { kind: "not_written", why: "unsourced" },
+        { kind: "not_written", why: "already_there" },
+        { kind: "not_written", why: "a_newer_kind" },
+      ]),
+    });
+    renderAt();
+    const text = screen.getByTestId("note-journey").textContent;
+    expect(text).toMatch(/couldn't back up everything it said/);
+    expect(text).toMatch(/there's already an opportunity for it/);
+    expect(text).toMatch(/couldn't finish it/);
+    expect(text).not.toMatch(/a_newer_kind|try again/);
+  });
+
   it("follows it to release, with a link to the Opportunity and nothing left to come", () => {
     api.note.current = note({
       mine: false,

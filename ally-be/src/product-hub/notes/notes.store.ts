@@ -259,7 +259,8 @@ export class NotesStore implements NotesStorePort {
   async draftsOf(noteIds: string[]): Promise<NoteDraftRow[]> {
     if (!noteIds.length) return [];
     return this.ds.query(
-      `SELECT x."noteId", g."id" AS "draftId", g."title", g."state", g."createdAt", g."updatedAt",
+      `SELECT x."noteId", g."id" AS "draftId", g."title", g."state", g."dropReason",
+              g."createdAt", g."updatedAt",
               g."withOwnerAt", g."reactedAt", ru."name" AS "reactedByName", g."reactionNote",
               (SELECT count(DISTINCT s."sourceRef")::int FROM "product_hub_draft_signals" s
                 WHERE s."draftId" = g."id") AS "sources",

@@ -187,6 +187,8 @@ class CandidateSignalIn(_Camel):
     seen_at: str
     quote: Optional[str] = None
     author_user_id: Optional[str] = None
+    #: 12-25 (additive): the signal is a saved plan, which meets the bar by itself.
+    plan: bool = False
 
 
 class CandidateIn(_Camel):

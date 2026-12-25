@@ -29,7 +29,7 @@ from app.core.product_hub.generator.mini_prd import (
     rejections_for,
 )
 from app.core.product_hub.generator.runtime import BudgetSpentError, HubRun
-from app.core.product_hub.generator.signals import cosine, keys_named
+from app.core.product_hub.generator.signals import cosine, keys_named, shown
 from app.core.product_hub.generator.state import SubagentState
 
 #: Similar Opportunities shown to the drafter (and whose people are candidates).
@@ -326,7 +326,7 @@ def build_drafter_graph(run: HubRun):
                 {
                     "ref": r,
                     "source": s.get("source"),
-                    "text": (s.get("text") or s.get("quote") or "")[:800],
+                    "text": shown(s),
                     **({"bears": s["bears"]} if s.get("bears") else {}),
                 }
                 for r, s in signals.items()

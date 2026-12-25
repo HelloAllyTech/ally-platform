@@ -799,6 +799,7 @@ export class HubGeneratorService
             id: x.noteId,
             person: x.source === 'notes',
             authorUserId: x.authorUserId ?? x.noteAuthorUserId ?? null,
+            ...(x.notePlan ? { plan: true } : {}),
           });
         if (x.source === 'roadmap_ideas') {
           const id = x.sourceRef.split(':').slice(1).join(':');
@@ -839,6 +840,7 @@ export class HubGeneratorService
           seenAt: new Date(x.seenAt ?? c.createdAt).toISOString(),
           quote: x.quote,
           authorUserId: x.authorUserId ?? x.noteAuthorUserId ?? null,
+          ...(x.notePlan ? { plan: true as const } : {}),
         })),
       });
     return out;

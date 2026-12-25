@@ -2,7 +2,8 @@
 
     plan --Send(draft)--> review_one (parallel) --> report
 
-Code checks first (rule 3), and a draft that fails any is dropped without a model call:
+A draft with an unsourced claim first gets one repair try (`sourcing.py`, 12-25). Code
+checks come next (rule 3), and a draft that fails any is dropped without a review:
 
 - the summary has at most two sentences; every required PRD section is filled;
 - every claim cites at least one signal of the draft; every note is from the run's
@@ -56,7 +57,9 @@ from app.core.product_hub.generator.signals import (
     meets_bar,
     packed_ref,
     sentences,
+    shown,
 )
+from app.core.product_hub.generator.sourcing import source_or_remove, unsourced
 from app.core.product_hub.generator.state import SubagentState
 
 REVIEW_SCHEMA: Dict[str, Any] = {
@@ -223,9 +226,9 @@ def code_checks(
     claims = draft.get("claims") or []
     if not claims:
         return "no claims"
-    unsourced = [c["text"][:60] for c in claims if not c.get("signalRefs")]
-    if unsourced:
-        return f"claim without a cited signal: {unsourced[0]!r}"
+    bare = unsourced(draft)
+    if bare:
+        return f"claim without a cited signal: {bare[0]['text'][:60]!r}"
     # ally-be's gate drops a draft whose claim cites a signal it does not list (12-18:
     # the drafter did that on 1 of 4 eval runs), so the reviewer sends it back first.
     stray = [r for c in claims for r in c.get("signalRefs") or [] if r not in signals]
@@ -346,7 +349,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 {
                     "ref": s["ref"],
                     "source": s.get("source"),
-                    "text": (s.get("text") or s.get("quote") or "")[:800],
+                    "text": shown(s),
                 }
                 for s in draft["signals"]
             ],
@@ -436,19 +439,34 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         )
         if req.decision_checks and req.opportunities and not proposed:
             draft = {**draft, "duplicates": await duplicates_of(run, key, draft)}
-        reason = code_checks(
-            run,
-            draft,
-            theme,
-            rejected_sources,
-            proposed,
-            rejected_at=remembered.get("rejectedAt"),
-        )
+
+        def check(d: Dict[str, Any]) -> Optional[str]:
+            return code_checks(
+                run,
+                d,
+                theme,
+                rejected_sources,
+                proposed,
+                rejected_at=remembered.get("rejectedAt"),
+            )
+
+        reason = check(draft)
+        repaired = False
+        if unsourced(draft) and not run.stopped_for_budget:
+            # One try, unless the draft fails another check anyway.
+            sourced = [c for c in draft["claims"] if c.get("signalRefs")]
+            other = check({**draft, "claims": sourced}) if sourced else None
+            fixed = None if other else await source_or_remove(run, key, draft)
+            if fixed:
+                draft, repaired = fixed, True
+                reason = check(draft)
+            else:
+                reason = other or reason
         if reason:
             run.step(f"review:{key}", "dropped", started, reason=reason)
             return {"verdicts": {key: {"passed": False, "reason": reason}}}
         verdict = await judge(key, draft, remembered, rejected_sources)
-        rewritten = False
+        rewritten = repaired
         for _ in range(CHECKLIST_REWRITES):
             unmet = [
                 x
@@ -459,14 +477,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 break
             better = await rewrite(key, draft, unmet)
             # The rewrite may not break a rule the first version kept.
-            if not better or code_checks(
-                run,
-                better,
-                theme,
-                rejected_sources,
-                proposed,
-                rejected_at=remembered.get("rejectedAt"),
-            ):
+            if not better or check(better):
                 break
             again = await judge(key, better, remembered, rejected_sources)
             # Never lose a good draft to its rewrite: keep the version that passed.
@@ -523,7 +534,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 {
                     "ref": s["ref"],
                     "source": s.get("source"),
-                    "text": (s.get("text") or s.get("quote") or "")[:600],
+                    "text": shown(s),
                 }
                 for s in draft["signals"]
             ],

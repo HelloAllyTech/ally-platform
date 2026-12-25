@@ -298,6 +298,11 @@ describePg('Notes, in Postgres (12-15)', () => {
       code: null,
     });
     expect(drafts[0].decidedAt).toBeInstanceOf(Date);
+    await q.query(
+      `UPDATE "product_hub_generated_drafts" SET "state" = 'dropped', "dropReason" = 'no claims' WHERE "id" = $1`,
+      [draftId],
+    );
+    expect((await store.draftsOf([a]))[0].dropReason).toBe('no claims');
     expect(await store.topicsOf([])).toEqual([]);
     expect((await store.hubSettings()).ownerIds).toBeInstanceOf(Array);
   });
