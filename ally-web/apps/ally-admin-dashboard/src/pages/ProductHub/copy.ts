@@ -3232,6 +3232,7 @@ export const hubAgentCopy = {
     started: (when: string) => `Started by the Hub agent, ${when} · not proposed yet`,
     unsure: "Not sure yet",
     nothingWritten: "Nothing is written yet. The agent needs an answer first.",
+    writtenNext: "Nothing is written yet. The agent writes it up on its next run.",
     understood: "What the agent understood",
     notes: (n: number) => (n === 1 ? "The note it came from" : "The notes it came from"),
     whenAnswered:

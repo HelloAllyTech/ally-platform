@@ -281,6 +281,15 @@ describe("an idea that waits for an answer", () => {
     },
   );
 
+  it("the page still says so once the answer is in, until it is written up", () => {
+    generatorApi.draft.current = draft({ state: "candidate", prd: {}, claims: [], case: null });
+    page();
+    const box = screen.getByTestId("hub-draft-understood");
+    expect(box.textContent).toContain("The agent writes it up on its next run.");
+    expect(box.textContent).toContain("New counsellors give up during setup.");
+    expect(screen.getByText(/Started by the Hub agent, 25 Dec · not proposed yet/)).toBeTruthy();
+  });
+
   it.each([
     ["waiting", { userId: 8, name: "Ravi" }, "Thanks. Ravi is asked next."],
     ["waiting", null, "Thanks. Nobody is left to ask, so the agent sets this idea aside."],

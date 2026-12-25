@@ -187,6 +187,33 @@ describe('what happened to a note', () => {
     expect(writeUpProblem(reason)).toBe(kind);
   });
 
+  it('still says someone was asked when the idea is refused after the answer', () => {
+    const waiting = {
+      kind: 'evidence' as const,
+      since: day(5).toISOString(),
+      understood: 'Setup is slow.',
+      missing: 'Who else has it.',
+      unsure: [],
+    };
+    const j = noteJourney(
+      note,
+      [topic()],
+      [
+        draft({
+          state: 'dropped',
+          updatedAt: day(6),
+          dropReason: 'below the evidence bar: 1 more signal',
+          waiting,
+        }),
+      ],
+      all,
+    );
+    expect(j.steps.slice(-2)).toEqual([
+      { kind: 'asked', at: day(5), missing: 'Who else has it.' },
+      { kind: 'not_written', at: day(6), why: 'too_little' },
+    ]);
+  });
+
   it('says a write-up was refused, once per kind and never in raw words', () => {
     const refused = (d: number, dropReason: string) =>
       draft({ state: 'dropped', updatedAt: day(d), dropReason });

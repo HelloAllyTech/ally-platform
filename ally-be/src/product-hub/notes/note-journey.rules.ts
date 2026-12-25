@@ -259,14 +259,27 @@ const SETTLED: ReadonlySet<WriteUpProblem> = new Set([
  */
 function refusedSteps(drafts: NoteDraftRow[], proposed: boolean): NoteStep[] {
   const last = new Map<WriteUpProblem, Date>();
+  const asked: NoteStep[] = [];
   for (const d of drafts) {
     if (d.state !== 'dropped') continue;
+    // Someone was asked first: the page says so, whatever the answer led to.
+    if (d.waiting)
+      asked.push({
+        kind: 'asked',
+        at: new Date(d.waiting.since),
+        missing: d.waiting.missing,
+      });
     const why = writeUpProblem(d.dropReason ?? null);
     if (why === 'already_there' && proposed) continue;
     const at = last.get(why);
     if (!at || +d.updatedAt > +at) last.set(why, d.updatedAt);
   }
-  return [...last].map(([why, at]) => ({ kind: 'not_written', at, why }));
+  return [
+    ...asked,
+    ...[...last].map(
+      ([why, at]): NoteStep => ({ kind: 'not_written', at, why }),
+    ),
+  ];
 }
 
 /** 12-25: set aside after a person was asked: nobody knew, or their answer ended it. */
