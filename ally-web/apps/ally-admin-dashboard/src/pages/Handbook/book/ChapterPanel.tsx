@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SidePanel, Switch } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/design-system";
+import { Switch } from "@ally-ui-mono/ui-shared";
 import {
   useGetHandbookChapterQuery,
   useSetHandbookChangeGradeMutation,
@@ -43,10 +44,11 @@ export const ChapterPanel: React.FC<ChapterPanelProps> = ({ slug, nodeId, onClos
   return (
     <SidePanel
       open={nodeId !== null}
-      onClose={onClose}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
       title={chapter?.title ?? ""}
-      className="w-full sm:w-[44rem]"
-      closeLabel={copy.close}
+      size="lg"
     >
       <div className="flex flex-col gap-6 p-4" data-testid="handbook-chapter-panel">
         {query.isFetching && !chapter ? (

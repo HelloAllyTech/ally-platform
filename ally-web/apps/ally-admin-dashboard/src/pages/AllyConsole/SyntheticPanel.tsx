@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideReleasesQuery,
   useGetAllyGuideSyntheticRunQuery,
@@ -262,14 +262,11 @@ export const SyntheticPanel: React.FC = () => {
 
       <SidePanel
         open={openRun !== null}
-        onClose={() => setOpenRun(null)}
-        title={
-          <h2 className="truncate text-lg font-semibold text-typography-900">
-            {openRun ? strings.detail.title(openRun.night) : ""}
-          </h2>
-        }
-        closeLabel={strings.detail.close}
-        className="w-[min(860px,100vw)]"
+        onOpenChange={next => {
+          if (!next) setOpenRun(null);
+        }}
+        title={openRun ? strings.detail.title(openRun.night) : ""}
+        size="lg"
       >
         {openRun && <RunDetail key={openRun.id} runId={openRun.id} />}
       </SidePanel>

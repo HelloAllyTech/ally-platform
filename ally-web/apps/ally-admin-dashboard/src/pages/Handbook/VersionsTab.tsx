@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/design-system";
 import {
   useGetHandbookVersionQuery,
   useGetHandbookVersionsQuery,
@@ -82,14 +82,14 @@ export const VersionsTab: React.FC<HandbookTabContext> = ({ slug, overview, run 
 
       <SidePanel
         open={openId !== null}
-        onClose={() => setOpen(null)}
+        onOpenChange={next => {
+          if (!next) setOpen(null);
+        }}
         title={
           versions.find(v => v.id === openId)
             ? copy.reviewTitle(versions.find(v => v.id === openId)!.number)
             : copy.open
         }
-        className="w-full sm:w-[36rem]"
-        closeLabel={en.handbook.chapter.close}
       >
         {openId && <Review slug={slug} id={openId} />}
       </SidePanel>

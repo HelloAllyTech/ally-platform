@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/design-system";
 import { useCancelBuilderEvalSuiteMutation, useGetBuilderEvalSuiteQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
@@ -575,10 +575,11 @@ export const SuiteDetailPanel: React.FC<SuiteDetailPanelProps> = ({
   return (
     <SidePanel
       open={Boolean(suiteId)}
-      onClose={onClose}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
       title={strings.title}
-      className="w-[60vw] min-w-[600px]"
-      closeLabel={strings.close}
+      size="lg"
     >
       {isLoading ? (
         <SkeletonText paragraph lineCount={6} />

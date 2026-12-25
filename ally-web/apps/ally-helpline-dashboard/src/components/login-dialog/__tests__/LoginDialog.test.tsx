@@ -14,7 +14,6 @@ vi.mock("framer-motion", () => ({
 
 vi.mock("@assets", () => ({
   BackCircle: (props: any) => <button data-testid="back" {...props} />,
-  CloseIcon: (props: any) => <button data-testid="close" {...props} />,
 }));
 
 // Mock API hooks
@@ -296,10 +295,10 @@ describe("LoginDialog", () => {
     const onClose = vi.fn();
     render(<LoginDialog isOpen onClose={onClose} onSuccess={vi.fn()} />);
 
-    fireEvent.click(screen.getByTestId("close"));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalled();
 
-    // Carbon ComposedModal closes on Escape.
+    // The dialog closes on Escape.
     fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(2);
   });

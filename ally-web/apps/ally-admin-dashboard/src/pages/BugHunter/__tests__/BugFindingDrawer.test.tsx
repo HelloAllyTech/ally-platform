@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,18 +51,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
       {children}
     </button>
   ),
-  // Rendered open: the menu's own open/close is Carbon's, and what these tests
-  // care about is which items it offers.
-  OverflowMenu: ({ children, iconDescription }: any) => (
-    <div role="menu" aria-label={iconDescription}>
-      {children}
-    </div>
-  ),
-  OverflowMenuItem: ({ itemText, onClick, disabled }: any) => (
-    <button role="menuitem" onClick={onClick} disabled={disabled}>
-      {itemText}
-    </button>
-  ),
   TextArea: ({ value, onChange, placeholder, labelText, invalid, invalidText }: any) => (
     <>
       <textarea
@@ -91,13 +80,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
       {labelText}
     </label>
   ),
-  SidePanel: ({ open, title, children }: any) =>
-    open ? (
-      <div data-testid="side-panel">
-        <h2>{title}</h2>
-        {children}
-      </div>
-    ) : null,
 }));
 
 vi.mock("@components/action-confirmation-popup", () => ({
@@ -203,7 +185,11 @@ const renderDrawer = (data: Record<string, unknown>, canTriage = true) => {
 const openSection = (title: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name: title }));
 
-const menu = () => within(screen.getByRole("menu", { name: "More actions" }));
+/** Opens the "More actions" menu and scopes to it; its items are menu items in a portal. */
+const menu = async () => {
+  await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+  return within(await screen.findByRole("menu"));
+};
 const decisionBlock = () => within(screen.getByTestId("decision-block"));
 
 describe("BugFindingDrawer — the decision log (OPP-0776)", () => {
@@ -426,12 +412,12 @@ describe("BugFindingDrawer — fix session", () => {
     expect(screen.getByText(/waiting for a runner/i)).toBeInTheDocument();
   });
 
-  it("links to the running session from the menu once the backend has correlated it", () => {
+  it("links to the running session from the menu once the backend has correlated it", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderDrawer(
       finding({ status: BugFindingStatus.FIXING, sessionRunUrl: "https://github.com/run/1" }),
     );
-    fireEvent.click(menu().getByText("Watch me work"));
+    fireEvent.click((await menu()).getByText("Watch me work"));
     expect(open).toHaveBeenCalledWith("https://github.com/run/1", "_blank", "noopener,noreferrer");
     open.mockRestore();
   });
@@ -816,7 +802,9 @@ describe("BugFindingDrawer — a backend older than this build", () => {
     renderDrawer(legacy);
 
     // What the admin came for is on screen, not a blank page.
-    expect(screen.getByText("Terms link is not formatted correctly")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Terms link is not formatted correctly" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("The external emergency-services link renders unstyled."),
     ).toBeInTheDocument();
@@ -1184,16 +1172,16 @@ describe("BugFindingDrawer — decision first", () => {
     expect(screen.getByTestId("status-sentence")).toBeInTheDocument();
   });
 
-  it("drops 'Put me on it' at PENDING_APPROVAL — Approve is the decision there", () => {
+  it("drops 'Put me on it' at PENDING_APPROVAL — Approve is the decision there", async () => {
     renderDrawer(finding({ status: BugFindingStatus.PENDING_APPROVAL }));
     expect(screen.queryByText("Put me on it")).not.toBeInTheDocument();
-    expect(menu().queryByText("Ask me to try again")).not.toBeInTheDocument();
+    expect((await menu()).queryByText("Ask me to try again")).not.toBeInTheDocument();
   });
 
-  it("moves 'try again' to the menu once a PR is open, leaving Merge as the one primary", () => {
+  it("moves 'try again' to the menu once a PR is open, leaving Merge as the one primary", async () => {
     renderDrawer(finding({ status: BugFindingStatus.PR_OPENED, prUrl: "https://x/pull/1" }));
     expect(decisionBlock().queryByText("Ask me to try again")).not.toBeInTheDocument();
-    fireEvent.click(menu().getByText("Ask me to try again"));
+    fireEvent.click((await menu()).getByText("Ask me to try again"));
     expect(screen.getByText("Put Bug Hunter on this bug?")).toBeInTheDocument();
   });
 
@@ -1203,13 +1191,16 @@ describe("BugFindingDrawer — decision first", () => {
     expect(screen.queryByText("Stage")).not.toBeInTheDocument();
   });
 
-  it("keeps the meta line to repo, source and age, with the engine moved to the menu", () => {
+  it("keeps the meta line to repo, source and age, with the engine moved to the menu", async () => {
     renderDrawer(finding({ engine: "claude-code", model: "claude-sonnet-5" }));
     const meta = screen.getByTestId("drawer-meta");
     expect(meta).toHaveTextContent("ally-be");
     expect(meta).toHaveTextContent(/found .* ago|found just now/);
     expect(meta).not.toHaveTextContent(/sonnet/);
-    expect(menu().getByText(/Last run on .*claude-sonnet-5/)).toBeDisabled();
+    expect((await menu()).getByText(/Last run on .*claude-sonnet-5/)).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("keeps the audit trail closed until asked for", () => {
@@ -1295,7 +1286,8 @@ describe("BugFindingDrawer — the rail settles on terminal states", () => {
     [BugFindingStatus.REJECTED, 1],
     [BugFindingStatus.DISMISSED, 1],
   ])("does not pulse at %s", (status, done) => {
-    const { container } = renderDrawer(finding({ status, releaseTag: "v1" }));
+    renderDrawer(finding({ status, releaseTag: "v1" }));
+    const container = document.body;
     expect(screen.queryByTestId("pipeline-rail-pulse")).not.toBeInTheDocument();
     expect(container.querySelectorAll(".bg-green-500.border-green-500")).toHaveLength(done);
   });

@@ -1,7 +1,7 @@
 import { FC, useEffect } from "react";
 
-import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
-import { CloseIcon, NoCreditLeft } from "@assets";
+import { Dialog } from "@ally-ui-mono/design-system";
+import { NoCreditLeft } from "@assets";
 
 import { CreditInfoProps } from "./types";
 
@@ -21,18 +21,19 @@ const CreditInfoDialog: FC<CreditInfoProps> = ({
   }, [open, autoCloseDuration, onClose]);
 
   return (
-    <ComposedModal open={open} onClose={onClose} size="sm">
-      <ModalBody className="p-0">
-        <div className="bg-white h-fit w-[min(400px,95vw)] flex flex-col gap-6 rounded-ds-card items-center justify-center pb-10">
-          <CloseIcon onClick={onClose} className="cursor-pointer self-end" />
-          <div className="font-medium text-typography-800 text-2xl font-secondary">{title}</div>
-          <NoCreditLeft />
-          <div className="w-[min(300px,90vw)] flex  justify-center text-center font-primary text-xl">
-            {description}
-          </div>
-        </div>
-      </ModalBody>
-    </ComposedModal>
+    <Dialog
+      open={open}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+      size="sm"
+      title={title}
+    >
+      <div className="flex flex-col items-center justify-center gap-6 pb-4">
+        <NoCreditLeft />
+        <div className="flex justify-center text-center text-xl">{description}</div>
+      </div>
+    </Dialog>
   );
 };
 

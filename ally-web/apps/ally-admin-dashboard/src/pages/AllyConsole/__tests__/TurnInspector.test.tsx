@@ -232,7 +232,9 @@ describe("TurnInspector", () => {
     renderInspector();
 
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("New Counselor Foundations")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("heading", { name: "New Counselor Foundations" }),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText("Acme Counselling")).toBeInTheDocument();
     expect(within(dialog).getByText("Care")).toBeInTheDocument();
     expect(within(dialog).getByText("Active")).toBeInTheDocument();
@@ -570,7 +572,7 @@ describe("TurnInspector", () => {
     it("still opens by id alone, as a deep link does, before the list has the row", async () => {
       render(<TurnInspector threadId="22222222-0000-0000-0000-000000000009" onClose={vi.fn()} />);
 
-      expect(screen.getByText("22222222")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "22222222" })).toBeInTheDocument();
       await waitFor(() => expect(screen.getAllByTestId("turn-card")).toHaveLength(2));
     });
   });

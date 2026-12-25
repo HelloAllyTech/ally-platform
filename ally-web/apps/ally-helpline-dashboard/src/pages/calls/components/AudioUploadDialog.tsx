@@ -9,14 +9,14 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Dialog } from "@ally-ui-mono/design-system";
 import {
   useGetAudioUploadUrlMutation,
   useGetCounsellorsQuery,
   useCancelAudioUploadMutation,
   useProcessAudioUploadMutation,
 } from "@api";
-import { Dropdown, DatePicker, TimePicker, Button, ButtonVariant } from "@components";
+import { Dropdown, DatePicker, TimePicker } from "@components";
 import { addAudioUpload, updateUploadProgress, updateUploadError } from "@reducer";
 import { store } from "@store";
 import { UploadStatus } from "@types";
@@ -153,30 +153,45 @@ const AudioUploadDialog: FC<AudioUploadDialogProps> = ({ isOpen, onClose }) => {
   const disableTimePicker = !formData.date || !formData.timeZone;
 
   return (
-    <ComposedModal open={isOpen} onClose={onClose} data-testid="audio-upload-dialog" size="lg">
-      <ModalBody className="p-0">
+    <Dialog
+      open={isOpen}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+      size="lg"
+      title={t("calls.audioUpload.title")}
+      footer={
+        <div
+          className="flex w-full items-center justify-between gap-4"
+          data-testid="audio-upload-actions"
+        >
+          <DsButton
+            variant="secondary"
+            onClick={handleCancel}
+            data-testid="audio-upload-cancel-button"
+          >
+            {t("common.cancel")}
+          </DsButton>
+          <DsButton
+            onClick={onUpload}
+            disabled={isUploadButtonDisabled}
+            data-testid="audio-upload-submit-button"
+          >
+            {isGetAudioUploadUrlLoading
+              ? t("common.uploading")
+              : t("calls.audioUpload.actions.upload")}
+          </DsButton>
+        </div>
+      }
+    >
+      <div data-testid="audio-upload-dialog">
         <motion.div
           data-testid="audio-upload-dialog-content"
-          className="max-w-[760px] md:min-w-[600px] w-full flex flex-col gap-6 p-6 sm:p-8 md:p-10"
+          className="w-full flex flex-col gap-6"
           initial={{ opacity: 0, scale: 0.98, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
         >
-          {/* Title */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05, duration: 0.2 }}
-            className="flex items-center justify-between"
-          >
-            <span
-              className="text-2xl font-secondary text-typography-900"
-              data-testid="audio-upload-dialog-title"
-            >
-              {t("calls.audioUpload.title")}
-            </span>
-          </motion.div>
-
           {/* Dropzone placeholder */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
@@ -251,37 +266,9 @@ const AudioUploadDialog: FC<AudioUploadDialogProps> = ({ isOpen, onClose }) => {
               />
             </div>
           </motion.div>
-
-          {/* Footer */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.2 }}
-            className="flex items-center justify-between gap-4"
-            data-testid="audio-upload-actions"
-          >
-            <Button
-              fullWidth
-              variant={ButtonVariant.SECONDARY}
-              onClick={handleCancel}
-              data-testid="audio-upload-cancel-button"
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button
-              fullWidth
-              onClick={onUpload}
-              disabled={isUploadButtonDisabled}
-              data-testid="audio-upload-submit-button"
-            >
-              {isGetAudioUploadUrlLoading
-                ? t("common.uploading")
-                : t("calls.audioUpload.actions.upload")}
-            </Button>
-          </motion.div>
         </motion.div>
-      </ModalBody>
-    </ComposedModal>
+      </div>
+    </Dialog>
   );
 };
 

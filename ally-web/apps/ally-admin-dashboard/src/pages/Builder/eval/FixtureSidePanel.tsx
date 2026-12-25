@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/design-system";
 import { useDeleteBuilderEvalFixtureMutation, useUpdateBuilderEvalFixtureMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
@@ -231,10 +231,10 @@ export const FixtureSidePanel: React.FC<FixtureSidePanelProps> = ({ fixture, onC
   return (
     <SidePanel
       open={Boolean(fixture)}
-      onClose={onClose}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
       title={fixture ? fixture.name : strings.title}
-      className="w-[50vw] min-w-[560px]"
-      closeLabel={strings.close}
     >
       {fixture && <FixtureForm key={fixture.id} fixture={fixture} onClose={onClose} />}
     </SidePanel>

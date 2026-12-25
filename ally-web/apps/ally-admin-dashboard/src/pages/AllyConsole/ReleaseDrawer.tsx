@@ -7,8 +7,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  SidePanel,
 } from "@ally-ui-mono/design-system";
-import { SidePanel } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideReleaseQuery } from "@api";
 import {
   flattenToRows,
@@ -266,28 +266,25 @@ export const ReleaseDrawer: React.FC<ReleaseDrawerProps> = ({
   onClose,
 }) => {
   const strings = en.allyConsole.releases.detail;
-  const title = (
-    <div className="flex min-w-0 items-center gap-3">
-      <h2 className="truncate text-lg font-semibold text-typography-900">
-        {summary
-          ? strings.title(releaseVersionLabel(summary.version))
-          : releaseId
-            ? shortId(releaseId)
-            : ""}
-      </h2>
-      {summary && (
-        <ReleaseStatusPill status={summary.status} rolloutPercent={summary.rolloutPercent} />
-      )}
-    </div>
-  );
+  const title = summary
+    ? strings.title(releaseVersionLabel(summary.version))
+    : releaseId
+      ? shortId(releaseId)
+      : "";
   return (
     <SidePanel
       open={releaseId !== null}
-      onClose={onClose}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
       title={title}
-      closeLabel={strings.close}
-      className="w-[min(860px,100vw)]"
+      size="lg"
     >
+      {summary && (
+        <div className="mb-4">
+          <ReleaseStatusPill status={summary.status} rolloutPercent={summary.rolloutPercent} />
+        </div>
+      )}
       {releaseId && (
         <DrawerBody
           key={releaseId}

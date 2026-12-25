@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { SidePanel } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideReleasesQuery, useGetAllyGuideThreadTracesQuery } from "@api";
 import { formatUsd, releaseVersionLabel, shortId } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
@@ -50,24 +50,24 @@ const InspectorBody: React.FC<Required<Pick<TurnInspectorProps, "threadId">>> = 
   );
 
   // The latest turn opens first: it is the one anyone arriving here is almost always asking about.
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [chosen, setExpandedChoice] = useState<Set<string> | null>(null);
   const [chosenTurnId, setChosenTurnId] = useState<string | null>(null);
   const latestId = ordered.length ? ordered[ordered.length - 1].turnId : null;
-  useEffect(() => {
-    if (latestId) setExpanded(current => (current.size === 0 ? new Set([latestId]) : current));
-  }, [latestId]);
+  const expanded = useMemo(
+    () => chosen ?? new Set<string>(latestId ? [latestId] : []),
+    [chosen, latestId],
+  );
 
-  const toggle = (turnId: string) =>
-    setExpanded(current => {
-      const next = new Set(current);
-      if (next.has(turnId)) next.delete(turnId);
-      else next.add(turnId);
-      return next;
-    });
+  const toggle = (turnId: string) => {
+    const next = new Set(expanded);
+    if (next.has(turnId)) next.delete(turnId);
+    else next.add(turnId);
+    setExpandedChoice(next);
+  };
 
   const openFromTranscript = (turnId: string) => {
     setChosenTurnId(turnId);
-    setExpanded(current => new Set(current).add(turnId));
+    setExpandedChoice(new Set(expanded).add(turnId));
     // After the card has opened, bring it into view.
     window.setTimeout(
       () => document.getElementById(`turn-${turnId}`)?.scrollIntoView?.({ block: "nearest" }),
@@ -152,53 +152,46 @@ export const TurnInspector: React.FC<TurnInspectorProps> = ({ threadId, thread, 
   const strings = en.allyConsole.inspector;
   const open = threadId !== null;
 
-  const title = (
-    <div className="min-w-0">
-      <h2 className="truncate text-lg font-semibold text-typography-900">
-        {thread
-          ? (thread.trackTitle ?? en.allyConsole.conversations.untitledCourse)
-          : strings.title}
-      </h2>
-      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-normal text-typography-700">
-        {thread ? (
-          <>
-            {thread.tenantName && <span>{thread.tenantName}</span>}
-            {thread.visitor && (
-              <Pill tone="neutral" title={en.allyConsole.conversations.visitorHelp}>
-                {en.allyConsole.conversations.visitor}
-              </Pill>
-            )}
-            {thread.arm === "canary" && (
-              <Pill tone="info" title={en.allyConsole.conversations.canaryHelp}>
-                {en.allyConsole.conversations.canary}
-              </Pill>
-            )}
-            <Pill
-              tone={
-                thread.mode === "NORMAL" ? "neutral" : thread.mode === "CARE" ? "warning" : "danger"
-              }
-            >
-              {en.allyConsole.modes[thread.mode] ?? thread.mode}
-            </Pill>
-            <span>{en.allyConsole.threadStatuses[thread.status] ?? thread.status}</span>
-            <span>{strings.epoch(thread.epoch)}</span>
-            <span>{strings.conversationFacts(thread.turns, formatUsd(thread.costUsd))}</span>
-          </>
-        ) : (
-          threadId && <span className="font-mono">{shortId(threadId)}</span>
-        )}
-      </div>
+  const title = thread
+    ? (thread.trackTitle ?? en.allyConsole.conversations.untitledCourse)
+    : threadId
+      ? shortId(threadId)
+      : strings.title;
+
+  const facts = thread ? (
+    <div className="flex flex-wrap items-center gap-ds-2 pb-ds-4 text-ds-muted ds-type-caption">
+      {thread.tenantName && <span>{thread.tenantName}</span>}
+      {thread.visitor && (
+        <Pill tone="neutral" title={en.allyConsole.conversations.visitorHelp}>
+          {en.allyConsole.conversations.visitor}
+        </Pill>
+      )}
+      {thread.arm === "canary" && (
+        <Pill tone="info" title={en.allyConsole.conversations.canaryHelp}>
+          {en.allyConsole.conversations.canary}
+        </Pill>
+      )}
+      <Pill
+        tone={thread.mode === "NORMAL" ? "neutral" : thread.mode === "CARE" ? "warning" : "danger"}
+      >
+        {en.allyConsole.modes[thread.mode] ?? thread.mode}
+      </Pill>
+      <span>{en.allyConsole.threadStatuses[thread.status] ?? thread.status}</span>
+      <span>{strings.epoch(thread.epoch)}</span>
+      <span>{strings.conversationFacts(thread.turns, formatUsd(thread.costUsd))}</span>
     </div>
-  );
+  ) : null;
 
   return (
     <SidePanel
       open={open}
-      onClose={onClose}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
       title={title}
-      closeLabel={strings.close}
-      className="w-[min(1240px,100vw)]"
+      size="lg"
     >
+      {facts}
       {threadId && <InspectorBody key={threadId} threadId={threadId} />}
     </SidePanel>
   );

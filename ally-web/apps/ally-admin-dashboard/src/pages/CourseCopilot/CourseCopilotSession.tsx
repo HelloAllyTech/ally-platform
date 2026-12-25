@@ -3,8 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, SidePanel } from "@ally-ui-mono/design-system";
 import {
   useApproveCourseCopilotBlueprintMutation,
   useArchiveCourseCopilotSessionMutation,
@@ -841,10 +840,11 @@ export const CourseCopilotSession: React.FC = () => {
       {!isLargeScreen && showPaneSheet && (
         <SidePanel
           open
-          onClose={() => setShowPaneSheet(false)}
+          onOpenChange={next => {
+            if (!next) setShowPaneSheet(false);
+          }}
           title={strings.session.pane[effectiveStatus] ?? strings.title}
-          className="w-[32rem]"
-          bodyClassName="!p-0"
+          size="md"
         >
           {workPane}
         </SidePanel>

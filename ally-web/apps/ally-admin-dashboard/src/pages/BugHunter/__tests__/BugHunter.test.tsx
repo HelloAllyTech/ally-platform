@@ -134,13 +134,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
   TextArea: ({ value, onChange, placeholder }: any) => (
     <textarea value={value} onChange={onChange} placeholder={placeholder} />
   ),
-  SidePanel: ({ open, title, children }: any) =>
-    open ? (
-      <div data-testid="side-panel">
-        <h2>{title}</h2>
-        {children}
-      </div>
-    ) : null,
 }));
 
 // @components is a large barrel: @constants -> SimulationCreator.ts reads
@@ -262,10 +255,10 @@ describe("BugHunter", () => {
 
   it("opens About in a side panel from the help button, with every question in it", () => {
     mountPage();
-    expect(screen.queryByTestId("side-panel")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "About Bug Hunter" }));
-    const panel = screen.getByTestId("side-panel");
+    const panel = screen.getByRole("dialog");
     expect(panel).toHaveTextContent("About me");
     expect(panel).toHaveTextContent("What do you do?");
     expect(panel).toHaveTextContent("What's the difference between the two working styles?");
@@ -293,7 +286,7 @@ describe("BugHunter", () => {
 
   it("opens the help panel for an old ?section=about link, and drops the param", () => {
     mountPage("/?section=about");
-    expect(screen.getByTestId("side-panel")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByTestId("location").textContent).toBe("/");
   });
 

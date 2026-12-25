@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { ComposedModal, FilterableMultiSelect, ModalBody } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Dialog } from "@ally-ui-mono/design-system";
+import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderRepoCommandsQuery,
   useStartBuilderBuildMutation,
@@ -128,124 +129,123 @@ export const StartBuildDialog: React.FC<StartBuildDialogProps> = ({
       : en.builder.readiness.startBuildEarly;
 
   return (
-    <ComposedModal open={isOpen} onClose={onClose} size="lg">
-      <ModalBody>
-        <div className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold text-typography-900">
-            {isRetry ? strings.retryTitle : strings.title}
-          </h2>
+    <Dialog
+      open={isOpen}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+      title={isRetry ? strings.retryTitle : strings.title}
+      size="lg"
+      footer={
+        <>
+          <DsButton variant="secondary" onClick={onClose}>
+            {en.builder.prd.cancel}
+          </DsButton>
+          <DsButton
+            variant="primary"
+            disabled={isStarting || Boolean(designBlock)}
+            onClick={() => void handleSubmit()}
+          >
+            {submitLabel}
+          </DsButton>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {isRetry && retryError && (
+          <InlineNotification
+            kind="error"
+            lowContrast
+            hideCloseButton
+            title={strings.retryIntro}
+            subtitle={retryError}
+          />
+        )}
 
-          {isRetry && retryError && (
-            <InlineNotification
-              kind="error"
-              lowContrast
-              hideCloseButton
-              title={strings.retryIntro}
-              subtitle={retryError}
-            />
-          )}
-
-          {/* The action sits under the notification, not inside it: Carbon's InlineNotification
+        {/* The action sits under the notification, not inside it: Carbon's InlineNotification
               throws on a control among its children (a notification is announced as one block of
               text, so a control in it is unreachable), and since this dialog stays mounted while
               closed, that took the whole session page down on load. Not ActionableNotification
               either, as BuildView uses: as an alertdialog it pulls focus to its button on every
               render and traps it there, which inside a form dialog would hold focus hostage. */}
-          {designBlock && (
-            <div>
-              <InlineNotification
-                kind="error"
-                lowContrast
-                hideCloseButton
-                title={
-                  designBlock === "stale"
-                    ? strings.designStaleTitle
-                    : strings.designNotApprovedTitle
-                }
-                subtitle={
-                  designBlock === "stale" ? strings.designStaleBody : strings.designNotApprovedBody
-                }
-              />
-              {onReviewDesign && (
-                <Button kind="tertiary" size="sm" className="mt-2" onClick={onReviewDesign}>
-                  {strings.reviewDesign}
-                </Button>
-              )}
-            </div>
-          )}
-
-          {!readiness.ready && unreadySections.length > 0 && (
+        {designBlock && (
+          <div>
             <InlineNotification
-              kind="warning"
+              kind="error"
               lowContrast
               hideCloseButton
-              title={en.builder.readiness.startBuildBlockedTitle}
-              subtitle={en.builder.readiness.startBuildBlockedBody}
-            >
-              <ul className="mt-1 list-disc pl-4 text-xs text-typography-700">
-                {unreadySections.map(section => (
-                  <li key={section.key}>{section.hint}</li>
-                ))}
-              </ul>
-            </InlineNotification>
-          )}
-
-          <div>
-            <div className="mb-1 flex items-center gap-1.5">
-              <label
-                className="text-sm font-medium text-typography-900"
-                htmlFor="builder-start-repos"
-              >
-                {strings.reposLabel}
-              </label>
-            </div>
-            <FilterableMultiSelect
-              id="builder-start-repos"
-              titleText=""
-              placeholder={strings.reposPlaceholder}
-              items={repos}
-              itemToString={(item: BuilderRepoCommand | null) => item?.repo ?? ""}
-              selectedItems={selectedRepoCommands}
-              invalid={reposError}
-              invalidText={strings.reposRequired}
-              onChange={({ selectedItems }: { selectedItems: BuilderRepoCommand[] | null }) => {
-                setReposError(false);
-                setSelectedRepos((selectedItems ?? []).map(item => item.repo));
-              }}
+              title={
+                designBlock === "stale" ? strings.designStaleTitle : strings.designNotApprovedTitle
+              }
+              subtitle={
+                designBlock === "stale" ? strings.designStaleBody : strings.designNotApprovedBody
+              }
             />
-            {selectedRepoCommands.length > 0 && (
-              <ul className="mt-2 flex flex-col gap-1">
-                {selectedRepoCommands.map(repo => (
-                  <li key={repo.repo} className="text-xs text-typography-500">
-                    <span className="font-medium text-typography-700">{repo.repo}</span>
-                    {repo.description ? ` — ${repo.description}` : ""}
-                  </li>
-                ))}
-              </ul>
+            {onReviewDesign && (
+              <Button kind="tertiary" size="sm" className="mt-2" onClick={onReviewDesign}>
+                {strings.reviewDesign}
+              </Button>
             )}
-            {/* Said in the open: the selection is not a boundary Builder
+          </div>
+        )}
+
+        {!readiness.ready && unreadySections.length > 0 && (
+          <InlineNotification
+            kind="warning"
+            lowContrast
+            hideCloseButton
+            title={en.builder.readiness.startBuildBlockedTitle}
+            subtitle={en.builder.readiness.startBuildBlockedBody}
+          >
+            <ul className="mt-1 list-disc pl-4 text-xs text-typography-700">
+              {unreadySections.map(section => (
+                <li key={section.key}>{section.hint}</li>
+              ))}
+            </ul>
+          </InlineNotification>
+        )}
+
+        <div>
+          <div className="mb-1 flex items-center gap-1.5">
+            <label
+              className="text-sm font-medium text-typography-900"
+              htmlFor="builder-start-repos"
+            >
+              {strings.reposLabel}
+            </label>
+          </div>
+          <FilterableMultiSelect
+            id="builder-start-repos"
+            titleText=""
+            placeholder={strings.reposPlaceholder}
+            items={repos}
+            itemToString={(item: BuilderRepoCommand | null) => item?.repo ?? ""}
+            selectedItems={selectedRepoCommands}
+            invalid={reposError}
+            invalidText={strings.reposRequired}
+            onChange={({ selectedItems }: { selectedItems: BuilderRepoCommand[] | null }) => {
+              setReposError(false);
+              setSelectedRepos((selectedItems ?? []).map(item => item.repo));
+            }}
+          />
+          {selectedRepoCommands.length > 0 && (
+            <ul className="mt-2 flex flex-col gap-1">
+              {selectedRepoCommands.map(repo => (
+                <li key={repo.repo} className="text-xs text-typography-500">
+                  <span className="font-medium text-typography-700">{repo.repo}</span>
+                  {repo.description ? ` — ${repo.description}` : ""}
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* Said in the open: the selection is not a boundary Builder
                 enforces, and the order matters to whoever reviews the pull
                 requests. */}
-            <p className="mt-2 text-xs text-typography-600">{strings.reposHintIssue}</p>
-          </div>
-
-          <p className="text-xs text-typography-600">{strings.issueModelNote}</p>
-
-          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <Button kind="tertiary" className="max-sm:!w-full max-sm:!max-w-none" onClick={onClose}>
-              {en.builder.prd.cancel}
-            </Button>
-            <Button
-              kind="primary"
-              className="max-sm:!w-full max-sm:!max-w-none"
-              disabled={isStarting || Boolean(designBlock)}
-              onClick={() => void handleSubmit()}
-            >
-              {submitLabel}
-            </Button>
-          </div>
+          <p className="mt-2 text-xs text-typography-600">{strings.reposHintIssue}</p>
         </div>
-      </ModalBody>
-    </ComposedModal>
+
+        <p className="text-xs text-typography-600">{strings.issueModelNote}</p>
+      </div>
+    </Dialog>
   );
 };

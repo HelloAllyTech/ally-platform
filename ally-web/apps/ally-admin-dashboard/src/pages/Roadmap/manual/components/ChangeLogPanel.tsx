@@ -3,10 +3,11 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { OverflowMenuItem, SidePanel } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Dialog, SidePanel } from "@ally-ui-mono/design-system";
+import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import { useGetManualChangesQuery, useRevertManualPageMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, OverflowMenu, Tag } from "@components/design-system-v2/adapters/Controls";
+import { OverflowMenu, Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import type { ManualChangeRow } from "@types";
@@ -113,10 +114,10 @@ export const ChangeLogPanel: React.FC<{
     <>
       <SidePanel
         open={open}
-        onClose={onClose}
-        side="right"
-        width="28rem"
-        closeLabel={copy.close}
+        onOpenChange={next => {
+          if (!next) onClose();
+        }}
+        size="sm"
         title={slug ? copy.title(pageTitle ?? slug) : copy.recentTitle}
       >
         <div className="ally-v2 px-1">
@@ -125,20 +126,28 @@ export const ChangeLogPanel: React.FC<{
           )}
         </div>
       </SidePanel>
-      <Modal
+      <Dialog
         open={!!restoring}
-        size="xs"
-        modalHeading={copy.confirmTitle}
-        primaryButtonText={copy.confirm}
-        secondaryButtonText={copy.cancel}
-        primaryButtonDisabled={isLoading}
-        onRequestClose={() => setRestoring(null)}
-        onRequestSubmit={restore}
+        size="sm"
+        title={copy.confirmTitle}
+        onOpenChange={next => {
+          if (!next) setRestoring(null);
+        }}
+        footer={
+          <>
+            <DsButton variant="secondary" onClick={() => setRestoring(null)}>
+              {copy.cancel}
+            </DsButton>
+            <DsButton variant="primary" disabled={isLoading} onClick={() => void restore()}>
+              {copy.confirm}
+            </DsButton>
+          </>
+        }
       >
         <p className="text-sm text-typography-800">
           {restoring ? copy.confirmBody(formatRelativeTime(restoring.at)) : ""}
         </p>
-      </Modal>
+      </Dialog>
     </>
   );
 };

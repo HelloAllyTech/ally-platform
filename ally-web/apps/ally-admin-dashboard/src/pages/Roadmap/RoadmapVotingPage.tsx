@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, SidePanel } from "@ally-ui-mono/design-system";
 import {
   useGetNextRoadmapPairQuery,
   usePickRoadmapPairMutation,
@@ -439,15 +438,11 @@ export const RoadmapVotingPage: React.FC = () => {
           every pair on it stay as they were. */}
       <SidePanel
         open={opened !== null}
-        onClose={() => setOpened(null)}
-        title={
-          // The idea's own header (code, title) is right below, so the drawer's bar only names it
-          // for a screen reader and carries the close button.
-          <h2 className="sr-only">{opened ? `${opened.displayCode} · ${opened.title}` : ""}</h2>
-        }
-        closeLabel={copy().closeIdea}
-        className="w-[min(48rem,100vw)]"
-        bodyClassName="!p-0"
+        onOpenChange={open => {
+          if (!open) setOpened(null);
+        }}
+        title={opened ? `${opened.displayCode} · ${opened.title}` : ""}
+        size="lg"
       >
         {opened && (
           <div className="flex h-full min-h-0 flex-col">

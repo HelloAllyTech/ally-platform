@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 
-import { InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
-import { SidePanel } from "@ally-ui-mono/ui-shared";
+import { InlineMessage, SidePanel, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useGetFoundationalSkillsBehavioursQuery,
   useGetFoundationalSkillsLearnerQuery,
@@ -123,9 +122,11 @@ export const FoundationalSkillsLearnerPanel = ({
   return (
     <SidePanel
       open={learnerId !== null}
-      onClose={onClose}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
       title={learner ? learnerName(learner) : "Learner"}
-      className="w-[52vw] min-w-[600px]"
+      size="lg"
     >
       {isFetching ? (
         <div className="analytics-chart-skeleton">
