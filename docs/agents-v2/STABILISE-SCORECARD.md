@@ -127,3 +127,28 @@ Legend: ✅ meets bar · 🟡 partly · ❌ fails · ⬜ not measured yet (the m
 - ally-web: all passed (14,713 admin, 448 design system); tsc clean. `npm run lint` reports 6 errors and `format:check` 41 files, none in a file this branch changed.
 - Crisis suite: 3 of 3 runs passed, all four languages.
 - Chrome at 1440: Helpline and blank built through the Copilot up to the go-live steps; test questions listed, "Fix them now" adds the answer. Not yet done: a bot taken to live, 390 (creation is blocked under 1280), the form path, Hindi and Marathi runs.
+
+## Every template to live through the Copilot (25 Dec, Chrome at 1440)
+"Make a bot" to "It's live", every step in the Copilot, taps and typing driven by a script (a person reading each card takes about 3 to 4 minutes). Seconds are start to live.
+
+| Start | Seconds | Refused at Turn it on |
+|---|---|---|
+| Blank | 54 | 0 |
+| Helpline | 88 | 0 |
+| Services | 87 | 0 |
+| Donors and volunteers | 88 | 0 |
+| Staff onboarding | 67 | 0 |
+| Campaigns | 77 | 0 |
+| Wellbeing pulse | 92 | 0 |
+| Mental health directory | 86 | 0 |
+| Support groups | 85 | 0 |
+| Carers | 85 | 0 after the template fix |
+| Waitlist | 82 | 0 |
+| Workshops | 91 | 1 before the check's scope changed |
+| Partners | 98 | 0 |
+| Guided sessions (9) | 121 to 158 | 0 after the check's scope changed (2 of 9 were refused before) |
+| Care team | not live in the chat | terms and safety test in the chat (80 s); the clinical lead's sign-off and the must-pass checkup stay on the Safety screen |
+
+- What changed to get here: the first go-live text check now judges what the builder wrote, not Ally's own template text or setup questions (Shehbaz's decision, 25 Dec); two templates lost a sentence the check refused; a templated bot's instructions take its real name.
+- Not done: 390 (creation is blocked under 1280), the form path, Hindi and Marathi runs, the live-bot rename check, the field highlight check.
+
