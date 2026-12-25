@@ -2931,6 +2931,20 @@ export const ASSISTANT_COPILOT_CHECK_REDACT = definePrompt(
   },
 );
 
+/** src/prompts/assistant_copilot/setup_read.txt */
+export const ASSISTANT_COPILOT_SETUP_READ = definePrompt(
+  'assistant_copilot_setup_read',
+  { checklist: 'required', current: 'optional', message: 'required' },
+  {
+    name: 'Good bot copilot — Read a setup message',
+    description:
+      "Build in minutes: reads one message typed during a bot's setup, in English, Hindi, Hinglish or Marathi. Says which checklist items it answers (id, value, confidence) and whether it is an answer, a real request for the planner, a question or off-topic. Code saves, asks again or hands on; this prompt changes nothing. JSON mode.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/exact_answers/match.txt */
 export const EXACT_ANSWERS_MATCH = definePrompt(
   'exact_answers_match',

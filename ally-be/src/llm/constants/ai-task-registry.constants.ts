@@ -5821,6 +5821,27 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     promptOverride: 'assistant_copilot_exact_answer_draft',
   },
   {
+    id: 'assistant-copilot-setup-read',
+    task: LlmTask.ASSISTANT_COPILOT_SETUP_READ,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "A person types a message in the good bot copilot while their bot's setup is still open",
+    detail:
+      'One call per typed message, never for a tapped ready answer: says which setup items the ' +
+      'message answers (id, value, confidence) and whether it is an answer, a real request, a ' +
+      'question or off-topic, in English, Hindi, Hinglish or Marathi. Code does the rest: a ' +
+      'confident answer is checked and saved, an unsure one is asked again with ready answers, a ' +
+      'request goes to the planner. 3 seconds at most; a failure, a timeout or a bad shape falls ' +
+      'back to the word patterns silently. Off unless COPILOT_SETUP_READ_ENABLED is true. ' +
+      "Charged to the bot's creator like other copilot calls. JSON mode, 400 tokens.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-6-luna',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_setup_read',
+  },
+  {
     id: 'assistant-copilot-check-redact',
     task: LlmTask.ASSISTANT_COPILOT_CHECK_REDACT,
     runtime: LlmRuntime.ALLY_BE,
