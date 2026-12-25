@@ -227,6 +227,40 @@ describe("a note opened", () => {
     expect(screen.getByTestId("note-next").textContent).toMatch(/looks again when one comes in/);
   });
 
+  it("says a write-up was refused in plain words, whatever kind it is sent", () => {
+    api.note.current = note({
+      mine: true,
+      journey: journey("watching", [
+        { kind: "posted" },
+        { kind: "not_written", why: "unsourced" },
+        { kind: "not_written", why: "already_there" },
+        { kind: "not_written", why: "a_newer_kind" },
+      ]),
+    });
+    renderAt();
+    const text = screen.getByTestId("note-journey").textContent;
+    expect(text).toMatch(/couldn't back up everything it said/);
+    expect(text).toMatch(/there's already an opportunity for it/);
+    expect(text).toMatch(/couldn't finish it/);
+    expect(text).not.toMatch(/a_newer_kind|try again/);
+  });
+
+  it("says why a note was read and left out, and doesn't promise that more notes help", () => {
+    api.note.current = note({
+      mine: true,
+      journey: journey("read", [
+        { kind: "posted" },
+        { kind: "read" },
+        { kind: "left_out", why: "not_doing" },
+      ]),
+    });
+    renderAt();
+    expect(screen.getByTestId("note-journey").textContent).toMatch(
+      /The agent read this, but it's something our strategy says we won't do/,
+    );
+    expect(screen.getByTestId("note-next").textContent).toMatch(/talk to a product owner/);
+  });
+
   it("follows it to release, with a link to the Opportunity and nothing left to come", () => {
     api.note.current = note({
       mine: false,
@@ -269,6 +303,43 @@ describe("a note opened", () => {
     renderAt();
     expect(screen.getByText("Meera decided not to take it forward")).toBeTruthy();
     expect(screen.queryByText(/see this reason/)).toBeNull();
+  });
+
+  it.each([
+    [{ who: "you", name: null }, /You're asked in Decisions whether to report it/],
+    [{ who: "writer", name: "Asha" }, /Asha is asked whether to report it/],
+    [{ who: "owners", name: null }, /A product owner is asked whether to report it/],
+    [undefined, /report it as a bug from Home/],
+  ])("a note that looks like a bug says who is asked, with no buttons (%o)", (bugAsked, next) => {
+    api.note.current = note({ journey: { ...journey("bug", [{ kind: "bug" }]), bugAsked } });
+    renderAt();
+    expect(screen.getByTestId("note-status").textContent).toBe("Looks like a bug");
+    expect(screen.getByTestId("note-next").textContent).toMatch(next);
+    expect(screen.queryByRole("button", { name: /bug/i })).toBeNull();
+  });
+
+  it("links a reported bug to its report", () => {
+    api.note.current = note({
+      journey: journey("bug_reported", [
+        { kind: "bug" },
+        { kind: "bug_reported", by: "Asha", reportId: "r1", code: "OPP-0009" },
+      ]),
+    });
+    renderAt();
+    expect(screen.getByTestId("note-status").textContent).toBe("Reported as a bug");
+    expect(screen.getByText(/Asha reported it as a bug/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See the report" }).getAttribute("href")).toBe(
+      "/product-hub/bugs/report/r1",
+    );
+  });
+
+  it("says when someone answered that it isn't a bug", () => {
+    api.note.current = note({
+      journey: journey("watching", [{ kind: "bug" }, { kind: "not_a_bug", by: "Asha" }]),
+    });
+    renderAt();
+    expect(screen.getByTestId("note-status").textContent).toBe("Watching for more");
+    expect(screen.getByText(/Asha said it isn't a bug/)).toBeTruthy();
   });
 
   it("someone else's note, or a missing one, is not found", () => {

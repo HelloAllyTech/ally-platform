@@ -4,8 +4,8 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { ChipGroup, CustomVideo, Loading, RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
+import { ChipGroup, CustomVideo, RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { ShareIcon, TickGreenBackground, TimerIcon } from "@assets";
 import { AppTooltip, Button, Chip, ConfirmationDialog, ButtonVariant } from "@components";
 import { TooltipLocation } from "@constants";
@@ -262,7 +262,11 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
               disabled={isDisabled}
               aria-label={t("learn.scenario.startAria")}
             >
-              {isStarting && <Loading withOverlay={false} small className="mr-2 !h-4 !w-4" />}
+              {isStarting && (
+                <span className="mr-2 inline-flex" data-testid="loading-indicator">
+                  <Spinner size="sm" label="Starting simulation" />
+                </span>
+              )}
               {isCompleted ? t("common.practiceAgain") : t("common.startSimulation")}
             </Button>
           </AppTooltip>

@@ -3,23 +3,22 @@ import React from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { Select } from "@ally-ui-mono/design-system";
-import { useGetRoadmapMeRoleQuery } from "@api";
-import { useGetHubSettingsQuery } from "@api/productHub";
 
 import { hubCopy } from "../copy";
 import { hubPath, HUB_SEGMENTS } from "../hubRoutes";
-import { type HubToolLink, useToolLinks, withToolGate } from "../HubTools";
+import { useLooksAfterSettings, useSettingsTools } from "./access";
 import { HUB_SETTINGS_SECTIONS } from "./sections";
 import { useManualAccess } from "../manual/access";
-import { useLitTabInView } from "../useLitTabInView";
 import { usePhone } from "../usePhone";
+
+import type { HubToolLink } from "../HubTools";
 
 /** Radix Select cannot hold an empty value: the "Settings" title row is this stand-in. */
 const NONE = "__none";
 
 const s = hubCopy.settings;
 
-/** Settings › one of the Hub's own sections, or one of the tools (12-15). */
+/** One of Settings' own tabs, or one of the tools. */
 type TabKey = string;
 
 /** Which Settings tab a Hub address is on: a section's key, or a tool's. */
@@ -52,115 +51,97 @@ const pairCls = (on: boolean) =>
   }`;
 
 /**
- * Settings' tabs (12-15, owner: canvas "Product Hub · design", Settings & tools). The Hub's own
- * sections first, then each tool the person can open: Manual and Strategy, and under More the PM
- * Agent, Interviews, Updates and the Old Roadmap import. The separate Tools menu is gone; each tool keeps the gate it had there, and
- * keeps its own address, so old links still open it. The Manual's settings are a switch away at the
- * right end of its tab. The old Roadmap itself is linked from its import's page, as before.
+ * Settings' tabs (12-25, canvas "Product Hub · design"): its own three for whoever looks after Settings, then one
+ * Tools menu with every tool they can open and the Old Roadmap import under a line. Each tool keeps
+ * its own gate and address, so old links still open it. The Manual's settings are a switch away at
+ * the right end of its row.
  */
 export const SettingsTabs: React.FC = () => {
   const { pathname } = useLocation();
-  const row = React.useRef<HTMLSpanElement>(null);
-  useLitTabInView(row, pathname);
   const on = settingsTabFor(pathname);
-  const tools = useToolLinks();
+  const { mine } = useLooksAfterSettings();
+  const own = mine ? HUB_SETTINGS_SECTIONS : [];
+  const opened = useSettingsTools();
   const { manage: manualSettings } = useManualAccess();
-  const tool = (key: string) => tools.find(t => t.key === key);
-  const manualTool = tool("manual");
-
-  const tab = (key: TabKey, label: string, to: string, lit = on === key) => (
-    <Link
-      key={key}
-      to={to}
-      aria-current={lit ? "page" : undefined}
-      data-testid={`hub-settings-tab-${key}`}
-      className={tabCls(lit)}
-    >
-      {label}
-    </Link>
-  );
-  const toolTab = (link: HubToolLink | undefined, lit = on === link?.key) =>
-    link ? withToolGate(link, tab(link.key, link.label, link.to, lit)) : null;
-
-  // The Manual and its settings are one tab; the settings alone if the Manual can't be opened.
-  const manualOn = on === "manual";
-  const manual = manualTool
-    ? toolTab(manualTool, manualOn)
-    : manualSettings
-      ? tab("manual", s.sections.manual, hubPath.settings("manual"))
-      : null;
-
-  let pair: React.ReactNode = null;
-  if (manualOn && manualTool && manualSettings) {
-    const inSettings = pathname.startsWith(hubPath.settings("manual"));
-    pair = (
-      <span
-        role="group"
-        aria-label={s.manualPair}
-        data-testid="hub-settings-switch"
-        className="flex border border-solid border-border-medium"
-      >
-        <Link
-          to={hubPath.manual()}
-          aria-current={!inSettings ? "page" : undefined}
-          className={pairCls(!inSettings)}
-        >
-          {hubCopy.tools.manual}
-        </Link>
-        <Link
-          to={hubPath.settings("manual")}
-          aria-current={inSettings ? "page" : undefined}
-          className={pairCls(inSettings)}
-        >
-          {s.title}
-        </Link>
-      </span>
-    );
-  }
-
-  // The Agent tab only for people who edit Settings.
-  const canEdit = !!useGetHubSettingsQuery().data?.canEdit;
-  const own = HUB_SETTINGS_SECTIONS.filter(
-    x => x.key !== "old-roadmap" && (x.key !== "agent" || canEdit),
-  );
   const phone = usePhone();
-  if (phone) return <PhoneSettingsPicker own={own} tools={tools} on={on} />;
-  // 12-24: what is opened now and then sits under More.
-  const more = [tool("pm-agent"), tool("interviews"), tool("updates")].filter(
-    (t): t is HubToolLink => !!t,
-  );
+  const canOpenManual = opened.some(t => t.key === "manual");
+  // The Manual's settings alone, for someone who can't open the Manual itself.
+  const tools: MenuTool[] =
+    manualSettings && !canOpenManual
+      ? [
+          ...opened,
+          {
+            key: "manual",
+            label: s.sections.manual,
+            about: hubCopy.tools.about.manual,
+            to: hubPath.settings("manual"),
+          },
+        ]
+      : opened;
+  if (phone)
+    return (
+      <PhoneSettingsPicker
+        own={own}
+        tools={tools}
+        on={on}
+        manualPair={manualSettings && canOpenManual}
+      />
+    );
+
+  const inSettings = pathname.startsWith(hubPath.settings("manual"));
   return (
     <nav
       aria-label={s.nav}
       data-testid="hub-settings-tabs"
       className="flex shrink-0 items-center whitespace-nowrap border-0 border-b border-solid border-border-light bg-white px-3"
     >
-      <span ref={row} className="flex min-w-0 items-center overflow-x-auto">
-        {own.map(x => tab(x.key, x.label, hubPath.settings(x.key)))}
-        {manual}
-        {toolTab(tool("strategy"))}
-      </span>
-      {/* Outside the scrolling part, so its menu isn't cut off. */}
-      <MoreTabs
-        tools={more}
-        on={on}
-        oldRoadmap={{ label: s.sections.oldRoadmap, to: hubPath.settings("old-roadmap") }}
-      />
+      {own.map(x => (
+        <Link
+          key={x.key}
+          to={hubPath.settings(x.key)}
+          aria-current={on === x.key ? "page" : undefined}
+          data-testid={`hub-settings-tab-${x.key}`}
+          className={tabCls(on === x.key)}
+        >
+          {x.label}
+        </Link>
+      ))}
+      <ToolsMenu tools={tools} on={on} />
       <span className="min-w-4 flex-1" />
-      {pair && <span className="flex shrink-0 items-center py-1.5">{pair}</span>}
+      {on === "manual" && canOpenManual && manualSettings && (
+        <span
+          role="group"
+          aria-label={s.manualPair}
+          data-testid="hub-settings-switch"
+          className="my-1.5 flex shrink-0 border border-solid border-border-medium"
+        >
+          <Link
+            to={hubPath.manual()}
+            aria-current={!inSettings ? "page" : undefined}
+            className={pairCls(!inSettings)}
+          >
+            {hubCopy.tools.manual}
+          </Link>
+          <Link
+            to={hubPath.settings("manual")}
+            aria-current={inSettings ? "page" : undefined}
+            className={pairCls(inSettings)}
+          >
+            {s.title}
+          </Link>
+        </span>
+      )}
     </nav>
   );
 };
 
+type MenuTool = Pick<HubToolLink, "key" | "label" | "about" | "to">;
+
 /**
- * "More ▾" (12-24, drawing 4): the tools opened now and then and the Old Roadmap import. With one of
- * them open, the tab carries its name and is lit, so the row still says where you are.
+ * "Tools ▾": what each tool is, in a line. Inside one, the tab carries its name and is lit, so the
+ * row still says where you are.
  */
-const MoreTabs: React.FC<{
-  tools: HubToolLink[];
-  on: TabKey | null;
-  oldRoadmap: { label: string; to: string };
-}> = ({ tools, on, oldRoadmap }) => {
+const ToolsMenu: React.FC<{ tools: MenuTool[]; on: TabKey | null }> = ({ tools, on }) => {
   const ref = React.useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = React.useState(false);
   React.useEffect(() => {
@@ -180,23 +161,25 @@ const MoreTabs: React.FC<{
       document.removeEventListener("keydown", key);
     };
   }, [open]);
-  const item = (key: string, label: string, to: string) => (
+  const item = (key: string, label: string, to: string, about?: string) => (
     <Link
       key={key}
       to={to}
       aria-current={on === key ? "page" : undefined}
       data-testid={`hub-settings-tab-${key}`}
       onClick={() => setOpen(false)}
-      className={`block px-4 py-3 text-base text-typography-900 no-underline hover:bg-background-secondary ${
-        on === key ? "bg-primary-50 font-medium" : ""
+      className={`flex flex-col px-4 py-2.5 text-base text-typography-900 no-underline hover:bg-background-secondary ${
+        on === key ? "bg-primary-50" : ""
       }`}
     >
       {label}
+      {about && <span className="text-sm text-typography-700">{about}</span>}
     </Link>
   );
-  const lit = [...tools, { key: "old-roadmap", ...oldRoadmap }].find(t => t.key === on);
+  const oldRoadmap = { key: "old-roadmap", label: s.sections.oldRoadmap };
+  const lit = [...tools, oldRoadmap].find(t => t.key === on);
   return (
-    <details ref={ref} open={open} className="relative shrink-0" data-testid="hub-settings-more">
+    <details ref={ref} open={open} className="relative shrink-0" data-testid="hub-settings-tools">
       <summary
         onClick={e => {
           e.preventDefault();
@@ -204,58 +187,48 @@ const MoreTabs: React.FC<{
         }}
         className={`cursor-pointer list-none [&::-webkit-details-marker]:hidden ${tabCls(!!lit)}`}
       >
-        {lit?.label ?? s.more} <span aria-hidden>▾</span>
+        {lit?.label ?? s.tools} <span aria-hidden>▾</span>
       </summary>
-      <div className="absolute right-0 top-full z-30 min-w-[220px] border border-solid border-border-medium bg-white shadow-lg md:left-0 md:right-auto">
-        {tools.map(t => withToolGate(t, item(t.key, t.label, t.to)))}
-        {item("old-roadmap", oldRoadmap.label, oldRoadmap.to)}
+      <div className="absolute left-0 top-full z-30 min-w-[280px] border border-solid border-border-medium bg-white py-1.5 shadow-lg">
+        {tools.map(t => item(t.key, t.label, t.to, t.about))}
+        <div
+          className={
+            tools.length ? "mt-1.5 border-0 border-t border-solid border-border-light pt-1.5" : ""
+          }
+        >
+          {item(oldRoadmap.key, oldRoadmap.label, hubPath.settings(oldRoadmap.key))}
+        </div>
       </div>
     </details>
   );
 };
 
 /**
- * Settings' tabs on a phone (12-18, owner: "some options and tabs are not visible, they need
- * horizontal scrolling"): one full-width select with every tab in the same order and the same
- * gates, the Manual's settings as their own entry. Picking one opens it.
+ * Settings on a phone: one full-width select with the same tabs and tools in the same order, the
+ * Manual's settings as their own entry. Picking one opens it.
  */
 const PhoneSettingsPicker: React.FC<{
   own: readonly { key: string; label: string }[];
-  tools: HubToolLink[];
+  tools: MenuTool[];
   on: TabKey | null;
-}> = ({ own, tools, on }) => {
+  /** The Manual and its settings are both open to them. */
+  manualPair: boolean;
+}> = ({ own, tools, on, manualPair }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { manage: manualSettings } = useManualAccess();
-  const { data: role } = useGetRoadmapMeRoleQuery();
-  const hasRole = !!role && role.role !== "none";
-  const tool = (key: string) => {
-    const link = tools.find(t => t.key === key);
-    return link && (!link.needsRole || hasRole)
-      ? [{ key: link.key, label: link.label, to: link.to }]
-      : [];
-  };
-  const manualTool = tool("manual");
   const manualSettingsPath = hubPath.settings("manual");
   const items = [
     ...own.map(x => ({ key: x.key, label: x.label, to: hubPath.settings(x.key) })),
-    ...manualTool,
-    ...(manualSettings
-      ? [
-          {
-            key: "manual-settings",
-            label: manualTool.length ? s.manualSettings : s.sections.manual,
-            to: manualSettingsPath,
-          },
-        ]
-      : []),
-    ...tool("strategy"),
-    ...tool("pm-agent"),
-    ...tool("interviews"),
-    ...tool("updates"),
+    ...tools.flatMap(t => [
+      { key: t.key, label: t.label, to: t.to },
+      ...(t.key === "manual" && manualPair
+        ? [{ key: "manual-settings", label: s.manualSettings, to: manualSettingsPath }]
+        : []),
+    ]),
     { key: "old-roadmap", label: s.sections.oldRoadmap, to: hubPath.settings("old-roadmap") },
   ];
-  const current = pathname.startsWith(manualSettingsPath) ? "manual-settings" : (on ?? "");
+  const current =
+    manualPair && pathname.startsWith(manualSettingsPath) ? "manual-settings" : (on ?? "");
   return (
     <div
       data-testid="hub-settings-tabs"

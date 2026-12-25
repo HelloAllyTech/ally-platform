@@ -6,13 +6,15 @@ import { useGetHubSettingsQuery } from "@api/productHub";
 
 import { hubCopy } from "../copy";
 import { Button } from "../HubButton";
+import { InlineLoading } from "../HubControls";
 import { hubPath } from "../hubRoutes";
-import { DecisionRules } from "./DecisionRules";
-import { HubAgentRunPage, HubAgentSettings } from "./HubAgentSettings";
+import { useLooksAfterSettings, useSettingsHome } from "./access";
+import { HubAgentRunPage, HubAgentRuns } from "./AgentRuns";
+import { HubAgentSettings } from "./HubAgentSettings";
 import { OldRoadmap } from "./OldRoadmap";
+import { OpportunitySettings } from "./OpportunitySettings";
 import { PeopleSettings } from "./PeopleSettings";
 import { SettingsTabs } from "./SettingsTabs";
-import { InlineLoading } from "../HubControls";
 import { useManualAccess } from "../manual/access";
 
 const s = hubCopy.settings;
@@ -27,26 +29,27 @@ const OldRunLink: React.FC = () => (
   <Navigate to={hubPath.hubAgentRun(useParams().id ?? "")} replace />
 );
 
-/** One line, above every section, for someone who can read Settings but not change them. */
-export const ReadOnlyNotice: React.FC = () => (
-  <p
-    role="note"
-    data-testid="hub-settings-read-only"
-    className="m-0 border-l-[3px] border-primary-500 bg-white px-4 py-3 text-base text-typography-900"
-  >
-    {s.readOnly}
-  </p>
-);
+/** The addresses these tabs had before, all of which still open the right one. */
+const MOVED: Record<string, string> = {
+  decisions: "opportunities",
+  criteria: "opportunities",
+  types: "opportunities",
+  "hub-agent": "agent",
+  models: "agent",
+};
 
 /**
- * Hub Settings (design canvas boards "SettingsPeople" and "SettingsCriteria"): the sections, and
- * since 12-15 the tools, as tabs under the Hub's tabs (`SettingsTabs`), the chosen section under them at full width. One read of `GET /v1/product-hub/settings` feeds all of
- * them; `canEdit` decides whether anything can be changed.
+ * Hub Settings (12-25): its three tabs, for whoever looks after Settings, and the tools this person
+ * can open, the chosen one under them. ally-be sends the tabs to nobody else; their address then
+ * opens the first tool.
  */
 export const HubSettings: React.FC = () => {
-  const { data, isLoading, isError, refetch } = useGetHubSettingsQuery();
-  const readOnly = !data?.canEdit;
   const { pathname } = useLocation();
+  const { mine, failed, retry } = useLooksAfterSettings();
+  const { data, isError, refetch } = useGetHubSettingsQuery();
+  const settingsHome = useSettingsHome();
+  const { known } = settingsHome;
+  const home = settingsHome.home ?? hubPath.home();
   // The Manual's settings, for whoever could open the old Manual's settings drawer (chunk 10j).
   const { manage: manual, known: accessKnown } = useManualAccess();
 
@@ -58,79 +61,56 @@ export const HubSettings: React.FC = () => {
       <Suspense fallback={<InlineLoading description={s.loading} />}>
         <ManualSettings />
       </Suspense>
-    ) : !accessKnown ? (
+    ) : !accessKnown || !known ? (
       <InlineLoading description={s.loading} />
     ) : (
-      <Navigate to={hubPath.settings("people")} replace />
+      <Navigate to={home} replace />
     );
-  } else if (isLoading) {
-    body = <InlineLoading description={s.loading} />;
-  } else if (isError || !data) {
+  } else if (failed || (isError && !data)) {
     body = (
       <div
         role="alert"
         className="flex flex-col items-start gap-3 border border-border-light bg-white p-6"
       >
         <p className="m-0 text-base">{s.loadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+        <Button
+          kind="tertiary"
+          size="sm"
+          onClick={() => {
+            retry();
+            void refetch();
+          }}
+        >
           {s.retry}
         </Button>
       </div>
     );
+  } else if (!known || !data) {
+    body = <InlineLoading description={s.loading} />;
   } else {
+    const away = <Navigate to={home} replace />;
+    const tab = (node: React.ReactNode) => (mine ? node : away);
     body = (
-      <>
-        {readOnly && <ReadOnlyNotice />}
-        <Routes>
-          <Route index element={<Navigate to={hubPath.settings("people")} replace />} />
-          <Route path="people" element={<PeopleSettings settings={data} readOnly={readOnly} />} />
-          {/* 12-23: the unread updates are at the bottom of Home. */}
-          <Route path="notifications" element={<Navigate to={hubPath.home()} replace />} />
-          <Route
-            path="decisions"
-            element={
-              <DecisionRules
-                readOnly={readOnly}
-                homeReportsBugs={!!data.general.composerReportsBugs}
-              />
-            }
-          />
-          {/* 12-23: the two tabs this page replaced; old links land on it. */}
-          <Route
-            path="criteria"
-            element={<Navigate to={hubPath.settings("decisions")} replace />}
-          />
-          <Route path="types" element={<Navigate to={hubPath.settings("decisions")} replace />} />
-          <Route path="old-roadmap" element={<OldRoadmap canEdit={!readOnly} />} />
-          {/* 12-23: the Hub agent and the models in one tab, for people who edit Settings only. */}
-          <Route
-            path="agent"
-            element={
-              readOnly ? (
-                <Navigate to={hubPath.settings("people")} replace />
-              ) : (
-                <HubAgentSettings settings={data} />
-              )
-            }
-          />
-          <Route
-            path="agent/runs/:id"
-            element={
-              readOnly ? <Navigate to={hubPath.settings("people")} replace /> : <HubAgentRunPage />
-            }
-          />
-          <Route path="hub-agent" element={<Navigate to={hubPath.settings("agent")} replace />} />
-          <Route path="hub-agent/runs/:id" element={<OldRunLink />} />
-          <Route path="models" element={<Navigate to={hubPath.settings("agent")} replace />} />
-          <Route path="*" element={<Navigate to={hubPath.settings("people")} replace />} />
-        </Routes>
-      </>
+      <Routes>
+        <Route path="people" element={tab(<PeopleSettings />)} />
+        <Route path="opportunities" element={tab(<OpportunitySettings />)} />
+        <Route path="agent" element={tab(<HubAgentSettings settings={data} />)} />
+        <Route path="agent/runs" element={tab(<HubAgentRuns />)} />
+        <Route path="agent/runs/:id" element={tab(<HubAgentRunPage />)} />
+        <Route path="old-roadmap" element={<OldRoadmap canEdit={data.canEdit} />} />
+        {Object.entries(MOVED).map(([from, to]) => (
+          <Route key={from} path={from} element={<Navigate to={hubPath.settings(to)} replace />} />
+        ))}
+        <Route path="hub-agent/runs/:id" element={<OldRunLink />} />
+        {/* 12-23: the unread updates are at the bottom of Home. */}
+        <Route path="notifications" element={<Navigate to={hubPath.home()} replace />} />
+        <Route path="*" element={away} />
+      </Routes>
     );
   }
 
   return (
     <div className="flex min-h-full flex-col">
-      {/* 12-15: the sections and the tools as tabs across the top, each at the page's full width. */}
       <SettingsTabs />
       <div className="flex min-w-0 flex-col gap-4 px-6 pb-8 pt-4 max-md:px-3">{body}</div>
     </div>

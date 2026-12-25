@@ -27,6 +27,7 @@ from app.core.product_hub.generator.schemas import (
     WatchingOut,
 )
 from app.core.product_hub.generator.signals import (
+    BELOW_BAR,
     PERSON,
     bar_needs,
     exploration_slots,
@@ -213,6 +214,7 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
         ],
         dropped=dropped,
     )
+    left = {d.theme_key: d.reason for d in dropped}
     payload = SubmitDrafts(
         run_id=req.run_id,
         spend_usd=round(run.guard.spent_usd, 4),
@@ -220,23 +222,27 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
         candidates=candidates,
         watching=watching[:WATCHING_CAP],
         # The owner's picks were grouped by the run that proposed them.
-        note_topics=[] if owner_chosen else note_topics(run, themes, kept_keys),
+        note_topics=[] if owner_chosen else note_topics(run, themes, kept_keys, left),
         report=report,
     )
     return payload, kept_raw
 
 
 def note_topics(
-    run: HubRun, themes: Dict[str, Any], kept_keys: set
+    run: HubRun, themes: Dict[str, Any], kept_keys: set, left: Dict[str, str]
 ) -> List[NoteTopicOut]:
-    """12-24: every theme that holds a person's note, and what came of it."""
+    """12-24: every theme that holds a person's note, and what came of it. One left out
+    for another reason (`left`, the run report's) is never "needs more evidence" (12-25:
+    a note was told that when its theme matched a non-goal)."""
     out: List[NoteTopicOut] = []
     for key, t in themes.items():
         signals = list((t.get("signals") or {}).values())
+        # 12-25: a bug's agent notes count too, so someone is asked about them.
+        sources = (PERSON, "pm_agent") if t.get("missing") == BUG_HELD else (PERSON,)
         note_ids = [
             s["noteId"]
             for s in signals
-            if s.get("noteId") and s.get("source") == PERSON
+            if s.get("noteId") and s.get("source") in sources
         ]
         if not note_ids:
             continue
@@ -245,6 +251,8 @@ def note_topics(
             outcome = "proposed"
         elif t.get("missing") == BUG_HELD:
             outcome = "bug"
+        elif key in left and not left[key].startswith(BELOW_BAR):
+            outcome = "other"
         elif any(needs.values()):
             outcome = "evidence"
         else:

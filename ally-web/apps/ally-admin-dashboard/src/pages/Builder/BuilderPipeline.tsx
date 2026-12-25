@@ -3,13 +3,13 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetBuilderPipelineHealthQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
@@ -131,7 +131,7 @@ export const BuilderPipeline: React.FC = () => {
           <section className="flex flex-col gap-2">
             <h2 className="text-sm font-semibold text-typography-900">{strings.time.heading}</h2>
             <div className="overflow-x-auto">
-              <Table size="sm">
+              <TableFrame dense aria-label={strings.time.heading}>
                 <TableHead>
                   <TableRow>
                     <TableHeader>{strings.time.columnPhase}</TableHeader>
@@ -148,18 +148,12 @@ export const BuilderPipeline: React.FC = () => {
                     const split = timeSplit(phase);
                     return (
                       <TableRow key={`${phase.phase}:${phase.model ?? "unknown"}`}>
-                        <TableCell className="font-medium">{phase.phase}</TableCell>
-                        <TableCell className="text-typography-600">{phase.model ?? "—"}</TableCell>
-                        <TableCell className="tabular-nums">{phase.invocations}</TableCell>
-                        <TableCell className="tabular-nums">
-                          {formatDurationMs(phase.medianWallMs)}
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          {formatDurationMs(phase.p95WallMs)}
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          {formatCount(phase.medianTurns)}
-                        </TableCell>
+                        <TableCell>{phase.phase}</TableCell>
+                        <TableCell muted>{phase.model ?? "—"}</TableCell>
+                        <TableCell>{phase.invocations}</TableCell>
+                        <TableCell>{formatDurationMs(phase.medianWallMs)}</TableCell>
+                        <TableCell>{formatDurationMs(phase.p95WallMs)}</TableCell>
+                        <TableCell>{formatCount(phase.medianTurns)}</TableCell>
                         <TableCell>
                           {split ? (
                             <SplitBar
@@ -175,7 +169,7 @@ export const BuilderPipeline: React.FC = () => {
                     );
                   })}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
             <p className="text-xs text-typography-500">{strings.unmeasuredNote}</p>
           </section>
@@ -183,7 +177,7 @@ export const BuilderPipeline: React.FC = () => {
           <section className="flex flex-col gap-2">
             <h2 className="text-sm font-semibold text-typography-900">{strings.money.heading}</h2>
             <div className="overflow-x-auto">
-              <Table size="sm">
+              <TableFrame dense aria-label={strings.money.heading}>
                 <TableHead>
                   <TableRow>
                     <TableHeader>{strings.money.columnPhase}</TableHeader>
@@ -196,19 +190,15 @@ export const BuilderPipeline: React.FC = () => {
                 <TableBody>
                   {byCost.map(phase => (
                     <TableRow key={`cost:${phase.phase}:${phase.model ?? "unknown"}`}>
-                      <TableCell className="font-medium">{phase.phase}</TableCell>
-                      <TableCell className="text-typography-600">{phase.model ?? "—"}</TableCell>
-                      <TableCell className="tabular-nums">{phase.invocations}</TableCell>
-                      <TableCell className="tabular-nums">
-                        {formatPipelineCost(phase.totalCostUsd)}
-                      </TableCell>
-                      <TableCell className="tabular-nums">
-                        {formatPipelineCost(phase.medianCostUsd)}
-                      </TableCell>
+                      <TableCell>{phase.phase}</TableCell>
+                      <TableCell muted>{phase.model ?? "—"}</TableCell>
+                      <TableCell>{phase.invocations}</TableCell>
+                      <TableCell>{formatPipelineCost(phase.totalCostUsd)}</TableCell>
+                      <TableCell>{formatPipelineCost(phase.medianCostUsd)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
           </section>
 
@@ -216,7 +206,7 @@ export const BuilderPipeline: React.FC = () => {
             <h2 className="text-sm font-semibold text-typography-900">{strings.gate.heading}</h2>
             <p className="text-xs text-typography-600">{strings.gate.subheading}</p>
             <div className="overflow-x-auto">
-              <Table size="sm">
+              <TableFrame dense aria-label={strings.gate.heading}>
                 <TableHead>
                   <TableRow>
                     <TableHeader>{strings.gate.columnRepo}</TableHeader>
@@ -229,17 +219,15 @@ export const BuilderPipeline: React.FC = () => {
                 <TableBody>
                   {gates.map(gate => (
                     <TableRow key={`${gate.repo}:${gate.kind}`}>
-                      <TableCell className="font-medium">{gate.repo}</TableCell>
-                      <TableCell className="text-typography-600">{gate.kind}</TableCell>
-                      <TableCell className="tabular-nums">{gate.results}</TableCell>
-                      <TableCell className="tabular-nums">{gate.passed}</TableCell>
-                      <TableCell className="tabular-nums">
-                        {formatPassRate(gate.passRate)}
-                      </TableCell>
+                      <TableCell>{gate.repo}</TableCell>
+                      <TableCell muted>{gate.kind}</TableCell>
+                      <TableCell>{gate.results}</TableCell>
+                      <TableCell>{gate.passed}</TableCell>
+                      <TableCell>{formatPassRate(gate.passRate)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
           </section>
 
@@ -248,7 +236,7 @@ export const BuilderPipeline: React.FC = () => {
               {strings.outcomes.heading}
             </h2>
             <div className="overflow-x-auto">
-              <Table size="sm">
+              <TableFrame dense aria-label={strings.outcomes.heading}>
                 <TableHead>
                   <TableRow>
                     <TableHeader>{strings.outcomes.columnStatus}</TableHeader>
@@ -265,15 +253,13 @@ export const BuilderPipeline: React.FC = () => {
                           {outcome.status}
                         </Tag>
                       </TableCell>
-                      <TableCell className="text-typography-600">{outcome.mode}</TableCell>
-                      <TableCell className="tabular-nums">{outcome.runs}</TableCell>
-                      <TableCell className="tabular-nums">
-                        {formatCount(outcome.medianRunnerMinutes)}
-                      </TableCell>
+                      <TableCell muted>{outcome.mode}</TableCell>
+                      <TableCell>{outcome.runs}</TableCell>
+                      <TableCell>{formatCount(outcome.medianRunnerMinutes)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
           </section>
         </>

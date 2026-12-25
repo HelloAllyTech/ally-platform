@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { ComboBox, NumberInput } from "@ally-ui-mono/ui-shared";
+import { Button, Combobox, Field } from "@ally-ui-mono/design-system";
+import { NumberInput } from "@ally-ui-mono/ui-shared";
 import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { Tag, TextArea as CarbonTextArea } from "@components/design-system-v2/adapters/Controls";
@@ -101,9 +101,11 @@ const JsonArea: React.FC<{
 }> = ({ id, label, value, onChange }) => {
   const [text, setText] = useState(() => JSON.stringify(value ?? [], null, 2));
   const [bad, setBad] = useState(false);
-  useEffect(() => {
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
     setText(JSON.stringify(value ?? [], null, 2));
-  }, [value]);
+  }
   return (
     <CarbonTextArea
       id={id}
@@ -326,17 +328,17 @@ export const LeversForm: React.FC<FormProps> = ({ value: t, onChange, issues, me
       ))}
 
       {unset.length > 0 && (
-        <ComboBox
-          id="template-lever-add"
-          titleText={L.add}
-          placeholder={L.addPlaceholder}
-          items={unset}
-          selectedItem={null}
-          itemToString={(item: TemplateLeverMeta | null) => item?.label ?? ""}
-          onChange={({ selectedItem }: { selectedItem: TemplateLeverMeta | null }) => {
-            if (selectedItem) setLever(selectedItem.key, startingValue(selectedItem.value));
-          }}
-        />
+        <Field label={L.add}>
+          <Combobox
+            placeholder={L.addPlaceholder}
+            options={unset.map(item => ({ value: item.key, label: item.label }))}
+            value=""
+            onValueChange={key => {
+              const selectedItem = unset.find(item => item.key === key);
+              if (selectedItem) setLever(selectedItem.key, startingValue(selectedItem.value));
+            }}
+          />
+        </Field>
       )}
     </div>
   );

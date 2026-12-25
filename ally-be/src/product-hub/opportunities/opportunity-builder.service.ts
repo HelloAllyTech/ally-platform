@@ -231,14 +231,15 @@ export class OpportunityBuilderService {
   /** The leader, the idea's owner and the people Settings names are told (never the sender). */
   private async tell(facts: OpportunityFacts, by: number) {
     const settings = await this.store.leaderSettings().catch(() => null);
+    // Without Settings, still its leader and the idea's owner.
     const to = new Set<number>(
-      [
-        facts.leaderUserId,
-        facts.ownerUserId,
-        ...(settings?.buildWatcherUserIds ?? []),
-      ]
-        .filter((x): x is number => x != null)
-        .map(Number),
+      settings?.jobs.ids('told_build', {
+        ideaOwnerId: facts.ownerUserId,
+        leaderUserId: facts.leaderUserId,
+      }) ??
+        [facts.leaderUserId, facts.ownerUserId]
+          .filter((x): x is number => x != null)
+          .map(Number),
     );
     to.delete(by);
     const text =

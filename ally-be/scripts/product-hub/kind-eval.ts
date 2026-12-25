@@ -16,11 +16,15 @@
  */
 import {
   AUTO_KINDS,
-  KIND_QUESTION,
   KIND_READER_MODEL,
+  kindQuestion,
   parseKindAnswer,
   type AutoKind,
 } from '../../src/product-hub/front-door/hub-kind-reader';
+import { DEFAULT_DEFINITIONS } from '../../src/product-hub/decision-rules/definitions.rules';
+
+/** Settings' definitions as they start; edit them here to try a new wording. */
+const KIND_QUESTION = kindQuestion(DEFAULT_DEFINITIONS.words);
 
 const CASES: [AutoKind, string][] = [
   // Notes: observations, feedback, wishes. Nobody needs to reply.

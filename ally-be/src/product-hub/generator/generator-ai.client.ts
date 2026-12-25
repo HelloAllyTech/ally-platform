@@ -5,6 +5,7 @@ import { AppConfigService } from 'src/config/config.service';
 import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import { GENERATOR_LIMITS } from './generator.constants';
 import type { PackedOpportunity } from './generator.store';
+import type { AskKind, LessonFrom } from './ask.constants';
 
 /**
  * Chunk 13g: what ally-be posts to ally-ai to start a generator run (the brief's contract,
@@ -37,6 +38,10 @@ export interface GenerationRunRequest {
     createdAt: string;
     /** 12-23: a plan saved from Claude Code: it meets the evidence bar by itself. */
     plan?: true;
+    /** 12-25: what a person said when asked whether it is a bug. */
+    bugAnswer?: 'bug' | 'not_bug';
+    /** 12-25: already a bug report or in a live proposal: not read for being a bug on its own. */
+    takenUp?: true;
   }[];
   /** Piece 7 (12-18): signals from every other source, in one shape. */
   signals?: PackedSignal[];
@@ -57,6 +62,8 @@ export interface GenerationRunRequest {
   prdSections: string[];
   /** 12-23: what the Hub's words mean and what makes an opportunity good, for every role. */
   definitions?: string;
+  /** 12-25: the same words one by one: what the bug check asks. An older ally-ai ignores it. */
+  definitionWords?: Record<string, { is: string; isNot: string }>;
   /** Piece 12: the Opportunity case's criteria; drafts answer these in place of prdSections. */
   caseCriteria?: {
     key: string;
@@ -91,6 +98,22 @@ export interface GenerationRunRequest {
   themeBuckets?: Record<string, string>;
   /** 12-24: in `draft_candidates`, whether a person chose them (false: the agent's own pick). */
   ownerChosen?: boolean;
+  /**
+   * 12-25: how many questions it may ask before dropping. Absent: it never asks.
+   */
+  askLimits?: { perIdea: number; perRun: number };
+  /** 12-25: what the drafter learned, a person's lessons first. */
+  lessons?: { id: string; text: string; from: LessonFrom }[];
+  /** 12-25: lessons a person removed; never learned again. */
+  removedLessons?: string[];
+  /** 12-25: a few accepted proposals, unchanged ones first. */
+  examples?: {
+    title: string;
+    summary: string;
+    prd: Record<string, string>;
+    /** What people changed before accepting, by section. */
+    edited: { section: string; before: string; after: string }[];
+  }[];
   candidates?: {
     draftId: string;
     themeKey: string;
@@ -98,6 +121,26 @@ export interface GenerationRunRequest {
     problem: string;
     bucket: string;
     laneId: string | null;
+    /** 12-25: a person picked it, not the agent. */
+    picked: boolean;
+    /** 12-25: what people answered while it waited, each an answer from that person. */
+    answers?: {
+      questionId: string;
+      kind: AskKind;
+      question: string;
+      answer: string;
+      userId: number;
+      name: string | null;
+      at: string;
+      /** They wrote one of the notes it rests on: not a second source. */
+      ownNote: boolean;
+    }[];
+    /** 12-25: what was written before it asked, to go on from. */
+    draft?: {
+      summary: string;
+      prd: Record<string, string>;
+      claims: { section: string; text: string; signalRefs: string[] }[];
+    };
     signals: {
       ref: string;
       source: string;
@@ -106,6 +149,8 @@ export interface GenerationRunRequest {
       seenAt: string;
       quote: string | null;
       authorUserId: number | null;
+      /** 12-25: a saved plan: it meets the evidence bar by itself. */
+      plan?: true;
     }[];
   }[];
 }

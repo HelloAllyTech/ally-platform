@@ -1,13 +1,13 @@
 import React from "react";
 
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 
 /** The console's plain table: header row plus rows, the same classes the calibration tab uses. */
 export const ConsoleTable: React.FC<{
@@ -15,34 +15,26 @@ export const ConsoleTable: React.FC<{
   rows: Array<{ key: string; cells: React.ReactNode[]; testId?: string }>;
   testId?: string;
 }> = ({ headers, rows, testId }) => (
-  <div className="overflow-x-auto">
-    <Table className="w-full border-collapse text-left" data-testid={testId}>
-      <TableHead>
-        <TableRow className="border-b border-border-light text-sm text-typography-700">
-          {headers.map((h, i) => (
-            <TableHeader key={i} className="py-3 pr-4 font-medium">
-              {h}
-            </TableHeader>
+  <TableFrame aria-label="Console table" bare data-testid={testId}>
+    <TableHead>
+      <TableRow header>
+        {headers.map((h, i) => (
+          <TableHeader key={i}>{h}</TableHeader>
+        ))}
+      </TableRow>
+    </TableHead>
+    <TableBody>
+      {rows.map(r => (
+        <TableRow key={r.key} data-testid={r.testId}>
+          {r.cells.map((c, i) => (
+            <TableCell key={i} top>
+              {c}
+            </TableCell>
           ))}
         </TableRow>
-      </TableHead>
-      <TableBody>
-        {rows.map(r => (
-          <TableRow
-            key={r.key}
-            className="border-b border-border-light text-sm text-typography-900"
-            data-testid={r.testId}
-          >
-            {r.cells.map((c, i) => (
-              <TableCell key={i} className="py-3 pr-4 align-top">
-                {c}
-              </TableCell>
-            ))}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  </div>
+      ))}
+    </TableBody>
+  </TableFrame>
 );
 
 export const formatWhen = (iso: string | null | undefined): string =>

@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Field, Select } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderSettingsQuery,
   useGetValidatedAgentTurnsQuery,
@@ -11,7 +11,6 @@ import {
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { ValidatedAgentTurnsSettings } from "@types";
@@ -40,6 +39,11 @@ const GEMINI_MODEL_OPTIONS = [
 /** Everything opencode can run: it is a harness over the same vendors, so both lists apply. */
 const OPENCODE_MODEL_OPTIONS = [...GEMINI_MODEL_OPTIONS, ...CLAUDE_CODE_MODEL_OPTIONS];
 
+const MODEL_SELECT_OPTIONS = OPENCODE_MODEL_OPTIONS.map(option => ({
+  value: option.value,
+  label: option.text,
+}));
+
 /** Builder's three tiers, trimmed to just the fields this tab edits. */
 type BuilderModelDraft = {
   plannerModel: string | null;
@@ -59,9 +63,20 @@ const BuilderModelSection: React.FC = () => {
   const builderStrings = en.builder.settings;
   const { data, isLoading, isError } = useGetBuilderSettingsQuery();
   const [updateSettings, { isLoading: isSaving }] = useUpdateBuilderSettingsMutation();
-  const [draft, setDraft] = useState<BuilderModelDraft | null>(null);
+  const [draft, setDraft] = useState<BuilderModelDraft | null>(() =>
+    data
+      ? {
+          plannerModel: data.plannerModel,
+          coderModel: data.coderModel,
+          verifierModel: data.verifierModel,
+        }
+      : null,
+  );
 
-  useEffect(() => {
+  // Re-seed the draft whenever the server data changes (state adjusted during render).
+  const [seededFrom, setSeededFrom] = useState(data);
+  if (data !== seededFrom) {
+    setSeededFrom(data);
     if (data) {
       setDraft({
         plannerModel: data.plannerModel,
@@ -69,7 +84,7 @@ const BuilderModelSection: React.FC = () => {
         verifierModel: data.verifierModel,
       });
     }
-  }, [data]);
+  }
 
   const set = (key: keyof BuilderModelDraft, value: string | null) =>
     setDraft(current => (current ? { ...current, [key]: value } : current));
@@ -107,39 +122,36 @@ const BuilderModelSection: React.FC = () => {
       ) : (
         <>
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Select
-              id="settings-ai-models-builder-planner-model"
-              labelText={builderStrings.plannerModelLabel}
-              value={draft.plannerModel ?? ""}
-              onChange={event => set("plannerModel", event.target.value || null)}
-            >
-              <SelectItem value="" text={builderStrings.modelPlaceholder} />
-              {OPENCODE_MODEL_OPTIONS.map(option => (
-                <SelectItem key={option.value} value={option.value} text={option.text} />
-              ))}
-            </Select>
-            <Select
-              id="settings-ai-models-builder-coder-model"
-              labelText={builderStrings.coderModelLabel}
-              value={draft.coderModel ?? ""}
-              onChange={event => set("coderModel", event.target.value || null)}
-            >
-              <SelectItem value="" text={builderStrings.modelPlaceholder} />
-              {OPENCODE_MODEL_OPTIONS.map(option => (
-                <SelectItem key={option.value} value={option.value} text={option.text} />
-              ))}
-            </Select>
-            <Select
-              id="settings-ai-models-builder-verifier-model"
-              labelText={builderStrings.verifierModelLabel}
-              value={draft.verifierModel ?? ""}
-              onChange={event => set("verifierModel", event.target.value || null)}
-            >
-              <SelectItem value="" text={builderStrings.modelPlaceholder} />
-              {OPENCODE_MODEL_OPTIONS.map(option => (
-                <SelectItem key={option.value} value={option.value} text={option.text} />
-              ))}
-            </Select>
+            <Field label={builderStrings.plannerModelLabel}>
+              <Select
+                value={draft.plannerModel ?? ""}
+                onValueChange={value => set("plannerModel", value || null)}
+                options={[
+                  { value: "", label: builderStrings.modelPlaceholder },
+                  ...MODEL_SELECT_OPTIONS,
+                ]}
+              />
+            </Field>
+            <Field label={builderStrings.coderModelLabel}>
+              <Select
+                value={draft.coderModel ?? ""}
+                onValueChange={value => set("coderModel", value || null)}
+                options={[
+                  { value: "", label: builderStrings.modelPlaceholder },
+                  ...MODEL_SELECT_OPTIONS,
+                ]}
+              />
+            </Field>
+            <Field label={builderStrings.verifierModelLabel}>
+              <Select
+                value={draft.verifierModel ?? ""}
+                onValueChange={value => set("verifierModel", value || null)}
+                options={[
+                  { value: "", label: builderStrings.modelPlaceholder },
+                  ...MODEL_SELECT_OPTIONS,
+                ]}
+              />
+            </Field>
           </div>
           <div className="mt-4">
             <Button kind="primary" size="sm" disabled={isSaving} onClick={() => void handleSave()}>

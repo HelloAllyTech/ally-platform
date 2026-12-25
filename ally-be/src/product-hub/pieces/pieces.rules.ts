@@ -1,8 +1,6 @@
 import type {
   ProductHubAnswerer,
-  ProductHubDecisionRole,
   ProductHubEvidenceRule,
-  ProductHubHolderKind,
   ProductHubRequirement,
 } from '../constants/product-hub.constants';
 import {
@@ -107,73 +105,22 @@ export interface CriterionRule {
 }
 
 /**
- * Whether a person's answer counts for a criterion: the idea owner for `idea_owner`; a holder
- * of the criterion's tag for `expertise`; a holder of one of the piece's default tags for
- * `piece_expertise`. Anyone may still record an answer; it just doesn't meet an `answer` rule.
+ * Whether a person's answer counts for a criterion: anyone Settings lists for the piece (12-25,
+ * "Answers questions about"), and the idea's owner where the check asks them. Anyone may still
+ * record an answer; it just doesn't meet an `answer` rule.
  */
 export function answererAllowed(
-  criterion: Pick<CriterionRule, 'answeredBy' | 'expertiseTagId'>,
+  criterion: Pick<CriterionRule, 'answeredBy'>,
   who: {
     userId: number;
     ideaOwnerId: number;
-    userTagIds: ReadonlySet<string>;
-    pieceTagIds: readonly string[];
+    answererIds: readonly number[];
   },
 ): boolean {
-  switch (criterion.answeredBy) {
-    case 'idea_owner':
-      return who.userId === who.ideaOwnerId;
-    case 'expertise':
-      return (
-        !!criterion.expertiseTagId &&
-        who.userTagIds.has(criterion.expertiseTagId)
-      );
-    case 'piece_expertise':
-      return who.pieceTagIds.some((t) => who.userTagIds.has(t));
-    default:
-      return false;
-  }
-}
-
-export interface ReopenHolder {
-  holderKind: ProductHubHolderKind;
-  holderRole: ProductHubDecisionRole | null;
-  holderUserId: number | null;
-}
-
-/**
- * Whether this person holds the `reopen_piece` decision for this piece (Settings, PRD §7.3).
- * No row reads as the seeded default: the idea owner or the piece's expertise.
- */
-export function holdsReopen(
-  holder: ReopenHolder | null,
-  who: {
-    userId: number;
-    ideaOwnerId: number;
-    productOwnerUserId: number | null;
-    userTagIds: ReadonlySet<string>;
-    pieceTagIds: readonly string[];
-  },
-): boolean {
-  const h: ReopenHolder = holder ?? {
-    holderKind: 'role',
-    holderRole: 'idea_owner_or_piece_expertise',
-    holderUserId: null,
-  };
-  if (h.holderKind === 'person') return h.holderUserId === who.userId;
-  switch (h.holderRole) {
-    case 'product_owner':
-      return who.productOwnerUserId === who.userId;
-    case 'idea_owner':
-      return who.ideaOwnerId === who.userId;
-    case 'idea_owner_or_piece_expertise':
-      return (
-        who.ideaOwnerId === who.userId ||
-        who.pieceTagIds.some((t) => who.userTagIds.has(t))
-      );
-    default:
-      return false;
-  }
+  return (
+    who.answererIds.includes(who.userId) ||
+    (criterion.answeredBy === 'idea_owner' && who.userId === who.ideaOwnerId)
+  );
 }
 
 // ── Verdicts and the lock rule (HP3) ───────────────────────────────────────────

@@ -1,19 +1,28 @@
 import React, { useEffect, useRef } from "react";
 
-import { decisionRulesCopy as c } from "../copy";
+import { decisionRulesCopy as c, peopleCopy } from "../copy";
 import { Button } from "../HubButton";
+import { usePhone } from "../usePhone";
 
-/** The page's side panel: Escape, Close or a click outside it closes it. */
+/**
+ * The page's side panel: Escape, Close or a click outside it closes it. With edits not saved yet
+ * (`held`), only its own buttons do.
+ */
 export const SidePanel: React.FC<{
   title: string;
   onClose: () => void;
+  wide?: boolean;
+  held?: boolean;
+  /** Buttons that stay in sight at the bottom, in place of Close (on a phone, Back is at the top). */
+  footer?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ title, onClose, children }) => {
+}> = ({ title, onClose, wide, held, footer, children }) => {
+  const phone = usePhone();
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {
-    close.current = onClose;
-  }, [onClose]);
+    close.current = held ? () => undefined : onClose;
+  }, [onClose, held]);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     box.current?.focus();
@@ -40,15 +49,33 @@ export const SidePanel: React.FC<{
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="flex h-full w-[440px] max-w-full flex-col gap-4 overflow-y-auto bg-white p-6 outline-none"
+        className={`flex h-full max-w-full flex-col bg-white outline-none ${
+          wide ? "w-[520px] max-md:w-full" : "w-[440px]"
+        }`}
       >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="m-0 min-w-0 text-lg font-semibold">{title}</h2>
-          <Button kind="ghost" size="sm" onClick={onClose}>
-            {c.panel.close}
-          </Button>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6 max-md:px-4">
+          {footer && phone && (
+            <div className="-ml-3">
+              <Button kind="ghost" size="sm" onClick={onClose}>
+                {peopleCopy.back}
+              </Button>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="m-0 min-w-0 text-lg font-semibold">{title}</h2>
+            {!footer && (
+              <Button kind="ghost" size="sm" onClick={onClose}>
+                {c.panel.close}
+              </Button>
+            )}
+          </div>
+          <div className="grid content-start gap-4">{children}</div>
         </div>
-        <div className="grid content-start gap-4">{children}</div>
+        {footer && (
+          <div className="flex gap-2 border-0 border-t border-solid border-border-light px-6 py-4 max-md:px-4">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

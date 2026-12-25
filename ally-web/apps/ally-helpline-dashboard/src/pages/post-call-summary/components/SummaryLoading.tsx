@@ -4,8 +4,7 @@ import { Check, Info, CircleX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Loading } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
 import { SummaryGenenerationVideo } from "@assets";
 import {
   NotesIcon,
@@ -221,8 +220,7 @@ const SummaryLoading: FC<SummaryLoadingProps> = ({
       case ChatSummaryStatus.SUCCESS:
         return (
           <Button variant={ButtonVariant.SECONDARY} disabled={true} className="w-72">
-            <Loading small withOverlay={false} className="!h-4 !w-4" />{" "}
-            {t("summaryLoading.settingUp")}
+            <Spinner size="sm" label={t("summaryLoading.settingUp")} showLabel />
           </Button>
         );
       case ChatSummaryStatus.IN_PROGRESS:
@@ -243,7 +241,7 @@ const SummaryLoading: FC<SummaryLoadingProps> = ({
               onClick={onReadyButtonClick}
               className=" w-full sm:w-40 font-primary"
             >
-              {isSummaryRefetching && <Loading small withOverlay={false} className="!h-4 !w-4" />}
+              {isSummaryRefetching && <Spinner size="sm" label="Loading" />}
               {t("summaryLoading.seeIfReady")}
             </Button>
           </>

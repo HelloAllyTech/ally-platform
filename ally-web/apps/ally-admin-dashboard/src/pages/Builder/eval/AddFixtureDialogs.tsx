@@ -2,14 +2,14 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox, Field } from "@ally-ui-mono/design-system";
 import {
   useCreateBuilderEvalFixtureFromExportMutation,
   useCreateBuilderEvalFixtureFromSessionMutation,
   useGetBuilderSessionsQuery,
   useImportBuilderEvalFixturesMutation,
 } from "@api";
-import { Modal, Select, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Modal, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderEvalFixture } from "@types";
 import { getErrorMessage } from "@utils/errorMessage";
@@ -91,31 +91,31 @@ export const FromSessionDialog: React.FC<DialogProps> = ({ onClose, onCreated })
       <div className="flex flex-col gap-4">
         <p className="text-sm text-typography-700">{strings.intro}</p>
 
-        <Select
-          id="builder-eval-from-session"
-          labelText={strings.sessionLabel}
-          value={sessionId}
-          disabled={isLoading}
-          invalid={isError}
-          invalidText={strings.loadFailed}
-          onChange={event => pick(event.target.value)}
-        >
-          <SelectItem
-            value=""
-            text={isLoading ? strings.loading : sessions.length ? strings.choose : strings.none}
+        <Field label={strings.sessionLabel} error={isError ? strings.loadFailed : undefined}>
+          <Combobox
+            value={sessionId}
+            disabled={isLoading}
+            onValueChange={pick}
+            options={[
+              {
+                value: "",
+                label: isLoading
+                  ? strings.loading
+                  : sessions.length
+                    ? strings.choose
+                    : strings.none,
+              },
+              ...sessions.map(session => ({
+                value: session.id,
+                label: strings.option(
+                  session.title,
+                  en.builder.status[session.status] ?? session.status,
+                  session.createdAt,
+                ),
+              })),
+            ]}
           />
-          {sessions.map(session => (
-            <SelectItem
-              key={session.id}
-              value={session.id}
-              text={strings.option(
-                session.title,
-                en.builder.status[session.status] ?? session.status,
-                session.createdAt,
-              )}
-            />
-          ))}
-        </Select>
+        </Field>
 
         <TextInput
           id="builder-eval-from-session-name"

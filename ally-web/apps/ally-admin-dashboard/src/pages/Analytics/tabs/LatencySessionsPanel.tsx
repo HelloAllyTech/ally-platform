@@ -1,20 +1,21 @@
 import { useMemo } from "react";
 
 import {
-  ComboBox,
-  SkeletonPlaceholder,
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+  Combobox,
+  Field,
+  InlineMessage,
+  Skeleton,
+} from "@ally-ui-mono/design-system";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import { AnalyticsWindowQuery, useGetSimulationsQuery } from "@api";
 import { Button, EmptyState } from "@components";
 import { LineChart } from "@components/charts";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
 import { formatDate } from "@utils";
 
@@ -106,16 +107,14 @@ export const LatencySessionsPanel = ({
     >
       <div className="flex flex-col gap-4">
         <div className="w-full sm:w-72">
-          <ComboBox
-            id="latency-sessions-scenario"
-            size="sm"
-            titleText="Simulation"
-            placeholder="Search simulations…"
-            items={scenarioItems}
-            selectedItem={selectedScenario}
-            itemToString={item => item?.label ?? ""}
-            onChange={({ selectedItem }) => setScenarioId(selectedItem?.id ?? undefined)}
-          />
+          <Field label="Simulation">
+            <Combobox
+              placeholder="Search simulations…"
+              options={scenarioItems.map(i => ({ value: String(i.id), label: i.label }))}
+              value={selectedScenario ? String(selectedScenario.id) : undefined}
+              onValueChange={value => setScenarioId(value ? Number(value) : undefined)}
+            />
+          </Field>
         </div>
 
         {!scenarioId ? (
@@ -126,13 +125,9 @@ export const LatencySessionsPanel = ({
           />
         ) : isError ? (
           <div className="flex flex-col items-start gap-4">
-            <InlineNotification
-              kind="error"
-              lowContrast
-              hideCloseButton
-              title="Couldn't load session latency"
-              subtitle="There was a problem fetching this simulation's sessions."
-            />
+            <InlineMessage tone="danger" title="Couldn't load session latency">
+              There was a problem fetching this simulation's sessions.
+            </InlineMessage>
             <Button
               variant={ButtonVariant.SECONDARY}
               onClick={() => refetch()}
@@ -142,7 +137,7 @@ export const LatencySessionsPanel = ({
             </Button>
           </div>
         ) : isLoading ? (
-          <SkeletonPlaceholder className="analytics-chart-skeleton" />
+          <Skeleton block />
         ) : (
           <>
             {summary && (
@@ -171,67 +166,50 @@ export const LatencySessionsPanel = ({
                     <LineChart data={trendSeries} options={trendOptions} />
                   </ScrollableChart>
                 )}
-                <Table className="w-full text-left border-collapse">
+                <TableFrame aria-label="Latency by session" bare>
                   <TableHead>
-                    <TableRow className="border-b border-border-light text-sm text-typography-700">
-                      <TableHeader className="py-3 pr-4 font-medium">Session</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">Started</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">Turns</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">Response</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">EOU</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">STT finalize</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">LLM TTFT</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">
-                        Knowledge retrieval
-                      </TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">Process events</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">Branching</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">Orchestration</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">LLM response</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">TTS TTFB</TableHeader>
-                      <TableHeader className="py-3 pr-4 font-medium">Behaviors</TableHeader>
+                    <TableRow header>
+                      <TableHeader>Session</TableHeader>
+                      <TableHeader>Started</TableHeader>
+                      <TableHeader>Turns</TableHeader>
+                      <TableHeader>Response</TableHeader>
+                      <TableHeader>EOU</TableHeader>
+                      <TableHeader>STT finalize</TableHeader>
+                      <TableHeader>LLM TTFT</TableHeader>
+                      <TableHeader>Knowledge retrieval</TableHeader>
+                      <TableHeader>Process events</TableHeader>
+                      <TableHeader>Branching</TableHeader>
+                      <TableHeader>Orchestration</TableHeader>
+                      <TableHeader>LLM response</TableHeader>
+                      <TableHeader>TTS TTFB</TableHeader>
+                      <TableHeader>Behaviors</TableHeader>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {rows.map(row => (
-                      <TableRow
-                        key={row.scenarioSessionId}
-                        className="border-b border-border-light text-sm text-typography-900"
-                      >
-                        <TableCell className="py-3 pr-4 font-mono text-xs">
-                          {row.scenarioSessionId.slice(0, 8)}
+                      <TableRow key={row.scenarioSessionId}>
+                        <TableCell>
+                          <span className="font-mono text-xs">
+                            {row.scenarioSessionId.slice(0, 8)}
+                          </span>
                         </TableCell>
-                        <TableCell className="py-3 pr-4">
-                          {row.occurredAt ? formatDate(row.occurredAt) : "—"}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4">{row.turnCount}</TableCell>
-                        <TableCell className="py-3 pr-4">
-                          {formatMs(row.avgResponseLatencyMs)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4">{formatMs(row.avgEouDelayMs)}</TableCell>
-                        <TableCell className="py-3 pr-4">
-                          {formatMs(row.avgSttFinalizeMs)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4">{formatMs(row.avgLlmTtftMs)}</TableCell>
-                        <TableCell className="py-3 pr-4">
-                          {formatMs(row.avgKnowledgeRetrievalMs)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4">
-                          {formatMs(row.avgProcessEventsMs)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4">{formatMs(row.avgBranchingMs)}</TableCell>
-                        <TableCell className="py-3 pr-4">
-                          {formatMs(row.avgOrchestrationMs)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4">
-                          {formatMs(row.avgLlmResponseMs)}
-                        </TableCell>
-                        <TableCell className="py-3 pr-4">{formatMs(row.avgTtsTtfbMs)}</TableCell>
-                        <TableCell className="py-3 pr-4">{formatMs(row.avgBehaviorsMs)}</TableCell>
+                        <TableCell>{row.occurredAt ? formatDate(row.occurredAt) : "—"}</TableCell>
+                        <TableCell>{row.turnCount}</TableCell>
+                        <TableCell>{formatMs(row.avgResponseLatencyMs)}</TableCell>
+                        <TableCell>{formatMs(row.avgEouDelayMs)}</TableCell>
+                        <TableCell>{formatMs(row.avgSttFinalizeMs)}</TableCell>
+                        <TableCell>{formatMs(row.avgLlmTtftMs)}</TableCell>
+                        <TableCell>{formatMs(row.avgKnowledgeRetrievalMs)}</TableCell>
+                        <TableCell>{formatMs(row.avgProcessEventsMs)}</TableCell>
+                        <TableCell>{formatMs(row.avgBranchingMs)}</TableCell>
+                        <TableCell>{formatMs(row.avgOrchestrationMs)}</TableCell>
+                        <TableCell>{formatMs(row.avgLlmResponseMs)}</TableCell>
+                        <TableCell>{formatMs(row.avgTtsTtfbMs)}</TableCell>
+                        <TableCell>{formatMs(row.avgBehaviorsMs)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                </TableFrame>
               </>
             )}
 

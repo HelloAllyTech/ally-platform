@@ -4,7 +4,7 @@ import { Mic } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Loading } from "@ally-ui-mono/ui-shared";
+import { Spinner } from "@ally-ui-mono/design-system";
 import {
   useCreateNoteMutation,
   useGenerateNoteFromAudioMutation,
@@ -708,7 +708,7 @@ const CreateNoteDrawer: FC<CreateNoteDrawerProps> = ({ open, onClose, onNoteRead
     if (isDefinitionsLoading || isSummaryFieldsLoading) {
       return (
         <div className="flex justify-center py-6" data-testid="create-note-loading">
-          <Loading small withOverlay={false} />
+          <Spinner size="sm" label="Loading" />
         </div>
       );
     }

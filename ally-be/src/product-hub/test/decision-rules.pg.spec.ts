@@ -3,12 +3,13 @@ import { DataSource, type QueryRunner } from 'typeorm';
 import { AddProductHubDefinitions1996560000000 } from '../../database/migrations/1996560000000-AddProductHubDefinitions';
 import { DEFAULT_DEFINITIONS } from '../decision-rules/definitions.rules';
 import { HubDefinitionsService } from '../decision-rules/hub-definitions.service';
+import { InterviewStore, routeCard } from '../interview/interview.store';
 import { DecisionRulesService } from '../decision-rules/decision-rules.service';
 import { GeneratorStore } from '../generator/generator.store';
 import { SqlPieceTx } from '../pieces/pieces.store';
 
 /**
- * Settings › How things get decided (12-23) against real Postgres: a save, what new ideas and the
+ * Settings › Opportunities (12-23) against real Postgres: a save, what new ideas and the
  * Hub agent then read, and that an idea already pinned keeps its version. All rolled back.
  *
  * Runs only when `PRODUCT_HUB_TEST_DB` is a connection URL to a database migrated to the latest
@@ -41,8 +42,8 @@ describePg('How things get decided, in Postgres (12-23)', () => {
       transaction: (fn: (x: typeof m) => unknown) => fn(m),
     } as unknown as DataSource;
     service = new DecisionRulesService(db, {
-      assertEdit: async () => undefined,
-      canEdit: async () => true,
+      assertSettings: async () => undefined,
+      peopleIds: async () => new Set([user]),
     } as never);
     store = new GeneratorStore(db);
   });
@@ -131,10 +132,125 @@ describePg('How things get decided, in Postgres (12-23)', () => {
     expect(row.n).toBe('4');
   });
 
+  it('a check may ask a role or a person, for that check only', async () => {
+    const [{ id: roleId }] = await qr.manager.query(
+      `INSERT INTO "product_hub_roles" ("name") VALUES ('[TEST] asks') RETURNING "id"`,
+    );
+    const body = await input();
+    delete (body as { limits?: unknown }).limits;
+    const [first, second] = body.manual;
+    const manual = [
+      { ...first, who: 'person' as const, askRoleId: roleId },
+      { ...second, who: 'person' as const, askUserId: user },
+      ...body.manual.slice(2),
+    ];
+    await expect(service.save({ ...body, manual }, user)).rejects.toThrow(
+      'Nobody is in the role',
+    );
+    await qr.manager.query(
+      `INSERT INTO "product_hub_role_people" ("roleId", "userId", "position") VALUES ($1, $2, 0)`,
+      [roleId, user],
+    );
+    const { rules } = await service.save({ ...body, manual }, user);
+    expect(rules.manual[0].askRoleId).toBe(roleId);
+    expect(rules.manual[1].askUserId).toBe(user);
+    expect(rules.roles).toContainEqual({
+      id: roleId,
+      name: '[TEST] asks',
+      people: 1,
+    });
+
+    // The question goes to them: held, with its move and their update; anything else to the owner.
+    const tx = await newIdea();
+    await pinNow(tx);
+    const interviews = new InterviewStore({
+      query: qr.manager.query.bind(qr.manager),
+      transaction: (fn: (x: unknown) => unknown) => fn(qr.manager),
+    } as never);
+    const piece = (await tx.pieces()).find(
+      (p) => p.pieceKey === 'opportunity_case',
+    )!;
+    const asked = await interviews.askedOf(piece.id);
+    expect(asked.get(first.key)).toEqual([user]);
+    const route = (keys: string[], hub = true, owner = -1) =>
+      routeCard(interviews, async () => hub, {
+        ideaPieceId: piece.id,
+        ownerUserId: owner,
+        keys,
+      });
+    expect(await route([first.key, body.manual[2].key])).toEqual({
+      keys: [first.key],
+      to: user,
+    });
+    expect((await route([first.key], false)).to).toBeNull();
+    expect((await route([first.key], true, user)).to).toBeNull();
+    const [{ ideaId }] = await qr.manager.query(
+      `SELECT "ideaId" FROM "product_hub_idea_pieces" WHERE "id" = $1`,
+      [piece.id],
+    );
+    const [{ id: runId }] = await qr.manager.query(
+      `INSERT INTO "product_hub_interview_runs" ("ideaId", "ideaPieceId", "pass", "trigger", "startedByUserId", "capUsd")
+       VALUES ($1, $2, 'fast', 'start', $3, 1) RETURNING "id"`,
+      [ideaId, piece.id, user],
+    );
+    const id = await interviews.insertQuestion({
+      ideaId,
+      ideaPieceId: piece.id,
+      runId,
+      criterionKeys: [first.key],
+      text: 'Who?',
+      why: 'x',
+      researchNote: null,
+      format: 'open',
+      options: [],
+      passTo: user,
+    });
+    const [q] = await qr.manager.query(
+      `SELECT q."status", q."holderUserId", m."kind", m."toUserId", n."text"
+         FROM "product_hub_interview_questions" q
+         JOIN "product_hub_question_moves" m ON m."questionId" = q."id"
+         JOIN "product_hub_notifications" n ON n."questionId" = q."id" WHERE q."id" = $1`,
+      [id],
+    );
+    expect(q).toMatchObject({
+      status: 'passed',
+      holderUserId: user,
+      kind: 'pass',
+      toUserId: user,
+      text: 'A question on "[TEST] rules" is yours to answer.',
+    });
+  });
+
+  it('the agent asks whoever its own check names, then who answers about that topic', async () => {
+    const body = await input();
+    const notes = body.notes.map((x, i) => (i ? x : { ...x, askUserId: user }));
+    await service.save({ ...body, notes }, user);
+    expect(await store.checkAsk(notes[0].key)).toEqual({
+      named: [user],
+      pieceKey: expect.any(String),
+    });
+    expect((await store.checkAsk(notes[1].key))!.named).toEqual([]);
+    expect(await store.checkAsk('nope')).toBeNull();
+  });
+
+  it('question limits save on their own, without a new version', async () => {
+    const body = await input();
+    delete (body as { limits?: unknown }).limits;
+    const out = await service.save(
+      { ...body, questions: { min: 1, max: 4 } },
+      user,
+    );
+    expect(out.version).toBe(body.baseVersion);
+    expect(out.rules.questions).toEqual({ min: 1, max: 4 });
+    await expect(
+      service.save({ ...body, questions: { min: 5, max: 4 } }, user),
+    ).rejects.toThrow("can't be more than the most");
+  });
+
   it('an old version can be read and saved again, checks and all', async () => {
     const first = await input();
     await service.save({ ...first, manual: first.manual.slice(0, 3) }, user);
-    const old = await service.version(first.baseVersion);
+    const old = await service.version(user, first.baseVersion);
     expect(old.manual).toEqual(first.manual);
     const again = await service.save(
       {
@@ -145,7 +261,7 @@ describePg('How things get decided, in Postgres (12-23)', () => {
       user,
     );
     expect(again.rules.manual).toEqual(first.manual);
-    const versions = await service.versions();
+    const versions = await service.versions(user);
     expect(versions.filter((v) => v.isCurrent)).toHaveLength(1);
   });
 
@@ -243,7 +359,9 @@ describePg('How things get decided, in Postgres (12-23)', () => {
       ]);
     }
     expect(now.definitions).toEqual(DEFAULT_DEFINITIONS);
-    expect((await service.version(before.version)).manual).toHaveLength(3);
+    expect((await service.version(user, before.version)).manual).toHaveLength(
+      3,
+    );
     // Again does nothing.
     await migration.up(qr);
     expect((await service.current(user)).version).toBe(now.version);

@@ -2,12 +2,11 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox, Field, Select } from "@ally-ui-mono/design-system";
 import type { HubModelRole, HubModelsView } from "@api/productHub";
 import { ROUTES } from "@constants";
 
 import { hubModelsCopy as c } from "../copy";
-import { Select } from "../HubControls";
 
 export const MODEL_ROLES: HubModelRole[] = ["drafter", "critic", "backup"];
 
@@ -36,7 +35,7 @@ export const gradesItself = (view: HubModelsView, draft: ModelsDraft) =>
   bareId(draft.critic || view.defaults.critic) === bareId(draft.drafter || view.defaults.drafter);
 
 /**
- * Settings › Agent, "Which models it uses" (12-17, its own tab until 12-23): one model per Hub
+ * Settings › Agent › Models (12-17): one model per Hub
  * job, from the Language Models list; "" keeps the job on today's model. A prompt's own model in
  * the Skills Store still wins for its one step.
  */
@@ -53,6 +52,14 @@ export const ModelFields: React.FC<{
     const ch = view.choices.find(x => x.model === model);
     return ch ? choiceLabel(ch) : model;
   };
+  const options = (role: HubModelRole) => [
+    { value: "", label: c.defaultOption(labelOf(view.defaults[role])) },
+    ...view.choices.map(ch => ({ value: ch.model, label: choiceLabel(ch) })),
+    // A saved pick that left the list still shows, so the select never lies.
+    ...(draft[role] && !view.choices.some(ch => ch.model === draft[role])
+      ? [{ value: draft[role], label: draft[role] }]
+      : []),
+  ];
   const effective = (role: HubModelRole) => draft[role] || view.defaults[role];
   // The backup is there for when the main call fails: through OpenRouter too, one outage stops both.
   const backupSameRoute = viaOpenRouter(effective("drafter")) && viaOpenRouter(effective("backup"));
@@ -63,25 +70,25 @@ export const ModelFields: React.FC<{
           {c.noChoices}
         </p>
       )}
-      <div className="flex flex-wrap gap-x-8 gap-y-5">
+      <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
         {MODEL_ROLES.map(role => (
-          <div key={role} className="flex w-full max-w-[340px] flex-col gap-1">
-            <Select
-              id={`hub-models-${role}`}
-              labelText={c.roles[role].label}
-              value={draft[role]}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onChange(role, e.target.value)}
-            >
-              <SelectItem value="" text={c.defaultOption(labelOf(view.defaults[role]))} />
-              {view.choices.map(ch => (
-                <SelectItem key={ch.model} value={ch.model} text={choiceLabel(ch)} />
-              ))}
-              {/* A saved pick that left the list still shows, so the select never lies. */}
-              {draft[role] && !view.choices.some(ch => ch.model === draft[role]) && (
-                <SelectItem value={draft[role]} text={draft[role]} />
+          <div key={role} className="flex min-w-0 flex-col gap-1">
+            <Field id={`hub-models-${role}`} label={c.roles[role].label}>
+              {options(role).length >= 8 ? (
+                <Combobox
+                  options={options(role)}
+                  value={draft[role]}
+                  onValueChange={value => onChange(role, value)}
+                />
+              ) : (
+                <Select
+                  options={options(role)}
+                  value={draft[role]}
+                  onValueChange={value => onChange(role, value)}
+                />
               )}
-            </Select>
-            <span className="text-xs text-typography-700">{c.roles[role].hint}</span>
+            </Field>
+            <span className="text-sm text-typography-700">{c.roles[role].hint}</span>
           </div>
         ))}
       </div>

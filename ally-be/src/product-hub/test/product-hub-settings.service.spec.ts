@@ -12,7 +12,6 @@ import {
   ProductHubExpertiseTag,
   ProductHubMatrixCell,
   ProductHubMatrixVersion,
-  ProductHubPersonExpertise,
   ProductHubPiece,
   ProductHubPieceExpertise,
   ProductHubSettings,
@@ -141,7 +140,10 @@ describe('ProductHubSettingsService', () => {
   let store: FakeStore;
   let service: ProductHubSettingsService;
   let access: jest.Mocked<
-    Pick<ProductHubAccessService, 'canEdit' | 'assertEdit' | 'isEligiblePerson'>
+    Pick<
+      ProductHubAccessService,
+      'canEdit' | 'looksAfterSettings' | 'assertSettings' | 'isEligiblePerson'
+    >
   >;
   let ids: {
     tag: string;
@@ -175,7 +177,8 @@ describe('ProductHubSettingsService', () => {
     };
     access = {
       canEdit: jest.fn(async (id: number) => id === EDITOR),
-      assertEdit: jest.fn(async (id: number) => {
+      looksAfterSettings: jest.fn(async (id: number) => id !== READER),
+      assertSettings: jest.fn(async (id: number) => {
         if (id !== EDITOR) throw new ForbiddenException('read only');
       }),
       isEligiblePerson: jest.fn(async (id: number) => id < 100),
@@ -496,9 +499,21 @@ describe('ProductHubSettingsService', () => {
   });
 
   describe('permissions', () => {
-    it('anyone with Hub access reads, and sees whether they can edit', async () => {
-      const view = await service.getAll(READER);
-      expect(view.canEdit).toBe(false);
+    it('shows the tabs only to whoever looks after Settings', async () => {
+      expect(await service.getAll(READER)).toMatchObject({
+        canEdit: false,
+        hubAgent: null,
+        models: null,
+        pieces: [],
+        matrix: null,
+      });
+      // Looking after Settings isn't the old Roadmap import's switch.
+      const keeper = await service.getAll(50);
+      expect(keeper.canEdit).toBe(false);
+      expect(keeper.hubAgent).not.toBeNull();
+      expect(keeper.pieces.length).toBeGreaterThan(0);
+      const view = await service.getAll(EDITOR);
+      expect(view.canEdit).toBe(true);
       expect(view.pieces[0].criteria).toEqual(
         expect.objectContaining({ version: 1, count: 1 }),
       );
@@ -506,7 +521,6 @@ describe('ProductHubSettingsService', () => {
       expect(
         view.matrix?.cells.filter((c) => c.requirement === 'not_used'),
       ).toHaveLength(1);
-      expect((await service.getAll(EDITOR)).canEdit).toBe(true);
     });
 
     it.each([
@@ -529,22 +543,8 @@ describe('ProductHubSettingsService', () => {
         (s: ProductHubSettingsService) =>
           s.saveMatrix({ baseVersion: 1, cells: [] }, READER),
       ],
-      [
-        'decision',
-        (s: ProductHubSettingsService) =>
-          s.updateDecision(
-            'drop_idea',
-            { holder: { kind: 'role', role: 'product_owner' } },
-            READER,
-          ),
-      ],
-      [
-        'tag',
-        (s: ProductHubSettingsService) =>
-          s.createTag({ key: 'qa', name: 'QA' }, READER),
-      ],
     ])(
-      'refuses a %s edit without the Settings permission, writing nothing',
+      'refuses a %s edit from anyone who does not look after that tab, writing nothing',
       async (_, call) => {
         await expect(call(service)).rejects.toBeInstanceOf(ForbiddenException);
         expect(audit()).toHaveLength(0);
@@ -556,28 +556,9 @@ describe('ProductHubSettingsService', () => {
 
   describe('audit', () => {
     it('records who changed what, in the same transaction as the edit', async () => {
-      await service.updateGeneral(
-        { reminderWorkingDays: 3, ownerAssignsLeaders: true },
-        EDITOR,
-      );
-      await service.updateDecision(
-        'edit_settings',
-        {
-          holder: { kind: 'person', userId: 5 },
-          backup: { kind: 'role', role: 'product_owner' },
-        },
-        EDITOR,
-      );
-      await service.setTagPeople(
-        ids.tag,
-        [{ userId: 5, areas: ['Learn'] }, { userId: 6 }],
-        EDITOR,
-      );
-
+      await service.updateGeneral({ reminderWorkingDays: 3 }, EDITOR);
       expect(audit().map((a) => [a.area, a.action, a.actorUserId])).toEqual([
         ['general', 'update', EDITOR],
-        ['decision', 'update', EDITOR],
-        ['people', 'set', EDITOR],
       ]);
       expect(audit()[0].detail).toEqual({
         before: {
@@ -590,7 +571,7 @@ describe('ProductHubSettingsService', () => {
         },
         after: {
           productOwnerUserId: null,
-          ownerAssignsLeaders: true,
+          ownerAssignsLeaders: false,
           reminderWorkingDays: 3,
           composerAgent: false,
           composerReportsBugs: false,
@@ -600,20 +581,22 @@ describe('ProductHubSettingsService', () => {
       expect(store.rows(ProductHubSettings)[0].updatedBy).toBe(EDITOR);
       expect(
         store.queries.filter((q) => q.includes('pg_advisory_xact_lock')),
-      ).toHaveLength(3);
+      ).toHaveLength(1);
 
-      const listed = await service.audit();
+      const listed = await service.audit(EDITOR, 'people');
+      expect(await service.audit(EDITOR, 'agent')).toEqual([]);
+      expect(await service.audit(READER)).toEqual([]);
       expect(listed[0].actor).toEqual({
         userId: EDITOR,
         name: `User ${EDITOR}`,
       });
     });
 
-    it('refuses a person the pickers do not offer', async () => {
+    it('refuses people set the old way, from a page loaded before roles', async () => {
       await expect(
-        service.setTagPeople(ids.tag, [{ userId: 500 }], EDITOR),
-      ).rejects.toThrow('must be a platform admin with Roadmap Manage on');
-      expect(store.rows(ProductHubPersonExpertise)).toHaveLength(0);
+        service.updateGeneral({ productOwnerUserId: 5 }, EDITOR),
+      ).rejects.toThrow('People are set through roles now');
+      expect(audit()).toHaveLength(0);
     });
   });
 
@@ -695,62 +678,6 @@ describe('ProductHubSettingsService', () => {
         backup: 'gemini-2.5-flash',
         picked: [],
       });
-    });
-  });
-
-  describe('decisions', () => {
-    it('"product owner assigns leaders" moves the leader decision to the product owner', async () => {
-      const row = store.rows(ProductHubDecisionRow)[0] as ProductHubDecisionRow;
-      expect(
-        service.effectiveHolder('assign_leader', row, {
-          ownerAssignsLeaders: false,
-        }),
-      ).toEqual({
-        kind: 'role',
-        role: 'idea_owner',
-        userId: null,
-      });
-      expect(
-        service.effectiveHolder('assign_leader', row, {
-          ownerAssignsLeaders: true,
-        }).role,
-      ).toBe('product_owner');
-      expect(
-        service.effectiveHolder('drop_idea', row, { ownerAssignsLeaders: true })
-          .role,
-      ).toBe('idea_owner');
-    });
-
-    it('setting who picks a leader turns the old overruling switch off (12-23)', async () => {
-      const settings = store.rows(ProductHubSettings)[0];
-      settings.ownerAssignsLeaders = true;
-      // The row already says the idea owner: naming them again must still take effect.
-      await service.updateDecision(
-        'assign_leader',
-        { holder: { kind: 'role', role: 'idea_owner' } },
-        EDITOR,
-      );
-      expect(store.rows(ProductHubSettings)[0].ownerAssignsLeaders).toBe(false);
-    });
-
-    it('refuses a role the decision cannot move to, and a backup equal to the holder', async () => {
-      await expect(
-        service.updateDecision(
-          'reassign_agent_idea',
-          { holder: { kind: 'role', role: 'idea_owner' } },
-          EDITOR,
-        ),
-      ).rejects.toThrow("can't make this decision");
-      await expect(
-        service.updateDecision(
-          'drop_idea',
-          {
-            holder: { kind: 'person', userId: 5 },
-            backup: { kind: 'person', userId: 5 },
-          },
-          EDITOR,
-        ),
-      ).rejects.toThrow('someone other than the holder');
     });
   });
 });

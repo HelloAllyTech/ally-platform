@@ -11,20 +11,17 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { RowButton } from "@ally-ui-mono/design-system";
 import {
-  Accordion,
-  AccordionItem,
-  SkeletonPlaceholder,
-  Table,
+  RowButton,
+  Skeleton,
   TableBody,
   TableCell,
-  TableContainer,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { Accordion, AccordionItem, Tile } from "@ally-ui-mono/ui-shared";
 import {
   useAskAnalyticsAgentMutation,
   useGetAnalyticsAgentCatalogQuery,
@@ -183,14 +180,14 @@ const ResultTable = ({ response }: { response: AskAnalyticsAgentResponse }) => {
           className="max-w-full mb-2"
         />
       )}
-      <TableContainer>
+      <div>
         <div
           className="overflow-auto"
           // Bounded height rather than a pager: a few hundred rows is the normal
           // case here, and scrolling keeps the answer above it on screen.
           style={{ maxHeight: `${TABLE_VIEWPORT_ROWS * 2.5}rem` }}
         >
-          <Table size="sm" useZebraStyles>
+          <TableFrame bare dense aria-label={strings.heading}>
             <TableHead>
               <TableRow>
                 {response.columns.map(column => (
@@ -207,9 +204,9 @@ const ResultTable = ({ response }: { response: AskAnalyticsAgentResponse }) => {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
-      </TableContainer>
+      </div>
       <p className="text-xs text-typography-500 mt-1">
         {response.rowCount} {strings.rowsReturned} · {strings.ranIn} {response.durationMs}ms
       </p>
@@ -414,7 +411,7 @@ const ScopePanel = () => {
   return (
     <Accordion size="sm">
       <AccordionItem title={strings.scopeTitle}>
-        {isLoading && <SkeletonPlaceholder className="w-full h-16" />}
+        {isLoading && <Skeleton block />}
         {isError && <p className="text-sm text-typography-600">{strings.scopeLoadFailed}</p>}
         {data && (
           <>
@@ -478,7 +475,7 @@ const ConversationSidebar = ({
 
       {/* Bounded on a phone so the thread is still on screen under the list. */}
       <div className="max-md:max-h-40 overflow-y-auto">
-        {isLoading && <SkeletonPlaceholder className="w-full h-16" />}
+        {isLoading && <Skeleton block />}
         {isError && <p className="text-sm text-typography-600">{strings.historyLoadFailed}</p>}
         {data && data.length === 0 && (
           <p className="text-sm text-typography-600">{strings.historyEmpty}</p>
@@ -555,8 +552,8 @@ export const AnalyticsAgentTab = () => {
   // reloads the page mid-question.
   useEffect(() => {
     if (!isLoading) {
-      setSlow(false);
-      return undefined;
+      const reset = window.setTimeout(() => setSlow(false), 0);
+      return () => window.clearTimeout(reset);
     }
     const timer = window.setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     return () => window.clearTimeout(timer);
@@ -682,7 +679,7 @@ export const AnalyticsAgentTab = () => {
         {opening ? (
           <div className="mb-4 flex flex-col gap-2">
             <p className="text-sm text-typography-600">{strings.conversationLoading}</p>
-            <SkeletonPlaceholder className="w-full h-24" />
+            <Skeleton block />
           </div>
         ) : messages.length === 0 ? (
           <Tile className="mb-4">
@@ -718,7 +715,7 @@ export const AnalyticsAgentTab = () => {
                       <p className="text-sm text-typography-600">
                         {slow ? strings.pendingSlow : strings.pendingPlanning}
                       </p>
-                      <SkeletonPlaceholder className="w-full h-16" />
+                      <Skeleton block />
                     </div>
                   )}
                   {message.status === "error" && (

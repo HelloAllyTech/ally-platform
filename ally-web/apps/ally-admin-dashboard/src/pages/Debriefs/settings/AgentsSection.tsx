@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { NumberInput, SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Combobox } from "@ally-ui-mono/design-system";
+import { NumberInput } from "@ally-ui-mono/ui-shared";
 import { useCreateDebriefAgentsChangesMutation, useGetDebriefAgentsConfigQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle, Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { Select, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   DebriefAgentAuthor,
@@ -281,42 +281,32 @@ export const AgentsSection: React.FC = () => {
                   );
                 }
                 return which === "model" ? (
-                  <Select
+                  <Combobox
                     id={`agents-model-${tag}`}
-                    labelText={s.modelLabel(u.st.label)}
-                    hideLabel
-                    size="sm"
+                    aria-label={s.modelLabel(u.st.label)}
+                    options={[
+                      ...(modelOptions.some(m => m.id === e.model)
+                        ? []
+                        : [{ value: e.model, label: e.model }]),
+                      ...modelOptions.map(m => ({ value: m.id, label: m.label })),
+                    ]}
                     value={e.model}
-                    onChange={(ev: React.ChangeEvent<HTMLSelectElement>) =>
-                      apply({ model: ev.target.value })
-                    }
-                  >
-                    {!modelOptions.some(m => m.id === e.model) && (
-                      <SelectItem value={e.model} text={e.model} />
-                    )}
-                    {modelOptions.map(m => (
-                      <SelectItem key={m.id} value={m.id} text={m.label} />
-                    ))}
-                  </Select>
+                    onValueChange={v => apply({ model: v })}
+                  />
                 ) : (
-                  <Select
+                  <Combobox
                     id={`agents-backup-${tag}`}
-                    labelText={s.backupLabel(u.st.label)}
-                    hideLabel
-                    size="sm"
+                    aria-label={s.backupLabel(u.st.label)}
+                    options={[
+                      { value: NONE, label: s.noBackup },
+                      ...(e.backupModel && !modelOptions.some(m => m.id === e.backupModel)
+                        ? [{ value: e.backupModel, label: e.backupModel }]
+                        : []),
+                      ...modelOptions.map(m => ({ value: m.id, label: m.label })),
+                    ]}
                     value={e.backupModel ?? NONE}
-                    onChange={(ev: React.ChangeEvent<HTMLSelectElement>) =>
-                      apply({ backupModel: ev.target.value || null })
-                    }
-                  >
-                    <SelectItem value={NONE} text={s.noBackup} />
-                    {e.backupModel && !modelOptions.some(m => m.id === e.backupModel) && (
-                      <SelectItem value={e.backupModel} text={e.backupModel} />
-                    )}
-                    {modelOptions.map(m => (
-                      <SelectItem key={m.id} value={m.id} text={m.label} />
-                    ))}
-                  </Select>
+                    onValueChange={v => apply({ backupModel: v || null })}
+                  />
                 );
               };
               const editEvery = (patch: Partial<ModelEdit>) => {

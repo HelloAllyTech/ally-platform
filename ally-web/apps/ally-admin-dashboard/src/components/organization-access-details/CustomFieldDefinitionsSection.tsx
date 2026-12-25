@@ -3,8 +3,7 @@ import { FC, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { Button as DsButton, RadioGroup } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, RadioGroup, Select } from "@ally-ui-mono/design-system";
 import {
   useGetCustomFieldDefinitionsQuery,
   useCreateCustomFieldDefinitionMutation,
@@ -12,7 +11,7 @@ import {
   useDeleteCustomFieldDefinitionMutation,
 } from "@api";
 import { Button, ToggleSwitch } from "@components";
-import { Select, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { Permissions, en } from "@constants";
 import { RootState } from "@store";
@@ -455,16 +454,14 @@ const CustomFieldDefinitionsSection: FC<CustomFieldDefinitionsSectionProps> = ({
                   </label>
                   <Select
                     id="custom-field-section"
-                    labelText="Section"
-                    hideLabel
+                    aria-label="Section"
                     value={sectionKey}
-                    onChange={e => setSectionKey(e.target.value)}
-                  >
-                    <SelectItem value="" text="Select section" disabled />
-                    {SCRIBE_SECTIONS.map(s => (
-                      <SelectItem key={s.key} value={s.key} text={s.label} />
-                    ))}
-                  </Select>
+                    onValueChange={setSectionKey}
+                    options={[
+                      { value: "", label: "Select section", disabled: true },
+                      ...SCRIBE_SECTIONS.map(s => ({ value: s.key, label: s.label })),
+                    ]}
+                  />
                 </div>
 
                 {/* Who can edit */}
@@ -472,15 +469,13 @@ const CustomFieldDefinitionsSection: FC<CustomFieldDefinitionsSectionProps> = ({
                   <label className="text-xs font-medium text-typography-700">Who can edit</label>
                   <Select
                     id="custom-field-edit-permission"
-                    labelText="Who can edit"
-                    hideLabel
+                    aria-label="Who can edit"
                     value={editPermission}
-                    onChange={e => setEditPermission(e.target.value as CustomFieldEditPermission)}
-                  >
-                    {(Object.keys(EDIT_PERMISSION_LABELS) as CustomFieldEditPermission[]).map(p => (
-                      <SelectItem key={p} value={p} text={EDIT_PERMISSION_LABELS[p]} />
-                    ))}
-                  </Select>
+                    onValueChange={value => setEditPermission(value as CustomFieldEditPermission)}
+                    options={(
+                      Object.keys(EDIT_PERMISSION_LABELS) as CustomFieldEditPermission[]
+                    ).map(p => ({ value: p, label: EDIT_PERMISSION_LABELS[p] }))}
+                  />
                 </div>
 
                 {/* Show in table */}

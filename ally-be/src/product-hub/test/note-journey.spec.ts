@@ -1,9 +1,11 @@
 import {
   noteJourney,
+  type NoteBugRow,
   type NoteDraftRow,
   type NoteTopicRow,
+  writeUpProblem,
 } from '../notes/note-journey.rules';
-import { noteTopicsOf } from '../generator/generator.rules';
+import { bugGroupsOf, noteTopicsOf } from '../generator/generator.rules';
 
 /** 12-24 (owner): what happened to a note, as its page tells it. */
 const day = (d: number, h = 9) => new Date(Date.UTC(2026, 11, d, h));
@@ -159,14 +161,65 @@ describe('what happened to a note', () => {
     expect(theirs.status).toBe('declined');
   });
 
-  it('never shows a dropped draft or a lapsed card, and copes with no read stamp', () => {
+  it.each([
+    ["claim without a cited signal: 'The chatbot'", 'unsourced'],
+    ['a claim cites a signal the draft does not list', 'unsourced'],
+    ['the reviewer found claims it could not support: x', 'unsourced'],
+    ['reviewer said no to supported: a duplicate of x', 'unsourced'],
+    ['reviewer said no to supported, not_duplicate: x', 'already_there'],
+    ['reviewer said no to fits_strategy: no claim', 'off_strategy'],
+    ['duplicate of OPP-1 (Export)', 'already_there'],
+    ['a duplicate of "Export", which is open or accepted', 'already_there'],
+    ['already proposed in run-1 (waiting or accepted)', 'already_there'],
+    ['like rejected OPP-2, with no evidence', 'turned_down'],
+    ['the product owner rejected this theme before; no', 'turned_down'],
+    ['close to "Export", which was rejected, with no', 'turned_down'],
+    ['below the evidence bar: 1 more signal', 'too_little'],
+    ['not a good opportunity by our definitions: big', 'not_good'],
+    ["question with no one to ask: 'Which'", 'unfinished'],
+    ['not reviewed (budget)', 'unfinished'],
+    [null, 'unfinished'],
+  ])('sorts %s as %s', (reason, kind) => {
+    expect(writeUpProblem(reason)).toBe(kind);
+  });
+
+  it('says a write-up was refused, once per kind and never in raw words', () => {
+    const refused = (d: number, dropReason: string) =>
+      draft({ state: 'dropped', updatedAt: day(d), dropReason });
+    const j = noteJourney(
+      note,
+      [topic()],
+      [
+        refused(6, "claim without a cited signal: 'Secret words'"),
+        refused(7, "claim without a cited signal: 'Secret words'"),
+        refused(8, 'duplicate of OPP-1 (Secret words)'),
+      ],
+      all,
+    );
+    expect(j.steps.slice(-2)).toEqual([
+      { kind: 'not_written', at: day(7), why: 'unsourced' },
+      { kind: 'not_written', at: day(8), why: 'already_there' },
+    ]);
+    expect(j.status).toBe('watching');
+    expect(JSON.stringify(j)).not.toContain('Secret');
+    // Its proposal is on the page: "it was there already" adds nothing.
+    const used = noteJourney(
+      note,
+      [],
+      [draft(), refused(8, 'already proposed in r1 (waiting)')],
+      all,
+    );
+    expect(kinds(used)).not.toContain('not_written');
+  });
+
+  it('never shows a dropped draft as a proposal, nor a lapsed card, and copes with no read stamp', () => {
     const j = noteJourney(
       { ...note, readByAgentAt: null },
       [],
       [draft({ state: 'dropped' }), draft({ state: 'lapsed' })],
       all,
     );
-    expect(kinds(j)).toEqual(['posted']);
+    expect(kinds(j)).toEqual(['posted', 'not_written']);
     const used = noteJourney(
       { ...note, readByAgentAt: null },
       [],
@@ -230,5 +283,111 @@ describe('the topics a run sends', () => {
   it('copes with an older AI service that sends none, and with junk', () => {
     expect(noteTopicsOf(undefined, notes, new Set())).toEqual([]);
     expect(noteTopicsOf([null, 3, {}], notes, new Set())).toEqual([]);
+  });
+});
+
+describe('a note that looks like a bug (12-25)', () => {
+  const held = topic({ outcome: 'bug', needNotes: 0 });
+  const bug = (over: Partial<NoteBugRow> = {}): NoteBugRow => ({
+    noteId: 'n1',
+    status: 'open',
+    askedUserId: 3,
+    askedName: 'Asha',
+    answeredAt: null,
+    answeredByName: null,
+    reportId: null,
+    reportCode: null,
+    ...over,
+  });
+
+  it('stays "looks like a bug" while someone is asked', () => {
+    const j = noteJourney(note, [held], [], all, bug());
+    expect(kinds(j)).toEqual(['posted', 'read', 'grouped', 'bug']);
+    expect(j.status).toBe('bug');
+  });
+
+  it('shows it was reported, by whom, and links to the report', () => {
+    const j = noteJourney(
+      note,
+      [held, topic({ runId: 'r2', at: day(6), outcome: 'other' })],
+      [],
+      all,
+      bug({
+        status: 'reported',
+        answeredAt: day(3),
+        answeredByName: 'Asha',
+        reportId: 'rep',
+        reportCode: 'OPP-9',
+      }),
+    );
+    expect(j.status).toBe('bug_reported');
+    expect(j.steps[4]).toEqual({
+      kind: 'bug_reported',
+      at: day(3),
+      by: 'Asha',
+      reportId: 'rep',
+      code: 'OPP-9',
+    });
+  });
+
+  it('says why a topic was left out instead of asking for more notes (12-25)', () => {
+    const j = noteJourney(
+      note,
+      [topic({ reason: 'matches a non-goal (nongoal-3)' })],
+      [],
+      all,
+    );
+    expect(j.steps.pop()).toEqual({
+      kind: 'left_out',
+      at: day(2),
+      why: 'not_doing',
+    });
+    expect(j.status).toBe('read');
+    // Too little behind it is still "needs more notes", in numbers.
+    const short = noteJourney(
+      note,
+      [topic({ reason: 'below the evidence bar: 1 more' })],
+      [],
+      all,
+    );
+    expect(kinds(short)).not.toContain('left_out');
+    expect(short.status).toBe('watching');
+    expect(writeUpProblem('already released as OPP-3 (Logo)')).toBe('shipped');
+    expect(
+      writeUpProblem(
+        'mostly open Strategy questions: they are answered on Strategy',
+      ),
+    ).toBe('strategy_question');
+  });
+
+  it('goes back with the others once someone says it is not a bug', () => {
+    const no = bug({ status: 'not_bug', answeredAt: day(3) });
+    const j = noteJourney(note, [held], [], all, no);
+    expect(kinds(j).pop()).toBe('not_a_bug');
+    expect(j.status).toBe('watching');
+    const used = noteJourney(note, [held], [draft()], all, no);
+    expect(used.status).toBe('with_owner');
+  });
+
+  it('asks about every note in a held group, agents\u2019 too, but never a Roadmap idea', () => {
+    const notes = new Map([
+      ['a', { person: true, authorUserId: 1 }],
+      ['b', { person: false, authorUserId: null }],
+      ['c', { person: true, authorUserId: 1, idea: true }],
+    ]);
+    const raw = [
+      {
+        themeKey: 'x',
+        title: 'X',
+        outcome: 'bug',
+        noteIds: ['a', 'b', 'c', 'z'],
+      },
+      { themeKey: 'y', title: 'Y', outcome: 'other', noteIds: ['a'] },
+      { themeKey: 'w', title: 'W', outcome: 'bug', noteIds: ['a'] },
+    ];
+    expect(bugGroupsOf(raw, notes, new Set(['w']))).toEqual([
+      { title: 'X', noteIds: ['a', 'b'] },
+    ]);
+    expect(bugGroupsOf(undefined, notes, new Set())).toEqual([]);
   });
 });

@@ -1,3 +1,5 @@
+import type { HubJobs } from '../roles/hub-roles.rules';
+import { loadHubJobs } from '../roles/hub-roles.store';
 import { Injectable } from '@nestjs/common';
 import { recordHubEvent } from '../front-door/hub-events';
 import { DataSource, EntityManager } from 'typeorm';
@@ -185,17 +187,9 @@ export interface OpportunityEventRow {
 }
 
 export interface LeaderSettings {
-  holderKind: 'role' | 'person';
-  holderRole: string | null;
-  holderUserId: number | null;
-  backupKind: 'role' | 'person' | null;
-  backupRole: string | null;
-  backupUserId: number | null;
+  /** Settings › People: who picks a leader, who is told about a build. */
+  jobs: HubJobs;
   productOwnerUserId: number | null;
-  ownerAssignsLeaders: boolean;
-  /** 12-15: told when an Opportunity is sent to Builder (absent before the migration runs). */
-  buildWatcherUserIds?: number[] | null;
-  reminderWorkingDays: number;
 }
 
 /** Reads for the Roadmap feed and an Opportunity, and the leader's write. */
@@ -578,14 +572,14 @@ export class OpportunityStore implements OpportunityStorePort {
 
   async leaderSettings(): Promise<LeaderSettings | null> {
     const [row] = await this.db.query(
-      `SELECT d."holderKind", d."holderRole", d."holderUserId", d."backupKind", d."backupRole",
-              d."backupUserId", s."productOwnerUserId", s."ownerAssignsLeaders",
-              s."reminderWorkingDays", s."buildWatcherUserIds"
-         FROM "product_hub_decisions" d
-         CROSS JOIN "product_hub_settings" s
-        WHERE d."key" = 'assign_leader' AND s."id" = 1`,
+      `SELECT "productOwnerUserId" FROM "product_hub_settings" WHERE "id" = 1`,
     );
-    return row ?? null;
+    return row
+      ? {
+          jobs: await loadHubJobs(this.db),
+          productOwnerUserId: row.productOwnerUserId ?? null,
+        }
+      : null;
   }
 
   async names(userIds: number[]): Promise<Map<number, string | null>> {

@@ -4,7 +4,7 @@ import {
 } from '../service/product-hub-settings.rules';
 
 /**
- * Settings › How things get decided › Definitions (12-23), as pure rules: what the Hub's five words
+ * Settings › Opportunities › Definitions (12-23), as pure rules: what the Hub's five words
  * mean and what makes an opportunity good. Every Hub agent is given this same text, so a prompt
  * never carries its own version of it. It is meaning only: the checks confirm nothing is missing,
  * and evidence, duplicates, spending and the product owner's decision stay in code.

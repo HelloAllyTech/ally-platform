@@ -2,7 +2,7 @@ import { FunctionComponent, useMemo } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
+import { Skeleton } from "@ally-ui-mono/design-system";
 import { useGetStatisticsChartQuery } from "@api";
 import type {
   OrganizationMetricsRange,
@@ -124,7 +124,9 @@ export const ChartHost: FunctionComponent<ChartHostProps> = ({
             aria-label={t("statisticsLibrary.card.loading")}
           >
             {[0, 1, 2, 3].map(i => (
-              <SkeletonPlaceholder key={i} className="analytics-chart-skeleton" />
+              <div key={i} className="analytics-chart-skeleton">
+                <Skeleton block />
+              </div>
             ))}
           </div>
         ) : (

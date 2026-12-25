@@ -311,9 +311,9 @@ describe("AllyGuideTab", () => {
   it("offers an organisation picker, real organisations only and alphabetical, and sends the choice", async () => {
     render(<AllyGuideTab {...filters} />);
 
-    // The design-system select: a combobox whose options show once it is opened.
+    // The design-system combobox: an input whose options show once it is opened.
     const picker = screen.getByRole("combobox", { name: "Organisation" });
-    expect(picker).toHaveTextContent("All organisations");
+    expect(picker).toHaveValue("All organisations");
     const user = userEvent.setup();
     await user.click(picker);
     expect((await screen.findAllByRole("option")).map(option => option.textContent)).toEqual([

@@ -11,7 +11,13 @@ import {
   type PlanFile,
   type PlanSourcePort,
 } from './plan-source';
-import { PLAN_LIMITS, parsePlan, planNoteBody, planRef } from './plans.rules';
+import {
+  PLAN_LIMITS,
+  parsePlan,
+  planLeftOutText,
+  planNoteBody,
+  planRef,
+} from './plans.rules';
 
 export interface PlanImportResult {
   copied: number;
@@ -34,7 +40,8 @@ const TOO_LARGE = 'It is too large to be a plan.';
  *
  * Code only: no model reads a plan here. A file is copied once, ever: changing or deleting it
  * later changes nothing in the Hub. A file that cannot be copied (no author, an author without the
- * Hub, too large) is left out and not read again until it changes.
+ * Hub, too large) is left out and not read again until it changes. 12-25: its author is told once,
+ * or a product owner when the author can't open the Hub or isn't known.
  *
  * Nothing here checks the toggle: its one caller is the generator's tick and Run now, which run
  * only with PRODUCT_HUB held by a product owner and the Hub agent on.
@@ -61,11 +68,12 @@ export class PlanImportService {
       .filter((f) => !done.has(planRef(f.path)))
       .slice(0, PLAN_LIMITS.IMPORT_BATCH);
     for (const file of fresh) {
-      const reason = await this.copy(file);
-      if (reason === null) out.copied += 1;
-      else if (reason) {
+      const left = await this.copy(file);
+      if (left === null) out.copied += 1;
+      else if (left.reason) {
         this.leftOut.set(file.path, file.sha);
-        out.skipped.push({ path: file.path, reason });
+        out.skipped.push({ path: file.path, reason: left.reason });
+        await this.tell(file.path, left.reason, left.authorEmail);
       }
     }
     if (out.copied)
@@ -78,26 +86,52 @@ export class PlanImportService {
   }
 
   /**
-   * Null when the plan was copied in, a reason when it is left out, and an empty string when
+   * Null when the plan was copied in, a reason when it is left out, and an empty reason when
    * another tick copied it first (nothing to count, nothing wrong).
    */
-  private async copy(file: PlanFile): Promise<string | null> {
-    if (file.size > PLAN_LIMITS.FILE_MAX_BYTES) return TOO_LARGE;
+  private async copy(
+    file: PlanFile,
+  ): Promise<{ reason: string; authorEmail?: string } | null> {
+    if (file.size > PLAN_LIMITS.FILE_MAX_BYTES) return { reason: TOO_LARGE };
     const parsed = parsePlan(await this.source.read(file), file.path);
-    if (!parsed.ok) return parsed.problem;
+    if (!parsed.ok)
+      return { reason: parsed.problem, authorEmail: parsed.authorEmail };
     const authorUserId = await this.hubUser(parsed.plan.authorEmail);
-    if (!authorUserId) return NO_HUB_AUTHOR;
+    if (!authorUserId) return { reason: NO_HUB_AUTHOR };
     const inserted = await this.store.insert({
       authorUserId,
       body: planNoteBody(parsed.plan),
       sourceRef: planRef(file.path),
     });
-    return inserted ? null : '';
+    return inserted ? null : { reason: '' };
+  }
+
+  /** A failure to tell someone never stops the other plans. */
+  private async tell(
+    path: string,
+    reason: string,
+    authorEmail?: string,
+  ): Promise<void> {
+    try {
+      const userId =
+        (authorEmail ? await this.hubUser(authorEmail) : null) ??
+        (await this.firstWithHub(await this.store.ownerIds()));
+      if (userId)
+        await this.store.tellLeftOut(userId, planLeftOutText(path, reason));
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_PLANS] nobody told that ${path} was left out: ${(e as Error)?.message}`,
+      );
+    }
   }
 
   /** The user with this email who holds the Hub, if there is one. */
   private async hubUser(email: string): Promise<number | null> {
-    for (const id of await this.store.usersByEmail(email)) {
+    return this.firstWithHub(await this.store.usersByEmail(email));
+  }
+
+  private async firstWithHub(ids: number[]): Promise<number | null> {
+    for (const id of ids) {
       const ok = await this.toggles
         .hasToggle(id, FeatureToggleKey.PRODUCT_HUB)
         .catch(() => false);

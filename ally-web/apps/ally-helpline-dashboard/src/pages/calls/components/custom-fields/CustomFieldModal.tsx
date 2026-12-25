@@ -5,18 +5,15 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Field, Select, Spinner } from "@ally-ui-mono/design-system";
 import {
   ActionDialogFooter,
   ComposedModal,
   ModalHeader,
   ModalBody,
-  Select,
-  SelectItem,
   RadioButton,
   RadioButtonGroup,
   IconButton,
-  InlineLoading,
   CarbonToggle,
 } from "@ally-ui-mono/ui-shared";
 import {
@@ -275,28 +272,27 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
               </div>
             )}
 
-            <Select
-              id="cf-section"
-              labelText={t("customFields.section")}
-              value={sectionKey}
-              onChange={e => setSectionKey(e.target.value)}
-            >
-              <SelectItem value="" text={t("customFields.selectSection")} />
-              {sections.map(section => (
-                <SelectItem key={section.key} value={section.key} text={section.title} />
-              ))}
-            </Select>
+            <Field label={t("customFields.section")}>
+              <Select
+                options={[
+                  { value: "", label: t("customFields.selectSection") },
+                  ...sections.map(section => ({ value: section.key, label: section.title })),
+                ]}
+                value={sectionKey}
+                onValueChange={setSectionKey}
+              />
+            </Field>
 
-            <Select
-              id="cf-edit-permission"
-              labelText={t("customFields.whoCanEdit")}
-              value={editPermission}
-              onChange={e => setEditPermission(e.target.value as CustomFieldEditPermission)}
-            >
-              {Object.entries(EDIT_PERMISSION_LABELS).map(([value, label]) => (
-                <SelectItem key={value} value={value} text={label} />
-              ))}
-            </Select>
+            <Field label={t("customFields.whoCanEdit")}>
+              <Select
+                options={Object.entries(EDIT_PERMISSION_LABELS).map(([value, label]) => ({
+                  value,
+                  label,
+                }))}
+                value={editPermission}
+                onValueChange={v => setEditPermission(v as CustomFieldEditPermission)}
+              />
+            </Field>
 
             <div className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
               <div>
@@ -367,7 +363,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
         )}
         {step === 2 && (
           <Button onClick={handleSave} disabled={isSaving} className="flex-1">
-            {isSaving ? <InlineLoading /> : t("customFields.save")}
+            {isSaving ? <Spinner size="sm" label="Saving" /> : t("customFields.save")}
           </Button>
         )}
       </ActionDialogFooter>

@@ -45,7 +45,7 @@ export const PERSON_CHECKS = [
   'clear_why',
 ] as const;
 
-/** Whether a check is asked of the person (Settings › How things get decided). */
+/** Whether a check is asked of the person (Settings › Opportunities). */
 export const byPerson = (
   pieceKey: string,
   c: { key: string; who?: CheckWho | null },

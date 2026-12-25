@@ -2,10 +2,10 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { RadioButton, RadioButtonGroup, SelectItem, Slider } from "@ally-ui-mono/ui-shared";
+import { Select } from "@ally-ui-mono/design-system";
+import { RadioButton, RadioButtonGroup, Slider } from "@ally-ui-mono/ui-shared";
 import { useGetLlmModelsQuery, useUpdateChatbotMutation } from "@api";
 import { Button, EntityField } from "@components";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { Chatbot, ChatbotAnswerMode } from "@types";
@@ -88,12 +88,18 @@ export const AgentTab: React.FC<{ bot: Chatbot; canEdit: boolean; onTest: () => 
             id="agent-model"
             // The field's visible label is EntityField's; this one names the select for screen
             // readers (it had no programmatic label).
-            labelText={t.modelLabel}
-            hideLabel
+            aria-label={t.modelLabel}
             disabled={!canEdit}
             value={draft.model ? `${draft.model.provider}::${draft.model.model}` : ""}
-            onChange={e => {
-              const [provider, model] = e.target.value.split("::");
+            options={[
+              { value: "", label: t.modelDefault },
+              ...models.map(m => ({
+                value: `${m.provider}::${m.model}`,
+                label: `${m.label} (${m.provider})`,
+              })),
+            ]}
+            onValueChange={v => {
+              const [provider, model] = v.split("::");
               setDraft(d => ({
                 ...d,
                 model:
@@ -102,16 +108,7 @@ export const AgentTab: React.FC<{ bot: Chatbot; canEdit: boolean; onTest: () => 
                     : null,
               }));
             }}
-          >
-            <SelectItem value="" text={t.modelDefault} />
-            {models.map(m => (
-              <SelectItem
-                key={`${m.provider}::${m.model}`}
-                value={`${m.provider}::${m.model}`}
-                text={`${m.label} (${m.provider})`}
-              />
-            ))}
-          </Select>
+          />
         </EntityField>
         {draft.model && selectedModel?.supportsTemperature && (
           <EntityField label={t.temperatureLabel}>

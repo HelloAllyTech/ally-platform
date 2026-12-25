@@ -59,6 +59,7 @@ import {
 import {
   INTERVIEW_STORE,
   type InterviewStorePort,
+  routeCard,
   type RunRow,
 } from './interview.store';
 import type { PieceView } from './interview.service';
@@ -1378,9 +1379,22 @@ export class InterviewGatewayTools implements OnModuleInit {
     // Chunk 10q: one round waits per idea: the cards one run asked, on one piece, at most
     // BATCH_QUESTIONS questions and BATCH_CONFIRMS confirms, one card per check.
     const waiting = all.filter((q) => q.status === 'asked');
-    const wantKeys = Array.isArray(input.criterionKeys)
-      ? input.criterionKeys.map((k) => text(k, 80))
-      : [];
+    // 12-25: a check Settings gives to someone else goes to them, on a card of its own.
+    const { keys: wantKeys, to: passTo } = await routeCard(
+      this.store,
+      (id) =>
+        this.toggles
+          .hasToggle(id, FeatureToggleKey.PRODUCT_HUB)
+          .catch(() => false),
+      {
+        ideaPieceId: piece.id,
+        ownerUserId: idea.ownerUserId,
+        keys: Array.isArray(input.criterionKeys)
+          ? input.criterionKeys.map((k) => text(k, 80))
+          : [],
+      },
+    );
+    input = { ...input, criterionKeys: wantKeys };
     const full = batchRefusal({
       waiting: waiting.map((q) => ({
         runId: q.runId,
@@ -1517,6 +1531,7 @@ export class InterviewGatewayTools implements OnModuleInit {
       multi: card.multi,
       sources: card.sources,
       noOptionsReason: card.noOptionsReason,
+      passTo,
     });
     if (!id) throw new AgentGatewayRefusal('question_waiting');
     this.logger.info(

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -468,7 +469,9 @@ describe("BuilderEval page", () => {
       expect(screen.getByLabelText(/^Digest email/)).toBeChecked();
       expect(screen.getByLabelText(/^Clean control/)).toBeChecked();
       expect(screen.getByLabelText(/^No checklist yet/)).not.toBeChecked();
-      expect(screen.getByLabelText(strings.run.repetitionsLabel)).toHaveValue("3");
+      expect(
+        screen.getByRole("combobox", { name: strings.run.repetitionsLabel }),
+      ).toHaveTextContent("3");
 
       submit(6);
 
@@ -490,9 +493,8 @@ describe("BuilderEval page", () => {
 
       fireEvent.click(screen.getByLabelText(/^Clean control/));
       fireEvent.click(screen.getByLabelText(/^No checklist yet/));
-      fireEvent.change(screen.getByLabelText(strings.run.repetitionsLabel), {
-        target: { value: "5" },
-      });
+      await userEvent.click(screen.getByRole("combobox", { name: strings.run.repetitionsLabel }));
+      await userEvent.click(await screen.findByRole("option", { name: "5" }));
       submit(10);
 
       await waitFor(() => expect(startSuite).toHaveBeenCalled());

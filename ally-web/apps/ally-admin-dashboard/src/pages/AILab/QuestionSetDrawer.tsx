@@ -3,8 +3,13 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Delete } from "@icons";
 import { toast } from "sonner";
 
-import { Button as DsButton, Field, Input, Textarea } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Field,
+  Input,
+  Select as DsSelect,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useGetQuestionSetQuery,
   useCreateQuestionSetMutation,
@@ -12,7 +17,6 @@ import {
   usePublishQuestionSetMutation,
 } from "@api";
 import { ActionConfirmationPopup, Button } from "@components";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { LabEvalQuestionType, QuestionSet, QuestionSetQuestionInput } from "@types";
@@ -272,46 +276,36 @@ export const QuestionSetDrawer: React.FC<QuestionSetDrawerProps> = ({
                     <label className="text-xs text-typography-500">
                       {en.aiLab.questionSets.typeLabel}
                     </label>
-                    <Select
+                    <DsSelect
                       id={`qset-question-type-${index}`}
-                      labelText={en.aiLab.questionSets.typeLabel}
-                      hideLabel
+                      aria-label={en.aiLab.questionSets.typeLabel}
+                      options={[
+                        { value: "RATING", label: en.aiLab.questionSets.typeRating },
+                        { value: "YES_NO", label: en.aiLab.questionSets.typeYesNo },
+                        { value: "TEXT", label: en.aiLab.questionSets.typeText },
+                        { value: "DESCRIPTION", label: en.aiLab.questionSets.typeDescription },
+                      ]}
                       value={question.type}
                       disabled={isReadOnly}
-                      onChange={e =>
-                        updateQuestion(index, { type: e.target.value as LabEvalQuestionType })
-                      }
-                    >
-                      <SelectItem value="RATING" text={en.aiLab.questionSets.typeRating} />
-                      <SelectItem value="YES_NO" text={en.aiLab.questionSets.typeYesNo} />
-                      <SelectItem value="TEXT" text={en.aiLab.questionSets.typeText} />
-                      <SelectItem
-                        value="DESCRIPTION"
-                        text={en.aiLab.questionSets.typeDescription}
-                      />
-                    </Select>
+                      onValueChange={v => updateQuestion(index, { type: v as LabEvalQuestionType })}
+                    />
                   </div>
                   {question.type === "RATING" && (
                     <div className="flex flex-col gap-1 w-[160px]">
                       <label className="text-xs text-typography-500">
                         {en.aiLab.questionSets.scaleLabel}
                       </label>
-                      <Select
+                      <DsSelect
                         id={`qset-question-scale-${index}`}
-                        labelText={en.aiLab.questionSets.scaleLabel}
-                        hideLabel
-                        value={question.scaleMax}
+                        aria-label={en.aiLab.questionSets.scaleLabel}
+                        options={SCALE_OPTIONS.map(max => ({
+                          value: String(max),
+                          label: en.aiLab.publish.scaleOption(max),
+                        }))}
+                        value={String(question.scaleMax)}
                         disabled={isReadOnly}
-                        onChange={e => updateQuestion(index, { scaleMax: Number(e.target.value) })}
-                      >
-                        {SCALE_OPTIONS.map(max => (
-                          <SelectItem
-                            key={max}
-                            value={max}
-                            text={en.aiLab.publish.scaleOption(max)}
-                          />
-                        ))}
-                      </Select>
+                        onValueChange={v => updateQuestion(index, { scaleMax: Number(v) })}
+                      />
                     </div>
                   )}
                 </div>

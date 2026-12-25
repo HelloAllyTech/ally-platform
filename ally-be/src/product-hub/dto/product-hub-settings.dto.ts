@@ -16,16 +16,12 @@ import {
 import {
   PRODUCT_HUB_AGENTS,
   PRODUCT_HUB_ANSWERERS,
-  PRODUCT_HUB_DECISION_ROLES,
   PRODUCT_HUB_EVIDENCE_RULES,
-  PRODUCT_HUB_HOLDER_KINDS,
   PRODUCT_HUB_LIMITS,
   PRODUCT_HUB_REQUIREMENTS,
   type ProductHubAgent,
   type ProductHubAnswerer,
-  type ProductHubDecisionRole,
   type ProductHubEvidenceRule,
-  type ProductHubHolderKind,
   type ProductHubRequirement,
 } from '../constants/product-hub.constants';
 
@@ -100,47 +96,6 @@ export class ProductHubGeneralDto {
   decisionOwnerUserIds?: number[];
 }
 
-export class ProductHubHolderDto {
-  @ApiProperty({ enum: PRODUCT_HUB_HOLDER_KINDS })
-  @IsIn(PRODUCT_HUB_HOLDER_KINDS)
-  kind!: ProductHubHolderKind;
-
-  @ApiPropertyOptional({ enum: PRODUCT_HUB_DECISION_ROLES })
-  @IsOptional()
-  @IsIn(PRODUCT_HUB_DECISION_ROLES)
-  role?: ProductHubDecisionRole | null;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsInt()
-  userId?: number | null;
-}
-
-export class ProductHubDecisionDto {
-  @ApiProperty({ type: ProductHubHolderDto })
-  @ValidateNested()
-  @Type(() => ProductHubHolderDto)
-  holder!: ProductHubHolderDto;
-
-  @ApiPropertyOptional({ type: ProductHubHolderDto, nullable: true })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => ProductHubHolderDto)
-  backup?: ProductHubHolderDto | null;
-}
-
-export class ProductHubCreateTagDto {
-  @ApiProperty()
-  @IsString()
-  @MaxLength(PRODUCT_HUB_LIMITS.KEY_MAX)
-  key!: string;
-
-  @ApiProperty()
-  @IsString()
-  @MaxLength(PRODUCT_HUB_LIMITS.NAME_MAX)
-  name!: string;
-}
-
 export class ProductHubUpdateNamedDto {
   @ApiPropertyOptional()
   @IsOptional()
@@ -158,34 +113,6 @@ export class ProductHubUpdateNamedDto {
   @IsOptional()
   @IsBoolean()
   archived?: boolean;
-}
-
-export class ProductHubPersonDto {
-  @ApiProperty()
-  @IsInt()
-  userId!: number;
-
-  @ApiPropertyOptional({
-    type: [String],
-    description: 'Product areas; empty = every area',
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(PRODUCT_HUB_LIMITS.AREAS_PER_PERSON_MAX)
-  @IsString({ each: true })
-  areas?: string[];
-}
-
-export class ProductHubTagPeopleDto {
-  @ApiProperty({
-    type: [ProductHubPersonDto],
-    description: 'In order: the first is the default',
-  })
-  @IsArray()
-  @ArrayMaxSize(100)
-  @ValidateNested({ each: true })
-  @Type(() => ProductHubPersonDto)
-  people!: ProductHubPersonDto[];
 }
 
 export class ProductHubCriterionDto {

@@ -3,17 +3,17 @@ import { FC, useState } from "react";
 import { Edit } from "@icons";
 import { toast } from "sonner";
 
-import { Input } from "@ally-ui-mono/design-system";
 import {
-  SelectItem,
-  Table,
+  Input,
+  Select,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Toggle,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { Toggle } from "@ally-ui-mono/ui-shared";
 import {
   ProductUpdate,
   ProductUpdateAudience,
@@ -23,7 +23,7 @@ import {
   useUpdateProductUpdateMutation,
 } from "@api";
 import { Button, EmptyState } from "@components";
-import { Checkbox, Select, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Checkbox, Tag } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { formatDate } from "@utils";
@@ -164,15 +164,14 @@ export const ProductUpdates: FC = () => {
           </label>
           <Select
             id="product-updates-status-filter"
-            labelText={t.filters.status}
-            hideLabel
+            options={[
+              { value: "", label: t.filters.allStatuses },
+              { value: "live", label: t.statusOptions.live },
+              { value: "merged", label: t.statusOptions.merged },
+            ]}
             value={status}
-            onChange={e => onStatusChange(e.target.value as ProductUpdateStatusFilter | "")}
-          >
-            <SelectItem value="" text={t.filters.allStatuses} />
-            <SelectItem value="live" text={t.statusOptions.live} />
-            <SelectItem value="merged" text={t.statusOptions.merged} />
-          </Select>
+            onValueChange={v => onStatusChange(v as ProductUpdateStatusFilter | "")}
+          />
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="product-updates-audience-filter" className="text-xs text-typography-700">
@@ -180,16 +179,13 @@ export const ProductUpdates: FC = () => {
           </label>
           <Select
             id="product-updates-audience-filter"
-            labelText={t.filters.audience}
-            hideLabel
+            options={[
+              { value: "", label: t.filters.allAudiences },
+              ...getAudienceOptions().map(o => ({ value: o.value, label: o.label })),
+            ]}
             value={audience}
-            onChange={e => onAudienceChange(e.target.value as ProductUpdateAudience | "")}
-          >
-            <SelectItem value="" text={t.filters.allAudiences} />
-            {getAudienceOptions().map(o => (
-              <SelectItem key={o.value} value={o.value} text={o.label} />
-            ))}
-          </Select>
+            onValueChange={v => onAudienceChange(v as ProductUpdateAudience | "")}
+          />
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="product-updates-surface-filter" className="text-xs text-typography-700">
@@ -197,16 +193,13 @@ export const ProductUpdates: FC = () => {
           </label>
           <Select
             id="product-updates-surface-filter"
-            labelText={t.filters.surface}
-            hideLabel
+            options={[
+              { value: "", label: t.filters.allSurfaces },
+              ...getSurfaceOptions().map(o => ({ value: o.value, label: o.label })),
+            ]}
             value={surface}
-            onChange={e => onSurfaceChange(e.target.value as ProductUpdateSurface | "")}
-          >
-            <SelectItem value="" text={t.filters.allSurfaces} />
-            {getSurfaceOptions().map(o => (
-              <SelectItem key={o.value} value={o.value} text={o.label} />
-            ))}
-          </Select>
+            onValueChange={v => onSurfaceChange(v as ProductUpdateSurface | "")}
+          />
         </div>
         <div className="h-[40px] flex items-center">
           <Checkbox
@@ -233,28 +226,20 @@ export const ProductUpdates: FC = () => {
         ) : updates.length === 0 ? (
           <EmptyState title={hasActiveFilters ? t.empty.filtered : t.empty.none} hideActionButton />
         ) : (
-          <Table className="w-full text-left border-collapse">
+          <TableFrame bare aria-label={"Product updates"}>
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-3 pr-4 font-medium">{t.columns.title}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{t.columns.audience}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{t.columns.surfaces}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{t.columns.live}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{t.columns.merges}</TableHeader>
+              <TableRow header>
+                <TableHeader>{t.columns.title}</TableHeader>
+                <TableHeader>{t.columns.audience}</TableHeader>
+                <TableHeader>{t.columns.surfaces}</TableHeader>
+                <TableHeader>{t.columns.live}</TableHeader>
+                <TableHeader>{t.columns.merges}</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {updates.map(update => (
-                <TableRow
-                  key={update.id}
-                  tabIndex={0}
-                  onClick={() => setSelected(update)}
-                  onKeyDown={e => {
-                    if (e.key === "Enter") setSelected(update);
-                  }}
-                  className="border-b border-border-light text-sm text-typography-900 align-top cursor-pointer hover:bg-background-secondary"
-                >
-                  <TableCell className="py-3 pr-4">
+                <TableRow key={update.id} onClick={() => setSelected(update)}>
+                  <TableCell top>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium">{update.title}</span>
                       <Tag type={KIND_TAG_TYPE[update.kind]} size="sm">
@@ -271,20 +256,20 @@ export const ProductUpdates: FC = () => {
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     <AudienceCell update={update} onChange={changeAudience} />
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     {update.surfaces.map(s => t.surfaceLabels[s] ?? s).join(", ") || "—"}
                   </TableCell>
-                  <TableCell className="py-3 pr-4 whitespace-nowrap">
+                  <TableCell top width="shrink">
                     {update.liveAt ? formatDate(update.liveAt) : t.table.waiting}
                   </TableCell>
-                  <TableCell className="py-3 pr-4">{update.sourceCount}</TableCell>
+                  <TableCell top>{update.sourceCount}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         )}
       </div>
 

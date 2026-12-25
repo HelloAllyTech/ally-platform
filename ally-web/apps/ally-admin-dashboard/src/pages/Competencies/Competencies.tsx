@@ -2,15 +2,17 @@ import { FC, Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Input, RowButton } from "@ally-ui-mono/design-system";
 import {
-  Table,
-  TableHead,
+  Button as DsButton,
+  Input,
+  RowButton,
   TableBody,
-  TableRow,
-  TableHeader,
   TableCell,
-} from "@ally-ui-mono/ui-shared";
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ally-ui-mono/design-system";
 import {
   useCreateCompetencyMutation,
   useDeleteCompetencyMutation,
@@ -83,11 +85,8 @@ const CompetencyRow: FC<{
   };
 
   return (
-    <TableRow
-      onClick={onClick}
-      className="border-b border-border-light text-sm text-typography-900 cursor-pointer hover:bg-background-secondary transition-colors align-top"
-    >
-      <TableCell className="py-3 pr-4 font-medium">
+    <TableRow onClick={onClick}>
+      <TableCell>
         <span className="block">{competency.name}</span>
         {clusterNames.length > 0 && (
           <span className="mt-1 flex flex-wrap gap-1">
@@ -102,8 +101,8 @@ const CompetencyRow: FC<{
           </span>
         )}
       </TableCell>
-      <TableCell className="py-3 pr-4">{summary(data?.helpful, "helpful")}</TableCell>
-      <TableCell className="py-3 pr-4">{summary(data?.unhelpful, "unhelpful")}</TableCell>
+      <TableCell>{summary(data?.helpful, "helpful")}</TableCell>
+      <TableCell>{summary(data?.unhelpful, "unhelpful")}</TableCell>
     </TableRow>
   );
 };
@@ -440,14 +439,12 @@ export const Competencies: FC<EmbeddedProps> = ({ embedded = false }) => {
                     : "Every competency belongs to a cluster."}
               </p>
             ) : (
-              <Table className="w-full min-w-[540px] md:min-w-0 text-left border-collapse">
+              <TableFrame aria-label="Competencies" dense>
                 <TableHead>
-                  <TableRow className="border-b border-border-light text-sm text-typography-700">
-                    <TableHeader className="py-3 pr-4 font-medium w-2/5">Competency</TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">Helpful behaviours</TableHeader>
-                    <TableHeader className="py-3 pr-4 font-medium">
-                      Unhelpful behaviours
-                    </TableHeader>
+                  <TableRow>
+                    <TableHeader>Competency</TableHeader>
+                    <TableHeader>Helpful behaviours</TableHeader>
+                    <TableHeader>Unhelpful behaviours</TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -465,7 +462,7 @@ export const Competencies: FC<EmbeddedProps> = ({ embedded = false }) => {
                     />
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             )}
           </div>
         </section>

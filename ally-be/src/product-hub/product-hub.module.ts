@@ -106,6 +106,8 @@ import { NEEDS_YOU_STORE, NeedsYouStore } from './needs-you/needs-you.store';
 import { ProductHubAccessService } from './service/product-hub-access.service';
 import { DecisionRulesService } from './decision-rules/decision-rules.service';
 import { HubDefinitionsService } from './decision-rules/hub-definitions.service';
+import { ProductHubRolesController } from './controller/product-hub-roles.controller';
+import { HubRolesService } from './roles/hub-roles.service';
 import { ProductHubSettingsService } from './service/product-hub-settings.service';
 import { OpportunitiesService } from './opportunities/opportunities.service';
 import { OpportunityLifecycleService } from './opportunities/opportunity-lifecycle.service';
@@ -182,6 +184,11 @@ import { GENERATED_DRAFT_DECISIONS } from './owner-decisions/owner-decisions.hoo
 import { HubAgentSourceAccess } from './front-door/hub-agent-sources';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { HUB_BUG_REPORTS, HubBugReports } from './front-door/hub-bug-reports';
+import { HubBugQuestionsService } from './bug-questions/bug-questions.service';
+import {
+  BUG_QUESTION_STORE,
+  BugQuestionStore,
+} from './bug-questions/bug-questions.store';
 import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
 import {
   DecisionHubKindReader,
@@ -248,6 +255,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
   ],
   controllers: [
     ProductHubSettingsController,
+    ProductHubRolesController,
     ProductHubOldRoadmapController,
     ProductHubIdeasController,
     ProductHubOwnerDecisionsController,
@@ -270,6 +278,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     DecisionRulesService,
     HubDefinitionsService,
     ProductHubSettingsService,
+    HubRolesService,
     OldRoadmapReader,
     OldRoadmapGrader,
     OldRoadmapRunService,
@@ -330,6 +339,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: HUB_KIND_READER, useClass: DecisionHubKindReader },
     // Chunk 10l: Home files "something's broken" through the sidebar's bug-reports service.
     { provide: HUB_BUG_REPORTS, useClass: HubBugReports },
+    // 12-25: "Looks like a bug": the Hub asks, a person decides.
+    { provide: BUG_QUESTION_STORE, useClass: BugQuestionStore },
+    HubBugQuestionsService,
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
     { provide: DRAFT_NOTES_STORE, useClass: DraftNotesStore },

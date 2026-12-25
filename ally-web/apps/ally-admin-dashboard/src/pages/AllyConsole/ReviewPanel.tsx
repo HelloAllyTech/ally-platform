@@ -3,16 +3,16 @@ import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { RadioGroup } from "@ally-ui-mono/design-system";
 import {
-  SidePanel,
-  Table,
+  RadioGroup,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useClaimAllyGuideReviewMutation,
   useDismissAllyGuideReviewMutation,
@@ -76,60 +76,42 @@ const JudgesTable: React.FC<{ detail: AllyGuideReviewDetail }> = ({ detail }) =>
         <InfoTip label={strings.judgesHelp} ariaLabel="About the judges" />
       </h3>
       <p className="text-sm text-typography-700">{strings.judgesHelp}</p>
-      <div className="overflow-x-auto">
-        <Table className="w-full border-collapse text-left">
-          <TableHead>
-            <TableRow className="border-b border-border-light text-sm text-typography-700">
-              <TableHeader className="py-2 pr-4 font-medium">
-                {strings.judgesColumns.criterion}
-              </TableHeader>
-              <TableHeader className="py-2 pr-4 font-medium">
-                {strings.judgesColumns.you}
-              </TableHeader>
-              <TableHeader className="py-2 pr-4 font-medium">
-                {strings.judgesColumns.critic}
-              </TableHeader>
-              <TableHeader className="py-2 pr-4 font-medium">
-                {strings.judgesColumns.verifier}
-              </TableHeader>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {detail.rubric.map(criterion => {
-              const yours = labels[criterion.id];
-              const critic = verdictOf(detail.evaluation?.critic, criterion.id);
-              const verifier = verdictOf(detail.evaluation?.verifier, criterion.id);
-              const cell = (judge: typeof critic) => (
-                <>
-                  {word(judge?.verdict)}
-                  {judge && yours && judge.verdict !== yours && (
-                    <span className="block text-xs text-destructive-600">
-                      {strings.judgeDiffers}
-                    </span>
-                  )}
-                  {judge?.reason && (
-                    <span className="block max-w-xs text-xs text-typography-700">
-                      {judge.reason}
-                    </span>
-                  )}
-                </>
-              );
-              return (
-                <TableRow
-                  key={criterion.id}
-                  className="border-b border-border-light align-top text-sm text-typography-900"
-                  data-testid={`judge-row-${criterion.id}`}
-                >
-                  <TableCell className="py-2 pr-4">{criterion.label}</TableCell>
-                  <TableCell className="py-2 pr-4">{word(yours)}</TableCell>
-                  <TableCell className="py-2 pr-4">{cell(critic)}</TableCell>
-                  <TableCell className="py-2 pr-4">{cell(verifier)}</TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
+      <TableFrame aria-label={strings.judgesHeading} dense bare>
+        <TableHead>
+          <TableRow header>
+            <TableHeader>{strings.judgesColumns.criterion}</TableHeader>
+            <TableHeader>{strings.judgesColumns.you}</TableHeader>
+            <TableHeader>{strings.judgesColumns.critic}</TableHeader>
+            <TableHeader>{strings.judgesColumns.verifier}</TableHeader>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {detail.rubric.map(criterion => {
+            const yours = labels[criterion.id];
+            const critic = verdictOf(detail.evaluation?.critic, criterion.id);
+            const verifier = verdictOf(detail.evaluation?.verifier, criterion.id);
+            const cell = (judge: typeof critic) => (
+              <>
+                {word(judge?.verdict)}
+                {judge && yours && judge.verdict !== yours && (
+                  <span className="block text-xs text-destructive-600">{strings.judgeDiffers}</span>
+                )}
+                {judge?.reason && (
+                  <span className="block max-w-xs text-xs text-typography-700">{judge.reason}</span>
+                )}
+              </>
+            );
+            return (
+              <TableRow key={criterion.id} data-testid={`judge-row-${criterion.id}`}>
+                <TableCell top>{criterion.label}</TableCell>
+                <TableCell top>{word(yours)}</TableCell>
+                <TableCell top>{cell(critic)}</TableCell>
+                <TableCell top>{cell(verifier)}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </TableFrame>
     </section>
   );
 };

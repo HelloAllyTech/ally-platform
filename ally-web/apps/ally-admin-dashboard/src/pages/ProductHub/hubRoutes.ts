@@ -84,6 +84,8 @@ export const hubPath = {
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.strategy}${view ? `?view=${encodeURIComponent(view)}` : ""}`,
   /** The PM Agent (12-20). */
   pmAgent: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.pmAgent}`,
+  /** 12-25: every run of the Hub agent, from Settings › Agent. */
+  hubAgentRuns: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/agent/runs`,
   /** Chunk 13g: one Hub agent run's report, under Settings › Agent. */
   hubAgentRun: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/agent/runs/${encodeURIComponent(id)}`,

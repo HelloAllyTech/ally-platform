@@ -23,27 +23,25 @@ import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorat
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
   ProductHubCreatePieceDto,
-  ProductHubCreateTagDto,
   ProductHubCreateTypeDto,
   ProductHubCriteriaDto,
-  ProductHubDecisionDto,
   ProductHubGeneralDto,
   ProductHubModelsDto,
   ProductHubMatrixDto,
-  ProductHubTagPeopleDto,
   ProductHubUpdateNamedDto,
   ProductHubUpdatePieceDto,
 } from '../dto/product-hub-settings.dto';
 import { ProductHubHubAgentSettingsDto } from '../dto/product-hub-generator.dto';
 import { ProductHubDecisionRulesDto } from '../dto/product-hub-decision-rules.dto';
 import { DecisionRulesService } from '../decision-rules/decision-rules.service';
+import { ProductHubAccessService } from '../service/product-hub-access.service';
 import { ProductHubSettingsService } from '../service/product-hub-settings.service';
 
 type AuthedRequest = { user: { id: number } };
 
 /**
- * Product Hub Settings (chunk 01). Every route needs the platform-only PRODUCT_HUB toggle; edits
- * also need PRODUCT_HUB_SETTINGS, checked in the service so the refusal can say what to ask for.
+ * Product Hub Settings (chunk 01). Every route needs the platform-only PRODUCT_HUB toggle; what
+ * belongs to a tab also needs looking after that tab (Settings › People), checked in the service.
  * docs/product-hub/notes/CHUNK-01-NOTES.md is the contract the Settings screens code against.
  */
 @ApiTags('Product Hub')
@@ -55,11 +53,18 @@ export class ProductHubSettingsController {
   constructor(
     private readonly settings: ProductHubSettingsService,
     private readonly decisionRules: DecisionRulesService,
+    private readonly access: ProductHubAccessService,
   ) {}
+
+  @Get('access')
+  @ApiOperation({ summary: 'Whether you see and change Settings' })
+  async mayOpen(@Req() req: AuthedRequest) {
+    return { settings: await this.access.looksAfterSettings(req.user.id) };
+  }
 
   @Get()
   @ApiOperation({
-    summary: 'Every part of Settings, plus whether you can edit',
+    summary: 'Every part of Settings you look after',
   })
   getAll(@Req() req: AuthedRequest) {
     return this.settings.getAll(req.user.id);
@@ -68,7 +73,7 @@ export class ProductHubSettingsController {
   @Get('decision-rules')
   @ApiOperation({
     summary:
-      'How things get decided: the manual checks, the notes checks and when the Hub agent may propose',
+      'What every opportunity needs: the manual checks, the agent checks and the question limits',
   })
   currentDecisionRules(@Req() req: AuthedRequest) {
     return this.decisionRules.current(req.user.id);
@@ -76,14 +81,17 @@ export class ProductHubSettingsController {
 
   @Get('decision-rules/versions')
   @ApiOperation({ summary: 'Every saved version, newest first' })
-  decisionRulesVersions() {
-    return this.decisionRules.versions();
+  decisionRulesVersions(@Req() req: AuthedRequest) {
+    return this.decisionRules.versions(req.user.id);
   }
 
   @Get('decision-rules/versions/:version')
   @ApiOperation({ summary: 'One saved version, to put back on the page' })
-  decisionRulesVersion(@Param('version', ParseIntPipe) version: number) {
-    return this.decisionRules.version(version);
+  decisionRulesVersion(
+    @Param('version', ParseIntPipe) version: number,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.decisionRules.version(req.user.id, version);
   }
 
   @Put('decision-rules')
@@ -106,34 +114,52 @@ export class ProductHubSettingsController {
 
   @Get('audit')
   @ApiOperation({ summary: 'Recent Settings edits, newest first' })
-  audit(@Query('limit') limit?: string) {
-    return this.settings.audit(limit ? Number(limit) : undefined);
+  audit(
+    @Req() req: AuthedRequest,
+    @Query('tab') tab?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.settings.audit(
+      req.user.id,
+      tab,
+      limit ? Number(limit) : undefined,
+    );
   }
 
   @Get('pieces/:id/criteria/versions')
   @ApiOperation({ summary: "A piece's criteria versions, newest first" })
-  criteriaVersions(@Param('id', ParseUUIDPipe) id: string) {
+  async criteriaVersions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    await this.access.assertSettings(req.user.id);
     return this.settings.criteriaVersions(id);
   }
 
   @Get('pieces/:id/criteria/versions/:version')
   @ApiOperation({ summary: "One of a piece's criteria versions" })
-  criteriaVersion(
+  async criteriaVersion(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('version', ParseIntPipe) version: number,
+    @Req() req: AuthedRequest,
   ) {
+    await this.access.assertSettings(req.user.id);
     return this.settings.criteriaVersion(id, version);
   }
 
   @Get('matrix/versions/:version')
   @ApiOperation({ summary: 'One version of the types × pieces matrix' })
-  matrixVersion(@Param('version', ParseIntPipe) version: number) {
+  async matrixVersion(
+    @Param('version', ParseIntPipe) version: number,
+    @Req() req: AuthedRequest,
+  ) {
+    await this.access.assertSettings(req.user.id);
     return this.settings.matrixVersion(version);
   }
 
   @Patch('general')
   @ApiOperation({
-    summary: 'Product owner, "product owner assigns leaders", reminder delay',
+    summary: 'The wait before asking the next person, and the switches',
   })
   updateGeneral(@Body() dto: ProductHubGeneralDto, @Req() req: AuthedRequest) {
     return this.settings.updateGeneral(dto, req.user.id);
@@ -164,44 +190,6 @@ export class ProductHubSettingsController {
       dto as unknown as Record<string, unknown>,
       req.user.id,
     );
-  }
-
-  @Put('decisions/:key')
-  @ApiOperation({ summary: 'Who makes a decision, and the backup' })
-  updateDecision(
-    @Param('key') key: string,
-    @Body() dto: ProductHubDecisionDto,
-    @Req() req: AuthedRequest,
-  ) {
-    return this.settings.updateDecision(key, dto, req.user.id);
-  }
-
-  @Post('expertise')
-  @ApiOperation({ summary: 'Add an expertise tag' })
-  createTag(@Body() dto: ProductHubCreateTagDto, @Req() req: AuthedRequest) {
-    return this.settings.createTag(dto, req.user.id);
-  }
-
-  @Patch('expertise/:id')
-  @ApiOperation({ summary: 'Rename, reorder or archive an expertise tag' })
-  updateTag(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ProductHubUpdateNamedDto,
-    @Req() req: AuthedRequest,
-  ) {
-    return this.settings.updateTag(id, dto, req.user.id);
-  }
-
-  @Put('expertise/:id/people')
-  @ApiOperation({
-    summary: "Set a tag's people, in order (the first is the default)",
-  })
-  setTagPeople(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ProductHubTagPeopleDto,
-    @Req() req: AuthedRequest,
-  ) {
-    return this.settings.setTagPeople(id, dto.people, req.user.id);
   }
 
   @Post('pieces')

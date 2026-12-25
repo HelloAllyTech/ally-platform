@@ -1,13 +1,13 @@
 import React from "react";
 
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetAllyGuideCanaryDecisionQuery } from "@api";
 import { formatPercent } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
@@ -86,42 +86,26 @@ export const CanaryDecision: React.FC = () => {
       </p>
 
       {thresholds.length > 0 && (
-        <div className="overflow-x-auto">
-          <Table className="w-full border-collapse text-left" data-testid="canary-thresholds">
-            <TableHead>
-              <TableRow className="border-b border-border-light text-xs text-typography-700">
-                <TableHeader className="py-1 pr-4 font-medium">
-                  {strings.thresholdColumns.threshold}
-                </TableHeader>
-                <TableHeader className="py-1 pr-4 font-medium">
-                  {strings.thresholdColumns.need}
-                </TableHeader>
-                <TableHeader className="py-1 pr-4 font-medium">
-                  {strings.thresholdColumns.have}
-                </TableHeader>
-                <TableHeader className="py-1 pr-4 font-medium">
-                  {strings.thresholdColumns.met}
-                </TableHeader>
+        <TableFrame bare dense aria-label="Thresholds" data-testid="canary-thresholds">
+          <TableHead>
+            <TableRow header>
+              <TableHeader>{strings.thresholdColumns.threshold}</TableHeader>
+              <TableHeader>{strings.thresholdColumns.need}</TableHeader>
+              <TableHeader>{strings.thresholdColumns.have}</TableHeader>
+              <TableHeader>{strings.thresholdColumns.met}</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {thresholds.map(([key, value]) => (
+              <TableRow key={key} data-testid={`canary-threshold-${key}`}>
+                <TableCell>{humanise(key)}</TableCell>
+                <TableCell>{value.need}</TableCell>
+                <TableCell>{value.have}</TableCell>
+                <TableCell>{value.met ? strings.met : strings.notMet}</TableCell>
               </TableRow>
-            </TableHead>
-            <TableBody>
-              {thresholds.map(([key, value]) => (
-                <TableRow
-                  key={key}
-                  className="border-b border-border-light text-sm"
-                  data-testid={`canary-threshold-${key}`}
-                >
-                  <TableCell className="py-1 pr-4">{humanise(key)}</TableCell>
-                  <TableCell className="py-1 pr-4 tabular-nums">{value.need}</TableCell>
-                  <TableCell className="py-1 pr-4 tabular-nums">{value.have}</TableCell>
-                  <TableCell className="py-1 pr-4">
-                    {value.met ? strings.met : strings.notMet}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </TableFrame>
       )}
 
       <div>
@@ -131,46 +115,28 @@ export const CanaryDecision: React.FC = () => {
             {strings.noCriteria}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <Table className="w-full border-collapse text-left" data-testid="canary-criteria">
-              <TableHead>
-                <TableRow className="border-b border-border-light text-xs text-typography-700">
-                  <TableHeader className="py-1 pr-4 font-medium">
-                    {strings.criteriaColumns.criterion}
-                  </TableHeader>
-                  <TableHeader className="py-1 pr-4 font-medium">
-                    {strings.criteriaColumns.live}
-                  </TableHeader>
-                  <TableHeader className="py-1 pr-4 font-medium">
-                    {strings.criteriaColumns.canary}
-                  </TableHeader>
-                  <TableHeader className="py-1 pr-4 font-medium">
-                    {strings.criteriaColumns.verdict}
-                  </TableHeader>
+          <TableFrame bare dense aria-label={strings.criteriaHeading} data-testid="canary-criteria">
+            <TableHead>
+              <TableRow header>
+                <TableHeader>{strings.criteriaColumns.criterion}</TableHeader>
+                <TableHeader>{strings.criteriaColumns.live}</TableHeader>
+                <TableHeader>{strings.criteriaColumns.canary}</TableHeader>
+                <TableHeader>{strings.criteriaColumns.verdict}</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {decision.criteria.map(criterion => (
+                <TableRow key={criterion.id} data-testid={`canary-criterion-${criterion.id}`}>
+                  <TableCell>{humanise(criterion.id)}</TableCell>
+                  <TableCell>{formatPercent(criterion.gaRate)}</TableCell>
+                  <TableCell>{formatPercent(criterion.canaryRate)}</TableCell>
+                  <TableCell>
+                    {strings.criterionVerdicts[criterion.verdict] ?? criterion.verdict}
+                  </TableCell>
                 </TableRow>
-              </TableHead>
-              <TableBody>
-                {decision.criteria.map(criterion => (
-                  <TableRow
-                    key={criterion.id}
-                    className="border-b border-border-light text-sm"
-                    data-testid={`canary-criterion-${criterion.id}`}
-                  >
-                    <TableCell className="py-1 pr-4">{humanise(criterion.id)}</TableCell>
-                    <TableCell className="py-1 pr-4 tabular-nums">
-                      {formatPercent(criterion.gaRate)}
-                    </TableCell>
-                    <TableCell className="py-1 pr-4 tabular-nums">
-                      {formatPercent(criterion.canaryRate)}
-                    </TableCell>
-                    <TableCell className="py-1 pr-4">
-                      {strings.criterionVerdicts[criterion.verdict] ?? criterion.verdict}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </TableFrame>
         )}
       </div>
 

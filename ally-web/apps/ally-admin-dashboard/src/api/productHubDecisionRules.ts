@@ -3,7 +3,7 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import { baseAPI } from "./baseApi";
 
 /**
- * Settings › How things get decided (12-23): ally-be `product-hub/decision-rules`. One save writes
+ * Settings › Opportunities (12-25): ally-be `product-hub/decision-rules`. One save writes
  * the whole page as a new version; an idea already being interviewed keeps the one it started with.
  */
 export interface DecisionCheck {
@@ -14,13 +14,11 @@ export interface DecisionCheck {
   /** Manual checks only. */
   who?: "person" | "agent";
   required: boolean;
-}
-
-export interface DecisionLimits {
-  evidenceMinSignals: number;
-  evidenceMinPersonNotes: number;
-  queueMax: number;
-  candidateCards: boolean;
+  /** 12-25: who answers this check only; at most one of the two. */
+  askRoleId?: string | null;
+  askUserId?: number | null;
+  /** The topic it belongs to (`DecisionRules.topics`). Read only. */
+  topic?: string;
 }
 
 /** The Hub's words, always these five, in the order the page shows them. */
@@ -52,17 +50,25 @@ export interface DecisionVersion {
 
 export interface DecisionRules extends DecisionVersion {
   manual: DecisionCheck[];
+  /** The checks on the agent's own opportunities. */
   notes: DecisionCheck[];
-  limits: DecisionLimits;
-  /** Null on a version from before definitions; absent from an older ally-be. */
+  /** Null on a version from before definitions. */
   definitions?: HubDefinitions | null;
+  /** The version in use only: how many questions each opportunity may ask. */
+  questions?: { min: number; max: number };
+  /** The roles a check can ask. */
+  roles?: { id: string; name: string; people: number }[];
+  /** Each topic and who answers questions about it, as set in People. */
+  topics?: { id: string; name: string; answers: string[] }[];
+  /** The topic of a check that isn't saved yet. */
+  newTopic?: string | null;
 }
 
 export interface DecisionRulesInput {
   baseVersion: number;
   manual: DecisionCheck[];
   notes: DecisionCheck[];
-  limits: DecisionLimits;
+  questions?: { min: number; max: number };
   definitions?: HubDefinitions;
 }
 

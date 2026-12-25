@@ -30,7 +30,15 @@ import type {
   NewNotification,
   NotificationRow,
 } from '../needs-you/needs-you.store';
-import { FakeJudge, IDEA, ME, MemoryStore, OTHER, World } from './piece-world';
+import {
+  FakeJudge,
+  IDEA,
+  ME,
+  MemoryStore,
+  OTHER,
+  testJobs,
+  World,
+} from './piece-world';
 
 const THIRD = 11;
 const FOURTH = 12;
@@ -149,55 +157,41 @@ describe('Passing questions and Needs you (chunk 07)', () => {
           expertiseTagId: null,
         },
       ];
-      expect(
-        countsFor(checks, { userId: OTHER, tagIds: new Set(['tag-ux']) }, ME, [
-          'tag-eng',
-        ]),
-      ).toEqual({
-        counts: ['ux'],
-        notCounted: ['who', 'eng'],
+      expect(countsFor(checks, OTHER, ME, [OTHER])).toEqual({
+        counts: ['who', 'ux', 'eng'],
+        notCounted: [],
       });
-      expect(
-        countsFor(checks, { userId: ME, tagIds: new Set(['tag-eng']) }, ME, [
-          'tag-eng',
-        ]),
-      ).toEqual({
-        counts: ['who', 'eng'],
-        notCounted: ['ux'],
+      expect(countsFor(checks, ME, ME, [OTHER])).toEqual({
+        counts: ['who'],
+        notCounted: ['ux', 'eng'],
       });
     });
 
-    it('says why you, from a tag first, then the note, and credits honestly', () => {
-      const checks = [
-        {
-          key: 'ux',
-          label: 'UX',
-          answeredBy: 'expertise' as const,
-          expertiseTagId: 'tag-ux',
-        },
-      ];
+    it('says why you, from the list in Settings first, then the note, and credits honestly', () => {
       const base = {
-        checks,
-        pieceTagIds: [],
-        tagNames: new Map([['tag-ux', 'Design']]),
+        named: false,
+        answersFor: null,
+        movedOn: false,
         passerName: 'Kriti',
         note: 'You set up completion rules',
         sentBack: false,
         reason: null,
       };
+      expect(whyYou({ ...base, answersFor: 'Design doc' })).toBe(
+        'You answer questions about the Design doc, and Kriti picked you.',
+      );
+      expect(whyYou({ ...base, answersFor: 'Design doc', movedOn: true })).toBe(
+        'You answer questions about the Design doc, and nobody before you answered.',
+      );
+      expect(
+        whyYou({ ...base, answersFor: 'PRD', named: true, movedOn: true }),
+      ).toBe('Settings asks you this one, not the idea owner.');
+      expect(whyYou(base)).toBe(
+        'Kriti picked you: "You set up completion rules"',
+      );
       expect(
         whyYou({
           ...base,
-          person: { userId: OTHER, tagIds: new Set(['tag-ux']) },
-        }),
-      ).toBe("You're tagged Design, and Kriti picked you.");
-      expect(
-        whyYou({ ...base, person: { userId: OTHER, tagIds: new Set() } }),
-      ).toBe('Kriti picked you: "You set up completion rules"');
-      expect(
-        whyYou({
-          ...base,
-          person: { userId: OTHER, tagIds: new Set() },
           sentBack: true,
           reason: 'Not my area',
         }),
@@ -283,7 +277,7 @@ describe('Passing questions and Needs you (chunk 07)', () => {
   });
 
   describe('the judge path keeps the Settings rule (CHUNK-05-NOTES item 4)', () => {
-    it("records another person's answer with counts=false on an owner-only check, true where their tag allows", async () => {
+    it('records an answer with counts=false from someone not listed for the piece, true from someone who is', async () => {
       const w = new World();
       w.ideas.set(IDEA, {
         id: IDEA,
@@ -297,7 +291,9 @@ describe('Passing questions and Needs you (chunk 07)', () => {
         answeredBy: 'expertise',
         expertiseTagId: 'tag-ux',
       });
-      w.tags.set(OTHER, ['tag-ux']);
+      w.jobs = testJobs({
+        answers_opportunity_case: [{ kind: 'person', userId: OTHER }],
+      });
       const pieces = new PieceStateService(new MemoryStore(w), new FakeJudge());
       await pieces.pin(ME, IDEA);
       const piece = w.ideaPieces.find((p) => p.pieceId === 'p-case')!;
@@ -309,6 +305,13 @@ describe('Passing questions and Needs you (chunk 07)', () => {
           label: "Priya's answer",
           text: answer,
           answeredByUserId: OTHER,
+        },
+        {
+          id: 'answer:z',
+          kind: 'answer' as const,
+          label: "Someone else's answer",
+          text: answer,
+          answeredByUserId: 99,
         },
         {
           id: 'answer:y',
@@ -331,7 +334,7 @@ describe('Passing questions and Needs you (chunk 07)', () => {
         {
           model: 'fake-critic',
           verdicts: [
-            verdict('who_it_affects', 'answer:x'),
+            verdict('who_it_affects', 'answer:z'),
             verdict('tagged_check', 'answer:x'),
             verdict('nice_to_have', 'answer:y'),
           ],
@@ -742,6 +745,39 @@ describe('Passing questions and Needs you (chunk 07)', () => {
       expect(sent).toEqual([]);
     });
 
+    it('asks the next person listed after the working days, each once, then reminds the last', async () => {
+      const LAST = 21;
+      holders = [ME, OTHER, LAST];
+      // 20 is next, but can't open the Hub.
+      store.answerers = [ME, OTHER, 20, LAST];
+      store.moveRows.push({
+        questionId: 'q-1',
+        kind: 'pass',
+        fromUserId: ME,
+        toUserId: OTHER,
+      } as MoveRow);
+      const job = make();
+      await job.tick(new Date('2026-12-08T04:00:00Z'));
+      expect(store.cards[0].holderUserId).toBe(OTHER);
+      await job.tick(new Date('2026-12-08T06:00:00Z'));
+      expect(store.cards[0].holderUserId).toBe(LAST);
+      expect(store.moveRows[store.moveRows.length - 1]).toMatchObject({
+        kind: 'pass_on',
+        fromUserId: null,
+        toUserId: LAST,
+      });
+      expect(store.notes.map((n) => [n.userId, n.kind])).toEqual([
+        [LAST, 'passed_to_you'],
+        [OTHER, 'passed_to_you'],
+      ]);
+      // Nobody is left to ask: it stays, with the one reminder.
+      store.cards[0].heldSince = new Date('2026-12-08T06:00:00Z');
+      store.cards[0].remindedAt = null;
+      const later = await job.tick(new Date('2026-12-11T06:00:00Z'));
+      expect(store.cards[0].holderUserId).toBe(LAST);
+      expect(later.reminded).toBe(1);
+    });
+
     it('reminds once after the working days, as a Hub update', async () => {
       const job = make();
       expect((await job.tick(new Date('2026-12-07T02:00:00Z'))).reminded).toBe(
@@ -851,6 +887,12 @@ describe('Passing questions and Needs you (chunk 07)', () => {
         actorUserId: OTHER,
         text: 'P8 answered.',
       });
+      store.moveRows.push({
+        questionId: 'q-1',
+        kind: 'pass',
+        fromUserId: ME,
+        toUserId: OTHER,
+      } as MoveRow);
       const job = make();
       await job.tick(new Date('2026-12-08T04:00:00Z'));
       const mine = sent.filter((m) => m.to === 'p7@example.test');
@@ -1100,14 +1142,18 @@ class MemoryNeedsYouStore implements NeedsYouStorePort {
       ),
     );
   }
-  async tagsOf() {
-    return new Set<string>();
+  /** Who Settings lists for the piece. */
+  answerers: number[] = [];
+  async answererIds() {
+    return this.answerers;
   }
-  async tagNames() {
-    return new Map<string, string>();
-  }
-  async pieceTags() {
-    return [];
+  async waiting() {
+    return this.cards.filter(
+      (c) =>
+        c.status === 'passed' &&
+        c.holderUserId != null &&
+        c.ownerUserId !== c.holderUserId,
+    );
   }
   async unreminded(ids: number[]) {
     return this.cards.filter(

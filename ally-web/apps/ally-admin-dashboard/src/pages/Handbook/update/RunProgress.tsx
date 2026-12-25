@@ -1,6 +1,6 @@
 import React from "react";
 
-import { ProgressBar } from "@ally-ui-mono/ui-shared";
+import { Progress } from "@ally-ui-mono/design-system";
 import type { HandbookRun } from "@api";
 import { en } from "@constants";
 
@@ -59,12 +59,9 @@ export const RunProgress: React.FC<{ run: HandbookRun }> = ({ run }) => {
       </ol>
       {current < 0 && <p className="text-sm text-typography-700">{copy.starting}</p>}
       {run.phase === "writing" && writing && (
-        <ProgressBar
+        <Progress
           label={`${phaseLabel("writing", run.kind)} ${copy.count(writing.done, writing.total)}`}
-          hideLabel
-          value={writing.done}
-          max={writing.total}
-          size="small"
+          value={writing.total > 0 ? (writing.done / writing.total) * 100 : 0}
         />
       )}
       <p className="text-xs text-typography-700" data-testid="handbook-run-spent">

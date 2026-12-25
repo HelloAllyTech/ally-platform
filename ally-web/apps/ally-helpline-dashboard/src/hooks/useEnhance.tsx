@@ -3,7 +3,8 @@ import { FC, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { SkeletonText, logger } from "@ally-ui-mono/ui-shared";
+import { Skeleton } from "@ally-ui-mono/design-system";
+import { logger } from "@ally-ui-mono/ui-shared";
 import { useEnhanceContentMutation } from "@api";
 import { WandStars } from "@assets";
 import { EnhanceButtonProps } from "@types";
@@ -140,7 +141,7 @@ export const useEnhance = () => {
    */
   const EnhancementLoadingSkeleton = (
     <div className="w-full">
-      <SkeletonText paragraph lineCount={3} />
+      <Skeleton lines={3} />
     </div>
   );
 

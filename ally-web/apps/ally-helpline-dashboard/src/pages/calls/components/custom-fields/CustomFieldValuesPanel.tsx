@@ -3,15 +3,12 @@ import { FC, ReactNode, useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { Checkbox, Input } from "@ally-ui-mono/design-system";
+import { Checkbox, Combobox, Input, Select, Spinner } from "@ally-ui-mono/design-system";
 import {
   DropdownField,
-  Loading,
   FilterableMultiSelect,
   DatePicker,
   DatePickerInput,
-  Select,
-  SelectItem,
 } from "@ally-ui-mono/ui-shared";
 import { useGetCustomFieldValuesQuery } from "@api";
 import TextField from "@components/text-field";
@@ -100,7 +97,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
     if (filterSectionKey) return null;
     return (
       <div className="flex justify-center py-4">
-        <Loading small withOverlay={false} />
+        <Spinner label="Loading custom fields" size="sm" />
       </div>
     );
   }
@@ -322,19 +319,24 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
       return (
         <div key={field.fieldDefinitionId} className={carbonField.group}>
           {labelEl}
-          <Select
-            id={`cf-select-${field.fieldDefinitionId}`}
-            labelText={field.name}
-            hideLabel
-            disabled={!isEditable}
-            value={resolveOptionId(field, value) ?? ""}
-            onChange={e => handleChange(field.fieldDefinitionId, e.target.value || null)}
-          >
-            <SelectItem value="" text="--" />
-            {(field.options ?? []).map(o => (
-              <SelectItem key={o.id} value={o.id} text={o.label} />
-            ))}
-          </Select>
+          {(() => {
+            const selectOptions = [
+              { value: "", label: "--" },
+              ...(field.options ?? []).map(o => ({ value: o.id, label: o.label })),
+            ];
+            const props = {
+              id: `cf-select-${field.fieldDefinitionId}`,
+              "aria-label": field.name,
+              options: selectOptions,
+              value: resolveOptionId(field, value) ?? "",
+              onValueChange: (v: string) => handleChange(field.fieldDefinitionId, v || null),
+            };
+            return selectOptions.length >= 8 ? (
+              <Combobox {...props} disabled={!isEditable} />
+            ) : (
+              <Select {...props} disabled={!isEditable} />
+            );
+          })()}
         </div>
       );
     }
@@ -386,16 +388,16 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
           {labelEl}
           <Select
             id={`cf-bool-${field.fieldDefinitionId}`}
-            labelText={field.name}
-            hideLabel
+            aria-label={field.name}
             disabled={!isEditable}
+            options={[
+              { value: "", label: "--" },
+              { value: "true", label: "Yes" },
+              { value: "false", label: "No" },
+            ]}
             value={value ?? ""}
-            onChange={e => handleChange(field.fieldDefinitionId, e.target.value || null)}
-          >
-            <SelectItem value="" text="--" />
-            <SelectItem value="true" text="Yes" />
-            <SelectItem value="false" text="No" />
-          </Select>
+            onValueChange={v => handleChange(field.fieldDefinitionId, v || null)}
+          />
         </div>
       );
     }

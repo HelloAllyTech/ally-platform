@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
 
-import { RowButton } from "@ally-ui-mono/design-system";
-import { GenericTable, Loading } from "@ally-ui-mono/ui-shared";
+import { RowButton, Spinner } from "@ally-ui-mono/design-system";
+import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import {
   useGetCallLogsQuery,
@@ -262,8 +262,8 @@ const UserLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className,
 
   if (isLoading && offset === 0) {
     return (
-      <div className="flex justify-center items-center h-[calc(100dvh-80px)]">
-        <Loading withOverlay={false} />
+      <div className="flex justify-center items-center h-[calc(100dvh-80px)]" data-testid="loading">
+        <Spinner label="Loading" size="lg" />
       </div>
     );
   }
@@ -284,7 +284,7 @@ const UserLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className,
   if (isError && !isLoading && logs.length === 0) {
     const refetchFn = isCall ? refetchCallLogs : refetchSimulationLogs;
     return (
-      <div className="flex justify-center items-center h-[calc(100dvh-80px)]">
+      <div className="flex justify-center items-center h-[calc(100dvh-80px)]" data-testid="loading">
         <FallbackUI
           icon={<NoResults />}
           mainMessage={

@@ -15,6 +15,8 @@ export interface NoteTopicRow {
   outcome: 'evidence' | 'bug' | 'proposed' | 'other';
   needNotes: number;
   needSignals: number;
+  /** 12-25: why that run left the topic out, for our logs: `leftOutWhy` sorts it. */
+  reason?: string | null;
   at: Date;
   /** The other people's notes in the same topic of that run, oldest first (never a withdrawn one). */
   others: SimilarNote[];
@@ -33,6 +35,8 @@ export interface NoteDraftRow {
   draftId: string;
   title: string;
   state: string;
+  /** Why the checks refused it, for our logs: `writeUpProblem` turns it into a kind people read. */
+  dropReason?: string | null;
   createdAt: Date;
   updatedAt: Date;
   withOwnerAt: Date | null;
@@ -53,6 +57,19 @@ export interface NoteDraftRow {
   archivedAt: Date | null;
 }
 
+/** 12-25: the question whether the note is a bug, and its answer. */
+export interface NoteBugRow {
+  noteId: string;
+  status: 'open' | 'reported' | 'not_bug';
+  /** Who it waits on; null: the product owners. */
+  askedUserId: number | null;
+  askedName: string | null;
+  answeredAt: Date | null;
+  answeredByName: string | null;
+  reportId: string | null;
+  reportCode: string | null;
+}
+
 export type NoteStep =
   | { kind: 'posted'; at: Date }
   | { kind: 'read'; at: Date }
@@ -64,8 +81,20 @@ export type NoteStep =
       needSignals: number;
     }
   | { kind: 'bug'; at: Date }
+  | {
+      kind: 'bug_reported';
+      at: Date;
+      by: string | null;
+      reportId: string | null;
+      code: string | null;
+    }
+  | { kind: 'not_a_bug'; at: Date; by: string | null }
   /** Looked at, and not proposed. */
   | { kind: 'passed'; at: Date }
+  /** 12-25: written up, but refused by the checks. The kind only: never the raw reason. */
+  | { kind: 'not_written'; at: Date; why: WriteUpProblem }
+  /** 12-25: read, and left out for a reason more notes wouldn't change by themselves. */
+  | { kind: 'left_out'; at: Date; why: WriteUpProblem }
   | { kind: 'shortlisted'; at: Date; title: string }
   | {
       kind: 'proposed';
@@ -99,6 +128,7 @@ export const NOTE_STATUSES = [
   'read',
   'watching',
   'bug',
+  'bug_reported',
   'shortlisted',
   'with_owner',
   'declined',
@@ -114,12 +144,13 @@ const RANK: Record<NoteStatus, number> = {
   read: 1,
   bug: 2,
   watching: 3,
-  declined: 4,
-  shortlisted: 5,
-  with_owner: 6,
-  roadmap: 7,
-  building: 8,
-  released: 9,
+  bug_reported: 4,
+  declined: 5,
+  shortlisted: 6,
+  with_owner: 7,
+  roadmap: 8,
+  building: 9,
+  released: 10,
 };
 
 export interface NoteJourney {
@@ -134,7 +165,85 @@ export interface JourneyViewer {
   opensDraft: boolean;
 }
 
-/** Never on the page: a card a newer one replaced, and a draft the checks refused. */
+/** Why a write-up never reached a product owner, in the kinds a note's page has words for. */
+export const WRITE_UP_PROBLEMS = [
+  'unsourced',
+  'already_there',
+  'turned_down',
+  'too_little',
+  'not_good',
+  'off_strategy',
+  'shipped',
+  'not_doing',
+  'strategy_question',
+  'unfinished',
+] as const;
+export type WriteUpProblem = (typeof WRITE_UP_PROBLEMS)[number];
+
+/** ally-ai's and the gate's drop reasons, sorted. One it doesn't know is only "unfinished". */
+export function writeUpProblem(reason: string | null): WriteUpProblem {
+  const r = (reason ?? '').toLowerCase();
+  // The reviewer names the checks that failed before its own words: read only those names.
+  const failed = /^reviewer said no to ([a-z_, ]+)/.exec(r)?.[1];
+  if (failed) {
+    if (failed.includes('not_duplicate')) return 'already_there';
+    if (failed.includes('supported')) return 'unsourced';
+    return 'off_strategy';
+  }
+  if (/^already (shipped|released)/.test(r)) return 'shipped';
+  if (/non-goal/.test(r)) return 'not_doing';
+  if (/strategy question/.test(r)) return 'strategy_question';
+  if (/^like rejected|rejected this theme|which was rejected/.test(r))
+    return 'turned_down';
+  if (
+    /^already (proposed|drafted)|^an? duplicate of|^duplicate of|repeats an opp/.test(
+      r,
+    )
+  )
+    return 'already_there';
+  if (/^not a good opportunity/.test(r)) return 'not_good';
+  if (/^below the evidence bar/.test(r)) return 'too_little';
+  if (/claim/.test(r)) return 'unsourced';
+  if (/strategy goal/.test(r)) return 'off_strategy';
+  return 'unfinished';
+}
+
+/**
+ * Why a run left a note's topic out, when the page can say more than "needs more evidence"; null
+ * when that is the reason, or the reason isn't one we have words for.
+ */
+function leftOutWhy(t: NoteTopicRow): WriteUpProblem | null {
+  if (!t.reason || t.outcome === 'bug' || t.outcome === 'proposed') return null;
+  const why = writeUpProblem(t.reason);
+  return why === 'too_little' || why === 'unfinished' ? null : why;
+}
+
+/** Left out for good unless someone changes their mind: "Watching for more" would be untrue. */
+const SETTLED: ReadonlySet<WriteUpProblem> = new Set([
+  'already_there',
+  'turned_down',
+  'shipped',
+  'not_doing',
+  'strategy_question',
+]);
+
+/**
+ * Each kind of refused write-up once, when it last happened. One refused because the idea was there
+ * already says nothing new on a note whose proposal is on the page.
+ */
+function refusedSteps(drafts: NoteDraftRow[], proposed: boolean): NoteStep[] {
+  const last = new Map<WriteUpProblem, Date>();
+  for (const d of drafts) {
+    if (d.state !== 'dropped') continue;
+    const why = writeUpProblem(d.dropReason ?? null);
+    if (why === 'already_there' && proposed) continue;
+    const at = last.get(why);
+    if (!at || +d.updatedAt > +at) last.set(why, d.updatedAt);
+  }
+  return [...last].map(([why, at]) => ({ kind: 'not_written', at, why }));
+}
+
+/** Never a proposal on the page: a card a newer one replaced, and a draft the checks refused. */
 const HIDDEN = new Set(['lapsed', 'dropped']);
 
 /** One draft's steps, and where it got to. */
@@ -220,7 +329,8 @@ function topicSteps(topics: NoteTopicRow[]): {
       .map((o) => o.id)
       .sort()
       .join();
-    const outcome = `${t.outcome}:${t.needNotes}:${t.needSignals}`;
+    const why = leftOutWhy(t);
+    const outcome = why ?? `${t.outcome}:${t.needNotes}:${t.needSignals}`;
     if (last?.group !== group)
       steps.push({
         kind: 'grouped',
@@ -229,7 +339,8 @@ function topicSteps(topics: NoteTopicRow[]): {
         others: t.others,
       });
     if (last?.outcome !== outcome) {
-      if (t.outcome === 'evidence')
+      if (why) steps.push({ kind: 'left_out', at: t.at, why });
+      else if (t.outcome === 'evidence')
         steps.push({
           kind: 'not_enough',
           at: t.at,
@@ -244,7 +355,13 @@ function topicSteps(topics: NoteTopicRow[]): {
   // Where it stands is what the latest run made of it.
   const latest = topics[topics.length - 1];
   for (const t of topics.filter((x) => x.runId === latest?.runId)) {
-    const next: NoteStatus = t.outcome === 'bug' ? 'bug' : 'watching';
+    const why = leftOutWhy(t);
+    const next: NoteStatus =
+      t.outcome === 'bug'
+        ? 'bug'
+        : why && SETTLED.has(why)
+          ? 'read'
+          : 'watching';
     if (!status || RANK[next] > RANK[status]) status = next;
   }
   return { status, steps };
@@ -259,6 +376,7 @@ export function noteJourney(
   topics: NoteTopicRow[],
   drafts: NoteDraftRow[],
   viewer: JourneyViewer,
+  bug: NoteBugRow | null = null,
 ): NoteJourney {
   const shown = drafts
     .filter((d) => !HIDDEN.has(d.state))
@@ -271,15 +389,35 @@ export function noteJourney(
 
   const steps: NoteStep[] = [{ kind: 'posted', at: note.createdAt }];
   if (note.readByAgentAt) steps.push({ kind: 'read', at: note.readByAgentAt });
+  const answered: NoteStep[] =
+    !bug?.answeredAt || bug.status === 'open'
+      ? []
+      : bug.status === 'reported'
+        ? [
+            {
+              kind: 'bug_reported',
+              at: bug.answeredAt,
+              by: bug.answeredByName,
+              reportId: bug.reportId,
+              code: bug.reportCode,
+            },
+          ]
+        : [{ kind: 'not_a_bug', at: bug.answeredAt, by: bug.answeredByName }];
   // A stable sort: steps at one moment (grouped, then what is missing) keep their order.
   steps.push(
-    ...[...grouped.steps, ...parts.flatMap((p) => p.steps)].sort(
-      (a, b) => +a.at - +b.at,
-    ),
+    ...[
+      ...grouped.steps,
+      ...parts.flatMap((p) => p.steps),
+      ...refusedSteps(drafts, shown.length > 0),
+      ...answered,
+    ].sort((a, b) => +a.at - +b.at),
   );
 
   let status: NoteStatus = note.readByAgentAt ? 'read' : 'unread';
   if (!parts.length && grouped.status) status = grouped.status;
+  if (!parts.length && bug?.status === 'reported') status = 'bug_reported';
+  // Said not to be a bug since it was held as one: back with the others.
+  if (status === 'bug' && bug?.status === 'not_bug') status = 'watching';
   for (const p of parts) if (RANK[p.status] > RANK[status]) status = p.status;
   return { status, steps };
 }

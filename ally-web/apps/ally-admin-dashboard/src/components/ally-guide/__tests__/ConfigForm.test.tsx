@@ -12,6 +12,7 @@ vi.mock("sonner", () => ({
 }));
 
 // eslint-disable-next-line import/first
+import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { ConfigForm } from "../ConfigForm";
 
 const view = (overrides: Record<string, unknown> = {}) => ({
@@ -213,7 +214,7 @@ describe("ConfigForm", () => {
       const { onSave } = renderForm();
 
       fireEvent.click(screen.getByLabelText("sideQuests"));
-      fireEvent.change(screen.getByLabelText("tone"), { target: { value: "plain" } });
+      await pickOption(screen.getByLabelText("tone"), "plain");
       fireEvent.click(screen.getByRole("button", { name: "Save 2 changes" }));
 
       await waitFor(() => expect(onSave).toHaveBeenCalled());

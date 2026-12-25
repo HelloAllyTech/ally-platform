@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { LogoGithub, PullRequest as PullRequestIcon } from "@icons";
 import { toast } from "sonner";
 
-import { ActionableNotification } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, InlineMessage } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderMilestonesQuery,
   useGetBuilderPullRequestsQuery,
@@ -139,9 +139,9 @@ export const BuildView: React.FC<BuildViewProps> = ({
     pollingInterval: isLive || isWaiting || anyRunActive ? POLL_WITHOUT_SOCKET_MS : 0,
     skipPollingIfUnfocused: true,
   });
-  useEffect(() => {
-    setAnyRunActive((runs ?? []).some(isRunActive));
-  }, [runs]);
+  // Adjusted during render (not in an effect); settles once it matches the runs.
+  const runsActive = (runs ?? []).some(isRunActive);
+  if (runsActive !== anyRunActive) setAnyRunActive(runsActive);
   // Polled with the runs: the chain moves on when a run's CI goes green, and
   // the session row alone does not say which repo is next.
   const { data: milestones } = useGetBuilderMilestonesQuery(sessionId, {
@@ -460,19 +460,16 @@ export const BuildView: React.FC<BuildViewProps> = ({
           render. Escape is off because there is no close button: the banner
           goes when the spend is back under the ceiling. */}
       {budgetOver && budget && !readOnly && (
-        <ActionableNotification
-          inline
-          role="status"
-          closeOnEscape={false}
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title={budgetStrings.overTitle}
-          subtitle={budgetStrings.overBody(money(budget.spentUsd), money(budget.budgetUsd))}
-          actionButtonLabel={budgetStrings.raise}
-          onActionButtonClick={() => setShowRaiseBudget(true)}
-          className="m-3"
-        />
+        <div className="m-3">
+          <InlineMessage tone="warning" title={budgetStrings.overTitle}>
+            <div className="flex flex-col items-start gap-2">
+              <span>{budgetStrings.overBody(money(budget.spentUsd), money(budget.budgetUsd))}</span>
+              <DsButton variant="secondary" size="sm" onClick={() => setShowRaiseBudget(true)}>
+                {budgetStrings.raise}
+              </DsButton>
+            </div>
+          </InlineMessage>
+        </div>
       )}
 
       {/* The run's GitHub link rides the rail's row rather than owning a

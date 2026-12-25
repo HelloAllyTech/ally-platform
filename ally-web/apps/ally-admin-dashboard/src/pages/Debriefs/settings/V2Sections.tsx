@@ -3,7 +3,8 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { NumberInput, SelectItem } from "@ally-ui-mono/ui-shared";
+import { Select } from "@ally-ui-mono/design-system";
+import { NumberInput } from "@ally-ui-mono/ui-shared";
 import {
   useGetDebriefAutonomyQuery,
   useGetDebriefSettingsQuery,
@@ -12,7 +13,7 @@ import {
 } from "@api";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Select, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefOwnerSettingSpec, DebriefSettingsView } from "@types";
 import { getErrorMessage } from "@utils";
@@ -304,14 +305,16 @@ export const AutonomyV2: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
                   {canEdit && orgs.data!.can.change ? (
                     <Select
                       id={`org-tryout-${o.tenantId}`}
-                      labelText={`${o.tenantName}, ${a.tryColumn}`}
-                      hideLabel
-                      size="sm"
+                      aria-label={`${o.tenantName}, ${a.tryColumn}`}
                       value={tries ? "default" : "never"}
-                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                      options={[
+                        { value: "default", label: a.tryYes },
+                        { value: "never", label: a.tryNo },
+                      ]}
+                      onValueChange={value =>
                         void setOrg({
                           tenantId: o.tenantId,
-                          changes: { canary: e.target.value as "default" | "never" },
+                          changes: { canary: value as "default" | "never" },
                         })
                           .unwrap()
                           .then(() => toast.success(en.debriefs.settings.saved))
@@ -319,10 +322,7 @@ export const AutonomyV2: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
                             toast.error(getErrorMessage(err, en.debriefs.settings.saveFailed)),
                           )
                       }
-                    >
-                      <SelectItem value="default" text={a.tryYes} />
-                      <SelectItem value="never" text={a.tryNo} />
-                    </Select>
+                    />
                   ) : (
                     <span>{tries ? a.tryYes : a.tryNo}</span>
                   )}

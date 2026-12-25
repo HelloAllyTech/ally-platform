@@ -39,11 +39,18 @@ import {
   Scrim,
   Select,
   Skeleton,
+  Spinner,
   Slider,
   StatTile,
   Streak,
   Switch,
   Table,
+  TableBody,
+  TableCell,
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
   TabNav,
   TabStrip,
   Tabs,
@@ -359,6 +366,28 @@ export const DesignSystemTab = () => {
                 { key: "r", header: "Role", render: p => p.role },
               ]}
             />
+            <TableFrame aria-label="People, composable parts" dense>
+              <TableHead>
+                <TableRow header>
+                  <TableHeader sort="asc" onSort={() => undefined}>
+                    Name
+                  </TableHeader>
+                  <TableHeader align="right" width="shrink">
+                    Role
+                  </TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {people.map(p => (
+                  <TableRow key={p.id} selected={p.id === people[0]?.id}>
+                    <TableCell>{p.name}</TableCell>
+                    <TableCell align="right" muted width="shrink">
+                      {p.role}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </TableFrame>
             <Pagination page={page} pageCount={5} onPageChange={setPage} />
             <div className="grid gap-ds-3 md:grid-cols-3">
               <StatTile label="Chats this week" value="1,204" delta="+12%" tone="good" />
@@ -525,6 +554,7 @@ export const DesignSystemTab = () => {
             </Dialog>
             <Progress value={64} label="Import" />
             <Skeleton lines={3} />
+            <Spinner label="Saving" showLabel />
             <EmptyState
               title="No bots yet"
               description="Create your first bot to see it here."

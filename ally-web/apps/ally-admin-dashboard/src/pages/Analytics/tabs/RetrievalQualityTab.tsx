@@ -1,15 +1,15 @@
 import { FC, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
-  Table,
+  Button as DsButton,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import { useGetRagQualityQuery } from "@api";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -107,11 +107,10 @@ const FloorRow: FC<{ point: RagFloorPoint; suppressRate: boolean }> = ({ point, 
       <TableCell>{point.irrelevant}</TableCell>
       <TableCell>{precision}</TableCell>
       {/* The column the floor argument turns on: what tightening to here would discard. */}
-      <TableCell
-        className={point.relevantLost > 0 ? "text-error-600" : undefined}
-        data-testid={`rag-floor-lost-${point.floor.toFixed(2)}`}
-      >
-        {point.relevantLost}
+      <TableCell data-testid={`rag-floor-lost-${point.floor.toFixed(2)}`}>
+        <span className={point.relevantLost > 0 ? "text-error-600" : undefined}>
+          {point.relevantLost}
+        </span>
       </TableCell>
     </TableRow>
   );
@@ -236,24 +235,26 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
           <ChartIdBadge id="AAQ-122" />
         </div>
         <p className="mt-1 text-xs text-typography-500">{en.ragQuality.floorHelp}</p>
-        <Table className="mt-3">
-          <TableHead>
-            <TableRow>
-              <TableHeader>{en.ragQuality.floor}</TableHeader>
-              <TableHeader>{en.ragQuality.kept}</TableHeader>
-              <TableHeader>{en.ragQuality.relevant}</TableHeader>
-              <TableHeader>{en.ragQuality.tangential}</TableHeader>
-              <TableHeader>{en.ragQuality.irrelevant}</TableHeader>
-              <TableHeader>{en.ragQuality.precision}</TableHeader>
-              <TableHeader>{en.ragQuality.relevantLost}</TableHeader>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {d.floorCurve.map(point => (
-              <FloorRow key={point.floor} point={point} suppressRate={suppress} />
-            ))}
-          </TableBody>
-        </Table>
+        <div className="mt-3">
+          <TableFrame aria-label={en.ragQuality.floorTitle} bare dense>
+            <TableHead>
+              <TableRow header>
+                <TableHeader>{en.ragQuality.floor}</TableHeader>
+                <TableHeader>{en.ragQuality.kept}</TableHeader>
+                <TableHeader>{en.ragQuality.relevant}</TableHeader>
+                <TableHeader>{en.ragQuality.tangential}</TableHeader>
+                <TableHeader>{en.ragQuality.irrelevant}</TableHeader>
+                <TableHeader>{en.ragQuality.precision}</TableHeader>
+                <TableHeader>{en.ragQuality.relevantLost}</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {d.floorCurve.map(point => (
+                <FloorRow key={point.floor} point={point} suppressRate={suppress} />
+              ))}
+            </TableBody>
+          </TableFrame>
+        </div>
         <p className="mt-2 text-xs text-typography-500">{en.ragQuality.floorCaveat}</p>
       </Tile>
 
@@ -264,26 +265,28 @@ export const RetrievalQualityTab: FC<AnalyticsTabFilters> = ({ query }) => {
           </h3>
           <ChartIdBadge id="AAQ-123" />
         </div>
-        <Table className="mt-3">
-          <TableHead>
-            <TableRow>
-              <TableHeader>{en.ragQuality.consumer}</TableHeader>
-              <TableHeader>{en.ragQuality.retrievals}</TableHeader>
-              <TableHeader>{en.ragQuality.judged}</TableHeader>
-              <TableHeader>{en.ragQuality.returnedNothing}</TableHeader>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {d.byConsumer.map(row => (
-              <TableRow key={row.consumer} data-testid={`rag-consumer-row-${row.consumer}`}>
-                <TableCell>{row.consumer}</TableCell>
-                <TableCell>{row.retrievals}</TableCell>
-                <TableCell>{row.judged}</TableCell>
-                <TableCell>{row.emptyRetrievals}</TableCell>
+        <div className="mt-3">
+          <TableFrame aria-label={en.ragQuality.consumerTitle} bare dense>
+            <TableHead>
+              <TableRow header>
+                <TableHeader>{en.ragQuality.consumer}</TableHeader>
+                <TableHeader>{en.ragQuality.retrievals}</TableHeader>
+                <TableHeader>{en.ragQuality.judged}</TableHeader>
+                <TableHeader>{en.ragQuality.returnedNothing}</TableHeader>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {d.byConsumer.map(row => (
+                <TableRow key={row.consumer} data-testid={`rag-consumer-row-${row.consumer}`}>
+                  <TableCell>{row.consumer}</TableCell>
+                  <TableCell>{row.retrievals}</TableCell>
+                  <TableCell>{row.judged}</TableCell>
+                  <TableCell>{row.emptyRetrievals}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </TableFrame>
+        </div>
       </Tile>
 
       <Tile className="p-4">

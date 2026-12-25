@@ -101,7 +101,7 @@ const firstHeading = (body: string): string | null =>
   /^#\s+(.+)$/m.exec(body)?.[1]?.trim() || null;
 
 /** `plans/2026-12-23-faster-onboarding.md` → "faster onboarding". */
-const titleFromPath = (path: string): string =>
+export const titleFromPath = (path: string): string =>
   (path.split('/').pop() ?? path)
     .replace(/\.md$/i, '')
     .replace(/^\d{4}-\d{2}-\d{2}-?/, '')
@@ -116,7 +116,9 @@ const titleFromPath = (path: string): string =>
 export function parsePlan(
   text: string,
   path: string,
-): { ok: true; plan: ParsedPlan } | { ok: false; problem: PlanProblem } {
+):
+  | { ok: true; plan: ParsedPlan }
+  | { ok: false; problem: PlanProblem; authorEmail?: string } {
   const split = splitHeader(text);
   const author = split?.header.get('author');
   if (!split || !author)
@@ -124,7 +126,12 @@ export function parsePlan(
   if (!EMAIL.test(author))
     return { ok: false, problem: 'Its author is not an email address.' };
   const summary = summarySection(split.body) ?? split.body.trim();
-  if (!summary) return { ok: false, problem: 'It has no words to copy.' };
+  if (!summary)
+    return {
+      ok: false,
+      problem: 'It has no words to copy.',
+      authorEmail: author.toLowerCase(),
+    };
   const title = (
     split.header.get('title') ||
     firstHeading(split.body) ||
@@ -148,3 +155,7 @@ export function planNoteBody(plan: ParsedPlan): string {
   const body = `${plan.title}\n\n${plan.summary}`;
   return body.length <= max ? body : `${body.slice(0, max - 1).trimEnd()}…`;
 }
+
+/** What a person reads when a plan was left out: the same words for the same file and reason. */
+export const planLeftOutText = (path: string, reason: string): string =>
+  `A plan saved from Claude Code wasn't added to the Hub: "${titleFromPath(path).slice(0, 120)}". ${reason}`;

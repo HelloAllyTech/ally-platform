@@ -53,7 +53,7 @@ the branch, and no screen shows anything new.
 | `ally-ai/app/core/product_hub/generator/candidates.py` | The "From one saved plan" label and the evidence line |
 | `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/home/NoteFeed.tsx` | The feed row for a plan |
 | `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/home/NotePage.tsx` | The plan's page: summary, link to the whole plan |
-| `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/settings/DecisionRules.tsx` | One line under "When it may propose something" saying a saved plan counts by itself |
+| `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/settings/HubAgentSettings.tsx` | One line under "How many it proposes" saying a saved plan counts by itself |
 
 Tests: `ally-be/src/product-hub/test/plans.spec.ts`, the 12-23 cases in
 `ally-be/src/product-hub/test/generator.spec.ts`, `ally-be/src/product-hub/test/generator.rules.spec.ts`

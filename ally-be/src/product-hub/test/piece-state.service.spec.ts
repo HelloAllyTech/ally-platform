@@ -15,6 +15,7 @@ import {
   PO,
   IDEA,
   World,
+  testJobs,
   crit,
   MemoryStore,
   FakeJudge,
@@ -194,7 +195,7 @@ describe('PieceStateService (chunk 05)', () => {
       expect(c.evidence[0].counts).toBe(false);
       expect(c.youAnswer).toBe(false);
 
-      w.tags.set(ME, ['tag-design']);
+      w.jobs = testJobs({}, [ME]);
       const after = await service.recordEvidence(ME, IDEA, design.id, {
         criterionKey: 'screen_states',
         kind: 'answer',
@@ -362,13 +363,9 @@ describe('PieceStateService (chunk 05)', () => {
       ).rejects.toThrow(/isn't part of/);
     });
 
-    it('follows the reopen_piece decision: moved to the product owner, the idea owner cannot', async () => {
+    it('follows who Settings lets reopen: only the product owner role, then the idea owner by name', async () => {
       await lockCase();
-      w.holder = {
-        holderKind: 'role',
-        holderRole: 'product_owner',
-        holderUserId: null,
-      };
+      w.jobs = testJobs({ reopen_piece: [{ kind: 'role', roleId: 'r-po' }] });
       expect((await service.view(ME, IDEA)).pieces[0].canReopen).toBe(false);
       await expect(
         service.reopen(ME, IDEA, casePiece().id, {
@@ -376,7 +373,7 @@ describe('PieceStateService (chunk 05)', () => {
           reason: 'x',
         }),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      w.productOwner = ME;
+      w.jobs = testJobs({ reopen_piece: [{ kind: 'person', userId: ME }] });
       await expect(
         service.reopen(ME, IDEA, casePiece().id, {
           criterionKeys: ['how_we_know'],
@@ -499,7 +496,7 @@ describe('PieceStateService (chunk 05)', () => {
         criterionKeys: ['how_we_know'],
         question: 'Reopen?',
       }))!;
-      w.holder = { holderKind: 'person', holderRole: null, holderUserId: PO };
+      w.jobs = testJobs({ reopen_piece: [{ kind: 'person', userId: PO }] });
       await expect(
         service.decideProposal(ME, IDEA, casePiece().id, id, false),
       ).rejects.toBeInstanceOf(ForbiddenException);

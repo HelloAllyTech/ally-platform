@@ -176,6 +176,10 @@ class HubRun:
     steps: List[Dict[str, Any]] = field(default_factory=list)
     embed_cache: Dict[str, List[float]] = field(default_factory=dict)
     stopped_for_budget: bool = False
+    #: note id -> P(bug) read on its own, by earlier runs in the same words (12-25).
+    single_kinds: Dict[str, float] = field(default_factory=dict)
+    #: The same, read by this run.
+    single_kinds_read: Dict[str, float] = field(default_factory=dict)
 
     def step(self, name: str, status: str, started: float, **extra: Any) -> None:
         self.steps.append(

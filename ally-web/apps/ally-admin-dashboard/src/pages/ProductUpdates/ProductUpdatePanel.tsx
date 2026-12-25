@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button, Select } from "@ally-ui-mono/design-system";
 import {
   ProductUpdate,
   ProductUpdateAudience,
@@ -18,7 +17,6 @@ import { TooltipIcon } from "@assets";
 import { EntitySidePanel } from "@components";
 import {
   Checkbox,
-  Select,
   TextArea,
   TextInput,
   Tooltip,
@@ -164,9 +162,11 @@ export const useProductUpdateForm = (update: ProductUpdate | null) => {
   const original = useMemo(() => (update ? toFormValues(update) : null), [update]);
   const [values, setValues] = useState<FormValues | null>(original);
 
-  useEffect(() => {
+  const [seenOriginal, setSeenOriginal] = useState(original);
+  if (original !== seenOriginal) {
+    setSeenOriginal(original);
     setValues(original);
-  }, [original]);
+  }
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues(prev => (prev ? { ...prev, [key]: value } : prev));
@@ -287,15 +287,11 @@ export const ProductUpdateFields: React.FC<{
           </label>
           <Select
             id="product-update-kind"
-            labelText={t.panel.kindLabel}
-            hideLabel
+            aria-label={t.panel.kindLabel}
             value={values.kind}
-            onChange={e => set("kind", e.target.value as ProductUpdateKind)}
-          >
-            {getKindOptions().map(o => (
-              <SelectItem key={o.value} value={o.value} text={o.label} />
-            ))}
-          </Select>
+            onValueChange={value => set("kind", value as ProductUpdateKind)}
+            options={getKindOptions().map(o => ({ value: o.value, label: o.label }))}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-1.5">
@@ -306,15 +302,11 @@ export const ProductUpdateFields: React.FC<{
           </div>
           <Select
             id="product-update-audience"
-            labelText={t.panel.audienceLabel}
-            hideLabel
+            aria-label={t.panel.audienceLabel}
             value={values.audience}
-            onChange={e => set("audience", e.target.value as ProductUpdateAudience)}
-          >
-            {getAudienceOptions().map(o => (
-              <SelectItem key={o.value} value={o.value} text={o.label} />
-            ))}
-          </Select>
+            onValueChange={value => set("audience", value as ProductUpdateAudience)}
+            options={getAudienceOptions().map(o => ({ value: o.value, label: o.label }))}
+          />
         </div>
       </div>
 
@@ -324,17 +316,15 @@ export const ProductUpdateFields: React.FC<{
         </label>
         <Select
           id="product-update-area"
-          labelText={t.panel.areaLabel}
-          hideLabel
+          aria-label={t.panel.areaLabel}
           value={values.area}
-          onChange={e => set("area", e.target.value)}
-        >
-          {/* The automation may have filed it under an area outside the fixed list. */}
-          {!t.areas.includes(values.area) && <SelectItem value={values.area} text={values.area} />}
-          {t.areas.map(area => (
-            <SelectItem key={area} value={area} text={area} />
-          ))}
-        </Select>
+          onValueChange={value => set("area", value)}
+          options={[
+            // The automation may have filed it under an area outside the fixed list.
+            ...(t.areas.includes(values.area) ? [] : [{ value: values.area, label: values.area }]),
+            ...t.areas.map(area => ({ value: area, label: area })),
+          ]}
+        />
       </div>
 
       <fieldset className="flex flex-col gap-1">

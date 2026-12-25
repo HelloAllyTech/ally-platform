@@ -68,6 +68,9 @@ const SourceLink: React.FC<{ label: string; url: string }> = ({ label, url }) =>
     </a>
   );
 
+/** 12-25: a note that looks like a bug: its words, and a button for each answer. */
+const BUG_SOURCE = "hub_bug_question";
+
 /** The card that waits on me, as the shared card, with where it stands in the queue. */
 const StreamCard: React.FC<{
   card: HubDecisionCard;
@@ -105,14 +108,69 @@ const StreamCard: React.FC<{
       .then(() => toast.success(c.skipped))
       .catch(e => toast.error(hubErrorMessage(e, c.skipFailed)));
 
+  const bar = (
+    <DecisionsBar
+      position={position}
+      total={total}
+      onNext={total > 1 ? next : undefined}
+      busy={s.isLoading}
+    />
+  );
+  const sources = (label: string) => (
+    <p className="m-0 text-xs text-typography-700" data-testid="stream-sources">
+      {label}:{" "}
+      {card.sources.map((src, i) => (
+        <React.Fragment key={`${src.url}-${i}`}>
+          {i > 0 ? ", " : ""}
+          <SourceLink label={src.label} url={src.url} />
+        </React.Fragment>
+      ))}
+    </p>
+  );
+  const [first, second] = card.options;
+
+  if (card.source === BUG_SOURCE && first && second)
+    return (
+      <>
+        {bar}
+        <DecisionCard
+          kind="decision"
+          kindLabel={c.bugKind}
+          compact
+          id={`decision-card-${card.id}`}
+          testId="product-hub-stream-card"
+          question={card.title}
+          quote={<span className="whitespace-pre-wrap">{card.context}</span>}
+          before={
+            <div className="flex flex-col gap-1.5 text-xs text-typography-700">
+              {card.resumeError && <p className="m-0">{card.resumeError}</p>}
+              {[first, second].map(o => (
+                <p key={o.key} className="m-0">
+                  <strong className="font-semibold">{o.label}:</strong> {o.consequence}
+                </p>
+              ))}
+              {sources(c.bugNotes)}
+              {card.sources.length > 1 && <p className="m-0">{c.bugCovers}</p>}
+            </div>
+          }
+          options={[]}
+          box={false}
+          busy={s.isLoading}
+          primary={{
+            label: first.label,
+            onConfirm: () => onDecide(card, { optionKey: first.key }),
+            ready: () => true,
+          }}
+          moves={[
+            { label: second.label, onSelect: () => onDecide(card, { optionKey: second.key }) },
+          ]}
+        />
+      </>
+    );
+
   return (
     <>
-      <DecisionsBar
-        position={position}
-        total={total}
-        onNext={total > 1 ? next : undefined}
-        busy={s.isLoading}
-      />
+      {bar}
       <DecisionCard
         kind="decision"
         kindLabel={c.kind(sourceName(card.source))}
@@ -127,15 +185,7 @@ const StreamCard: React.FC<{
         }
         before={
           <div className="flex flex-col gap-2.5">
-            <p className="m-0 text-xs text-typography-700" data-testid="stream-sources">
-              {c.sources}:{" "}
-              {card.sources.map((src, i) => (
-                <React.Fragment key={`${src.url}-${i}`}>
-                  {i > 0 ? ", " : ""}
-                  <SourceLink label={src.label} url={src.url} />
-                </React.Fragment>
-              ))}
-            </p>
+            {sources(c.sources)}
             {help && <p className="m-0 text-xs text-typography-700">{help}</p>}
             {own && <FormatInput card={card} state={format} onChange={setFormat} />}
           </div>

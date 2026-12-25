@@ -1,18 +1,20 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
 import {
-  SelectItem,
-  Table,
+  Combobox,
+  Field,
+  Select,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, Select, TextInput } from "@components/design-system-v2/adapters/Controls";
+import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { AllyGuideConfigLayerField, AllyGuideConfigLayerView } from "@types";
@@ -83,12 +85,15 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
   const [showErrors, setShowErrors] = useState(false);
 
   // A different layer (or a reload that brought a new version) starts the form clean.
-  useEffect(() => {
+  const viewKey = `${view.layer}|${view.scopeId}|${view.version}`;
+  const [seenViewKey, setSeenViewKey] = useState(viewKey);
+  if (seenViewKey !== viewKey) {
+    setSeenViewKey(viewKey);
     setDrafts({});
     setResets(new Set());
     setFailure(null);
     setShowErrors(false);
-  }, [view.layer, view.scopeId, view.version]);
+  }
 
   const change = useMemo(
     () => buildChange(view.fields, drafts, resets),
@@ -226,6 +231,10 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                   ? errorText(field, parsed.error)
                   : "";
               const flagged = invalid || serverMessages.length > 0;
+              const enumOptions = [
+                ...(field.nullable ? [{ value: NULL_CHOICE, label: strings.offChoice }] : []),
+                ...(field.enum ?? []).map(option => ({ value: option, label: option })),
+              ];
               const hint = [
                 field.min !== undefined || field.max !== undefined
                   ? strings.limits(field.min, field.max, field.unit ?? null)
@@ -274,24 +283,23 @@ export const ConfigForm: React.FC<ConfigFormProps> = ({ view, canEdit, onSave, o
                         }
                       />
                     ) : field.type === "enum" ? (
-                      <Select
-                        id={id}
-                        labelText={field.key}
-                        value={typeof input === "string" ? input : ""}
-                        disabled={disabled}
-                        invalid={flagged}
-                        invalidText={invalidText}
-                        onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                          edit(field.key, event.target.value)
-                        }
-                      >
-                        {field.nullable && (
-                          <SelectItem value={NULL_CHOICE} text={strings.offChoice} />
+                      <Field label={field.key} error={flagged ? invalidText : undefined}>
+                        {enumOptions.length >= 8 ? (
+                          <Combobox
+                            options={enumOptions}
+                            value={typeof input === "string" ? input : ""}
+                            disabled={disabled}
+                            onValueChange={value => edit(field.key, value)}
+                          />
+                        ) : (
+                          <Select
+                            options={enumOptions}
+                            value={typeof input === "string" ? input : ""}
+                            disabled={disabled}
+                            onValueChange={value => edit(field.key, value)}
+                          />
                         )}
-                        {(field.enum ?? []).map(option => (
-                          <SelectItem key={option} value={option} text={option} />
-                        ))}
-                      </Select>
+                      </Field>
                     ) : (
                       <TextInput
                         id={id}
@@ -388,52 +396,34 @@ export const ConfigAuditTable: React.FC<{
   const show = (entry: { value: unknown } | null) =>
     entry === null ? strings.unset : describe(entry.value);
   return (
-    <div className="overflow-x-auto">
-      <Table className="w-full border-collapse text-left" data-testid="config-audit-table">
-        <TableHead>
-          <TableRow className="border-b border-border-light text-sm text-typography-700">
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.when}</TableHeader>
+    <TableFrame aria-label={strings.auditColumns.when} dense data-testid="config-audit-table">
+      <TableHead>
+        <TableRow header>
+          <TableHeader>{strings.auditColumns.when}</TableHeader>
+          {showScope && <TableHeader>{strings.auditColumns.appliesTo}</TableHeader>}
+          <TableHeader>{strings.auditColumns.scope}</TableHeader>
+          <TableHeader>{strings.auditColumns.from}</TableHeader>
+          <TableHeader>{strings.auditColumns.to}</TableHeader>
+          <TableHeader>{strings.auditColumns.by}</TableHeader>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map((row, index) => (
+          <TableRow key={`${row.key}-${row.version}-${index}`} data-testid="config-audit-row">
+            <TableCell width="shrink">{formatDateTime(row.createdAt)}</TableCell>
             {showScope && (
-              <TableHeader className="py-2 pr-4 font-medium">
-                {strings.auditColumns.appliesTo}
-              </TableHeader>
-            )}
-            <TableHeader className="py-2 pr-4 font-medium">
-              {strings.auditColumns.scope}
-            </TableHeader>
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.from}</TableHeader>
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.to}</TableHeader>
-            <TableHeader className="py-2 pr-4 font-medium">{strings.auditColumns.by}</TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((row, index) => (
-            <TableRow
-              key={`${row.key}-${row.version}-${index}`}
-              className="border-b border-border-light text-sm text-typography-900"
-              data-testid="config-audit-row"
-            >
-              <TableCell className="whitespace-nowrap py-2 pr-4">
-                {formatDateTime(row.createdAt)}
+              <TableCell data-testid="config-audit-scope">
+                {row.scopeName ?? <span>{strings.scopeGone}</span>}
+                <span className="block">{strings.layers[row.layer] ?? row.layer}</span>
               </TableCell>
-              {showScope && (
-                <TableCell className="py-2 pr-4" data-testid="config-audit-scope">
-                  {row.scopeName ?? (
-                    <span className="text-typography-700">{strings.scopeGone}</span>
-                  )}
-                  <span className="block text-xs text-typography-700">
-                    {strings.layers[row.layer] ?? row.layer}
-                  </span>
-                </TableCell>
-              )}
-              <TableCell className="py-2 pr-4 font-mono text-xs">{row.key}</TableCell>
-              <TableCell className="py-2 pr-4">{show(row.oldValue)}</TableCell>
-              <TableCell className="py-2 pr-4">{show(row.newValue)}</TableCell>
-              <TableCell className="py-2 pr-4">{row.actor ?? "—"}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+            )}
+            <TableCell>{row.key}</TableCell>
+            <TableCell>{show(row.oldValue)}</TableCell>
+            <TableCell>{show(row.newValue)}</TableCell>
+            <TableCell>{row.actor ?? "—"}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </TableFrame>
   );
 };

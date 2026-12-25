@@ -3,13 +3,13 @@ import React from "react";
 import { useSelector } from "react-redux";
 
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetAllyGuideReleaseAuditQuery } from "@api";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
@@ -50,54 +50,44 @@ export const ReleaseAuditTrail: React.FC = () => {
           {strings.none}
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <Table className="w-full border-collapse text-left" data-testid="release-audit-table">
-            <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-3 pr-4 font-medium">{strings.columns.when}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{strings.columns.what}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{strings.columns.who}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">
-                  {strings.columns.reason}
-                </TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {data.map(row => {
-                const { text, emergency } = describeAudit(row, strings.wording);
-                return (
-                  <TableRow
-                    key={row.id}
-                    className="border-b border-border-light align-top text-sm text-typography-900"
-                    data-testid="release-audit-row"
-                  >
-                    <TableCell className="whitespace-nowrap py-3 pr-4">
-                      {formatDateTime(row.createdAt)}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">
-                      <span className="inline-flex flex-wrap items-center gap-2">
-                        {text}
-                        {emergency && <Pill tone="danger">{strings.emergency}</Pill>}
+        <TableFrame aria-label={strings.heading} dense bare data-testid="release-audit-table">
+          <TableHead>
+            <TableRow header>
+              <TableHeader>{strings.columns.when}</TableHeader>
+              <TableHeader>{strings.columns.what}</TableHeader>
+              <TableHeader>{strings.columns.who}</TableHeader>
+              <TableHeader>{strings.columns.reason}</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {data.map(row => {
+              const { text, emergency } = describeAudit(row, strings.wording);
+              return (
+                <TableRow key={row.id} data-testid="release-audit-row">
+                  <TableCell top width="shrink">
+                    {formatDateTime(row.createdAt)}
+                  </TableCell>
+                  <TableCell top>
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      {text}
+                      {emergency && <Pill tone="danger">{strings.emergency}</Pill>}
+                    </span>
+                  </TableCell>
+                  <TableCell top>{auditActor(row, currentUserId, strings.actors)}</TableCell>
+                  <TableCell top>
+                    {row.reason ? (
+                      <span className="line-clamp-2 break-words" title={row.reason}>
+                        {row.reason}
                       </span>
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">
-                      {auditActor(row, currentUserId, strings.actors)}
-                    </TableCell>
-                    <TableCell className="max-w-md py-3 pr-4">
-                      {row.reason ? (
-                        <span className="line-clamp-2 break-words" title={row.reason}>
-                          {row.reason}
-                        </span>
-                      ) : (
-                        <span className="text-typography-700">{strings.noReason}</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                    ) : (
+                      <span className="text-typography-700">{strings.noReason}</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </TableFrame>
       )}
     </section>
   );

@@ -156,6 +156,17 @@ def is_plan(sig: Dict[str, Any]) -> bool:
     return is_person_note(sig) and bool(sig.get("plan"))
 
 
+#: How much of a signal the drafter and the reviewer both read (12-25: they read
+#: different lengths, so the reviewer could miss what a claim rests on).
+SHOWN_CHARS = 800
+SHOWN_PLAN_CHARS = 4000
+
+
+def shown(sig: Dict[str, Any]) -> str:
+    text = sig.get("text") or sig.get("quote") or ""
+    return text[: SHOWN_PLAN_CHARS if is_plan(sig) else SHOWN_CHARS]
+
+
 def bar_counts(signals: Sequence[Dict[str, Any]]) -> Dict[str, int]:
     """Signals for the bar: one person repeating themselves counts once, so two notes
     by the same author are one signal; every other source counts each distinct ref."""
@@ -205,6 +216,10 @@ def rests_on_a_plan(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> bool
     return any(is_plan(s) for s in signals) and any(
         _counted_needs(signals, bar).values()
     )
+
+
+#: How a drop reason for too little evidence starts.
+BELOW_BAR = "below the evidence bar"
 
 
 def meets_bar(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Optional[str]:

@@ -110,33 +110,25 @@ export interface CheckRule {
   key: string;
   label: string;
   answeredBy: ProductHubAnswerer;
-  expertiseTagId: string | null;
-}
-
-export interface Person {
-  userId: number;
-  tagIds: ReadonlySet<string>;
 }
 
 /**
- * Whose answer counts for which of a card's checks (CHUNK-05-NOTES item 4): Settings' "answered
- * by" on each check, through chunk 05's `answererAllowed`. The idea's owner always counts where
- * the check says the idea owner answers.
+ * Whose answer counts for which of a card's checks: the people Settings lists for the piece
+ * (`answererIds`), and the idea's owner where the check asks them.
  */
 export function countsFor(
   checks: CheckRule[],
-  person: Person,
+  userId: number,
   ownerId: number,
-  pieceTagIds: readonly string[],
+  answererIds: readonly number[],
 ): { counts: string[]; notCounted: string[] } {
   const counts: string[] = [];
   const notCounted: string[] = [];
   for (const c of checks) {
     const ok = answererAllowed(c, {
-      userId: person.userId,
+      userId,
       ideaOwnerId: ownerId,
-      userTagIds: person.tagIds,
-      pieceTagIds,
+      answererIds,
     });
     (ok ? counts : notCounted).push(c.key);
   }
@@ -144,14 +136,16 @@ export function countsFor(
 }
 
 /**
- * The "Why you" line: why this person was picked, from facts code can check. A tag the check (or
- * the piece) names first; then the passer's note; then just who picked them.
+ * The "Why you" line: why this person has the question, from facts code can check. Settings
+ * listing them for the piece first; then the passer's note; then just who picked them.
  */
 export function whyYou(input: {
-  checks: CheckRule[];
-  person: Person;
-  pieceTagIds: readonly string[];
-  tagNames: ReadonlyMap<string, string>;
+  /** The piece this person answers for in Settings, or null when they aren't listed. */
+  answersFor: string | null;
+  /** Settings names this person (or their role) for the check itself. */
+  named: boolean;
+  /** The Hub moved it here: whoever had it didn't answer in time. */
+  movedOn: boolean;
   passerName: string | null;
   note: string | null;
   sentBack: boolean;
@@ -163,12 +157,15 @@ export function whyYou(input: {
       ? `${by} sent it back: "${input.reason}"`
       : `${by} sent it back to you.`;
   }
-  const named = input.checks
-    .map((c) => c.expertiseTagId)
-    .filter((t): t is string => !!t && input.person.tagIds.has(t));
-  const piece = input.pieceTagIds.filter((t) => input.person.tagIds.has(t));
-  const tag = [...named, ...piece].map((t) => input.tagNames.get(t))[0];
-  if (tag) return `You're tagged ${tag}, and ${by} picked you.`;
+  if (input.named) return 'Settings asks you this one, not the idea owner.';
+  const answers = input.answersFor
+    ? `You answer questions about the ${input.answersFor}`
+    : null;
+  if (input.movedOn)
+    return answers
+      ? `${answers}, and nobody before you answered.`
+      : "It's your turn: nobody before you answered.";
+  if (answers) return `${answers}, and ${by} picked you.`;
   if (input.note) return `${by} picked you: "${input.note}"`;
   return `${by} picked you for this.`;
 }
@@ -234,11 +231,22 @@ export function reminderDue(input: {
   workingDays: number;
   overrideMinutes?: number | null;
 }): boolean {
-  if (input.remindedAt) return false;
+  return (
+    !input.remindedAt && waitedLongEnough({ ...input, since: input.heldSince })
+  );
+}
+
+/** Whether something has waited Settings' working days (or, for testing, `overrideMinutes`). */
+export function waitedLongEnough(input: {
+  since: Date;
+  now: Date;
+  workingDays: number;
+  overrideMinutes?: number | null;
+}): boolean {
   const due =
     input.overrideMinutes && input.overrideMinutes > 0
-      ? new Date(input.heldSince.getTime() + input.overrideMinutes * 60_000)
-      : addWorkingDays(input.heldSince, Math.max(1, input.workingDays));
+      ? new Date(input.since.getTime() + input.overrideMinutes * 60_000)
+      : addWorkingDays(input.since, Math.max(1, input.workingDays));
   return input.now.getTime() >= due.getTime();
 }
 

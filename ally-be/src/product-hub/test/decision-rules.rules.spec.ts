@@ -51,7 +51,11 @@ describe('How things get decided: the rules (12-23)', () => {
   });
 
   it('a notes check says nothing about who answers', () => {
-    const [x] = cleanChecks([c('outcome', { who: 'person' })], homes, 'Notes');
+    const [x] = cleanChecks(
+      [c('outcome', { who: 'person' })],
+      homes,
+      'Agent opportunities',
+    );
     expect(x.who).toBeNull();
   });
 
@@ -63,7 +67,9 @@ describe('How things get decided: the rules (12-23)', () => {
     [[c(null, { label: ' ' })], /can't be empty/],
     [[c(null, { check: '' })], /can't be empty/],
   ])('refuses a list that could not work (%#)', (list, message) => {
-    expect(() => cleanChecks(list as never, homes, 'Notes')).toThrow(message);
+    expect(() =>
+      cleanChecks(list as never, homes, 'Agent opportunities'),
+    ).toThrow(message);
   });
 
   it('leaves each check on its own piece, and puts new ones on the case', () => {

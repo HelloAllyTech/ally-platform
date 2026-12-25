@@ -714,7 +714,6 @@ export interface CriterionDef {
   label: string;
   check: string;
   answeredBy: ProductHubAnswerer;
-  expertiseTagName: string | null;
   evidenceRule: ProductHubEvidenceRule;
   required: boolean;
 }
@@ -722,7 +721,7 @@ export interface CriterionDef {
 export interface PieceDef {
   key: string;
   name: string;
-  /** The piece's default expertise tags, by name. */
+  /** The roles that answer for the piece, by name. */
   expertiseNames: string[];
   criteria: CriterionDef[];
 }
@@ -828,10 +827,7 @@ export function pendingQuestions(
             ? { kind: 'person', ...owner }
             : {
                 kind: 'expertise',
-                tags:
-                  c.answeredBy === 'expertise' && c.expertiseTagName
-                    ? [c.expertiseTagName]
-                    : piece.expertiseNames,
+                tags: piece.expertiseNames,
               },
       });
     }

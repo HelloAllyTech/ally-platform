@@ -1,3 +1,4 @@
+import type { JobHolder } from '../roles/hub-roles.rules';
 import {
   BadRequestException,
   ConflictException,
@@ -12,7 +13,6 @@ import {
   documentMarkdown,
   evidenceNumbers,
   feedStatus,
-  leaderDecider,
   mayChooseLeader,
   opportunityMove,
   opportunityReady,
@@ -63,6 +63,7 @@ import {
   OTHER,
   PO,
   World,
+  testJobs,
 } from './piece-world';
 import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import { InterviewService } from '../interview/interview.service';
@@ -80,17 +81,10 @@ const settingsService = () =>
       })),
   });
 
-const defaultLeaderSettings = (): LeaderSettings => ({
-  holderKind: 'role',
-  holderRole: 'idea_owner',
-  holderUserId: null,
-  backupKind: null,
-  backupRole: null,
-  backupUserId: null,
-  productOwnerUserId: PO,
-  ownerAssignsLeaders: false,
-  reminderWorkingDays: 2,
-});
+const PO_ROLE: JobHolder = { kind: 'role', roleId: 'r-po' };
+const defaultLeaderSettings = (
+  over: Record<string, JobHolder[]> = {},
+): LeaderSettings => ({ jobs: testJobs(over), productOwnerUserId: PO });
 
 /** chunk 08's reads over the in-memory World (the same rows OpportunityStore reads). */
 class MemoryOpportunityStore implements OpportunityStorePort {
@@ -448,67 +442,25 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       );
     });
 
-    it('lets the idea owner choose by default, the product owner while "Product owner picks leaders" is on', () => {
-      const settings = settingsService();
-      const since = new Date('2026-12-07T05:00:00Z');
-      const effective = settings.effectiveHolder.bind(settings);
-      const owner = deciderFrom(defaultLeaderSettings(), effective, ME, since);
+    it('lets the idea owner choose by default, and anyone Settings lists instead', () => {
+      const facts = { ideaOwnerId: ME, leaderUserId: null };
+      const owner = deciderFrom(defaultLeaderSettings(), facts);
       expect([owner.userId, owner.reason]).toEqual([ME, 'idea_owner']);
-      const po = deciderFrom(
-        { ...defaultLeaderSettings(), ownerAssignsLeaders: true },
-        effective,
-        ME,
-        since,
+      const some = deciderFrom(
+        defaultLeaderSettings({
+          pick_leader: [{ kind: 'person', userId: OTHER }, PO_ROLE],
+        }),
+        facts,
       );
-      expect([po.userId, po.reason]).toEqual([PO, 'product_owner']);
-      const named = deciderFrom(
-        {
-          ...defaultLeaderSettings(),
-          holderKind: 'person',
-          holderRole: null,
-          holderUserId: OTHER,
-        },
-        effective,
-        ME,
-        since,
-      );
-      expect([named.userId, named.reason]).toEqual([OTHER, 'person']);
-      // No product owner set: nobody can choose until Settings names one.
+      expect([some.userIds, some.reason]).toEqual([[OTHER, PO], 'person']);
+      expect(mayChooseLeader(PO, some)).toBe(true);
+      expect(mayChooseLeader(ME, some)).toBe(false);
       const none = deciderFrom(
-        {
-          ...defaultLeaderSettings(),
-          ownerAssignsLeaders: true,
-          productOwnerUserId: null,
-        },
-        effective,
-        ME,
-        since,
+        defaultLeaderSettings({ pick_leader: [] }),
+        facts,
       );
       expect(none.userId).toBeNull();
-      expect(mayChooseLeader(ME, none, new Date())).toBe(false);
-    });
-
-    it('lets the backup choose only after the reminder delay, in working days', () => {
-      // Friday 10:30 IST; two working days later is Tuesday.
-      const since = new Date('2026-12-04T05:00:00Z');
-      const d = leaderDecider({
-        holder: { kind: 'role', role: 'idea_owner', userId: null },
-        backup: { kind: 'person', role: null, userId: OTHER },
-        ideaOwnerUserId: ME,
-        productOwnerUserId: PO,
-        since,
-        backupAfterWorkingDays: 2,
-      });
-      expect(mayChooseLeader(ME, d, since)).toBe(true);
-      expect(mayChooseLeader(OTHER, d, new Date('2026-12-07T06:00:00Z'))).toBe(
-        false,
-      );
-      expect(mayChooseLeader(OTHER, d, new Date('2026-12-08T06:00:00Z'))).toBe(
-        true,
-      );
-      expect(mayChooseLeader(PO, d, new Date('2026-12-30T06:00:00Z'))).toBe(
-        false,
-      );
+      expect(mayChooseLeader(ME, none)).toBe(false);
     });
 
     it("assembles the case from met evidence that counts: people's answers first, in Settings' order, once", () => {
@@ -776,7 +728,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       holders = [ME, OTHER, PO];
       oppStore = new MemoryOpportunityStore(w);
       const settings = settingsService();
-      const generator = new OpportunityGenerator(oppStore, settings, toggles());
+      const generator = new OpportunityGenerator(oppStore, toggles());
       const store = new MemoryStore(w);
       pieces = new PieceStateService(store, new FakeJudge(), generator);
       oldLink = new FakeOldLink();
@@ -861,11 +813,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
 
     it('HP11: a product owner accepts and assigns: it starts Accepted for building with that leader, nobody asked to choose one', async () => {
       await ready();
-      const generator = new OpportunityGenerator(
-        oppStore,
-        settingsService(),
-        toggles(),
-      );
+      const generator = new OpportunityGenerator(oppStore, toggles());
       const out = await new MemoryStore(w).write(IDEA, (tx) =>
         generator.afterWrite(tx, {
           acceptedBy: PO,
@@ -959,10 +907,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
     });
 
     it('tells the product owner to choose when Settings gives them the decision', async () => {
-      oppStore.leader = {
-        ...defaultLeaderSettings(),
-        ownerAssignsLeaders: true,
-      };
+      oppStore.leader = defaultLeaderSettings({ pick_leader: [PO_ROLE] });
       expect((await generate()).ownerChoosesLeader).toBe(false);
       // Chunk 10s: the owner accepted it themselves, so only the product owner is told.
       expect(w.notifications.map((n) => [n.userId, n.kind])).toEqual([
@@ -1420,14 +1365,11 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         ).rejects.toBeInstanceOf(ConflictException);
       });
 
-      it('hands the choice to the product owner while "Product owner picks leaders" is on', async () => {
-        oppStore.leader = {
-          ...defaultLeaderSettings(),
-          ownerAssignsLeaders: true,
-        };
+      it('hands the choice to the product owner when Settings lists their role', async () => {
+        oppStore.leader = defaultLeaderSettings({ pick_leader: [PO_ROLE] });
         await expect(
           service.chooseLeader(ME, 'OPP-0142', OTHER),
-        ).rejects.toThrow(/Only the product owner chooses/);
+        ).rejects.toThrow(/Only whoever Settings names chooses/);
         const d = await service.chooseLeader(PO, 'OPP-0142', OTHER);
         expect(d.leader.chosenBy).toEqual({ userId: PO, name: `P${PO}` });
         expect((await service.detail(ME, 'OPP-0142')).leader.canChoose).toBe(
@@ -1517,7 +1459,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
               ),
           };
           (service as unknown as { builder: HubBuilderPort }).builder = port;
-          oppStore.leader = { ...oppStore.leader!, buildWatcherUserIds: [PO] };
+          oppStore.leader = defaultLeaderSettings({ told_build: [PO_ROLE] });
           sender = new OpportunityBuilderService(service, oppStore, port);
         });
 
@@ -1564,10 +1506,9 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         });
 
         it('tells only watchers who hold the Hub (rule 9)', async () => {
-          oppStore.leader = {
-            ...oppStore.leader!,
-            buildWatcherUserIds: [PO, 4242],
-          };
+          oppStore.leader = defaultLeaderSettings({
+            told_build: [PO_ROLE, { kind: 'person', userId: 4242 }],
+          });
           await life.setStage(ME, 'OPP-0142', 'accepted');
           await sender.send(ME, 'OPP-0142');
           const told = w.notifications.filter((n) => n.kind === 'building');
@@ -1923,7 +1864,6 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       const settings = settingsService();
       const generator = new OpportunityGenerator(
         oppStore,
-        settings,
         toggles(),
         INTERVIEW_AGENTS,
       );

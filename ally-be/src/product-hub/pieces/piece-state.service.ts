@@ -27,9 +27,9 @@ import {
   type AgentPartState,
   type DraftPart,
 } from './agent-written.rules';
+import type { HubJobs, JobFacts } from '../roles/hub-roles.rules';
 import {
   answererAllowed,
-  holdsReopen,
   meetsLock,
   pieceOutcomes,
   planPins,
@@ -351,13 +351,15 @@ export class PieceStateService {
       if (kind === 'answer') {
         if (!quote) throw new BadRequestException('Write the answer first.');
         // Sequential: inside a transaction every query shares one client.
-        const userTags = await tx.tagsOf(userId);
-        const pieceTags = await tx.pieceTags([piece.pieceId]);
         counts = answererAllowed(criterion, {
           userId,
           ideaOwnerId: loaded.idea.ownerUserId,
-          userTagIds: userTags,
-          pieceTagIds: pieceTags.get(piece.pieceId) ?? [],
+          answererIds: await this.answererIds(
+            tx,
+            loaded.idea,
+            piece,
+            criterion,
+          ),
         });
       } else {
         sourceLabel = text(input.sourceLabel, PIECE_LIMITS.SOURCE_LABEL_MAX);
@@ -1278,14 +1280,32 @@ export class PieceStateService {
     if (source.kind !== 'answer' || by == null) return true;
     const idea = await tx.idea();
     if (!idea || by === idea.ownerUserId) return true;
-    const userTags = await tx.tagsOf(by);
-    const pieceTags = await tx.pieceTags([piece.pieceId]);
     return answererAllowed(criterion, {
       userId: by,
       ideaOwnerId: idea.ownerUserId,
-      userTagIds: userTags,
-      pieceTagIds: pieceTags.get(piece.pieceId) ?? [],
+      answererIds: await this.answererIds(tx, idea, piece, criterion),
     });
+  }
+
+  /** Who Settings lists to answer for this check, then for its piece, for this idea. */
+  private async answererIds(
+    tx: PieceTx,
+    idea: IdeaFacts,
+    piece: IdeaPieceRow,
+    criterion: CriterionRow,
+  ): Promise<number[]> {
+    const jobs = await tx.jobs();
+    return [
+      ...jobs.asked(criterion),
+      ...jobs.answerers(piece.pieceKey, await this.jobFacts(tx, idea)),
+    ];
+  }
+
+  private async jobFacts(tx: PieceTx, idea: IdeaFacts): Promise<JobFacts> {
+    return {
+      ideaOwnerId: idea.ownerUserId,
+      leaderUserId: (await tx.opportunity().find())?.leaderUserId ?? null,
+    };
   }
 
   // ── The lock rule (HP3) ──────────────────────────────────────────────────────
@@ -1415,40 +1435,22 @@ export class PieceStateService {
     idea: IdeaFacts,
     piece: IdeaPieceRow,
     userId: number,
-    cache?: {
-      holder: unknown;
-      po: number | null;
-      tags: Set<string>;
-      pieceTags: Map<string, string[]>;
-    },
+    cache?: { jobs: HubJobs; facts: JobFacts },
   ): Promise<boolean> {
-    const holder = cache
-      ? (cache.holder as Awaited<ReturnType<PieceTx['reopenHolder']>>)
-      : await tx.reopenHolder();
-    const po = cache ? cache.po : await tx.productOwnerUserId();
-    const tags = cache ? cache.tags : await tx.tagsOf(userId);
-    const pieceTags = cache
-      ? cache.pieceTags
-      : await tx.pieceTags([piece.pieceId]);
-    return holdsReopen(holder, {
-      userId,
-      ideaOwnerId: idea.ownerUserId,
-      productOwnerUserId: po,
-      userTagIds: tags,
-      pieceTagIds: pieceTags.get(piece.pieceId) ?? [],
-    });
+    const jobs = cache?.jobs ?? (await tx.jobs());
+    const facts = cache?.facts ?? (await this.jobFacts(tx, idea));
+    return jobs
+      .ids('reopen_piece', { ...facts, pieceKey: piece.pieceKey })
+      .includes(userId);
   }
 
   private async render(tx: PieceTx, userId: number, loaded: Loaded) {
     const { idea, pieces } = loaded;
-    const pieceIds = pieces.map((p) => p.pieceId);
     // Sequential: inside a transaction every query shares one client.
-    const holder = await tx.reopenHolder();
-    const po = await tx.productOwnerUserId();
-    const tags = await tx.tagsOf(userId);
-    const pieceTags = await tx.pieceTags(pieceIds);
+    const jobs = await tx.jobs();
+    const facts = await this.jobFacts(tx, idea);
     const linked = await tx.linkedIdeas();
-    const cache = { holder, po, tags, pieceTags };
+    const cache = { jobs, facts };
     const noteTitles = new Map(linked.map((n) => [n.id, n.title]));
 
     const views = [];
@@ -1489,9 +1491,7 @@ export class PieceStateService {
             }
           : null,
       });
-      const userTagsHit = (pieceTags.get(piece.pieceId) ?? []).filter((t) =>
-        tags.has(t),
-      );
+      const answererIds = jobs.answerers(piece.pieceKey, facts);
       const criteria = rows.map((c) => {
         const outcome = byKey.get(c.key);
         return {
@@ -1511,8 +1511,7 @@ export class PieceStateService {
           youAnswer: answererAllowed(c, {
             userId,
             ideaOwnerId: idea.ownerUserId,
-            userTagIds: tags,
-            pieceTagIds: userTagsHit,
+            answererIds: [...jobs.asked(c), ...answererIds],
           }),
           evidence: evidence
             .filter((e) => e.criterionKey === c.key)

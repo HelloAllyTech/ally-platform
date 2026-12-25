@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { FilePicker } from "@ally-ui-mono/design-system";
-import { NumberInput, ProgressBar, SidePanel } from "@ally-ui-mono/ui-shared";
+import { FilePicker, Progress } from "@ally-ui-mono/design-system";
+import { NumberInput, SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useDismissManualProposalMutation,
   useGetManualAdminSettingsQuery,
@@ -50,9 +50,11 @@ const SettingsSection: React.FC<{ state: ManualState | undefined }> = ({ state }
   const { data, isLoading, isError } = useGetManualAdminSettingsQuery();
   const [update, { isLoading: saving }] = useUpdateManualAdminSettingsMutation();
   const [budget, setBudget] = useState<number | "">("");
-  useEffect(() => {
+  const [syncedData, setSyncedData] = useState(data);
+  if (data !== syncedData) {
+    setSyncedData(data);
     if (data) setBudget(data.monthlyBudgetUsd);
-  }, [data]);
+  }
   if (isLoading) return <SkeletonText paragraph lineCount={3} />;
   if (isError || !data) return <p className="m-0 text-sm">{copy.loadFailed}</p>;
   const valid = typeof budget === "number" && budget >= 1 && budget <= 2000;
@@ -109,12 +111,9 @@ const SettingsSection: React.FC<{ state: ManualState | undefined }> = ({ state }
         </div>
         {spend && (
           <div className="flex flex-col gap-1">
-            <ProgressBar
-              label={copy.spend}
+            <Progress
+              label={`${copy.spend}: ${copy.spent(usd(spend.spentUsd), usd(spend.monthlyBudgetUsd))}`}
               value={Math.min(100, (spend.spentUsd / cap) * 100)}
-              max={100}
-              helperText={copy.spent(usd(spend.spentUsd), usd(spend.monthlyBudgetUsd))}
-              size="small"
             />
             {spend.reservedUsd > 0 && (
               <p className="m-0 text-xs text-typography-600">

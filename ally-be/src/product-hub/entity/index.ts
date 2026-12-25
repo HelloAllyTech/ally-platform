@@ -38,6 +38,8 @@ import { ProductHubGenerationRun } from './product-hub-generation-run.entity';
 import { ProductHubGeneratedDraft } from './product-hub-generated-draft.entity';
 import { ProductHubDraftSignal } from './product-hub-draft-signal.entity';
 import { ProductHubAgentProposal } from './product-hub-agent-proposal.entity';
+import { ProductHubAgentLesson } from './product-hub-agent-lesson.entity';
+import { ProductHubOutcomeCheck } from './product-hub-outcome-check.entity';
 
 export {
   ProductHubDecisionCard,
@@ -45,6 +47,8 @@ export {
   ProductHubGeneratedDraft,
   ProductHubDraftSignal,
   ProductHubAgentProposal,
+  ProductHubAgentLesson,
+  ProductHubOutcomeCheck,
   ProductHubAssessmentItem,
   ProductHubAssessmentRun,
   ProductHubCriteriaSet,
@@ -122,5 +126,7 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubGeneratedDraft,
   ProductHubDraftSignal,
   ProductHubAgentProposal,
+  ProductHubAgentLesson,
+  ProductHubOutcomeCheck,
   ProductHubDecisionCard,
 ];

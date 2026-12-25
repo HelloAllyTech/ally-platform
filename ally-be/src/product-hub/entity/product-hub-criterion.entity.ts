@@ -41,6 +41,13 @@ export class ProductHubCriterion {
   @Column({ type: 'varchar', length: 10, nullable: true })
   who?: 'person' | 'agent' | null;
 
+  /** 12-25: who answers this check only, instead of the idea's owner: a role or a person. */
+  @Column({ type: 'uuid', nullable: true })
+  askRoleId?: string | null;
+
+  @Column({ type: 'int', nullable: true })
+  askUserId?: number | null;
+
   @Column({ type: 'int', default: 0 })
   position!: number;
 }

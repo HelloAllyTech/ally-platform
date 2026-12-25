@@ -11,6 +11,7 @@ export const noteJourneyCopy = {
     read: "Read, not used yet",
     watching: "Watching for more",
     bug: "Looks like a bug",
+    bug_reported: "Reported as a bug",
     shortlisted: "Possible opportunity",
     with_owner: "Waiting for a decision",
     declined: "Not taken forward",
@@ -37,7 +38,27 @@ export const noteJourneyCopy = {
       : `${total}, such as another person's note.`;
   },
   bug: "It reads like a bug, not an opportunity",
+  bugReported: (by: string | null) => `${some(by)} reported it as a bug.`,
+  openReport: "See the report",
+  notABug: (by: string | null) =>
+    `${some(by)} said it isn't a bug, so it's back with the other notes`,
   passed: "Looked at, but not suggested as an opportunity this time",
+  /** The agent wrote it up and its checks refused it. It never says it will try again: it may not. */
+  triedTo: (problem: string) => `The agent tried to write this up, but ${problem}`,
+  /** The agent read it and left it out (12-25). */
+  leftOut: (problem: string) => `The agent read this, but ${problem}`,
+  problems: {
+    unsourced: "couldn't back up everything it said",
+    already_there: "there's already an opportunity for it",
+    turned_down: "a product owner turned down something similar",
+    too_little: "there wasn't enough behind it yet",
+    not_good: "it didn't meet our definition of a good opportunity",
+    off_strategy: "it didn't fit our strategy",
+    shipped: "it has already been released",
+    not_doing: "it's something our strategy says we won't do",
+    strategy_question: "it's a strategy question, which is answered on the Strategy page",
+    unfinished: "couldn't finish it",
+  } satisfies Record<StepOf<"not_written" | "left_out">["why"], string>,
   shortlisted: "Picked as a possible opportunity: ",
   proposed: "Used in a proposed opportunity: ",
   sources: (mine: boolean, n: number) => {
@@ -59,7 +80,7 @@ export const noteJourneyCopy = {
   stopped: "Taken off the Roadmap",
   next: "Next",
   /** What to expect now; nothing once it is released. */
-  comes: ({ status, reads, steps }: HubNoteJourney, mine: boolean): string | null => {
+  comes: ({ status, reads, steps, bugAsked }: HubNoteJourney, mine: boolean): string | null => {
     switch (status) {
       case "unread":
         return reads === "off"
@@ -69,11 +90,25 @@ export const noteJourneyCopy = {
             : "The Hub agent reads new notes once a week. It will read this one on its next run.";
       case "read":
       case "watching":
+        // 12-25: left out for good, so more notes alone wouldn't change it.
+        if (status === "read" && steps[steps.length - 1]?.kind === "left_out")
+          return "The note is kept. If you don't agree, talk to a product owner.";
         return reads === "off"
           ? "New notes about this count towards it once the Hub agent is switched back on."
           : "New notes about this count towards it. The Hub agent looks again when one comes in.";
       case "bug":
-        return "Notes don't become bug reports. To get it fixed, report it as a bug from Home.";
+        switch (bugAsked?.who) {
+          case "you":
+            return "You're asked in Decisions whether to report it as a bug.";
+          case "writer":
+            return `${some(bugAsked.name)} is asked whether to report it as a bug.`;
+          case "owners":
+            return "A product owner is asked whether to report it as a bug.";
+          default:
+            return "To get it fixed, report it as a bug from Home.";
+        }
+      case "bug_reported":
+        return "Bug Hunter looks into it. You can follow it on the bug's page.";
       case "shortlisted":
         return "If it's chosen, the Hub agent writes it up as a proposal.";
       case "with_owner":

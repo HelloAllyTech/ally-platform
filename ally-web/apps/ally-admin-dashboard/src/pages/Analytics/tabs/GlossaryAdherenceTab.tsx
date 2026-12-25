@@ -5,16 +5,16 @@ import { toast } from "sonner";
 import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
-import { Input } from "@ally-ui-mono/design-system";
 import {
-  Table,
+  Input,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import {
   useBackfillGlossaryAdherenceMutation,
   useGetGlossaryAdherenceOverviewQuery,
@@ -120,41 +120,34 @@ export const GlossaryAdherenceTab: FC<AnalyticsTabFilters> = ({ language, onSele
             dashboard.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border-light bg-white">
-            <Table className="w-full text-sm">
-              <TableHead>
-                <TableRow className="text-left text-xs text-typography-700 border-b border-border-light">
-                  <TableHeader className="px-3 py-2">Language</TableHeader>
-                  <TableHeader className="px-3 py-2">Sessions scanned</TableHeader>
-                  <TableHeader className="px-3 py-2">Violations</TableHeader>
-                  <TableHeader className="px-3 py-2">Avg / session</TableHeader>
-                  <TableHeader className="px-3 py-2">Clean sessions</TableHeader>
+          <TableFrame aria-label="Glossary adherence by language">
+            <TableHead>
+              <TableRow header>
+                <TableHeader>Language</TableHeader>
+                <TableHeader>Sessions scanned</TableHeader>
+                <TableHeader>Violations</TableHeader>
+                <TableHeader>Avg / session</TableHeader>
+                <TableHeader>Clean sessions</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map(row => (
+                <TableRow
+                  key={row.languageId}
+                  onClick={() => onSelectLanguage(row.languageValue)}
+                  title={`View ${row.languageLabel} violated terms`}
+                >
+                  <TableCell>{row.languageLabel}</TableCell>
+                  <TableCell>{row.sessionCount}</TableCell>
+                  <TableCell>{row.totalViolations}</TableCell>
+                  <TableCell>{row.avgViolationsPerSession}</TableCell>
+                  <TableCell>
+                    {row.cleanSessions} / {row.sessionCount}
+                  </TableCell>
                 </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.map(row => (
-                  <TableRow
-                    key={row.languageId}
-                    className="border-b border-border-light last:border-0 cursor-pointer hover:bg-neutral-50"
-                    onClick={() => onSelectLanguage(row.languageValue)}
-                    title={`View ${row.languageLabel} violated terms`}
-                  >
-                    <TableCell className="px-3 py-2 font-medium text-primary-600 underline">
-                      {row.languageLabel}
-                    </TableCell>
-                    <TableCell className="px-3 py-2">{row.sessionCount}</TableCell>
-                    <TableCell className="px-3 py-2 font-medium text-typography-900">
-                      {row.totalViolations}
-                    </TableCell>
-                    <TableCell className="px-3 py-2">{row.avgViolationsPerSession}</TableCell>
-                    <TableCell className="px-3 py-2">
-                      {row.cleanSessions} / {row.sessionCount}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </TableFrame>
         )}
 
         <div className="grid grid-cols-1 gap-6 mb-8 mt-6">
@@ -280,34 +273,25 @@ const SingleLanguageView: FC<{
         </p>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border border-border-light bg-white mb-6">
-            <Table className="w-full text-sm">
+          <div className="mb-6">
+            <TableFrame aria-label="Most violated terms">
               <TableHead>
-                <TableRow className="text-left text-xs text-typography-700 border-b border-border-light">
-                  <TableHeader className="px-3 py-2">Term</TableHeader>
-                  <TableHeader className="px-3 py-2">Section</TableHeader>
-                  <TableHeader className="px-3 py-2">Count</TableHeader>
+                <TableRow header>
+                  <TableHeader>Term</TableHeader>
+                  <TableHeader>Section</TableHeader>
+                  <TableHeader>Count</TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {data.topTerms.map(t => (
-                  <TableRow
-                    key={`${t.sectionCode}-${t.term}`}
-                    className="border-b border-border-light last:border-0"
-                  >
-                    <TableCell className="px-3 py-2 font-medium text-typography-900">
-                      “{t.term}”
-                    </TableCell>
-                    <TableCell className="px-3 py-2">
-                      <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-typography-700">
-                        {t.sectionCode}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-3 py-2">{t.count}</TableCell>
+                  <TableRow key={`${t.sectionCode}-${t.term}`}>
+                    <TableCell>“{t.term}”</TableCell>
+                    <TableCell>{t.sectionCode}</TableCell>
+                    <TableCell>{t.count}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
 
           <div className="grid grid-cols-1 gap-6 mb-8">

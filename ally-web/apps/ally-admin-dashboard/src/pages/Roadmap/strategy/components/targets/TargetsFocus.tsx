@@ -2,10 +2,9 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Field, Select as DsSelect } from "@ally-ui-mono/design-system";
 import { useSetStrategyTargetsFocusMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyTargetFocus, StrategyTargetsSummary } from "@types";
 import { getErrorMessage } from "@utils";
 
@@ -85,50 +84,43 @@ export const TargetsFocus: React.FC<{ summary: StrategyTargetsSummary }> = ({ su
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Select
-          id="strategy-targets-focus-type"
-          labelText={t.typeLabel}
-          value={form.orgType}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setForm(f => ({ ...f, orgType: e.target.value as FocusForm["orgType"] }))
-          }
-        >
-          <SelectItem value="" text={t.any} />
-          {Object.entries(t.orgType).map(([key, label]) => (
-            <SelectItem key={key} value={key} text={label} />
-          ))}
-        </Select>
-        <Select
-          id="strategy-targets-focus-region"
-          labelText={t.regionLabel}
-          value={form.region}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setForm(f => ({ ...f, region: e.target.value as FocusForm["region"] }))
-          }
-        >
-          <SelectItem value="" text={t.any} />
-          {Object.entries(t.region)
-            .filter(([key]) => key !== "unknown")
-            .map(([key, label]) => (
-              <SelectItem key={key} value={key} text={label} />
-            ))}
-        </Select>
-        <Select
-          id="strategy-targets-focus-trains"
-          labelText={t.trainsLabel}
-          value={form.trainsCounsellors}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setForm(f => ({
-              ...f,
-              trainsCounsellors: e.target.value as FocusForm["trainsCounsellors"],
-            }))
-          }
-        >
-          <SelectItem value="" text={t.any} />
-          {Object.entries(t.trains).map(([key, label]) => (
-            <SelectItem key={key} value={key} text={label} />
-          ))}
-        </Select>
+        <Field label={t.typeLabel}>
+          <DsSelect
+            id="strategy-targets-focus-type"
+            options={[
+              { value: "", label: t.any },
+              ...Object.entries(t.orgType).map(([key, label]) => ({ value: key, label })),
+            ]}
+            value={form.orgType}
+            onValueChange={v => setForm(f => ({ ...f, orgType: v as FocusForm["orgType"] }))}
+          />
+        </Field>
+        <Field label={t.regionLabel}>
+          <DsSelect
+            id="strategy-targets-focus-region"
+            options={[
+              { value: "", label: t.any },
+              ...Object.entries(t.region)
+                .filter(([key]) => key !== "unknown")
+                .map(([key, label]) => ({ value: key, label })),
+            ]}
+            value={form.region}
+            onValueChange={v => setForm(f => ({ ...f, region: v as FocusForm["region"] }))}
+          />
+        </Field>
+        <Field label={t.trainsLabel}>
+          <DsSelect
+            id="strategy-targets-focus-trains"
+            options={[
+              { value: "", label: t.any },
+              ...Object.entries(t.trains).map(([key, label]) => ({ value: key, label })),
+            ]}
+            value={form.trainsCounsellors}
+            onValueChange={v =>
+              setForm(f => ({ ...f, trainsCounsellors: v as FocusForm["trainsCounsellors"] }))
+            }
+          />
+        </Field>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button

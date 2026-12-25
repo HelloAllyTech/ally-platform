@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  TableBody,
+  TableCell,
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ally-ui-mono/design-system";
 import {
   useGetCompetencyMapQuery,
   useGetSkillGrowthLearnersQuery,
@@ -427,48 +435,42 @@ export const SkillGrowthSubTab = ({ query }: AnalyticsTabFilters) => {
         }
         chartId="AAQ-049"
       >
-        <div className="overflow-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-typography-500">
-              <tr>
-                <th className="py-2 pr-3 font-medium">Learner</th>
-                <th className="py-2 pr-3 font-medium">Slices</th>
-                <th className="py-2 pr-3 font-medium">First half → last half</th>
-                <th className="py-2 pr-3 font-medium">Change</th>
-                <th className="py-2 pr-3 font-medium">Band</th>
-                <th className="py-2 pr-3 font-medium">Trend</th>
-                <th className="py-2 font-medium">Last slice</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(r => (
-                <tr key={r.learnerId} className="border-t border-border-light">
-                  <td className="py-2 pr-3">
-                    {/* The named control is the button in the cell, not the row:
-                        a role="button" on a <TableRow> yields unnamed buttons. */}
-                    <DsButton variant="link" size="sm" onClick={() => setOpenLearner(r.learnerId)}>
-                      {learnerName(r)}
-                    </DsButton>
-                  </td>
-                  <td className="py-2 pr-3 tabular-nums">{r.evaluatedSessions}</td>
-                  <td className="py-2 pr-3 tabular-nums text-typography-500">
-                    {r.firstWindowMean === null
-                      ? "—"
-                      : `${formatLevel(r.firstWindowMean)} → ${formatLevel(r.lastWindowMean)}`}
-                  </td>
-                  <td className="py-2 pr-3 tabular-nums">{formatDelta(r.delta)}</td>
-                  <td className="py-2 pr-3 tabular-nums text-typography-500">
-                    {formatBand(r.band)}
-                  </td>
-                  <td className="py-2 pr-3">{TREND_LABELS[r.trend]}</td>
-                  <td className="py-2 text-typography-500">
-                    {r.lastSessionAt ? r.lastSessionAt.slice(0, 10) : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TableFrame aria-label="Learner skill growth" bare dense>
+          <TableHead>
+            <TableRow header>
+              <TableHeader>Learner</TableHeader>
+              <TableHeader>Slices</TableHeader>
+              <TableHeader>First half → last half</TableHeader>
+              <TableHeader>Change</TableHeader>
+              <TableHeader>Band</TableHeader>
+              <TableHeader>Trend</TableHeader>
+              <TableHeader>Last slice</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map(r => (
+              <TableRow key={r.learnerId}>
+                <TableCell>
+                  {/* The named control is the button in the cell, not the row:
+                      a role="button" on a <TableRow> yields unnamed buttons. */}
+                  <DsButton variant="link" size="sm" onClick={() => setOpenLearner(r.learnerId)}>
+                    {learnerName(r)}
+                  </DsButton>
+                </TableCell>
+                <TableCell>{r.evaluatedSessions}</TableCell>
+                <TableCell muted>
+                  {r.firstWindowMean === null
+                    ? "—"
+                    : `${formatLevel(r.firstWindowMean)} → ${formatLevel(r.lastWindowMean)}`}
+                </TableCell>
+                <TableCell>{formatDelta(r.delta)}</TableCell>
+                <TableCell muted>{formatBand(r.band)}</TableCell>
+                <TableCell>{TREND_LABELS[r.trend]}</TableCell>
+                <TableCell muted>{r.lastSessionAt ? r.lastSessionAt.slice(0, 10) : "—"}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </TableFrame>
 
         {total > PAGE_SIZE && (
           <div className="mt-3 flex items-center justify-between text-xs text-typography-500">

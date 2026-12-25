@@ -35,6 +35,8 @@ export const DECISION_CARD_SOURCES = [
   'pm_agent',
   'bug_hunter',
   'hub_agent',
+  /** 12-25: "Looks like a bug", asked by the Hub itself (`bug-questions/`). */
+  'hub_bug_question',
   'agents_v2',
   'other',
 ] as const;

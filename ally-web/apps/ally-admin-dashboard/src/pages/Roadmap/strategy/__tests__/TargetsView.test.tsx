@@ -405,7 +405,7 @@ describe("Strategy → Targets", () => {
     render(<TargetsView />);
     expect(screen.getByText(t.showing(1, 50, 120))).toBeInTheDocument();
     // The select is driven with real timers; only the search debounce below needs fake ones.
-    await pickOption("strategy-targets-filter-region", t.region.europe);
+    await pickOption(screen.getByLabelText(t.regionLabel), t.region.europe);
     vi.useFakeTimers();
     try {
       fireEvent.click(screen.getByLabelText(t.inFocusOnly));

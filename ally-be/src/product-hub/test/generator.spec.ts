@@ -1,3 +1,4 @@
+import { testJobs } from './piece-world';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import type { AgentGatewayCallContext } from 'src/agent-gateway/agent-gateway.types';
@@ -162,6 +163,9 @@ class FakeStore {
     this.sentToOwners.push(id);
     return true;
   });
+  roles = testJobs();
+  jobs = jest.fn(async () => this.roles);
+  reminderWorkingDays = jest.fn(async () => 2);
   people = jest.fn(async () => [
     { userId: EXPERT, name: 'Expert', expertise: ['Onboarding'] },
   ]);
@@ -293,6 +297,7 @@ class FakeStore {
         return d.id;
       }),
   );
+  putBackStranded = jest.fn(async () => 0);
   writeCandidateDraft = jest.fn(
     async (_m: unknown, id: string, draft: any, questions: DraftQuestion[]) => {
       const d = this.drafts.find((x) => x.id === id);
@@ -331,6 +336,8 @@ function world(
     candidates?: boolean;
     /** 12-23: the saved-plans import (absent: none, as before). */
     plans?: { importNew: jest.Mock };
+    /** 12-25: "Looks like a bug" (absent: nobody is asked, as before). */
+    bugQuestions?: Record<string, jest.Mock>;
     autoDraft?: boolean;
   } = {},
 ) {
@@ -392,7 +399,7 @@ function world(
     listEnabledHolderIds: jest.fn(async () => [...hub]),
   };
   const access = {
-    canEdit: jest.fn(async (id: number) =>
+    looksAfterSettings: jest.fn(async (id: number) =>
       (opts.editors ?? [OWNER]).includes(id),
     ),
     isEligiblePerson: jest.fn(async () => true),
@@ -509,6 +516,7 @@ function world(
     analyticsAgent as never,
     undefined,
     opts.plans as never,
+    opts.bugQuestions as never,
   );
   const tool = (name: string) => service.tools().find((t) => t.name === name)!;
   const ctxOf = (runId: string, name: string): AgentGatewayCallContext => ({
@@ -626,6 +634,70 @@ describe('Hub agent generator (chunk 13g)', () => {
         status: 'running',
       });
       expect(p.importNew).toHaveBeenCalledTimes(3);
+    });
+
+    describe('a note that looks like a bug (12-25)', () => {
+      const bugs = () => ({
+        advance: jest.fn(async () => undefined),
+        answers: jest.fn(async () => new Map<string, string>()),
+        takenUp: jest.fn(async () => new Set<string>()),
+        afterRun: jest.fn(async () => undefined),
+      });
+
+      it('does nothing with the Hub agent or the Hub off', async () => {
+        for (const off of [{ on: false }, { hub: [] }]) {
+          const b = bugs();
+          const w = world({ ...off, bugQuestions: b });
+          await w.service.tick(new Date('2026-12-21T04:00:00Z'));
+          await w.service.runNow(OWNER).catch(() => undefined);
+          for (const f of Object.values(b)) expect(f).not.toHaveBeenCalled();
+        }
+      });
+
+      it('sends what people said with the notes, and asks once the run is saved', async () => {
+        const b = bugs();
+        const w = world({ bugQuestions: b });
+        const id = randomUUID();
+        b.answers.mockResolvedValue(new Map([[id, 'not_bug']]));
+        b.takenUp.mockResolvedValue(new Set([id]));
+        w.notes.batch.mockResolvedValueOnce({
+          notes: [
+            {
+              id,
+              source: 'person',
+              authorUserId: AUTHOR,
+              authorName: 'Author',
+              body: 'The export shows an error',
+              createdAt: new Date(),
+            },
+          ],
+          next: null,
+        });
+        const run = (await w.service.runNow(OWNER))!;
+        expect(w.ai.start.mock.calls[0][0].notes[0]).toMatchObject({
+          id,
+          bugAnswer: 'not_bug',
+          takenUp: true,
+        });
+
+        b.afterRun.mockRejectedValueOnce(new Error('db'));
+        const out = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+          {
+            runId: run.id,
+            drafts: [],
+            noteTopics: [
+              { themeKey: 'x', title: 'Export', outcome: 'bug', noteIds: [id] },
+            ],
+          },
+          w.ctxOf(run.id, 'x'),
+        );
+        // The question failing never costs the run its result.
+        expect(out).toMatchObject({ ok: true });
+        expect(b.afterRun).toHaveBeenCalledWith(
+          [{ title: 'Export', noteIds: [id] }],
+          [],
+        );
+      });
     });
 
     it('a packed plan says it is one, to the agent and to the gate; a note does not', async () => {
@@ -1576,6 +1648,42 @@ describe('Hub agent generator (chunk 13g)', () => {
       ).toBe('expired');
     });
 
+    it('asks one person at a time: the next on the list after the working days, then nobody new', async () => {
+      const w = world();
+      w.store.roles = testJobs({
+        answers_opportunity_case: [
+          { kind: 'person', userId: EXPERT },
+          { kind: 'person', userId: OWNER },
+        ],
+      });
+      const q = {
+        id: 'q1',
+        text: 'Q?',
+        proposedAnswers: ['a', 'b'],
+        askedAt: '2026-12-04T05:00:00Z',
+        status: 'asked',
+        holders: [AUTHOR],
+        recipients: [{ userId: AUTHOR, why: 'author' }],
+        passes: [],
+        answer: null,
+      };
+      w.store.drafts.push({
+        id: 'd1',
+        state: 'asking',
+        questions: [q],
+      } as never);
+      const holders = () =>
+        w.store.drafts.find((d) => d.id === 'd1')!.questions[0].holders;
+      // Friday morning: Tuesday morning is two working days on.
+      expect(await w.service.askNext(new Date('2026-12-08T04:00:00Z'))).toBe(0);
+      // The expert can't open the Hub, so the product owner is next.
+      expect(await w.service.askNext(new Date('2026-12-08T06:00:00Z'))).toBe(1);
+      expect(holders()).toEqual([AUTHOR, OWNER]);
+      expect(await w.service.askNext(new Date('2026-12-09T06:00:00Z'))).toBe(0);
+      expect(await w.service.askNext(new Date('2026-12-20T06:00:00Z'))).toBe(0);
+      expect(holders()).toEqual([AUTHOR, OWNER]);
+    });
+
     it('rejects: the draft is closed for good', async () => {
       const w = world();
       w.store.drafts.push({
@@ -1950,6 +2058,16 @@ describe('Hub agent run report size (12-17)', () => {
       expect(w.store.sentToOwners).toEqual([w.id]);
     });
 
+    it('a 👍 card from a saved plan is sent as one, so it still meets the bar when drafted', async () => {
+      const w = await withCandidate();
+      const own = await w.store.signals(w.id);
+      w.store.signals.mockResolvedValue(
+        own.map((x: object) => ({ ...x, notePlan: true })),
+      );
+      await w.service.react(OWNER, w.id, { reaction: 'up' });
+      expect(w.posted[1].candidates![0].signals[0].plan).toBe(true);
+    });
+
     it('a 👍 candidate the run did not draft says why', async () => {
       const w = await withCandidate();
       await w.service.react(OWNER, w.id, { reaction: 'up' });
@@ -1968,6 +2086,32 @@ describe('Hub agent run report size (12-17)', () => {
       const d = w.store.drafts.find((x) => x.id === w.id)!;
       expect(d.state).toBe('dropped');
       expect(d.dropReason).toBe('nothing to say');
+    });
+
+    it('12-25: a 👍 candidate nothing judged is not refused, and goes back in line', async () => {
+      const w = await withCandidate();
+      await w.service.react(OWNER, w.id, { reaction: 'up' });
+      const run = w.store.runs[1];
+      await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+        {
+          runId: run.id,
+          spendUsd: 0.2,
+          drafts: [],
+          report: {
+            dropped: [
+              {
+                themeKey: 'setup',
+                reason: 'not reviewed (the run was stopped)',
+              },
+            ],
+          },
+        },
+        w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+      );
+      expect(w.store.drafts.find((x) => x.id === w.id)!.state).toBe(
+        'candidate',
+      );
+      expect(w.store.putBackStranded).toHaveBeenCalled();
     });
 
     it('a 👍 while a run is going waits for the next tick', async () => {

@@ -30,6 +30,7 @@ from app.core.product_hub.generator.decisions import BUG_HELD, check_themes, rep
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
 from app.core.product_hub.generator.runtime import BudgetSpentError, HubRun
 from app.core.product_hub.generator.signals import (
+    PERSON_ALIASES,
     bar_counts,
     centroid,
     cosine,
@@ -92,6 +93,18 @@ def cluster_indices(vectors: List[List[float]], sim: float = CLUSTER_SIM) -> Lis
 
 def text_of(sig: Dict[str, Any]) -> str:
     return (sig.get("text") or sig.get("quote") or "")[:2000]
+
+
+def singles_of(req: Any, signals: Dict[str, Dict[str, Any]]) -> Dict[str, str]:
+    """ref -> note id, for the notes read for being a bug when they stand alone (12-25):
+    people's and agents' notes. Not a saved plan (thought through already), a Roadmap
+    idea (not a note), or a note already reported or in a proposal."""
+    own = {
+        n.id
+        for n in req.notes
+        if n.source in {*PERSON_ALIASES, "pm_agent"} and not n.plan and not n.taken_up
+    }
+    return {r: s["noteId"] for r, s in signals.items() if s.get("noteId") in own}
 
 
 def build_grouping_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
@@ -217,8 +230,17 @@ def build_grouping_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         # their theme come out; a theme that reads as bugs is held for Bug Hunter.
         if req.decision_checks:
             checks_started = time.monotonic()
+            said = {n.id: n.bug_answer for n in req.notes if n.bug_answer}
             raw_themes, _, checks = await check_themes(
-                run, raw_themes, {r: text_of(signals[r]) for r in refs}
+                run,
+                raw_themes,
+                {r: text_of(signals[r]) for r in refs},
+                {
+                    r: said[signals[r]["noteId"]]
+                    for r in refs
+                    if signals[r].get("noteId") in said
+                },
+                singles_of(req, signals),
             )
             report_step(run, checks, checks_started)
         # Remembered keys: the namer's choice, else a close match by text.

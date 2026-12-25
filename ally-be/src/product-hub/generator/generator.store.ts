@@ -1,8 +1,17 @@
+import type { HubJobs } from '../roles/hub-roles.rules';
+import type { CheckAsk } from '../roles/hub-roles.rules';
+import { loadHubJobs } from '../roles/hub-roles.store';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { excludeTestTenants } from 'src/analytics/util/test-tenant.util';
 import { returnedRows } from '../front-door/hub-events';
 import { SqlOpportunityTx } from '../opportunities/opportunities.store';
+import { rowIdeaStage } from '../opportunities/old-roadmap-link';
+import {
+  bornStage,
+  hubStageOf,
+  type BornLifecycle,
+} from '../opportunities/opportunity-stage.rules';
 import { IDEA_LOCK_NAMESPACE } from '../pieces/pieces.constants';
 import {
   emptyContent,
@@ -94,6 +103,8 @@ export interface GenerationInputRefs {
   laneIds?: string[];
   /** Piece 9: a candidate run's 👍 candidates: candidate id → theme key. */
   candidates?: Record<string, string>;
+  /** 12-25: those the agent picked itself: the evidence bar still holds for them. */
+  agentPicked?: string[];
   /** Which mode ally-ai ran in (absent: drafts). */
   mode?: 'drafts' | 'candidates' | 'draft_candidates';
 }
@@ -130,6 +141,8 @@ export interface DraftQuestion {
     at: string;
   }[];
   askedAt: string;
+  /** When it last went to someone new because nobody before them answered. */
+  movedAt?: string;
 }
 
 export interface GeneratedDraftRow {
@@ -189,6 +202,8 @@ export interface DraftSignalRow {
   noteBody?: string | null;
   noteAuthorName?: string | null;
   noteAuthorUserId?: number | null;
+  /** 12-25: the note is a saved plan, which meets the evidence bar by itself. */
+  notePlan?: boolean | null;
   authorUserId?: number | null;
 }
 
@@ -208,6 +223,18 @@ export interface PackedOpportunity {
   leaderUserId: number | null;
   workerUserIds: number[];
   rejectedFeedback: string | null;
+  /** 12-25: when it was released (at the latest), for one whose stage is `released`. */
+  releasedAt?: string | null;
+}
+
+/** An Opportunity as `opportunities` reads it, with its old Roadmap row when it was copied in. */
+interface OpportunityStageRow extends BornLifecycle {
+  imported: boolean;
+  oldStage: string | null;
+  oldStageOverride: string | null;
+  oldReviewState: string | null;
+  oldReleasedAt: Date | null;
+  createdAt: Date;
 }
 
 export interface GeneratorStorePort {
@@ -315,6 +342,11 @@ export interface GeneratorStorePort {
   pickStrongest(limit: number): Promise<number>;
   /** Piece 9: marks them as taken by a run (only those still untaken). */
   takeForRun(ids: string[], runId: string): Promise<string[]>;
+  /**
+   * 12-25: picked candidates whose run ended without writing or refusing them go back in line,
+   * an hour after that run began; one tried `max` times is dropped with `reason` instead.
+   */
+  putBackStranded(max: number, reason: string): Promise<number>;
   /** Piece 9: a candidate's draft, written in place of its card. */
   writeCandidateDraft(
     m: EntityManager,
@@ -365,6 +397,15 @@ export interface GeneratorStorePort {
   sendToOwners(draftId: string): Promise<boolean>;
   /** Packer reads. */
   opportunities(limit: number): Promise<PackedOpportunity[]>;
+  /** Settings' roles, and who does each job. */
+  jobs(): Promise<HubJobs>;
+  /** 12-25: who a check of the agent's own opportunities names, and the piece it is about. */
+  checkAsk?(
+    key: string,
+    criteriaSetId?: string | null,
+  ): Promise<{ named: number[]; pieceKey: string } | null>;
+  reminderWorkingDays(): Promise<number>;
+  /** Who answers questions, and about which pieces (`expertise`: the pieces' names). */
   people(
     limit: number,
   ): Promise<{ userId: number; name: string; expertise: string[] }[]>;
@@ -421,6 +462,37 @@ const RUN_SELECT = `
          r."seenRefs", r."settings", r."report", r."startedAt", r."finishedAt"
     FROM "product_hub_generation_runs" r
     LEFT JOIN "users" u ON u."id" = r."requestedBy"`;
+
+/** Its true stage, and nothing the agent has no use for; null when it was archived. */
+export function packedStage(
+  o: Omit<PackedOpportunity, 'stage' | 'releasedAt'> & OpportunityStageRow,
+): PackedOpportunity | null {
+  const stage = o.imported
+    ? hubStageOf(
+        rowIdeaStage({
+          stage: o.oldStage,
+          stageOverride: o.oldStageOverride,
+          reviewState: o.oldReviewState,
+        }),
+      )
+    : bornStage(o);
+  if (stage === 'archived') return null;
+  // An old item with no date was released before it was copied in.
+  const at = o.imported ? (o.oldReleasedAt ?? o.createdAt) : o.releasedAt;
+  return {
+    id: o.id,
+    code: o.code,
+    title: o.title,
+    problem: o.problem,
+    stage,
+    leaderUserId: o.leaderUserId,
+    workerUserIds: o.workerUserIds,
+    rejectedFeedback: o.rejectedFeedback,
+    ...(stage === 'released' && at
+      ? { releasedAt: new Date(at).toISOString() }
+      : {}),
+  };
+}
 
 const DRAFT_SELECT = `
   SELECT g."id", g."runId", g."themeKey", g."title", g."summary", g."prd", g."miniPrd", g."claims",
@@ -511,9 +583,13 @@ export class GeneratorStore implements GeneratorStorePort {
    */
   async hasNewNotes(since: Date): Promise<boolean> {
     const rows = await this.db.query(
+      // 12-25: a note someone just said is not a bug is looked at again, like a new one.
       `SELECT 1 FROM "product_hub_notes" n
+         LEFT JOIN "product_hub_bug_question_notes" x ON x."noteId" = n."id"
+         LEFT JOIN "product_hub_bug_questions" b
+           ON b."id" = x."questionId" AND b."status" = 'not_bug'
         WHERE n."source" = 'person' AND n."withdrawnAt" IS NULL
-          AND n."createdAt" > GREATEST($1::timestamptz, (
+          AND GREATEST(n."createdAt", b."answeredAt") > GREATEST($1::timestamptz, (
             SELECT max(r."startedAt") - make_interval(secs => $2)
               FROM "product_hub_generation_runs" r
              WHERE r."status" = 'finished' AND r."trigger" <> 'candidate'))
@@ -844,6 +920,28 @@ export class GeneratorStore implements GeneratorStorePort {
     return returnedRows<{ id: string }>(out).map((r) => r.id);
   }
 
+  async putBackStranded(max: number, reason: string): Promise<number> {
+    const out = await this.db.query(
+      `UPDATE "product_hub_generated_drafts" g
+          SET "draftRunId" = CASE WHEN t."n" < $1 THEN NULL ELSE g."draftRunId" END,
+              "state" = CASE WHEN t."n" < $1 THEN g."state" ELSE 'dropped' END,
+              "dropReason" = CASE WHEN t."n" < $1 THEN g."dropReason" ELSE $2 END,
+              "updatedAt" = now()
+         FROM (SELECT c."id",
+                      (SELECT count(*) FROM "product_hub_generation_runs" x
+                        WHERE x."inputRefs"->'candidates' ? c."id"::text) AS "n"
+                 FROM "product_hub_generated_drafts" c
+                 JOIN "product_hub_generation_runs" r ON r."id" = c."draftRunId"
+                WHERE c."state" = 'candidate' AND c."reaction" = 'up'
+                  AND r."status" <> 'running'
+                  AND r."startedAt" < now() - interval '1 hour') t
+        WHERE g."id" = t."id" AND g."state" = 'candidate'
+        RETURNING g."id"`,
+      [max, reason],
+    );
+    return returnedRows(out).length;
+  }
+
   async writeCandidateDraft(
     m: EntityManager,
     candidateId: string,
@@ -990,7 +1088,7 @@ export class GeneratorStore implements GeneratorStorePort {
     return this.db.query(
       `SELECT s."id", s."draftId", s."ref", s."source", s."sourceRef", s."noteId", s."seenAt",
               s."quote", s."authorUserId", n."body" AS "noteBody", u."name" AS "noteAuthorName",
-              n."authorUserId" AS "noteAuthorUserId"
+              n."authorUserId" AS "noteAuthorUserId", n."input" = 'plan' AS "notePlan"
          FROM "product_hub_draft_signals" s
          LEFT JOIN "product_hub_notes" n ON n."id" = s."noteId" AND n."withdrawnAt" IS NULL
          LEFT JOIN "users" u ON u."id" = n."authorUserId"
@@ -1064,16 +1162,25 @@ export class GeneratorStore implements GeneratorStorePort {
   }
 
   async opportunities(limit: number): Promise<PackedOpportunity[]> {
-    const hub: PackedOpportunity[] = await this.db.query(
-      `SELECT o."id", o."code", i."title", left(i."words", 1200) AS "problem",
-              COALESCE(o."stageOverride", o."status") AS "stage", o."leaderUserId",
-              ARRAY[i."ownerUserId"]::int[] AS "workerUserIds", NULL AS "rejectedFeedback"
+    // 12-25: one copied from the old Roadmap keeps its stage there (`old-roadmap-link.ts`): read
+    // from the Hub's own row, every released one went to the agent as open work.
+    const rows: (Omit<PackedOpportunity, 'stage' | 'releasedAt'> &
+      OpportunityStageRow)[] = await this.db.query(
+      `SELECT o."id", o."code", i."title", left(i."words", 1200) AS "problem", o."leaderUserId",
+              ARRAY[i."ownerUserId"]::int[] AS "workerUserIds", NULL AS "rejectedFeedback",
+              o."stageOverride", o."releasedAt", o."notPursuingAt", o."archivedAt", o."createdAt",
+              r."id" IS NOT NULL AS "imported", r."stage" AS "oldStage",
+              r."stageOverride" AS "oldStageOverride", r."reviewState" AS "oldReviewState",
+              r."releasedAt" AS "oldReleasedAt"
          FROM "product_hub_opportunities" o
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId"
+         LEFT JOIN "roadmap_opportunities" r
+           ON upper(r."code") = upper(o."code") AND r."deletedAt" IS NULL
         WHERE o."archivedAt" IS NULL AND i."archivedAt" IS NULL
-        ORDER BY o."becameAt" DESC LIMIT $1`,
+        ORDER BY COALESCE(r."stage" = 'released', false), o."becameAt" DESC LIMIT $1`,
       [limit],
     );
+    const hub = rows.map((o) => packedStage(o)).filter((o) => o !== null);
     // Drafts not yet decided (open) and rejected ones, with the owner's feedback.
     const drafts: PackedOpportunity[] = await this.db.query(
       `SELECT g."id", NULL AS "code", g."title", left(COALESCE(g."prd"->>'problem', g."summary"), 1200) AS "problem",
@@ -1094,21 +1201,49 @@ export class GeneratorStore implements GeneratorStorePort {
     }));
   }
 
+  jobs(): Promise<HubJobs> {
+    return loadHubJobs(this.db);
+  }
+
+  async checkAsk(key: string, criteriaSetId?: string | null) {
+    const [row]: (CheckAsk & { pieceKey: string })[] = await this.db.query(
+      `SELECT c."askRoleId", c."askUserId",
+              (SELECT p."key" FROM "product_hub_criteria" h
+                 JOIN "product_hub_criteria_sets" s ON s."id" = h."criteriaSetId"
+                 JOIN "product_hub_pieces" p ON p."id" = s."pieceId"
+                WHERE h."key" = c."key"
+                ORDER BY s."createdAt", s."version", p."position" LIMIT 1) AS "pieceKey"
+         FROM "product_hub_criteria" c
+        WHERE c."key" = $1 AND c."criteriaSetId" = COALESCE($2::uuid,
+                (SELECT "notesSetId" FROM "product_hub_decision_rules" WHERE "isCurrent"))`,
+      [key, criteriaSetId ?? null],
+    );
+    if (!row) return null;
+    return { named: (await this.jobs()).asked(row), pieceKey: row.pieceKey };
+  }
+
+  async reminderWorkingDays(): Promise<number> {
+    const [row] = await this.db.query(
+      `SELECT "reminderWorkingDays" FROM "product_hub_settings" WHERE "id" = 1`,
+    );
+    return Number(row?.reminderWorkingDays ?? 2);
+  }
+
   async people(limit: number) {
-    const rows: { userId: number; name: string; expertise: string[] }[] =
-      await this.db.query(
-        `SELECT pe."userId", u."name", array_agg(DISTINCT t."name") AS "expertise"
-           FROM "product_hub_person_expertise" pe
-           JOIN "product_hub_expertise_tags" t ON t."id" = pe."tagId" AND t."archivedAt" IS NULL
-           JOIN "users" u ON u."id" = pe."userId"
-          GROUP BY pe."userId", u."name"
-          ORDER BY u."name" LIMIT $1`,
-        [limit],
-      );
-    return rows.map((r) => ({
-      userId: Number(r.userId),
-      name: r.name ?? '',
-      expertise: r.expertise ?? [],
+    const jobs = await this.jobs();
+    const pieces: { key: string; name: string }[] = await this.db.query(
+      `SELECT "key", "name" FROM "product_hub_pieces" WHERE "archivedAt" IS NULL ORDER BY "position"`,
+    );
+    const knows = new Map<number, string[]>();
+    for (const p of pieces)
+      for (const id of jobs.answerers(p.key))
+        knows.set(id, [...(knows.get(id) ?? []), p.name]);
+    const ids = [...knows.keys()].slice(0, limit);
+    const names = await this.names(ids);
+    return ids.map((userId) => ({
+      userId,
+      name: names.get(userId) ?? '',
+      expertise: knows.get(userId)!,
     }));
   }
 

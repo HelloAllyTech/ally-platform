@@ -37,6 +37,7 @@ export type HubNoteStatus =
   | "read"
   | "watching"
   | "bug"
+  | "bug_reported"
   | "shortlisted"
   | "with_owner"
   | "declined"
@@ -47,12 +48,31 @@ export type HubNoteStatus =
 /** One thing the system, or a product owner, did with a note. */
 export type HubNoteStep = { at: string } & (
   | { kind: "posted" | "read" | "bug" | "passed" | "released" | "stopped" }
+  /** 12-25: what someone said when asked whether it is a bug. */
+  | { kind: "bug_reported"; by: string | null; reportId: string | null; code: string | null }
+  | { kind: "not_a_bug"; by: string | null }
   | {
       kind: "grouped";
       topic: string;
       others: { id: string; authorName: string | null; body: string; createdAt: string }[];
     }
   | { kind: "not_enough"; needNotes: number; needSignals: number }
+  /** 12-25: written up, but refused by the agent's checks: only the kind of problem. */
+  | {
+      /** `left_out` (12-25): read, and never written up. */
+      kind: "not_written" | "left_out";
+      why:
+        | "unsourced"
+        | "already_there"
+        | "turned_down"
+        | "too_little"
+        | "not_good"
+        | "off_strategy"
+        | "shipped"
+        | "not_doing"
+        | "strategy_question"
+        | "unfinished";
+    }
   | { kind: "shortlisted"; title: string }
   /** `draftId` only for a product owner, who may open it. */
   | { kind: "proposed"; title: string; draftId: string | null; sources: number }
@@ -67,6 +87,8 @@ export interface HubNoteJourney {
   steps: HubNoteStep[];
   /** How often the Hub agent reads new notes. */
   reads: "daily" | "weekly" | "off";
+  /** 12-25: who is being asked whether it is a bug; missing from an older ally-be. */
+  bugAsked?: { who: "you" | "writer" | "owners"; name: string | null } | null;
 }
 
 /** A row of the team's feed: a note, or an Opportunity whose interview is finished. */

@@ -2,24 +2,27 @@
 
     plan --Send(draft)--> review_one (parallel) --> report
 
-Code checks first (rule 3), and a draft that fails any is dropped without a model call:
+Small slips are put right first (`slips.py`), an answer left empty is written once
+more, and an unsourced claim gets one repair try (`sourcing.py`, all 12-25). Code
+checks come next (rule 3), and a draft that fails any is dropped without a review:
 
 - the summary has at most two sentences; every required PRD section is filled;
 - every claim cites at least one signal of the draft; every note is from the run's
   inputs and every other signal came back from a gateway tool in this run;
-- the theme meets the evidence bar on its own signals;
-- every question has 2 to 4 proposed answers and at least one named person;
+- the theme meets the evidence bar on its own signals, unless a person picked it;
+- every question has 2 to 4 proposed answers;
 - not a theme it already proposed (its draft waits with the product owner, or became
   an Opportunity);
-- not a duplicate of an open or accepted Opportunity (the decision model, asked
-  about every one, says the same change: decisions.SAME_CHANGE_MIN); like a
-  rejected one (an
-  Opportunity, or a draft the product owner rejected) only with a signal from a
-  source the rejected one did not use.
+- like a rejected one (an Opportunity, or a draft the product owner rejected; the
+  decision model, asked about every one, says the same change:
+  decisions.SAME_CHANGE_MIN) only with a signal from a source the rejected one did
+  not use.
 
 Then one model call answers the goal spec's three judgement questions (supported,
-not a duplicate, fits strategy). Any "no" drops the draft. Every drop keeps its
-reason for the run report (owner, 12-15: a draft that fails is dropped).
+not a duplicate, fits strategy). A "no" to the first or last drops the draft. A
+duplicate needs both models (12-25, `overlap`): when only one says so, the draft goes
+to the product owner with a remark naming the other work. Every drop keeps its reason
+for the run report (owner, 12-15: a draft that fails is dropped).
 
 With the Opportunity case's criteria (the checklist people edit in Settings), the same
 call says whether each answer passes its check. The answers that don't are rewritten
@@ -31,9 +34,10 @@ count it as evidence.
 from __future__ import annotations
 
 import json
+import re
 import time
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
@@ -48,6 +52,7 @@ from app.core.product_hub.generator.drafter import read_claims, readable_ids
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
 from app.core.product_hub.generator.runtime import NOT_GOOD, HubRun
 from app.core.product_hub.generator.signals import (
+    BELOW_BAR,
     CONTEXT_SOURCES,
     PERSON,
     PERSON_SOURCES,
@@ -56,7 +61,10 @@ from app.core.product_hub.generator.signals import (
     meets_bar,
     packed_ref,
     sentences,
+    shown,
 )
+from app.core.product_hub.generator.slips import tidy
+from app.core.product_hub.generator.sourcing import source_or_remove, unsourced
 from app.core.product_hub.generator.state import SubagentState
 
 REVIEW_SCHEMA: Dict[str, Any] = {
@@ -91,7 +99,8 @@ CHECKLIST_ASK = (
 GOOD_ASK = (
     "\n\nAlso answer good_opportunity: by the definitions, is this a good opportunity, "
     "neither too big nor too small? Say no only when a definition plainly rules it "
-    "out; a missing detail is not a no. For a no, the evidence is one plain sentence "
+    "out; a missing detail is not a no, and neither is repeating other work, which is "
+    "not_duplicate's question alone. For a no, the evidence is one plain sentence "
     'that starts "This looks too big, because", "This looks too small, because" or '
     '"This doesn\'t look like an opportunity yet, because" and names what shows it.'
 )
@@ -187,6 +196,7 @@ def code_checks(
     rejected_sources: Optional[Set[str]],
     already_proposed: Optional[str] = None,
     rejected_at: Optional[str] = None,
+    picked: bool = False,
 ) -> Optional[str]:
     """The first failed acceptance check, in words, or None."""
     req = run.request
@@ -223,36 +233,28 @@ def code_checks(
     claims = draft.get("claims") or []
     if not claims:
         return "no claims"
-    unsourced = [c["text"][:60] for c in claims if not c.get("signalRefs")]
-    if unsourced:
-        return f"claim without a cited signal: {unsourced[0]!r}"
+    bare = unsourced(draft)
+    if bare:
+        return f"claim without a cited signal: {bare[0]['text'][:60]!r}"
     # ally-be's gate drops a draft whose claim cites a signal it does not list (12-18:
     # the drafter did that on 1 of 4 eval runs), so the reviewer sends it back first.
     stray = [r for c in claims for r in c.get("signalRefs") or [] if r not in signals]
     if stray:
         return f"a claim cites {stray[0]}, a signal the draft does not list"
     support = [s for s in signals.values() if s.get("bears") != "contradicts"]
-    missing = meets_bar(support, req.evidence_bar)
+    # A person who picked it has weighed how little there is (ally-be's gate agrees).
+    missing = None if picked else meets_bar(support, req.evidence_bar)
     if missing:
-        return f"below the evidence bar: {missing}"
+        return f"{BELOW_BAR}: {missing}"
     for q in draft.get("questions") or []:
         if not 2 <= len(q.get("proposedAnswers") or []) <= 4:
             return f"question without 2 to 4 proposed answers: {q['text'][:60]!r}"
-        if not q.get("recipients"):
-            return f"question with no one to ask: {q['text'][:60]!r}"
     for o in draft.get("duplicates") or []:
         # The decision model's P(same change) against every open Opportunity, never
         # cosine (12-17: unrelated pairs reached 0.86, true duplicates ranked 6th to
-        # 39th). Without an answer the reviewer model's not_duplicate judges alone.
-        if o["sameChange"] < SAME_CHANGE_MIN:
+        # 39th). Work nobody turned down waits for the reviewer's word (`overlap`).
+        if o["sameChange"] < SAME_CHANGE_MIN or not turned_down(o):
             continue
-        rejected = bool(o.get("rejectedFeedback")) or str(
-            o.get("stage") or ""
-        ).lower() in ("rejected", "closed_rejected")
-        if not rejected:
-            return (
-                f"duplicate of {o.get('code') or 'an Opportunity'} ({o['title'][:60]})"
-            )
         # A manual Opportunity started as a person's idea: its known source is a person.
         known = PERSON_SOURCES | SIZING_SOURCES | CONTEXT_SOURCES
         if not ({s.get("source") for s in support} - known):
@@ -279,6 +281,71 @@ def code_checks(
     return None
 
 
+def turned_down(o: Dict[str, Any]) -> bool:
+    return bool(o.get("rejectedFeedback")) or str(o.get("stage") or "").lower() in (
+        "rejected",
+        "closed_rejected",
+    )
+
+
+def overlap(
+    draft: Dict[str, Any], reviewer_says: bool, evidence: str
+) -> Tuple[Optional[str], Optional[str]]:
+    """What the other work means for this draft: (why it is dropped, or the remark it
+    goes to the product owner with). The two models judge only whether it is the same
+    change; both must say so to drop it, and code decides what its stage means."""
+    found = [
+        o
+        for o in draft.get("duplicates") or []
+        if o["sameChange"] >= SAME_CHANGE_MIN and not turned_down(o)
+    ]
+    support = [s for s in draft["signals"] if s.get("bears") != "contradicts"]
+
+    def released(o: Dict[str, Any]) -> bool:
+        return str(o.get("stage") or "").lower() == "released"
+
+    def raised_since(o: Dict[str, Any]) -> bool:
+        """Someone wrote about it after it was released."""
+        return any(
+            s.get("noteId") and after(s.get("seenAt"), o.get("releasedAt"))
+            for s in support
+        )
+
+    def name(o: Dict[str, Any]) -> str:
+        title = str(o["title"]).strip()[:80]
+        code = f"{o['code']}, " if o.get("code") else ""
+        return f"{code}\u201c{title}\u201d"
+
+    if reviewer_says:
+        for o in found:
+            if not released(o):
+                return (
+                    f"duplicate of {o.get('code') or 'an Opportunity'} "
+                    f"({o['title'][:60]})",
+                    None,
+                )
+            if not raised_since(o):
+                return f"already released as {o.get('code')} ({o['title'][:60]})", None
+    elif not found:
+        return None, None
+    # What the reviewer named, when the decision model found nothing.
+    codes = re.findall(r"OPP-\d+", evidence)
+    named = found or [
+        o
+        for o in [*(draft.get("duplicates") or []), *(draft.get("similar") or [])]
+        if o.get("code") in codes
+    ]
+    if not named:
+        return None, "This may overlap with other work on the Roadmap."
+    # Open work matters more to the decision than finished work.
+    o = sorted(named, key=released)[0]
+    if released(o):
+        return None, f"This may overlap with {name(o)}, which is already released."
+    if turned_down(o):
+        return None, f"This may overlap with {name(o)}, which was turned down."
+    return None, f"This may overlap with {name(o)}."
+
+
 async def duplicates_of(
     run: HubRun, key: str, draft: Dict[str, Any]
 ) -> List[Dict[str, Any]]:
@@ -301,6 +368,7 @@ async def duplicates_of(
             "problem": o.problem[:400],
             "stage": o.stage,
             "rejectedFeedback": o.rejected_feedback,
+            "releasedAt": o.released_at,
             "sameChange": round(p, 3),
         }
         for o, p in zip(opps, ps)
@@ -314,6 +382,13 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
     case = list(req.case_criteria)
     case_keys = [c.key for c in case]
     required = {c.key for c in case if c.required}
+    optional = set(case_keys) - required
+    #: The themes a person picked; the agent's own picks keep every rule.
+    picked = {
+        c.theme_key
+        for c in req.candidates
+        if (req.owner_chosen if c.picked is None else c.picked)
+    }
 
     async def rewrite(
         key: str, draft: Dict[str, Any], unmet: List[Dict[str, Any]]
@@ -346,7 +421,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 {
                     "ref": s["ref"],
                     "source": s.get("source"),
-                    "text": (s.get("text") or s.get("quote") or "")[:800],
+                    "text": shown(s),
                 }
                 for s in draft["signals"]
             ],
@@ -434,21 +509,43 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             if remembered.get("status") == "drafted"
             else None
         )
+        draft = tidy(draft, optional)
+        blank = [
+            {"key": k, "why": "It was left empty."}
+            for k in case_keys
+            if k in draft["prd"] and not draft["prd"][k]
+        ]
+        if blank and not proposed and not run.stopped_for_budget:
+            draft = await rewrite(key, draft, blank) or draft
         if req.decision_checks and req.opportunities and not proposed:
             draft = {**draft, "duplicates": await duplicates_of(run, key, draft)}
-        reason = code_checks(
-            run,
-            draft,
-            theme,
-            rejected_sources,
-            proposed,
-            rejected_at=remembered.get("rejectedAt"),
-        )
+
+        def check(d: Dict[str, Any]) -> Optional[str]:
+            return code_checks(
+                run,
+                d,
+                theme,
+                rejected_sources,
+                proposed,
+                rejected_at=remembered.get("rejectedAt"),
+                picked=key in picked,
+            )
+
+        reason = check(draft)
+        if unsourced(draft) and not run.stopped_for_budget:
+            # One try, unless the draft fails another check anyway.
+            sourced = [c for c in draft["claims"] if c.get("signalRefs")]
+            other = check({**draft, "claims": sourced}) if sourced else None
+            fixed = None if other else await source_or_remove(run, key, draft)
+            if fixed:
+                draft = tidy(fixed, optional)
+                reason = check(draft)
+            else:
+                reason = other or reason
         if reason:
             run.step(f"review:{key}", "dropped", started, reason=reason)
             return {"verdicts": {key: {"passed": False, "reason": reason}}}
         verdict = await judge(key, draft, remembered, rejected_sources)
-        rewritten = False
         for _ in range(CHECKLIST_REWRITES):
             unmet = [
                 x
@@ -459,24 +556,14 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 break
             better = await rewrite(key, draft, unmet)
             # The rewrite may not break a rule the first version kept.
-            if not better or code_checks(
-                run,
-                better,
-                theme,
-                rejected_sources,
-                proposed,
-                rejected_at=remembered.get("rejectedAt"),
-            ):
+            if not better or check(better):
                 break
             again = await judge(key, better, remembered, rejected_sources)
             # Never lose a good draft to its rewrite: keep the version that passed.
             if not again["passed"] or unmet_count(again) >= unmet_count(verdict):
                 break
-            draft, verdict, rewritten = better, again, True
-        out: Dict[str, Any] = {"verdicts": {key: verdict}}
-        if rewritten:
-            out["drafts"] = {key: draft}
-        return out
+            draft, verdict = better, again
+        return {"verdicts": {key: verdict}, "drafts": {key: draft}}
 
     def unmet_count(verdict: Dict[str, Any]) -> int:
         items = (verdict.get("reviewer") or {}).get("checklist") or []
@@ -523,7 +610,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 {
                     "ref": s["ref"],
                     "source": s.get("source"),
-                    "text": (s.get("text") or s.get("quote") or "")[:600],
+                    "text": shown(s),
                 }
                 for s in draft["signals"]
             ],
@@ -562,6 +649,12 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         notes = "; ".join(
             f"{k}: {(v.get(k) or {}).get('evidence', '')}"[:200] for k in yes
         )
+        drop, remark = overlap(
+            draft,
+            not yes["not_duplicate"],
+            str((v.get("not_duplicate") or {}).get("evidence") or ""),
+        )
+        yes["not_duplicate"] = drop is None
         reviewer = {
             "supported": yes["supported"],
             "notDuplicate": yes["not_duplicate"],
@@ -576,28 +669,34 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             if req.definitions and str(good.get("answer")) == "no"
             else None
         )
-        if misfit and req.mode == "draft_candidates" and req.owner_chosen:
+        if misfit and key in picked:
             # The product owner asked for this one: they read why it doesn't fit.
-            reviewer["remark"] = misfit
-        elif misfit and not failed:
+            remark = " ".join(x for x in (misfit, remark) if x)
+            misfit = None
+        if remark:
+            reviewer["remark"] = remark
+        if misfit and not failed:
             run.step(f"review:{key}", "dropped", started, reason=misfit)
             return {
                 "passed": False,
                 "reason": f"{NOT_GOOD}: {misfit}",
                 "unfit": misfit,
             }
+        said = "; ".join(
+            str((v.get(k) or {}).get("evidence", ""))[:160]
+            for k in failed
+            if k != "not_duplicate"
+        )
         verdict = {
             "passed": not failed,
             "reviewer": reviewer,
             "reason": (
-                "reviewer said no to "
-                + ", ".join(failed)
-                + ": "
-                + "; ".join(
-                    str((v.get(k) or {}).get("evidence", ""))[:160] for k in failed
+                drop
+                or (
+                    f"reviewer said no to {', '.join(failed)}: {said}"
+                    if failed
+                    else None
                 )
-                if failed
-                else None
             ),
         }
         run.step(

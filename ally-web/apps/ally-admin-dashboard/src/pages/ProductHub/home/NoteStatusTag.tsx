@@ -12,6 +12,7 @@ const TONE: Record<HubNoteStatus, string> = {
   unread: GREY,
   read: GREY,
   bug: GREY,
+  bug_reported: GREY,
   declined: GREY,
   watching: YELLOW,
   shortlisted: YELLOW,

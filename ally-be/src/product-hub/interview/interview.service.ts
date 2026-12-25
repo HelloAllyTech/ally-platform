@@ -110,6 +110,7 @@ import {
   type TakeBackFacts,
 } from './interview.rules';
 import {
+  routeCard,
   INTERVIEW_STORE,
   type ConflictRow,
   type InterviewIdea,
@@ -1133,7 +1134,7 @@ export class InterviewService {
         await this.askWhenSilent(userId, idea.id, piece.id, runId, res);
       })
       .catch((e) => this.finish(runId, null, (e as Error)?.message ?? 'failed'))
-      .then(() => this.carryOn(userId, idea.id, piece.id));
+      .then(() => this.carryOn(userId, idea.id, piece.id, runId));
     this.logger.info(
       `[PRODUCT_HUB_INTERVIEW] run=${runId} idea=${idea.id} piece=${piece.piece.key} pass=${pass} trigger=${trigger}`,
     );
@@ -1209,6 +1210,11 @@ export class InterviewService {
           cardsOf(questions, pieceId),
         );
         if (!checked.ok) continue;
+        const { to } = await routeCard(this.store, (x) => this.hasToggle(x), {
+          ideaPieceId: pieceId,
+          ownerUserId: idea.ownerUserId,
+          keys: [key],
+        });
         const id = await this.store.insertQuestion({
           ideaId,
           ideaPieceId: pieceId,
@@ -1222,6 +1228,7 @@ export class InterviewService {
           multi: false,
           sources: [],
           noOptionsReason: DEMOTED_CONFIRM_REASON,
+          passTo: to,
         });
         if (!id) return;
         this.logger.info(
@@ -1245,6 +1252,7 @@ export class InterviewService {
     userId: number,
     ideaId: string,
     lastPieceId: string,
+    runId?: string,
   ): Promise<void> {
     try {
       const idea = await this.ownIdea(userId, ideaId);
@@ -1277,7 +1285,12 @@ export class InterviewService {
       const lastStillAsks =
         last?.state === 'open' &&
         last.gaps.some((k) => !last.blocked.includes(k));
-      if (lastStillAsks) return;
+      if (lastStillAsks) {
+        // 12-25: what it asked went to someone Settings names, so the owner's own checks go on.
+        if (questions.some((q) => q.runId === runId && q.status === 'passed'))
+          await this.begin(userId, idea, 'fast', 'pass', false, lastPieceId);
+        return;
+      }
       const next = nextPiece(turns);
       if (!next) {
         await this.settleOpportunity(ideaId);

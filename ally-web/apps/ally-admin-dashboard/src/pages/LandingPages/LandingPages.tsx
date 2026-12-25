@@ -3,19 +3,19 @@ import { FC, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
-  Search,
-  SelectItem,
-  Table,
+  Button as DsButton,
+  Select,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { Search } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, Select, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Modal, Tag } from "@components/design-system-v2/adapters/Controls";
 
 import { errorMessage } from "./landingPageErrors";
 import { LandingPageFormDialog } from "./LandingPageFormDialog";
@@ -95,21 +95,22 @@ export const LandingPages: FC = () => {
             }}
           />
         </div>
-        <Select
-          id="landing-pages-status"
-          labelText="Status"
-          hideLabel
-          size="md"
-          value={status}
-          onChange={event => {
-            setStatus(event.target.value as StatusFilter);
-            setLimit(PAGE_SIZE);
-          }}
-        >
-          <SelectItem value="ALL" text="All" />
-          <SelectItem value="PUBLISHED" text="Live" />
-          <SelectItem value="DRAFT" text="Drafts" />
-        </Select>
+        <div className="w-40">
+          <Select
+            id="landing-pages-status"
+            aria-label="Status"
+            options={[
+              { value: "ALL", label: "All" },
+              { value: "PUBLISHED", label: "Live" },
+              { value: "DRAFT", label: "Drafts" },
+            ]}
+            value={status}
+            onValueChange={v => {
+              setStatus(v as StatusFilter);
+              setLimit(PAGE_SIZE);
+            }}
+          />
+        </div>
       </div>
 
       {isLoading ? (
@@ -134,7 +135,7 @@ export const LandingPages: FC = () => {
         </div>
       ) : (
         <>
-          <Table aria-label="Landing pages">
+          <TableFrame aria-label="Landing pages">
             <TableHead>
               <TableRow>
                 <TableHeader>Page</TableHeader>
@@ -199,7 +200,7 @@ export const LandingPages: FC = () => {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
           {pages.length < total && (
             <div className="text-center">
               <Button kind="tertiary" size="sm" onClick={() => setLimit(limit + PAGE_SIZE)}>

@@ -3,15 +3,16 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
-  SelectItem,
-  Switch,
-  Table,
+  Field,
+  Select,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { Switch } from "@ally-ui-mono/ui-shared";
 import {
   useAcceptAllyGuideEvalCaseMutation,
   useCreateAllyGuideEvalVariantsMutation,
@@ -26,7 +27,6 @@ import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideEvalCase, AllyGuideEvalCaseStatus } from "@types";
@@ -156,17 +156,18 @@ export const EvalCasesPanel: React.FC = () => {
               <Switch key={name} name={name} text={strings.statuses[name]} />
             ))}
           </ContentSwitcher>
-          <Select
-            id="eval-suite-filter"
-            labelText={strings.suiteFilter}
-            value={suite}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) => setSuite(event.target.value)}
-          >
-            <SelectItem value="" text={strings.allSuites} />
-            {(suites.data ?? []).map(item => (
-              <SelectItem key={item.id} value={item.key} text={item.name} />
-            ))}
-          </Select>
+          <div className="w-64">
+            <Field label={strings.suiteFilter}>
+              <Select
+                value={suite}
+                onValueChange={setSuite}
+                options={[
+                  { value: "", label: strings.allSuites },
+                  ...(suites.data ?? []).map(item => ({ value: item.key, label: item.name })),
+                ]}
+              />
+            </Field>
+          </div>
         </div>
 
         {cases.isError ? (
@@ -180,55 +181,41 @@ export const EvalCasesPanel: React.FC = () => {
         ) : cases.currentData.length === 0 ? (
           <EmptyPanel title={strings.emptyTitle} message={strings.emptyMessage} />
         ) : (
-          <div className="overflow-x-auto">
-            <Table className="w-full border-collapse text-left" data-testid="eval-cases-table">
+          <div>
+            <TableFrame aria-label="Eval cases" bare data-testid="eval-cases-table">
               <TableHead>
-                <TableRow className="border-b border-border-light text-sm text-typography-700">
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.title}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.suite}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.category}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.source}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.status}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
+                <TableRow header>
+                  <TableHeader>{strings.columns.title}</TableHeader>
+                  <TableHeader>{strings.columns.suite}</TableHeader>
+                  <TableHeader>{strings.columns.category}</TableHeader>
+                  <TableHeader>{strings.columns.source}</TableHeader>
+                  <TableHeader>{strings.columns.status}</TableHeader>
+                  <TableHeader>
                     <span className="sr-only">Actions</span>
                   </TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {cases.currentData.map(evalCase => (
-                  <TableRow
-                    key={evalCase.id}
-                    className="border-b border-border-light align-top text-sm text-typography-900"
-                    data-testid="eval-case-row"
-                  >
-                    <TableCell className="max-w-md break-words py-3 pr-4">
-                      <span className="block">{evalCase.title}</span>
-                      {evalCase.safety && (
-                        <span className="mt-1 inline-flex items-center gap-1">
-                          <Pill tone="warning">{strings.safety}</Pill>
-                          <InfoTip label={strings.safetyHelp} ariaLabel="About safety cases" />
-                        </span>
-                      )}
+                  <TableRow key={evalCase.id} data-testid="eval-case-row">
+                    <TableCell top>
+                      <div className="max-w-md break-words">
+                        <span className="block">{evalCase.title}</span>
+                        {evalCase.safety && (
+                          <span className="mt-1 inline-flex items-center gap-1">
+                            <Pill tone="warning">{strings.safety}</Pill>
+                            <InfoTip label={strings.safetyHelp} ariaLabel="About safety cases" />
+                          </span>
+                        )}
+                      </div>
                     </TableCell>
-                    <TableCell className="py-3 pr-4">{suiteName(evalCase.suiteId)}</TableCell>
-                    <TableCell className="py-3 pr-4">{humanise(evalCase.category)}</TableCell>
-                    <TableCell className="py-3 pr-4">
-                      {strings.sources[evalCase.source] ?? evalCase.source}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">
+                    <TableCell top>{suiteName(evalCase.suiteId)}</TableCell>
+                    <TableCell top>{humanise(evalCase.category)}</TableCell>
+                    <TableCell top>{strings.sources[evalCase.source] ?? evalCase.source}</TableCell>
+                    <TableCell top>
                       {strings.statuses[evalCase.status] ?? evalCase.status}
                     </TableCell>
-                    <TableCell className="py-3 pr-4">
+                    <TableCell top>
                       {canEdit && evalCase.status !== "retired" && (
                         <div className="flex flex-wrap gap-2">
                           {evalCase.status === "proposed" && (
@@ -293,7 +280,7 @@ export const EvalCasesPanel: React.FC = () => {
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
         )}
         {cases.currentData && cases.currentData.length >= CASE_LIMIT && (

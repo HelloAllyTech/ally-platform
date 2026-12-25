@@ -11,6 +11,8 @@ export interface HubDefinitionsRead {
   /** The version of How things get decided they come from (null: nothing saved there yet). */
   version: number | null;
   text: string;
+  /** The same words one by one, for a check that asks about one of them. */
+  words: HubDefinitions['words'];
 }
 
 /**
@@ -52,9 +54,11 @@ export class HubDefinitionsService {
   ): Promise<HubDefinitionsRead> {
     const [row]: { version: number; definitions: HubDefinitions | null }[] =
       await this.db.query(sql, params);
+    const definitions = row?.definitions ?? DEFAULT_DEFINITIONS;
     return {
       version: row?.version ?? null,
-      text: definitionsText(row?.definitions ?? DEFAULT_DEFINITIONS, part),
+      text: definitionsText(definitions, part),
+      words: definitions.words,
     };
   }
 }

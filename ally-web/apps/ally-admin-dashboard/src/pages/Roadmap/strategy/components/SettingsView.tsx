@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { NumberInput, SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox, Field as DsField, Select, type SelectOption } from "@ally-ui-mono/design-system";
+import { NumberInput } from "@ally-ui-mono/ui-shared";
 import {
   useGetLlmModelsQuery,
   useGetStrategyAgentBudgetQuery,
@@ -12,7 +13,7 @@ import {
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { Select, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type {
   StrategyAgentState,
@@ -269,6 +270,19 @@ const RecentRuns: React.FC = () => {
   );
 };
 
+/** The library asks for a searchable Combobox from 8 options up, a plain Select below. */
+const OptionPicker: React.FC<{
+  id: string;
+  value: string;
+  options: SelectOption[];
+  onValueChange: (value: string) => void;
+}> = ({ id, value, options, onValueChange }) =>
+  options.length >= 8 ? (
+    <Combobox id={id} value={value} options={options} onValueChange={onValueChange} />
+  ) : (
+    <Select id={id} value={value} options={options} onValueChange={onValueChange} />
+  );
+
 const Field: React.FC<{ tip?: string; tipLabel?: string; children: React.ReactNode }> = ({
   tip,
   tipLabel,
@@ -312,11 +326,13 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Pick up server changes (another tab, a socket push) after each save or refetch.
-  useEffect(() => {
+  const [seenSettings, setSeenSettings] = useState(settings);
+  if (settings !== seenSettings) {
+    setSeenSettings(settings);
     if (settings) setForm(formOf(settings));
-  }, [settings]);
+  }
 
-  // Until the effect above has run, the form is the server's values.
+  // Until the form has caught up, the form is the server's values.
   const current = form ?? (settings ? formOf(settings) : null);
 
   if (isLoading || (!settings && !isError)) return <SkeletonText paragraph lineCount={8} />;
@@ -380,18 +396,14 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
     label: string,
     options: Array<{ value: number; text: string }>,
   ) => (
-    <Select
-      id={`strategy-${key}`}
-      labelText={label}
-      value={current[key]}
-      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => set(key, e.target.value)}
-      invalid={Boolean(errors[key])}
-      invalidText={errors[key] ?? ""}
-    >
-      {options.map(o => (
-        <SelectItem key={o.value} value={String(o.value)} text={o.text} />
-      ))}
-    </Select>
+    <DsField label={label} error={errors[key] || undefined}>
+      <OptionPicker
+        id={`strategy-${key}`}
+        value={String(current[key])}
+        onValueChange={value => set(key, value)}
+        options={options.map(o => ({ value: String(o.value), label: o.text }))}
+      />
+    </DsField>
   );
   const hourOptions = HOURS.map(h => ({ value: h, text: t.hour(h) }));
   const dayOptions = t.weekdays.map((name, i) => ({ value: i, text: name }));
@@ -437,29 +449,25 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
             const value = current.models[role.role] ?? "";
             const known = catalog.some(m => `${m.provider}::${m.model}` === value);
             return (
-              <Select
-                key={role.role}
-                id={`strategy-model-${role.role}`}
-                labelText={role.label}
-                value={value}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                  set("models", { ...current.models, [role.role]: e.target.value })
-                }
-              >
-                <SelectItem value="" text={t.automatic(role.defaultTier)} />
-                {/* A choice the catalog no longer offers keeps its own row, so opening Settings
-                    cannot silently reset it. */}
-                {value && !known ? (
-                  <SelectItem value={value} text={decodeModel(value)?.model ?? value} />
-                ) : null}
-                {catalog.map(m => (
-                  <SelectItem
-                    key={`${m.provider}::${m.model}`}
-                    value={`${m.provider}::${m.model}`}
-                    text={`${m.label || m.model} (${m.provider})`}
-                  />
-                ))}
-              </Select>
+              <DsField key={role.role} label={role.label}>
+                <OptionPicker
+                  id={`strategy-model-${role.role}`}
+                  value={value}
+                  onValueChange={next => set("models", { ...current.models, [role.role]: next })}
+                  options={[
+                    { value: "", label: t.automatic(role.defaultTier) },
+                    // A choice the catalog no longer offers keeps its own row, so opening Settings
+                    // cannot silently reset it.
+                    ...(value && !known
+                      ? [{ value, label: decodeModel(value)?.model ?? value }]
+                      : []),
+                    ...catalog.map(m => ({
+                      value: `${m.provider}::${m.model}`,
+                      label: `${m.label || m.model} (${m.provider})`,
+                    })),
+                  ]}
+                />
+              </DsField>
             );
           })}
         </div>

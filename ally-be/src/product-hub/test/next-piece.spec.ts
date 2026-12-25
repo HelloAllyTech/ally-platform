@@ -1,6 +1,5 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { PieceStateService } from '../pieces/piece-state.service';
-import { ProductHubSettingsService } from '../service/product-hub-settings.service';
 import { opportunityReady } from '../opportunities/opportunities.rules';
 import { OpportunityGenerator } from '../opportunities/opportunity-generator';
 import { INTERVIEW_AGENTS } from '../interview/interview.constants';
@@ -82,13 +81,8 @@ describe('the next piece this idea needs', () => {
       const toggles = {
         hasToggle: jest.fn(async (u: number) => [ME, PO].includes(u)),
       } as never;
-      const settings = new ProductHubSettingsService(
-        null as never,
-        null as never,
-      );
       const generator = new OpportunityGenerator(
         { leaderSettings: async () => null } as never,
-        settings,
         toggles,
         interviewed,
       );
@@ -177,7 +171,6 @@ describe('the next piece this idea needs', () => {
         new FakeJudge(),
         new OpportunityGenerator(
           { leaderSettings: async () => null } as never,
-          new ProductHubSettingsService(null as never, null as never),
           toggles,
           INTERVIEW_AGENTS,
         ),
@@ -202,7 +195,6 @@ describe('the next piece this idea needs', () => {
         new FakeJudge(),
         new OpportunityGenerator(
           { leaderSettings: async () => null } as never,
-          new ProductHubSettingsService(null as never, null as never),
           {
             hasToggle: jest.fn(async (u: number) => owners.includes(u)),
           } as never,
