@@ -514,6 +514,10 @@ export const GENERATOR_LIMITS = {
   WATCHING_MAX: 30,
   /** 12-24: the most topics one run may file its notes under. */
   NOTE_TOPICS_MAX: 400,
+  /** Themes left out that a run's report keeps (12-25: at 50 a daily run lost the rest). */
+  DROPPED_MAX: 400,
+  /** Runs a picked candidate gets when they end without judging it. */
+  WRITE_UP_TRIES: 3,
   REPORT_TEXT_MAX: 600,
   /** A person's own answer, and a pass's note. */
   ANSWER_MAX: 2000,

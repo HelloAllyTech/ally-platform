@@ -59,7 +59,8 @@ export type HubNoteStep = { at: string } & (
   | { kind: "not_enough"; needNotes: number; needSignals: number }
   /** 12-25: written up, but refused by the agent's checks: only the kind of problem. */
   | {
-      kind: "not_written";
+      /** `left_out` (12-25): read, and never written up. */
+      kind: "not_written" | "left_out";
       why:
         | "unsourced"
         | "already_there"
@@ -67,6 +68,9 @@ export type HubNoteStep = { at: string } & (
         | "too_little"
         | "not_good"
         | "off_strategy"
+        | "shipped"
+        | "not_doing"
+        | "strategy_question"
         | "unfinished";
     }
   | { kind: "shortlisted"; title: string }

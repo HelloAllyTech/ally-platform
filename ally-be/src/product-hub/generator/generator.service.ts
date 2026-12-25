@@ -90,6 +90,8 @@ import {
   dailyNotesDue,
   istDayStartOf,
   leftOutToday,
+  neverJudged,
+  NOT_WRITTEN,
   dailyRunCapUsd,
   fitWaitingCards,
   gateCandidates,
@@ -763,6 +765,7 @@ export class HubGeneratorService
       live.maxPerDay - (await this.store.sentSince(istDayStartOf(now))),
     );
     if (room <= 0) return null;
+    await this.store.putBackStranded(L.WRITE_UP_TRIES, NOT_WRITTEN);
     let liked = await this.store.likedToDraft(room);
     if (live.autoDraft && liked.length < room) {
       // Nothing is picked that this month can't pay for: it would wait marked, and every tick
@@ -819,6 +822,9 @@ export class HubGeneratorService
     refs.signals = [...signals];
     refs.people = [...people];
     refs.candidates = Object.fromEntries(liked.map((c) => [c.id, c.themeKey]));
+    refs.agentPicked = liked
+      .filter((c) => c.reactedBy == null)
+      .map((c) => c.id);
   }
 
   /** Piece 9: the 👍 candidates as ally-ai drafts them: their card and the signals behind it. */
@@ -832,6 +838,7 @@ export class HubGeneratorService
         problem: c.card?.problem ?? c.summary,
         bucket: c.bucket ?? 'lane',
         laneId: c.laneId ?? null,
+        picked: c.reactedBy != null,
         signals: (await this.store.signals(c.id)).map((x) => ({
           ref: x.ref,
           source: x.source,
@@ -996,8 +1003,11 @@ export class HubGeneratorService
         .map((o) => o.code)
         .filter((c): c is string => !!c),
       people: people.map((p) => p.userId),
+      // 12-25: released work is finished, and work put aside isn't being done.
       open: opportunities
-        .filter((o) => o.stage !== 'rejected')
+        .filter(
+          (o) => !['rejected', 'released', 'not_pursuing'].includes(o.stage),
+        )
         .map((o) => ({ title: o.title })),
       rejected: rejected.map((r) => ({
         title: r.title,
@@ -1419,7 +1429,7 @@ export class HubGeneratorService
             candidates: new Map(
               Object.entries(refs.candidates ?? {}).map(([id, themeKey]) => [
                 id,
-                { themeKey },
+                { themeKey, byAgent: !!refs.agentPicked?.includes(id) },
               ]),
             ),
           }
@@ -1440,7 +1450,7 @@ export class HubGeneratorService
     const agentReport = (input.report ?? {}) as Record<string, unknown>;
     const agentDropped = Array.isArray(agentReport.dropped)
       ? (agentReport.dropped as Record<string, unknown>[])
-          .slice(0, 50)
+          .slice(0, L.DROPPED_MAX)
           .map((x) => ({
             themeKey: text(x?.themeKey, L.THEME_KEY_MAX),
             reason: text(x?.reason, L.REPORT_TEXT_MAX),
@@ -1626,7 +1636,7 @@ export class HubGeneratorService
             dropped: [
               ...(Array.isArray(agentReport.dropped)
                 ? (agentReport.dropped as Record<string, unknown>[])
-                    .slice(0, 50)
+                    .slice(0, L.DROPPED_MAX)
                     .map((x) => ({
                       themeKey: text(x?.themeKey, L.THEME_KEY_MAX),
                       reason: text(x?.reason, L.REPORT_TEXT_MAX),
@@ -1696,7 +1706,9 @@ export class HubGeneratorService
       const why =
         gateDropped.find((d) => d.themeKey === c.themeKey)?.reason ??
         agentDropped.find((d) => d.themeKey === c.themeKey)?.reason ??
-        'The Hub agent did not write a draft for it.';
+        NOT_WRITTEN;
+      // Nothing judged it (a failed call, or the money ran out): it goes back in line.
+      if (neverJudged(why)) continue;
       await this.store.failCandidateDraft(m, id, why);
     }
     return out;

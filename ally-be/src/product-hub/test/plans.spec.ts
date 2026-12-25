@@ -19,6 +19,7 @@ import { FakeNotesStore } from './notes.fake';
 
 const GOPI = 1;
 const NO_HUB = 2;
+const OWNER = 3;
 
 const PLAN = `---
 title: Trainers see who is stuck
@@ -89,7 +90,11 @@ describe('plan files (12-23)', () => {
     });
     expect(
       parsePlan('---\nauthor: g@helloally.ai\n---\n\n', 'plans/a.md'),
-    ).toEqual({ ok: false, problem: 'It has no words to copy.' });
+    ).toEqual({
+      ok: false,
+      problem: 'It has no words to copy.',
+      authorEmail: 'g@helloally.ai',
+    });
   });
 
   it('cuts a summary longer than a note, and says so', () => {
@@ -147,7 +152,14 @@ function setup() {
     'gopi@helloally.ai': [GOPI],
     'nohub@helloally.ai': [NO_HUB],
   };
+  const told: { userId: number; text: string }[] = [];
   const store: PlanImportStorePort = {
+    ownerIds: async () => [NO_HUB, OWNER],
+    tellLeftOut: async (userId, text) => {
+      if (told.some((x) => x.text === text)) return false;
+      told.push({ userId, text });
+      return true;
+    },
     imported: async (refs) =>
       new Set(
         notes.rows
@@ -170,12 +182,14 @@ function setup() {
   const toggles = {
     hasToggle: jest.fn(
       async (u: number, key: string) =>
-        u === GOPI && key === FeatureToggleKey.PRODUCT_HUB,
+        u !== NO_HUB && key === FeatureToggleKey.PRODUCT_HUB,
     ),
   };
   return {
     source,
     notes,
+    told,
+    store,
     plans: new PlanImportService(source, store, toggles as never),
     service: new NotesService(notes, toggles as never),
   };
@@ -288,6 +302,35 @@ describe('saved plans copied in as notes (12-23)', () => {
     // …and a corrected one is copied in.
     t.source.files.set('plans/c-no-header.md', { sha: 'h2', text: PLAN });
     await expect(t.plans.importNew()).resolves.toMatchObject({ copied: 1 });
+  });
+
+  it('tells the author, or else a product owner who can open the Hub, once (12-25)', async () => {
+    const t = setup();
+    t.source.files.set('plans/2026-12-20-no-words.md', {
+      sha: 'w1',
+      text: '---\ntitle: T\nauthor: gopi@helloally.ai\n---\n',
+    });
+    t.source.files.set('plans/2026-12-21-by-a-stranger.md', {
+      sha: 's1',
+      text: PLAN.replace('Gopi@HelloAlly.ai', 'stranger@example.com'),
+    });
+    await t.plans.importNew();
+    const expected = [
+      {
+        userId: GOPI,
+        text: 'A plan saved from Claude Code wasn\'t added to the Hub: "no words". It has no words to copy.',
+      },
+      {
+        userId: OWNER,
+        text: 'A plan saved from Claude Code wasn\'t added to the Hub: "by a stranger". Its author is not someone who can open the Product Hub.',
+      },
+    ];
+    expect(t.told).toEqual(expected);
+    // A restart forgets which files were left out; nobody is told again.
+    await new PlanImportService(t.source, t.store, {
+      hasToggle: async () => true,
+    } as never).importNew();
+    expect(t.told).toEqual(expected);
   });
 
   it('copies at most a batch a tick, oldest file name first; the rest wait', async () => {

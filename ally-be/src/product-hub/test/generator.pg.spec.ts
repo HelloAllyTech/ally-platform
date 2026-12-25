@@ -274,6 +274,9 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
       ).not.toContain('pg-top');
       expect(await store.takeForRun([up, down], run!.id)).toEqual([up]);
       expect(await store.takeForRun([up], run!.id)).toEqual([]);
+      // 12-25: its run is still going, so it isn't stranded.
+      await store.putBackStranded(3, 'tried');
+      expect((await store.draft(up))!.draftRunId).toBe(run!.id);
       const d = draft('pg-up');
       d.signals = [
         { ...cand('x').signals[0] },
@@ -608,6 +611,78 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
     await expect(store.pmFindings('', 3)).resolves.toBeInstanceOf(Array);
     expect(typeof (await store.openDraftCount())).toBe('number');
     await expect(store.runs(3)).resolves.toBeInstanceOf(Array);
+  });
+
+  it('12-25: a picked candidate whose run ended goes back in line, and is dropped after enough tries', async () => {
+    await expect(
+      ds.transaction(async (m) => {
+        const s = new GeneratorStore(m as unknown as DataSource);
+        const [{ id }] = await m.query(
+          `INSERT INTO "product_hub_generated_drafts" ("runId", "themeKey", "title", "summary", "state", "reaction")
+           SELECT "id", 'pg-stranded', '[TEST] stranded', 's', 'candidate', 'up'
+             FROM "product_hub_generation_runs" WHERE "id" = $1 RETURNING "id"`,
+          [runs[0]],
+        );
+        const strand = async (minutesAgo: number) => {
+          const [r] = await m.query(
+            `INSERT INTO "product_hub_generation_runs" ("trigger", "status", "startedAt", "inputRefs")
+             VALUES ('candidate', 'failed', now() - make_interval(mins => $1), $2) RETURNING "id"`,
+            [minutesAgo, { candidates: { [id]: 'pg-stranded' } }],
+          );
+          await m.query(
+            `UPDATE "product_hub_generated_drafts" SET "draftRunId" = $2 WHERE "id" = $1`,
+            [id, r.id],
+          );
+        };
+        await strand(5);
+        await s.putBackStranded(2, 'tried');
+        // Not within the hour its run began.
+        expect((await s.draft(id))!.draftRunId).not.toBeNull();
+        await m.query(
+          `UPDATE "product_hub_generation_runs" SET "startedAt" = now() - interval '2 hours'
+            WHERE "inputRefs"->'candidates' ? $1::text`,
+          [id],
+        );
+        await s.putBackStranded(2, 'tried');
+        expect(await s.draft(id)).toMatchObject({
+          state: 'candidate',
+          draftRunId: null,
+        });
+        await strand(120);
+        await s.putBackStranded(2, 'tried');
+        expect(await s.draft(id)).toMatchObject({
+          state: 'dropped',
+          dropReason: 'tried',
+        });
+        throw new Rollback();
+      }),
+    ).rejects.toMatchObject({ constructor: Rollback });
+  });
+
+  it('12-25: an Opportunity copied from the old Roadmap is sent with its stage there, and when it was released', async () => {
+    await expect(
+      ds.transaction(async (m) => {
+        const s = new GeneratorStore(m as unknown as DataSource);
+        const [old] = await m.query(
+          `SELECT o."code", r."id" FROM "product_hub_opportunities" o
+             JOIN "product_hub_ideas" i ON i."id" = o."ideaId" AND i."archivedAt" IS NULL
+             JOIN "roadmap_opportunities" r ON upper(r."code") = upper(o."code") AND r."deletedAt" IS NULL
+            WHERE o."archivedAt" IS NULL LIMIT 1`,
+        );
+        if (old) {
+          await m.query(
+            `UPDATE "roadmap_opportunities" SET "stage" = 'released', "stageOverride" = NULL, "releasedAt" = NULL WHERE "id" = $1`,
+            [old.id],
+          );
+          const sent = (await s.opportunities(5000)).find(
+            (o) => o.code === old.code,
+          );
+          expect(sent).toMatchObject({ stage: 'released' });
+          expect(sent!.releasedAt).toMatch(/^\d{4}-/);
+        }
+        throw new Rollback();
+      }),
+    ).rejects.toMatchObject({ constructor: Rollback });
   });
 
   it('reads not-started Roadmap ideas, never a started or archived one, and a copied PM filing is no second finding', async () => {

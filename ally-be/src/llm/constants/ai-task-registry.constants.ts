@@ -2845,8 +2845,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'of the theme); and one per group, or per note standing alone, once (12-25): is it a bug, an idea or a question, in ' +
       "the words of Settings' definitions (a bug is not drafted: a person is asked whether to report it). " +
       'And in the reviewer, for each finished draft: does it ask for the same ' +
-      'change as each open Opportunity, every one asked, 32 to a request (a draft is dropped as a duplicate on ' +
-      'that, not on embedding similarity); and, before that, only when a draft has a claim with no source (12-25, ' +
+      'change as each Opportunity, every one asked, 32 to a request (12-25: a draft is dropped as a duplicate ' +
+      'only when the reviewer model says so too; when they disagree it carries a remark); and, before that, only when a draft has a claim with no source (12-25, ' +
       'sourcing.py): does each signal or strategy goal say this sentence, and does the rewritten text still say a ' +
       'removed one (no answer drops the draft, as before). Pieces 8-9 (12-18): in a candidates run, one request per theme ' +
       'classifies it against the strategy lanes (which decided bet or measure it serves, or none) and each ' +

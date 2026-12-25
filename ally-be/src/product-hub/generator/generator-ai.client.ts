@@ -104,6 +104,8 @@ export interface GenerationRunRequest {
     problem: string;
     bucket: string;
     laneId: string | null;
+    /** 12-25: a person picked it, not the agent. */
+    picked: boolean;
     signals: {
       ref: string;
       source: string;

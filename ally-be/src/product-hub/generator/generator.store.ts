@@ -6,6 +6,12 @@ import { DataSource, EntityManager } from 'typeorm';
 import { excludeTestTenants } from 'src/analytics/util/test-tenant.util';
 import { returnedRows } from '../front-door/hub-events';
 import { SqlOpportunityTx } from '../opportunities/opportunities.store';
+import { rowIdeaStage } from '../opportunities/old-roadmap-link';
+import {
+  bornStage,
+  hubStageOf,
+  type BornLifecycle,
+} from '../opportunities/opportunity-stage.rules';
 import { IDEA_LOCK_NAMESPACE } from '../pieces/pieces.constants';
 import {
   emptyContent,
@@ -97,6 +103,8 @@ export interface GenerationInputRefs {
   laneIds?: string[];
   /** Piece 9: a candidate run's 👍 candidates: candidate id → theme key. */
   candidates?: Record<string, string>;
+  /** 12-25: those the agent picked itself: the evidence bar still holds for them. */
+  agentPicked?: string[];
   /** Which mode ally-ai ran in (absent: drafts). */
   mode?: 'drafts' | 'candidates' | 'draft_candidates';
 }
@@ -215,6 +223,18 @@ export interface PackedOpportunity {
   leaderUserId: number | null;
   workerUserIds: number[];
   rejectedFeedback: string | null;
+  /** 12-25: when it was released (at the latest), for one whose stage is `released`. */
+  releasedAt?: string | null;
+}
+
+/** An Opportunity as `opportunities` reads it, with its old Roadmap row when it was copied in. */
+interface OpportunityStageRow extends BornLifecycle {
+  imported: boolean;
+  oldStage: string | null;
+  oldStageOverride: string | null;
+  oldReviewState: string | null;
+  oldReleasedAt: Date | null;
+  createdAt: Date;
 }
 
 export interface GeneratorStorePort {
@@ -322,6 +342,11 @@ export interface GeneratorStorePort {
   pickStrongest(limit: number): Promise<number>;
   /** Piece 9: marks them as taken by a run (only those still untaken). */
   takeForRun(ids: string[], runId: string): Promise<string[]>;
+  /**
+   * 12-25: picked candidates whose run ended without writing or refusing them go back in line,
+   * an hour after that run began; one tried `max` times is dropped with `reason` instead.
+   */
+  putBackStranded(max: number, reason: string): Promise<number>;
   /** Piece 9: a candidate's draft, written in place of its card. */
   writeCandidateDraft(
     m: EntityManager,
@@ -437,6 +462,37 @@ const RUN_SELECT = `
          r."seenRefs", r."settings", r."report", r."startedAt", r."finishedAt"
     FROM "product_hub_generation_runs" r
     LEFT JOIN "users" u ON u."id" = r."requestedBy"`;
+
+/** Its true stage, and nothing the agent has no use for; null when it was archived. */
+export function packedStage(
+  o: Omit<PackedOpportunity, 'stage' | 'releasedAt'> & OpportunityStageRow,
+): PackedOpportunity | null {
+  const stage = o.imported
+    ? hubStageOf(
+        rowIdeaStage({
+          stage: o.oldStage,
+          stageOverride: o.oldStageOverride,
+          reviewState: o.oldReviewState,
+        }),
+      )
+    : bornStage(o);
+  if (stage === 'archived') return null;
+  // An old item with no date was released before it was copied in.
+  const at = o.imported ? (o.oldReleasedAt ?? o.createdAt) : o.releasedAt;
+  return {
+    id: o.id,
+    code: o.code,
+    title: o.title,
+    problem: o.problem,
+    stage,
+    leaderUserId: o.leaderUserId,
+    workerUserIds: o.workerUserIds,
+    rejectedFeedback: o.rejectedFeedback,
+    ...(stage === 'released' && at
+      ? { releasedAt: new Date(at).toISOString() }
+      : {}),
+  };
+}
 
 const DRAFT_SELECT = `
   SELECT g."id", g."runId", g."themeKey", g."title", g."summary", g."prd", g."miniPrd", g."claims",
@@ -864,6 +920,28 @@ export class GeneratorStore implements GeneratorStorePort {
     return returnedRows<{ id: string }>(out).map((r) => r.id);
   }
 
+  async putBackStranded(max: number, reason: string): Promise<number> {
+    const out = await this.db.query(
+      `UPDATE "product_hub_generated_drafts" g
+          SET "draftRunId" = CASE WHEN t."n" < $1 THEN NULL ELSE g."draftRunId" END,
+              "state" = CASE WHEN t."n" < $1 THEN g."state" ELSE 'dropped' END,
+              "dropReason" = CASE WHEN t."n" < $1 THEN g."dropReason" ELSE $2 END,
+              "updatedAt" = now()
+         FROM (SELECT c."id",
+                      (SELECT count(*) FROM "product_hub_generation_runs" x
+                        WHERE x."inputRefs"->'candidates' ? c."id"::text) AS "n"
+                 FROM "product_hub_generated_drafts" c
+                 JOIN "product_hub_generation_runs" r ON r."id" = c."draftRunId"
+                WHERE c."state" = 'candidate' AND c."reaction" = 'up'
+                  AND r."status" <> 'running'
+                  AND r."startedAt" < now() - interval '1 hour') t
+        WHERE g."id" = t."id" AND g."state" = 'candidate'
+        RETURNING g."id"`,
+      [max, reason],
+    );
+    return returnedRows(out).length;
+  }
+
   async writeCandidateDraft(
     m: EntityManager,
     candidateId: string,
@@ -1084,16 +1162,25 @@ export class GeneratorStore implements GeneratorStorePort {
   }
 
   async opportunities(limit: number): Promise<PackedOpportunity[]> {
-    const hub: PackedOpportunity[] = await this.db.query(
-      `SELECT o."id", o."code", i."title", left(i."words", 1200) AS "problem",
-              COALESCE(o."stageOverride", o."status") AS "stage", o."leaderUserId",
-              ARRAY[i."ownerUserId"]::int[] AS "workerUserIds", NULL AS "rejectedFeedback"
+    // 12-25: one copied from the old Roadmap keeps its stage there (`old-roadmap-link.ts`): read
+    // from the Hub's own row, every released one went to the agent as open work.
+    const rows: (Omit<PackedOpportunity, 'stage' | 'releasedAt'> &
+      OpportunityStageRow)[] = await this.db.query(
+      `SELECT o."id", o."code", i."title", left(i."words", 1200) AS "problem", o."leaderUserId",
+              ARRAY[i."ownerUserId"]::int[] AS "workerUserIds", NULL AS "rejectedFeedback",
+              o."stageOverride", o."releasedAt", o."notPursuingAt", o."archivedAt", o."createdAt",
+              r."id" IS NOT NULL AS "imported", r."stage" AS "oldStage",
+              r."stageOverride" AS "oldStageOverride", r."reviewState" AS "oldReviewState",
+              r."releasedAt" AS "oldReleasedAt"
          FROM "product_hub_opportunities" o
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId"
+         LEFT JOIN "roadmap_opportunities" r
+           ON upper(r."code") = upper(o."code") AND r."deletedAt" IS NULL
         WHERE o."archivedAt" IS NULL AND i."archivedAt" IS NULL
-        ORDER BY o."becameAt" DESC LIMIT $1`,
+        ORDER BY COALESCE(r."stage" = 'released', false), o."becameAt" DESC LIMIT $1`,
       [limit],
     );
+    const hub = rows.map((o) => packedStage(o)).filter((o) => o !== null);
     // Drafts not yet decided (open) and rejected ones, with the owner's feedback.
     const drafts: PackedOpportunity[] = await this.db.query(
       `SELECT g."id", NULL AS "code", g."title", left(COALESCE(g."prd"->>'problem', g."summary"), 1200) AS "problem",

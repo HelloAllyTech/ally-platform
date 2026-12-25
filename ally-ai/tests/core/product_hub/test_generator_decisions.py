@@ -347,6 +347,7 @@ def opp(code, title, stage="active", rejected_feedback=None):
         problem=title,
         stage=stage,
         rejected_feedback=rejected_feedback,
+        released_at=None,
     )
 
 

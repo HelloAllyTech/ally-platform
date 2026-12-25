@@ -238,8 +238,16 @@ export class NotesStore implements NotesStorePort {
     if (!noteIds.length) return [];
     return this.ds.query(
       `SELECT t."noteId", t."runId", t."themeKey", t."title", t."outcome", t."needNotes",
-              t."needSignals", t."createdAt" AS "at", o."others"
+              t."needSignals", t."createdAt" AS "at", o."others", w."reason"
          FROM "product_hub_note_topics" t
+         LEFT JOIN LATERAL (
+           SELECT x."value"->>'reason' AS "reason"
+             FROM "product_hub_generation_runs" r,
+                  jsonb_array_elements(CASE jsonb_typeof(r."report"->'dropped')
+                    WHEN 'array' THEN r."report"->'dropped' ELSE '[]'::jsonb END) x
+            WHERE r."id" = t."runId" AND x."value"->>'themeKey' = t."themeKey"
+            LIMIT 1
+         ) w ON true
          CROSS JOIN LATERAL (
            SELECT coalesce(json_agg(json_build_object(
                     'id', n."id", 'authorName', u."name", 'body', n."body",

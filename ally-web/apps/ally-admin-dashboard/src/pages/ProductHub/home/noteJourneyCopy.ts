@@ -44,17 +44,21 @@ export const noteJourneyCopy = {
     `${some(by)} said it isn't a bug, so it's back with the other notes`,
   passed: "Looked at, but not suggested as an opportunity this time",
   /** The agent wrote it up and its checks refused it. It never says it will try again: it may not. */
-  notWritten: {
-    unsourced: "The agent tried to write this up, but couldn't back up everything it said",
-    already_there: "The agent tried to write this up, but there's already an opportunity for it",
-    turned_down:
-      "The agent tried to write this up, but a product owner turned down something similar",
-    too_little: "The agent tried to write this up, but there wasn't enough behind it yet",
-    not_good:
-      "The agent tried to write this up, but it didn't meet our definition of a good opportunity",
-    off_strategy: "The agent tried to write this up, but it didn't fit our strategy",
-    unfinished: "The agent tried to write this up, but couldn't finish it",
-  } satisfies Record<StepOf<"not_written">["why"], string>,
+  triedTo: (problem: string) => `The agent tried to write this up, but ${problem}`,
+  /** The agent read it and left it out (12-25). */
+  leftOut: (problem: string) => `The agent read this, but ${problem}`,
+  problems: {
+    unsourced: "couldn't back up everything it said",
+    already_there: "there's already an opportunity for it",
+    turned_down: "a product owner turned down something similar",
+    too_little: "there wasn't enough behind it yet",
+    not_good: "it didn't meet our definition of a good opportunity",
+    off_strategy: "it didn't fit our strategy",
+    shipped: "it has already been released",
+    not_doing: "it's something our strategy says we won't do",
+    strategy_question: "it's a strategy question, which is answered on the Strategy page",
+    unfinished: "couldn't finish it",
+  } satisfies Record<StepOf<"not_written" | "left_out">["why"], string>,
   shortlisted: "Picked as a possible opportunity: ",
   proposed: "Used in a proposed opportunity: ",
   sources: (mine: boolean, n: number) => {
@@ -86,6 +90,9 @@ export const noteJourneyCopy = {
             : "The Hub agent reads new notes once a week. It will read this one on its next run.";
       case "read":
       case "watching":
+        // 12-25: left out for good, so more notes alone wouldn't change it.
+        if (status === "read" && steps[steps.length - 1]?.kind === "left_out")
+          return "The note is kept. If you don't agree, talk to a product owner.";
         return reads === "off"
           ? "New notes about this count towards it once the Hub agent is switched back on."
           : "New notes about this count towards it. The Hub agent looks again when one comes in.";

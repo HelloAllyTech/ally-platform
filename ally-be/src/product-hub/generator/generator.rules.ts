@@ -363,7 +363,7 @@ export type LeftOutKind = (typeof LEFT_OUT_KINDS)[number];
 
 export function leftOutKind(reason: string): LeftOutKind {
   const r = reason.toLowerCase();
-  if (/already shipped/.test(r)) return 'shipped';
+  if (/already shipped|^already released/.test(r)) return 'shipped';
   if (/strategy question/.test(r)) return 'strategy_question';
   if (/reads as a bug|bug hunter/.test(r)) return 'bug';
   if (/^already |^duplicate of|same subject|was rejected/.test(r))
@@ -372,6 +372,13 @@ export function leftOutKind(reason: string): LeftOutKind {
   if (/signal|evidence|below the bar/.test(r)) return 'too_little_evidence';
   return 'other';
 }
+
+/** The words for a picked candidate a run said nothing about. */
+export const NOT_WRITTEN = 'The Hub agent did not write a draft for it.';
+
+/** 12-25: a write-up no check refused: its call failed, or the run's money was spent. */
+export const neverJudged = (reason: string): boolean =>
+  reason === NOT_WRITTEN || /^not reviewed/.test(reason);
 
 /** Today's themes left out, each counted once however many runs met it, the biggest group first. */
 export function leftOutToday(
@@ -604,9 +611,9 @@ export interface GateContext {
   /**
    * Piece 9: a run that drafts 👍 candidates: candidate id → its theme. The owner chose them, so
    * the evidence bar, the exploration share and the reviewer's strategy fit don't apply; every
-   * other check does.
+   * other check does. 12-25: the bar still holds for one the agent picked (`byAgent`), as in ally-ai.
    */
-  candidates?: Map<string, { themeKey: string }>;
+  candidates?: Map<string, { themeKey: string; byAgent?: boolean }>;
   /** Piece 8: the lanes the run sent (a candidate may name only these). */
   laneIds?: Set<string>;
 }
@@ -822,8 +829,8 @@ export function parseDraft(
           why: r?.why as RecipientReason,
         }))
       : [];
+    // 12-25: with nobody named it goes to whoever Settings lists, then the owners (`questionsOf`).
     if (
-      !recipients.length ||
       recipients.length > L.RECIPIENTS_MAX ||
       recipients.some(
         (r) =>
@@ -832,7 +839,7 @@ export function parseDraft(
           !RECIPIENT_REASONS.includes(r.why),
       )
     )
-      return 'a question without a named person to ask';
+      return "a question for someone who can't be asked";
     const criterionKey =
       kase && typeof q?.criterionKey === 'string' && prd[q.criterionKey]
         ? q.criterionKey
@@ -964,8 +971,9 @@ function draftProblem(
     const note = s.noteId ? ctx.notes.get(s.noteId) : undefined;
     return !!note?.person && !!note.plan;
   });
+  const picked = chosen && !chosen.get(d.candidateDraftId as string)?.byAgent;
   if (
-    !chosen &&
+    !picked &&
     !citesPlan &&
     (distinct.size < ctx.settings.evidenceMinSignals ||
       personNotes.size < ctx.settings.evidenceMinPersonNotes)

@@ -218,6 +218,10 @@ def rests_on_a_plan(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> bool
     )
 
 
+#: How a drop reason for too little evidence starts.
+BELOW_BAR = "below the evidence bar"
+
+
 def meets_bar(signals: Sequence[Dict[str, Any]], bar: EvidenceBar) -> Optional[str]:
     """None when the theme meets the bar, else what is missing."""
     needs = bar_needs(signals, bar)

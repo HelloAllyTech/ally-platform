@@ -297,6 +297,7 @@ class FakeStore {
         return d.id;
       }),
   );
+  putBackStranded = jest.fn(async () => 0);
   writeCandidateDraft = jest.fn(
     async (_m: unknown, id: string, draft: any, questions: DraftQuestion[]) => {
       const d = this.drafts.find((x) => x.id === id);
@@ -2085,6 +2086,32 @@ describe('Hub agent run report size (12-17)', () => {
       const d = w.store.drafts.find((x) => x.id === w.id)!;
       expect(d.state).toBe('dropped');
       expect(d.dropReason).toBe('nothing to say');
+    });
+
+    it('12-25: a 👍 candidate nothing judged is not refused, and goes back in line', async () => {
+      const w = await withCandidate();
+      await w.service.react(OWNER, w.id, { reaction: 'up' });
+      const run = w.store.runs[1];
+      await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+        {
+          runId: run.id,
+          spendUsd: 0.2,
+          drafts: [],
+          report: {
+            dropped: [
+              {
+                themeKey: 'setup',
+                reason: 'not reviewed (the run was stopped)',
+              },
+            ],
+          },
+        },
+        w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+      );
+      expect(w.store.drafts.find((x) => x.id === w.id)!.state).toBe(
+        'candidate',
+      );
+      expect(w.store.putBackStranded).toHaveBeenCalled();
     });
 
     it('a 👍 while a run is going waits for the next tick', async () => {

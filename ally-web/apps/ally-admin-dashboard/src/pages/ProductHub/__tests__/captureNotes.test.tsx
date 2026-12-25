@@ -245,6 +245,22 @@ describe("a note opened", () => {
     expect(text).not.toMatch(/a_newer_kind|try again/);
   });
 
+  it("says why a note was read and left out, and doesn't promise that more notes help", () => {
+    api.note.current = note({
+      mine: true,
+      journey: journey("read", [
+        { kind: "posted" },
+        { kind: "read" },
+        { kind: "left_out", why: "not_doing" },
+      ]),
+    });
+    renderAt();
+    expect(screen.getByTestId("note-journey").textContent).toMatch(
+      /The agent read this, but it's something our strategy says we won't do/,
+    );
+    expect(screen.getByTestId("note-next").textContent).toMatch(/talk to a product owner/);
+  });
+
   it("follows it to release, with a link to the Opportunity and nothing left to come", () => {
     api.note.current = note({
       mine: false,

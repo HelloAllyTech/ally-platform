@@ -119,6 +119,8 @@ class OpportunityIn(_Camel):
     leader_user_id: Optional[str] = None
     worker_user_ids: List[str] = Field(default_factory=list)
     rejected_feedback: Optional[str] = None
+    #: 12-25: when it was released, for an Opportunity whose stage is `released`.
+    released_at: Optional[str] = None
 
     @property
     def rejected(self) -> bool:
@@ -200,6 +202,9 @@ class CandidateIn(_Camel):
     problem: str = ""
     bucket: str = "lane"
     lane_id: Optional[str] = None
+    #: 12-25: a person picked it (the agent picks its own strongest too). None from an
+    #: older ally-be: the run's `owner_chosen` says.
+    picked: Optional[bool] = None
     signals: List[CandidateSignalIn] = Field(default_factory=list)
 
 

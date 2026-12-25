@@ -15,6 +15,8 @@ export interface NoteTopicRow {
   outcome: 'evidence' | 'bug' | 'proposed' | 'other';
   needNotes: number;
   needSignals: number;
+  /** 12-25: why that run left the topic out, for our logs: `leftOutWhy` sorts it. */
+  reason?: string | null;
   at: Date;
   /** The other people's notes in the same topic of that run, oldest first (never a withdrawn one). */
   others: SimilarNote[];
@@ -91,6 +93,8 @@ export type NoteStep =
   | { kind: 'passed'; at: Date }
   /** 12-25: written up, but refused by the checks. The kind only: never the raw reason. */
   | { kind: 'not_written'; at: Date; why: WriteUpProblem }
+  /** 12-25: read, and left out for a reason more notes wouldn't change by themselves. */
+  | { kind: 'left_out'; at: Date; why: WriteUpProblem }
   | { kind: 'shortlisted'; at: Date; title: string }
   | {
       kind: 'proposed';
@@ -169,6 +173,9 @@ export const WRITE_UP_PROBLEMS = [
   'too_little',
   'not_good',
   'off_strategy',
+  'shipped',
+  'not_doing',
+  'strategy_question',
   'unfinished',
 ] as const;
 export type WriteUpProblem = (typeof WRITE_UP_PROBLEMS)[number];
@@ -183,10 +190,15 @@ export function writeUpProblem(reason: string | null): WriteUpProblem {
     if (failed.includes('supported')) return 'unsourced';
     return 'off_strategy';
   }
+  if (/^already (shipped|released)/.test(r)) return 'shipped';
+  if (/non-goal/.test(r)) return 'not_doing';
+  if (/strategy question/.test(r)) return 'strategy_question';
   if (/^like rejected|rejected this theme|which was rejected/.test(r))
     return 'turned_down';
   if (
-    /^already proposed|^an? duplicate of|^duplicate of|repeats an opp/.test(r)
+    /^already (proposed|drafted)|^an? duplicate of|^duplicate of|repeats an opp/.test(
+      r,
+    )
   )
     return 'already_there';
   if (/^not a good opportunity/.test(r)) return 'not_good';
@@ -195,6 +207,25 @@ export function writeUpProblem(reason: string | null): WriteUpProblem {
   if (/strategy goal/.test(r)) return 'off_strategy';
   return 'unfinished';
 }
+
+/**
+ * Why a run left a note's topic out, when the page can say more than "needs more evidence"; null
+ * when that is the reason, or the reason isn't one we have words for.
+ */
+function leftOutWhy(t: NoteTopicRow): WriteUpProblem | null {
+  if (!t.reason || t.outcome === 'bug' || t.outcome === 'proposed') return null;
+  const why = writeUpProblem(t.reason);
+  return why === 'too_little' || why === 'unfinished' ? null : why;
+}
+
+/** Left out for good unless someone changes their mind: "Watching for more" would be untrue. */
+const SETTLED: ReadonlySet<WriteUpProblem> = new Set([
+  'already_there',
+  'turned_down',
+  'shipped',
+  'not_doing',
+  'strategy_question',
+]);
 
 /**
  * Each kind of refused write-up once, when it last happened. One refused because the idea was there
@@ -298,7 +329,8 @@ function topicSteps(topics: NoteTopicRow[]): {
       .map((o) => o.id)
       .sort()
       .join();
-    const outcome = `${t.outcome}:${t.needNotes}:${t.needSignals}`;
+    const why = leftOutWhy(t);
+    const outcome = why ?? `${t.outcome}:${t.needNotes}:${t.needSignals}`;
     if (last?.group !== group)
       steps.push({
         kind: 'grouped',
@@ -307,7 +339,8 @@ function topicSteps(topics: NoteTopicRow[]): {
         others: t.others,
       });
     if (last?.outcome !== outcome) {
-      if (t.outcome === 'evidence')
+      if (why) steps.push({ kind: 'left_out', at: t.at, why });
+      else if (t.outcome === 'evidence')
         steps.push({
           kind: 'not_enough',
           at: t.at,
@@ -322,7 +355,13 @@ function topicSteps(topics: NoteTopicRow[]): {
   // Where it stands is what the latest run made of it.
   const latest = topics[topics.length - 1];
   for (const t of topics.filter((x) => x.runId === latest?.runId)) {
-    const next: NoteStatus = t.outcome === 'bug' ? 'bug' : 'watching';
+    const why = leftOutWhy(t);
+    const next: NoteStatus =
+      t.outcome === 'bug'
+        ? 'bug'
+        : why && SETTLED.has(why)
+          ? 'read'
+          : 'watching';
     if (!status || RANK[next] > RANK[status]) status = next;
   }
   return { status, steps };

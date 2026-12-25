@@ -330,6 +330,36 @@ describe('a note that looks like a bug (12-25)', () => {
     });
   });
 
+  it('says why a topic was left out instead of asking for more notes (12-25)', () => {
+    const j = noteJourney(
+      note,
+      [topic({ reason: 'matches a non-goal (nongoal-3)' })],
+      [],
+      all,
+    );
+    expect(j.steps.pop()).toEqual({
+      kind: 'left_out',
+      at: day(2),
+      why: 'not_doing',
+    });
+    expect(j.status).toBe('read');
+    // Too little behind it is still "needs more notes", in numbers.
+    const short = noteJourney(
+      note,
+      [topic({ reason: 'below the evidence bar: 1 more' })],
+      [],
+      all,
+    );
+    expect(kinds(short)).not.toContain('left_out');
+    expect(short.status).toBe('watching');
+    expect(writeUpProblem('already released as OPP-3 (Logo)')).toBe('shipped');
+    expect(
+      writeUpProblem(
+        'mostly open Strategy questions: they are answered on Strategy',
+      ),
+    ).toBe('strategy_question');
+  });
+
   it('goes back with the others once someone says it is not a bug', () => {
     const no = bug({ status: 'not_bug', answeredAt: day(3) });
     const j = noteJourney(note, [held], [], all, no);

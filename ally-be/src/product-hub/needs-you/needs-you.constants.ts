@@ -36,6 +36,8 @@ export const HUB_NOTIFICATION_KINDS = [
   // 12-15: it was sent to Builder; your idea's Opportunity was marked Not pursuing, and why.
   'building',
   'set_aside',
+  // 12-25: a plan you saved from Claude Code could not be copied in, and why.
+  'plan_left_out',
 ] as const;
 export type HubNotificationKind = (typeof HUB_NOTIFICATION_KINDS)[number];
 

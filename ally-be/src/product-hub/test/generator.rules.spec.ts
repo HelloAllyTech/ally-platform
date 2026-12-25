@@ -7,6 +7,9 @@ import {
   checksNotMet,
   fitWaitingCards,
   gateDrafts,
+  leftOutKind,
+  neverJudged,
+  NOT_WRITTEN,
   hubAgentSettings,
   istMonthStart,
   patchHubAgentSettings,
@@ -607,6 +610,42 @@ describe('Hub agent rules (chunk 13g)', () => {
       expect(gateDrafts([invented], c).dropped[0].reason).toMatch(
         /no tool returned/,
       );
+    });
+
+    it('12-25: lets a question with nobody named through; it goes to whoever Settings lists', () => {
+      const d = draft({
+        questions: [
+          { text: 'Q?', proposedAnswers: ['a', 'b'], recipients: [] },
+        ],
+      });
+      const out = gateDrafts([d], ctx());
+      expect(out.dropped).toEqual([]);
+      expect(out.accepted[0].questions[0].recipients).toEqual([]);
+    });
+
+    it('12-25: the bar is skipped for what a person picked, never for what the agent picked', () => {
+      const id = randomUUID();
+      const d = draft({
+        candidateDraftId: id,
+        signals: [draft().signals[0]],
+        claims: [{ section: 'problem', text: 'x', signalRefs: ['s1'] }],
+      });
+      const run = (byAgent: boolean) =>
+        gateDrafts(
+          [d],
+          ctx({
+            candidates: new Map([[id, { themeKey: d.themeKey, byAgent }]]),
+          }),
+        );
+      expect(run(false).dropped).toEqual([]);
+      expect(run(true).dropped[0].reason).toMatch(/evidence bar/);
+    });
+
+    it('12-25: knows a write-up nothing judged from one a check refused', () => {
+      expect(neverJudged(NOT_WRITTEN)).toBe(true);
+      expect(neverJudged('not reviewed (the run was stopped)')).toBe(true);
+      expect(neverJudged('no claims')).toBe(false);
+      expect(leftOutKind('already released as OPP-3 (Logo)')).toBe('shipped');
     });
 
     it('drops invented citations: a note, a sourceRef or a person not in the run', () => {

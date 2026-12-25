@@ -230,6 +230,12 @@ describePg('Notes, in Postgres (12-15)', () => {
     expect(await store.withdraw(mine.id, author, new Date())).toBe(true);
     // Withdrawn, it is still never copied in a second time.
     expect(await plans.insert(row)).toBe(false);
+
+    // 12-25: a plan left out is told once, in the same words.
+    const text = `[TEST] plan left out ${Date.now()}`;
+    expect(await plans.tellLeftOut(author, text)).toBe(true);
+    expect(await plans.tellLeftOut(author, text)).toBe(false);
+    expect(await plans.ownerIds()).toBeInstanceOf(Array);
   });
 
   it('reads a note’s topics and drafts: who else was grouped, and never a withdrawn note (12-24)', async () => {
@@ -267,6 +273,21 @@ describePg('Notes, in Postgres (12-15)', () => {
     });
     expect(t.at).toBeInstanceOf(Date);
     expect(t.others.map((o) => o.id)).toEqual([b]);
+    expect(t.reason).toBeNull();
+    // 12-25: why the run left it out comes from its report.
+    await q.query(
+      `UPDATE "product_hub_generation_runs" SET "report" = $2::jsonb WHERE "id" = $1`,
+      [
+        runId,
+        JSON.stringify({
+          dropped: [
+            { themeKey: 'other', reason: 'no claims' },
+            { themeKey: 'offline', reason: 'matches a non-goal (nongoal-3)' },
+          ],
+        }),
+      ],
+    );
+    expect((await store.topicsOf([a]))[0].reason).toMatch(/non-goal/);
 
     const [{ id: draftId }] = await q.query(
       `INSERT INTO "product_hub_generated_drafts" ("runId", "themeKey", "title", "summary", "state")

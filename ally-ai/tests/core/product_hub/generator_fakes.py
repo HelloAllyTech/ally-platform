@@ -202,6 +202,12 @@ class RuleModel(BaseChatModel):
             yes = {"answer": "yes", "evidence": "the cited notes say so"}
             p = _payload(messages)
             asked = str(messages[-1].content)
+            mine = set(topics_of(p["draft"]["title"]))
+            same = [
+                o["code"]
+                for o in p.get("similarOpportunities") or []
+                if mine & set(topics_of(o["title"]))
+            ]
             checks = {}
             for c in p.get("caseCriteria") or []:
                 text = p["draft"]["prd"].get(c["key"]) or ""
@@ -219,7 +225,11 @@ class RuleModel(BaseChatModel):
                         "name": "submit_review",
                         "args": {
                             "supported": yes,
-                            "not_duplicate": yes,
+                            "not_duplicate": (
+                                {"answer": "no", "evidence": f"Same as {same[0]}"}
+                                if same
+                                else yes
+                            ),
                             "fits_strategy": yes,
                             **(
                                 {
