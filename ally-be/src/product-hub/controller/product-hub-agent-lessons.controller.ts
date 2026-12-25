@@ -52,6 +52,14 @@ export class ProductHubAgentLessonsController {
     return this.lessons.restore(req.user.id, id);
   }
 
+  @Get('results')
+  @ApiOperation({
+    summary: 'Per month, how many proposals were accepted, edited or rejected',
+  })
+  results(@Req() req: AuthedRequest) {
+    return this.lessons.results(req.user.id);
+  }
+
   @Get('overrules')
   @ApiOperation({
     summary: 'Per check, what product owners decided on proposals it doubted',

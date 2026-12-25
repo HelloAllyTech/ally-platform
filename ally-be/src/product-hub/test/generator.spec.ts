@@ -2328,6 +2328,9 @@ describe('Hub agent run report size (12-17)', () => {
         const q = w.idea.questions[0].id;
         await w.service.answer(AUTHOR, w.id, q, { chosen: 0 });
         expect(w.idea.state).toBe('candidate');
+        expect((await w.service.draft(AUTHOR, w.id)).waiting).toMatchObject({
+          understood: 'Setup is slow.',
+        });
         const next = await w.again();
         expect(next.candidates![0].answers).toEqual([
           expect.objectContaining({

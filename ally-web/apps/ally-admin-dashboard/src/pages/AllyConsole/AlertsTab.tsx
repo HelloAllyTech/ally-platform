@@ -10,8 +10,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TabStrip,
 } from "@ally-ui-mono/design-system";
-import { Switch } from "@ally-ui-mono/ui-shared";
 import {
   useAcknowledgeAllyGuideAlertMutation,
   useCheckAllyGuideAlertsMutation,
@@ -23,7 +23,6 @@ import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/Con
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";
@@ -56,7 +55,6 @@ const DeliveryCell: React.FC<{ alert: AllyGuideAlert }> = ({ alert }) => {
 };
 
 type AlertFilter = "open" | "all";
-const FILTERS: AlertFilter[] = ["open", "all"];
 
 /**
  * The alerts the health rules have raised, newest first, and the one thing a person does with them:
@@ -111,16 +109,18 @@ export const AlertsTab: React.FC = () => {
     <>
       <p className="max-w-3xl text-sm text-typography-700">{strings.intro}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ContentSwitcher
-          size="md"
-          selectedIndex={FILTERS.indexOf(filter)}
-          onChange={(event: { name?: string | number }) => setFilter(event.name as AlertFilter)}
-          className="max-w-xs"
-          aria-label={strings.filterLabel}
-        >
-          <Switch name="open" text={strings.openFilter(counts?.open ?? 0)} />
-          <Switch name="all" text={strings.allFilter} />
-        </ContentSwitcher>
+        <div className="max-w-xs">
+          <TabStrip
+            variant="pill"
+            label={strings.filterLabel}
+            value={filter}
+            onValueChange={value => setFilter(value as AlertFilter)}
+            items={[
+              { value: "open", label: strings.openFilter(counts?.open ?? 0) },
+              { value: "all", label: strings.allFilter },
+            ]}
+          />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button kind="ghost" size="md" disabled={isFetching} onClick={() => void refetch()}>
             {strings.refresh}

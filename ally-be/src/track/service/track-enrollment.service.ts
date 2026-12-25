@@ -70,7 +70,10 @@ import { TrackLocalizationService } from './track-localization.service';
 import { TrackTranslation } from '../entity/track-translation.entity';
 import { TrackTranslationFallbackReason } from '../type/track-translation.type';
 import { GameContent, TrackGameKey } from '../type/game.type';
-import { BucketSortContent } from '../type/bucket-sort.type';
+import {
+  BucketSortContent,
+  resolveBucketSortRound,
+} from '../type/bucket-sort.type';
 import { sanitizeBucketSortForLearner } from './track-bucket-sort.sanitizer';
 import {
   BranchingExperience,
@@ -849,8 +852,18 @@ export class TrackEnrollmentService {
 
       case TrackItemType.BUCKET_SORT: {
         const sort = item.content as BucketSortContent;
+        const round = {
+          maxAttempts: sort.settings?.maxAttempts ?? null,
+          ...resolveBucketSortRound(
+            progress.meta?.bucketSortRuns,
+            sort.settings?.maxAttempts ?? null,
+            progress.status === SessionItemStatus.COMPLETED,
+            new Date(),
+          ),
+        };
         // The key stays here. Each placement is checked one at a time (see
-        // TrackBucketSortService); the item completes when all are placed.
+        // TrackBucketSortService); the item completes when all are placed
+        // (and, with a pass mark, when a round reaches it).
         return {
           type: item.type,
           trackItemProgressId: progress.id,
@@ -861,6 +874,14 @@ export class TrackEnrollmentService {
           ),
           rounds: progress.meta?.bucketSortRounds ?? 0,
           bestFirstTryPct: progress.meta?.bucketSortBestFirstTryPct ?? null,
+          // OPP-0915: the gate, so the player can say what passing takes and
+          // how many tries are left before the learner starts.
+          passScore: sort.settings?.passScore || null,
+          maxAttempts: round.maxAttempts,
+          attemptsUsed: round.attemptsUsed,
+          exhausted: round.exhausted,
+          nextRoundAt: round.nextRoundAt,
+          completed: progress.status === SessionItemStatus.COMPLETED,
         };
       }
 

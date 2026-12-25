@@ -3,8 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { RadioGroup } from "@ally-ui-mono/design-system";
-import { Accordion, AccordionItem } from "@ally-ui-mono/ui-shared";
+import { Accordion, RadioGroup } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderSettingsQuery,
   useGetRoadmapProductGoalsQuery,
@@ -340,25 +339,37 @@ export const RoadmapSettingsPage: React.FC = () => {
           {!phone && emergency}
 
           <Group id="settings-roadmap" title={copy.groups.roadmap} help={copy.groupHelp.roadmap}>
-            <Accordion>
-              <AccordionItem title={copy.roadmapSections.strategy}>
-                <p className="m-0 text-sm text-typography-700">
-                  {copy.roadmapSections.strategyMoved}
-                </p>
-                <Link
-                  to={ROUTES.ROADMAP_STRATEGY}
-                  className="mt-2 inline-block text-sm font-medium underline"
-                >
-                  {copy.roadmapSections.strategyOpen}
-                </Link>
-              </AccordionItem>
-              <AccordionItem title={copy.roadmapSections.goals}>
-                <ProductGoalsManager goals={goals ?? []} isLoading={goalsLoading} />
-              </AccordionItem>
-              <AccordionItem title={copy.roadmapSections.ranking}>
-                <StrategyRankingManager />
-              </AccordionItem>
-            </Accordion>
+            <Accordion
+              items={[
+                {
+                  value: "strategy",
+                  title: copy.roadmapSections.strategy,
+                  content: (
+                    <>
+                      <p className="m-0 text-sm text-typography-700">
+                        {copy.roadmapSections.strategyMoved}
+                      </p>
+                      <Link
+                        to={ROUTES.ROADMAP_STRATEGY}
+                        className="mt-2 inline-block text-sm font-medium underline"
+                      >
+                        {copy.roadmapSections.strategyOpen}
+                      </Link>
+                    </>
+                  ),
+                },
+                {
+                  value: "goals",
+                  title: copy.roadmapSections.goals,
+                  content: <ProductGoalsManager goals={goals ?? []} isLoading={goalsLoading} />,
+                },
+                {
+                  value: "ranking",
+                  title: copy.roadmapSections.ranking,
+                  content: <StrategyRankingManager />,
+                },
+              ]}
+            />
           </Group>
 
           <Group id="settings-builders" title={copy.groups.builders} help={copy.groupHelp.builders}>

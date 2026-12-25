@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SidePanel } from "@ally-ui-mono/design-system";
-import { Switch } from "@ally-ui-mono/ui-shared";
+import { SidePanel, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useGetHandbookChapterQuery,
   useSetHandbookChangeGradeMutation,
@@ -11,7 +10,6 @@ import {
   type HandbookChapter,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -197,19 +195,17 @@ const ChapterDetail: React.FC<{ slug: string; chapter: HandbookChapter }> = ({ s
                 <span className="text-sm text-typography-900">{copy.previewHeading}</span>
                 <span className="text-xs text-typography-600">{copy.previewNote}</span>
               </span>
-              <div className="w-[12rem]">
-                <ContentSwitcher
-                  size="sm"
-                  selectedIndex={theme === "dark" ? 1 : 0}
-                  onChange={({ name }: { name?: string | number }) =>
-                    setTheme(name === "dark" ? "dark" : "light")
-                  }
-                  aria-label={copy.themeLabel}
-                >
-                  <Switch name="light" text={copy.light} />
-                  <Switch name="dark" text={copy.dark} />
-                </ContentSwitcher>
-              </div>
+              <TabStrip
+                variant="pill"
+                size="sm"
+                label={copy.themeLabel}
+                value={theme}
+                onValueChange={v => setTheme(v === "dark" ? "dark" : "light")}
+                items={[
+                  { value: "light", label: copy.light },
+                  { value: "dark", label: copy.dark },
+                ]}
+              />
             </div>
             <div className="border border-neutral-200">
               <ChapterPreview chapter={chapter} theme={theme} />

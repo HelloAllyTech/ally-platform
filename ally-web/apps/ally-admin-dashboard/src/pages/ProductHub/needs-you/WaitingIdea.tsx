@@ -10,8 +10,12 @@ const c = hubAgentCopy.waiting;
 /** 12-25: an idea the agent holds until a person answers its question, before it is written up. */
 export const isWaiting = (draft: HubGeneratedDraft) => draft.state === "waiting";
 
+/** Held for an answer, or back in line since it came: either way, not proposed yet. */
+export const isUnproposed = (draft: HubGeneratedDraft) =>
+  isWaiting(draft) || draft.state === "candidate";
+
 const nothingWritten = (draft: HubGeneratedDraft) =>
-  isWaiting(draft) && !Object.values(draft.prd).some(Boolean);
+  isUnproposed(draft) && !Object.values(draft.prd).some(Boolean);
 
 /** An answer the agent isn't sure of: it says so itself, or no source is behind it. */
 const isUnsure = (draft: HubGeneratedDraft, key: string): boolean => {
@@ -51,7 +55,9 @@ export const WrittenOrUnderstood: React.FC<{
   const notes = draft.signals.filter(s => s.note?.body);
   return (
     <section className="flex flex-col gap-3 py-2 text-sm" data-testid="hub-draft-understood">
-      <p className="m-0 text-typography-700">{c.nothingWritten}</p>
+      <p className="m-0 text-typography-700">
+        {isWaiting(draft) ? c.nothingWritten : c.writtenNext}
+      </p>
       {draft.waiting?.understood && (
         <div className="flex flex-col gap-1">
           <h3 className="m-0 text-sm font-semibold">{c.understood}</h3>

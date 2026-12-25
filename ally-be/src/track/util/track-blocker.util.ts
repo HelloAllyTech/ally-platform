@@ -3,6 +3,10 @@ import { TrackItem } from '../entity/track-item.entity';
 import { TrackItemProgress } from '../entity/track-item-progress.entity';
 import { AnnotationContent } from '../type/annotation.type';
 import {
+  BucketSortContent,
+  resolveBucketSortRound,
+} from '../type/bucket-sort.type';
+import {
   BranchingScenarioContent,
   resolveBranchingRound,
 } from '../type/branching.type';
@@ -203,6 +207,39 @@ const resolveReasons = ({
             {
               code: TrackBlockerReason.BELOW_SCORE,
               actual: best,
+              required: passScore,
+            },
+          ],
+          action: TrackBlockerAction.RETRY,
+        };
+      }
+      return notFinished();
+    }
+
+    case TrackItemType.BUCKET_SORT: {
+      const settings = (item.content as BucketSortContent | undefined)
+        ?.settings;
+      const round = resolveBucketSortRound(
+        meta.bucketSortRuns,
+        settings?.maxAttempts ?? null,
+        false,
+        now,
+      );
+      if (round.exhausted) {
+        return {
+          reasons: [{ code: TrackBlockerReason.OUT_OF_ATTEMPTS }],
+          action: TrackBlockerAction.NONE,
+          retryAt: round.nextRoundAt,
+        };
+      }
+      const passScore = settings?.passScore || null;
+      const last = round.runs[round.runs.length - 1];
+      if (passScore !== null && last && last.score < passScore) {
+        return {
+          reasons: [
+            {
+              code: TrackBlockerReason.BELOW_SCORE,
+              actual: last.score,
               required: passScore,
             },
           ],

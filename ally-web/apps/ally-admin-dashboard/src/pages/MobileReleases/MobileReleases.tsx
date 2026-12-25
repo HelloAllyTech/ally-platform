@@ -3,8 +3,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Field, NumberField } from "@ally-ui-mono/design-system";
-import { CarbonTabs as Tabs, Tab, TabList, TabPanel, TabPanels } from "@ally-ui-mono/ui-shared";
+import { Field, NumberField, Tabs } from "@ally-ui-mono/design-system";
 import {
   useGetMinimumAndroidVersionQuery,
   useGetMinimumIosVersionQuery,
@@ -585,25 +584,27 @@ export const MobileReleases: FC = () => {
           fold on purpose, since none of it is needed to answer "what's live"
           or "what should I do next" above. */}
       <div className="mt-6 flex-1 min-h-0">
-        <Tabs selectedIndex={tabIndex} onChange={({ selectedIndex }) => setTabIndex(selectedIndex)}>
-          <TabList aria-label="Mobile release history sections">
-            {HISTORY_TABS.map(t => (
-              <Tab key={t.id}>{t.label}</Tab>
-            ))}
-          </TabList>
-          <TabPanels>
-            <TabPanel>
-              {tabIndex === 0 && (
+        <Tabs
+          label="Mobile release history sections"
+          value={HISTORY_TABS[tabIndex].id}
+          onValueChange={id => setTabIndex(HISTORY_TABS.findIndex(t => t.id === id))}
+          items={[
+            {
+              value: HISTORY_TABS[0].id,
+              label: HISTORY_TABS[0].label,
+              content: (
                 <AndroidReleasesTab
                   runs={runs}
                   isRunsLoading={isRunsLoading}
                   isRunsFetching={isRunsFetching}
                   isRunsError={isRunsError}
                 />
-              )}
-            </TabPanel>
-            <TabPanel>
-              {tabIndex === 1 && (
+              ),
+            },
+            {
+              value: HISTORY_TABS[1].id,
+              label: HISTORY_TABS[1].label,
+              content: (
                 <IosTestflightTab
                   currentBuildId={testflightStatus?.buildId}
                   testflightHistory={testflightHistory}
@@ -614,10 +615,12 @@ export const MobileReleases: FC = () => {
                   isRunsFetching={isRunsFetching}
                   isRunsError={isRunsError}
                 />
-              )}
-            </TabPanel>
-            <TabPanel>
-              {tabIndex === 2 && (
+              ),
+            },
+            {
+              value: HISTORY_TABS[2].id,
+              label: HISTORY_TABS[2].label,
+              content: (
                 <AppStoreSubmissionsTab
                   submissions={appStoreReviewHistory}
                   isLoading={isAppStoreReviewHistoryLoading}
@@ -628,20 +631,22 @@ export const MobileReleases: FC = () => {
                   isRunsFetching={isRunsFetching}
                   isRunsError={isRunsError}
                 />
-              )}
-            </TabPanel>
-            <TabPanel>
-              {tabIndex === 3 && (
+              ),
+            },
+            {
+              value: HISTORY_TABS[3].id,
+              label: HISTORY_TABS[3].label,
+              content: (
                 <ReleaseHistoryTab
                   runs={runs}
                   isRunsLoading={isRunsLoading}
                   isRunsFetching={isRunsFetching}
                   isRunsError={isRunsError}
                 />
-              )}
-            </TabPanel>
-          </TabPanels>
-        </Tabs>
+              ),
+            },
+          ]}
+        />
       </div>
 
       {isConfirmingTrigger && (

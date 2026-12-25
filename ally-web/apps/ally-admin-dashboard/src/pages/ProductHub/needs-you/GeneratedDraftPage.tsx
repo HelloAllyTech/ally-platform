@@ -28,6 +28,7 @@ import { draftQuestionWhy } from "./decisionRows";
 import { SourcesButton, webLink } from "./DraftSources";
 import { useAcceptPerson } from "./useAcceptPerson";
 import {
+  isUnproposed,
   isWaiting,
   UnfinishedMark,
   UnsureMark,
@@ -199,7 +200,7 @@ const CaseDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
           {draft.title}
         </h1>
         <p className="m-0 py-2 text-xs text-typography-700" data-testid="hub-case-proposed">
-          {isWaiting(draft)
+          {isUnproposed(draft)
             ? c.waiting.started(shortDate(draft.createdAt) ?? "")
             : c.draft.proposedBy(shortDate(draft.createdAt) ?? "", draft.case?.typeName ?? null)}
         </p>
@@ -331,7 +332,7 @@ const SectionDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
           {draft.title}
         </h1>
         <p className="m-0 py-2 text-xs text-typography-700">
-          {(isWaiting(draft) ? c.waiting.started : c.draft.proposed)(
+          {(isUnproposed(draft) ? c.waiting.started : c.draft.proposed)(
             shortDate(draft.createdAt) ?? "",
           )}
         </p>

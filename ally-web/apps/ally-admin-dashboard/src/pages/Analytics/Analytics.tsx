@@ -6,17 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import "@carbon/charts/styles.css";
 import "./analytics-carbon.scss";
 
-import { Button as DsButton, Checkbox, Input } from "@ally-ui-mono/design-system";
-import {
-  Heading,
-  Section,
-  Tab,
-  TabList,
-  TabPanel,
-  TabPanels,
-  CarbonTabs as Tabs,
-  Theme,
-} from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Checkbox, Input, Tabs } from "@ally-ui-mono/design-system";
 import { AnalyticsWindowQuery, useGetScenarioLanguagesQuery, useGetTenantsQuery } from "@api";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { en, FeatureToggleKey } from "@constants";
@@ -415,7 +405,6 @@ export const Analytics = () => {
       },
       { replace: true },
     );
-  const setTabIndex = (index: number) => selectTab(groupTabs[index]?.id);
 
   const { data: scenarioLanguages } = useGetScenarioLanguagesQuery({ active: true });
   const languageItems = useMemo(
@@ -458,15 +447,15 @@ export const Analytics = () => {
 
   return (
     <div className="analytics-page font-primary pr-1">
-      <Theme theme="white">
-        <Section>
+      <div>
+        <div>
           {/* Heading, then filters on their own full-width line. They used to
               sit beside the heading, which fits four controls and breaks at
               six: a tab that adds its own slice dimensions pushed the row into
               two ragged lines split across the middle of the filter set. */}
           <div className="flex flex-col gap-4 mb-6">
             <div>
-              <Heading className="text-2xl">Analytics</Heading>
+              <h1 className="ds-type-h2">Analytics</h1>
               <p className="text-sm text-typography-500 mt-1">
                 {restricted
                   ? `Metrics for ${selectedOrg?.label ?? "your organisation"} only. Charts that span every organisation are not shown to admins restricted to some organisations.`
@@ -627,41 +616,28 @@ export const Analytics = () => {
                     })}
                   </div>
                 )}
+                {/* Only the ACTIVE panel's component is mounted, so inactive tabs fire no
+                    queries on first paint. Depth stays available on demand. */}
                 <Tabs
-                  selectedIndex={tabIndex}
-                  onChange={({ selectedIndex }) => setTabIndex(selectedIndex)}
-                >
-                  <TabList aria-label="Analytics sections">
-                    {groupTabs.map(t => (
-                      <Tab key={t.id}>{t.label}</Tab>
-                    ))}
-                  </TabList>
-                  <TabPanels>
-                    {/*
-                Only the ACTIVE panel's component is mounted. Carbon's TabPanel
-                merely sets `hidden`, so rendering every tab's children fired one
-                query per chart across all tabs on first paint — most of them for
-                panels nobody was looking at. Depth stays available on demand; it
-                just is not all fetched up front.
-              */}
-                    {groupTabs.map((t, i) => (
-                      // No side padding on phones: the page wrapper already has its
-                      // gutter, and Carbon's panel padding stacks on top of it.
-                      <TabPanel key={t.id} className="max-sm:!px-0">
-                        {i === tabIndex ? (
-                          <TabControlsSlotProvider value={controlsSlot}>
-                            {t.render(filters)}
-                          </TabControlsSlotProvider>
-                        ) : null}
-                      </TabPanel>
-                    ))}
-                  </TabPanels>
-                </Tabs>
+                  label="Analytics sections"
+                  value={groupTabs[tabIndex]?.id}
+                  onValueChange={id => selectTab(id)}
+                  items={groupTabs.map((t, i) => ({
+                    value: t.id,
+                    label: t.label,
+                    content:
+                      i === tabIndex ? (
+                        <TabControlsSlotProvider value={controlsSlot}>
+                          {t.render(filters)}
+                        </TabControlsSlotProvider>
+                      ) : null,
+                  }))}
+                />
               </ChartIdsVisibleContext.Provider>
             </AnalyticsOrgScopeProvider>
           )}
-        </Section>
-      </Theme>
+        </div>
+      </div>
     </div>
   );
 };

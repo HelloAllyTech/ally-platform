@@ -4,7 +4,7 @@ import { Add, Download, Upload } from "@icons";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip, Tag } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderEvalFixturesQuery,
   useGetBuilderEvalSuitesQuery,
@@ -141,13 +141,19 @@ export const BuilderEval: React.FC = () => {
         subtitle={strings.privacy.body}
       />
 
-      <Tabs
-        items={tabItems}
-        activeId={tab}
-        onChange={id => setTab(id as EvalTab)}
-        // A count of "0" while the lists are still loading would read as "empty".
-        showCount={!isLoadingSuites && !isLoadingFixtures}
-      />
+      <div className="overflow-x-auto">
+        <TabStrip
+          label={strings.tabSuites}
+          items={tabItems.map(t => ({
+            value: t.id,
+            label: t.label,
+            // A count of "0" while the lists are still loading would read as "empty".
+            badge: isLoadingSuites || isLoadingFixtures ? undefined : <Tag>{t.count}</Tag>,
+          }))}
+          value={tab}
+          onValueChange={id => setTab(id as EvalTab)}
+        />
+      </div>
 
       {tab === "suites" ? (
         <section className="flex flex-col gap-3" aria-label={strings.tabSuites}>

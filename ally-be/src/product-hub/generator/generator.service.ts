@@ -2418,7 +2418,7 @@ export class HubGeneratorService
         if (!Number.isInteger(chosen) || !q.proposedAnswers[chosen])
           throw new BadRequestException('Pick one of the answers.');
         answerText = own
-          ? `${q.proposedAnswers[chosen]}. ${own}`
+          ? `${q.proposedAnswers[chosen].replace(/[.!?\s]+$/, '')}. ${own}`
           : q.proposedAnswers[chosen];
       }
       if (!answerText)
@@ -2749,7 +2749,11 @@ export class HubGeneratorService
       miniPrd: d.miniPrd ?? null,
       claims: d.claims,
       reviewer: d.reviewer,
-      waiting: d.state === 'waiting' ? (d.waiting ?? null) : null,
+      // Kept once answered, until it is written up: the page still says what was understood.
+      waiting:
+        d.state === 'waiting' || d.state === 'candidate'
+          ? (d.waiting ?? null)
+          : null,
       doubts: d.doubts ?? [],
       notMet: checksNotMet(d),
       signalMix: d.signalMix,

@@ -2,11 +2,10 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
+import { InlineMessage, RadioGroup, Skeleton, Tag } from "@ally-ui-mono/design-system";
 import { useGetRoadmapReleasePlanQuery, useReleaseRoadmapServiceMutation } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, Tag } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
+import { Modal } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapReleasePlan, RoadmapReleaseService } from "@types";
 import { ROADMAP_RELEASE_SERVICES } from "@types";
@@ -60,9 +59,7 @@ export const ReleasePlanBody: React.FC<{ plan: RoadmapReleasePlan }> = ({ plan }
         )}
         <p className="m-0 text-xs text-typography-600">{copy.othersNote}</p>
       </div>
-      {plan.breaker?.pausedAt && (
-        <InlineNotification kind="warning" lowContrast hideCloseButton title={copy.breakerOpen} />
-      )}
+      {plan.breaker?.pausedAt && <InlineMessage tone="warning">{copy.breakerOpen}</InlineMessage>}
       {held.length > 0 && (
         <div className="flex flex-col gap-1 rounded border border-amber-200 bg-amber-50 p-2">
           <p className="m-0 text-xs font-medium text-amber-700">{copy.heldIntro}</p>
@@ -84,9 +81,9 @@ export const ReleasePlanBody: React.FC<{ plan: RoadmapReleasePlan }> = ({ plan }
             <span className="flex items-start gap-2">
               <span className="min-w-0 flex-1 break-words text-typography-900">{commit.title}</span>
               {commit.held && (
-                <Tag type="warm-gray" size="sm" className="shrink-0">
-                  {copy.held}
-                </Tag>
+                <span className="shrink-0">
+                  <Tag tone="warning">{copy.held}</Tag>
+                </span>
               )}
             </span>
             <span className="text-xs tabular-nums text-typography-600">
@@ -160,29 +157,17 @@ export const ReleaseDialog: React.FC<ReleaseDialogProps> = ({ open, onClose, ser
   const body = (
     <div className="flex flex-col gap-3">
       {services.length > 1 && (
-        <RadioButtonGroup
-          legendText={copy.service}
-          name="roadmap-release-service"
-          orientation="horizontal"
-          valueSelected={service}
-          onChange={(value: string | number | undefined) =>
-            setService(String(value ?? "") as RoadmapReleaseService)
-          }
-        >
-          {services.map(s => (
-            <RadioButton
-              key={s}
-              id={`roadmap-release-service-${s}`}
-              labelText={copy.services[s] ?? s}
-              value={s}
-            />
-          ))}
-        </RadioButtonGroup>
+        <RadioGroup
+          label={copy.service}
+          value={service}
+          onValueChange={value => setService(value as RoadmapReleaseService)}
+          options={services.map(s => ({ value: s, label: copy.services[s] ?? s }))}
+        />
       )}
       {isFetching && !plan ? (
         <div aria-busy="true">
           <p className="m-0 mb-2 text-sm text-typography-600">{copy.loading}</p>
-          <SkeletonText paragraph lineCount={4} />
+          <Skeleton lines={4} />
         </div>
       ) : isError ? (
         <div className="flex flex-col items-start gap-2" role="alert">
@@ -194,12 +179,7 @@ export const ReleaseDialog: React.FC<ReleaseDialogProps> = ({ open, onClose, ser
       ) : plan ? (
         <>
           {plan.unknown && (
-            <InlineNotification
-              kind="warning"
-              lowContrast
-              hideCloseButton
-              title={copy.unknown(plan.unknown)}
-            />
+            <InlineMessage tone="warning">{copy.unknown(plan.unknown)}</InlineMessage>
           )}
           <ReleasePlanBody plan={plan} />
           {!allowed && commits.length > 0 && (

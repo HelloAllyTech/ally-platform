@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
-import { Search } from "@ally-ui-mono/ui-shared";
+import { Input } from "@ally-ui-mono/design-system";
 import { useSearchRoadmapQuery } from "@api";
 import { ROUTES, en } from "@constants";
 import type { RoadmapItemRow } from "@types";
@@ -148,20 +148,18 @@ export const QuickOpen: React.FC<QuickOpenProps> = ({
           >
             <div className="flex items-center gap-2 border-b border-border-light">
               <div className="min-w-0 flex-1">
-                <Search
+                <Input
                   ref={inputRef}
-                  size="lg"
+                  type="search"
+                  bare
                   role="combobox"
                   aria-expanded="true"
                   aria-controls={listId}
                   aria-activedescendant={entries.length ? optionId(highlight) : undefined}
-                  labelText={copy.placeholder}
+                  aria-label={copy.placeholder}
                   placeholder={copy.placeholder}
                   value={query}
-                  onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                    setQuery(event.target.value)
-                  }
-                  onClear={() => setQuery("")}
+                  onChange={event => setQuery(event.target.value)}
                 />
               </div>
               <RoadmapIconButton label={copy.close} onClick={onClose} large>

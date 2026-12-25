@@ -2445,7 +2445,17 @@
       "allRight": "हर आइटम पहली बार में सही बकेट में गया।",
       "practiceAgain": "फिर से छाँटें",
       "continue": "जारी रखें",
-      "yourItem": "छाँटने के लिए आइटम"
+      "yourItem": "छाँटने के लिए आइटम",
+      "gateIntro": "पास होने के लिए पहली कोशिश में {{pct}}% सही करें।",
+      "gateAttempts": "आपके पास {{count}} कोशिश है।",
+      "gateAttempts_other": "आपके पास {{count}} कोशिशें हैं।",
+      "passed": "पास · पास अंक {{pct}}%",
+      "notYet": "अभी नहीं · पास अंक {{pct}}%",
+      "notYetHint": "पास होकर आगे बढ़ने के लिए फिर से छाँटें।",
+      "tryAgain": "फिर से कोशिश करें",
+      "attemptsLeft": "{{count}} कोशिश बाकी",
+      "attemptsLeft_other": "{{count}} कोशिशें बाकी",
+      "outOfAttempts": "आपकी सभी कोशिशें पूरी हो गई हैं। आप {{date}} से फिर कोशिश कर सकते हैं।"
     },
     "branching": {
       "sceneHeading": "Scene",

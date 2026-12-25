@@ -2,8 +2,7 @@ import { FC, useMemo, useState } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
+import { Button, MultiCombobox } from "@ally-ui-mono/design-system";
 import { useGetCompetenciesQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -76,37 +75,39 @@ export const TrackCompetenciesField: FC = () => {
         control={control}
         name="competencyIds"
         render={({ field }) => {
-          const selected = (field.value ?? [])
-            .map(id => byId.get(id))
-            .filter((competency): competency is Competency => Boolean(competency));
+          const values = (field.value ?? []).filter(id => byId.has(id));
           return (
-            <FilterableMultiSelect
-              id="track-competencies"
-              titleText={TRACK_COMPETENCIES_LABEL}
-              hideLabel
-              placeholder={isLoading ? "Loading…" : "Search competencies"}
-              items={options}
-              itemToString={(item: Competency | null) => item?.name ?? ""}
-              selectedItems={selected}
-              selectionFeedback="top-after-reopen"
-              disabled={isLoading || isError}
-              invalid={tooMany}
-              invalidText={TRACK_COMPETENCIES_TOO_MANY}
-              onChange={({ selectedItems }: { selectedItems: Competency[] | null }) => {
-                const next = (selectedItems ?? []).map(competency => competency.id);
-                if (next.length > TRACK_MAX_COMPETENCIES) {
-                  setTooMany(true);
-                  return;
-                }
-                setTooMany(false);
-                field.onChange(next);
-              }}
-            />
+            <>
+              <MultiCombobox
+                id="track-competencies"
+                aria-label={TRACK_COMPETENCIES_LABEL}
+                placeholder={isLoading ? "Loading…" : "Search competencies"}
+                options={options.map(competency => ({
+                  value: competency.id,
+                  label: competency.name,
+                }))}
+                values={values}
+                disabled={isLoading || isError}
+                removeLabel="Remove"
+                onValuesChange={next => {
+                  if (next.length > TRACK_MAX_COMPETENCIES) {
+                    setTooMany(true);
+                    return;
+                  }
+                  setTooMany(false);
+                  field.onChange(next);
+                }}
+              />
+              {tooMany && (
+                <span role="alert" className="ds-type-caption text-ds-danger">
+                  {TRACK_COMPETENCIES_TOO_MANY}
+                </span>
+              )}
+            </>
           );
         }}
       />
-      {/* Carbon suppresses warnText on a disabled field, so the reason it is
-          locked is said here instead. */}
+      {/* A disabled field shows no hint of its own, so the reason it is locked is said here. */}
       {isError && (
         <span role="status" className="text-xs text-destructive-500">
           {TRACK_COMPETENCIES_LOAD_ERROR}

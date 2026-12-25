@@ -2,7 +2,7 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
-import { Button, Input, Select, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Field, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { Plus, Trash, TooltipIcon } from "@assets";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
@@ -39,6 +39,8 @@ export const BucketSortItemEditor: FC<BucketSortItemEditorProps> = ({
   const buckets = useFieldArray({ control, name: `${base}.buckets`, keyName: "fieldId" });
   const items = useFieldArray({ control, name: `${base}.items`, keyName: "fieldId" });
   const watchedBuckets = useWatch({ control, name: `${base}.buckets` }) || [];
+  const passScore = useWatch({ control, name: `${base}.settings.passScore` }) ?? 0;
+  const maxAttempts = useWatch({ control, name: `${base}.settings.maxAttempts` }) ?? null;
 
   const removeBucket = (index: number) => {
     const removedId = getValues(`${base}.buckets.${index}.id`);
@@ -59,6 +61,71 @@ export const BucketSortItemEditor: FC<BucketSortItemEditorProps> = ({
       onDelete={onDelete}
     >
       <div className="flex flex-col gap-6">
+        {/* OPP-0915: an optional pass mark, so a learner can't try once and move past it. */}
+        <div className="rounded-md border border-border-light bg-secondary-50 px-4 py-3 flex flex-wrap items-end gap-5">
+          <div className="flex flex-col gap-0.5 mr-auto">
+            <span className="inline-flex items-center gap-1 text-sm font-semibold text-typography-900">
+              Completion gate
+              <Tooltip
+                label="The score is the share of items the learner puts in the right bucket on their first try in a round. With a pass mark, only a round that reaches it completes this component; otherwise they sort again. If they use every attempt without passing, a new set opens 24 hours later. Set the pass mark to 0 to complete after any round."
+                align="top"
+              >
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={<TooltipIcon />}
+                  aria-label="About the completion gate"
+                />
+              </Tooltip>
+            </span>
+            <span className="text-xs text-typography-600">
+              {passScore > 0
+                ? `Learners must get ${passScore}% right on their first try to continue${
+                    maxAttempts
+                      ? `, in up to ${maxAttempts} ${maxAttempts === 1 ? "try" : "tries"}`
+                      : ""
+                  }.`
+                : "No pass mark — finishing one round completes it."}
+            </span>
+          </div>
+          <Controller
+            control={control}
+            name={`${base}.settings.passScore`}
+            render={({ field }) => (
+              <Field label="Pass mark (0–100)">
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={field.value ?? 0}
+                  onChange={event =>
+                    field.onChange(event.target.value === "" ? 0 : Number(event.target.value))
+                  }
+                  onWheel={event => event.currentTarget.blur()}
+                />
+              </Field>
+            )}
+          />
+          <Controller
+            control={control}
+            name={`${base}.settings.maxAttempts`}
+            render={({ field }) => (
+              <Field label="Attempts (blank = unlimited)">
+                <Input
+                  type="number"
+                  min={1}
+                  value={field.value ?? ""}
+                  onChange={event =>
+                    field.onChange(event.target.value === "" ? null : Number(event.target.value))
+                  }
+                  onWheel={event => event.currentTarget.blur()}
+                />
+              </Field>
+            )}
+          />
+        </div>
+
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium text-typography-800">Intro (optional)</label>
           <Controller

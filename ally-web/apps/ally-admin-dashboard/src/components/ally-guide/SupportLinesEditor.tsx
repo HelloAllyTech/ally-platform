@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { Trash } from "@icons";
 
-import { IconButton, Switch } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyGuideLanguage } from "@types";
@@ -70,22 +69,16 @@ export const SupportLinesEditor: React.FC<SupportLinesEditorProps> = ({
         <InfoTip label={strings.help} ariaLabel="About support lines" />
       </div>
       <div data-testid="support-lines-switcher">
-        <ContentSwitcher
-          size="md"
-          selectedIndex={ALLY_GUIDE_LANGUAGES.indexOf(language)}
-          onChange={(event: { name?: string | number }) =>
-            setLanguage(String(event.name) as AllyGuideLanguage)
-          }
-          className="max-w-2xl"
-        >
-          {ALLY_GUIDE_LANGUAGES.map(code => (
-            <Switch
-              key={code}
-              name={code}
-              text={`${en.allyConsole.languages[code]}${(value[code]?.length ?? 0) > 0 ? ` (${value[code].length})` : ""}`}
-            />
-          ))}
-        </ContentSwitcher>
+        <TabStrip
+          label={strings.languageSwitch}
+          variant="pill"
+          value={language}
+          onValueChange={code => setLanguage(code as AllyGuideLanguage)}
+          items={ALLY_GUIDE_LANGUAGES.map(code => ({
+            value: code,
+            label: `${en.allyConsole.languages[code]}${(value[code]?.length ?? 0) > 0 ? ` (${value[code].length})` : ""}`,
+          }))}
+        />
       </div>
 
       {lines.length === 0 ? (
@@ -175,15 +168,14 @@ export const SupportLinesEditor: React.FC<SupportLinesEditorProps> = ({
                     <InfoTip label={strings.isCrisisHelp} ariaLabel="About crisis lines" />
                   </div>
                   {!disabled && (
-                    <IconButton
-                      label={strings.remove(index + 1)}
-                      kind="ghost"
+                    <DsButton
+                      variant="ghost"
                       size="sm"
-                      autoAlign
+                      iconOnly
+                      aria-label={strings.remove(index + 1)}
+                      icon={<Trash />}
                       onClick={() => setLines(lines.filter(item => item.key !== line.key))}
-                    >
-                      <Trash />
-                    </IconButton>
+                    />
                   )}
                 </div>
               </li>

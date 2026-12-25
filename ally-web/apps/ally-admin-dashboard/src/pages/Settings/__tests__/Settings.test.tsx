@@ -38,33 +38,6 @@ vi.mock("@constants", () => ({
   },
 }));
 
-/**
- * Mirrors the REAL shared Tabs render — `{label} {showCount ? count || "0" : ""}`
- * — rather than an idealised version, so a mock cannot hide the stray "0" the
- * real strip prints for a countless tab.
- */
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tabs: ({
-    items,
-    activeId,
-    onChange,
-    showCount,
-  }: {
-    items: { id: string; label: string; count?: number }[];
-    activeId: string;
-    onChange: (id: string) => void;
-    showCount?: boolean;
-  }) => (
-    <div data-testid="tabs" data-show-count={String(showCount)} data-active={activeId}>
-      {items.map(item => (
-        <button key={item.id} data-testid={`tab-${item.id}`} onClick={() => onChange(item.id)}>
-          {item.label} {showCount ? item.count || "0" : ""}
-        </button>
-      ))}
-    </div>
-  ),
-}));
-
 vi.mock("../LegalTab", () => ({ LegalTab: () => <div data-testid="legal-panel" /> }));
 vi.mock("../ComfortAudioTab", () => ({
   ComfortAudioTab: () => <div data-testid="comfort-audio-panel" />,
@@ -114,14 +87,16 @@ describe("Settings shell", () => {
       // act() around the click: setSearchParams updates the router itself, which
       // React sees as a state update outside the event's own act scope.
       await act(async () => {
-        await userEvent.click(screen.getByTestId("tab-comfort-audio"));
+        await userEvent.click(screen.getByRole("tab", { name: "Comfort Audio" }));
       });
 
       expect(screen.getByTestId("comfort-audio-panel")).toBeTruthy();
       expect(screen.queryByTestId("legal-panel")).toBeNull();
       // Reflected back through the URL, not held in component state, so the
       // strip and the panel can never disagree.
-      expect(screen.getByTestId("tabs").dataset.active).toBe("comfort-audio");
+      expect(screen.getByRole("tab", { name: "Comfort Audio" }).getAttribute("aria-selected")).toBe(
+        "true",
+      );
     });
   });
 
@@ -166,12 +141,11 @@ describe("Settings shell", () => {
     });
   });
 
-  it("leaves showCount OFF, so no tab renders a stray zero", () => {
+  it("shows no count beside any tab", () => {
     renderAt();
 
-    expect(screen.getByTestId("tabs").dataset.showCount).toBe("false");
-    for (const id of ["legal", "comfort-audio", "turn-detection", "ai-models", "roadmap"]) {
-      expect(screen.getByTestId(`tab-${id}`).textContent?.trim()).not.toMatch(/\b0$/);
+    for (const name of ["Legal", "Comfort Audio", "Turn Detection", "AI Models", "Roadmap"]) {
+      expect(screen.getByRole("tab", { name }).textContent?.trim()).not.toMatch(/\b0$/);
     }
   });
 });

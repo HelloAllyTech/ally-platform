@@ -2445,7 +2445,17 @@
       "allRight": "ಪ್ರತಿ ಐಟಂ ಮೊದಲ ಬಾರಿಗೇ ಸರಿಯಾದ ಬಕೆಟ್‌ಗೆ ಸೇರಿತು.",
       "practiceAgain": "ಮತ್ತೆ ವಿಂಗಡಿಸಿ",
       "continue": "ಮುಂದುವರಿಸಿ",
-      "yourItem": "ವಿಂಗಡಿಸಬೇಕಾದ ಐಟಂ"
+      "yourItem": "ವಿಂಗಡಿಸಬೇಕಾದ ಐಟಂ",
+      "gateIntro": "ಪಾಸ್ ಆಗಲು ಮೊದಲ ಪ್ರಯತ್ನದಲ್ಲಿ {{pct}}% ಸರಿಯಾಗಿ ಮಾಡಿ.",
+      "gateAttempts": "ನಿಮಗೆ {{count}} ಪ್ರಯತ್ನವಿದೆ.",
+      "gateAttempts_other": "ನಿಮಗೆ {{count}} ಪ್ರಯತ್ನಗಳಿವೆ.",
+      "passed": "ಪಾಸ್ · ಪಾಸ್ ಅಂಕ {{pct}}%",
+      "notYet": "ಇನ್ನೂ ಇಲ್ಲ · ಪಾಸ್ ಅಂಕ {{pct}}%",
+      "notYetHint": "ಪಾಸ್ ಆಗಿ ಮುಂದುವರಿಯಲು ಮತ್ತೆ ವಿಂಗಡಿಸಿ.",
+      "tryAgain": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+      "attemptsLeft": "{{count}} ಪ್ರಯತ್ನ ಉಳಿದಿದೆ",
+      "attemptsLeft_other": "{{count}} ಪ್ರಯತ್ನಗಳು ಉಳಿದಿವೆ",
+      "outOfAttempts": "ನಿಮ್ಮ ಎಲ್ಲಾ ಪ್ರಯತ್ನಗಳು ಮುಗಿದಿವೆ. {{date}} ರಿಂದ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು."
     },
     "branching": {
       "sceneHeading": "Scene",

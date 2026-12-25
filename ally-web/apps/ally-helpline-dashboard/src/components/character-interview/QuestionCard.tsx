@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Card } from "@ally-ui-mono/design-system";
-import { Checkbox, FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
+import { Card, Checkbox, MultiCombobox } from "@ally-ui-mono/design-system";
 import { characterInterviewStrings as strings } from "@constants";
 import { Button } from "@src/design-system-v2/adapters/Button";
 import { TextArea, TextInput } from "@src/design-system-v2/adapters/Controls";
@@ -261,21 +260,16 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
       const selectedItems = options.filter(o => selected.includes(o.id));
       return (
         <div className="mt-3 flex flex-col gap-2">
-          <FilterableMultiSelect
+          <MultiCombobox
             id={`interview-dropdown-${question.id}`}
-            titleText=""
+            aria-label={question.prompt}
             placeholder={strings.selectPlaceholder}
-            items={options}
-            itemToString={(item: CharacterInterviewQuestionOption | null) => item?.label ?? ""}
-            selectedItems={selectedItems}
+            options={options.map(o => ({ value: o.id, label: o.label }))}
+            values={selectedItems.map(o => o.id)}
             disabled={disabled}
-            onChange={({
-              selectedItems: next,
-            }: {
-              selectedItems: CharacterInterviewQuestionOption[] | null;
-            }) => {
+            onValuesChange={ids => {
               setNoneSelected(false);
-              setSelected((next ?? []).map(item => item.id));
+              setSelected(ids);
             }}
           />
           {question.allowCustom && renderCustomEntry(addCustomValue)}
@@ -293,36 +287,29 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         {options.map(option => (
           <Checkbox
             key={option.id}
-            id={`interview-opt-${question.id}-${option.id}`}
-            labelText={
-              option.description ? `${option.label} — ${option.description}` : option.label
-            }
+            label={option.description ? `${option.label} — ${option.description}` : option.label}
             checked={selected.includes(option.id)}
             disabled={disabled}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-              toggleOption(option.id, checked)
-            }
+            onCheckedChange={checked => toggleOption(option.id, checked)}
           />
         ))}
         {customValues.map(value => (
           <Checkbox
             key={`custom-${value}`}
-            id={`interview-custom-opt-${question.id}-${value}`}
-            labelText={value}
+            label={value}
             checked
             disabled={disabled}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+            onCheckedChange={checked => {
               if (!checked) setCustomValues(prev => prev.filter(v => v !== value));
             }}
           />
         ))}
         {question.allowNone && (
           <Checkbox
-            id={`interview-none-${question.id}`}
-            labelText={strings.noneOfThese}
+            label={strings.noneOfThese}
             checked={noneSelected}
             disabled={disabled}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+            onCheckedChange={checked => {
               setNoneSelected(checked);
               if (checked) {
                 setSelected([]);

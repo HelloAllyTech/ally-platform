@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useDispatch } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import {
   handbookApi,
   handbookRunSettledTags,
@@ -171,11 +171,12 @@ export const Handbook: React.FC = () => {
         <p className="max-w-[70ch] text-sm text-typography-700">{copy.pageIntro}</p>
       </header>
 
-      <Tabs
-        items={tabs.map(t => ({ id: t.id, label: t.label }))}
-        activeId={active.id}
-        onChange={goToTab}
-        showCount={false}
+      <TabStrip
+        items={tabs.map(t => ({ value: t.id, label: t.label }))}
+        value={active.id}
+        onValueChange={id => goToTab(id)}
+        label={copy.pageTitle}
+        idPrefix="handbook-tab"
       />
 
       <section aria-label={active.label} data-testid={`handbook-tab-${active.id}`}>

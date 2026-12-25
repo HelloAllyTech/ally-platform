@@ -67,8 +67,8 @@ MEANINGS = {
     "fills": "It answers what was asked, enough to go on.",
     "helps": "It says something useful, but what was asked is still not settled.",
     "not_a_problem": (
-        "It is not a problem worth solving: it happened once, it is over, or it was a "
-        "mistake."
+        "It is not a problem worth solving: it happened once, it is over, it was a "
+        "mistake, or the people it is about are fine with how it is now."
     ),
     "same_as": "It is the same as an item that is already on the Roadmap.",
     "does_not_know": "They do not know, or have nothing to say about it.",

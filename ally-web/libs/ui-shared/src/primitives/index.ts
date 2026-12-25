@@ -12,120 +12,50 @@
  * a small wrapper lives alongside this file and is re-exported here.
  */
 
-// --- Actions -------------------------------------------------------------
-export { Button, IconButton } from "@carbon/react";
-export type { ButtonProps } from "@carbon/react";
+// --- Still used by the apps (everything else was removed once nothing imported it) ---
+export { Button } from "@carbon/react";
+export { TextInput, TextArea } from "@carbon/react";
 
-// --- Text inputs ---------------------------------------------------------
-export { TextInput, TextArea, PasswordInput, NumberInput, Search } from "@carbon/react";
-
-// --- Selection -----------------------------------------------------------
 // `Dropdown` and `Toggle` are aliased with a `Carbon` prefix because the lib
 // already exports its own (feature-level) `Dropdown`/`Toggle` under those names.
 export {
   Dropdown as CarbonDropdown,
   ComboBox,
-  MultiSelect,
-  FilterableMultiSelect,
   Select,
   SelectItem,
-  SelectItemGroup,
   Checkbox,
-  CheckboxGroup,
-  RadioButton,
-  RadioButtonGroup,
   Toggle as CarbonToggle,
-  Slider,
 } from "@carbon/react";
 
-// --- Overlays ------------------------------------------------------------
 export {
   Modal,
   ComposedModal,
   ModalHeader,
   ModalBody,
   ModalFooter,
-  Popover,
-  PopoverContent,
-  DefinitionTooltip,
-  Toggletip,
-  ToggletipButton,
-  ToggletipContent,
-  Menu,
-  MenuItem,
-  MenuItemDivider,
-  MenuItemSelectable,
   OverflowMenu,
   OverflowMenuItem,
 } from "@carbon/react";
 
-// --- Surfaces / containers ----------------------------------------------
-export { Tile, ClickableTile, ExpandableTile, SelectableTile } from "@carbon/react";
-
-// --- Data display --------------------------------------------------------
 export {
   Tag,
-  DismissibleTag,
-  // `Tabs` is aliased — the lib exports its own feature-level `Tabs`.
-  Tabs as CarbonTabs,
-  TabList,
-  Tab,
-  TabPanels,
-  TabPanel,
-  Accordion,
-  AccordionItem,
-  DataTable,
   Table,
   TableHead,
   TableBody,
   TableRow,
   TableCell,
   TableHeader,
-  TableContainer,
-  TableToolbar,
-  TableToolbarContent,
-  TableToolbarSearch,
-  TableSelectRow,
-  TableSelectAll,
-  // `Pagination` is aliased — the lib exports its own feature-level `Pagination`.
-  Pagination as CarbonPagination,
-  PaginationNav,
   Link,
-  Breadcrumb,
-  BreadcrumbItem,
 } from "@carbon/react";
 
-// --- Date & time ---------------------------------------------------------
-export { DatePicker, DatePickerInput, TimePicker, TimePickerSelect } from "@carbon/react";
-
-// --- Feedback / status ---------------------------------------------------
-export {
-  Loading,
-  InlineLoading,
-  ProgressBar,
-  InlineNotification,
-  ToastNotification,
-  ActionableNotification,
-  SkeletonText,
-  SkeletonPlaceholder,
-  SkeletonIcon,
-} from "@carbon/react";
-
-// --- Navigation / switching ---------------------------------------------
+export { InlineLoading, InlineNotification, SkeletonText } from "@carbon/react";
 export { ContentSwitcher, Switch } from "@carbon/react";
-
-// --- Layout / typography -------------------------------------------------
-export { Grid, Column, Stack, FlexGrid, Row, Heading, Section } from "@carbon/react";
-
-// --- Theme boundary ------------------------------------------------------
-export { GlobalTheme, Theme } from "@carbon/react";
+export { Theme } from "@carbon/react";
 
 // --- Custom primitives (no Carbon core equivalent) ----------------------
 export { SidePanel } from "./SidePanel";
-export type { SidePanelProps } from "./SidePanel";
 
 // `Tooltip` is a thin wrapper (not a plain re-export) so the whole monorepo
 // gets `autoAlign` on by default — top-of-viewport tooltips flip into view
 // instead of clipping off-screen. See ./Tooltip.
 export { Tooltip } from "./Tooltip";
-export type { TooltipProps } from "./Tooltip";

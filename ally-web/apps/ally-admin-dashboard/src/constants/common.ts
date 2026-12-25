@@ -1741,6 +1741,7 @@ export const ApiEndpoints = {
       `/v1/product-hub/hub-agent/lessons/${encodeURIComponent(id)}/restore`,
     HUB_AGENT_LESSON_REMOVE: (id: string) =>
       `/v1/product-hub/hub-agent/lessons/${encodeURIComponent(id)}/remove`,
+    HUB_AGENT_RESULTS: "/v1/product-hub/hub-agent/results",
     HUB_AGENT_OVERRULES: "/v1/product-hub/hub-agent/overrules",
     /** Pieces 8-9: candidate cards and the owner's reaction. */
     HUB_AGENT_CANDIDATES: "/v1/product-hub/hub-agent/candidates",

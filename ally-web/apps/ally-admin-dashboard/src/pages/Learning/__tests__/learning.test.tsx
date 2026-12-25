@@ -1,6 +1,7 @@
 import React from "react";
 
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -65,7 +66,12 @@ const renderAt = (path: string) =>
     </MemoryRouter>,
   );
 
-const tabLabels = () => screen.getAllByTestId(/^tab-/).map(t => t.textContent?.trim());
+// Section tabs are the tabs outside the views row.
+const tabLabels = () =>
+  screen
+    .getAllByRole("tab")
+    .filter(t => !t.closest('[data-testid$="-views-row"]'))
+    .map(t => t.textContent?.trim());
 // The views are a segmented control (role tab) in the views row; no row means no switcher.
 const viewLabels = () => {
   const row = screen.queryByTestId("learning-views-row");
@@ -159,9 +165,10 @@ describe("Learning", () => {
     expect(screen.getByTestId("learning-card-drafts")).toHaveTextContent(
       "1 built course not published yet",
     );
-    expect(screen.getByTestId("learning-card-failed")).toHaveAttribute(
-      "href",
-      "/learning/courses?view=copilot",
+    // A card is a button: a click moves inside the app.
+    await userEvent.click(screen.getByTestId("learning-card-failed"));
+    await waitFor(() =>
+      expect(screen.getByTestId("where")).toHaveTextContent("/learning/courses?view=copilot"),
     );
   });
 

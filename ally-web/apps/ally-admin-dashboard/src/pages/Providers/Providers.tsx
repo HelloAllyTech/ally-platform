@@ -3,7 +3,7 @@ import React, { useMemo } from "react";
 import { useSelector } from "react-redux";
 import { useLocation, useSearchParams } from "react-router-dom";
 
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { FeatureToggleKey } from "@constants";
 import { providersCopy } from "@constants/providers";
 import { RootState } from "@store";
@@ -69,11 +69,11 @@ export const Providers: React.FC = () => {
       <h1 className="font-secondary text-2xl text-typography-900">{providersCopy.title}</h1>
       <p className="max-w-3xl pb-3 pt-1 text-sm text-typography-700">{providersCopy.intro}</p>
       <PrecedenceExplainer className="mb-4" />
-      <Tabs
-        items={visible.map(({ id, label }) => ({ id, label }))}
-        activeId={activeTab}
-        onChange={id => setSearchParams({ tab: id }, { replace: true })}
-        showCount={false}
+      <TabStrip
+        items={visible.map(({ id, label }) => ({ value: id, label }))}
+        value={activeTab}
+        onValueChange={id => setSearchParams({ tab: id }, { replace: true })}
+        label={providersCopy.title}
       />
       <div className="pt-6">
         {activeTab === ProvidersTab.SPEECH && <SttConfigs hideTitle />}

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { Controller } from "react-hook-form";
 
-import { Input } from "@ally-ui-mono/design-system";
-import { ImageUpload, Tabs } from "@ally-ui-mono/ui-shared";
+import { Input, TabStrip } from "@ally-ui-mono/design-system";
+import { ImageUpload } from "@ally-ui-mono/ui-shared";
 import {
   Button,
   DropdownwithTag,
@@ -377,12 +377,11 @@ export const UserModal: React.FC<UserModalProps> = ({
         {/* Tabs */}
         {showTabs && (
           <div className="w-full mb-2 md:mb-6 flex-shrink-0">
-            <Tabs
-              items={tabOptions}
-              tabStyles={{ width: "100%" }}
-              activeId={activeTab}
-              showCount={false}
-              onChange={setActiveTab}
+            <TabStrip
+              label={title ?? "Sections"}
+              items={tabOptions.map(t => ({ value: t.id, label: t.label }))}
+              value={activeTab ?? ""}
+              onValueChange={setActiveTab}
             />
           </div>
         )}

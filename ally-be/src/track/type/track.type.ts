@@ -1,7 +1,7 @@
 import { AssignmentStatus } from 'src/common/type/common.type';
 import { McqSingleQuestion, QuizQuestion } from './quiz.type';
 import { BranchingRun } from './branching.type';
-import { BucketSortAnswer } from './bucket-sort.type';
+import { BucketSortAnswer, BucketSortRun } from './bucket-sort.type';
 
 export enum TrackStatus {
   DRAFT = 'DRAFT',
@@ -391,7 +391,8 @@ export interface TrackBlocker {
  *  - VIDEO → watchPct
  *  - ARTICLE → minReadSeconds (0 = mark-as-read only)
  *  - GAME → nothing; games never gate progression (see game.type.ts)
- *  - BUCKET_SORT → nothing; it completes once every item has been placed
+ *  - BUCKET_SORT → passScore (kept in sync with content.settings.passScore
+ *    on save); absent = completes once every item has been placed
  *  - BRANCHING_SCENARIO → passScore (kept in sync with
  *    content.settings.passScore on save); absent = completes on any ending
  *
@@ -471,6 +472,11 @@ export interface TrackItemProgressMeta {
   bucketSortBestFirstTryPct?: number;
   /** BUCKET_SORT: how many rounds the learner has finished. */
   bucketSortRounds?: number;
+  /**
+   * BUCKET_SORT: finished rounds counted against settings.maxAttempts (the
+   * current set only; cleared after the cooldown). See resolveBucketSortRound.
+   */
+  bucketSortRuns?: BucketSortRun[];
   /** VIDEO: per-interjection result, keyed by VideoInterjection.id. */
   answeredInterjections?: Record<
     string,

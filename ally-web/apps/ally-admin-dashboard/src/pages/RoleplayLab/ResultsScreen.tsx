@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { CarbonTabs, Tab, TabList, TabPanel, TabPanels } from "@ally-ui-mono/ui-shared";
+import { Tabs } from "@ally-ui-mono/design-system";
 import { useGetRoleplayLabRunQuery } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
@@ -120,18 +120,15 @@ export const SessionResults: React.FC<{
   return (
     <>
       <SkillResults report={shownReport} activity={shownActivity} waiting={!hasLog && !gaveUp} />
-      <CarbonTabs
-        selectedIndex={TABS.indexOf(tab)}
-        onChange={({ selectedIndex }: { selectedIndex: number }) => setTab(TABS[selectedIndex])}
-      >
-        <TabList aria-label={t.results.tabsLabel}>
-          {TABS.map(item => (
-            <Tab key={item}>{t.results.tabs[item]}</Tab>
-          ))}
-        </TabList>
-        <TabPanels>
-          {TABS.map(item => (
-            <TabPanel key={item} className="!px-0">
+      <Tabs
+        label={t.results.tabsLabel}
+        value={tab}
+        onValueChange={value => setTab(value as ResultsTab)}
+        items={TABS.map(item => ({
+          value: item,
+          label: t.results.tabs[item],
+          content: (
+            <>
               {item === tab && item === "transcript" && (
                 <div className="flex flex-col gap-2">
                   {hasLog && run ? (
@@ -162,10 +159,10 @@ export const SessionResults: React.FC<{
                   <ActivityPanel entries={shownActivity} className="max-h-[70dvh]" />
                 </div>
               )}
-            </TabPanel>
-          ))}
-        </TabPanels>
-      </CarbonTabs>
+            </>
+          ),
+        }))}
+      />
       <FeedbackForm key={runRef} runRef={runRef} />
     </>
   );

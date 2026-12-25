@@ -1,5 +1,6 @@
 import { lastStateStart } from '../util/roleplay-pass-score.util';
 import { BranchingScenarioContent } from '../type/branching.type';
+import { BucketSortContent } from '../type/bucket-sort.type';
 import {
   BadRequestException,
   ConflictException,
@@ -1077,6 +1078,14 @@ export class TrackService {
           item.completionCriteria = {
             ...item.completionCriteria,
             passScore: annotation.settings.passScore,
+          };
+        }
+        if (item.type === TrackItemType.BUCKET_SORT && item.content) {
+          const sort = item.content as BucketSortContent;
+          const passScore = sort.settings?.passScore ?? 0;
+          item.completionCriteria = {
+            ...item.completionCriteria,
+            passScore: passScore || undefined,
           };
         }
         if (item.type === TrackItemType.BRANCHING_SCENARIO && item.content) {

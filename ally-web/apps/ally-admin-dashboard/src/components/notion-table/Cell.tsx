@@ -248,6 +248,16 @@ export const Cell = ({
     case cellTypes.wrapText:
       element = <span className="block break-words line-clamp-4">{value.value ?? ""}</span>;
       break;
+    case cellTypes.clampText:
+      // Long prose (a character's backstory) cut to two lines so one row
+      // doesn't fill the screen; the full text is in the row's side panel.
+      // No `block` here: it would override line-clamp's -webkit-box display.
+      element = (
+        <span className="break-words line-clamp-2" title={value.value ?? ""}>
+          {value.value ?? ""}
+        </span>
+      );
+      break;
     case cellTypes.image:
       element = (
         <div className="w-[100px] h-[56px] flex-shrink-0">

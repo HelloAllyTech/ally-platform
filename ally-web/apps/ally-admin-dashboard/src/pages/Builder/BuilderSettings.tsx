@@ -8,11 +8,11 @@ import {
   Combobox,
   Field as DsField,
   NumberField,
+  RadioGroup,
   Select,
   Tooltip as DsTooltip,
   TooltipProvider,
 } from "@ally-ui-mono/design-system";
-import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderRepoMapsQuery,
   useGetBuilderSettingsQuery,
@@ -400,57 +400,38 @@ export const BuilderSettings: React.FC = () => {
               stay, under Advanced, for a mix no level describes. */}
           <section className="rounded-md border border-border-light p-4">
             <h2 className="text-sm font-medium text-typography-900">{autonomy.heading}</h2>
-            <RadioButtonGroup
-              name="builder-autonomy-level"
-              legendText=""
-              orientation="vertical"
-              className="mt-2"
-              valueSelected={level}
-              onChange={(value: unknown) => {
-                const next = value as SelectableLevel;
-                if (next === "auto") setConfirmAuto("pick");
-                else pickLevel(next);
-              }}
-            >
-              {[
-                ...LEVELS.map(option => (
-                  <RadioButton
-                    key={option}
-                    id={`builder-autonomy-${option}`}
-                    value={option}
-                    labelText={
+            <div className="mt-2">
+              <RadioGroup
+                label={autonomy.heading}
+                value={level}
+                onValueChange={value => {
+                  const next = value as SelectableLevel;
+                  if (next === "auto") setConfirmAuto("pick");
+                  else pickLevel(next);
+                }}
+                options={[
+                  ...LEVELS.map(option => ({
+                    value: option,
+                    label: `${autonomy.levels[option].name}${
+                      option === "assist" ? ` · ${autonomy.recommended}` : ""
+                    }`,
+                    description: (
                       <span className="flex flex-col">
-                        <span className="font-medium">
-                          {autonomy.levels[option].name}
-                          {option === "assist" ? ` · ${autonomy.recommended}` : ""}
-                        </span>
-                        <span className="text-xs text-typography-600">
-                          {autonomy.levels[option].description}
-                        </span>
+                        <span>{autonomy.levels[option].description}</span>
                         {autonomy.levels[option].risk && (
-                          <span className="text-xs text-typography-500">
-                            {autonomy.levels[option].risk}
-                          </span>
+                          <span>{autonomy.levels[option].risk}</span>
                         )}
                       </span>
-                    }
-                  />
-                )),
-                // Only offered when it is the truth: custom is what the
-                // switches add up to, not something to pick.
-                ...(level === "custom"
-                  ? [
-                      <RadioButton
-                        key="custom"
-                        id="builder-autonomy-custom"
-                        value="custom"
-                        disabled
-                        labelText={autonomy.custom}
-                      />,
-                    ]
-                  : []),
-              ]}
-            </RadioButtonGroup>
+                    ),
+                  })),
+                  // Only offered when it is the truth: custom is what the
+                  // switches add up to, not something to pick.
+                  ...(level === "custom"
+                    ? [{ value: "custom", label: autonomy.custom, disabled: true }]
+                    : []),
+                ]}
+              />
+            </div>
             {level === "custom" && (
               <p className="pt-1 text-xs text-typography-500">{autonomy.customHint}</p>
             )}

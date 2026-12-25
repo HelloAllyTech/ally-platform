@@ -5,8 +5,7 @@ import { useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useCreateSimulationMutation,
   useDeleteCoverImageMutation,
@@ -1832,19 +1831,21 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
 
       {/* Tab bar — identical class set and full width to match the Roleplays
           page tabs exactly, so the tab strip is seamless across both pages. */}
-      <Tabs
-        items={[
-          {
-            id: stepIds.agentBuilderCopilot,
-            title: en.simulation.agentBuilder.tabTitle,
-          },
-          ...StepperList,
-        ].map(s => ({ id: s.id, label: s.title }))}
-        activeId={currentStep}
-        onChange={tab => !isReportGenerationInProgress && handleStepClick(tab)}
-        showCount={false}
-        className="mb-2 mt-4 md:mt-6 border-b border-border-light font-primary shrink-0"
-      />
+      <div data-testid="tabs" className="mb-ds-2 mt-ds-4 shrink-0 overflow-x-auto md:mt-ds-6">
+        <TabStrip
+          items={[
+            {
+              id: stepIds.agentBuilderCopilot,
+              title: en.simulation.agentBuilder.tabTitle,
+            },
+            ...StepperList,
+          ].map(s => ({ value: s.id, label: s.title }))}
+          value={currentStep}
+          onValueChange={tab => !isReportGenerationInProgress && handleStepClick(tab)}
+          label="Simulation steps"
+          idPrefix="create-simulation-tab"
+        />
+      </div>
 
       {/* Scrollable content in a centered, readable column. The full-width
           chrome above matches the parent; the editable form is bounded

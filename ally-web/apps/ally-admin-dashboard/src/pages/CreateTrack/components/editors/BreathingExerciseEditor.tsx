@@ -3,7 +3,6 @@ import { FC } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 
 import { Button, Field, NumberField } from "@ally-ui-mono/design-system";
-import { Stack } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TrackFormValues, TrackItemType } from "@types";
@@ -35,7 +34,7 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
       type={TrackItemType.GAME}
       onDelete={onDelete}
     >
-      <Stack gap={6}>
+      <div className="flex flex-col gap-ds-6">
         <div className="flex flex-col gap-4">
           <span className="inline-flex items-center gap-1">
             <h3 className="text-sm font-semibold text-typography-900">Timing & Cycles</h3>
@@ -234,7 +233,7 @@ export const BreathingExerciseEditor: FC<BreathingExerciseEditorProps> = ({
           The breathing exercise helps learners regulate their emotional state. It completes as soon
           as it is opened, so they can practice at their own pace or exit at any time.
         </p>
-      </Stack>
+      </div>
     </ItemEditorFrame>
   );
 };

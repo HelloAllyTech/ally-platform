@@ -456,6 +456,12 @@ export interface BucketSortContent {
   intro?: string;
   buckets: BucketSortBucket[];
   items: BucketSortItem[];
+  /**
+   * OPP-0915. passScore: first-try percent a round must reach to complete
+   * (0/absent = any finished round completes). maxAttempts: rounds before a
+   * 24-hour cooldown (null/absent = unlimited).
+   */
+  settings?: { passScore?: number; maxAttempts?: number | null };
 }
 
 /**

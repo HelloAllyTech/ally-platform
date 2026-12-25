@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Tabs } from "@ally-ui-mono/ui-shared";
+import { TabStrip, Tag } from "@ally-ui-mono/design-system";
 import { useListPlatformAdminsQuery } from "@api";
 import {
   ListToolbar,
@@ -679,7 +679,17 @@ export const UserManagement: FC = () => {
       <h1 className="text-2xl font-normal text-typography-900 font-secondary">
         {en.userManagement.users}
       </h1>
-      <Tabs items={TABS} activeId={activeTab} onChange={id => setSearchParams({ tab: id })} />
+      <TabStrip
+        items={TABS.map(t => ({
+          value: t.id,
+          label: t.label,
+          badge: <Tag>{t.count}</Tag>,
+        }))}
+        value={activeTab}
+        onValueChange={id => setSearchParams({ tab: id })}
+        label={en.userManagement.users}
+        idPrefix="user-management-tab"
+      />
       {renderBody()}
     </div>
   );

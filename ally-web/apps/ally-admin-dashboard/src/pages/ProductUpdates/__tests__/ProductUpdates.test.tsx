@@ -192,9 +192,9 @@ describe("ProductUpdates page", () => {
           within(rowOf(title)).getByRole("radiogroup", { name: `Audience for “${title}”` }),
         ).getByRole("radio", { checked: true });
 
-      expect(selectedAudience("Voice roleplays start faster")).toHaveTextContent("Public");
-      expect(selectedAudience("Scribe notes export")).toHaveTextContent("Public");
-      expect(selectedAudience("Internal cleanup")).toHaveTextContent("Internal");
+      expect(selectedAudience("Voice roleplays start faster")).toHaveAccessibleName("Public");
+      expect(selectedAudience("Scribe notes export")).toHaveAccessibleName("Public");
+      expect(selectedAudience("Internal cleanup")).toHaveAccessibleName("Internal");
       expect(
         within(rowOf("Scribe notes export")).getByText("Waiting on release"),
       ).toBeInTheDocument();

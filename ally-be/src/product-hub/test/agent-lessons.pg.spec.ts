@@ -273,6 +273,66 @@ describePg('Hub agent lessons, in Postgres (12-25)', () => {
     expect(await generator.lessonOutcomes([B], 10)).toEqual([]);
   });
 
+  it('sorts proposals into accepted, edited, rejected and waiting, tests left out', async () => {
+    const L = 'c'.repeat(8) + '-0000-4000-8000-000000000000';
+    const mark = async (state: string, title: string, feedback?: string) => {
+      const d = await draft(state, title, []);
+      await qr.query(
+        `UPDATE "product_hub_generated_drafts"
+            SET "lessonIds" = $2::uuid[], "prd" = '{"problem":"Slow setup"}'::jsonb WHERE "id" = $1`,
+        [d, [L]],
+      );
+      if (state !== 'with_owner') await decide(d, 1, state);
+      if (feedback)
+        await qr.query(
+          `UPDATE "product_hub_owner_decisions" SET "feedback" = $2 WHERE "generatedDraftId" = $1`,
+          [d, feedback],
+        );
+      return d;
+    };
+    const edits = async (d: string, code: string, bodies: object[]) => {
+      const [{ id: idea }] = await qr.query(
+        `INSERT INTO "product_hub_ideas" ("kind", "words", "source", "title", "ownerUserId")
+         VALUES ('idea', 'x', 'typed', 'x', $1) RETURNING "id"`,
+        [user],
+      );
+      const [{ id: opp }] = await qr.query(
+        `INSERT INTO "product_hub_opportunities" ("code", "ideaId") VALUES ($1, $2) RETURNING "id"`,
+        [code, idea],
+      );
+      await qr.query(
+        `UPDATE "product_hub_generated_drafts" SET "opportunityId" = $2 WHERE "id" = $1`,
+        [d, opp],
+      );
+      for (const [i, body] of bodies.entries())
+        await qr.query(
+          `INSERT INTO "product_hub_prd_versions" ("ideaId", "version", "status", "trigger", "body")
+           VALUES ($1, $2, 'written', 'edited', $3::jsonb)`,
+          [idea, i + 1, JSON.stringify({ edits: body })],
+        );
+    };
+    await edits(await mark('accepted', 'As it was'), 'OPP-9998', [
+      { problem: { markdown: 'Slow setup', userId: 0 } },
+    ]);
+    // Changed by a person, then the PRD was written again without it.
+    await edits(await mark('accepted', 'Changed'), 'OPP-9999', [
+      { problem: { markdown: 'Setup takes a day', userId: user } },
+      {},
+    ]);
+    await mark('rejected', 'Said no', 'Test the wording with users first');
+    await mark('with_owner', 'Still waiting');
+    await mark('rejected', 'Trying it out', 'Test opportunity');
+    await mark('rejected', 'Trying it out too', '[TEST] not real');
+    await mark('with_owner', '[TEST] idea');
+    const got = (await store.results()).filter((p) => p.lessonIds[0] === L);
+    expect(got.map((p) => [p.result, !!p.decidedAt]).sort()).toEqual([
+      ['accepted', true],
+      ['edited', true],
+      ['rejected', true],
+      ['waiting', false],
+    ]);
+  });
+
   it('counts a draft once a check, by its latest decision by a person, tests left out', async () => {
     for (let i = 0; i < 2; i++)
       await decide(

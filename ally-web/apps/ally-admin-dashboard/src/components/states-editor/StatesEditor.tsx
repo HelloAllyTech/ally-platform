@@ -3,11 +3,9 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Button, Checkbox, Input } from "@ally-ui-mono/design-system";
-import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
+import { Button, Checkbox, Input, MultiCombobox, Textarea } from "@ally-ui-mono/design-system";
 import { TrashRed } from "@assets";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en, ENHANCE_TYPE, MEMORIES_PLACEHOLDER } from "@constants";
 import { useIsPlaceholderUsed } from "@hooks";
 import type { ScenarioMemory } from "@types";
@@ -16,7 +14,7 @@ import { DropdownField } from "../dropdown-field";
 import { EnhanceButton } from "../enhance-button";
 import { FormLabel } from "../form-label";
 import { cascadeBoundEdit, removeStateAndStitch } from "./cascadeBoundEdit";
-import { CountedBehaviourOption, countedBehaviourOptions } from "./countedBehaviours";
+import { countedBehaviourOptions } from "./countedBehaviours";
 import { seedNextState, startingStateId } from "./stateSeeds";
 import { SimulationStateFormValue } from "./types";
 import {
@@ -406,20 +404,17 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                 />
               </div>
 
-              <TextInput
+              <Input
                 id={`state-name-${state.id}`}
-                labelText="State name"
-                hideLabel
+                aria-label="State name"
                 value={state.name}
                 onChange={event => updateState(state.id, { name: event.target.value })}
                 placeholder="State name (e.g. Withdrawn, Engaged, Reflective)"
-                className="w-full"
               />
 
-              <TextArea
+              <Textarea
                 id={`state-guidelines-${state.id}`}
-                labelText="State guidelines"
-                hideLabel
+                aria-label="State guidelines"
                 value={state.guidelines}
                 onChange={event => updateState(state.id, { guidelines: event.target.value })}
                 placeholder="Guidelines injected into {state_x_guidelines} when this state is active."
@@ -461,29 +456,22 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                       <p className="text-sm text-typography-700">{en.countedBehaviours.label}</p>
                       <InfoTip label={en.countedBehaviours.tooltip} />
                     </div>
-                    <FilterableMultiSelect
+                    <MultiCombobox
                       id={`state-counted-behaviours-${state.id}`}
-                      titleText=""
+                      aria-label={en.countedBehaviours.label}
                       placeholder={
                         behaviourOptions.length === 0
                           ? en.countedBehaviours.noBehaviours
                           : en.countedBehaviours.placeholder
                       }
-                      items={behaviourOptions}
-                      itemToString={(item: CountedBehaviourOption | null) => item?.label ?? ""}
-                      initialSelectedItems={selected}
-                      selectedItems={selected}
+                      options={behaviourOptions.map(o => ({ value: o.id, label: o.label }))}
+                      values={selected.map(o => o.id)}
                       disabled={behaviourOptions.length === 0}
-                      onChange={({
-                        selectedItems,
-                      }: {
-                        selectedItems: CountedBehaviourOption[] | null;
-                      }) => {
-                        const ids = (selectedItems ?? []).map(item => item.id);
+                      onValuesChange={ids =>
                         updateState(state.id, {
                           countedBehaviorIds: ids.length ? ids : undefined,
-                        });
-                      }}
+                        })
+                      }
                     />
                   </div>
                 );
@@ -514,25 +502,18 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                       data-testid={`memories-unlock-here-${state.id}`}
                     >
                       <p className="text-sm text-typography-700">{en.memories.unlockHereLabel}</p>
-                      <FilterableMultiSelect
+                      <MultiCombobox
                         id={`state-memories-${state.id}`}
-                        titleText=""
+                        aria-label={en.memories.unlockHereLabel}
                         placeholder={
                           items.length === 0
                             ? en.memories.unlockHereNoMemories
                             : en.memories.unlockHerePlaceholder
                         }
-                        items={items}
-                        itemToString={(item: MemoryOption | null) => item?.label ?? ""}
-                        initialSelectedItems={selected}
-                        selectedItems={selected}
+                        options={items.map(o => ({ value: o.id, label: o.label }))}
+                        values={selected.map(o => o.id)}
                         disabled={items.length === 0}
-                        onChange={({ selectedItems }: { selectedItems: MemoryOption[] | null }) =>
-                          pickMemoriesForState(
-                            state.id,
-                            (selectedItems ?? []).map(item => item.id),
-                          )
-                        }
+                        onValuesChange={ids => pickMemoriesForState(state.id, ids)}
                       />
                     </div>
                   );
