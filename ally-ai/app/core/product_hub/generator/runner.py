@@ -5,12 +5,12 @@
 2. Quiet week: no note unseen by an earlier finished run and no new decision means
    nothing to propose. The run submits an empty set with the reason and makes no
    model call.
-3. Otherwise the Hub Deep Agent runs (never traced to LangSmith). Its thread lives in
+3. Otherwise the Hub Deep Agent runs. Its thread lives in
    a per-run in-memory checkpointer, so whatever it finished before an error or a
    spent budget is still read back.
 4. Code assembles the payload and makes exactly one `submit_drafts` call, whatever
    happened in step 3.
-5. Only after ally-be accepted it: memory (themes drafted and watched, lessons,
+5. Only after ally-be accepted it: memory (themes drafted and watched,
    decisions learned, notes seen) is written.
 """
 
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from functools import partial
 from typing import Any, Callable, Dict, List, Optional, Set
 
 from langchain_core.messages import HumanMessage
@@ -31,7 +32,9 @@ from app.core.product_hub.generator.agent import build_hub_agent
 from app.core.product_hub.generator.candidates import propose
 from app.core.product_hub.generator.decisions import words_key
 from app.core.product_hub.generator.drafter import build_drafter_graph
-from app.core.product_hub.generator.reviewer import build_reviewer_graph
+from app.core.product_hub.generator.lesson_care import care
+from app.core.product_hub.generator.lessons import learn, lessons_of
+from app.core.product_hub.generator.reviewer import build_reviewer_graph, settled_first
 from app.core.product_hub.generator.runtime import Embedder, HubRun, build_run
 from app.core.product_hub.generator.schemas import GeneratorRunRequest
 from app.core.product_hub.generator.signals import (
@@ -78,6 +81,7 @@ def render_inputs(
         }
         for k, t in memory_themes.items()
     ][:40]
+    lessons = lessons_of(req)
     body = {
         "run": {
             "maxDrafts": req.max_drafts,
@@ -93,6 +97,7 @@ def render_inputs(
             {"id": g.id, "statement": g.statement} for g in req.strategy.goals
         ],
         "themesInMemory": watched,
+        **({"lessonsOnWriting": lessons} if lessons else {}),
         "newOwnerDecisions": [
             {
                 "decisionId": f.decision_id,
@@ -191,10 +196,10 @@ async def draft_candidates(
     """Piece 9: draft and review the 👍 candidates: two fixed graphs, no agent."""
     themes = candidate_themes(run)
     by_key = {c.theme_key: c for c in run.request.candidates}
-    state: Dict[str, Any] = {"themes": themes}
     if not themes:
-        return state
-    out = await build_drafter_graph(run).ainvoke(
+        return {"themes": themes}
+    graph = build_drafter_graph(run, partial(settled_first, run, memory_themes))
+    out = await graph.ainvoke(
         {
             "messages": [HumanMessage(content="Draft " + ", ".join(themes))],
             "themes": themes,
@@ -216,11 +221,22 @@ async def draft_candidates(
                 else {}
             ),
         }
-    state["drafts"] = drafts
+    state = {
+        "themes": out.get("themes") or themes,
+        "drafts": drafts,
+        # An idea can end before a draft: held to ask someone, or stopped by an answer.
+        "verdicts": out.get("verdicts") or {},
+    }
     return await review_the_rest(run, state, memory_themes)
 
 
-async def run_generator(
+async def run_generator(req: GeneratorRunRequest, **kwargs: Any) -> Dict[str, Any]:
+    """One run. None of it is traced: every call carries people's notes."""
+    with tracing_context(enabled=False):
+        return await _run(req, **kwargs)
+
+
+async def _run(
     req: GeneratorRunRequest,
     *,
     store: BaseStore,
@@ -252,7 +268,6 @@ async def run_generator(
     status, error, note = "finished", None, None
     state: Dict[str, Any] = {}
     try:
-        await mem.seed_memory(store)
         memory_themes = await mem.themes(store)
         learned = await mem.learned_decisions(store)
         seen = set(await mem.seen_notes(store))
@@ -309,6 +324,7 @@ async def run_generator(
                 "run_name": "product_hub_generator",
                 "metadata": {"run_id": req.run_id},
             }
+            await mem.write_watched(store, memory_themes)
             agent = build_hub_agent(
                 run=run,
                 store=store,
@@ -316,17 +332,16 @@ async def run_generator(
                 checkpointer=InMemorySaver(),
             )
             try:
-                with tracing_context(enabled=False):
-                    state = await agent.ainvoke(
-                        {
-                            "messages": [
-                                HumanMessage(
-                                    content=render_inputs(run, unlearned, memory_themes)
-                                )
-                            ]
-                        },
-                        config,
-                    )
+                state = await agent.ainvoke(
+                    {
+                        "messages": [
+                            HumanMessage(
+                                content=render_inputs(run, unlearned, memory_themes)
+                            )
+                        ]
+                    },
+                    config,
+                )
             except Exception as e:  # noqa: BLE001 - submit what finished
                 logger.error(
                     "product hub generator %s failed: %s", req.run_id, type(e).__name__
@@ -340,10 +355,45 @@ async def run_generator(
                 state = await review_the_rest(run, state, memory_themes)
             if run.stopped_for_budget and status == "finished":
                 status = "budget_spent"
-        payload, kept = assemble(run, state, note=note or error)
+        lessons, learned_from = [], []
+        changes, looked = [], []
+        if status == "finished":
+            try:
+                lessons, learned_from = await learn(
+                    run,
+                    [u["f"] for u in unlearned],
+                    state.get("verdicts") or {},
+                    learned,
+                )
+            except Exception as e:  # noqa: BLE001 - never costs the run its drafts
+                logger.warning(
+                    "product hub generator %s learned nothing: %s",
+                    req.run_id,
+                    type(e).__name__,
+                )
+            try:
+                changes, looked = await care(
+                    run, [i for x in lessons for i in x.replaces]
+                )
+            except Exception as e:  # noqa: BLE001 - never costs the run its drafts
+                logger.warning(
+                    "product hub generator %s left the lessons as they were: %s",
+                    req.run_id,
+                    type(e).__name__,
+                )
+        payload, kept = assemble(
+            run,
+            state,
+            note=note or error,
+            lessons=lessons,
+            lesson_changes=changes,
+            lessons_looked_at=looked,
+        )
         ok, answer = await submit(run, payload)
         if ok:
             await _remember(store, run, state, kept, unlearned, answer, memory_themes)
+            for k in learned_from:
+                await mem.learn_decision(store, k, {"runId": req.run_id})
         else:
             error = error or f"submit_drafts not accepted: {json.dumps(answer)[:300]}"
             status = "failed"
@@ -378,7 +428,7 @@ async def _remember(
         # so remember only the owner's decisions, never a guess at drafted themes.
         for f_theme in {u["theme"] for u in unlearned if u["theme"]}:
             await mem.put_theme(store, f_theme, memory_themes[f_theme])
-        await _learn(store, run, state, unlearned)
+        await _learn(store, run, unlearned)
         return
     ids = _draft_ids(answer)
     themes = state.get("themes") or {}
@@ -468,7 +518,7 @@ async def _remember(
                 ),
             },
         )
-    await _learn(store, run, state, unlearned)
+    await _learn(store, run, unlearned)
     await mem.mark_seen(store, mem.note_keys(req.notes))
     await mem.put_single_kinds(store, words_key(req), run.single_kinds_read)
     await mem.mark_signals_seen(store, [s.source_ref for s in req.signals])
@@ -477,14 +527,8 @@ async def _remember(
 async def _learn(
     store: BaseStore,
     run: HubRun,
-    state: Dict[str, Any],
     unlearned: List[Dict[str, Any]],
 ) -> None:
-    lessons = {
-        lesson["decisionId"]: lesson["lesson"]
-        for lesson in (state.get("finish") or {}).get("lessons") or []
-        if lesson.get("decisionId")
-    }
     for u in unlearned:
         f = u["f"]
         await mem.learn_decision(
@@ -493,7 +537,6 @@ async def _learn(
             {
                 "origin": f.origin,
                 "theme": u["theme"],
-                "lesson": lessons.get(f.decision_id),
                 "runId": run.request.run_id,
             },
         )

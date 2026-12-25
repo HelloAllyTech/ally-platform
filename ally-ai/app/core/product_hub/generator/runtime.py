@@ -16,13 +16,17 @@ from __future__ import annotations
 import math
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Protocol
+from typing import Any, Callable, Dict, List, Optional, Protocol, Set
+
+from langgraph.errors import NodeError
+from langgraph.types import Command, RetryPolicy, default_retry_on
 
 from app.core.llm.dispatch import PROVIDER_GEMINI
 from app.core.llm_usage.emitter import emit_llm_usage
 from app.core.llm_usage.tasks import LLMTask
 from app.core.product_hub.generator import prompts
 from app.core.product_hub.generator.schemas import GeneratorRunRequest
+from app.core.product_hub.generator.state import SubagentState
 from app.core.strategy_agent.gateway import StrategyGateway
 from app.core.strategy_agent.guard import RunGuard, default_models_factory
 from app.core.strategy_agent.schemas import ModelPrice, RoleSpec
@@ -150,6 +154,27 @@ async def google_embed(model: str, texts: List[str]) -> List[List[float]]:
     return await client.aembed_documents(texts)
 
 
+def transient(e: Exception) -> bool:
+    return isinstance(e, TimeoutError) or default_retry_on(e)
+
+
+#: 12-25: one idea's step, tried again after an error that may pass.
+RETRY = RetryPolicy(retry_on=transient)
+
+
+def not_judged(run: "HubRun"):
+    """The error handler of a step that kept failing: that idea alone is not judged,
+    and ally-be puts it back in line. The other ideas go on."""
+
+    def handler(state: SubagentState, error: NodeError) -> Command:
+        key, name = state["key"], type(error.error).__name__
+        run.step(f"{error.node}:{key}", "failed", time.monotonic(), error=name)
+        verdict = {"passed": False, "reason": f"not reviewed ({name})"}
+        return Command(update={"verdicts": {key: verdict}}, goto="report")
+
+    return handler
+
+
 class BudgetSpentError(Exception):
     """The next call could pass the run's cap: it never started."""
 
@@ -180,6 +205,15 @@ class HubRun:
     single_kinds: Dict[str, float] = field(default_factory=dict)
     #: The same, read by this run.
     single_kinds_read: Dict[str, float] = field(default_factory=dict)
+    #: 12-25: theme keys held to ask a person, each draft's one retry (theme key ->
+    #: whether it passed after) and what a passed one taught about sources.
+    held: Set[str] = field(default_factory=set)
+    retries: Dict[str, bool] = field(default_factory=dict)
+    source_slips: Dict[str, str] = field(default_factory=dict)
+    #: question id -> what the decision model read in its answer (asking.py), and the
+    #: lessons and examples each idea is written with (lessons.py).
+    readings: Dict[str, Dict[str, float]] = field(default_factory=dict)
+    to_writer: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     def step(self, name: str, status: str, started: float, **extra: Any) -> None:
         self.steps.append(

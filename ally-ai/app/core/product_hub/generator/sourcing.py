@@ -182,9 +182,10 @@ async def _without(
 
 
 async def source_or_remove(
-    run: HubRun, key: str, draft: Dict[str, Any]
+    run: HubRun, key: str, draft: Dict[str, Any], rewrite: bool = True
 ) -> Optional[Dict[str, Any]]:
-    """The draft with every claim sourced, or None when the one try failed."""
+    """The draft with every claim sourced, or None when the one try failed. Taking a
+    sentence out is the draft's one retry; without `rewrite` it was already used."""
     started = time.monotonic()
     bad = unsourced(draft)
     # What Ally has and how much it is used never show that someone has a problem.
@@ -229,6 +230,10 @@ async def source_or_remove(
                 return None
         new: Optional[Dict[str, Any]] = {**draft, "claims": claims}
         if gone:
+            if not rewrite:
+                failed("already written again once")
+                return None
+            run.retries[key] = False
             words = [c["text"] for c in gone]
             new = await _without(run, {**draft, "claims": claims}, words)
             if new is None:
@@ -243,6 +248,8 @@ async def source_or_remove(
     except dm.DecisionError as e:
         failed(str(e)[:160])
         return None
+    if gone or len(cited) < len(bad):
+        run.source_slips[key] = "removed" if gone else "strategy"
     run.step(
         f"source:{key}",
         "ok",

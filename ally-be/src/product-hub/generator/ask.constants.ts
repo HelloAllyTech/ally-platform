@@ -58,8 +58,26 @@ export const LESSON_FROM = [
   'check',
 ] as const;
 export type LessonFrom = (typeof LESSON_FROM)[number];
-export const LESSON_STATUSES = ['active', 'replaced', 'removed'] as const;
+export const LESSON_STATUSES = [
+  'active',
+  'replaced',
+  'retired',
+  'removed',
+] as const;
 export type LessonStatus = (typeof LESSON_STATUSES)[number];
+/**
+ * Why the agent changed a lesson. From looking at the list: people went `against` it, the problem
+ * it warns of came `again`, or two said the `same` or `clash`ed. While learning: a `newer` one says
+ * it, or the list was `full`.
+ */
+export const LESSON_CARE = ['against', 'again', 'same', 'clash'] as const;
+export type LessonCare = (typeof LESSON_CARE)[number];
+export interface LessonChanged {
+  kind: LessonCare | 'newer' | 'full';
+  /** How many of the decided proposals (`of`) said so; 0 when it wasn't about proposals. */
+  count: number;
+  of: number;
+}
 
 export const ASK_LIMITS = {
   /** Questions one idea may ask before it is written up. */
@@ -70,6 +88,12 @@ export const ASK_LIMITS = {
   PER_RUN: 3,
   LESSONS_MAX: 10,
   LESSON_MAX: 240,
+  /** New decisions on proposals written with a lesson before the agent looks at how it does. */
+  LESSON_DECIDED_MIN: 3,
+  /** The newest decisions it then reads. */
+  LESSON_OUTCOMES_MAX: 12,
+  /** How long a change of the agent's shows in Settings, with its undo. */
+  LESSON_CHANGES_DAYS: 60,
   EXAMPLES_MAX: 3,
   /** Fewer accepted proposals than this: no examples are sent, so none becomes a template. */
   EXAMPLES_MIN: 2,
@@ -85,6 +109,22 @@ export interface LessonView {
   /** The proposal it came from, when there is one to name. */
   about: string | null;
   createdAt: string;
+  /** Null until a run compared it with the others. */
+  lookedAt: string | null;
+  /** A person put it back; the agent leaves it alone. */
+  pinned: boolean;
+}
+
+/** `GET hub-agent/lessons`: what the agent changed in the list, the newest first. */
+export interface LessonChangeView extends LessonChanged {
+  /** Of one of the lessons it changed: what `restore` takes. */
+  id: string;
+  was: string[];
+  /** The lesson that stands there now; null when none does. */
+  now: string | null;
+  at: string;
+  /** Not once the lesson that stands there now was itself changed or removed. */
+  canUndo: boolean;
 }
 
 /** `GET hub-agent/overrules`: only checks with enough decisions. */

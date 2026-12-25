@@ -324,6 +324,30 @@ describePg('Notes, in Postgres (12-15)', () => {
       [draftId],
     );
     expect((await store.draftsOf([a]))[0].dropReason).toBe('no claims');
+    // 12-25: the answer that ended an idea, and the item it is the same as.
+    const [{ code }] = await q.query(
+      `WITH i AS (
+         INSERT INTO "product_hub_ideas" ("kind", "status", "words", "source", "title", "ownerUserId", "state")
+         VALUES ('idea', 'new', 'w', 'typed', '[TEST] voice notes', $1, 'opportunity') RETURNING "id")
+       INSERT INTO "product_hub_opportunities" ("ideaId", "code")
+       SELECT "id", 'OPP-99901' FROM i RETURNING "code"`,
+      [author],
+    );
+    const answer = { name: 'Asha', text: 'Same as that one' };
+    await q.query(
+      `UPDATE "product_hub_generated_drafts"
+          SET "state" = 'lapsed', "dropReason" = 'stopped:same_as:q2:' || $2::text,
+              "waiting" = '{"kind":"evidence","missing":"m"}',
+              "questions" = $3::jsonb WHERE "id" = $1`,
+      [draftId, code, JSON.stringify([{ id: 'q1' }, { id: 'q2', answer }])],
+    );
+    expect(await store.draftsOf([a])).toEqual([
+      expect.objectContaining({
+        waiting: { kind: 'evidence', missing: 'm' },
+        stopAnswer: answer,
+        sameAsTitle: '[TEST] voice notes',
+      }),
+    ]);
     expect(await store.topicsOf([])).toEqual([]);
     expect((await store.hubSettings()).ownerIds).toBeInstanceOf(Array);
   });

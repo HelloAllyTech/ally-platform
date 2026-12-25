@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 
 import {
   type HubAgentRun,
+  type HubAgentRunDetail,
   useGetHubAgentRunQuery,
   useGetHubAgentRunsQuery,
 } from "@api/productHubGenerator";
@@ -58,7 +59,10 @@ export const runResult = (run: HubAgentRun, written: number): string =>
 
 /** A dropped draft's reason in plain words: the Hub's own checks are translated; the agent's kept. */
 const droppedReason = (d: { reason: string; by: "agent" | "gate" }): string => {
-  if (d.by === "agent") return d.reason.replace(/^not a good opportunity by our definitions: /, "");
+  if (d.by === "agent")
+    return d.reason
+      .replace(/^not a good opportunity by our definitions: /, "")
+      .replace(/; nobody was asked: .*$/s, "");
   const x = r.dropped;
   const quoted = /"([^"]+)"/.exec(d.reason)?.[1] ?? "";
   if (d.reason.startsWith("below the evidence bar")) return x.evidence;
@@ -146,6 +150,32 @@ export const HubAgentRuns: React.FC = () => {
   );
 };
 
+const DraftRows: React.FC<{ drafts: HubAgentRunDetail["drafts"] }> = ({ drafts }) => (
+  <ul className="m-0 list-none border-0 border-t border-solid border-border-light p-0">
+    {drafts.map(d => (
+      <li
+        key={d.id}
+        data-testid="hub-agent-run-draft"
+        className="flex flex-wrap gap-x-4 gap-y-1 border-0 border-b border-solid border-border-light py-3 text-sm"
+      >
+        <Link
+          to={hubPath.generatedDraft(d.id)}
+          className="min-w-0 flex-[1_1_240px] font-medium text-typography-900"
+        >
+          {d.title}
+        </Link>
+        <span className="text-typography-700">
+          {Object.entries(d.signalMix ?? {})
+            .map(([k, n]) => hubAgentCopy.draft.mix(k, n))
+            .join(", ")}
+          {d.exploration ? ` · ${hubAgentCopy.draft.trying}` : ""}
+        </span>
+        <span className="w-56">{d.code ?? hubAgentCopy.draft.states[d.state] ?? d.state}</span>
+      </li>
+    ))}
+  </ul>
+);
+
 /**
  * Chunk 13g (canvas "A run's report"): what one run read, the drafts it wrote, those it didn't
  * write and why, and what it is watching. Plain words: stop reasons and sources are translated.
@@ -155,8 +185,19 @@ export const HubAgentRunPage: React.FC = () => {
   const { data: run, isLoading, isError } = useGetHubAgentRunQuery(id, { skip: !id });
   if (isLoading) return <InlineLoading description="" />;
   if (isError || !run) return <p className="m-0 text-sm">{r.notFound}</p>;
-  const written = run.drafts.filter(d => d.state !== "dropped");
-  const dropped = run.report?.dropped ?? [];
+  // An idea waiting for an answer isn't written up yet.
+  const waiting = run.drafts.filter(d => d.state === "waiting");
+  const written = run.drafts.filter(d => d.state !== "dropped" && d.state !== "waiting");
+  const notWritten = [
+    ...(run.report?.stopped ?? []).map(x => ({
+      title: x.title || hubAgentCopy.draft.subject(""),
+      why: x.kind === "same_as" ? r.stoppedSame(x.code) : r.stoppedNotAProblem,
+    })),
+    ...(run.report?.dropped ?? []).map(d => ({
+      title: d.title || hubAgentCopy.draft.subject(d.themeKey),
+      why: droppedReason(d),
+    })),
+  ];
   const watching = run.report?.watching ?? [];
   const figures: [string, string][] = [
     [String(run.inputCounts.notes ?? 0), r.figures.notes],
@@ -198,51 +239,29 @@ export const HubAgentRunPage: React.FC = () => {
       <section className="flex flex-col gap-1">
         <h3 className="m-0 text-base font-semibold">{r.written}</h3>
         {written.length ? (
-          <ul className="m-0 list-none border-0 border-t border-solid border-border-light p-0">
-            {written.map(d => (
-              <li
-                key={d.id}
-                data-testid="hub-agent-run-draft"
-                className="flex flex-wrap gap-x-4 gap-y-1 border-0 border-b border-solid border-border-light py-3 text-sm"
-              >
-                <Link
-                  to={hubPath.generatedDraft(d.id)}
-                  className="min-w-0 flex-[1_1_240px] font-medium text-typography-900"
-                >
-                  {d.title}
-                </Link>
-                <span className="text-typography-700">
-                  {Object.entries(d.signalMix ?? {})
-                    .map(([k, n]) => hubAgentCopy.draft.mix(k, n))
-                    .join(", ")}
-                  {d.exploration ? ` · ${hubAgentCopy.draft.trying}` : ""}
-                </span>
-                <span className="w-56">
-                  {d.code ?? hubAgentCopy.draft.states[d.state] ?? d.state}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <DraftRows drafts={written} />
         ) : (
           <p className="m-0 text-sm text-typography-700">{r.noneWritten}</p>
         )}
       </section>
-      {dropped.length > 0 && (
+      {waiting.length > 0 && (
+        <section className="flex flex-col gap-1">
+          <h3 className="m-0 text-base font-semibold">{hubAgentCopy.draft.states.waiting}</h3>
+          <DraftRows drafts={waiting} />
+        </section>
+      )}
+      {notWritten.length > 0 && (
         <section className="flex flex-col gap-1">
           <h3 className="m-0 text-base font-semibold">{r.notWritten}</h3>
           <ul className="m-0 list-none border-0 border-t border-solid border-border-light p-0">
-            {dropped.map((d, i) => (
+            {notWritten.map((d, i) => (
               <li
-                key={`${d.themeKey}-${i}`}
+                key={`${d.title}-${i}`}
                 data-testid="hub-agent-run-dropped"
                 className="flex flex-wrap gap-x-4 border-0 border-b border-solid border-border-light py-2 text-sm"
               >
-                <span className="min-w-0 flex-[1_1_200px]">
-                  {d.title || hubAgentCopy.draft.subject(d.themeKey)}
-                </span>
-                <span className="min-w-0 flex-[2_1_320px] text-typography-700">
-                  {droppedReason(d)}
-                </span>
+                <span className="min-w-0 flex-[1_1_200px]">{d.title}</span>
+                <span className="min-w-0 flex-[2_1_320px] text-typography-700">{d.why}</span>
               </li>
             ))}
           </ul>

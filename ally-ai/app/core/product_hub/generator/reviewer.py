@@ -2,9 +2,12 @@
 
     plan --Send(draft)--> review_one (parallel) --> report
 
-Small slips are put right first (`slips.py`), an answer left empty is written once
-more, and an unsourced claim gets one repair try (`sourcing.py`, all 12-25). Code
-checks come next (rule 3), and a draft that fails any is dropped without a review:
+Small slips are put right first (`slips.py`), and a sentence a signal does say is
+cited (`sourcing.py`). A draft that fails a check a rewrite can fix gets one retry in
+all (12-25): the check's own words say what went wrong, the draft is written again
+with them, and every check runs again in full. What it still lacks may be asked of a
+person instead of dropped (`asking.py`). Code checks come first (rule 3), and a draft
+that fails any is dropped without a review:
 
 - the summary has at most two sentences; every required PRD section is filled;
 - every claim cites at least one signal of the draft; every note is from the run's
@@ -25,10 +28,12 @@ to the product owner with a remark naming the other work. Every drop keeps its r
 for the run report (owner, 12-15: a draft that fails is dropped).
 
 With the Opportunity case's criteria (the checklist people edit in Settings), the same
-call says whether each answer passes its check. The answers that don't are rewritten
-once, from the same signals, and the draft is reviewed again. What still fails never
-drops the draft: it goes to the product owner marked not met, and ally-be doesn't
-count it as evidence.
+call says whether each answer passes its check. The answers that don't are what the
+retry rewrites, from the same signals. What still fails never drops the draft: it goes
+to the product owner marked not met, and ally-be doesn't count it as evidence.
+
+`doubts` tell the product owner what a check was not sure about. A clear no still
+drops the draft.
 """
 
 from __future__ import annotations
@@ -37,20 +42,26 @@ import json
 import re
 import time
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Literal, NamedTuple, Optional, Set, Tuple
 
 from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from app.core.product_hub.generator.asking import answer_source_ref, ask, kinds_left
+from app.core.product_hub.generator.candidates import NON_GOAL_MIN, classify_one
 from app.core.product_hub.generator.decisions import (
     SAME_CHANGE_MIN,
     SAME_CHANGE_SHOWN,
     same_change,
 )
 from app.core.product_hub.generator.drafter import read_claims, readable_ids
+from app.core.product_hub.generator.lessons import read_by_writer
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
-from app.core.product_hub.generator.runtime import NOT_GOOD, HubRun
+from app.core.product_hub.generator.mini_prd import ITEMS_MAX, STORIES_MAX
+from app.core.product_hub.generator.prompts import BORDERLINE_ASK, FIX, READ_ASK
+from app.core.product_hub.generator.runtime import NOT_GOOD, RETRY, HubRun, not_judged
+from app.core.product_hub.generator.schemas import CandidateIn
 from app.core.product_hub.generator.signals import (
     BELOW_BAR,
     CONTEXT_SOURCES,
@@ -84,9 +95,6 @@ REVIEW_SCHEMA: Dict[str, Any] = {
 }
 
 
-#: Rewrites of the answers that fail the checklist, before the draft goes on.
-CHECKLIST_REWRITES = 1
-
 CHECKLIST_ASK = (
     "\n\nAlso judge the draft's prd against caseCriteria, one entry per criterion key "
     "in `checklist`: yes only when the answer passes its check as worded. An answer "
@@ -102,19 +110,49 @@ GOOD_ASK = (
     "out; a missing detail is not a no, and neither is repeating other work, which is "
     "not_duplicate's question alone. For a no, the evidence is one plain sentence "
     'that starts "This looks too big, because", "This looks too small, because" or '
-    '"This doesn\'t look like an opportunity yet, because" and names what shows it.'
+    '"This doesn\'t look like an opportunity yet, because" and names what shows it. '
+    "problem says which of these it is, or none for a yes."
 )
+MISFITS = ["none", "too_big", "too_small", "not_yet"]
 
 
-def review_schema(keys: List[str], good: bool = False) -> Dict[str, Any]:
+#: P(a non-goal rules the work out) at or above this is a doubt; at
+#: `candidates.NON_GOAL_MIN` nobody is asked how to save the idea.
+NON_GOAL_DOUBT = 0.4
+
+
+class Failed(NamedTuple):
+    """The first acceptance check a draft failed: which kind, and in words."""
+
+    kind: Literal["proposed", "empty", "unsourced", "bar", "nothing_new", "shape"]
+    text: str
+
+
+#: Checks a person may know the answer to; for the rest no answer could help.
+MAY_KNOW = ("empty", "unsourced", "bar")
+
+
+def review_schema(
+    keys: List[str], good: bool = False, doubts: bool = False
+) -> Dict[str, Any]:
     """The review's answer, with one judgement per criterion when there are any, and
     one against the definitions when they were sent."""
     one = REVIEW_SCHEMA["properties"]["supported"]
     base = REVIEW_SCHEMA
     if good:
+        answers = ["yes", "borderline", "no"] if doubts else ["yes", "no"]
+        fit = {
+            "type": "object",
+            "properties": {
+                **one["properties"],
+                "answer": {"type": "string", "enum": answers},
+                "problem": {"type": "string", "enum": MISFITS},
+            },
+            "required": [*one["required"], "problem"],
+        }
         base = {
             **base,
-            "properties": {**base["properties"], "good_opportunity": one},
+            "properties": {**base["properties"], "good_opportunity": fit},
             "required": [*base["required"], "good_opportunity"],
         }
     if not keys:
@@ -133,10 +171,17 @@ def review_schema(keys: List[str], good: bool = False) -> Dict[str, Any]:
     }
 
 
-def rewrite_schema(keys: List[str]) -> Dict[str, Any]:
+def rewrite_schema(keys: List[str], whole: bool = False) -> Dict[str, Any]:
+    head = {
+        "title": {"type": "string"},
+        "summary": {"type": "string", "description": "At most two sentences."},
+        "userStories": {"type": "array", "items": {"type": "string"}},
+        "notIncluded": {"type": "array", "items": {"type": "string"}},
+    }
     return {
         "type": "object",
         "properties": {
+            **(head if whole else {}),
             "answers": {
                 "type": "object",
                 "properties": {k: {"type": "string"} for k in keys},
@@ -155,7 +200,7 @@ def rewrite_schema(keys: List[str]) -> Dict[str, Any]:
                 },
             },
         },
-        "required": ["answers", "claims"],
+        "required": [*(head if whole else {}), "answers", "claims"],
     }
 
 
@@ -197,58 +242,85 @@ def code_checks(
     already_proposed: Optional[str] = None,
     rejected_at: Optional[str] = None,
     picked: bool = False,
-) -> Optional[str]:
-    """The first failed acceptance check, in words, or None."""
+) -> Optional[Failed]:
+    """The first failed acceptance check, or None."""
     req = run.request
     if already_proposed:
-        return (
+        return Failed(
+            "proposed",
             f"already proposed in {already_proposed} (waiting with the product owner "
-            "or accepted)"
+            "or accepted)",
         )
     note_ids = {n.id for n in req.notes}
     packed_refs = {packed_ref(s.source_ref) for s in req.signals}
     if not draft.get("summary"):
-        return "no summary"
+        return Failed("shape", "no summary")
     if sentences(draft["summary"]) > 2:
-        return "summary is longer than two sentences"
+        return Failed("shape", "summary is longer than two sentences")
     empty = [s for s, v in (draft.get("prd") or {}).items() if not v]
     if empty:
-        return f"PRD section(s) left empty: {', '.join(empty)}"
+        return Failed("empty", f"PRD section(s) left empty: {', '.join(empty)}")
     signals = {s["ref"]: s for s in draft.get("signals") or []}
-    # Piece 9: a 👍 candidate's stored signals are this draft run's inputs.
-    chosen = {x.ref for c in req.candidates for x in c.signals}
+    # Piece 9: a 👍 candidate's stored signals are this draft run's inputs, and so is
+    # what people answered while it waited.
+    chosen = {x.ref for c in req.candidates for x in c.signals} | {
+        packed_ref(answer_source_ref(c, a)) for c in req.candidates for a in c.answers
+    }
     for s in signals.values():
         if s["ref"] in chosen:
             continue
         if s.get("noteId") and s["noteId"] not in note_ids:
-            return f"signal {s['ref']} is not a note from this run's inputs"
+            return Failed(
+                "shape", f"signal {s['ref']} is not a note from this run's inputs"
+            )
         if s.get("packed") and s["ref"] not in packed_refs:
-            return f"signal {s['ref']} is not a signal from this run's inputs"
+            return Failed(
+                "shape", f"signal {s['ref']} is not a signal from this run's inputs"
+            )
         if (
             not s.get("noteId")
             and not s.get("packed")
             and s.get("sourceRef") not in run.returned_refs
         ):
-            return f"signal {s['ref']} did not come from a tool in this run"
+            return Failed(
+                "shape", f"signal {s['ref']} did not come from a tool in this run"
+            )
     claims = draft.get("claims") or []
     if not claims:
-        return "no claims"
+        return Failed("shape", "no claims")
     bare = unsourced(draft)
     if bare:
-        return f"claim without a cited signal: {bare[0]['text'][:60]!r}"
+        return Failed(
+            "unsourced", f"claim without a cited signal: {bare[0]['text'][:60]!r}"
+        )
     # ally-be's gate drops a draft whose claim cites a signal it does not list (12-18:
     # the drafter did that on 1 of 4 eval runs), so the reviewer sends it back first.
     stray = [r for c in claims for r in c.get("signalRefs") or [] if r not in signals]
     if stray:
-        return f"a claim cites {stray[0]}, a signal the draft does not list"
+        return Failed(
+            "shape", f"a claim cites {stray[0]}, a signal the draft does not list"
+        )
     support = [s for s in signals.values() if s.get("bears") != "contradicts"]
     # A person who picked it has weighed how little there is (ally-be's gate agrees).
     missing = None if picked else meets_bar(support, req.evidence_bar)
     if missing:
-        return f"{BELOW_BAR}: {missing}"
+        return Failed("bar", f"{BELOW_BAR}: {missing}")
     for q in draft.get("questions") or []:
         if not 2 <= len(q.get("proposedAnswers") or []) <= 4:
-            return f"question without 2 to 4 proposed answers: {q['text'][:60]!r}"
+            return Failed(
+                "shape", f"question without 2 to 4 proposed answers: {q['text'][:60]!r}"
+            )
+    old = nothing_new(draft, rejected_sources, rejected_at)
+    return Failed("nothing_new", old) if old else None
+
+
+def nothing_new(
+    draft: Dict[str, Any],
+    rejected_sources: Optional[Set[str]],
+    rejected_at: Optional[str] = None,
+) -> Optional[str]:
+    """Why the draft only repeats what the product owner turned down, or None."""
+    support = [s for s in draft["signals"] if s.get("bears") != "contradicts"]
     for o in draft.get("duplicates") or []:
         # The decision model's P(same change) against every open Opportunity, never
         # cosine (12-17: unrelated pairs reached 0.86, true duplicates ranked 6th to
@@ -279,6 +351,37 @@ def code_checks(
                 "new source"
             )
     return None
+
+
+def remembered_as(
+    memory_themes: Dict[str, Dict[str, Any]], key: str, refs: Iterable[str]
+) -> Dict[str, Any]:
+    """What memory holds of this theme, whatever it is called now."""
+    known = memory_themes.get(key) or {}
+    if known.get("status") in ("rejected", "drafted"):
+        return known
+    alias = match_by_notes(memory_themes, note_ids_of(refs))
+    return memory_themes[alias] if alias else known
+
+
+def rejected_on(remembered: Dict[str, Any]) -> Optional[Set[str]]:
+    """The sources a rejected theme rested on; None when it was not rejected."""
+    if remembered.get("status") != "rejected":
+        return None
+    return set(remembered.get("sources") or [PERSON])
+
+
+def settled(draft: Dict[str, Any], remembered: Dict[str, Any]) -> bool:
+    """Whether no answer could help: it was proposed before, it may repeat open or
+    finished work, or it was turned down and nothing is new."""
+    return bool(
+        remembered.get("status") == "drafted"
+        or any(
+            o["sameChange"] >= SAME_CHANGE_MIN and not turned_down(o)
+            for o in draft.get("duplicates") or []
+        )
+        or nothing_new(draft, rejected_on(remembered), remembered.get("rejectedAt"))
+    )
 
 
 def turned_down(o: Dict[str, Any]) -> bool:
@@ -377,12 +480,30 @@ async def duplicates_of(
     return sorted(found, key=lambda o: -o["sameChange"])
 
 
+async def settled_first(
+    run: HubRun,
+    memory_themes: Dict[str, Dict[str, Any]],
+    c: CandidateIn,
+    theme: Dict[str, Any],
+) -> bool:
+    """`settled`, for an idea that has no draft yet."""
+    idea = {
+        "title": c.title,
+        "summary": c.problem,
+        "signals": list(theme["signals"].values()),
+    }
+    if run.request.decision_checks and run.request.opportunities:
+        idea["duplicates"] = await duplicates_of(run, c.theme_key, idea)
+    return settled(idea, remembered_as(memory_themes, c.theme_key, theme["refs"]))
+
+
 def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
     req = run.request
     case = list(req.case_criteria)
     case_keys = [c.key for c in case]
     required = {c.key for c in case if c.required}
     optional = set(case_keys) - required
+    by_key = {c.theme_key: c for c in req.candidates}
     #: The themes a person picked; the agent's own picks keep every rule.
     picked = {
         c.theme_key
@@ -391,31 +512,45 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
     }
 
     async def rewrite(
-        key: str, draft: Dict[str, Any], unmet: List[Dict[str, Any]]
+        key: str, draft: Dict[str, Any], failing: Dict[str, str], wrong: str, fix: str
     ) -> Optional[Dict[str, Any]]:
-        """The draft with its failing answers written again from the same signals, or
-        None when the call gave nothing new."""
+        """The draft's one retry: the `failing` answers (key -> what is missing), or
+        the whole draft with none, written again from the same signals with a note on
+        what went wrong. None when the call gave nothing new."""
+        run.retries[key] = False
         started = time.monotonic()
-        failing = {x["key"]: x["why"] for x in unmet}
+        whole = not failing
+        keys = list(failing) or list(draft["prd"])
         role = run.roles["drafter"].model_copy(
             update={
-                "answer_schema": rewrite_schema(list(failing)),
+                "answer_schema": rewrite_schema(keys, whole),
                 "schema_name": "submit_rewrite",
             }
         )
+        words = {c.key: c for c in case}
+        mini = draft.get("miniPrd") or {}
         body = {
+            "whatWentWrong": wrong[:600],
+            "whatToDoDifferently": fix,
             "title": draft["title"],
             "summary": draft["summary"],
             "answers": draft["prd"],
+            **(
+                {
+                    "userStories": mini.get("userStories") or [],
+                    "notIncluded": mini.get("notIncluded") or [],
+                }
+                if whole
+                else {}
+            ),
             "failed": [
                 {
-                    "key": c.key,
-                    "label": c.label,
-                    "check": c.check,
-                    "missing": failing[c.key],
+                    "key": k,
+                    "label": words[k].label if k in words else k,
+                    "check": words[k].check if k in words else "",
+                    "missing": failing.get(k, ""),
                 }
-                for c in case
-                if c.key in failing
+                for k in keys
             ],
             "signals": [
                 {
@@ -429,13 +564,24 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 {"id": g.id, "statement": g.statement} for g in req.strategy.goals
             ],
         }
+        learned = await read_by_writer(
+            run, key, f"{draft['title']}. {draft['summary']}"
+        )
+        body.update(learned)
         out = await run.guard.structured(
             "drafter",
             role,
-            "These answers of your draft failed their checks. Write only those again, "
-            "from the signals only, in one to three plain sentences each. Where the "
+            (
+                "Your draft failed a check. Write it again, every answer included, "
+                if whole
+                else "These answers of your draft failed their checks. Write only "
+                "those again, "
+            )
+            + "from the signals only, in one to three plain sentences each. Where the "
             "signals can't settle one, say plainly what is unknown: never invent it. "
-            "Add a claim, with its refs, for each fact you newly rely on.\n\n"
+            "Add a claim, with its refs, for each fact you newly rely on."
+            + (READ_ASK if learned else "")
+            + "\n\n"
             + json.dumps(body, ensure_ascii=False),
         )
         if out.status == "budget":
@@ -447,12 +593,13 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             cost_usd=round(out.cost_usd, 4),
             model=out.model,
             error=out.error,
+            reason=wrong[:300],
         )
         v = out.value or {}
         goals = {g.id: g.statement for g in req.strategy.goals}
         given = v.get("answers") if isinstance(v.get("answers"), dict) else {}
         answers = {
-            k: readable_ids(str(given.get(k) or "").strip(), goals) for k in failing
+            k: readable_ids(str(given.get(k) or "").strip(), goals) for k in keys
         }
         answers = {k: t for k, t in answers.items() if t and t != draft["prd"].get(k)}
         if out.status != "ok" or not answers:
@@ -464,13 +611,25 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             )
             if c["section"] in answers and c["signalRefs"]
         ]
-        return {
+        better = {
             **draft,
             "prd": {**draft["prd"], **answers},
             # A rewritten answer's old claims no longer describe it.
             "claims": [c for c in draft["claims"] if c["section"] not in answers]
             + claims,
         }
+        if whole:
+            for k in ("title", "summary"):
+                better[k] = readable_ids(str(v.get(k) or "").strip(), goals) or draft[k]
+            lines = {
+                k: [str(x).strip() for x in v.get(k) or [] if str(x).strip()][:most]
+                for k, most in (
+                    ("userStories", STORIES_MAX),
+                    ("notIncluded", ITEMS_MAX),
+                )
+            }
+            better["miniPrd"] = {**mini, **{k: x for k, x in lines.items() if x}}
+        return better
 
     def plan(state: SubagentState):
         drafts = state.get("drafts") or {}
@@ -493,34 +652,35 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         draft = state["drafts"][key]
         theme = (state.get("themes") or {}).get(key) or {}
         started = time.monotonic()
-        remembered = memory_themes.get(key) or {}
-        if remembered.get("status") not in ("rejected", "drafted"):
-            # Renamed since? The same notes mean the same theme.
-            alias = match_by_notes(memory_themes, note_ids_of(theme.get("refs") or []))
-            if alias:
-                remembered = memory_themes[alias]
-        rejected_sources = (
-            set(remembered.get("sources") or [PERSON])
-            if remembered.get("status") == "rejected"
-            else None
-        )
+        remembered = remembered_as(memory_themes, key, theme.get("refs") or [])
+        rejected_sources = rejected_on(remembered)
         proposed = (
             str(remembered.get("runId") or "an earlier run")
             if remembered.get("status") == "drafted"
             else None
         )
-        draft = tidy(draft, optional)
-        blank = [
-            {"key": k, "why": "It was left empty."}
-            for k in case_keys
-            if k in draft["prd"] and not draft["prd"][k]
-        ]
-        if blank and not proposed and not run.stopped_for_budget:
-            draft = await rewrite(key, draft, blank) or draft
-        if req.decision_checks and req.opportunities and not proposed:
-            draft = {**draft, "duplicates": await duplicates_of(run, key, draft)}
+        candidate = by_key.get(key)
 
-        def check(d: Dict[str, Any]) -> Optional[str]:
+        async def ended(
+            why: str,
+            now: Dict[str, Any],
+            may_know: bool = False,
+            empty: Optional[List[str]] = None,
+        ) -> Dict[str, Any]:
+            """Dropped, unless a person may know what is missing: then the model says
+            whether and what to ask."""
+            verdict: Dict[str, Any] = {"passed": False, "reason": why}
+            if (
+                may_know
+                and candidate
+                and kinds_left(run, candidate)
+                and not settled(now, remembered)
+                and await non_goal_p(now) < NON_GOAL_MIN
+            ):
+                verdict = await ask(run, candidate, why, now["signals"], now, empty)
+            return {"verdicts": {key: verdict}}
+
+        def check(d: Dict[str, Any]) -> Optional[Failed]:
             return code_checks(
                 run,
                 d,
@@ -531,39 +691,115 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 picked=key in picked,
             )
 
+        async def with_duplicates(d: Dict[str, Any]) -> Dict[str, Any]:
+            if not req.decision_checks or not req.opportunities or proposed:
+                return d
+            return {**d, "duplicates": await duplicates_of(run, key, d)}
+
+        def may_retry() -> bool:
+            return key not in run.retries and not run.stopped_for_budget
+
+        draft = tidy(draft, optional)
+        blank = {k: "It was left empty." for k in empty_answers(draft)}
+        if blank and not proposed and may_retry():
+            wrong = f"Left empty: {', '.join(blank)}."
+            draft = await rewrite(key, draft, blank, wrong, FIX["blank"]) or draft
+        draft = await with_duplicates(draft)
         reason = check(draft)
         if unsourced(draft) and not run.stopped_for_budget:
             # One try, unless the draft fails another check anyway.
             sourced = [c for c in draft["claims"] if c.get("signalRefs")]
             other = check({**draft, "claims": sourced}) if sourced else None
-            fixed = None if other else await source_or_remove(run, key, draft)
+            fixed = (
+                None
+                if other
+                else await source_or_remove(run, key, draft, rewrite=may_retry())
+            )
             if fixed:
                 draft = tidy(fixed, optional)
                 reason = check(draft)
             else:
                 reason = other or reason
         if reason:
-            run.step(f"review:{key}", "dropped", started, reason=reason)
-            return {"verdicts": {key: {"passed": False, "reason": reason}}}
+            run.step(f"review:{key}", "dropped", started, reason=reason.text)
+            may_know = reason.kind in MAY_KNOW
+            return await ended(reason.text, draft, may_know, empty_answers(draft))
+        used_before = key in run.retries
         verdict = await judge(key, draft, remembered, rejected_sources)
-        for _ in range(CHECKLIST_REWRITES):
-            unmet = [
-                x
+        fault = to_fix(verdict)
+        if fault and may_retry():
+            failing, wrong, fix = fault
+            better = await rewrite(key, draft, failing, wrong, fix)
+            if better:
+                better = tidy(better, optional)
+                if not failing:
+                    better = await with_duplicates(better)
+                    if unsourced(better):
+                        better = await source_or_remove(run, key, better, rewrite=False)
+            # The rewrite may not break a rule the first version kept.
+            if better and not check(better):
+                again = await judge(key, better, remembered, rejected_sources)
+                # Never lose a good draft to its rewrite: keep the version that passed.
+                if not verdict["passed"] or (
+                    again["passed"] and unmet_count(again) < unmet_count(verdict)
+                ):
+                    draft, verdict = better, again
+                    if again["passed"]:
+                        run.retries[key] = True
+        if not verdict["passed"]:
+            if verdict.get("unfit"):
+                return {"verdicts": {key: verdict}}
+            failed = verdict.get("failed") or []
+            may_know = bool(failed) and "not_duplicate" not in failed
+            return await ended(verdict["reason"], draft, may_know)
+        if used_before:
+            run.retries[key] = True
+        p = await non_goal_p(draft) if req.ask_limits else 0.0
+        if p >= NON_GOAL_DOUBT:
+            verdict["doubts"].append(
+                {"check": "non_goal", "text": "This may be work we said we won't do."}
+            )
+        if key in picked and meets_bar(
+            [s for s in draft["signals"] if s.get("bears") != "contradicts"],
+            req.evidence_bar,
+        ):
+            verdict["doubts"].append(
+                {"check": "sources", "text": "Few people or sources are behind this."}
+            )
+        return {"verdicts": {key: verdict}, "drafts": {key: draft}}
+
+    def empty_answers(draft: Dict[str, Any]) -> List[str]:
+        return [k for k in case_keys if k in draft["prd"] and not draft["prd"][k]]
+
+    async def non_goal_p(draft: Dict[str, Any]) -> float:
+        """How likely a decided non-goal rules this work out (0 when not checked)."""
+        goals = req.goal_spec.non_goals
+        if not goals or not req.decision_checks:
+            return 0.0
+        text = f"Theme: {draft['title']}. {draft['summary']}"
+        return (await classify_one(run, text, [], goals)).non_goal_p
+
+    def to_fix(
+        verdict: Dict[str, Any],
+    ) -> Optional[Tuple[Dict[str, str], str, str]]:
+        """What the retry is told: the failing answers (none: the whole draft), what
+        went wrong and what to do about it. None for what a rewrite can't fix."""
+        failed = verdict.get("failed") or []
+        why = str(verdict.get("reason") or "")
+        if verdict["passed"]:
+            unmet = {
+                x["key"]: x["why"]
                 for x in (verdict.get("reviewer") or {}).get("checklist") or []
                 if not x["met"] and x["key"] in required
-            ]
-            if not verdict["passed"] or not unmet or run.stopped_for_budget:
-                break
-            better = await rewrite(key, draft, unmet)
-            # The rewrite may not break a rule the first version kept.
-            if not better or check(better):
-                break
-            again = await judge(key, better, remembered, rejected_sources)
-            # Never lose a good draft to its rewrite: keep the version that passed.
-            if not again["passed"] or unmet_count(again) >= unmet_count(verdict):
-                break
-            draft, verdict = better, again
-        return {"verdicts": {key: verdict}, "drafts": {key: draft}}
+            }
+            if not unmet:
+                return None
+            return unmet, " ".join(unmet.values()), FIX["checklist"]
+        if verdict.get("problem") == "too_big":
+            return {}, verdict["unfit"], FIX["too_big"]
+        if failed and "not_duplicate" not in failed:
+            return {}, why, " ".join(FIX[k] for k in failed)
+        return None
 
     def unmet_count(verdict: Dict[str, Any]) -> int:
         items = (verdict.get("reviewer") or {}).get("checklist") or []
@@ -579,7 +815,9 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         started = time.monotonic()
         role = run.roles["reviewer"].model_copy(
             update={
-                "answer_schema": review_schema(case_keys, bool(req.definitions)),
+                "answer_schema": review_schema(
+                    case_keys, bool(req.definitions), bool(req.ask_limits)
+                ),
                 "schema_name": "submit_review",
             }
         )
@@ -632,6 +870,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             "Review this draft against the goal spec."
             + (CHECKLIST_ASK if case else "")
             + (GOOD_ASK if req.definitions else "")
+            + (BORDERLINE_ASK if req.definitions and req.ask_limits else "")
             + "\n\n"
             + json.dumps(body, ensure_ascii=False),
         )
@@ -664,14 +903,18 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         }
         failed = [k for k, ok in yes.items() if not ok]
         good = v.get("good_opportunity") or {}
+        said_of_it = str(good.get("answer")) if req.definitions else "yes"
         misfit = (
             str(good.get("evidence") or "").strip()[:500] or NOT_GOOD
-            if req.definitions and str(good.get("answer")) == "no"
+            if said_of_it in ("no", "borderline")
             else None
         )
-        if misfit and key in picked:
-            # The product owner asked for this one: they read why it doesn't fit.
+        doubts = [{"check": "overlap", "text": remark}] if remark else []
+        if misfit and (key in picked or said_of_it == "borderline"):
+            # The product owner asked for this one, or the definitions pull both ways:
+            # they read why it may not fit.
             remark = " ".join(x for x in (misfit, remark) if x)
+            doubts.insert(0, {"check": "not_good", "text": misfit})
             misfit = None
         if remark:
             reviewer["remark"] = remark
@@ -681,6 +924,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 "passed": False,
                 "reason": f"{NOT_GOOD}: {misfit}",
                 "unfit": misfit,
+                "problem": good.get("problem"),
             }
         said = "; ".join(
             str((v.get(k) or {}).get("evidence", ""))[:160]
@@ -689,6 +933,8 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         )
         verdict = {
             "passed": not failed,
+            "failed": failed,
+            "doubts": doubts,
             "reviewer": reviewer,
             "reason": (
                 drop
@@ -719,8 +965,11 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         return {"messages": [AIMessage(content=text)]}
 
     g = StateGraph(SubagentState)
-    g.add_node("review_one", review_one)
-    g.add_node("report", report)
+    # A review that keeps failing costs only its idea.
+    g.add_node(
+        "review_one", review_one, retry_policy=RETRY, error_handler=not_judged(run)
+    )
+    g.add_node("report", report, defer=True)
     g.add_conditional_edges(START, plan, ["review_one", "report"])
     g.add_edge("review_one", "report")
     g.add_edge("report", END)

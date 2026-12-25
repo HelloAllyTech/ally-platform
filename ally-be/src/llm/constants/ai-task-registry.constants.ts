@@ -1661,7 +1661,8 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     id: 'analytics-agent-plan',
     task: LlmTask.ANALYTICS_AGENT_PLAN,
     runtime: LlmRuntime.ALLY_AI,
-    trigger: 'An admin asks the Analytics Agent a question',
+    trigger:
+      "An admin asks the Analytics Agent a question; the Product Hub looks up an accepted proposal's figure on accept and 4 weeks after release",
     detail:
       'Question to SQL. Carries the whole schema catalogue, so it runs on the stronger model.',
     kind: AiTaskKind.COMPLETION,
@@ -2822,6 +2823,11 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'an issue titles, PM Agent findings, the Analytics totals, the web), looks up what Ally already has (product catalogue, code, wiki, merged pull requests: role researcher, one short run per draft), can ask the Analytics Agent for totals (never a person; 8 questions a run), drafts a PRD with a two-sentence summary, a mini PRD and questions, and ' +
       'a reviewer checks each draft, and each answer against the checklist in Settings (the Opportunity case criteria); ' +
       'answers that fail are rewritten once by the drafter and reviewed again. ' +
+      '12-25 (asking.py, lessons.py): when an idea lacks something a person may know, the drafter role decides ' +
+      'whether to ask, what and with which suggested answers (at most 3 ideas a run, 2 questions an idea), and a ' +
+      'later run goes on from the answer; one call a run turns new feedback, answers and repaired slips into short ' +
+      'writing lessons, which only the first draft and its one rewrite read; at most 3 more calls a run give a lesson ' +
+      'other words when people went against it or two say the same (lesson_care.py). ' +
       'Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
       'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +
       '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
@@ -2851,7 +2857,11 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'removed one (no answer drops the draft, as before). Pieces 8-9 (12-18): in a candidates run, one request per theme ' +
       'classifies it against the strategy lanes (which decided bet or measure it serves, or none) and each ' +
       'decided non-goal (a match is left out). Through OpenRouter at the Standard privacy level, on text the privacy ' +
-      'fence already cleaned; charged to the run guard. A failed call skips the check, never the run.',
+      'fence already cleaned; charged to the run guard. A failed call skips the check, never the run. 12-25: what a ' +
+      "person's answer means (it fills the gap, helps, not a real problem, same as another item, doesn't know) and " +
+      'whether they have seen the problem themselves; which open Roadmap item they describe; whether feedback says ' +
+      'what was wrong with the writing; which accepted proposals fit an idea as examples; and, per lesson, what ' +
+      "people's reactions say about it and whether two lessons say the same or clash (lesson_care.py).",
     kind: AiTaskKind.DECISION,
     provider: 'openrouter',
     defaultModel: 'jev-latest',

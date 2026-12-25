@@ -38,6 +38,16 @@ const OtherNotes: React.FC<{ others: StepOf<"grouped">["others"] }> = ({ others 
     </details>
   );
 
+/** What someone wrote, and who else can read it. */
+const Quoted: React.FC<{ words: string; who: string }> = ({ words, who }) => (
+  <>
+    <blockquote className="m-0 whitespace-pre-wrap break-words border-0 border-l-2 border-solid border-border-light pl-3 text-sm text-typography-900">
+      {words}
+    </blockquote>
+    <p className="m-0 text-xs text-typography-700">{who}</p>
+  </>
+);
+
 /** One step's line, and what goes under it. */
 const StepText: React.FC<{ step: HubNoteStep; note: HubNote }> = ({ step, note }) => {
   const mine = note.mine !== false;
@@ -93,6 +103,24 @@ const StepText: React.FC<{ step: HubNoteStep; note: HubNote }> = ({ step, note }
           {step.title}
         </>,
       );
+    case "asked":
+      return line(c.asked, <p className={subCls}>{step.missing}</p>);
+    case "no_answer":
+      return line(c.noAnswer, <p className={subCls}>{step.missing}</p>);
+    case "not_a_problem":
+      return line(
+        c.notAProblem(step.by),
+        step.words && <Quoted words={step.words} who={c.answerPrivate(mine)} />,
+      );
+    case "same_as":
+      return line(
+        <>
+          {c.sameAs(step.by)}
+          <Link to={hubPath.opportunity(step.code)} className={linkCls}>
+            {step.title ?? step.code}
+          </Link>
+        </>,
+      );
     case "proposed":
       return line(
         <>
@@ -128,14 +156,7 @@ const StepText: React.FC<{ step: HubNoteStep; note: HubNote }> = ({ step, note }
     case "declined":
       return line(
         c.declined(step.by),
-        step.reason && (
-          <>
-            <blockquote className="m-0 whitespace-pre-wrap break-words border-0 border-l-2 border-solid border-border-light pl-3 text-sm text-typography-900">
-              {step.reason}
-            </blockquote>
-            <p className="m-0 text-xs text-typography-700">{c.reasonPrivate(mine)}</p>
-          </>
-        ),
+        step.reason && <Quoted words={step.reason} who={c.reasonPrivate(mine)} />,
       );
     case "stopped":
       return line(c.stopped);
@@ -156,6 +177,10 @@ const KNOWN = new Set<HubNoteStep["kind"]>([
   "not_written",
   "left_out",
   "shortlisted",
+  "asked",
+  "no_answer",
+  "not_a_problem",
+  "same_as",
   "proposed",
   "accepted",
   "building",

@@ -39,7 +39,7 @@ class HubAgentState(DeepAgentState):
     findings: NotRequired[Annotated[Dict[str, Any], merge]]
     drafts: NotRequired[Annotated[Dict[str, Any], merge]]
     verdicts: NotRequired[Annotated[Dict[str, Any], merge]]
-    #: The agent's `finish` call: watching, lessons.
+    #: The agent's `finish` call: watching.
     finish: NotRequired[Optional[Dict[str, Any]]]
 
 
@@ -49,3 +49,5 @@ class SubagentState(Workbench, total=False):
     messages: Annotated[List[AnyMessage], add_messages]
     #: Per-theme fan-out input (Send).
     key: str
+    #: 12-25: the check that stopped it before a draft, for `ask` (Send).
+    failed: str

@@ -21,8 +21,12 @@ from app.core.product_hub.generator.schemas import (
     CandidateOut,
     DraftOut,
     DroppedOut,
+    HeldOut,
+    LessonChangeOut,
+    LessonOut,
     NoteTopicOut,
     ReportOut,
+    StoppedOut,
     SubmitDrafts,
     WatchingOut,
 )
@@ -45,7 +49,12 @@ ALREADY_SUBMITTED = "alreadySubmitted"
 WATCHING_CAP = 20
 
 
-def _draft_out(draft: Dict[str, Any], reviewer: Dict[str, Any]) -> DraftOut:
+def _draft_out(
+    draft: Dict[str, Any],
+    reviewer: Dict[str, Any],
+    doubts: Optional[List[Dict[str, str]]] = None,
+    lesson_ids: Optional[List[str]] = None,
+) -> DraftOut:
     cited = {r for c in draft["claims"] for r in c["signalRefs"]}
     # Every signal it used: the ones its claims cite, then the rest of its theme.
     signals = sorted(draft["signals"], key=lambda s: s["ref"] not in cited)
@@ -69,6 +78,17 @@ def _draft_out(draft: Dict[str, Any], reviewer: Dict[str, Any]) -> DraftOut:
             "candidateDraftId": draft.get("candidateDraftId"),
             "bucket": draft.get("bucket"),
             "laneId": draft.get("laneId"),
+            "doubts": doubts or [],
+            "lessonIds": lesson_ids or [],
+        }
+    )
+
+
+def _held_out(held: Dict[str, Any]) -> HeldOut:
+    return HeldOut.model_validate(
+        {
+            **held,
+            "signals": [{k: s.get(k) for k in SIGNAL_FIELDS} for s in held["signals"]],
         }
     )
 
@@ -87,7 +107,14 @@ def _candidate_out(c: Dict[str, Any]) -> CandidateOut:
     )
 
 
-def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
+def assemble(
+    run: HubRun,
+    state: Dict[str, Any],
+    note: Optional[str] = None,
+    lessons: Optional[List[LessonOut]] = None,
+    lesson_changes: Optional[List[LessonChangeOut]] = None,
+    lessons_looked_at: Optional[List[str]] = None,
+):
     """The payload, and the drafts it carries (for memory)."""
     req = run.request
     themes: Dict[str, Any] = state.get("themes") or {}
@@ -106,8 +133,20 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
     kept_raw: List[Dict[str, Any]] = []
     dropped: List[DroppedOut] = []
     explorations = 0
+    # An idea can end before it is drafted, so these are read off the verdicts.
+    held = [_held_out(v["held"]) for v in verdicts.values() if v.get("held")]
+    stopped = [
+        StoppedOut.model_validate(v["stopped"])
+        for v in verdicts.values()
+        if v.get("stopped")
+    ]
+    for key, v in verdicts.items():
+        if key not in drafts and not v.get("held") and not v.get("stopped"):
+            dropped.append(DroppedOut(theme_key=key, reason=str(v.get("reason"))))
     for key, draft in drafts.items():
         v = verdicts.get(key)
+        if v and v.get("held"):
+            continue
         if v is None:
             dropped.append(DroppedOut(theme_key=key, reason="not reviewed"))
             continue
@@ -132,7 +171,15 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
                 )
                 continue
             explorations += 1
-        kept.append(_draft_out(draft, v["reviewer"]))
+        read = run.to_writer.get(key, {}).get("lessonsOnWriting")
+        kept.append(
+            _draft_out(
+                draft,
+                v["reviewer"],
+                v.get("doubts"),
+                [x.id for x in req.lessons] if read else [],
+            )
+        )
         kept_raw.append(draft)
     candidates = [_candidate_out(c) for c in proposal.get("candidates") or []]
     for x in proposal.get("leftOut") or []:
@@ -193,6 +240,18 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
             "sources": list(req.sources),
             **({"note": note} if note else {}),
             **({"stoppedForBudget": True} if run.stopped_for_budget else {}),
+            **(
+                {
+                    "retries": {
+                        "tried": len(run.retries),
+                        "passedAfter": sum(run.retries.values()),
+                    }
+                }
+                if run.retries
+                else {}
+            ),
+            **({"held": len(held)} if held else {}),
+            **({"stopped": len(stopped)} if stopped else {}),
         },
         themes=[
             {
@@ -220,6 +279,11 @@ def assemble(run: HubRun, state: Dict[str, Any], note: Optional[str] = None):
         spend_usd=round(run.guard.spent_usd, 4),
         drafts=kept,
         candidates=candidates,
+        held=held,
+        stopped=stopped,
+        lessons=lessons or [],
+        lesson_changes=lesson_changes or [],
+        lessons_looked_at=lessons_looked_at or [],
         watching=watching[:WATCHING_CAP],
         # The owner's picks were grouped by the run that proposed them.
         note_topics=[] if owner_chosen else note_topics(run, themes, kept_keys, left),

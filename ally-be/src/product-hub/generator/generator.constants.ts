@@ -309,6 +309,12 @@ export const HUB_AGENT_DEFAULTS = {
    */
   autoDraft: true,
   /**
+   * 12-25: whether the lessons and the accepted examples are read when a proposal is written. On
+   * (owner), though the evals showed no gain: 28 of 28 drafts passed at the first try with and
+   * without them. Lessons are collected either way.
+   */
+  useLessons: true,
+  /**
    * Piece 9 (design, 12-18): each weekly run proposes one-card candidates; only the ones a product
    * owner gives a 👍 are drafted. Off = the run writes drafts directly, as before.
    */
@@ -523,6 +529,10 @@ export const GENERATOR_LIMITS = {
   DROPPED_MAX: 400,
   /** Runs a picked candidate gets when they end without judging it. */
   WRITE_UP_TRIES: 3,
+  /** 12-25: accepted proposals read, to pick a few that differ as examples. */
+  EXAMPLES_READ: 10,
+  /** The newest decisions read to see how the lessons do, over all of them. */
+  LESSON_OUTCOMES_READ: 60,
   REPORT_TEXT_MAX: 600,
   /** A person's own answer, and a pass's note. */
   ANSWER_MAX: 2000,

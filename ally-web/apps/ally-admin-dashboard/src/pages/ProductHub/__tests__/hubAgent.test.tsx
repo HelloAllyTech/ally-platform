@@ -648,6 +648,17 @@ describe("Hub agent (chunk 13g)", () => {
     expect(screen.getByTestId("hub-today-short").textContent).toBe(
       "The agent proposed 2 opportunities today, fewer than the 5 it aims for. What else it found: 12 already shipped, 4 for Strategy to answer.",
     );
+    generatorApi.today.current = {
+      ...today,
+      short: "evidence",
+      leftOut: [],
+      asking: 2,
+      stopped: 1,
+    };
+    rerender(<TodayShort key="asked" />);
+    expect(screen.getByTestId("hub-today-short").textContent).toMatch(
+      /aims for\. 2 ideas wait for someone's answer\. 1 idea stopped after an answer\.$/,
+    );
     generatorApi.today.current = { ...today, sent: 0, short: "waiting_full" };
     rerender(<TodayShort key="c" />);
     expect(screen.getByTestId("hub-today-short").textContent).toBe(

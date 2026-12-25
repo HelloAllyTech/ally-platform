@@ -343,9 +343,7 @@ async def test_rejection_learned(usage):
     reason = {d.theme_key: d.reason for d in p.report.dropped}["offline"]
     assert "rejected this theme before" in reason
     learned = await mem.learned_decisions(store)
-    assert (
-        learned["d-1"]["theme"] == "offline" and "rejected" in learned["d-1"]["lesson"]
-    )
+    assert learned["d-1"]["theme"] == "offline"
     assert (await mem.themes(store))["offline"]["status"] == "rejected"
     # Week 1's draft used person, Bug Hunter, issue report and web evidence; a PM
     # Agent copy is a source it did not use, so the theme may come back.
@@ -867,9 +865,10 @@ def test_reviewer_sends_back_a_claim_citing_a_signal_the_draft_does_not_list():
         ],
         "claims": [{"text": "c", "signalRefs": [refs[0], "sig:not-listed"]}],
     }
-    assert "sig:not-listed" in (code_checks(run, draft, {}, None) or "")
+    assert "sig:not-listed" in code_checks(run, draft, {}, None).text
     draft["claims"][0]["signalRefs"] = refs
-    assert "does not list" not in (code_checks(run, draft, {}, None) or "")
+    left = code_checks(run, draft, {}, None)
+    assert left is None or "does not list" not in left.text
 
 
 CASE = [

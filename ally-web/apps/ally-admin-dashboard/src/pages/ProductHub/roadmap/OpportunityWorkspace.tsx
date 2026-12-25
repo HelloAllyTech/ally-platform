@@ -20,6 +20,7 @@ import {
   TitleEdit,
   hubBornStage,
 } from "./OpportunityHubBorn";
+import { OutcomeCard } from "./OpportunityOutcome";
 import { HowDecided, metaLine } from "./OpportunityParts";
 import { StageTag, card, cardHead } from "./OpportunityStage";
 import { PrdRow } from "./Prd";
@@ -164,6 +165,7 @@ export const OpportunityWorkspace: React.FC<{
               the title row), who leads it, its sections, the build, comments and activity. */}
           <div className="flex flex-col gap-4" data-testid="workspace-more">
             <HubBornStageCard o={o} actions={false} />
+            <OutcomeCard o={o} />
             <HubBornDetailsCard o={o} />
             {asDocument && <PrdSectionsCard o={o} />}
             <HowDecided

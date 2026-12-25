@@ -103,7 +103,7 @@ def test_the_bar_is_skipped_only_for_what_a_person_picked():
     def check(**kw):
         return code_checks(run, draft(), set(), None, **kw)
 
-    assert (check() or "").startswith("below the evidence bar")
+    assert check().text.startswith("below the evidence bar")
     assert check(picked=True) is None
 
 

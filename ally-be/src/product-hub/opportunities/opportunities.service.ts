@@ -62,6 +62,10 @@ import {
 } from './opportunities.store';
 import { deciderFrom } from './opportunity-generator';
 import { checkViewEvidence } from '../prd-document/prd-document.rules';
+import {
+  OUTCOME_STORE,
+  type OutcomeStorePort,
+} from '../outcomes/outcomes.store';
 import type { StrategyStatement } from '../interview/interview.rules';
 import {
   STRATEGY_LINK,
@@ -128,6 +132,10 @@ export class OpportunitiesService {
     @Optional()
     @Inject(HUB_BUILDER)
     private readonly builder?: HubBuilderPort,
+    /** 12-25: whether it solved the problem (absent in older specs). */
+    @Optional()
+    @Inject(OUTCOME_STORE)
+    private readonly outcomes?: Pick<OutcomeStorePort, 'of'>,
   ) {}
 
   /** Linked sessions' build state; empty when Builder can't be read (the page still renders). */
@@ -339,6 +347,9 @@ export class OpportunitiesService {
       ? null
       : await this.store.generatedDraftOf(facts.id);
     const events = await this.store.events(facts.id);
+    const outcomeChecks = generatedDraftId
+      ? ((await this.outcomes?.of(facts.id)) ?? [])
+      : [];
     const leaderSettings = await this.store.leaderSettings();
     const old = facts.imported ? await this.oldItem(userId, facts.code) : null;
     const build = old
@@ -416,6 +427,8 @@ export class OpportunitiesService {
             notPursuing: null,
             archivedAt: null,
             archivedBy: null,
+            stopReason: null,
+            stopNote: null,
           }
         : {
             plannedMonth: facts.plannedMonth ?? null,
@@ -438,6 +451,9 @@ export class OpportunitiesService {
               : null,
             archivedAt: facts.archivedAt ?? null,
             archivedBy: who(facts.archivedBy),
+            /** 12-25: why work stopped, and an archive's note; null on older rows. */
+            stopReason: facts.stopReason ?? null,
+            stopNote: facts.stopNote ?? null,
           },
       /**
        * What I may change on a Hub-born Opportunity: its owner, its leader and who chooses leaders.
@@ -511,6 +527,11 @@ export class OpportunitiesService {
       // Chunk 13g: set when a product owner accepted it from the Hub agent's draft; its PRD is
       // that draft, written without an interview.
       generatedDraftId,
+      /** 12-25: the figure at its accept, and each time it was asked whether it solved the problem. */
+      outcome:
+        facts.figureBefore || outcomeChecks.length
+          ? { figureBefore: facts.figureBefore ?? null, checks: outcomeChecks }
+          : null,
       /** Each interviewed piece the idea needs, as before (an older admin build reads it). */
       documents: this.sections(loaded)
         .filter((s) => s.needed)

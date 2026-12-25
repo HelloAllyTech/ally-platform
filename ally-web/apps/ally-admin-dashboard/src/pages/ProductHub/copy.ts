@@ -3172,6 +3172,10 @@ export const hubAgentCopy = {
       accepted: "Accepted",
       rejected: "Rejected",
       dropped: "Not written",
+      waiting: "Waiting for an answer",
+      declined: "Turned down",
+      later: "Saved for later",
+      lapsed: "Set aside",
     } as Record<string, string>,
     sourceKinds: {
       notes: "Note",
@@ -3222,6 +3226,21 @@ export const hubAgentCopy = {
       return words ? words[0].toUpperCase() + words.slice(1) : "A subject";
     },
   },
+  /** 12-25: an idea held until a person answers, before it is written up or dropped. */
+  waiting: {
+    unfinished: "Unfinished draft",
+    started: (when: string) => `Started by the Hub agent, ${when} · not proposed yet`,
+    unsure: "Not sure yet",
+    nothingWritten: "Nothing is written yet. The agent needs an answer first.",
+    understood: "What the agent understood",
+    notes: (n: number) => (n === 1 ? "The note it came from" : "The notes it came from"),
+    whenAnswered:
+      "When every question is answered, the agent carries on writing with the answers. Then a product owner decides.",
+    whenAnsweredAsking:
+      "When every question is answered, the draft comes back as one card for the product owners to accept or reject.",
+    whenAnsweredWithOwner:
+      "The product owners have this draft and can decide at any time. Your answer shows on it.",
+  },
   question: {
     whyAuthor: "You're asked because this draft quotes your note.",
     whyExpertise: "You're asked because you answer questions about this.",
@@ -3234,6 +3253,8 @@ export const hubAgentCopy = {
     sending: "Sending…",
     sent: "Answer sent.",
     sentToOwners: "Answer sent. Every question is answered, so it's gone to the product owners.",
+    sentToAgent: "Answer sent. The agent carries on writing with it.",
+    sentWithOwner: "Answer sent. The product owners see it on the draft.",
     pass: "Pass to…",
     passTitle: "Pass this question",
     passWho: "Who should answer it?",
@@ -3241,6 +3262,12 @@ export const hubAgentCopy = {
     passNote: "A note for them (optional)",
     passGo: "Pass it",
     passed: "Passed on.",
+    unsure: "I don't know",
+    askedNext: (name: string | null) => `Thanks. ${name ?? "Someone else"} is asked next.`,
+    nobodyLeft: "Thanks. Nobody is left to ask, so the agent sets this idea aside.",
+    nobodyLeftForThis: "Thanks. Nobody is left to ask this question.",
+    nobodyLeftDraft: "Thanks. Nobody is left to ask, so the draft goes on without this answer.",
+    askedBefore: (names: string) => `Asked before: ${names}`,
     cancel: "Cancel",
     nextStep: (days: number) =>
       `When every question is answered, or after ${days} days, the draft goes to the product owners.`,
@@ -3458,6 +3485,66 @@ export const hubAgentCopy = {
       notMoved: "not moved",
       undoMove: "Undo",
     },
+    retry: "Try again",
+    learned: {
+      title: "What it has learned",
+      summary: (n: number, used: boolean) =>
+        n === 0
+          ? "Nothing yet"
+          : `${n === 1 ? "1 lesson" : `${n} lessons`}${used ? "" : ", not used"}`,
+      use: "Use these when it writes proposals",
+      note: "When this is on, it reads these lessons and a few accepted proposals before it writes. The checks a proposal must pass stay the same.",
+      none: "Nothing yet. Lessons appear here after product owners reject or edit proposals, people answer its questions, or its own checks find something to fix.",
+      failed: "Couldn't load what it has learned.",
+      from: {
+        rejected: "From a rejection",
+        declined: "From an idea turned down",
+        edited: "From an edit",
+        answered: "From an answer",
+        check: "From its own checks",
+      } as Record<string, string>,
+      remove: "Remove",
+      removeName: (text: string) => `Remove: ${text}`,
+      confirmTitle: "Remove this lesson?",
+      confirm: "The agent stops using it and won't learn it again.",
+      removed: "Lesson removed.",
+      changes: {
+        title: "Changed by the agent",
+        note: "It checks how its lessons are doing as decisions come in. One you put back is never changed by the agent again.",
+        was: "Before",
+        now: "Now",
+        gone: "Taken off the list",
+        undo: "Undo",
+        undoName: (text: string) => `Undo the change to: ${text}`,
+        undone: "Put back. The agent won't change it again.",
+        why: {
+          against: (n: number, of: number) => `People went against it on ${n} of ${of} proposals`,
+          again: (n: number, of: number) => `The same problem came back on ${n} of ${of} proposals`,
+          same: () => "It said the same as another lesson",
+          clash: () => "It clashed with another lesson",
+          newer: () => "A newer lesson says it",
+          full: () => "It made room for a new lesson",
+        } as Record<string, (n: number, of: number) => string>,
+        more: (n: number) => `Show ${n} more`,
+      },
+      cancel: "Cancel",
+    },
+    overruled: {
+      title: "Doubts and decisions",
+      summary: (n: number) =>
+        n === 0 ? "Not enough decisions yet" : n === 1 ? "1 kind of doubt" : `${n} kinds of doubt`,
+      intro: "What product owners decided when the agent sent a proposal with a doubt.",
+      none: "Not enough decisions yet. A doubt shows here once product owners have decided at least 3 proposals that had it.",
+      failed: "Couldn't load these counts.",
+      checks: {
+        overlap: "May overlap other work",
+        non_goal: "May clash with a non-goal",
+        not_good: "May not be a good opportunity",
+        sources: "Sources in doubt",
+      } as Record<string, string>,
+      counts: (accepted: number, rejected: number) => `Accepted ${accepted}, rejected ${rejected}`,
+      note: "Ideas the agent stopped itself never reach a product owner, so they aren't counted. Nothing changes by itself.",
+    },
     runs: {
       title: "All runs",
       intro: "Each time the agent ran, what came of it and what it spent.",
@@ -3482,6 +3569,8 @@ export const hubAgentCopy = {
       none: "No changes yet.",
       by: (name: string, when: string) => `${name}, ${when}`,
       someone: "Someone",
+      lessonRemoved: (text: string) => `Lesson removed: “${text}”`,
+      lessonBack: (text: string) => `Lesson put back: “${text}”`,
     },
   },
   run: {
@@ -3500,6 +3589,9 @@ export const hubAgentCopy = {
     },
     written: "Drafts written",
     notWritten: "Not written",
+    stoppedSame: (code?: string | null) =>
+      `Someone answered that it is the same as ${code ?? "work already on the Roadmap"}.`,
+    stoppedNotAProblem: "Someone answered that it isn't a problem to solve.",
     watching: "Watching",
     noneWritten: "No drafts this run.",
     status: {
@@ -3554,6 +3646,10 @@ export const todayShortCopy = {
   failed: "Its second look didn't finish. It tries again tomorrow.",
   nothing: "It looked twice and found nothing else with enough evidence.",
   leftOut: (parts: string) => `What else it found: ${parts}.`,
+  asking: (n: number) =>
+    n === 1 ? "1 idea waits for someone's answer." : `${n} ideas wait for someone's answer.`,
+  stopped: (n: number) =>
+    n === 1 ? "1 idea stopped after an answer." : `${n} ideas stopped after an answer.`,
   kinds: {
     shipped: (n: number) => `${n} already shipped`,
     strategy_question: (n: number) => `${n} for Strategy to answer`,
@@ -3577,6 +3673,7 @@ export const decisionStreamCopy = {
     bug_hunter: "Bug Hunter",
     hub_agent: "Hub agent",
     hub_bug_question: "Hub agent",
+    hub_outcome: "Hub agent",
     agents_v2: "Agents v2",
     other: "agent",
   } as Record<string, string>,
@@ -3661,8 +3758,6 @@ export const needsHeadCopy = {
     n === 1 ? "Read the draft (1 section)" : `Read the draft (${n} sections)`,
   hideDraft: "Hide the draft",
   openDraft: "Open the full draft",
-  whenAnswered:
-    "When every question is answered, the draft comes back as one card for the product owners to accept or reject.",
   draftLoading: "Loading the draft…",
   draftFailed: "Couldn't load this draft.",
 };

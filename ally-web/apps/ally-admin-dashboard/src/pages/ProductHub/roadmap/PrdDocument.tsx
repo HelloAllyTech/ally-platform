@@ -50,7 +50,7 @@ const sectionCls =
   "flex scroll-mt-4 flex-col gap-1.5 border-0 border-t border-solid border-border-light px-4 py-3 md:gap-2.5 md:px-5 md:py-4";
 // 12-15 (owner, canvas "Product Hub · design"): sources are quiet grey links, not boxed chips.
 const chipCls =
-  "whitespace-nowrap text-xs text-typography-700 underline decoration-dotted underline-offset-2 hover:text-typography-900";
+  "inline-block max-w-full truncate align-bottom text-xs text-typography-700 underline decoration-dotted underline-offset-2 hover:text-typography-900";
 
 // 12-24: Edit and who edited a section show while it is pointed at or holds the focus; always on a
 // touch screen, which has neither.

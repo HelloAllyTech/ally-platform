@@ -7,6 +7,7 @@ import { hubErrorMessage } from "@api/productHub";
 import {
   type HubOpportunity,
   type HubStage,
+  type HubStopReason,
   useGetHubCommentsQuery,
   useGetHubGoalsQuery,
   useGetHubPeopleQuery,
@@ -28,6 +29,7 @@ import { Button } from "../HubButton";
 import { HubQueryState, hubWatch } from "../hubLive";
 import { pickerLabeller } from "../pickerLabels";
 import { OpportunityOrder } from "./OpportunityOrder";
+import { ArchiveDialog, StopReasonChoice, stopLine } from "./OpportunityOutcome";
 import { FoldedCard, LeaderChoice } from "./OpportunityParts";
 import {
   DetailSelect,
@@ -90,8 +92,11 @@ const releaseLine = (o: HubOpportunity): string | null => {
 const whyLine = (o: HubOpportunity): string => {
   const d = o.details;
   const stage = stageOf(o);
-  if (stage === "archived") return p.stage.archived(shortDate(d?.archivedAt));
-  if (stage === "not_pursuing" && d?.notPursuing) return p.stage.notPursuing(d.notPursuing.reason);
+  // Archived after Not pursuing: why it was put aside is still why it stopped.
+  const why = stopLine(d, d?.notPursuing?.reason ?? d?.stopNote);
+  if (stage === "archived")
+    return [p.stage.archived(shortDate(d?.archivedAt)), why].filter(Boolean).join(" ");
+  if (stage === "not_pursuing" && why) return p.stage.notPursuing(why);
   if (stage === "released") return p.stage.released(shortDate(d?.releasedAt));
   if (d?.stageSetBy)
     return p.stage.setByHand(d.stageSetBy.name ?? null, shortDate(d.stageSetBy.at));
@@ -195,8 +200,11 @@ export const StageActions: React.FC<{ o: HubOpportunity; inline?: boolean }> = (
       {dialog === "notPursuing" && (
         <NotPursuingDialog
           open
+          askType
           onClose={() => setDialog(null)}
-          onConfirm={reason => act("not-pursuing", { reason }, p.notPursuing.done)}
+          onConfirm={(reason, stopReason) =>
+            act("not-pursuing", { reason, stopReason }, p.notPursuing.done)
+          }
         />
       )}
     </>
@@ -449,9 +457,12 @@ export const HubBornBuildCard: React.FC<{ o: HubOpportunity }> = ({ o }) => <Hub
 export const NotPursuingDialog: React.FC<{
   open: boolean;
   onClose: () => void;
-  onConfirm: (reason: string) => Promise<boolean>;
-}> = ({ open, onClose, onConfirm }) => {
+  /** 12-25: also asks why work stops, from the list (an import's old route takes no type). */
+  askType?: boolean;
+  onConfirm: (reason: string, stopReason?: HubStopReason) => Promise<boolean>;
+}> = ({ open, onClose, askType = false, onConfirm }) => {
   const [reason, setReason] = useState("");
+  const [stopReason, setStopReason] = useState<HubStopReason | null>(null);
   const [busy, setBusy] = useState(false);
   const text = reason.trim();
   return (
@@ -460,14 +471,15 @@ export const NotPursuingDialog: React.FC<{
       modalHeading={p.notPursuing.title}
       primaryButtonText={p.notPursuing.confirm}
       secondaryButtonText={p.notPursuing.cancel}
-      primaryButtonDisabled={!text || text.length > 300 || busy}
+      primaryButtonDisabled={!text || text.length > 300 || (askType && !stopReason) || busy}
       danger
       onRequestSubmit={async () => {
         setBusy(true);
-        const ok = await onConfirm(text);
+        const ok = await onConfirm(text, stopReason ?? undefined);
         setBusy(false);
         if (ok) {
           setReason("");
+          setStopReason(null);
           onClose();
         }
       }}
@@ -476,6 +488,7 @@ export const NotPursuingDialog: React.FC<{
     >
       <div className="flex flex-col gap-3" data-testid="not-pursuing-dialog">
         <p className="m-0 text-base text-typography-700">{p.notPursuing.intro}</p>
+        {askType && <StopReasonChoice value={stopReason} onChange={setStopReason} />}
         <div className="flex flex-wrap gap-2">
           {p.notPursuing.templates.map(t => (
             <DsButton key={t} variant="secondary" size="sm" onClick={() => setReason(t)}>
@@ -599,7 +612,7 @@ export const HubBornMenu: React.FC<{ o: HubOpportunity }> = ({ o }) => {
       setDoing(null);
     }
   };
-  const [dialog, setDialog] = useState<"handOver" | "notPursuing" | null>(null);
+  const [dialog, setDialog] = useState<"handOver" | "notPursuing" | "archive" | null>(null);
   const canEdit = !!o.can?.edit;
   const items: React.ComponentProps<typeof OpportunityMenu>["items"] = [
     { label: p.menu.copyLink, onSelect: () => void copyLink() },
@@ -628,7 +641,11 @@ export const HubBornMenu: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           }
         : {
             label: p.menu.archive,
-            onSelect: () => void act("archive", undefined, p.notPursuing.archived),
+            // Released work didn't stop, and a Not pursuing one has already said why.
+            onSelect: () =>
+              settled(stage)
+                ? void act("archive", undefined, p.notPursuing.archived)
+                : setDialog("archive"),
           },
     );
   }
@@ -638,9 +655,18 @@ export const HubBornMenu: React.FC<{ o: HubOpportunity }> = ({ o }) => {
       <HandOverDialog o={o} open={dialog === "handOver"} onClose={() => setDialog(null)} />
       <NotPursuingDialog
         open={dialog === "notPursuing"}
+        askType
         onClose={() => setDialog(null)}
-        onConfirm={reason => act("not-pursuing", { reason }, p.notPursuing.done)}
+        onConfirm={(reason, stopReason) =>
+          act("not-pursuing", { reason, stopReason }, p.notPursuing.done)
+        }
       />
+      {dialog === "archive" && (
+        <ArchiveDialog
+          onClose={() => setDialog(null)}
+          onConfirm={why => act("archive", why, p.notPursuing.archived)}
+        />
+      )}
     </>
   );
 };

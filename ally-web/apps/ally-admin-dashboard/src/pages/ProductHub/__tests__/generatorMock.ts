@@ -21,6 +21,11 @@ export const generatorApi = {
   runNow: vi.fn(),
   answer: vi.fn(),
   pass: vi.fn(),
+  unsure: vi.fn(),
+  lessons: { current: undefined as unknown },
+  removeLesson: vi.fn(),
+  restoreLesson: vi.fn(),
+  overrules: { current: undefined as unknown },
 };
 
 const mutation = (fn: ReturnType<typeof vi.fn>) => () => [
@@ -52,6 +57,11 @@ export const module = () => ({
   useRunHubAgentNowMutation: mutation(generatorApi.runNow),
   useAnswerHubDraftQuestionMutation: mutation(generatorApi.answer),
   usePassHubDraftQuestionMutation: mutation(generatorApi.pass),
+  useUnsureHubDraftQuestionMutation: mutation(generatorApi.unsure),
+  useGetHubAgentLessonsQuery: query(generatorApi.lessons),
+  useRemoveHubAgentLessonMutation: mutation(generatorApi.removeLesson),
+  useRestoreHubAgentLessonMutation: mutation(generatorApi.restoreLesson),
+  useGetHubAgentOverrulesQuery: query(generatorApi.overrules),
   useGetHubCandidatesQuery: query(generatorApi.candidates),
   useReactToHubCandidateMutation: mutation(generatorApi.react),
   useGetHubAgentProposalsQuery: query(generatorApi.proposals),

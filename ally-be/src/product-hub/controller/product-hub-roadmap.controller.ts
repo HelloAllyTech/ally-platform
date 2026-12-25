@@ -20,6 +20,7 @@ import {
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
+  ProductHubArchiveDto,
   ProductHubChooseLeaderDto,
   ProductHubCommentDto,
   ProductHubHandOverDto,
@@ -258,7 +259,12 @@ export class ProductHubRoadmapController {
     @Param('code') code: string,
     @Body() body: ProductHubNotPursuingDto,
   ) {
-    return this.lifecycle.notPursuing(req.user.id, code, body.reason);
+    return this.lifecycle.notPursuing(
+      req.user.id,
+      code,
+      body.reason,
+      body.stopReason,
+    );
   }
 
   @Get(':code/builder')
@@ -289,9 +295,13 @@ export class ProductHubRoadmapController {
 
   @Post(':code/archive')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Archive it' })
-  archive(@Req() req: AuthedRequest, @Param('code') code: string) {
-    return this.lifecycle.archive(req.user.id, code);
+  @ApiOperation({ summary: 'Archive it, with why when work stopped' })
+  archive(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Body() body: ProductHubArchiveDto,
+  ) {
+    return this.lifecycle.archive(req.user.id, code, body);
   }
 
   @Post(':code/unarchive')

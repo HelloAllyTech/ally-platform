@@ -11,6 +11,7 @@ import {
   useGetHubDraftPassOptionsQuery,
   useGetHubGeneratedDraftQuery,
   usePassHubDraftQuestionMutation,
+  useUnsureHubDraftQuestionMutation,
 } from "@api/productHubGenerator";
 import {
   useAcceptHubOwnerDecisionMutation,
@@ -26,6 +27,13 @@ import { hubPath } from "../hubRoutes";
 import { draftQuestionWhy } from "./decisionRows";
 import { SourcesButton, webLink } from "./DraftSources";
 import { useAcceptPerson } from "./useAcceptPerson";
+import {
+  isWaiting,
+  UnfinishedMark,
+  UnsureMark,
+  WhenAnswered,
+  WrittenOrUnderstood,
+} from "./WaitingIdea";
 
 const c = hubAgentCopy;
 /** Radix Select cannot hold an empty value: "nobody picked yet" is this stand-in. */
@@ -63,6 +71,7 @@ export const GeneratedDraftPage: React.FC = () => {
   const { id = "" } = useParams();
   const query = useGetHubGeneratedDraftQuery(id, { skip: !id });
   const draft = query.data;
+  const mine = draft?.questions.filter(q => q.mine) ?? [];
   return (
     <main
       className="flex h-full min-h-0 w-full flex-col overflow-y-auto md:flex-row md:overflow-hidden"
@@ -81,6 +90,7 @@ export const GeneratedDraftPage: React.FC = () => {
               <div className="contents shrink-0 flex-col gap-3 border-0 border-b border-solid border-border-light px-4 py-4 md:flex">
                 <div className="order-1 flex flex-col gap-1 px-4 pb-1 pt-4 md:order-none md:p-0">
                   <AgentTag />
+                  <UnfinishedMark draft={draft} />
                   {/* The heading is the PRD's; a phone has it here, with the PRD under it. */}
                   <h2 className="m-0 font-serif text-xl font-normal text-typography-900 md:hidden">
                     {draft.title}
@@ -103,19 +113,11 @@ export const GeneratedDraftPage: React.FC = () => {
                   draft.waitingDecisionId ? "order-4" : "order-2"
                 }`}
               >
-                {draft.reviewer?.remark && (
-                  <p
-                    className="m-0 border border-l-4 border-solid border-border-light border-l-warning-600 px-4 py-3 text-sm"
-                    data-testid="hub-draft-remark"
-                  >
-                    {draft.reviewer.remark}
-                  </p>
-                )}
-                {draft.questions
-                  .filter(q => q.mine)
-                  .map(q => (
-                    <QuestionCard key={q.id} draftId={draft.id} question={q} />
-                  ))}
+                <Doubts draft={draft} />
+                {mine.map(q => (
+                  <QuestionCard key={q.id} draft={draft} question={q} />
+                ))}
+                {mine.length > 0 && <WhenAnswered draft={draft} />}
                 <Answers draft={draft} />
               </div>
             </aside>
@@ -123,6 +125,30 @@ export const GeneratedDraftPage: React.FC = () => {
         )}
       </HubQueryState>
     </main>
+  );
+};
+
+/** What the product owner should weigh, one line each; the review's remark only if it adds to them. */
+const Doubts: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
+  const remark = draft.reviewer?.remark?.trim() ?? "";
+  const doubts = [...new Set(draft.doubts?.map(d => d.text) ?? [])];
+  const added = doubts.reduce((rest, text) => rest.replace(text, ""), remark).trim();
+  const lines =
+    added && !doubts.some(text => text.includes(remark))
+      ? [remark, ...doubts.filter(text => !remark.includes(text))]
+      : doubts;
+  if (!lines.length) return null;
+  return (
+    <div
+      className="flex flex-col gap-2 border border-l-4 border-solid border-border-light border-l-warning-600 px-4 py-3 text-sm"
+      data-testid="hub-draft-remark"
+    >
+      {lines.map(text => (
+        <p key={text} className="m-0">
+          {text}
+        </p>
+      ))}
+    </div>
   );
 };
 
@@ -173,59 +199,66 @@ const CaseDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
           {draft.title}
         </h1>
         <p className="m-0 py-2 text-xs text-typography-700" data-testid="hub-case-proposed">
-          {c.draft.proposedBy(shortDate(draft.createdAt) ?? "", draft.case?.typeName ?? null)}
+          {isWaiting(draft)
+            ? c.waiting.started(shortDate(draft.createdAt) ?? "")
+            : c.draft.proposedBy(shortDate(draft.createdAt) ?? "", draft.case?.typeName ?? null)}
         </p>
         {draft.summary && <p className="m-0 pb-2 text-sm leading-relaxed">{draft.summary}</p>}
-        <UserStories draft={draft} />
-        {criteria.map(cr => {
-          const answer = draft.prd[cr.key];
-          const claims = draft.claims.filter(x => x.section === cr.key);
-          const cited = claims.filter(x => x.signalRefs.some(r => byRef.has(r)));
-          const notMet = draft.notMet?.find(x => x.key === cr.key);
-          return (
-            <section
-              key={cr.key}
-              data-testid="hub-case-criterion"
-              className="flex flex-col gap-1.5 border-0 border-t border-solid border-border-light py-3"
-            >
-              <h3 className="m-0 text-sm font-semibold">{cr.label}</h3>
-              {answer ? (
-                <p className="m-0 whitespace-pre-wrap text-sm leading-relaxed text-typography-900">
-                  {answer}
-                </p>
-              ) : (
-                <p className="m-0 text-sm text-typography-700">{c.draft.notAnswered}</p>
-              )}
-              {answer && notMet && (
-                <p className="m-0 text-xs text-warning-600" data-testid="hub-case-not-met">
-                  {c.draft.notMet(notMet.why)}
-                </p>
-              )}
-              {cited.map((x, i) => (
-                <div
-                  key={i}
-                  className="flex flex-col gap-1 border-0 border-l-2 border-solid border-border-light pl-2"
-                >
-                  <span className="text-xs text-typography-900">{x.text}</span>
-                  <span className="flex flex-wrap gap-1">
-                    {[...new Set(x.signalRefs)]
-                      .map(r => byRef.get(r))
-                      .filter((s): s is Signal => !!s)
-                      .map(s => (
-                        <SourceChip key={s.ref} signal={s} />
-                      ))}
-                  </span>
+        <WrittenOrUnderstood draft={draft}>
+          <UserStories draft={draft} />
+          {criteria.map(cr => {
+            const answer = draft.prd[cr.key];
+            const claims = draft.claims.filter(x => x.section === cr.key);
+            const cited = claims.filter(x => x.signalRefs.some(r => byRef.has(r)));
+            const notMet = draft.notMet?.find(x => x.key === cr.key);
+            return (
+              <section
+                key={cr.key}
+                data-testid="hub-case-criterion"
+                className="flex flex-col gap-1.5 border-0 border-t border-solid border-border-light py-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="m-0 min-w-0 text-sm font-semibold">{cr.label}</h3>
+                  <UnsureMark draft={draft} section={cr.key} />
                 </div>
-              ))}
-              {answer && !cited.length && (
-                <span className="text-xs text-warning-600" data-testid="hub-case-no-source">
-                  {c.draft.noSource}
-                </span>
-              )}
-            </section>
-          );
-        })}
-        <ExistingAndLeftOut draft={draft} />
+                {answer ? (
+                  <p className="m-0 whitespace-pre-wrap text-sm leading-relaxed text-typography-900">
+                    {answer}
+                  </p>
+                ) : (
+                  <p className="m-0 text-sm text-typography-700">{c.draft.notAnswered}</p>
+                )}
+                {answer && notMet && (
+                  <p className="m-0 text-xs text-warning-600" data-testid="hub-case-not-met">
+                    {c.draft.notMet(notMet.why)}
+                  </p>
+                )}
+                {cited.map((x, i) => (
+                  <div
+                    key={i}
+                    className="flex flex-col gap-1 border-0 border-l-2 border-solid border-border-light pl-2"
+                  >
+                    <span className="text-xs text-typography-900">{x.text}</span>
+                    <span className="flex flex-wrap gap-1">
+                      {[...new Set(x.signalRefs)]
+                        .map(r => byRef.get(r))
+                        .filter((s): s is Signal => !!s)
+                        .map(s => (
+                          <SourceChip key={s.ref} signal={s} />
+                        ))}
+                    </span>
+                  </div>
+                ))}
+                {answer && !cited.length && (
+                  <span className="text-xs text-warning-600" data-testid="hub-case-no-source">
+                    {c.draft.noSource}
+                  </span>
+                )}
+              </section>
+            );
+          })}
+          <ExistingAndLeftOut draft={draft} />
+        </WrittenOrUnderstood>
       </article>
     </div>
   );
@@ -298,49 +331,58 @@ const SectionDocument: React.FC<{ draft: HubGeneratedDraft }> = ({ draft }) => {
           {draft.title}
         </h1>
         <p className="m-0 py-2 text-xs text-typography-700">
-          {c.draft.proposed(shortDate(draft.createdAt) ?? "")}
+          {(isWaiting(draft) ? c.waiting.started : c.draft.proposed)(
+            shortDate(draft.createdAt) ?? "",
+          )}
         </p>
-        <UserStories draft={draft} />
-        {keys.map(k => {
-          const sources = backing(k);
-          const title = c.draft.sections[k] ?? k;
-          return (
-            <section
-              key={k}
-              data-testid="hub-generated-section"
-              className="flex flex-col gap-1.5 border-0 border-b border-solid border-border-light py-3 last:border-b-0"
-            >
-              <div className="flex items-center gap-2">
-                <h3 className="m-0 flex-1 text-sm font-semibold">{title}</h3>
-                {sources.length ? (
-                  <SourcesButton section={title} signals={sources} />
-                ) : (
-                  <span className="text-xs text-warning-600">{c.draft.noSource}</span>
-                )}
-              </div>
-              <p className="m-0 whitespace-pre-wrap text-sm leading-relaxed text-typography-900">
-                {draft.prd[k]}
-              </p>
-            </section>
-          );
-        })}
-        <ExistingAndLeftOut draft={draft} />
+        <WrittenOrUnderstood draft={draft}>
+          <UserStories draft={draft} />
+          {keys.map(k => {
+            const sources = backing(k);
+            const title = c.draft.sections[k] ?? k;
+            return (
+              <section
+                key={k}
+                data-testid="hub-generated-section"
+                className="flex flex-col gap-1.5 border-0 border-b border-solid border-border-light py-3 last:border-b-0"
+              >
+                <div className="flex items-center gap-2">
+                  <h3 className="m-0 flex-1 text-sm font-semibold">{title}</h3>
+                  <UnsureMark draft={draft} section={k} />
+                  {sources.length ? (
+                    <SourcesButton section={title} signals={sources} />
+                  ) : (
+                    <span className="text-xs text-warning-600">{c.draft.noSource}</span>
+                  )}
+                </div>
+                <p className="m-0 whitespace-pre-wrap text-sm leading-relaxed text-typography-900">
+                  {draft.prd[k]}
+                </p>
+              </section>
+            );
+          })}
+          <ExistingAndLeftOut draft={draft} />
+        </WrittenOrUnderstood>
       </article>
     </div>
   );
 };
 
 export const QuestionCard: React.FC<{
-  draftId: string;
+  draft: HubGeneratedDraft;
   question: HubGeneratedDraft["questions"][number];
-}> = ({ draftId, question: q }) => {
+}> = ({ draft, question: q }) => {
+  const draftId = draft.id;
   const [chosen, setChosen] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [passing, setPassing] = useState(false);
   const [answer, answering] = useAnswerHubDraftQuestionMutation();
+  const [unsure, passingOn] = useUnsureHubDraftQuestionMutation();
+  const busy = answering.isLoading || passingOn.isLoading;
+  const last = !draft.questions.some(x => x.id !== q.id && x.status === "asked");
   const ready = chosen !== null || text.trim().length > 0;
   const send = async () => {
-    if (!ready || answering.isLoading) return;
+    if (!ready || busy) return;
     try {
       const out = await answer({
         draftId,
@@ -348,7 +390,34 @@ export const QuestionCard: React.FC<{
         ...(chosen !== null ? { chosen } : {}),
         ...(text.trim() ? { text: text.trim() } : {}),
       }).unwrap();
-      toast.success(out.sentToOwners ? c.question.sentToOwners : c.question.sent);
+      toast.success(
+        draft.state === "with_owner"
+          ? c.question.sentWithOwner
+          : isWaiting(draft)
+            ? last
+              ? c.question.sentToAgent
+              : c.question.sent
+            : out.sentToOwners
+              ? c.question.sentToOwners
+              : c.question.sent,
+      );
+    } catch (e) {
+      toast.error(hubErrorMessage(e, c.question.failed));
+    }
+  };
+  const dontKnow = async () => {
+    if (busy) return;
+    try {
+      const { passedTo } = await unsure({ draftId, questionId: q.id }).unwrap();
+      toast.success(
+        passedTo
+          ? c.question.askedNext(passedTo.name)
+          : !isWaiting(draft)
+            ? c.question.nobodyLeftDraft
+            : last
+              ? c.question.nobodyLeft
+              : c.question.nobodyLeftForThis,
+      );
     } catch (e) {
       toast.error(hubErrorMessage(e, c.question.failed));
     }
@@ -361,6 +430,11 @@ export const QuestionCard: React.FC<{
     >
       <p className="m-0 text-xs text-typography-700">{draftQuestionWhy(mine?.why)}</p>
       <h3 className="m-0 text-base font-semibold text-typography-900">{q.text}</h3>
+      {!!q.askedBefore?.length && (
+        <p className="m-0 text-xs text-typography-700" data-testid="hub-draft-asked-before">
+          {c.question.askedBefore(q.askedBefore.map(p => p.name ?? `#${p.userId}`).join(", "))}
+        </p>
+      )}
       {q.proposedAnswers.length > 0 && (
         <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
           <legend className="pb-1 text-xs text-typography-700">{c.question.pick}</legend>
@@ -385,18 +459,21 @@ export const QuestionCard: React.FC<{
         />
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button
-          kind="primary"
-          size="sm"
-          disabled={!ready || answering.isLoading}
-          onClick={() => void send()}
-        >
+        <Button kind="primary" size="sm" disabled={!ready || busy} onClick={() => void send()}>
           {answering.isLoading ? c.question.sending : c.question.send}
         </Button>
         <Button kind="tertiary" size="sm" onClick={() => setPassing(true)}>
           {c.question.pass}
         </Button>
       </div>
+      {/* An ally-be from before 12-25 has no "I don't know", and no `askedBefore`. */}
+      {q.askedBefore && (
+        <div>
+          <Button kind="ghost" size="sm" disabled={busy} onClick={() => void dontKnow()}>
+            {c.question.unsure}
+          </Button>
+        </div>
+      )}
       {passing && (
         <PassDialog draftId={draftId} questionId={q.id} onClose={() => setPassing(false)} />
       )}

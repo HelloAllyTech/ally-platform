@@ -51,6 +51,44 @@ describePg('Hub generator signal connectors, in Postgres (piece 7)', () => {
     for (const s of got) expect(cleanSignal(s, c.source)).not.toBeNull();
   });
 
+  it('12-25: leaves out answers about an idea that is not written up yet', async () => {
+    const q = ds.createQueryRunner();
+    await q.startTransaction();
+    try {
+      const at = new Date('2099-01-01T00:00:00Z');
+      const [{ id: runId }] = await q.query(
+        `INSERT INTO "product_hub_generation_runs" ("trigger", "status") VALUES ('manual', 'finished') RETURNING "id"`,
+      );
+      for (const state of ['candidate', 'waiting', 'lapsed', 'with_owner'])
+        await q.query(
+          `INSERT INTO "product_hub_generated_drafts"
+             ("runId", "themeKey", "title", "summary", "state", "questions")
+           VALUES ($1, $2, '[TEST] t', 's', $2, $3::jsonb)`,
+          [
+            runId,
+            state,
+            JSON.stringify([
+              {
+                id: `q-${state}`,
+                text: 'Which?',
+                status: 'answered',
+                answer: { text: state, at: at.toISOString() },
+              },
+            ]),
+          ],
+        );
+      const got = await new DraftAnswersConnector(q.manager as never).read(
+        at,
+        20,
+      );
+      expect(got).toHaveLength(1);
+      expect(JSON.stringify(got[0])).toContain('with_owner');
+    } finally {
+      await q.rollbackTransaction();
+      await q.release();
+    }
+  });
+
   it('questions staff ask the Hub: reads answer chats, never [TEST] ones', async () => {
     const c = new HubQuestionsConnector(ds);
     const got = await c.read(new Date(0), 20);

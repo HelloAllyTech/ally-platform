@@ -43,6 +43,8 @@ def make_run(guard: Guard) -> SimpleNamespace:
         roles={"drafter": Role()},
         steps=steps,
         stopped_for_budget=False,
+        retries={},
+        source_slips={},
         request=GeneratorRunRequest(
             run_id="r",
             run_token="t",

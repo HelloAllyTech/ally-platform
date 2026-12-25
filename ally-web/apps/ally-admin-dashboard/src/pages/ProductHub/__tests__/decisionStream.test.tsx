@@ -107,6 +107,37 @@ describe("Decisions, one card at a time", () => {
     expect(screen.getByText(/Card 1 of 7/)).toBeTruthy();
   });
 
+  it("asks whether it solved the problem: an answer, and a note only beside one (12-25)", async () => {
+    vi.useFakeTimers();
+    show({
+      source: "hub_outcome",
+      title: "Did this solve the problem? Export scores",
+      context: "Problem: Scores are copied by hand.\nBefore: No figure.",
+      options: [
+        { key: "yes", label: "Yes" },
+        { key: "too_early", label: "Too early to tell", consequence: "It is asked once more." },
+      ],
+      recommendedKey: null,
+      recommendedReason: null,
+      allowFreeText: true,
+      priority: "normal",
+    });
+    renderIt();
+    const card = screen.getByTestId("product-hub-stream-card");
+    expect(card.textContent).toContain("After release");
+    expect(card.textContent).toContain("Before: No figure.");
+    fireEvent.change(screen.getByLabelText("Add a note (optional)"), {
+      target: { value: "Most use it" },
+    });
+    expect((screen.getByRole("button", { name: "Decide" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Yes" }));
+    decide();
+    await sendHeld();
+    expect(api.answer).toHaveBeenCalledWith({ id: "c1", optionKey: "yes", text: "Most use it" });
+  });
+
   describe("a note that looks like a bug (12-25)", () => {
     const bug = {
       source: "hub_bug_question",

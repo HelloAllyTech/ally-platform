@@ -268,6 +268,7 @@ export class NotesStore implements NotesStorePort {
     if (!noteIds.length) return [];
     return this.ds.query(
       `SELECT x."noteId", g."id" AS "draftId", g."title", g."state", g."dropReason",
+              g."waiting", stop."answer" AS "stopAnswer", si."title" AS "sameAsTitle",
               g."createdAt", g."updatedAt",
               g."withOwnerAt", g."reactedAt", ru."name" AS "reactedByName", g."reactionNote",
               (SELECT count(DISTINCT s."sourceRef")::int FROM "product_hub_draft_signals" s
@@ -284,6 +285,15 @@ export class NotesStore implements NotesStorePort {
          ) d ON true
          LEFT JOIN "product_hub_opportunities" o
            ON o."id" = coalesce(g."opportunityId", d."opportunityId")
+         LEFT JOIN LATERAL (
+           SELECT q->'answer' AS "answer" FROM jsonb_array_elements(g."questions") q
+            WHERE g."dropReason" LIKE 'stopped:%'
+              AND q->>'id' = split_part(g."dropReason", ':', 3) LIMIT 1
+         ) stop ON true
+         LEFT JOIN "product_hub_opportunities" same
+           ON g."dropReason" LIKE 'stopped:same_as:%'
+          AND same."code" = split_part(g."dropReason", ':', 4)
+         LEFT JOIN "product_hub_ideas" si ON si."id" = same."ideaId"
          LEFT JOIN "users" ru ON ru."id" = g."reactedBy"
          LEFT JOIN "users" du ON du."id" = d."decidedBy"
          LEFT JOIN "users" lu ON lu."id" = o."leaderUserId"
