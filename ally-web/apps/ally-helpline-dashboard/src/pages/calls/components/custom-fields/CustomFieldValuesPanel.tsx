@@ -3,13 +3,8 @@ import { FC, ReactNode, useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { Checkbox, Combobox, Input, Select, Spinner } from "@ally-ui-mono/design-system";
-import {
-  DropdownField,
-  FilterableMultiSelect,
-  DatePicker,
-  DatePickerInput,
-} from "@ally-ui-mono/ui-shared";
+import { Checkbox, Combobox, DateField, Input, Select, Spinner } from "@ally-ui-mono/design-system";
+import { DropdownField, FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
 import { useGetCustomFieldValuesQuery } from "@api";
 import TextField from "@components/text-field";
 import { Permissions } from "@constants";
@@ -225,22 +220,12 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
             {`${fieldLabel(field)}: `}
           </span>
           {isEditable ? (
-            <DatePicker
-              datePickerType="single"
-              value={pickedDate ? [pickedDate] : []}
-              onChange={(dates: Date[]) => {
-                const date = dates?.[0];
-                handleChange(field.fieldDefinitionId, date ? toCustomFieldDate(date) : null);
-              }}
-            >
-              <DatePickerInput
-                id={`cf-date-${field.fieldDefinitionId}`}
-                labelText={field.name}
-                hideLabel
-                placeholder="mm/dd/yyyy"
-                {...formFieldProtectionProps}
-              />
-            </DatePicker>
+            <DateField
+              aria-label={field.name}
+              placeholder="mm/dd/yyyy"
+              value={pickedDate ? toCustomFieldDate(pickedDate) : ""}
+              onValueChange={picked => handleChange(field.fieldDefinitionId, picked || null)}
+            />
           ) : (
             <span className="text-lg font-primary text-typography-800">
               {formatCustomFieldDate(value) ?? "—"}

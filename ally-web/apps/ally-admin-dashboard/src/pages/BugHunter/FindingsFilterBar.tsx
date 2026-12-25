@@ -1,7 +1,6 @@
 import { FC, ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 
-import { Button, Checkbox, RadioGroup } from "@ally-ui-mono/design-system";
-import { Search } from "@ally-ui-mono/ui-shared";
+import { Button, Checkbox, Input, RadioGroup } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { BugFindingSeverity, BugFindingSource } from "@types";
 
@@ -266,14 +265,13 @@ export const FindingsFilterBar: FC<FindingsFilterBarProps> = ({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex-1 min-w-[180px] max-w-md sm:min-w-[220px]" ref={searchRef}>
-          <Search
+          <Input
             id="bug-findings-search"
-            size="sm"
-            labelText={en.bugHunter.searchLabel}
+            type="search"
+            aria-label={en.bugHunter.searchLabel}
             placeholder={en.bugHunter.searchPlaceholder}
             value={filters.search}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => onSearch(e.target.value)}
-            onClear={() => onSearch("")}
+            onChange={e => onSearch(e.target.value)}
           />
         </div>
 

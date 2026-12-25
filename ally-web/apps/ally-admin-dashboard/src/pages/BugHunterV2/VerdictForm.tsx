@@ -2,8 +2,7 @@ import { FC, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, RadioGroup } from "@ally-ui-mono/design-system";
 import { useRecordBugHunterV2VerdictMutation } from "@api";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -102,42 +101,34 @@ export const VerdictForm: FC<VerdictFormProps> = ({ reportId, hasPatch, current,
           )}
         </div>
       )}
-      <RadioButtonGroup
-        legendText={
-          <span className="inline-flex items-center">
-            {strings.diagnosis}
-            <Help label={strings.diagnosisHelp} />
-          </span>
-        }
-        name={`diagnosis-${reportId}`}
-        valueSelected={diagnosis}
-        onChange={(value: unknown) => setDiagnosis(value as BugHunterV2Diagnosis)}
-      >
-        {DIAGNOSES.map(d => (
-          <RadioButton key={d} id={`diagnosis-${d}`} value={d} labelText={strings.diagnoses[d]} />
-        ))}
-      </RadioButtonGroup>
-      <RadioButtonGroup
-        legendText={
-          <span className="inline-flex items-center">
-            {strings.fix}
-            <Help label={strings.fixHelp} />
-          </span>
-        }
-        name={`fix-${reportId}`}
-        valueSelected={fix}
-        onChange={(value: unknown) => setFix(value as BugHunterV2FixVerdict)}
-      >
-        {FIXES.map(f => (
-          <RadioButton
-            key={f}
-            id={`fix-${f}`}
-            value={f}
-            labelText={strings.fixes[f]}
-            disabled={!fixAllowed(f)}
-          />
-        ))}
-      </RadioButtonGroup>
+      <div className="flex flex-col gap-2">
+        <span className="inline-flex items-center text-sm text-typography-700">
+          {strings.diagnosis}
+          <Help label={strings.diagnosisHelp} />
+        </span>
+        <RadioGroup
+          label={strings.diagnosis}
+          value={diagnosis}
+          onValueChange={value => setDiagnosis(value as BugHunterV2Diagnosis)}
+          options={DIAGNOSES.map(d => ({ value: d, label: strings.diagnoses[d] }))}
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <span className="inline-flex items-center text-sm text-typography-700">
+          {strings.fix}
+          <Help label={strings.fixHelp} />
+        </span>
+        <RadioGroup
+          label={strings.fix}
+          value={fix}
+          onValueChange={value => setFix(value as BugHunterV2FixVerdict)}
+          options={FIXES.map(f => ({
+            value: f,
+            label: strings.fixes[f],
+            disabled: !fixAllowed(f),
+          }))}
+        />
+      </div>
       <TextArea
         id={`reason-${reportId}`}
         labelText={strings.reason}

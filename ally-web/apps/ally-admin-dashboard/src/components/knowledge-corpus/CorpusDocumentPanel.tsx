@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { AutoExpandableTextarea, Switch } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useCreateKbDocumentMutation,
   useGetKbDocumentQuery,
@@ -12,7 +13,6 @@ import {
   useUpdateKbDocumentMutation,
 } from "@api";
 import { EntityField, EntitySidePanel } from "@components";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { DOCUMENT_MAX_PASTE_CHARS, en } from "@constants";
 import { KbCorpus, KbDocument, KbDocumentSourceType } from "@types";
@@ -293,26 +293,24 @@ export const CorpusDocumentPanel: React.FC<CorpusDocumentPanelProps> = ({
         required
         help={isEdit ? en.whatsappBot.corpus.sourceTypeLocked : undefined}
       >
-        <ContentSwitcher
-          selectedIndex={SOURCE_ORDER.indexOf(sourceType)}
-          onChange={({ index }: { index?: number }) => {
-            if (isEdit || index === undefined) return;
-            setSourceType(SOURCE_ORDER[index]);
+        <TabStrip
+          variant="pill"
+          label={en.whatsappBot.corpus.sourceTypeLabel}
+          value={sourceType}
+          onValueChange={value => {
+            if (isEdit) return;
+            setSourceType(value as KbDocumentSourceType);
             // Clear the previous source's input so a switch cannot submit a stale body.
             setText("");
             setSourceUrl("");
             setUpload(null);
           }}
-        >
-          {SOURCE_ORDER.map(source => (
-            <Switch
-              key={source}
-              name={source}
-              text={en.whatsappBot.corpus.sourceType[source]}
-              disabled={isEdit && source !== sourceType}
-            />
-          ))}
-        </ContentSwitcher>
+          items={SOURCE_ORDER.map(source => ({
+            value: source,
+            label: en.whatsappBot.corpus.sourceType[source],
+            disabled: isEdit && source !== sourceType,
+          }))}
+        />
       </EntityField>
 
       {sourceType === KbDocumentSourceType.PASTE && (

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
+  TabStrip,
   TableBody,
   TableCell,
   TableFrame,
@@ -10,14 +11,12 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Switch } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideAdviceQuery, useModerateAllyGuideAdviceMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
@@ -74,19 +73,15 @@ export const AdviceTab: React.FC = () => {
   const header = (
     <>
       <p className="max-w-3xl text-sm text-typography-700">{strings.intro}</p>
-      <ContentSwitcher
-        size="md"
-        selectedIndex={STATUSES.indexOf(status)}
-        onChange={(event: { name?: string | number }) =>
-          setStatus(event.name as AllyGuideAdviceStatus)
-        }
-        className="max-w-md"
-        aria-label={strings.filterLabel}
-      >
-        {STATUSES.map(name => (
-          <Switch key={name} name={name} text={strings.statuses[name]} />
-        ))}
-      </ContentSwitcher>
+      <div className="max-w-md">
+        <TabStrip
+          variant="pill"
+          label={strings.filterLabel}
+          value={status}
+          onValueChange={value => setStatus(value as AllyGuideAdviceStatus)}
+          items={STATUSES.map(name => ({ value: name, label: strings.statuses[name] }))}
+        />
+      </div>
     </>
   );
 

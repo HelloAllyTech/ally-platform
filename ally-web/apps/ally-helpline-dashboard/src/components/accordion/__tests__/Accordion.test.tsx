@@ -23,6 +23,8 @@ describe("Accordion", () => {
   it("renders with title and content", () => {
     render(<Accordion title={mockTitle}>{mockContent}</Accordion>);
     expect(screen.getByText(mockTitle)).toBeInTheDocument();
+    // The design-system accordion mounts a panel's content only while it is open.
+    fireEvent.click(screen.getByRole("button"));
     expect(screen.getByText(mockContent)).toBeInTheDocument();
   });
 
@@ -38,7 +40,7 @@ describe("Accordion", () => {
   it("expands and collapses when clicked", () => {
     render(<Accordion title={mockTitle}>{mockContent}</Accordion>);
 
-    // Carbon AccordionItem renders its header as a button with aria-expanded.
+    // The accordion trigger renders its header as a button with aria-expanded.
     const headerButton = screen.getByRole("button");
 
     expect(headerButton).toHaveAttribute("aria-expanded", "false");

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Search as CarbonSearch } from "@ally-ui-mono/ui-shared";
+import { Search } from "lucide-react";
+
+import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import { Add, Close, Plus } from "@assets";
 import { Button } from "@components";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -61,31 +62,35 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
   };
 
   /**
-   * Carbon's Search, replacing a hand-rolled input that reimplemented what Carbon already
-   * ships: the magnifier, the conditional clear button, and the focus treatment. Those three
-   * are gone from this file rather than restyled — the point of the swap is to stop maintaining
-   * a parallel search field.
+   * The design-system search input, with a magnifier and a clear button laid out around it.
    *
-   * `size="md"` is 40px, the height the old input worked out to, so none of the 32 toolbars
-   * that render this shift vertically.
+   * `aria-label` carries the placeholder rather than a generic "Search", so a screen reader
+   * announces which list is being searched.
    *
-   * `labelText` is REQUIRED by Carbon and visually hidden. It carries the placeholder rather
-   * than a generic "Search", so a screen reader announces which list is being searched — the
-   * old input had no label at all.
-   *
-   * `onClear` does not clear a controlled value by itself; it only reports the click, so the
-   * write still goes through onSearchChange like every other keystroke.
+   * The clear button only mounts while there is text, and reports through onSearchChange like
+   * every other keystroke.
    */
   const searchInput = (
-    <div className="w-full max-w-xl">
-      <CarbonSearch
-        size="md"
-        labelText={placeholder}
+    <div className="flex h-ds-control w-full max-w-xl items-center gap-ds-2 rounded-ds-control border border-ds-line-strong bg-ds-surface px-ds-3">
+      <Search aria-hidden className="h-4 w-4 shrink-0 text-ds-muted" />
+      <Input
+        bare
+        type="search"
+        aria-label={placeholder}
         placeholder={placeholder}
         value={localValue}
         onChange={event => handleSearchChange(event.target.value)}
-        onClear={() => handleSearchChange("")}
       />
+      {localValue !== "" && (
+        <DsButton
+          variant="ghost"
+          size="xs"
+          iconOnly
+          aria-label={en.common.clearSearch}
+          onClick={() => handleSearchChange("")}
+          icon={<Close />}
+        />
+      )}
     </div>
   );
 

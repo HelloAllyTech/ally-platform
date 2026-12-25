@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import {
   Button as DsButton,
+  Input,
   Select,
   TableBody,
   TableCell,
@@ -12,10 +13,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tag,
 } from "@ally-ui-mono/design-system";
-import { Search } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Modal, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Modal } from "@components/design-system-v2/adapters/Controls";
 
 import { errorMessage } from "./landingPageErrors";
 import { LandingPageFormDialog } from "./LandingPageFormDialog";
@@ -83,11 +84,11 @@ export const LandingPages: FC = () => {
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[240px] flex-1">
-          <Search
+          <Input
             id="landing-pages-search"
-            labelText="Search landing pages"
+            type="search"
+            aria-label="Search landing pages"
             placeholder="Search by name or address"
-            size="md"
             value={search}
             onChange={event => {
               setSearch(event.target.value);
@@ -162,13 +163,11 @@ export const LandingPages: FC = () => {
                   </TableCell>
                   <TableCell>
                     {page.status === "PUBLISHED" ? (
-                      <Tag size="sm" type={page.hasUnpublishedChanges ? "warm-gray" : "green"}>
+                      <Tag tone={page.hasUnpublishedChanges ? "warning" : "success"}>
                         {page.hasUnpublishedChanges ? "Live, unpublished changes" : "Live"}
                       </Tag>
                     ) : (
-                      <Tag size="sm" type="gray">
-                        Draft
-                      </Tag>
+                      <Tag>Draft</Tag>
                     )}
                   </TableCell>
                   <TableCell>{formatDate(page.updatedAt)}</TableCell>

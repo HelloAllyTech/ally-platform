@@ -2,9 +2,8 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Switch } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { useGetHandbookOutlineQuery } from "@api";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
@@ -40,17 +39,16 @@ export const HandbookTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
   return (
     <div className="flex flex-col gap-5" data-testid="handbook-book">
       <div className="max-w-[24rem]">
-        <ContentSwitcher
-          size="md"
-          selectedIndex={view === "flags" ? 1 : 0}
-          onChange={({ name }: { name?: string | number }) =>
-            update("view", name === "flags" ? "flags" : null)
-          }
-          aria-label={copy.switcherLabel}
-        >
-          <Switch name="outline" text={copy.outlineView} />
-          <Switch name="flags" text={copy.flagsView(flagsNew)} />
-        </ContentSwitcher>
+        <TabStrip
+          variant="pill"
+          label={copy.switcherLabel}
+          value={view}
+          onValueChange={value => update("view", value === "flags" ? "flags" : null)}
+          items={[
+            { value: "outline", label: copy.outlineView },
+            { value: "flags", label: copy.flagsView(flagsNew) },
+          ]}
+        />
       </div>
 
       {view === "outline" ? (

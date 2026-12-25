@@ -2,138 +2,195 @@
 
 exports[`DatePicker > should match snapshot when fully rendered 1`] = `
 <DocumentFragment>
-  <div
-    class="cds--form-item"
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Date"
+    class="flex h-ds-control w-full items-center justify-between gap-ds-2 rounded-ds-control border bg-ds-surface px-ds-3 text-left ds-type-body-compact focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:opacity-60 border-ds-line-strong hover:border-ds-muted text-ds-muted"
+    data-state="closed"
+    type="button"
   >
-    <div
-      class="cds--date-picker cds--date-picker--single"
+    <span>
+      dd/mm/yyyy
+    </span>
+    <svg
+      aria-hidden="true"
+      class="lucide lucide-calendar-days h-4 w-4 shrink-0 text-ds-muted"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+      viewBox="0 0 24 24"
+      width="24"
+      xmlns="http://www.w3.org/2000/svg"
     >
-      <div
-        class="cds--date-picker-container cds--date-picker--nolabel"
-      >
-        <div
-          class="cds--date-picker-input__wrapper"
-        >
-          <span>
-            <input
-              class="cds--date-picker__input cds--date-picker__input--md flatpickr-input"
-              id="date-picker-input"
-              pattern="\\\\d{1,2}\\\\/\\\\d{1,2}\\\\/\\\\d{4}"
-              placeholder="dd/mm/yyyy"
-              type="text"
-            />
-            <svg
-              aria-hidden="true"
-              class="cds--date-picker__icon"
-              fill="currentColor"
-              focusable="false"
-              height="16"
-              preserveAspectRatio="xMidYMid meet"
-              role="img"
-              viewBox="0 0 32 32"
-              width="16"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M26,4h-4V2h-2v2h-8V2h-2v2H6C4.9,4,4,4.9,4,6v20c0,1.1,0.9,2,2,2h20c1.1,0,2-0.9,2-2V6C28,4.9,27.1,4,26,4z M26,26H6V12h20 V26z M26,10H6V6h4v2h2V6h8v2h2V6h4V10z"
-              />
-            </svg>
-          </span>
-        </div>
-      </div>
-    </div>
-  </div>
+      <path
+        d="M8 2v4"
+      />
+      <path
+        d="M16 2v4"
+      />
+      <rect
+        height="18"
+        rx="2"
+        width="18"
+        x="3"
+        y="4"
+      />
+      <path
+        d="M3 10h18"
+      />
+      <path
+        d="M8 14h.01"
+      />
+      <path
+        d="M12 14h.01"
+      />
+      <path
+        d="M16 14h.01"
+      />
+      <path
+        d="M8 18h.01"
+      />
+      <path
+        d="M12 18h.01"
+      />
+      <path
+        d="M16 18h.01"
+      />
+    </svg>
+  </button>
 </DocumentFragment>
 `;
 
 exports[`DatePicker > should match snapshot with disableFuture 1`] = `
 <DocumentFragment>
-  <div
-    class="cds--form-item"
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Date"
+    class="flex h-ds-control w-full items-center justify-between gap-ds-2 rounded-ds-control border bg-ds-surface px-ds-3 text-left ds-type-body-compact focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:opacity-60 border-ds-line-strong hover:border-ds-muted text-ds-muted"
+    data-state="closed"
+    type="button"
   >
-    <div
-      class="cds--date-picker cds--date-picker--single"
+    <span>
+      dd/mm/yyyy
+    </span>
+    <svg
+      aria-hidden="true"
+      class="lucide lucide-calendar-days h-4 w-4 shrink-0 text-ds-muted"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+      viewBox="0 0 24 24"
+      width="24"
+      xmlns="http://www.w3.org/2000/svg"
     >
-      <div
-        class="cds--date-picker-container cds--date-picker--nolabel"
-      >
-        <div
-          class="cds--date-picker-input__wrapper"
-        >
-          <span>
-            <input
-              class="cds--date-picker__input cds--date-picker__input--md flatpickr-input"
-              id="date-picker-input"
-              pattern="\\\\d{1,2}\\\\/\\\\d{1,2}\\\\/\\\\d{4}"
-              placeholder="dd/mm/yyyy"
-              type="text"
-            />
-            <svg
-              aria-hidden="true"
-              class="cds--date-picker__icon"
-              fill="currentColor"
-              focusable="false"
-              height="16"
-              preserveAspectRatio="xMidYMid meet"
-              role="img"
-              viewBox="0 0 32 32"
-              width="16"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M26,4h-4V2h-2v2h-8V2h-2v2H6C4.9,4,4,4.9,4,6v20c0,1.1,0.9,2,2,2h20c1.1,0,2-0.9,2-2V6C28,4.9,27.1,4,26,4z M26,26H6V12h20 V26z M26,10H6V6h4v2h2V6h8v2h2V6h4V10z"
-              />
-            </svg>
-          </span>
-        </div>
-      </div>
-    </div>
-  </div>
+      <path
+        d="M8 2v4"
+      />
+      <path
+        d="M16 2v4"
+      />
+      <rect
+        height="18"
+        rx="2"
+        width="18"
+        x="3"
+        y="4"
+      />
+      <path
+        d="M3 10h18"
+      />
+      <path
+        d="M8 14h.01"
+      />
+      <path
+        d="M12 14h.01"
+      />
+      <path
+        d="M16 14h.01"
+      />
+      <path
+        d="M8 18h.01"
+      />
+      <path
+        d="M12 18h.01"
+      />
+      <path
+        d="M16 18h.01"
+      />
+    </svg>
+  </button>
 </DocumentFragment>
 `;
 
 exports[`DatePicker > should match snapshot with value 1`] = `
 <DocumentFragment>
-  <div
-    class="cds--form-item"
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Date"
+    class="flex h-ds-control w-full items-center justify-between gap-ds-2 rounded-ds-control border bg-ds-surface px-ds-3 text-left ds-type-body-compact focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:opacity-60 border-ds-line-strong hover:border-ds-muted text-ds-ink"
+    data-state="closed"
+    type="button"
   >
-    <div
-      class="cds--date-picker cds--date-picker--single"
+    <span>
+      Jan 15, 2024
+    </span>
+    <svg
+      aria-hidden="true"
+      class="lucide lucide-calendar-days h-4 w-4 shrink-0 text-ds-muted"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+      viewBox="0 0 24 24"
+      width="24"
+      xmlns="http://www.w3.org/2000/svg"
     >
-      <div
-        class="cds--date-picker-container cds--date-picker--nolabel"
-      >
-        <div
-          class="cds--date-picker-input__wrapper"
-        >
-          <span>
-            <input
-              class="cds--date-picker__input cds--date-picker__input--md flatpickr-input"
-              id="date-picker-input"
-              pattern="\\\\d{1,2}\\\\/\\\\d{1,2}\\\\/\\\\d{4}"
-              placeholder="dd/mm/yyyy"
-              type="text"
-            />
-            <svg
-              aria-hidden="true"
-              class="cds--date-picker__icon"
-              fill="currentColor"
-              focusable="false"
-              height="16"
-              preserveAspectRatio="xMidYMid meet"
-              role="img"
-              viewBox="0 0 32 32"
-              width="16"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M26,4h-4V2h-2v2h-8V2h-2v2H6C4.9,4,4,4.9,4,6v20c0,1.1,0.9,2,2,2h20c1.1,0,2-0.9,2-2V6C28,4.9,27.1,4,26,4z M26,26H6V12h20 V26z M26,10H6V6h4v2h2V6h8v2h2V6h4V10z"
-              />
-            </svg>
-          </span>
-        </div>
-      </div>
-    </div>
-  </div>
+      <path
+        d="M8 2v4"
+      />
+      <path
+        d="M16 2v4"
+      />
+      <rect
+        height="18"
+        rx="2"
+        width="18"
+        x="3"
+        y="4"
+      />
+      <path
+        d="M3 10h18"
+      />
+      <path
+        d="M8 14h.01"
+      />
+      <path
+        d="M12 14h.01"
+      />
+      <path
+        d="M16 14h.01"
+      />
+      <path
+        d="M8 18h.01"
+      />
+      <path
+        d="M12 18h.01"
+      />
+      <path
+        d="M16 18h.01"
+      />
+    </svg>
+  </button>
 </DocumentFragment>
 `;

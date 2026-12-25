@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import {
   Input,
+  RadioGroup,
   Select,
   TableBody,
   TableCell,
@@ -13,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Toggle } from "@ally-ui-mono/ui-shared";
 import {
   ProductUpdate,
   ProductUpdateAudience,
@@ -62,17 +62,16 @@ const AudienceCell: FC<{
       onKeyDown={e => e.stopPropagation()}
       role="presentation"
     >
-      <Toggle
+      <RadioGroup
         // Uncontrolled: remount when the saved value changes (or a failed save reverts it).
         key={update.audience}
         label={t.audienceToggle.label(update.title)}
-        hideLabel
-        items={[
+        options={[
           { value: "public", label: t.audienceTag.public },
           { value: "internal", label: t.audienceTag.internal },
         ]}
-        initialValue={update.audience}
-        onChange={value => {
+        defaultValue={update.audience}
+        onValueChange={value => {
           if (value !== update.audience) onChange(update, value as ProductUpdateAudience);
         }}
       />

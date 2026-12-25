@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Switch } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useGetHandbookFlagsQuery,
   useSetHandbookChapterHiddenMutation,
@@ -13,7 +12,7 @@ import {
   type HandbookNode,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { ContentSwitcher, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -63,20 +62,18 @@ export const FlagsInbox: React.FC<FlagsInboxProps> = ({ slug, nodes, onOpenChapt
   return (
     <div className="flex flex-col gap-4" data-testid="handbook-flags">
       <div className="max-w-[24rem]">
-        <ContentSwitcher
+        <TabStrip
+          variant="pill"
           size="sm"
-          selectedIndex={FILTERS.indexOf(status)}
-          onChange={({ name }: { name?: string | number }) =>
+          label={copy.filterLabel}
+          value={status}
+          onValueChange={value =>
             setStatus(
-              FILTERS.includes(name as HandbookFlagStatus) ? (name as HandbookFlagStatus) : "new",
+              FILTERS.includes(value as HandbookFlagStatus) ? (value as HandbookFlagStatus) : "new",
             )
           }
-          aria-label={copy.filterLabel}
-        >
-          {FILTERS.map(f => (
-            <Switch key={f} name={f} text={copy.filters[f]} />
-          ))}
-        </ContentSwitcher>
+          items={FILTERS.map(f => ({ value: f, label: copy.filters[f] }))}
+        />
       </div>
       <p className="text-xs text-typography-600">{copy.privacy}</p>
 

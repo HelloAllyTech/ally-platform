@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { ClickableTile } from "@ally-ui-mono/ui-shared";
+import { Card } from "@ally-ui-mono/design-system";
 import { useGetCourseCopilotSessionsQuery } from "@api";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
@@ -100,31 +100,25 @@ export const OverviewPanel: React.FC = () => {
           ) : (
             <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
               {cards.map(card => (
-                <ClickableTile
+                <Card
                   key={card.id}
-                  href={card.to}
-                  className="!flex min-h-[168px] flex-col items-start gap-2"
+                  interactive
                   data-testid={`learning-card-${card.id}`}
-                  onClick={(e: React.SyntheticEvent) => {
-                    // The tile renders an anchor; keep a plain click inside the app, but leave
-                    // new-tab clicks (cmd, ctrl, shift, middle) to the browser.
-                    const m = e as React.MouseEvent;
-                    if (m.metaKey || m.ctrlKey || m.shiftKey || m.button > 0) return;
-                    e.preventDefault();
-                    navigate(card.to);
-                  }}
+                  onClick={() => navigate(card.to)}
                 >
-                  <Tag type={card.tone} size="sm">
-                    {card.status}
-                  </Tag>
-                  <p className="m-0 mt-1 text-base">{card.headline}</p>
-                  <p className="m-0 text-xs text-[color:var(--cds-text-secondary,#525252)]">
-                    {card.hint}
-                  </p>
-                  <span className="mt-auto ds-type-body-compact text-[color:var(--cds-link-primary,#0f62fe)]">
-                    {O.open} →
-                  </span>
-                </ClickableTile>
+                  <div className="flex min-h-40 flex-col items-start gap-2">
+                    <Tag type={card.tone} size="sm">
+                      {card.status}
+                    </Tag>
+                    <p className="m-0 mt-1 text-base">{card.headline}</p>
+                    <p className="m-0 text-xs text-[color:var(--cds-text-secondary,#525252)]">
+                      {card.hint}
+                    </p>
+                    <span className="mt-auto ds-type-body-compact text-[color:var(--cds-link-primary,#0f62fe)]">
+                      {O.open} →
+                    </span>
+                  </div>
+                </Card>
               ))}
             </div>
           )}

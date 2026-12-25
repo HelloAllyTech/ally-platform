@@ -3,9 +3,8 @@ import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { Switch } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { RootState } from "@store";
@@ -271,25 +270,21 @@ export const CrisisCopyEditor: React.FC<CrisisCopyEditorProps> = ({
     <div className="flex flex-col gap-4">
       {switcher && (
         <div data-testid="crisis-language-switcher">
-          <ContentSwitcher
-            size="md"
-            selectedIndex={ALLY_GUIDE_LANGUAGES.indexOf(shown)}
-            onChange={(event: { name?: string | number }) =>
-              setShown(String(event.name) as AllyGuideLanguage)
-            }
-            className="max-w-2xl"
-          >
-            {ALLY_GUIDE_LANGUAGES.map(language => (
-              <Switch
-                key={language}
-                name={language}
-                text={strings.switchLabel(
+          <div className="max-w-2xl">
+            <TabStrip
+              variant="pill"
+              label="Crisis message language"
+              value={shown}
+              onValueChange={value => setShown(value as AllyGuideLanguage)}
+              items={ALLY_GUIDE_LANGUAGES.map(language => ({
+                value: language,
+                label: strings.switchLabel(
                   en.allyConsole.languages[language],
                   byLanguage.get(language)?.version ?? null,
-                )}
-              />
-            ))}
-          </ContentSwitcher>
+                ),
+              }))}
+            />
+          </div>
         </div>
       )}
       {ALLY_GUIDE_LANGUAGES.map(language => {

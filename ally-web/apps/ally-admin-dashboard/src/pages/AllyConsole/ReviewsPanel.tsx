@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 
 import {
+  InlineMessage,
+  TabStrip,
   TableBody,
   TableCell,
   TableFrame,
@@ -8,14 +10,11 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Switch } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideReviewsQuery } from "@api";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { formatDateTime } from "@utils";
@@ -44,25 +43,19 @@ export const ReviewsPanel: React.FC = () => {
         <h3 className="text-xl font-normal text-typography-900">{strings.heading}</h3>
         <InfoTip label={strings.help} ariaLabel="About the review queue" />
       </div>
-      <ContentSwitcher
-        size="md"
-        selectedIndex={STATUSES.indexOf(status)}
-        onChange={(event: { name?: string | number }) => setStatus(event.name as StatusFilter)}
-        className="max-w-md"
-        aria-label={strings.statusLabel}
-      >
-        {STATUSES.map(name => (
-          <Switch key={name} name={name} text={strings.statuses[name]} />
-        ))}
-      </ContentSwitcher>
-      {!canReadTranscripts && (
-        <InlineNotification
-          kind="info"
-          lowContrast
-          hideCloseButton
-          title={strings.needsTranscripts}
-          data-testid="reviews-locked"
+      <div className="max-w-md">
+        <TabStrip
+          variant="pill"
+          label={strings.statusLabel}
+          value={status}
+          onValueChange={value => setStatus(value as StatusFilter)}
+          items={STATUSES.map(name => ({ value: name, label: strings.statuses[name] }))}
         />
+      </div>
+      {!canReadTranscripts && (
+        <div data-testid="reviews-locked">
+          <InlineMessage tone="info">{strings.needsTranscripts}</InlineMessage>
+        </div>
       )}
     </>
   );

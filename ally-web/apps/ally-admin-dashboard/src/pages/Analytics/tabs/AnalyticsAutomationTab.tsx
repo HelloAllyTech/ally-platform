@@ -3,8 +3,13 @@ import { Fragment, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button as DsButton, Card, RowButton, Skeleton } from "@ally-ui-mono/design-system";
-import { Accordion, AccordionItem } from "@ally-ui-mono/ui-shared";
+import {
+  Accordion,
+  Button as DsButton,
+  Card,
+  RowButton,
+  Skeleton,
+} from "@ally-ui-mono/design-system";
 import {
   useApproveAnalyticsAutomationAgentMutation,
   useGetAnalyticsAutomationRunQuery,
@@ -314,20 +319,22 @@ const PullRequestBlock = ({
         </PanelRow>
       )}
       {agent.review && (
-        <Accordion size="sm">
-          <AccordionItem
-            title={
-              <span className="inline-flex items-center gap-2">
-                {strings.reviewTitle}
-                <Tag size="sm" type={verdictMeta(agent.review.verdict).type}>
-                  {verdictMeta(agent.review.verdict).label}
-                </Tag>
-              </span>
-            }
-          >
-            <Markdown>{agent.review.summary}</Markdown>
-          </AccordionItem>
-        </Accordion>
+        <Accordion
+          items={[
+            {
+              value: "review",
+              title: (
+                <span className="inline-flex items-center gap-2">
+                  {strings.reviewTitle}
+                  <Tag size="sm" type={verdictMeta(agent.review.verdict).type}>
+                    {verdictMeta(agent.review.verdict).label}
+                  </Tag>
+                </span>
+              ),
+              content: <Markdown>{agent.review.summary}</Markdown>,
+            },
+          ]}
+        />
       )}
     </div>
   );

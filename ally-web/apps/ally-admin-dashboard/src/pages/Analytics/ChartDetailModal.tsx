@@ -3,6 +3,8 @@ import { ReactNode, useState } from "react";
 import { Download } from "@icons";
 
 import {
+  Switch,
+  TabStrip,
   TableBody,
   TableCell,
   TableFrame,
@@ -11,10 +13,7 @@ import {
   TableRow,
 } from "@ally-ui-mono/design-system";
 import { Dialog } from "@ally-ui-mono/design-system";
-import { Switch } from "@ally-ui-mono/ui-shared";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 
 import { CHART_HEIGHT_EXPANDED } from "./chartKit";
 
@@ -144,28 +143,23 @@ export const ChartDetailModal = ({
       <div className="analytics-detail-scroll">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           {table ? (
-            <ContentSwitcher
-              selectedIndex={showTable ? 1 : 0}
-              onChange={({ index }) => setShowTable(index === 1)}
+            <TabStrip
+              variant="pill"
               size="sm"
-            >
-              <Switch name="chart" text="Chart" />
-              <Switch name="table" text="Table" />
-            </ContentSwitcher>
+              label="Chart view"
+              value={showTable ? "table" : "chart"}
+              onValueChange={v => setShowTable(v === "table")}
+              items={[
+                { value: "chart", label: "Chart" },
+                { value: "table", label: "Table" },
+              ]}
+            />
           ) : (
             <div />
           )}
           <div className="flex flex-wrap items-center gap-4">
             {zoomable && !showTable && (
-              <CarbonToggle
-                id={`zoom-${filename}`}
-                size="sm"
-                labelText=""
-                labelA="Full scale"
-                labelB="Zoomed axis"
-                toggled={zoomed}
-                onToggle={setZoomed}
-              />
+              <Switch label="Zoomed axis" checked={zoomed} onCheckedChange={setZoomed} />
             )}
             {table && (
               <Button kind="tertiary" size="sm" renderIcon={Download} onClick={onExport}>

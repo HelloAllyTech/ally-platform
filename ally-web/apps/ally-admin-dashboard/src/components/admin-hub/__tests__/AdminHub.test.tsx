@@ -1,6 +1,6 @@
 import React from "react";
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -79,7 +79,12 @@ const renderAt = (path: string, access: Access = { courses: true }, loading = fa
     </MemoryRouter>,
   );
 
-const tabLabels = () => screen.getAllByTestId(/^tab-/).map(t => t.textContent?.trim());
+// Section tabs are the tabs outside the views row.
+const tabLabels = () =>
+  screen
+    .getAllByRole("tab")
+    .filter(t => !t.closest('[data-testid$="-views-row"]'))
+    .map(t => t.textContent?.trim());
 
 describe("AdminHub", () => {
   it("shows only the sections it is given, the home section without an intro", () => {
@@ -101,7 +106,9 @@ describe("AdminHub", () => {
   it("keeps the view in ?view= and drops it for the first view", async () => {
     renderAt("/hub/courses?view=copilot");
     expect(screen.getByText("copilot panel")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("tab", { name: "Courses" }));
+    await userEvent.click(
+      within(screen.getByTestId("h-views-row")).getByRole("tab", { name: "Courses" }),
+    );
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/hub\/courses$/));
   });
 

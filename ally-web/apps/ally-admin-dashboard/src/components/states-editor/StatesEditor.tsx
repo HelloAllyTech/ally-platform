@@ -3,11 +3,10 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Button, Checkbox, Input } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, Input, Textarea } from "@ally-ui-mono/design-system";
 import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
 import { TrashRed } from "@assets";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en, ENHANCE_TYPE, MEMORIES_PLACEHOLDER } from "@constants";
 import { useIsPlaceholderUsed } from "@hooks";
 import type { ScenarioMemory } from "@types";
@@ -406,20 +405,17 @@ export const StatesEditor: React.FC<StatesEditorProps> = ({
                 />
               </div>
 
-              <TextInput
+              <Input
                 id={`state-name-${state.id}`}
-                labelText="State name"
-                hideLabel
+                aria-label="State name"
                 value={state.name}
                 onChange={event => updateState(state.id, { name: event.target.value })}
                 placeholder="State name (e.g. Withdrawn, Engaged, Reflective)"
-                className="w-full"
               />
 
-              <TextArea
+              <Textarea
                 id={`state-guidelines-${state.id}`}
-                labelText="State guidelines"
-                hideLabel
+                aria-label="State guidelines"
                 value={state.guidelines}
                 onChange={event => updateState(state.id, { guidelines: event.target.value })}
                 placeholder="Guidelines injected into {state_x_guidelines} when this state is active."

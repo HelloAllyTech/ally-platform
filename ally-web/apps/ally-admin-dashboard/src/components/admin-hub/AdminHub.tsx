@@ -2,9 +2,7 @@ import React, { Suspense } from "react";
 
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { Switch, Tabs } from "@ally-ui-mono/ui-shared";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
+import { Skeleton, TabStrip } from "@ally-ui-mono/design-system";
 
 import "./adminHub.css";
 
@@ -87,7 +85,7 @@ export const AdminHub: React.FC<AdminHubProps> = ({
   if (loading) {
     return (
       <div className="hub" data-testid={`${testId}-loading`}>
-        <SkeletonText paragraph lineCount={4} />
+        <Skeleton lines={4} />
       </div>
     );
   }
@@ -119,11 +117,11 @@ export const AdminHub: React.FC<AdminHubProps> = ({
         <p className="hub__lede ds-type-body-compact">{copy.subtitle}</p>
       </header>
 
-      <Tabs
-        items={sections.map(s => ({ id: s.id, label: s.label }))}
-        activeId={section.id}
-        onChange={goToSection}
-        showCount={false}
+      <TabStrip
+        label={copy.title}
+        items={sections.map(s => ({ value: s.id, label: s.label }))}
+        value={section.id}
+        onValueChange={goToSection}
       />
 
       <div className="hub__body">
@@ -136,27 +134,19 @@ export const AdminHub: React.FC<AdminHubProps> = ({
             {/* FX21 TA-27: each view keeps its whole label. Squeezed into the row, nine labels were
                 cut at 1440 and single letters at 390; now the row scrolls sideways instead. */}
             <div className="hub__views-row" data-testid={`${testIdPrefix}-views-row`}>
-              <ContentSwitcher
-                size="md"
-                aria-label={copy.viewsLabel}
-                selectedIndex={section.views.indexOf(view)}
-                onChange={(e: { name?: string | number }) => goToView(String(e.name))}
-              >
-                {section.views.map(v => (
-                  <Switch
-                    key={v.id}
-                    name={v.id}
-                    text={v.label}
-                    data-testid={`${testIdPrefix}-view-${v.id}`}
-                  />
-                ))}
-              </ContentSwitcher>
+              <TabStrip
+                variant="pill"
+                label={copy.viewsLabel}
+                items={section.views.map(v => ({ value: v.id, label: v.label }))}
+                value={view.id}
+                onValueChange={goToView}
+              />
             </div>
             {view.hint && <p className="hub__hint ds-type-body-compact">{view.hint}</p>}
           </div>
         )}
 
-        <Suspense fallback={<SkeletonText paragraph lineCount={6} />}>
+        <Suspense fallback={<Skeleton lines={6} />}>
           <div
             className="hub__panel"
             data-testid={`${testIdPrefix}-panel-${section.id}-${view.id}`}

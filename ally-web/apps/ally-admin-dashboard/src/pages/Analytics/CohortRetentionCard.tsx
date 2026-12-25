@@ -1,10 +1,8 @@
 import { useMemo, useState } from "react";
 
-import { Switch } from "@ally-ui-mono/ui-shared";
+import { Field, Select, TabStrip } from "@ally-ui-mono/design-system";
 import { useGetCohortRetentionQuery } from "@api";
 import { LineChart } from "@components/charts";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
-import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 
 import { ChartCard, ScrollableChart, buildSource, lineOpts } from "./chartKit";
 import {
@@ -156,28 +154,26 @@ export const CohortRetentionCard = ({ tenantId }: { tenantId?: string }) => {
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="w-full sm:w-72">
-            <Dropdown
-              id="cohort-active-definition"
-              size="md"
-              titleText="Active user means"
-              label="Active user means"
-              items={items}
-              selectedItem={items[safeIdx]}
-              itemToString={item => item?.label ?? ""}
-              onChange={({ selectedItem }) => {
-                if (selectedItem) setThresholdIdx(selectedItem.id);
-              }}
-            />
+            <Field label="Active user means" id="cohort-active-definition">
+              <Select
+                value={String(safeIdx)}
+                options={items.map(item => ({ value: String(item.id), label: item.label }))}
+                onValueChange={value => setThresholdIdx(Number(value))}
+              />
+            </Field>
           </div>
           <div className="w-48">
-            <ContentSwitcher
+            <TabStrip
+              variant="pill"
               size="sm"
-              selectedIndex={view === "grid" ? 0 : 1}
-              onChange={({ index }) => setView(index === 0 ? "grid" : "curves")}
-            >
-              <Switch name="grid" text="Grid" />
-              <Switch name="curves" text="Curves" />
-            </ContentSwitcher>
+              label="Cohort view"
+              value={view}
+              onValueChange={value => setView(value === "grid" ? "grid" : "curves")}
+              items={[
+                { value: "grid", label: "Grid" },
+                { value: "curves", label: "Curves" },
+              ]}
+            />
           </div>
         </div>
 
