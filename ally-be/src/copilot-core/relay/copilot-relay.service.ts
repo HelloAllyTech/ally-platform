@@ -681,8 +681,10 @@ export class CopilotRelayService {
         }
       }
       if (applied.length && !confirmations.length) said = 'Saved.';
-      const next =
-        (await this.setupState(deps, chatbotId, userId))?.next ?? null;
+      const next = setupAskAfterTurn(
+        await this.setupState(deps, chatbotId, userId),
+        live,
+      );
       if (next && !questions.length && !confirmations.length) {
         questions.push(
           await this.questionOf(deps, chatbotId, userId, {
@@ -1021,6 +1023,19 @@ export class CopilotRelayService {
     });
     return res.data;
   }
+}
+
+/**
+ * The setup question a planner turn ends on. Only one the setup still needs: never an optional
+ * one (the build lane has moved on to going live by then), and never on a bot that is already
+ * live, where "How should it sound?" under a rename read as if the setup had started again.
+ */
+export function setupAskAfterTurn<T>(
+  state: { stage?: string; next?: T | null } | null,
+  live: boolean,
+): T | null {
+  if (!state || live || state.stage === 'deeper') return null;
+  return state.next ?? null;
 }
 
 /** FX21 TA-19: who a core run's model calls are for. */
