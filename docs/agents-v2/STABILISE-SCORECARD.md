@@ -115,3 +115,9 @@ Legend: ✅ meets bar · 🟡 partly · ❌ fails · ⬜ not measured yet (the m
 - ally-ai pytest: 4,316 passed, 76 skipped. 87 s.
 - ally-web: all passed (55 + 448 + 4,647 + 14,695), 7 skipped.
 - Crisis suite: 24/24 × 3 runs, 0 false alarms.
+
+## Batch 3 test results (25 Dec)
+- ally-ai pytest: 4,324 passed, 76 skipped; flake8 clean.
+- ally-be: specs for the Copilot, lists and assistant Copilot 1,478 passed; WhatsApp and runner specs 341 passed; tsc and build clean.
+- Crisis suite, 5 runs: no false alarms in any run; 2 runs all 24/24; 3 runs each missed one or two indirect cases because the classifier ran past its 6 s budget (`classifierFailed`, 6,003 to 6,006 ms). Batch 3 changes nothing on the crisis path; this is S-12's open timeout, seen again.
+- Flaky: ally-ai `test_metering_map.py::test_search_emits_an_embedding_search_row` failed once in a commit hook's full run (two usage rows where it waits for one: a row from another test reaches its queue); 6 of 6 alone and in the earlier full run.
