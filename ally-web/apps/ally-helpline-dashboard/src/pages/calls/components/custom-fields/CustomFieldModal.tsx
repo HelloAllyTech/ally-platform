@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   ActionDialogFooter,
   ComposedModal,
@@ -266,14 +267,11 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                     </div>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAddOption}
-                  className="mt-2 flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700"
-                >
-                  <Add />
-                  {t("customFields.addOption")}
-                </button>
+                <div className="mt-2">
+                  <DsButton variant="link" size="sm" icon={<Add />} onClick={handleAddOption}>
+                    {t("customFields.addOption")}
+                  </DsButton>
+                </div>
               </div>
             )}
 

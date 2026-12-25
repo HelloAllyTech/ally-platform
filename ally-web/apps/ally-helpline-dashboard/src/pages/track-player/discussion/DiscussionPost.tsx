@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   DiscussionPost as DiscussionPostType,
   useDeleteDiscussionPostMutation,
@@ -27,9 +28,6 @@ interface DiscussionPostProps {
   /** Post id from a `?post=` deep link, flashed once the thread loads. */
   highlightedPostId?: string | null;
 }
-
-const actionClass =
-  "text-xs font-medium text-typography-600 hover:text-primary-600 disabled:opacity-50 max-md:min-h-10";
 
 const AuthorAvatar: FC<{ name: string | null; imageUrl: string | null }> = ({ name, imageUrl }) =>
   imageUrl ? (
@@ -125,7 +123,7 @@ export const DiscussionPost: FC<DiscussionPostProps> = ({
     <li className="list-none" data-testid={`discussion-post-${post.id}`}>
       <div
         id={discussionPostDomId(post.id)}
-        className={`flex gap-3 rounded-[12px] p-3 transition-colors duration-700 ${
+        className={`flex gap-3 rounded-ds-control p-3 transition-colors duration-700 ${
           isHighlighted ? "bg-primary-50 ring-2 ring-primary-300" : "bg-transparent"
         }`}
       >
@@ -190,42 +188,33 @@ export const DiscussionPost: FC<DiscussionPostProps> = ({
           )}
 
           {!isEditing && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-4">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
               {post.canReply && (
-                <button
-                  type="button"
-                  className={actionClass}
+                <Button
+                  variant="ghost"
+                  size="xs"
                   onClick={() => setIsReplying(open => !open)}
                   aria-expanded={isReplying}
                 >
                   {t("tracks2.discussion.reply")}
-                </button>
+                </Button>
               )}
               {post.canEdit && !post.isDeletedByAuthor && (
-                <button type="button" className={actionClass} onClick={() => setIsEditing(true)}>
+                <Button variant="ghost" size="xs" onClick={() => setIsEditing(true)}>
                   {t("tracks2.discussion.edit")}
-                </button>
+                </Button>
               )}
               {post.canDelete && (
-                <button
-                  type="button"
-                  className={actionClass}
-                  onClick={() => setConfirmDelete(true)}
-                >
+                <Button variant="ghost" size="xs" onClick={() => setConfirmDelete(true)}>
                   {t("tracks2.discussion.delete")}
-                </button>
+                </Button>
               )}
               {post.canLock && isTopLevel && (
-                <button
-                  type="button"
-                  className={actionClass}
-                  onClick={handleToggleLock}
-                  disabled={isLocking}
-                >
+                <Button variant="ghost" size="xs" onClick={handleToggleLock} disabled={isLocking}>
                   {post.isLocked
                     ? t("tracks2.discussion.unlockThread")
                     : t("tracks2.discussion.lockThread")}
-                </button>
+                </Button>
               )}
             </div>
           )}

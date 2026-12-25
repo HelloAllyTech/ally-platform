@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, useRef, FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { GenericTable, Loading } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import {
@@ -417,14 +418,14 @@ const AdminLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className
             header: "",
             headerNode: (
               <Tooltip label="Add custom field" align="top">
-                <button
-                  type="button"
+                <DsButton
+                  variant="secondary"
+                  size="xs"
                   onClick={() => setIsManageFieldsOpen(true)}
-                  className="flex items-center justify-center w-6 h-6 rounded-full border border-dashed border-gray-400 text-gray-400 hover:border-gray-600 hover:text-gray-600 transition-colors"
                   data-testid="admin-logs-add-field-button"
                 >
-                  <span className="text-base leading-none">+</span>
-                </button>
+                  +
+                </DsButton>
               </Tooltip>
             ),
             style: { width: "48px", minWidth: "48px" },

@@ -2,6 +2,7 @@ import { FC, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetLearnTrackDetailQuery, useStartTrackItemMutation } from "@api";
 import { ErrorBoundary } from "@components/error-boundary/ErrorBoundary";
 import { buildTrackItemRoute } from "@constants";
@@ -138,13 +139,7 @@ export const ItemPlayerHost: FC<ItemPlayerHostProps> = ({
       >
         <p className="g-prose">{t(failedCopyKey(card.trackItem?.type))}</p>
         <div className="flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="min-h-10 rounded-[10px] bg-[var(--g-action)] px-4 font-primary text-[15px] font-semibold text-[var(--g-on-action)] max-md:min-h-11"
-          >
-            {t("guide.common.retry")}
-          </button>
+          <Button onClick={() => void load()}>{t("guide.common.retry")}</Button>
           <a
             href={buildTrackItemRoute(trackId, itemId)}
             className="font-primary text-sm text-[var(--g-ink-soft)] underline underline-offset-2"

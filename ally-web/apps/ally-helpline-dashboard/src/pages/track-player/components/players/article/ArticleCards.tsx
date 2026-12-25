@@ -3,6 +3,7 @@ import { FC, PointerEvent, ReactNode, useCallback, useEffect, useRef, useState }
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { TickGreenBackground } from "@assets";
 import { ArticleCover, ArticleResource, SubmitArticleQuestionAnswerResponse } from "@types";
 
@@ -47,7 +48,8 @@ interface ArticleCardsProps {
   onRequestNext?: () => void;
 }
 
-const KICKER_CLASS = "mb-2 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-primary-500";
+const KICKER_CLASS =
+  "ds-type-caption mb-2 font-semibold uppercase tracking-[0.1em] text-primary-500";
 
 /** The white card: photo left (desktop) or on top (phone) when there is one. */
 const CardFrame: FC<{ photo: ArticleCardPhoto | null; tall?: boolean; children: ReactNode }> = ({
@@ -56,7 +58,7 @@ const CardFrame: FC<{ photo: ArticleCardPhoto | null; tall?: boolean; children: 
   children,
 }) => (
   <div
-    className={`ally-article-card mx-auto w-full max-w-[420px] overflow-hidden rounded-[22px] bg-white shadow-[0_12px_32px_-14px_rgba(41,38,31,0.28)] md:max-w-[640px] ${
+    className={`ally-article-card mx-auto w-full max-w-[420px] overflow-hidden rounded-ds-card bg-ds-surface shadow-ds-float md:max-w-[640px] ${
       photo ? "md:flex md:min-h-[400px]" : ""
     }`}
   >
@@ -177,23 +179,17 @@ export const ArticleCards: FC<ArticleCardsProps> = ({
           <CardFrame photo={photo} tall>
             <div className="flex h-full flex-col">
               <p className={KICKER_CLASS}>{kicker}</p>
-              <h1 className="text-[26px] font-bold leading-[1.15] text-typography-900 md:text-[30px]">
-                {title}
-              </h1>
+              <h1 className="ds-type-h2 text-typography-900">{title}</h1>
               {description && (
-                <p className="mt-3 text-[16px] italic leading-snug text-typography-600">
-                  {description}
-                </p>
+                <p className="mt-3 ds-type-body italic text-typography-600">{description}</p>
               )}
               {!isFinal && (
-                <button
-                  type="button"
-                  onClick={goNext}
-                  className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 max-md:w-full md:mt-auto"
-                >
-                  {t("tracks2.article.startReading")}
-                  <span aria-hidden>→</span>
-                </button>
+                <div className="mt-6 self-start max-md:w-full max-md:[&>button]:w-full md:mt-auto">
+                  <Button size="lg" onClick={goNext}>
+                    {t("tracks2.article.startReading")}
+                    <span aria-hidden>→</span>
+                  </Button>
+                </div>
               )}
             </div>
           </CardFrame>
@@ -205,14 +201,12 @@ export const ArticleCards: FC<ArticleCardsProps> = ({
             {card.title ? (
               <>
                 {title && <p className={KICKER_CLASS}>{title}</p>}
-                <h2 className="mb-3 text-[22px] font-semibold leading-tight text-typography-900 md:text-[24px]">
-                  {card.title}
-                </h2>
+                <h2 className="ds-type-h3 mb-3 text-typography-900">{card.title}</h2>
               </>
             ) : (
               <p className={KICKER_CLASS}>{card.section ?? title}</p>
             )}
-            <div className="text-[16px]">
+            <div className="ds-type-body">
               <ArticleProse html={card.html} />
             </div>
           </CardFrame>
@@ -234,7 +228,7 @@ export const ArticleCards: FC<ArticleCardsProps> = ({
             {takeaways.length > 0 && (
               <>
                 <p className={KICKER_CLASS}>{t("tracks2.article.takeawaysHeading")}</p>
-                <div className="text-[16px]">
+                <div className="ds-type-body">
                   <TakeawayList takeaways={takeaways} />
                 </div>
               </>
@@ -314,32 +308,31 @@ export const ArticleCards: FC<ArticleCardsProps> = ({
         <div className="flex-shrink-0 px-[14px] pb-4 pt-2 md:px-6">
           <div className="mx-auto flex w-full max-w-[420px] items-center gap-3 md:max-w-[640px]">
             {index > 0 && (
-              <button
-                type="button"
-                onClick={goPrev}
-                aria-label={t("tracks2.player.prev")}
-                className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-border-light bg-white text-lg text-typography-800 transition-colors hover:bg-neutral-50"
-              >
-                <span aria-hidden>←</span>
-              </button>
+              <div className="flex-none">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  iconOnly
+                  onClick={goPrev}
+                  aria-label={t("tracks2.player.prev")}
+                  icon={<span aria-hidden>←</span>}
+                />
+              </div>
             )}
             <div className="flex flex-1 justify-end">
               {!isFinal ? (
-                <button
-                  type="button"
-                  onClick={goNext}
-                  disabled={!canGoNext}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:pointer-events-none disabled:opacity-40 md:w-auto"
-                >
-                  {blockedByQuestion ? (
-                    t("tracks2.article.answerQuestionToContinue")
-                  ) : (
-                    <>
-                      {t("tracks2.player.next")}
-                      <span aria-hidden>→</span>
-                    </>
-                  )}
-                </button>
+                <div className="w-full md:w-auto max-md:[&>button]:w-full">
+                  <Button size="lg" onClick={goNext} disabled={!canGoNext}>
+                    {blockedByQuestion ? (
+                      t("tracks2.article.answerQuestionToContinue")
+                    ) : (
+                      <>
+                        {t("tracks2.player.next")}
+                        <span aria-hidden>→</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
               ) : marked ? (
                 <div className="flex w-full items-center justify-end gap-3">
                   <span className="inline-flex items-center gap-2 text-sm font-medium text-success-800">
@@ -347,25 +340,18 @@ export const ArticleCards: FC<ArticleCardsProps> = ({
                     {t("tracks2.article.read")}
                   </span>
                   {onRequestNext && (
-                    <button
-                      type="button"
-                      onClick={onRequestNext}
-                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600"
-                    >
+                    <Button size="lg" onClick={onRequestNext}>
                       {t("common.continue")}
                       <span aria-hidden>→</span>
-                    </button>
+                    </Button>
                   )}
                 </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={onMarkRead}
-                  disabled={!canMark || isMarking}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-primary-500 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:pointer-events-none disabled:opacity-40 md:w-auto"
-                >
-                  {markLabel}
-                </button>
+                <div className="w-full md:w-auto max-md:[&>button]:w-full">
+                  <Button size="lg" onClick={onMarkRead} disabled={!canMark || isMarking}>
+                    {markLabel}
+                  </Button>
+                </div>
               )}
             </div>
           </div>

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useStartGuideVoiceSessionMutation } from "@api";
 import { LoginDialog } from "@components";
 import { buildJourneyRoute, ROUTES } from "@constants";
@@ -403,13 +404,7 @@ export const GuidedCourse: FC<{ trackId: string; fixture?: boolean; fixtureVisit
       <StatePage testId="journey-unavailable">
         <AllyPresence state="idle" size={48} />
         <p className="g-prose">{t("guide.failure.unavailable")}</p>
-        <button
-          type="button"
-          onClick={goMyCourses}
-          className="min-h-11 rounded-[10px] bg-[var(--g-action)] px-4 font-semibold text-[var(--g-on-action)]"
-        >
-          {t("guide.common.myCourses")}
-        </button>
+        <Button onClick={goMyCourses}>{t("guide.common.myCourses")}</Button>
       </StatePage>
     );
   }
@@ -444,13 +439,7 @@ export const GuidedCourse: FC<{ trackId: string; fixture?: boolean; fixtureVisit
         <AllyPresence state="idle" size={48} />
         <p className="g-prose">{t("guide.failure.bootFailed")}</p>
         <div className="flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            onClick={actions.retryBoot}
-            className="min-h-11 rounded-[10px] bg-[var(--g-action)] px-4 font-semibold text-[var(--g-on-action)]"
-          >
-            {t("guide.common.retry")}
-          </button>
+          <Button onClick={actions.retryBoot}>{t("guide.common.retry")}</Button>
           <a
             href={classicHref}
             className="text-sm text-[var(--g-ink-soft)] underline underline-offset-2"

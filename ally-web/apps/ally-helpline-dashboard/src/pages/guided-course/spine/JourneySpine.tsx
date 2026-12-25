@@ -2,6 +2,8 @@ import { FC, KeyboardEvent, useEffect, useRef } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
+
 import { CardGlyph, CheckGlyph, LockGlyph } from "../cards/CardGlyph";
 import { ITEM_TYPE_FACTS } from "../cards/itemTypes";
 
@@ -62,17 +64,13 @@ export const SpineList: FC<SpineListProps> = ({ model, onSelect, bloomItemId }) 
             {t("guide.scene.chapterOf", { index: chapter.index + 1, count: model.chapters.length })}
             {chapter.done && <span className="sr-only"> · {t("guide.spine.done")}</span>}
           </p>
-          <p className="mt-0.5 font-primary text-[15px] font-semibold leading-5 text-[var(--g-ink)]">
-            {chapter.title}
-          </p>
+          <p className="mt-0.5 ds-type-label text-[var(--g-ink)]">{chapter.title}</p>
           <ol className="mt-2 flex flex-col">
             {chapter.nodes.map(node => (
               <li key={node.id}>
-                <button
-                  type="button"
+                <RowButton
                   onClick={() => onSelect(node)}
                   aria-current={node.state === "current" ? "step" : undefined}
-                  className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-1 py-1 text-left hover:bg-[var(--g-ground)]"
                 >
                   <NodeDot node={node} bloom={bloomItemId === node.id} />
                   <span className="min-w-0 flex-1">
@@ -105,7 +103,7 @@ export const SpineList: FC<SpineListProps> = ({ model, onSelect, bloomItemId }) 
                       </span>
                     )}
                   </span>
-                </button>
+                </RowButton>
               </li>
             ))}
           </ol>
@@ -165,14 +163,9 @@ export const JourneySpine: FC<{
           {expanded || pinned ? (
             <>
               <p className="g-label text-[var(--g-rail-meta)]">{t("guide.spine.label")}</p>
-              <button
-                type="button"
-                onClick={onTogglePin}
-                aria-pressed={pinned}
-                className="min-h-8 font-primary text-xs text-[var(--g-rail-meta)] underline underline-offset-2"
-              >
+              <Button variant="link" size="sm" onClick={onTogglePin} aria-pressed={pinned}>
                 {pinned ? t("guide.spine.unpin") : t("guide.spine.pin")}
-              </button>
+              </Button>
             </>
           ) : (
             <span className="sr-only">{t("guide.spine.label")}</span>
@@ -203,9 +196,11 @@ export const JourneySpine: FC<{
               {model.chapters.map(chapter => (
                 <li key={chapter.id} className="flex flex-col items-center gap-2">
                   {chapter.nodes.map(node => (
-                    <button
+                    <Button
                       key={node.id}
-                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
                       onClick={() => onSelect(node)}
                       aria-label={[
                         node.title,
@@ -217,18 +212,20 @@ export const JourneySpine: FC<{
                         .filter(Boolean)
                         .join(" · ")}
                       aria-current={node.state === "current" ? "step" : undefined}
-                      className="relative flex h-7 w-7 items-center justify-center rounded-full"
-                    >
-                      <NodeDot node={node} bloom={bloomItemId === node.id} />
-                      {/* Optional practice done beside this item: a small mark under it. */}
-                      {node.practicePips > 0 && (
-                        <span
-                          aria-hidden="true"
-                          data-testid="practice-mark"
-                          className="absolute -bottom-0.5 h-1.5 w-1.5 rounded-full bg-[var(--g-ally-label)]"
-                        />
-                      )}
-                    </button>
+                      icon={
+                        <>
+                          <NodeDot node={node} bloom={bloomItemId === node.id} />
+                          {/* Optional practice done beside this item: a small mark under it. */}
+                          {node.practicePips > 0 && (
+                            <span
+                              aria-hidden="true"
+                              data-testid="practice-mark"
+                              className="absolute bottom-0.5 h-1.5 w-1.5 rounded-full bg-[var(--g-ally-label)]"
+                            />
+                          )}
+                        </>
+                      }
+                    />
                   ))}
                   <span aria-hidden="true" className="h-3 w-px bg-[var(--g-line)]" />
                 </li>
@@ -252,36 +249,40 @@ export const ProgressThread: FC<{ model: SpineModel; onOpen: () => void }> = ({
   const { t } = useTranslation();
   const current = model.chapters.find(chapter => chapter.current);
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex w-full flex-col gap-1 border-b border-[var(--g-line)] bg-[var(--g-rail)] px-4 py-2 text-left md:hidden"
-      aria-label={`${t("guide.spine.label")}: ${t("guide.spine.progress", { done: model.completed, total: model.total })}`}
+    <div
+      className="border-b border-[var(--g-line)] bg-[var(--g-rail)] md:hidden"
       style={{ opacity: "var(--atm-rail-opacity)" }}
-      data-testid="progress-thread"
     >
-      <span className="flex w-full gap-1" aria-hidden="true">
-        {model.chapters.map(chapter => (
-          <span
-            key={chapter.id}
-            className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--g-line)]"
-          >
-            <span
-              className="block h-full bg-[var(--g-xp-line)]"
-              style={{
-                width: `${chapter.total ? Math.round((chapter.completed / chapter.total) * 100) : 0}%`,
-              }}
-            />
+      <RowButton
+        onClick={onOpen}
+        aria-label={`${t("guide.spine.label")}: ${t("guide.spine.progress", { done: model.completed, total: model.total })}`}
+        data-testid="progress-thread"
+      >
+        <span className="flex w-full flex-col gap-1">
+          <span className="flex w-full gap-1" aria-hidden="true">
+            {model.chapters.map(chapter => (
+              <span
+                key={chapter.id}
+                className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--g-line)]"
+              >
+                <span
+                  className="block h-full bg-[var(--g-xp-line)]"
+                  style={{
+                    width: `${chapter.total ? Math.round((chapter.completed / chapter.total) * 100) : 0}%`,
+                  }}
+                />
+              </span>
+            ))}
           </span>
-        ))}
-      </span>
-      <span className="flex items-center justify-between font-primary text-xs text-[var(--g-rail-meta)]">
-        <span className="truncate">{current?.title ?? t("guide.spine.label")}</span>
-        <span className="shrink-0">
-          {t("guide.spine.progress", { done: model.completed, total: model.total })}
+          <span className="ds-type-caption flex items-center justify-between text-[var(--g-rail-meta)]">
+            <span className="truncate">{current?.title ?? t("guide.spine.label")}</span>
+            <span className="shrink-0">
+              {t("guide.spine.progress", { done: model.completed, total: model.total })}
+            </span>
+          </span>
         </span>
-      </span>
-    </button>
+      </RowButton>
+    </div>
   );
 };
 

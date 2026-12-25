@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { GenericTable, Loading } from "@ally-ui-mono/ui-shared";
 import { Column, FilterType } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import {
@@ -582,26 +583,26 @@ const UserLogsTable: FC<LogsTableProps> = ({ refreshKey, sessionType, className,
         <ul className="flex flex-col gap-3">
           {displayData.map(row => (
             <li key={row.id}>
-              <button
-                type="button"
+              <RowButton
                 onClick={() => openSimulationSummary(row)}
-                className="w-full rounded-xl border border-border-light bg-white p-4 text-left hover:bg-background-tertiary"
                 data-testid={`user-logs-simulation-card-${row.id}`}
               >
-                <span className="block break-words text-lg text-typography-900">
-                  {row.scenarioTitle}
-                </span>
-                <span className="mt-0.5 block break-words text-sm text-typography-600">
-                  {row.sessionId}
-                </span>
-                <span className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-typography-800">
-                  <span>{row.dateAndTime}</span>
-                  <span>{row.duration}</span>
-                  <span>
-                    {t("calls.table.sessionScore")}: {row.sessionScore}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="block break-words text-lg text-typography-900">
+                    {row.scenarioTitle}
+                  </span>
+                  <span className="mt-0.5 block break-words text-sm text-typography-600">
+                    {row.sessionId}
+                  </span>
+                  <span className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-typography-800">
+                    <span>{row.dateAndTime}</span>
+                    <span>{row.duration}</span>
+                    <span>
+                      {t("calls.table.sessionScore")}: {row.sessionScore}
+                    </span>
                   </span>
                 </span>
-              </button>
+              </RowButton>
             </li>
           ))}
         </ul>

@@ -2,6 +2,7 @@ import { FunctionComponent, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useUser } from "@hooks";
 import type { CustomerOverview } from "@types";
 
@@ -111,23 +112,17 @@ export const StaffForYouView: FunctionComponent<StaffForYouViewProps> = ({
             : t(`statisticsLibrary.forYou.greetingNoName.${part}`)}
         </h2>
         {editing ? (
-          <button
-            type="button"
-            onClick={() => setEditing(false)}
-            className="min-h-11 rounded border border-[#264d8e] bg-[#264d8e] px-4 text-sm font-medium text-white"
-            data-testid="customers-done"
-          >
+          <Button onClick={() => setEditing(false)} data-testid="customers-done">
             {t("statisticsLibrary.done")}
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={() => setEditing(true)}
-            className="min-h-11 rounded border border-[#264d8e] bg-white px-4 text-sm font-medium text-[#264d8e]"
             data-testid="customers-customise"
           >
             {t("statisticsLibrary.customise")}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -155,17 +150,19 @@ export const StaffForYouView: FunctionComponent<StaffForYouViewProps> = ({
       {layout.map(id => (
         <div key={id} className="relative">
           {editing && (
-            <button
-              type="button"
-              onClick={() => remove(id)}
-              aria-label={t("statisticsLibrary.customers.removeAria", {
-                title: t(`statisticsLibrary.customers.cards.${id}`),
-              })}
-              className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded text-typography-500 hover:bg-background-secondary hover:text-typography-900"
-              data-testid={`customers-remove-${id}`}
-            >
-              &times;
-            </button>
+            <div className="absolute right-2 top-2 z-10">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                onClick={() => remove(id)}
+                aria-label={t("statisticsLibrary.customers.removeAria", {
+                  title: t(`statisticsLibrary.customers.cards.${id}`),
+                })}
+                data-testid={`customers-remove-${id}`}
+                icon={<span aria-hidden="true">&times;</span>}
+              />
+            </div>
           )}
           <CustomerCard id={id} overview={overview} />
         </div>
@@ -175,7 +172,7 @@ export const StaffForYouView: FunctionComponent<StaffForYouViewProps> = ({
 
       {editing && (
         <section
-          className="flex flex-col gap-3 rounded-xl border border-dashed border-[#9db5dd] p-5"
+          className="flex flex-col gap-3 rounded-xl border border-dashed border-ds-line-strong p-5"
           aria-label={t("statisticsLibrary.customers.library")}
           data-testid="customers-library"
         >
@@ -190,14 +187,13 @@ export const StaffForYouView: FunctionComponent<StaffForYouViewProps> = ({
             <ul className="flex flex-wrap gap-2">
               {available.map(id => (
                 <li key={id}>
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
                     onClick={() => add(id)}
-                    className="min-h-11 rounded border border-border-light bg-white px-4 text-sm text-typography-900"
                     data-testid={`customers-add-${id}`}
                   >
                     + {t(`statisticsLibrary.customers.cards.${id}`)}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

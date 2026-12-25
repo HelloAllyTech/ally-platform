@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { TrackItemStatus } from "@types";
 
 import { FlatTrackItem } from "../useTrackPlayerNavigation";
@@ -29,29 +30,39 @@ export const SegmentedProgressRail: FC<SegmentedProgressRailProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="flex w-full items-center gap-1">
+    <div className="flex w-full items-center">
       {sectionItems.map(({ item }) => {
         const isCompleted = item.status === TrackItemStatus.COMPLETED;
         const isCurrent = item.id === currentItemId;
-        const className = `h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-          isCompleted ? "bg-primary-500" : isCurrent ? "bg-primary-300" : "bg-neutral-200"
-        }`;
+        const bar = (
+          <span
+            aria-hidden
+            className={`block h-1.5 w-full rounded-ds-full transition-colors duration-300 ${
+              isCompleted ? "bg-ds-accent" : isCurrent ? "bg-ds-accent-soft" : "bg-ds-line"
+            }`}
+          />
+        );
 
         if (isCompleted) {
           return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSegmentClick(item.id)}
-              aria-label={t("tracks2.player.reviewItem", { title: item.title })}
-              // The bar is 6px tall; on a phone an invisible pseudo-element
-              // gives the tap a 30px-tall target without changing the look.
-              className={`${className} relative max-md:before:absolute max-md:before:inset-x-0 max-md:before:-inset-y-3 max-md:before:content-['']`}
-            />
+            <div key={item.id} className="flex-1 [&>button]:w-full">
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => onSegmentClick(item.id)}
+                aria-label={t("tracks2.player.reviewItem", { title: item.title })}
+              >
+                {bar}
+              </Button>
+            </div>
           );
         }
 
-        return <span key={item.id} className={className} aria-hidden />;
+        return (
+          <div key={item.id} className="flex h-6 flex-1 items-center px-ds-2" aria-hidden>
+            {bar}
+          </div>
+        );
       })}
     </div>
   );

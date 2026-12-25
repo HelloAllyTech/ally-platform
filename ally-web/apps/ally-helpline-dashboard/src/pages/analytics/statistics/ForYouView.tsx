@@ -17,6 +17,7 @@ import {
 } from "@dnd-kit/sortable";
 import { useTranslation } from "react-i18next";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { useGetStatisticsChartQuery, useGetStatisticsInsightsQuery } from "@api";
 import { useUser } from "@hooks";
 import type {
@@ -51,8 +52,8 @@ interface ForYouViewProps {
 }
 
 const TONE_CLASS = {
-  good: "text-[#1e6b3a]",
-  bad: "text-[#7a3205]",
+  good: "text-ds-success",
+  bad: "text-ds-warning",
   same: "text-typography-600",
 } as const;
 
@@ -157,7 +158,7 @@ const Sparkline: FunctionComponent<{ series: number[] }> = ({ series }) => {
     .join(" ");
   return (
     <svg viewBox="0 0 200 40" width="100%" height="40" aria-hidden="true">
-      <polyline points={points} fill="none" stroke="#2A5DB0" strokeWidth="2" />
+      <polyline points={points} fill="none" stroke="var(--ds-accent)" strokeWidth="2" />
     </svg>
   );
 };
@@ -213,29 +214,28 @@ const PinnedCard: FunctionComponent<{
 
   if (editing) {
     return (
-      <div className="relative flex min-h-[150px] flex-col gap-2 rounded-xl border-2 border-dashed border-[#9db5dd] bg-white p-5 pr-12">
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={t("statisticsLibrary.pins.unpinAria", { title: entry.title })}
-          className="absolute right-10 top-2 z-10 flex h-6 w-6 items-center justify-center rounded text-typography-500 hover:bg-background-secondary hover:text-typography-900"
-          data-testid={`statistics-unpin-${item.id}`}
-        >
-          &times;
-        </button>
+      <div className="relative flex min-h-[150px] flex-col gap-2 rounded-xl border-2 border-dashed border-ds-line-strong bg-ds-surface p-5 pr-12">
+        <div className="absolute right-10 top-2 z-10">
+          <Button
+            variant="ghost"
+            size="xs"
+            iconOnly
+            onClick={onRemove}
+            aria-label={t("statisticsLibrary.pins.unpinAria", { title: entry.title })}
+            data-testid={`statistics-unpin-${item.id}`}
+            icon={<span aria-hidden="true">&times;</span>}
+          />
+        </div>
         {body}
       </div>
     );
   }
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex min-h-[150px] w-full flex-col gap-2 rounded-xl border border-[#e3ded2] bg-white p-5 text-left hover:border-[#9db5dd]"
-      data-testid={`statistics-pinned-${item.id}`}
-    >
-      {body}
-    </button>
+    <div className="flex min-h-[150px] rounded-xl border border-ds-line bg-ds-surface hover:border-ds-line-strong">
+      <RowButton onClick={onOpen} data-testid={`statistics-pinned-${item.id}`}>
+        <span className="flex w-full flex-col gap-2 p-2">{body}</span>
+      </RowButton>
+    </div>
   );
 };
 
@@ -319,23 +319,18 @@ export const ForYouView: FunctionComponent<ForYouViewProps> = ({
             {t("statisticsLibrary.pins.heading")}
           </h3>
           {editing ? (
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="min-h-11 rounded border border-[#264d8e] bg-[#264d8e] px-4 text-sm font-medium text-white"
-              data-testid="statistics-done"
-            >
+            <Button onClick={() => setEditing(false)} data-testid="statistics-done">
               {t("statisticsLibrary.done")}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setEditing(true)}
-              className="min-h-9 rounded border border-border-light bg-white px-3 text-sm font-medium text-[#264d8e] hover:border-[#264d8e]"
               data-testid="statistics-customise"
             >
               {t("statisticsLibrary.customise")}
-            </button>
+            </Button>
           )}
         </div>
 

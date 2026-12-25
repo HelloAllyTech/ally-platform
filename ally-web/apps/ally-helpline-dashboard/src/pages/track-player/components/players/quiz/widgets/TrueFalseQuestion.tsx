@@ -2,6 +2,8 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { RowButton } from "@ally-ui-mono/design-system";
+
 import { QuizAnswerState } from "../quizAnswerState";
 
 interface TrueFalseQuestionProps {
@@ -38,20 +40,23 @@ export const TrueFalseQuestion: FC<TrueFalseQuestionProps> = ({
       {options.map(option => {
         const isSelected = state.booleanAnswer === option.value;
         return (
-          <button
-            key={String(option.value)}
-            type="button"
-            role="radio"
-            aria-checked={isSelected}
-            onClick={() => onChange({ booleanAnswer: option.value })}
-            className={`flex-1 rounded-[14px] border p-5 text-center text-lg font-medium transition-colors ${
-              isSelected
-                ? "border-primary-500 bg-primary-50 text-primary-700"
-                : "border-border-light bg-white text-typography-900 hover:border-primary-300"
-            }`}
-          >
-            {option.label}
-          </button>
+          <div key={String(option.value)} className="flex-1">
+            <RowButton
+              role="radio"
+              aria-checked={isSelected}
+              onClick={() => onChange({ booleanAnswer: option.value })}
+            >
+              <span
+                className={`w-full rounded-ds-card border p-5 text-center text-lg font-medium transition-colors ${
+                  isSelected
+                    ? "border-primary-500 bg-primary-50 text-primary-700"
+                    : "border-border-light bg-white text-typography-900"
+                }`}
+              >
+                {option.label}
+              </span>
+            </RowButton>
+          </div>
         );
       })}
     </div>

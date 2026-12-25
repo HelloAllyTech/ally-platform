@@ -3,6 +3,8 @@ import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -105,9 +107,14 @@ export const Sheet = ({
         <div className="book-sheet__head">
           {side === "bottom" && <span className="book-sheet__grip" aria-hidden="true" />}
           <h2 className="book-sheet__title">{label}</h2>
-          <button type="button" className="book-iconbtn" onClick={onClose} aria-label={closeLabel}>
-            <X aria-hidden="true" size={20} />
-          </button>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={<X aria-hidden="true" size={20} />}
+            onClick={onClose}
+            aria-label={closeLabel}
+          />
         </div>
         <div className="book-sheet__body">{children}</div>
       </div>

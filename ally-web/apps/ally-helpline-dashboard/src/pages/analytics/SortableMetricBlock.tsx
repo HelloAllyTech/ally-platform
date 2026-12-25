@@ -4,6 +4,8 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 interface SortableMetricBlockProps {
   id: string;
   /** Full-width (xl:col-span-2) block vs. the default half-width tile. */
@@ -40,30 +42,34 @@ export const SortableMetricBlock: FC<SortableMetricBlockProps> = ({ id, wide, ch
       className={`relative ${wide ? "xl:col-span-2" : ""}`}
       data-testid={`sortable-metric-block-${id}`}
     >
-      <button
-        type="button"
-        {...attributes}
-        {...listeners}
-        aria-label={t("organizationMetrics.dragHandleLabel")}
-        data-testid={`metric-block-drag-handle-${id}`}
-        className="absolute right-2 top-2 z-10 flex h-6 w-6 cursor-grab items-center justify-center rounded text-typography-400 hover:bg-background-secondary hover:text-typography-700 active:cursor-grabbing"
-      >
-        <svg
-          width="12"
-          height="16"
-          viewBox="0 0 12 16"
-          fill="currentColor"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <circle cx="2" cy="2" r="1.5" />
-          <circle cx="2" cy="8" r="1.5" />
-          <circle cx="2" cy="14" r="1.5" />
-          <circle cx="10" cy="2" r="1.5" />
-          <circle cx="10" cy="8" r="1.5" />
-          <circle cx="10" cy="14" r="1.5" />
-        </svg>
-      </button>
+      <div className="absolute right-2 top-2 z-10">
+        <Button
+          variant="ghost"
+          size="xs"
+          iconOnly
+          {...attributes}
+          {...listeners}
+          aria-label={t("organizationMetrics.dragHandleLabel")}
+          data-testid={`metric-block-drag-handle-${id}`}
+          icon={
+            <svg
+              width="12"
+              height="16"
+              viewBox="0 0 12 16"
+              fill="currentColor"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="2" cy="2" r="1.5" />
+              <circle cx="2" cy="8" r="1.5" />
+              <circle cx="2" cy="14" r="1.5" />
+              <circle cx="10" cy="2" r="1.5" />
+              <circle cx="10" cy="8" r="1.5" />
+              <circle cx="10" cy="14" r="1.5" />
+            </svg>
+          }
+        />
+      </div>
       {children}
     </div>
   );
