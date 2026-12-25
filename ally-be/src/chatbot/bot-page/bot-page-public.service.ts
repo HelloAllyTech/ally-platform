@@ -143,7 +143,7 @@ import {
   type PublicConfirmation,
   type PublicStep,
 } from './live-steps';
-import { FEEDBACK_UPSERT } from './answer-feedback.sql';
+import { FEEDBACK_OF_MESSAGES, FEEDBACK_UPSERT } from './answer-feedback.sql';
 import {
   asksFeedback,
   canBeRated,
@@ -357,6 +357,8 @@ export interface PublicMessage {
   createdAt: string;
   /** Whether "Was this helpful?" shows under it (chunk Q2a): never on a crisis reply. */
   rateable: boolean;
+  /** S-168: the visitor's own rating of it, so a resumed chat shows the thumb still pressed. */
+  rating?: 'up' | 'down';
   /** CP1: a crisis reply, shown in the fixed crisis style (no picture, no media, no look). */
   crisis?: true;
   /**
@@ -964,6 +966,19 @@ export class BotPagePublicService {
           if (media) message.media = media;
         }),
       );
+    }
+    // S-168: the thumbs they already pressed, so a reload doesn't show them unrated.
+    const rateable = messages.filter((m) => m.rateable).map((m) => m.id);
+    if (rateable.length) {
+      const rated = ((await this.unansweredRepository.manager.query(
+        FEEDBACK_OF_MESSAGES,
+        [current.id, rateable],
+      )) ?? []) as { message_id: string; rating: 'up' | 'down' }[];
+      const byId = new Map(rated.map((r) => [r.message_id, r.rating]));
+      for (const message of messages) {
+        const rating = byId.get(message.id);
+        if (rating) message.rating = rating;
+      }
     }
     return { conversationId: current.id, name, messages };
   }
