@@ -53,6 +53,7 @@ class MemoryBugs implements BugQuestionStorePort {
   async notesOf(q: string) {
     return NOTES.filter((n) => this.linked.get(n.id) === q);
   }
+  takenUp = jest.fn(async () => [] as string[]);
   async links(ids: string[]) {
     return ids
       .filter((id) => this.linked.has(id))

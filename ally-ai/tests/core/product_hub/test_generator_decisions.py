@@ -3,10 +3,13 @@
 from types import SimpleNamespace
 
 import pytest
+from langgraph.store.memory import InMemoryStore
 
 from app.core.llm import decision as dm
 from app.core.product_hub.generator import decisions, memory
+from app.core.product_hub.generator.grouping import singles_of
 from app.core.product_hub.generator.schemas import GeneratorRunRequest
+from app.core.product_hub.generator.signals import input_signals
 
 
 class Guard:
@@ -37,6 +40,8 @@ def run(remaining=1.0, words=None):
             definition_words=words or {},
         ),
         steps=[],
+        single_kinds={},
+        single_kinds_read={},
     )
 
 
@@ -130,7 +135,7 @@ async def test_a_theme_of_bugs_is_held_for_bug_hunter(fake):
 
 
 @pytest.mark.asyncio
-async def test_single_notes_are_not_asked(fake):
+async def test_a_single_that_is_not_a_persons_or_agents_note_is_not_asked(fake):
     out, held, report = await decisions.check_themes(
         run(), [theme("solo", ["offline 1"])], TEXT
     )
@@ -416,3 +421,104 @@ def test_a_note_said_not_to_be_a_bug_counts_as_new_once():
         SimpleNamespace(id="c", bug_answer="bug"),
     ]
     assert memory.note_keys(notes) == ["a", "b", "c", "b:not_bug"]
+
+
+# --- 12-25: a bug one person noticed ---
+
+
+@pytest.mark.asyncio
+async def test_a_note_alone_is_read_once_and_remembered(fake):
+    r = run(words=WORDS)
+    themes = [theme("mail", ["email blank 1"]), theme("off", ["offline 1"])]
+    singles = {"email blank 1": "n1", "offline 1": "n2"}
+    out, held, _ = await decisions.check_themes(r, themes, TEXT, None, singles)
+    assert held == {"mail": True}
+    assert [t["readsAsBug"] for t in out] == [True, False]
+    assert r.single_kinds_read == {"n1": 0.99, "n2": 0.05}
+    assert len(fake) == 2
+
+    later = run(words=WORDS)
+    later.single_kinds = r.single_kinds_read
+    _, held, _ = await decisions.check_themes(later, themes, TEXT, None, singles)
+    assert held == {"mail": True}
+    assert len(fake) == 2  # nothing asked, nothing paid
+    assert later.single_kinds_read == {} and later.guard.spent == 0
+
+
+@pytest.mark.asyncio
+async def test_a_persons_answer_about_one_note_beats_what_was_read(fake):
+    r = run(words=WORDS)
+    r.single_kinds = {"n1": 0.99}
+    _, held, _ = await decisions.check_themes(
+        r,
+        [theme("mail", ["email blank 1"])],
+        TEXT,
+        {"email blank 1": "not_bug"},
+        {"email blank 1": "n1"},
+    )
+    assert held == {} and fake == []
+
+
+@pytest.mark.asyncio
+async def test_a_group_is_read_as_a_group_whatever_its_notes_read_alone(fake):
+    r = run(words=WORDS)
+    r.single_kinds = {"n1": 0.0, "n2": 0.0}
+    _, held, _ = await decisions.check_themes(
+        r,
+        [theme("mail", ["email blank 1", "email blank 2"])],
+        TEXT,
+        None,
+        {"email blank 1": "n1", "email blank 2": "n2"},
+    )
+    assert held == {"mail": True}
+    assert r.single_kinds_read == {}
+
+
+@pytest.mark.asyncio
+async def test_a_failed_reading_is_not_remembered(monkeypatch, fake):
+    async def down(*a, **k):
+        raise dm.DecisionError("503")
+
+    monkeypatch.setattr(dm, "decide", down)
+    r = run(words=WORDS)
+    _, held, report = await decisions.check_themes(
+        r,
+        [theme("mail", ["email blank 1"])],
+        TEXT,
+        None,
+        {"email blank 1": "n1"},
+    )
+    assert held == {} and r.single_kinds_read == {} and report.error == "503"
+
+
+@pytest.mark.asyncio
+async def test_what_was_read_is_forgotten_when_settings_words_change():
+    store = InMemoryStore()
+    before = decisions.words_key(run(words=WORDS).request)
+    changed = {**WORDS, "note": {"is": "Something noticed.", "isNot": ""}}
+    after = decisions.words_key(run(words=changed).request)
+    assert before != after
+    await memory.put_single_kinds(store, before, {"n1": 0.9})
+    await memory.put_single_kinds(store, before, {"n2": 0.1})
+    assert await memory.single_kinds(store, before) == {"n1": 0.9, "n2": 0.1}
+    assert await memory.single_kinds(store, after) == {}
+    await memory.put_single_kinds(store, after, {"n1": 0.2})
+    assert await memory.single_kinds(store, after) == {"n1": 0.2}
+
+
+def test_only_notes_nobody_has_taken_further_are_read_alone():
+    note = dict(body="b", createdAt="2026-12-25T00:00:00Z")
+    req = GeneratorRunRequest(
+        run_id="r1",
+        run_token="t",
+        budget_usd=1,
+        notes=[
+            dict(id="mine", source="person", **note),
+            dict(id="agent", source="pm_agent", **note),
+            dict(id="plan", source="person", plan=True, **note),
+            dict(id="used", source="person", takenUp=True, **note),
+            dict(id="idea", source="roadmap_ideas", **note),
+        ],
+    )
+    signals = input_signals(req)
+    assert set(singles_of(req, signals).values()) == {"mine", "agent"}

@@ -878,9 +878,18 @@ export class HubGeneratorService
         );
         return null;
       });
+    const taken = await this.bugQuestions
+      ?.takenUp(notes.map((n) => n.id))
+      .catch((e) => {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] notes already taken up left out: ${(e as Error)?.message}`,
+        );
+        return null;
+      });
     for (const n of notes) {
       const answer = said?.get(n.id);
       if (answer) n.bugAnswer = answer;
+      if (taken?.has(n.id)) n.takenUp = true;
     }
     // Roadmap ideas nobody has started, read in place as their owner's notes (off by default).
     const ideaIds = new Set<string>();

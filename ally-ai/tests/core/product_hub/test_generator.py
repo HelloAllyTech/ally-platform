@@ -14,6 +14,7 @@ import pytest
 from langgraph.store.memory import InMemoryStore
 
 from app.core.debrief_graph.circuit import reset_model_circuits
+from app.core.llm import decision as dm
 from app.core.product_hub.generator import memory as mem
 from app.core.product_hub.generator import runtime as runtime_module
 from app.core.product_hub.generator.fake_gateway import FakeGeneratorGateway, tool_defs
@@ -1079,3 +1080,63 @@ def test_code_and_docs_count_for_nothing_and_never_reopen_a_rejected_theme():
     assert bar_counts([note, fact]) == bar_counts([note])
     rejected = {"status": "rejected", "sources": ["notes"]}
     assert allowed_again(rejected, {"note:1": note, "codebase:change/1": fact})
+
+
+@pytest.mark.asyncio
+async def test_a_bug_one_person_noticed_is_asked_about_and_read_once(
+    usage, monkeypatch
+):
+    """12-25: a note standing alone is held as a bug and reported to ally-be with its
+    note; later runs remember it until Settings' words change."""
+    asked: List[str] = []
+
+    async def decide(state, questions, **kw):
+        if not state.startswith("Notes:"):
+            raise dm.DecisionError("not under test")
+        asked.append(state)
+        bug = 0.97 if "stapler" in state else 0.02
+        answer = dm.Answer(
+            "choice",
+            max(bug, 1 - bug),
+            choice="bug" if bug > 0.5 else "idea",
+            probabilities={"bug": bug, "idea": 1 - bug},
+        )
+        return dm.Decision("typesafe/jev-test", {"kind": answer}, 0.00001, 300, 20)
+
+    monkeypatch.setattr(dm, "decide", decide)
+    words = {
+        "bug": {"is": "Broken now.", "isNot": ""},
+        "idea": {"is": "Worth changing.", "isNot": ""},
+    }
+    alone = {
+        "id": "n-alone",
+        "source": "person",
+        "authorUserId": "7",
+        "authorName": "Asha",
+        "body": "The purple stapler button does nothing",
+        "createdAt": "2026-12-14T09:00:00Z",
+    }
+    notes = week()["notes"] + [alone]
+    store = InMemoryStore()
+
+    async def go(run_id: str, **over: Any) -> List[Any]:
+        body = week(
+            runId=run_id,
+            notes=notes,
+            **{"definitionWords": words, "freshLook": True, **over},
+        )
+        _, gw, _ = await run_week(store, body)
+        return submitted(gw).note_topics
+
+    topics = await go("r1")
+    [mine] = [t for t in topics if "n-alone" in t.note_ids]
+    assert (mine.outcome, mine.note_ids) == ("bug", ["n-alone"])
+    reads = lambda: sum("stapler" in a for a in asked)  # noqa: E731
+    assert reads() == 1
+
+    topics = await go("r2")
+    assert [t.outcome for t in topics if "n-alone" in t.note_ids] == ["bug"]
+    assert reads() == 1
+
+    await go("r3", definitionWords={**words, "note": {"is": "Seen.", "isNot": ""}})
+    assert reads() == 2

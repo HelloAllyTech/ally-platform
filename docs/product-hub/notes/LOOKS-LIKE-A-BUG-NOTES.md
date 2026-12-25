@@ -44,7 +44,17 @@ language) reads as a bug. A line in the bug definition's "is not" changes that.
    about again, and counts once as something new to read.
 5. A reported bug that is fixed (its report released or archived) and noted again is asked again.
 
-Only groups of two or more are checked, as before: a single note is not held.
+## A bug one person noticed
+
+A note standing alone is asked the same question, at the same cut-off (measured on single notes, in
+the docstring of `decisions.py`). One that isn't a bug waits for similar notes, as before.
+
+- It is read once. ally-ai's memory keeps the reading with a key made from Settings' bug, idea and
+  note words (`words_key`), and a later run reads it again only when those change. A failed reading is
+  not kept. Once the note joins a group, the group is read as a group.
+- Not read alone: a saved plan, a Roadmap idea, and a note that is already a bug report or in a live
+  proposal (`takenUp`, sent by ally-be).
+- A person's answer stays with the note. A card still open is not repeated when the note is grouped.
 
 The note's page says who is asked, then "Reported as a bug" with a link, or that it isn't one. It has
 no buttons. With the Hub or the Hub agent off nothing is asked, moved or filed.

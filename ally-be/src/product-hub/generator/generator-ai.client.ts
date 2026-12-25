@@ -39,6 +39,8 @@ export interface GenerationRunRequest {
     plan?: true;
     /** 12-25: what a person said when asked whether it is a bug. */
     bugAnswer?: 'bug' | 'not_bug';
+    /** 12-25: already a bug report or in a live proposal: not read for being a bug on its own. */
+    takenUp?: true;
   }[];
   /** Piece 7 (12-18): signals from every other source, in one shape. */
   signals?: PackedSignal[];

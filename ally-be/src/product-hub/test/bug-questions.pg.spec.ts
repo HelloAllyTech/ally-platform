@@ -138,6 +138,45 @@ describePg('Bug questions, in Postgres (12-25)', () => {
     }
   });
 
+  it('knows which notes were reported or are in a live proposal', async () => {
+    const [free, asked, reported, waiting, dropped] = await Promise.all(
+      ['a', 'b', 'c', 'd', 'e'].map((w, i) => post(w, i)),
+    );
+    const ask = (id: string) =>
+      store.create({ title: 't', noteIds: [id], askedUserId: null });
+    await ask(asked);
+    await store.settle(
+      (await ask(reported)).id,
+      'reported',
+      author,
+      new Date(),
+    );
+    const [run] = await q.query(
+      `INSERT INTO "product_hub_generation_runs" ("trigger", "status")
+       VALUES ('manual', 'finished') RETURNING "id"`,
+    );
+    for (const [note, state] of [
+      [waiting, 'candidate'],
+      [dropped, 'dropped'],
+    ])
+      await q.query(
+        `WITH d AS (
+           INSERT INTO "product_hub_generated_drafts" ("runId", "themeKey", "title", "summary", "state")
+           VALUES ($1, $3::text, 't', 's', $3) RETURNING "id")
+         INSERT INTO "product_hub_draft_signals" ("draftId", "ref", "source", "sourceRef", "noteId")
+         SELECT "id", 'note:x', 'notes', 'note:x', $2 FROM d`,
+        [run.id, note, state],
+      );
+    const taken = await store.takenUp([
+      free,
+      asked,
+      reported,
+      waiting,
+      dropped,
+    ]);
+    expect(taken.sort()).toEqual([reported, waiting].sort());
+  });
+
   it('frees the notes of a withdrawn question', async () => {
     const a = await post('first', 1);
     const row = await store.create({

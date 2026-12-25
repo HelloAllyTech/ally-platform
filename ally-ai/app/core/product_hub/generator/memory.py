@@ -11,7 +11,8 @@ checkpointer's pool; in memory without that database), under its own namespace.
 - `("product_hub_agent", "seen")`: the note ids earlier finished runs considered, so a
   week with nothing new stays quiet without a model call; and (key `signals`, 12-21) the
   signal refs earlier runs were given, so a candidate-card run is quiet only when no
-  signal is new either.
+  signal is new either; and (key `single_kinds`, 12-25) how notes read on their own (bug
+  or not) and the words they were read in, so a note is not read twice.
 
 Nothing else in ally-ai reads or writes these namespaces. No learner or patient data
 is ever written here: only Hub notes' ids, theme text the agent wrote and the owner's
@@ -81,6 +82,26 @@ async def mark_seen(store: BaseStore, note_ids: Iterable[str]) -> None:
     have = set(ids)
     ids.extend(i for i in note_ids if i not in have)
     await store.aput(SEEN_NAMESPACE, "notes", {"ids": ids[-SEEN_CAP:]})
+
+
+async def single_kinds(store: BaseStore, words: str) -> Dict[str, float]:
+    """note id -> P(bug) read on its own; nothing once Settings' words changed."""
+    item = await store.aget(SEEN_NAMESPACE, "single_kinds")
+    value = (item.value or {}) if item else {}
+    return dict(value.get("kinds") or {}) if value.get("words") == words else {}
+
+
+async def put_single_kinds(
+    store: BaseStore, words: str, read: Dict[str, float]
+) -> None:
+    if not read:
+        return
+    kept = {**await single_kinds(store, words), **read}
+    await store.aput(
+        SEEN_NAMESPACE,
+        "single_kinds",
+        {"words": words, "kinds": dict(list(kept.items())[-SEEN_CAP:])},
+    )
 
 
 async def seen_signals(store: BaseStore) -> List[str]:

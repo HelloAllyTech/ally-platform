@@ -26,6 +26,8 @@ export interface BugQuestionStorePort {
   notes(ids: string[]): Promise<BugNote[]>;
   notesOf(questionId: string): Promise<BugNote[]>;
   links(noteIds: string[]): Promise<BugLink[]>;
+  /** Those reported as a bug, or in a proposal that is waiting or was accepted. */
+  takenUp(noteIds: string[]): Promise<string[]>;
   create(q: {
     title: string;
     noteIds: string[];
@@ -95,6 +97,21 @@ export class BugQuestionStore implements BugQuestionStorePort {
         ORDER BY q."createdAt", q."id"`,
       [noteIds],
     );
+  }
+
+  async takenUp(noteIds: string[]): Promise<string[]> {
+    const rows: { noteId: string }[] = await this.db.query(
+      `SELECT x."noteId" FROM "product_hub_bug_question_notes" x
+         JOIN "product_hub_bug_questions" q ON q."id" = x."questionId"
+        WHERE x."noteId" = ANY($1::uuid[]) AND q."status" = 'reported'
+        UNION
+       SELECT s."noteId" FROM "product_hub_draft_signals" s
+         JOIN "product_hub_generated_drafts" g ON g."id" = s."draftId"
+        WHERE s."noteId" = ANY($1::uuid[])
+          AND g."state" IN ('candidate', 'asking', 'with_owner', 'accepted')`,
+      [noteIds],
+    );
+    return rows.map((r) => r.noteId);
   }
 
   async create(q: {

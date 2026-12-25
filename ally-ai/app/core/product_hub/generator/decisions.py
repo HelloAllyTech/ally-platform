@@ -24,11 +24,18 @@ The 12-16 prod run showed two failures a decision model answers well:
   ideas as bugs. Measured 12-25 with Settings' wording on
   41 synthetic groups, three readings each: bugs held 63 of 63 (all 0.86 or more), ideas
   held 4 of 60 (three of them one group, complaints about a report that never existed).
+- **A bug one person noticed.** A note that stands alone is asked the same question
+  (12-25, owner), once: ``HubRun.single_kinds`` remembers its answer until Settings'
+  words change. Measured on 80 synthetic single notes, three readings each, half of them
+  after the cut-off was settled: at the groups' cut-off, bugs held 93 of 96 (terse ones
+  such as "login broken" 48 of 48), missing features and complaints about something
+  that works 0 of 96, notes too vague to tell 6 of 48.
 
 One request per grouped note (one pair question per other member of its themes, up to
-``MAX_PAIRS``) and one per group. Code does every count; the model only answers
-"same problem?" and "what is this?". A person's answer beats the model's: a group with
-a note someone said is not a bug is never held, and one with a reported note always is.
+``MAX_PAIRS``) and one per group or new single note. Code does every count; the model
+only answers "same problem?" and "what is this?". A person's answer beats the model's: a
+group with a note someone said is not a bug is never held, and one with a reported note
+always is.
 
 Optional by design: no key, a failed call or a spent budget skips the check for that
 note (the namer's grouping stands), and the ``decisions`` step records why.
@@ -38,6 +45,7 @@ Thresholds belong to the model (``jev-latest``): re-measure on a model change.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
@@ -98,6 +106,13 @@ def kind_question(req: GeneratorRunRequest) -> Tuple[dm.Choice, float]:
         ),
         BUG_MIN,
     )
+
+
+def words_key(req: GeneratorRunRequest) -> str:
+    """Which words a note was read in: it is read again only when they change."""
+    said = {k: req.definition_words.get(k) for k in ("bug", "idea", "note")}
+    text = "|".join(f"{k}:{w.text() if w else ''}" for k, w in said.items())
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def pair_question(other: str) -> dm.Noul:
@@ -287,16 +302,20 @@ async def _reads_as_bug(
     text_of_ref: Dict[str, str],
     answers: Dict[str, str],
     report: CheckReport,
+    note_id: Optional[str] = None,
 ) -> bool:
     """Whether a group of notes is a bug. A person's answer settles it; otherwise the
-    model reads the notes together. No answer is not a bug: the grouping stands."""
+    model reads the notes together. No answer is not a bug: the grouping stands.
+    ``note_id``: a note on its own, read once and then remembered."""
     said = {answers[r] for r in group if r in answers}
     if said:
         return "not_bug" not in said
+    question, least = kind_question(run.request)
+    if note_id in run.single_kinds:
+        return run.single_kinds[note_id] >= least
     if run.guard.remaining_usd <= 0.0001:
         report.error = report.error or "budget"
         return False
-    question, least = kind_question(run.request)
     notes = "\n".join(
         f"- {text_of_ref.get(r, '')[:PAIR_CHARS]}" for r in group[:GROUP_NOTES]
     )
@@ -310,6 +329,8 @@ async def _reads_as_bug(
     k = d.answers["kind"]
     p = k.probabilities.get("bug", 1.0 if k.choice == "bug" else 0.0)
     report.kinds.append({"notes": group[:20], "bug": round(p, 3)})
+    if note_id:
+        run.single_kinds_read[note_id] = round(p, 3)
     return p >= least
 
 
@@ -354,9 +375,11 @@ async def check_themes(
     raw_themes: List[Dict[str, Any]],
     text_of_ref: Dict[str, str],
     answers: Optional[Dict[str, str]] = None,
+    singles: Optional[Dict[str, str]] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, bool], CheckReport]:
-    """Check every theme of two or more members, and any with a note a person already
-    said is or isn't a bug (``answers``: ref -> ``bug`` or ``not_bug``).
+    """Check every theme of two or more members, any with a note a person already said
+    is or isn't a bug (``answers``: ref -> ``bug`` or ``not_bug``), and any note
+    standing alone (``singles``: ref -> note id, the notes that may be read alone).
 
     Returns the themes split into their connected groups (the largest keeps the
     theme; each other group becomes a theme named from its first note's text) with
@@ -366,7 +389,8 @@ async def check_themes(
     report = CheckReport()
     grouped = [t for t in raw_themes if len(t["members"]) >= 2]
     answers = answers or {}
-    if not grouped and not answers:
+    singles = singles or {}
+    if not grouped and not answers and not singles:
         return raw_themes, {}, report
     others_of: Dict[str, List[str]] = {}
     for t in grouped:
@@ -394,12 +418,14 @@ async def check_themes(
     split = [
         (t, _groups(t["members"], verdicts))
         for t in raw_themes
-        if len(t["members"]) >= 2 or any(r in answers for r in t["members"])
+        if len(t["members"]) >= 2
+        or any(r in answers or r in singles for r in t["members"])
     ]
 
     async def kind_of(group: List[str]) -> bool:
         async with sem:
-            return await _reads_as_bug(run, group, text_of_ref, answers, report)
+            alone = singles.get(group[0]) if len(group) == 1 else None
+            return await _reads_as_bug(run, group, text_of_ref, answers, report, alone)
 
     flat = [g for _, groups in split for g in groups]
     bugs = iter(await asyncio.gather(*(kind_of(g) for g in flat)))
@@ -449,7 +475,8 @@ async def check_themes(
 
 
 def report_step(run: HubRun, report: CheckReport, started: float) -> None:
-    status = "done" if report.checked else ("skipped" if report.skipped else "none")
+    asked = report.checked or report.kinds
+    status = "done" if asked else ("skipped" if report.skipped else "none")
     run.step(
         "decisions",
         status,

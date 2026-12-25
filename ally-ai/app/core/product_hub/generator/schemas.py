@@ -56,6 +56,9 @@ class NoteIn(_Camel):
     #: 12-25 (additive): what a person said when asked whether it is a bug: `bug` (they
     #: reported it) or `not_bug`. It beats the model's own reading.
     bug_answer: Optional[Literal["bug", "not_bug"]] = None
+    #: 12-25 (additive): already a bug report, or in a proposal that is waiting or was
+    #: accepted, so it is not read for being a bug on its own.
+    taken_up: bool = False
 
 
 class DefinitionWordIn(_Camel):

@@ -192,6 +192,11 @@ export class HubBugQuestionsService implements OnModuleInit {
     return out;
   }
 
+  /** Notes that already became a bug report or a live proposal: not asked about on their own. */
+  async takenUp(noteIds: string[]): Promise<Set<string>> {
+    return new Set(await this.store.takenUp(noteIds));
+  }
+
   /** Settings' product owners who hold the Hub. */
   private async owners(): Promise<number[]> {
     const out: number[] = [];

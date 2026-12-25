@@ -639,6 +639,7 @@ describe('Hub agent generator (chunk 13g)', () => {
       const bugs = () => ({
         advance: jest.fn(async () => undefined),
         answers: jest.fn(async () => new Map<string, string>()),
+        takenUp: jest.fn(async () => new Set<string>()),
         afterRun: jest.fn(async () => undefined),
       });
 
@@ -657,6 +658,7 @@ describe('Hub agent generator (chunk 13g)', () => {
         const w = world({ bugQuestions: b });
         const id = randomUUID();
         b.answers.mockResolvedValue(new Map([[id, 'not_bug']]));
+        b.takenUp.mockResolvedValue(new Set([id]));
         w.notes.batch.mockResolvedValueOnce({
           notes: [
             {
@@ -674,6 +676,7 @@ describe('Hub agent generator (chunk 13g)', () => {
         expect(w.ai.start.mock.calls[0][0].notes[0]).toMatchObject({
           id,
           bugAnswer: 'not_bug',
+          takenUp: true,
         });
 
         b.afterRun.mockRejectedValueOnce(new Error('db'));

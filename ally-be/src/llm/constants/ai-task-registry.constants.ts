@@ -2842,7 +2842,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'Two decision-model checks in the grouping step (12-17, ally-ai app/core/product_hub/generator/decisions.py), ' +
       "one request per grouped note: is this note evidence of its theme's problem (a note that is not comes out " +
-      'of the theme); and one per group (12-25): do these notes describe a bug, an idea or a question, in ' +
+      'of the theme); and one per group, or per note standing alone, once (12-25): is it a bug, an idea or a question, in ' +
       "the words of Settings' definitions (a bug is not drafted: a person is asked whether to report it). " +
       'And in the reviewer, for each finished draft: does it ask for the same ' +
       'change as each open Opportunity, every one asked, 32 to a request (a draft is dropped as a duplicate on ' +

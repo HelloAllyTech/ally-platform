@@ -29,6 +29,7 @@ from app.core.llm import openrouter_key
 from app.core.product_hub.generator import memory as mem
 from app.core.product_hub.generator.agent import build_hub_agent
 from app.core.product_hub.generator.candidates import propose
+from app.core.product_hub.generator.decisions import words_key
 from app.core.product_hub.generator.drafter import build_drafter_graph
 from app.core.product_hub.generator.reviewer import build_reviewer_graph
 from app.core.product_hub.generator.runtime import Embedder, HubRun, build_run
@@ -262,6 +263,7 @@ async def run_generator(
                     "rejectedAt": f.decided_at,
                 }
             unlearned.append({"f": f, "theme": theme})
+        run.single_kinds = await mem.single_kinds(store, words_key(req))
         new_notes = [k for k in mem.note_keys(req.notes) if k not in seen]
         drafting = req.mode == "draft_candidates"
         # Cards come from every source, not notes alone (12-21: the first weekly card
@@ -462,6 +464,7 @@ async def _remember(
         )
     await _learn(store, run, state, unlearned)
     await mem.mark_seen(store, mem.note_keys(req.notes))
+    await mem.put_single_kinds(store, words_key(req), run.single_kinds_read)
     await mem.mark_signals_seen(store, [s.source_ref for s in req.signals])
 
 
