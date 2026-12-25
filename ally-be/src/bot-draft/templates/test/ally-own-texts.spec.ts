@@ -55,4 +55,18 @@ describe('what the builder wrote, for the first go-live’s owner-text check', (
     expect(builderWritten('', names)).toBeNull();
     expect(builderWritten({ rules: [] }, names)).toEqual({ rules: [] });
   });
+  it('gives the answers without the template questions they sit behind', () => {
+    expect(
+      builderWritten(
+        'What’s the number students should call if they need to talk to someone now? +91 20 4860 2525\nOur own note: closed on Sundays',
+        ['Saathi'],
+      ),
+    ).toBe('+91 20 4860 2525\nOur own note: closed on Sundays');
+    expect(
+      builderWritten(
+        'What’s the number students should call if they need to talk to someone now?',
+        ['Saathi'],
+      ),
+    ).toBeNull();
+  });
 });
