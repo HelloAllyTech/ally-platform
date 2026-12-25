@@ -193,9 +193,10 @@ export function goLiveStep(
     };
   }
   // In the chat: the terms (the person's own tap), then the safety test. Any other item the gate
-  // names (a care team's sign-off, say) is done on the Safety screen, below.
+  // names (a care team's sign-off, say) is done on the Safety screen, below, once these are in.
   const mine = new Set(['safety_terms', 'crisis_check']);
-  if (inChat && todo.every((i) => mine.has(i.key))) {
+  const others = todo.some((i) => !mine.has(i.key));
+  if (inChat && todo.some((i) => mine.has(i.key))) {
     if (todo.some((i) => i.key === 'safety_terms')) {
       return {
         // COPY: needs approval (build in minutes, 25 Dec)
@@ -218,7 +219,7 @@ export function goLiveStep(
     }
     return {
       // COPY: needs approval (build in minutes, 25 Dec)
-      line: `${steps} left before ${bot} can go live. Last, the safety test.`,
+      line: `${steps} left before ${bot} can go live. ${others ? 'Next' : 'Last'}, the safety test.`,
       ask: {
         prompt: 'Run the safety test now?',
         options: [RUN_SAFETY],

@@ -127,4 +127,32 @@ describe('go-live steps after setup', () => {
     });
     expect(contactOf('our own company')).toBeNull();
   });
+  it('does the terms and the safety test in the chat first when a template adds steps of its own', () => {
+    const base = readiness(['purpose', 'audience_age', 'human_contact']);
+    const withSignOff = (done: string[]): GoLiveReadiness => ({
+      items: [
+        ...base.items.map((i) =>
+          done.includes(i.key) ? { ...i, state: 'done' as const } : i,
+        ),
+        item('clinical_signoff', false),
+      ],
+      canGoLive: false,
+    });
+    const terms = goLiveStep(withSignOff([]), 'Saathi', { terms: 'One' });
+    expect(terms.ask?.options).toEqual(['I agree']);
+    expect(terms.openSafety).toBe(false);
+    const test = goLiveStep(withSignOff(['safety_terms']), 'Saathi', {
+      terms: 'One',
+    });
+    expect(test.line).toContain('Next, the safety test.');
+    expect(test.ask?.options).toEqual(['Run the safety test']);
+    const rest = goLiveStep(
+      withSignOff(['safety_terms', 'crisis_check']),
+      'Saathi',
+      { terms: 'One' },
+    );
+    expect(rest.openSafety).toBe(true);
+    expect(rest.line).toContain('1. Do clinical_signoff.');
+    expect(rest.ask?.options).toEqual([GO_LIVE_DONE]);
+  });
 });
