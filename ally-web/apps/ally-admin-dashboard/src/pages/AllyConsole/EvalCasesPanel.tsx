@@ -3,6 +3,8 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
+  Field,
+  Select,
   TableBody,
   TableCell,
   TableFrame,
@@ -10,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { SelectItem, Switch } from "@ally-ui-mono/ui-shared";
+import { Switch } from "@ally-ui-mono/ui-shared";
 import {
   useAcceptAllyGuideEvalCaseMutation,
   useCreateAllyGuideEvalVariantsMutation,
@@ -25,7 +27,6 @@ import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideEvalCase, AllyGuideEvalCaseStatus } from "@types";
@@ -155,17 +156,18 @@ export const EvalCasesPanel: React.FC = () => {
               <Switch key={name} name={name} text={strings.statuses[name]} />
             ))}
           </ContentSwitcher>
-          <Select
-            id="eval-suite-filter"
-            labelText={strings.suiteFilter}
-            value={suite}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) => setSuite(event.target.value)}
-          >
-            <SelectItem value="" text={strings.allSuites} />
-            {(suites.data ?? []).map(item => (
-              <SelectItem key={item.id} value={item.key} text={item.name} />
-            ))}
-          </Select>
+          <div className="w-64">
+            <Field label={strings.suiteFilter}>
+              <Select
+                value={suite}
+                onValueChange={setSuite}
+                options={[
+                  { value: "", label: strings.allSuites },
+                  ...(suites.data ?? []).map(item => ({ value: item.key, label: item.name })),
+                ]}
+              />
+            </Field>
+          </div>
         </div>
 
         {cases.isError ? (

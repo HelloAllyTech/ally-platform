@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import {
   Input,
+  Select,
   TableBody,
   TableCell,
   TableFrame,
@@ -12,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { SelectItem, Toggle } from "@ally-ui-mono/ui-shared";
+import { Toggle } from "@ally-ui-mono/ui-shared";
 import {
   ProductUpdate,
   ProductUpdateAudience,
@@ -22,7 +23,7 @@ import {
   useUpdateProductUpdateMutation,
 } from "@api";
 import { Button, EmptyState } from "@components";
-import { Checkbox, Select, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Checkbox, Tag } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 import { formatDate } from "@utils";
@@ -163,15 +164,14 @@ export const ProductUpdates: FC = () => {
           </label>
           <Select
             id="product-updates-status-filter"
-            labelText={t.filters.status}
-            hideLabel
+            options={[
+              { value: "", label: t.filters.allStatuses },
+              { value: "live", label: t.statusOptions.live },
+              { value: "merged", label: t.statusOptions.merged },
+            ]}
             value={status}
-            onChange={e => onStatusChange(e.target.value as ProductUpdateStatusFilter | "")}
-          >
-            <SelectItem value="" text={t.filters.allStatuses} />
-            <SelectItem value="live" text={t.statusOptions.live} />
-            <SelectItem value="merged" text={t.statusOptions.merged} />
-          </Select>
+            onValueChange={v => onStatusChange(v as ProductUpdateStatusFilter | "")}
+          />
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="product-updates-audience-filter" className="text-xs text-typography-700">
@@ -179,16 +179,13 @@ export const ProductUpdates: FC = () => {
           </label>
           <Select
             id="product-updates-audience-filter"
-            labelText={t.filters.audience}
-            hideLabel
+            options={[
+              { value: "", label: t.filters.allAudiences },
+              ...getAudienceOptions().map(o => ({ value: o.value, label: o.label })),
+            ]}
             value={audience}
-            onChange={e => onAudienceChange(e.target.value as ProductUpdateAudience | "")}
-          >
-            <SelectItem value="" text={t.filters.allAudiences} />
-            {getAudienceOptions().map(o => (
-              <SelectItem key={o.value} value={o.value} text={o.label} />
-            ))}
-          </Select>
+            onValueChange={v => onAudienceChange(v as ProductUpdateAudience | "")}
+          />
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="product-updates-surface-filter" className="text-xs text-typography-700">
@@ -196,16 +193,13 @@ export const ProductUpdates: FC = () => {
           </label>
           <Select
             id="product-updates-surface-filter"
-            labelText={t.filters.surface}
-            hideLabel
+            options={[
+              { value: "", label: t.filters.allSurfaces },
+              ...getSurfaceOptions().map(o => ({ value: o.value, label: o.label })),
+            ]}
             value={surface}
-            onChange={e => onSurfaceChange(e.target.value as ProductUpdateSurface | "")}
-          >
-            <SelectItem value="" text={t.filters.allSurfaces} />
-            {getSurfaceOptions().map(o => (
-              <SelectItem key={o.value} value={o.value} text={o.label} />
-            ))}
-          </Select>
+            onValueChange={v => onSurfaceChange(v as ProductUpdateSurface | "")}
+          />
         </div>
         <div className="h-[40px] flex items-center">
           <Checkbox

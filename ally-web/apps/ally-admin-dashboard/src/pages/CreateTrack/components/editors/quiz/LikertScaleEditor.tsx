@@ -2,10 +2,9 @@ import { FC } from "react";
 
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button, Input, Select } from "@ally-ui-mono/design-system";
 import { Plus, TooltipIcon, Trash } from "@assets";
-import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import {
   LIKERT_SCALE_PRESETS,
   MAX_LIKERT_SCALE_POINTS,
@@ -87,19 +86,18 @@ export const LikertScaleEditor: FC<LikertScaleEditorProps> = ({ questionPath }) 
               </span>
             </Tooltip>
           </span>
-          <Select
-            id={`${questionPath}-likert-preset`}
-            labelText="Use preset"
-            hideLabel
-            className="max-w-[180px]"
-            value=""
-            onChange={event => event.target.value && applyPreset(event.target.value)}
-          >
-            <SelectItem value="" text="Use preset…" />
-            {LIKERT_SCALE_PRESETS.map(preset => (
-              <SelectItem key={preset.key} value={preset.key} text={preset.label} />
-            ))}
-          </Select>
+          <div className="w-44">
+            <Select
+              id={`${questionPath}-likert-preset`}
+              aria-label="Use preset"
+              value=""
+              onValueChange={key => key && applyPreset(key)}
+              options={[
+                { value: "", label: "Use preset…" },
+                ...LIKERT_SCALE_PRESETS.map(preset => ({ value: preset.key, label: preset.label })),
+              ]}
+            />
+          </div>
         </div>
         {scaleFields.map((field, index) => (
           <div key={field.fieldId} className="flex items-center gap-2">

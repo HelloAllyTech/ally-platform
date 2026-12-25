@@ -2,11 +2,10 @@ import { FC } from "react";
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button, Input, Select } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { ToggleSwitch } from "@components";
-import { Select, Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { QUIZ_SHOW_EXPLANATIONS_OPTIONS } from "@constants";
 import { useContentAuthoring } from "@hooks";
 import { QuizShowExplanations, TrackFormValues } from "@types";
@@ -197,15 +196,11 @@ export const QuizSettingsFields: FC<QuizSettingsFieldsProps> = ({
           render={({ field }) => (
             <Select
               id={`${base}.showExplanations`}
-              labelText="Show explanations"
-              hideLabel
+              aria-label="Show explanations"
               value={field.value ?? "after_submit"}
-              onChange={event => field.onChange(event.target.value as QuizShowExplanations)}
-            >
-              {QUIZ_SHOW_EXPLANATIONS_OPTIONS.map(option => (
-                <SelectItem key={option.value} value={option.value} text={option.label} />
-              ))}
-            </Select>
+              onValueChange={value => field.onChange(value as QuizShowExplanations)}
+              options={QUIZ_SHOW_EXPLANATIONS_OPTIONS}
+            />
           )}
         />
       </div>

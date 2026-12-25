@@ -611,7 +611,7 @@ describe("Draft editor", () => {
     const add = screen.getByRole("combobox", { name: /Add a lever/ });
     fireEvent.click(add);
     fireEvent.change(add, { target: { value: "How" } });
-    fireEvent.click(await screen.findByRole("option", { name: "How it sounds" }));
+    fireEvent.mouseDown(await screen.findByRole("option", { name: "How it sounds" }));
     const tone = await screen.findByTestId("template-lever-how_it_sounds");
     expect(within(tone).getByText("Set when it’s set up")).toBeInTheDocument();
 

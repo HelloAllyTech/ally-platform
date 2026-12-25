@@ -2,7 +2,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Select } from "@ally-ui-mono/design-system";
 import {
   useDraftAllyGuideNotesMutation,
   useGetAllyGuideNotesQuery,
@@ -14,7 +14,7 @@ import { InfoTip } from "@components/ally-guide/InfoTip";
 import { lazyCopy } from "@components/ally-guide/lazyCopy";
 import { Pill } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { AllyGuideNotes, AllyGuideNotesTension } from "@types";
@@ -251,23 +251,21 @@ const Editor: FC<{ saved: AllyGuideNotes; canDraft: boolean }> = ({ saved, canDr
                         </span>
                       )}
                     </div>
-                    <Select
-                      id={`ally-notes-tension-${item.id}`}
-                      labelText={`${item.title}: ${strings.tensionColumns.yours}`}
-                      hideLabel
-                      value={draft.tension[item.id] ?? ""}
-                      onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                        setTension(item.id, event.target.value)
-                      }
-                    >
-                      <SelectItem
-                        value=""
-                        text={`${strings.useDefault} (${strings.levels[item.defaultTension]})`}
+                    <div>
+                      <Select
+                        id={`ally-notes-tension-${item.id}`}
+                        aria-label={`${item.title}: ${strings.tensionColumns.yours}`}
+                        value={draft.tension[item.id] ?? ""}
+                        onValueChange={value => setTension(item.id, value)}
+                        options={[
+                          {
+                            value: "",
+                            label: `${strings.useDefault} (${strings.levels[item.defaultTension]})`,
+                          },
+                          ...LEVELS.map(level => ({ value: level, label: strings.levels[level] })),
+                        ]}
                       />
-                      {LEVELS.map(level => (
-                        <SelectItem key={level} value={level} text={strings.levels[level]} />
-                      ))}
-                    </Select>
+                    </div>
                   </li>
                 ))}
               </ul>

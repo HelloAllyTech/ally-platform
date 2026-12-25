@@ -5,8 +5,10 @@ import { useNavigate } from "react-router-dom";
 
 import {
   Button as DsButton,
+  Combobox,
   Field,
   Input,
+  Select,
   TableBody,
   TableCell,
   TableFrame,
@@ -14,10 +16,8 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
 import { useGetScenarioLanguagesQuery } from "@api";
 import { Button, EmptyState } from "@components";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
 import { IntegrityFlag, RoleplaySessionLogRow, RoleplaySessionStatus } from "@types";
@@ -149,63 +149,58 @@ export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => 
             />
           </Field>
         </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-typography-700">Status</label>
-          <Select
-            id="roleplay-status-filter"
-            labelText="Status"
-            hideLabel
-            value={status}
-            onChange={e => onStatusChange(e.target.value as RoleplaySessionStatus | "")}
-          >
-            <SelectItem value="" text="All statuses" />
-            <SelectItem value="ENDED" text="Ended" />
-            <SelectItem value="ACTIVE" text="In progress" />
-          </Select>
+        <div className="w-44">
+          <Field label="Status">
+            <Select
+              value={status}
+              onValueChange={value => onStatusChange(value as RoleplaySessionStatus | "")}
+              options={[
+                { value: "", label: "All statuses" },
+                { value: "ENDED", label: "Ended" },
+                { value: "ACTIVE", label: "In progress" },
+              ]}
+            />
+          </Field>
         </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-typography-700">Session type</label>
-          <Select
-            id="roleplay-session-type-filter"
-            labelText="Session type"
-            hideLabel
-            value={sessionType}
-            onChange={e => onSessionTypeChange(e.target.value as "all" | "test" | "real")}
-          >
-            <SelectItem value="all" text="All sessions" />
-            <SelectItem value="real" text="Real only" />
-            <SelectItem value="test" text="V2V test only" />
-          </Select>
+        <div className="w-44">
+          <Field label="Session type">
+            <Select
+              value={sessionType}
+              onValueChange={value => onSessionTypeChange(value as "all" | "test" | "real")}
+              options={[
+                { value: "all", label: "All sessions" },
+                { value: "real", label: "Real only" },
+                { value: "test", label: "V2V test only" },
+              ]}
+            />
+          </Field>
         </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-typography-700">Language</label>
-          <Select
-            id="roleplay-language-filter"
-            labelText="Language"
-            hideLabel
-            value={language}
-            onChange={e => onLanguageChange(e.target.value)}
-          >
-            <SelectItem value="" text="All languages" />
-            {(scenarioLanguages ?? []).map(l => (
-              <SelectItem key={l.value} value={l.value} text={l.label} />
-            ))}
-          </Select>
+        <div className="w-44">
+          <Field label="Language">
+            <Combobox
+              value={language}
+              onValueChange={onLanguageChange}
+              options={[
+                { value: "", label: "All languages" },
+                ...(scenarioLanguages ?? []).map(l => ({ value: l.value, label: l.label })),
+              ]}
+            />
+          </Field>
         </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-typography-700">Integrity</label>
-          <Select
-            id="roleplay-integrity-filter"
-            labelText="Integrity"
-            hideLabel
-            value={integrityFlag}
-            onChange={e => onIntegrityFlagChange(e.target.value as IntegrityFlag | "")}
-          >
-            <SelectItem value="" text="Any integrity flag" />
-            {Object.entries(INTEGRITY_FLAGS).map(([value, flag]) => (
-              <SelectItem key={value} value={value} text={flag.label} />
-            ))}
-          </Select>
+        <div className="w-48">
+          <Field label="Integrity">
+            <Select
+              value={integrityFlag}
+              onValueChange={value => onIntegrityFlagChange(value as IntegrityFlag | "")}
+              options={[
+                { value: "", label: "Any integrity flag" },
+                ...Object.entries(INTEGRITY_FLAGS).map(([value, flag]) => ({
+                  value,
+                  label: flag.label,
+                })),
+              ]}
+            />
+          </Field>
         </div>
         <Field label="From">
           <Input

@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Field, Select } from "@ally-ui-mono/design-system";
 import type { HubDefinitions, HubExample, HubWord } from "@api/productHubDecisionRules";
 
 import { decisionRulesCopy } from "../copy";
 import { Button } from "../HubButton";
-import { Select, TextArea } from "../HubControls";
+import { TextArea } from "../HubControls";
 import { DEFINITION_LIMITS, pointsOf } from "./opportunity.rules";
 import { SidePanel } from "./SidePanel";
 
@@ -105,15 +105,16 @@ export const ExamplePanel: React.FC<{
   return (
     <SidePanel title={example ? c.editExample : c.addExample} onClose={onClose}>
       <Words id="hub-example-text" label={c.example} value={text} onChange={setText} />
-      <Select
-        id="hub-example-good"
-        labelText={c.verdict}
-        value={good ? "yes" : "no"}
-        onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setGood(e.target.value === "yes")}
-      >
-        <SelectItem value="yes" text={c.isGood} />
-        <SelectItem value="no" text={c.isNotGood} />
-      </Select>
+      <Field label={c.verdict}>
+        <Select
+          value={good ? "yes" : "no"}
+          onValueChange={v => setGood(v === "yes")}
+          options={[
+            { value: "yes", label: c.isGood },
+            { value: "no", label: c.isNotGood },
+          ]}
+        />
+      </Field>
       <Words id="hub-example-why" label={c.why} value={why} onChange={setWhy} />
       <div className="flex flex-wrap gap-2">
         <Button

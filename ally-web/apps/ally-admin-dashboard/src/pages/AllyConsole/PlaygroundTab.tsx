@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox, Field as DsField, Select } from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideReleasesQuery,
   useGetTenantsQuery,
@@ -11,12 +11,7 @@ import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import {
-  Checkbox,
-  Select,
-  TextArea,
-  TextInput,
-} from "@components/design-system-v2/adapters/Controls";
+import { Checkbox, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
@@ -296,21 +291,20 @@ export const PlaygroundTab: React.FC = () => {
                 setCourseSearch(event.target.value)
               }
             />
-            <Select
+            <Combobox
               id="playground-course"
-              labelText={strings.course.choose}
+              aria-label={strings.course.choose}
               value={course?.id ?? ""}
-              onChange={(event: React.ChangeEvent<HTMLSelectElement>) => {
-                const picked = courseOptions.find(option => option.id === event.target.value);
+              onValueChange={id => {
+                const picked = courseOptions.find(option => option.id === id);
                 setCourse(picked ? { id: picked.id, title: picked.title } : null);
                 reset();
               }}
-            >
-              <SelectItem value="" text={strings.course.choose} />
-              {courseOptions.map(option => (
-                <SelectItem key={option.id} value={option.id} text={option.title} />
-              ))}
-            </Select>
+              options={[
+                { value: "", label: strings.course.choose },
+                ...courseOptions.map(option => ({ value: option.id, label: option.title })),
+              ]}
+            />
             {tracksQuery.isLoading && (
               <p className="text-xs text-typography-700">{strings.course.loading}</p>
             )}
@@ -332,20 +326,17 @@ export const PlaygroundTab: React.FC = () => {
 
           <div className="flex flex-col gap-4">
             <Field label={strings.organisation.label} help={strings.organisation.help}>
-              <Select
+              <Combobox
                 id="playground-organisation"
-                labelText={strings.organisation.label}
+                aria-label={strings.organisation.label}
                 value={tenantId}
                 disabled={visitor}
-                onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                  setTenantId(event.target.value)
-                }
-              >
-                <SelectItem value="" text={strings.organisation.none} />
-                {tenants.map(tenant => (
-                  <SelectItem key={tenant.id} value={tenant.id} text={tenant.name} />
-                ))}
-              </Select>
+                onValueChange={setTenantId}
+                options={[
+                  { value: "", label: strings.organisation.none },
+                  ...tenants.map(tenant => ({ value: tenant.id, label: tenant.name })),
+                ]}
+              />
             </Field>
             <TextInput
               id="playground-progress"
@@ -365,44 +356,29 @@ export const PlaygroundTab: React.FC = () => {
           <Field label={strings.mode.label} help={strings.mode.help}>
             <Select
               id="playground-mode"
-              labelText={strings.mode.label}
+              aria-label={strings.mode.label}
               value={mode}
-              onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                setMode(event.target.value as Scenario["mode"])
-              }
-            >
-              {MODES.map(value => (
-                <SelectItem key={value} value={value} text={en.allyConsole.modes[value]} />
-              ))}
-            </Select>
+              onValueChange={value => setMode(value as Scenario["mode"])}
+              options={MODES.map(value => ({ value, label: en.allyConsole.modes[value] }))}
+            />
           </Field>
           <Field label={strings.guidance.label} help={strings.guidance.help}>
             <Select
               id="playground-guidance"
-              labelText={strings.guidance.label}
+              aria-label={strings.guidance.label}
               value={guidance}
-              onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                setGuidance(event.target.value as Scenario["guidance"])
-              }
-            >
-              {GUIDANCE.map(value => (
-                <SelectItem key={value} value={value} text={strings.guidance.options[value]} />
-              ))}
-            </Select>
+              onValueChange={value => setGuidance(value as Scenario["guidance"])}
+              options={GUIDANCE.map(value => ({ value, label: strings.guidance.options[value] }))}
+            />
           </Field>
           <Field label={strings.channel.label} help={strings.channel.help}>
             <Select
               id="playground-channel"
-              labelText={strings.channel.label}
+              aria-label={strings.channel.label}
               value={channel}
-              onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                setChannel(event.target.value as Scenario["channel"])
-              }
-            >
-              {CHANNELS.map(value => (
-                <SelectItem key={value} value={value} text={en.allyConsole.channels[value]} />
-              ))}
-            </Select>
+              onValueChange={value => setChannel(value as Scenario["channel"])}
+              options={CHANNELS.map(value => ({ value, label: en.allyConsole.channels[value] }))}
+            />
           </Field>
           <div>
             <Checkbox
@@ -423,29 +399,28 @@ export const PlaygroundTab: React.FC = () => {
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {SLOTS.map(slot => (
-            <Select
-              key={slot}
-              id={`playground-release-${slot}`}
-              labelText={slot === "a" ? strings.releases.a : strings.releases.b}
-              value={releaseIds[slot]}
-              onChange={(event: React.ChangeEvent<HTMLSelectElement>) => {
-                const value = event.target.value;
-                setReleaseIds(previous => {
-                  const next = { ...previous, [slot]: value };
-                  // The same release twice would compare it with itself.
-                  const other: Slot = slot === "a" ? "b" : "a";
-                  if (value && next[other] === value) next[other] = "";
-                  return next;
-                });
-                setTurns({ a: [], b: [] });
-              }}
-            >
-              {slot === "b" && <SelectItem value="" text={strings.releases.noneB} />}
-              {slot === "a" && <SelectItem value="" text={strings.course.choose} />}
-              {releases.map(release => (
-                <SelectItem key={release.id} value={release.id} text={optionLabel(release)} />
-              ))}
-            </Select>
+            <DsField key={slot} label={slot === "a" ? strings.releases.a : strings.releases.b}>
+              <Select
+                value={releaseIds[slot]}
+                onValueChange={value => {
+                  setReleaseIds(previous => {
+                    const next = { ...previous, [slot]: value };
+                    // The same release twice would compare it with itself.
+                    const other: Slot = slot === "a" ? "b" : "a";
+                    if (value && next[other] === value) next[other] = "";
+                    return next;
+                  });
+                  setTurns({ a: [], b: [] });
+                }}
+                options={[
+                  {
+                    value: "",
+                    label: slot === "b" ? strings.releases.noneB : strings.course.choose,
+                  },
+                  ...releases.map(release => ({ value: release.id, label: optionLabel(release) })),
+                ]}
+              />
+            </DsField>
           ))}
         </div>
       </section>
@@ -504,17 +479,14 @@ export const PlaygroundTab: React.FC = () => {
         <Field label={strings.action.label} help={strings.action.help}>
           <Select
             id="playground-action"
-            labelText={strings.action.label}
+            aria-label={strings.action.label}
             value={intent}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-              setIntent(event.target.value as AllyGuidePlaygroundIntent | "")
-            }
-          >
-            <SelectItem value="" text={strings.action.none} />
-            {INTENTS.map(value => (
-              <SelectItem key={value} value={value} text={strings.action.options[value]} />
-            ))}
-          </Select>
+            onValueChange={value => setIntent(value as AllyGuidePlaygroundIntent | "")}
+            options={[
+              { value: "", label: strings.action.none },
+              ...INTENTS.map(value => ({ value, label: strings.action.options[value] })),
+            ]}
+          />
         </Field>
         <div className="flex flex-wrap items-center gap-3">
           <Button kind="primary" size="md" disabled={blocked !== null} onClick={handleSend}>

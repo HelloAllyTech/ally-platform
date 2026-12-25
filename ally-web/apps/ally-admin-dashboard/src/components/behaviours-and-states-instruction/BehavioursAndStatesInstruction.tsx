@@ -2,12 +2,11 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { FilterableMultiSelect, SelectItem } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Select } from "@ally-ui-mono/design-system";
+import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
 import { Close, Trash } from "@assets";
 import { Button, NotionTable } from "@components";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import {
   BEHAVIOURS_AND_STATES_INSTRUCTION_TABLE_COLUMNS,
   BEHAVIOURS_INSTRUCTION_CATEGORIES,
@@ -68,8 +67,8 @@ const rubricAccent = (isShould: boolean) =>
 
 const rubricSelectTone = (isShould: boolean) =>
   isShould
-    ? "[&_select]:!text-success-600 [&_select]:!font-medium"
-    : "[&_select]:!text-destructive-600 [&_select]:!font-medium";
+    ? "[&_button]:!text-success-600 [&_button]:!font-medium"
+    : "[&_button]:!text-destructive-600 [&_button]:!font-medium";
 
 // A stable per-row id. The table identifies the row to mutate by this id, and
 // the edit handler ignores changes whose rowId is null — so every row reaching
@@ -576,18 +575,18 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
                   })()}
               </div>
               <div className="px-3 py-2 border-l border-border-light">
-                <Select
-                  id={`rubric-category-${rowId}-${tag.id}`}
-                  labelText="Category"
-                  hideLabel
-                  value={isShould ? "SHOULD_DO" : "SHOULD_NOT_DO"}
-                  onChange={e => handleRubricRowCategoryChange(rowId, tag.id, e.target.value)}
-                  className={`w-full ${rubricSelectTone(isShould)}`}
-                >
-                  {BEHAVIOURS_INSTRUCTION_CATEGORIES.map(opt => (
-                    <SelectItem key={opt.value} value={opt.value} text={opt.label} />
-                  ))}
-                </Select>
+                <div className={`w-full ${rubricSelectTone(isShould)}`}>
+                  <Select
+                    id={`rubric-category-${rowId}-${tag.id}`}
+                    aria-label="Category"
+                    value={isShould ? "SHOULD_DO" : "SHOULD_NOT_DO"}
+                    onValueChange={v => handleRubricRowCategoryChange(rowId, tag.id, v)}
+                    options={BEHAVIOURS_INSTRUCTION_CATEGORIES.map(opt => ({
+                      value: opt.value,
+                      label: opt.label,
+                    }))}
+                  />
+                </div>
               </div>
               <div className="px-3 py-2 border-l border-border-light">
                 <BehaviourScoreInput
@@ -634,22 +633,22 @@ export const BehavioursAndStatesInstruction: FC<BehavioursAndStatesInstructionPr
               />
             </div>
             <div className="px-3 py-2 border-l border-border-light">
-              <Select
-                id="rubric-pending-category"
-                labelText="Category"
-                hideLabel
-                value={pendingRow.category}
-                onChange={e =>
-                  setPendingRow(prev =>
-                    prev ? { ...prev, category: e.target.value, score: undefined } : null,
-                  )
-                }
-                className={`w-full ${rubricSelectTone(pendingRow.category === "SHOULD_DO")}`}
-              >
-                {BEHAVIOURS_INSTRUCTION_CATEGORIES.map(opt => (
-                  <SelectItem key={opt.value} value={opt.value} text={opt.label} />
-                ))}
-              </Select>
+              <div className={`w-full ${rubricSelectTone(pendingRow.category === "SHOULD_DO")}`}>
+                <Select
+                  id="rubric-pending-category"
+                  aria-label="Category"
+                  value={pendingRow.category}
+                  onValueChange={v =>
+                    setPendingRow(prev =>
+                      prev ? { ...prev, category: v, score: undefined } : null,
+                    )
+                  }
+                  options={BEHAVIOURS_INSTRUCTION_CATEGORIES.map(opt => ({
+                    value: opt.value,
+                    label: opt.label,
+                  }))}
+                />
+              </div>
             </div>
             <div className="px-3 py-2 border-l border-border-light">
               <BehaviourScoreInput

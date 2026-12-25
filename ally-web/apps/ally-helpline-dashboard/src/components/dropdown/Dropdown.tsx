@@ -1,8 +1,8 @@
 import { FC } from "react";
 
-import { ComboBox } from "@ally-ui-mono/ui-shared";
+import { Combobox } from "@ally-ui-mono/design-system";
 
-import { DropdownOption, DropdownProps } from "./types";
+import { DropdownProps } from "./types";
 
 const Dropdown: FC<DropdownProps> = ({
   value,
@@ -12,21 +12,15 @@ const Dropdown: FC<DropdownProps> = ({
   placeholder,
   readOnly = false,
 }) => {
-  const selectedOption = options.find(o => String(o.value) === value) ?? null;
-
   return (
     <div style={{ minWidth }}>
-      <ComboBox
+      <Combobox
         id="dropdown-combobox"
-        items={options}
-        selectedItem={selectedOption}
-        itemToString={(item: DropdownOption | null) => (item ? item.label : "")}
-        onChange={({ selectedItem }: { selectedItem: DropdownOption | null }) =>
-          onChange(selectedItem ? String(selectedItem.value) : "")
-        }
+        options={options.map(o => ({ value: String(o.value), label: o.label }))}
+        value={value}
+        onValueChange={onChange}
         placeholder={placeholder}
-        readOnly={readOnly}
-        size="md"
+        disabled={readOnly}
       />
     </div>
   );

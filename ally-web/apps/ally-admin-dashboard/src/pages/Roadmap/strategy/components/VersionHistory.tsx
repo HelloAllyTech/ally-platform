@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from "react";
 
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Field, Select } from "@ally-ui-mono/design-system";
 import { useGetStrategyAgentVersionQuery } from "@api";
 import { DiffBlock } from "@components/builder/DiffBlock";
-import { Select } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { StrategyVersionSummary } from "@types";
 
@@ -75,24 +74,18 @@ export const VersionHistory: React.FC<{
                   ["to", h.to, to, setTo],
                 ] as const
               ).map(([key, label, value, set]) => (
-                <Select
-                  key={key}
-                  id={`strategy-diff-${key}`}
-                  labelText={label}
-                  size="sm"
-                  value={value === undefined ? "" : String(value)}
-                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                    set(Number(e.target.value))
-                  }
-                >
-                  {versions.map(v => (
-                    <SelectItem
-                      key={v.version}
-                      value={String(v.version)}
-                      text={h.versionOption(v.version, shortDate(v.createdAt))}
+                <div key={key} className="min-w-40">
+                  <Field label={label}>
+                    <Select
+                      value={value === undefined ? "" : String(value)}
+                      onValueChange={v => set(Number(v))}
+                      options={versions.map(v => ({
+                        value: String(v.version),
+                        label: h.versionOption(v.version, shortDate(v.createdAt)),
+                      }))}
                     />
-                  ))}
-                </Select>
+                  </Field>
+                </div>
               ))}
             </div>
             {from !== undefined && to !== undefined && from !== to ? (

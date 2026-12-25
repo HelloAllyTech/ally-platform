@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -632,6 +632,9 @@ describe("Agent logs page", () => {
     await pickOption(screen.getByRole("combobox", { name: "Source" }), /^All( steps)?$/);
     await pickOption(screen.getByRole("combobox", { name: "Step" }), entryName("judge"));
     expect(screen.getAllByTestId("log-entry")).toHaveLength(1);
+    // The step list is a searchable combobox that stays focused after a pick; blur it so the
+    // next click opens the list again, as it does for a person who clicked elsewhere in between.
+    act(() => screen.getByRole("combobox", { name: "Step" }).blur());
     await pickOption(screen.getByRole("combobox", { name: "Step" }), /^All( steps)?$/);
     fireEvent.click(screen.getByLabelText("Only problems"));
     expect(screen.getAllByTestId("log-entry")).toHaveLength(1);

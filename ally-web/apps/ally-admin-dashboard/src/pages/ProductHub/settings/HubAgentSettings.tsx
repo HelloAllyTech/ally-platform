@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Switch } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Combobox, Field, Select, Switch } from "@ally-ui-mono/design-system";
 import {
   hubErrorMessage,
   type HubModelRole,
@@ -21,7 +20,6 @@ import {
 
 import { hubAgentCopy, hubModelsCopy, settingsBarCopy } from "../copy";
 import { Button } from "../HubButton";
-import { Select } from "../HubControls";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import {
@@ -242,30 +240,23 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
         <div className="flex flex-col gap-3">
           <SubHead>{c.when.legend}</SubHead>
           <div className={GRID}>
-            <Select
-              id="hub-agent-hourIst"
-              labelText={daily ? c.when.hour : c.when.hourWeekly}
-              value={String(values.hourIst)}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                set({ hourIst: Number(e.target.value) })
-              }
-            >
-              {Array.from({ length: 24 }, (_, h) => (
-                <SelectItem key={h} value={String(h)} text={hourOf(h)} />
-              ))}
-            </Select>
-            <Select
-              id="hub-agent-weekday"
-              labelText={c.when.day}
-              value={String(values.weekday)}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                set({ weekday: Number(e.target.value) })
-              }
-            >
-              {c.when.days.map((day, i) => (
-                <SelectItem key={day} value={String(i)} text={day} />
-              ))}
-            </Select>
+            <Field label={daily ? c.when.hour : c.when.hourWeekly}>
+              <Combobox
+                value={String(values.hourIst)}
+                onValueChange={value => set({ hourIst: Number(value) })}
+                options={Array.from({ length: 24 }, (_, h) => ({
+                  value: String(h),
+                  label: hourOf(h),
+                }))}
+              />
+            </Field>
+            <Field label={c.when.day}>
+              <Select
+                value={String(values.weekday)}
+                onValueChange={value => set({ weekday: Number(value) })}
+                options={c.when.days.map((day, i) => ({ value: String(i), label: day }))}
+              />
+            </Field>
             {num("monthlyUsd")}
           </div>
           {/* On everywhere today: the tick is only there to put it back. */}

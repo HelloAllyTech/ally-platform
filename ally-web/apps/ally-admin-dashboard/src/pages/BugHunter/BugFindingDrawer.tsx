@@ -4,8 +4,8 @@ import { Launch, ThreeDot } from "@icons";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { OverflowMenuItem, SelectItem, SidePanel } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Field, Select as DsSelect } from "@ally-ui-mono/design-system";
+import { OverflowMenuItem, SidePanel } from "@ally-ui-mono/ui-shared";
 import {
   useApproveBugFindingMutation,
   useGetBugFindingDecisionsQuery,
@@ -18,7 +18,7 @@ import {
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { AgentAvatar } from "@components/agent-avatar";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Checkbox, OverflowMenu, Select } from "@components/design-system-v2/adapters/Controls";
+import { Checkbox, OverflowMenu } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import {
   BUG_FINDING_FIX_SESSION_START_STATUSES,
@@ -1091,18 +1091,19 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
               to a question already settled. */}
           {!finding?.repo && (
             <div className="mt-3 text-left" data-testid="repo-picker">
-              <Select
-                id={`drawer-${id}-repo`}
-                labelText={en.bugHunter.drawerFixSessionRepoLabel}
-                helperText={en.bugHunter.drawerFixSessionRepoHelp}
-                value={fixRepo}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFixRepo(e.target.value)}
+              <Field
+                label={en.bugHunter.drawerFixSessionRepoLabel}
+                hint={en.bugHunter.drawerFixSessionRepoHelp}
               >
-                <SelectItem value="" text={en.bugHunter.drawerFixSessionRepoAuto} />
-                {BUG_HUNTER_REPOS.map(name => (
-                  <SelectItem key={name} value={name} text={name} />
-                ))}
-              </Select>
+                <DsSelect
+                  options={[
+                    { value: "", label: en.bugHunter.drawerFixSessionRepoAuto },
+                    ...BUG_HUNTER_REPOS.map(name => ({ value: name, label: name })),
+                  ]}
+                  value={fixRepo}
+                  onValueChange={setFixRepo}
+                />
+              </Field>
             </div>
           )}
         </ActionConfirmationPopup>

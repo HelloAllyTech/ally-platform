@@ -2,8 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Input, Textarea } from "@ally-ui-mono/design-system";
-import { SelectItem, SelectItemGroup } from "@ally-ui-mono/ui-shared";
+import { Combobox, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetLabSkillsQuery,
   useCreateLabSkillMutation,
@@ -12,7 +11,7 @@ import {
   useGetAutofillModelsQuery,
 } from "@api";
 import { ActionConfirmationPopup, EmptyState, ListToolbar } from "@components";
-import { Select, TextArea } from "@components/design-system-v2/adapters/Controls";
+import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
 import { en, DEFAULT_AUTOFILL_MODEL, FALLBACK_AUTOFILL_MODEL_OPTIONS } from "@constants";
 import { LabSkill } from "@types";
@@ -49,6 +48,10 @@ export const SkillsTab: React.FC = () => {
   const modelOptions = models?.length ? models : FALLBACK_AUTOFILL_MODEL_OPTIONS;
   const openaiModels = modelOptions.filter(m => m.provider === "openai");
   const anthropicModels = modelOptions.filter(m => m.provider === "anthropic");
+  const modelSelectOptions = [
+    ...openaiModels.map(m => ({ value: m.value, label: `OpenAI: ${m.label}` })),
+    ...anthropicModels.map(m => ({ value: m.value, label: `Anthropic: ${m.label}` })),
+  ];
 
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [selected, setSelected] = useState<LabSkill | null>(null);
@@ -238,28 +241,23 @@ export const SkillsTab: React.FC = () => {
           />
         </LabField>
         <LabField label={en.aiLab.skills.modelLabel} required help={en.aiLab.skills.modelHelp}>
-          <Select
-            id="ailab-skills-model"
-            labelText={en.aiLab.skills.modelLabel}
-            hideLabel
-            value={form.model}
-            onChange={e => setForm(f => ({ ...f, model: e.target.value }))}
-          >
-            {openaiModels.length > 0 && (
-              <SelectItemGroup label="OpenAI">
-                {openaiModels.map(m => (
-                  <SelectItem key={m.value} value={m.value} text={m.label} />
-                ))}
-              </SelectItemGroup>
-            )}
-            {anthropicModels.length > 0 && (
-              <SelectItemGroup label="Anthropic">
-                {anthropicModels.map(m => (
-                  <SelectItem key={m.value} value={m.value} text={m.label} />
-                ))}
-              </SelectItemGroup>
-            )}
-          </Select>
+          {modelSelectOptions.length >= 8 ? (
+            <Combobox
+              id="ailab-skills-model"
+              aria-label={en.aiLab.skills.modelLabel}
+              options={modelSelectOptions}
+              value={form.model}
+              onValueChange={model => setForm(f => ({ ...f, model }))}
+            />
+          ) : (
+            <Select
+              id="ailab-skills-model"
+              aria-label={en.aiLab.skills.modelLabel}
+              options={modelSelectOptions}
+              value={form.model}
+              onValueChange={model => setForm(f => ({ ...f, model }))}
+            />
+          )}
         </LabField>
         <div className="flex flex-col gap-3 sm:flex-row">
           <LabField label={en.aiLab.skills.temperatureLabel} help={en.aiLab.skills.temperatureHelp}>

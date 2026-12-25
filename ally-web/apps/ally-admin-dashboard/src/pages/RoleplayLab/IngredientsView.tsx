@@ -3,15 +3,14 @@ import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { RowButton } from "@ally-ui-mono/design-system";
-import { SelectItem } from "@ally-ui-mono/ui-shared";
+import { Field, RowButton, Select } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabIngredientsQuery,
   type RoleplayLabIngredient,
   type RoleplayLabIngredientStatus,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Select, Tag } from "@components/design-system-v2/adapters/Controls";
+import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
 import { CopyRef } from "./CopyRef";
@@ -130,19 +129,16 @@ const IngredientList: React.FC<{
       </div>
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-56">
-          <Select
-            id="roleplay-lab-ingredients-status"
-            labelText={t.showFilter}
-            value={status}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-              setStatus(event.target.value as RoleplayLabIngredientStatus | "")
-            }
-          >
-            <SelectItem value="" text={t.allStatuses} />
-            {STATUSES.map(s => (
-              <SelectItem key={s} value={s} text={t.onlyStatus(t.status[s])} />
-            ))}
-          </Select>
+          <Field label={t.showFilter}>
+            <Select
+              value={status}
+              onValueChange={value => setStatus(value as RoleplayLabIngredientStatus | "")}
+              options={[
+                { value: "", label: t.allStatuses },
+                ...STATUSES.map(s => ({ value: s, label: t.onlyStatus(t.status[s]) })),
+              ]}
+            />
+          </Field>
         </div>
         {forRoleplay && (
           <p className="flex items-center gap-2 text-sm text-typography-700">
