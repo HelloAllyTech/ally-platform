@@ -53,6 +53,8 @@ export interface ChatItem {
   citations: PublicCitation[];
   /** "Was this helpful?" shows under it (chunk Q2a). */
   rateable?: boolean;
+  /** S-168: the rating they gave it before a reload, shown pressed. */
+  rating?: "up" | "down";
   /** CP1: a crisis reply, in the fixed crisis style: no picture, no look. */
   crisis?: boolean;
   /** What the assistant did for it (chunk 6b): the collapsed "what I did" line. */
@@ -370,7 +372,11 @@ export function Chat({
                   <StepsDone lines={doneLines(m.steps, copy, business)} copy={copy} />
                 )}
                 {m.rateable && onRate && (
-                  <Feedback copy={copy} onRate={feedback => onRate(m.id, feedback)} />
+                  <Feedback
+                    copy={copy}
+                    rated={m.rating}
+                    onRate={feedback => onRate(m.id, feedback)}
+                  />
                 )}
               </li>
             ),
