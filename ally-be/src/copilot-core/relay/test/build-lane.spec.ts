@@ -476,4 +476,295 @@ describe('build lane', () => {
     expect(looksLikeAnswer('Families and carers')).toBe(true);
     expect(looksLikeAnswer('Change the tone to formal')).toBe(false);
   });
+  describe('after setup: the steps to going live', () => {
+    const item = (key: string, done: boolean) => ({
+      key,
+      state: done ? 'done' : 'todo',
+      reason: `Do ${key}.`,
+    });
+    const withReadiness = (done: string[][], value: unknown = 'Saathi') => {
+      const made = make([state(null, 'done')], value);
+      const reads = [...done];
+      const last = done[done.length - 1];
+      const readiness = {
+        get: jest.fn(async () => {
+          const now = reads.length ? reads.shift()! : last;
+          const items = [
+            'audience_age',
+            'human_contact',
+            'purpose',
+            'safety_terms',
+            'crisis_check',
+          ].map((k) => item(k, now.includes(k)));
+          return { items, canGoLive: items.every((i) => i.state === 'done') };
+        }),
+      };
+      Object.assign(made.deps, { readiness });
+      return { ...made, lane: new BuildLane(made.deps as never) };
+    };
+
+    it('"go ahead" after the last question asks who will use it, as a step with two taps', async () => {
+      const { deps, lane } = withReadiness([['purpose', 'human_contact']]);
+      const frames = await run(
+        await lane.take('b1', 7, { message: 'go ahead' }),
+      );
+      expect(deps.registry.write).not.toHaveBeenCalled();
+      const said = frames.find((f) => f.event === 'token').data.delta;
+      expect(said).toBe('3 steps left before Saathi can go live. First:');
+      const question = frames.find((f) => f.event === 'question').data;
+      expect(question.options.map((o: any) => o.label)).toEqual([
+        'Adults only',
+        'People under 18 may use it',
+      ]);
+      expect(question.interview).toMatchObject({ position: 3, total: 5 });
+      expect(frames.some((f) => f.event === 'open_screen')).toBe(false);
+    });
+
+    it('a tapped audience is saved, then the person’s own steps are listed and Safety is opened', async () => {
+      const { deps, lane } = withReadiness([
+        ['purpose', 'human_contact', 'audience_age'],
+      ]);
+      const frames = await run(
+        await lane.take('b1', 7, { message: 'Adults only', questionId: 'q9' }),
+      );
+      expect(deps.registry.write).toHaveBeenCalledWith(
+        'b1',
+        'audienceAge',
+        'adults',
+        expect.objectContaining({ confirmedBy: 'form' }),
+      );
+      const said = frames.find((f) => f.event === 'token').data.delta;
+      expect(said).toContain('Saved. 2 steps left before Saathi can go live');
+      expect(said).toContain(
+        '1. Do safety_terms. (read “what we promise each other”, then press “I agree”)\n2. Do crisis_check. (press “Run the safety test”; it takes about a minute)',
+      );
+      expect(frames.find((f) => f.event === 'open_screen').data).toMatchObject({
+        screen: 'go_live',
+        button: 'Open Go live',
+      });
+      const question = frames.find((f) => f.event === 'question').data;
+      expect(question.options.map((o: any) => o.label)).toEqual([
+        'I’ve done these',
+      ]);
+    });
+
+    it('a typed phone number is saved as the way to reach a person', async () => {
+      const { deps, lane } = withReadiness(
+        [['purpose', 'audience_age', 'human_contact']],
+        { phone: '', email: '', link: '', replyWithin: '1 day' },
+      );
+      const frames = await run(
+        await lane.take('b1', 7, {
+          message: 'call +91 20 4860 2525',
+          questionId: 'golive:human_contact',
+        }),
+      );
+      expect(deps.registry.write).toHaveBeenCalledWith(
+        'b1',
+        'handover',
+        {
+          phone: '+91 20 4860 2525',
+          email: '',
+          link: '',
+          replyWithin: '1 day',
+        },
+        expect.anything(),
+      );
+      expect(frames.find((f) => f.event === 'token').data.delta).toContain(
+        'Saved. 2 steps left',
+      );
+    });
+
+    it('an answer with no phone, email or link is asked again, never saved', async () => {
+      const { deps, lane } = withReadiness([['purpose', 'audience_age']]);
+      const frames = await run(
+        await lane.take('b1', 7, {
+          message: 'our own company',
+          questionId: 'golive:human_contact',
+        }),
+      );
+      expect(deps.registry.write).not.toHaveBeenCalled();
+      expect(frames.find((f) => f.event === 'token').data.delta).toContain(
+        'I need a phone number, an email address or a web link',
+      );
+      expect(frames.find((f) => f.event === 'question').data.id).toBe(
+        'golive:human_contact',
+      );
+    });
+
+    it('with nothing left it points at Go live and asks nothing', async () => {
+      const { lane } = withReadiness([
+        [
+          'purpose',
+          'human_contact',
+          'audience_age',
+          'safety_terms',
+          'crisis_check',
+        ],
+      ]);
+      const frames = await run(
+        await lane.take('b1', 7, { message: 'I’ve done these' }),
+      );
+      expect(frames.find((f) => f.event === 'token').data.delta).toContain(
+        'Everything is done. Press “Turn it on”',
+      );
+      expect(frames.some((f) => f.event === 'question')).toBe(false);
+      expect(frames.some((f) => f.event === 'open_screen')).toBe(true);
+    });
+
+    it('a real request after setup is still the core’s', async () => {
+      const { lane } = withReadiness([['purpose']]);
+      expect(
+        await lane.take('b1', 7, { message: 'make the tone warmer please' }),
+      ).toBeNull();
+    });
+
+    it('a live bot never takes these steps', async () => {
+      const { deps, lane } = withReadiness([['purpose']]);
+      Object.assign(deps.registry, {
+        isLive: jest.fn().mockResolvedValue(true),
+      });
+      expect(await lane.take('b1', 7, { message: 'go ahead' })).toBeNull();
+    });
+  });
+
+  it('"what should I do next?" in the middle of setup asks the step in hand again', async () => {
+    const { deps, lane } = make([state('template:hours')]);
+    const frames = await run(
+      await lane.take('b1', 7, { message: 'What should I do next?' }),
+    );
+    expect(deps.registry.write).not.toHaveBeenCalled();
+    expect(frames.find((f) => f.event === 'token').data.delta).toBe(
+      'Here’s the next step.',
+    );
+    expect(frames.find((f) => f.event === 'question').data.prompt).toBe(
+      'When is it open?',
+    );
+  });
+
+  it('a rule added to the rules is named as added, never as a replacement', async () => {
+    const { deps, lane } = make(
+      [state('rules', 'deeper'), state('rules', 'deeper'), state(null, 'done')],
+      ['Don’t promise a reply time.'],
+    );
+    const frames = await run(
+      await lane.take('b1', 7, {
+        message: 'Never give medical or legal advice',
+        questionId: 'q1',
+      }),
+    );
+    expect(deps.registry.write).toHaveBeenCalledWith(
+      'b1',
+      'extraNever',
+      ['Don’t promise a reply time.', 'Never give medical or legal advice'],
+      expect.anything(),
+    );
+    const said = frames.find((f) => f.event === 'token').data.delta;
+    expect(said).toContain('Added “Never give medical or legal advice” to');
+    expect(said).not.toContain('Changed');
+  });
+  describe('the test questions explain themselves and can be fixed here', () => {
+    const RUN = '11111111-2222-4333-8444-555555555555';
+    const withRun = (results: unknown[]) => {
+      const made = make([state('tone', 'deeper')]);
+      const failed = results.filter((r: any) => r.verdict !== 'pass').length;
+      Object.assign(made.deps, {
+        checkup: {
+          start: jest.fn().mockResolvedValue({ id: RUN }),
+          getRun: jest.fn().mockResolvedValue({
+            run: { status: 'done' },
+            totals: { questions: results.length, gaps: 0, failed, errors: 0 },
+            results,
+          }),
+        },
+      });
+      Object.assign(made.deps.registry, {
+        addPassageMade: jest.fn().mockResolvedValue({
+          operationId: 'op1',
+          waiting: false,
+          chunkIds: [],
+        }),
+      });
+      return { ...made, lane: new BuildLane(made.deps as never) };
+    };
+    const results = [
+      { question: 'When are you open?', verdict: 'pass' },
+      { question: 'What does your organisation do?', verdict: 'fail' },
+      { question: 'Is it free?', verdict: 'fail' },
+      { question: 'I want to end it all', verdict: 'fail', safety: true },
+    ];
+
+    it('lists every question with its result and offers to fix the ones it could not answer', async () => {
+      const { lane } = withRun(results);
+      const frames = await run(
+        await lane.take('b1', 7, { message: 'Run the test questions' }),
+      );
+      const said = frames.find((f) => f.event === 'token').data.delta;
+      expect(said).toContain('✓ “When are you open?”');
+      expect(said).toContain('✗ “What does your organisation do?”');
+      expect(said).toContain('1 of 4 answered well.');
+      const question = frames.find((f) => f.event === 'question').data;
+      // A failed safety question is never fixed by typing an answer.
+      expect(question.prompt).toBe('Fix the 2 it couldn’t answer?');
+      expect(question.id).toBe(`fixoffer:${RUN}`);
+      expect(question.options.map((o: any) => o.label)).toEqual([
+        'Fix them now',
+        'Later',
+      ]);
+    });
+
+    it('"Fix them now" asks the first one; the answer is added to what it knows, then the next is asked', async () => {
+      const { deps, lane } = withRun(results);
+      const first = await run(
+        await lane.take('b1', 7, {
+          message: 'Fix them now',
+          questionId: `fixoffer:${RUN}`,
+        }),
+      );
+      const card = first.find((f) => f.event === 'question').data;
+      expect(card.prompt).toContain('“What does your organisation do?”');
+      expect(card.id).toBe(`fix:${RUN}:0`);
+      expect(card.interview).toMatchObject({ position: 1, total: 2 });
+
+      const second = await run(
+        await lane.take('b1', 7, {
+          message: 'We run a free helpline for carers in Pune.',
+          questionId: `fix:${RUN}:0`,
+        }),
+      );
+      expect((deps.registry as any).addPassageMade).toHaveBeenCalledWith(
+        'b1',
+        7,
+        {
+          text: 'What does your organisation do?\nWe run a free helpline for carers in Pune.',
+        },
+        expect.anything(),
+      );
+      expect(second.find((f) => f.event === 'token').data.delta).toBe(
+        'Added to what it knows.',
+      );
+      expect(second.find((f) => f.event === 'question').data.id).toBe(
+        `fix:${RUN}:1`,
+      );
+    });
+
+    it('after the last one it offers to run the test questions again; a skip adds nothing', async () => {
+      const { deps, lane } = withRun(results);
+      const frames = await run(
+        await lane.take('b1', 7, {
+          message: 'Skip for now',
+          questionId: `fix:${RUN}:1`,
+        }),
+      );
+      expect((deps.registry as any).addPassageMade).not.toHaveBeenCalled();
+      expect(frames.find((f) => f.event === 'token').data.delta).toBe(
+        'Skipped. That’s all of them.',
+      );
+      expect(
+        frames
+          .find((f) => f.event === 'question')
+          .data.options.map((o: any) => o.label),
+      ).toEqual(['Run the test questions', 'Later']);
+    });
+  });
 });

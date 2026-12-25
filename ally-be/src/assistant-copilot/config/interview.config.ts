@@ -128,7 +128,9 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
     id: 'name',
     prompt: 'What should we call it?',
     why: 'It’s the name people see when they chat.',
-    hint: 'Like “Saathi Helpline”.',
+    // COPY: needs approval (build in minutes, 25 Dec)
+    suggestions: ['Saathi', 'Umeed', 'Sahara', 'Mitra'],
+    hint: 'Saathi means companion, Umeed hope, Sahara support, Mitra friend. Or type your own, like “Saathi Helpline”.',
     skip: false,
     stage: 'essentials',
     label: 'Name',

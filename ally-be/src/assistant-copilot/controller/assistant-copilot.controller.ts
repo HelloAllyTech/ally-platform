@@ -166,6 +166,7 @@ export class AssistantCopilotController {
         : null,
       reader: this.setupReader ?? null,
       readEnabled: setupReadEnabled,
+      readiness: this.readiness,
     });
     try {
       return await lane.take(id, userId, {

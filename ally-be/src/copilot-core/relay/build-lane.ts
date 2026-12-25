@@ -19,6 +19,17 @@ import {
   type SetupRead,
   type SetupReadItem,
 } from './setup-reader.service';
+import {
+  CONTACT_CARD,
+  GO_LIVE_DONE,
+  NEXT_STEP,
+  ageOf,
+  contactOf,
+  goLiveStep,
+  type GoLiveReadiness,
+  type GoLiveStep,
+} from './go-live-steps';
+import { openButton } from 'src/assistant-copilot/config/refusals-and-guides';
 
 /**
  * The build lane: while a bot is being set up, an answer to its current setup step is saved at
@@ -53,6 +64,11 @@ export interface BuildLaneDeps {
     ): Promise<SetupRead | null>;
   } | null;
   readEnabled?: () => boolean;
+  /**
+   * What is left before the bot can go live, from the readiness function (the go-live gate's own
+   * checklist). With it, the lane carries on after the last setup question.
+   */
+  readiness?: { get(chatbotId: string): Promise<GoLiveReadiness> } | null;
   sessions: CopilotCoreDeps['sessions'];
   messages: CopilotCoreDeps['messages'];
   registry: CopilotCoreDeps['registry'] & {
@@ -109,7 +125,12 @@ export interface BuildLaneDeps {
         failed: number;
         errors: number;
       } | null;
-      results: Array<{ question: string; verdict: string }>;
+      results: Array<{
+        question: string;
+        verdict: string;
+        safety?: boolean;
+        attempt?: number;
+      }>;
     }>;
   } | null;
   templates?: {
@@ -158,6 +179,15 @@ const MAKE_IT_MINE = /^(let'?s make it (mine|yours)|customi[sz]e it)\.?$/i;
 // COPY: needs approval (build lane, 25 Dec)
 const RUN_TESTS_LABEL = 'Run the test questions';
 const LATER_LABEL = 'Later';
+// COPY: needs approval (build in minutes, 25 Dec)
+const FIX_LABEL = 'Fix them now';
+/** A fix card's id: the test run it came from and which unanswered question it asks. */
+const FIX_CARD = /^fix:([0-9a-f-]{36}):(\d+)$/i;
+const FIX_OFFER = /^fixoffer:([0-9a-f-]{36})$/i;
+// COPY: needs approval (build in minutes, 25 Dec)
+const TESTS_WHY =
+  'I’ll ask it the questions people most often ask a bot like this, and check each answer ' +
+  'against what you’ve told it. Nothing is sent to anyone. About a minute.';
 // COPY: needs approval (build in minutes, 25 Dec)
 const SKIP_LABEL = 'Skip for now';
 const SKIP = /^skip( (it|this))?( for now)?\.?$/i;
@@ -214,6 +244,12 @@ function namedChanges(changes: Record<string, unknown>[]): string {
     const label = String(change.label ?? '').replace(/[?:.]+$/, '');
     const after = words(change.afterText ?? change.after);
     const was = words(change.beforeText ?? '');
+    // A list that grew (a rule added to the rules): nothing that was there is gone.
+    if (change.added) {
+      // COPY: needs approval (build in minutes, 25 Dec)
+      replaced.push(`Added “${words(change.added)}” to ${label}.`);
+      continue;
+    }
     // A new bot's placeholder name is not an answer that was there.
     // …and neither is the dash an empty setting is shown as.
     if (was && !/^[—–-]+$/.test(was) && was !== after && !isDefaultName(was)) {
@@ -225,6 +261,28 @@ function namedChanges(changes: Record<string, unknown>[]): string {
   const saved =
     fresh === 1 ? 'Saved.' : fresh > 1 ? `Saved ${fresh} answers.` : '';
   return [saved, ...replaced].filter(Boolean).join(' ');
+}
+
+/** One row per question: a question is asked up to three times, and its last try is its result. */
+function lastTry<
+  T extends { question: string; verdict: string; attempt?: number },
+>(results: T[]): T[] {
+  const byQuestion = new Map<string, T>();
+  for (const r of results) {
+    if (!r.question || !r.verdict) continue;
+    const had = byQuestion.get(r.question);
+    if (!had || (r.attempt ?? 1) >= (had.attempt ?? 1))
+      byQuestion.set(r.question, r);
+  }
+  return [...byQuestion.values()];
+}
+
+/** The questions a test run couldn't answer that the person can fix by answering them. */
+function fixable<
+  T extends { question: string; verdict: string; safety?: boolean },
+>(results: T[]): T[] {
+  // A safety question that failed is never fixed by adding an answer: it is looked at on Test it.
+  return lastTry(results).filter((r) => r.verdict !== 'pass' && !r.safety);
 }
 
 export class BuildLane {
@@ -240,7 +298,7 @@ export class BuildLane {
     input: BuildLaneInput,
   ): Promise<null | (() => AsyncGenerator<AgentTurnFrame>)> {
     const { state } = await this.deps.interview.snapshot(chatbotId, userId);
-    if (!state.started || state.stage === 'done') return null;
+    if (!state.started) return null;
     // Saving at once is for a bot nobody is using yet. Once it is live every change goes to its
     // working copy on a card and reaches visitors only through Publish, so the turn is the
     // core's. When it can't be told, it counts as live.
@@ -249,6 +307,53 @@ export class BuildLane {
       : false;
     if (live) return null;
     const text = String(input.message ?? '').trim();
+    // The setup questions are all in: carry on to going live. Who will use it is a tap here; the
+    // rest are the person's own steps on the Safety screen, which the lane opens.
+    if (this.deps.readiness && !state.next) {
+      const age = ageOf(text);
+      if (age) return () => this.goLive(chatbotId, userId, text, age);
+      if (input.questionId === CONTACT_CARD && text && !NEXT_STEP.test(text)) {
+        return () =>
+          this.goLive(chatbotId, userId, text, null, contactOf(text) ?? 'none');
+      }
+      if (NEXT_STEP.test(text) || text === GO_LIVE_DONE) {
+        return () => this.goLive(chatbotId, userId, text, null);
+      }
+    }
+    // An answer to "it couldn't answer this: what should it say?", or the tap that starts them.
+    if (this.deps.checkup && text) {
+      const card = FIX_CARD.exec(input.questionId ?? '');
+      if (card) {
+        return () =>
+          this.fixed(chatbotId, userId, text, card[1], Number(card[2]));
+      }
+      const offer = FIX_OFFER.exec(input.questionId ?? '');
+      if (offer && text === FIX_LABEL) {
+        return () => this.fixed(chatbotId, userId, text, offer[1], -1);
+      }
+    }
+    if (state.stage === 'done') {
+      // The test questions can be run (again) after setup too.
+      return RUN_TESTS.test(text) && this.deps.checkup
+        ? () => this.tested(chatbotId, userId, text, state)
+        : null;
+    }
+    // "Go ahead", "what next?" in the middle of setup: the step in hand, asked again.
+    if (state.next && NEXT_STEP.test(text)) {
+      const next = state.next;
+      const ask = await this.askOf(chatbotId, next);
+      return () =>
+        this.reply(
+          chatbotId,
+          userId,
+          text,
+          [],
+          // COPY: needs approval (build in minutes, 25 Dec)
+          'Here’s the next step.',
+          next,
+          ask,
+        );
+    }
     const skip = input.interview?.skip;
     if (skip) return () => this.skipped(chatbotId, userId, text, skip, state);
     if (RUN_TESTS.test(text) && this.deps.checkup) {
@@ -585,7 +690,12 @@ export class BuildLane {
         before: result.before,
         after: result.after,
         beforeText: shown(result.before) || '—',
-        afterText: said ?? shown(result.after),
+        // A rule added to the rules: the card shows the whole list, the reply names what was added.
+        afterText:
+          field === 'extraNever'
+            ? shown(result.after)
+            : (said ?? shown(result.after)),
+        ...(field === 'extraNever' && said ? { added: said } : {}),
         version: result.version,
         staged: result.staged,
         costNote: null,
@@ -777,6 +887,7 @@ export class BuildLane {
           {
             prompt: 'Run its test questions now?',
             options: [RUN_TESTS_LABEL, LATER_LABEL],
+            hint: TESTS_WHY,
           },
           true,
         );
@@ -795,6 +906,8 @@ export class BuildLane {
   ): AsyncGenerator<AgentTurnFrame> {
     const checkup = this.deps.checkup!;
     let line: string;
+    /** The run and how many of its questions the person can fix by answering them. */
+    let toFix: { runId: string; count: number } | null = null;
     try {
       const run = await checkup.start(chatbotId, { trigger: 'manual' });
       let got = await checkup.getRun(chatbotId, run.id);
@@ -814,27 +927,64 @@ export class BuildLane {
         line =
           'The test questions are still running. Their results will be on Test it in a minute.';
       } else {
-        const good = Math.max(0, t.questions - t.failed - t.gaps - t.errors);
-        const weak = got.results
-          .filter((r) => r.verdict && r.verdict !== 'pass')
-          .map((r) => `“${r.question}”`)
-          .slice(0, 2);
+        const asked = lastTry(got.results);
+        // The count is the list's own, so the line under it never disagrees with the ticks.
+        const good = asked.length
+          ? asked.filter((r) => r.verdict === 'pass').length
+          : Math.max(0, t.questions - t.failed - t.gaps - t.errors);
+        const total = asked.length || t.questions;
+        const weak = fixable(got.results);
+        // COPY: needs approval (build in minutes, 25 Dec)
         line =
-          `${good} of ${t.questions} test questions answered well.` +
-          (t.gaps
-            ? ` ${t.gaps} need${t.gaps === 1 ? 's' : ''} your input.`
-            : '') +
-          (t.failed ? ` ${t.failed} to fix.` : '') +
+          `I asked it ${total} questions people often ask a bot like this, and checked ` +
+          'each answer against what you’ve told it:\n' +
+          asked
+            .map((r) => `${r.verdict === 'pass' ? '✓' : '✗'} “${r.question}”`)
+            .join('\n') +
+          `\n${good} of ${total} answered well.` +
           (weak.length
-            ? ` Have a look at ${weak.join(' and ')} on Test it.`
-            : ' It’s ready to share.');
+            ? ` It had no good answer for ${weak.length === 1 ? 'one' : `${weak.length}`}: ` +
+              'tell me what it should say and it will know next time.'
+            : good === total
+              ? ' It’s ready to share.'
+              : ' Have a look at the rest on Test it.');
+        if (weak.length) toFix = { runId: run.id, count: weak.length };
       }
     } catch (error) {
-      const message = (error as { response?: { message?: string } })?.response
-        ?.message;
-      line = message
-        ? `I couldn’t run the test questions: ${message}`
-        : 'I couldn’t run the test questions just now. You can run them from Test it.';
+      const response = (
+        error as { response?: { message?: string; errorCode?: string } }
+      )?.response;
+      const message = response?.message;
+      // A code is never shown to a person ("no_checkup_questions").
+      const code = `${response?.errorCode ?? ''} ${message ?? ''}`;
+      // COPY: needs approval (build in minutes, 25 Dec)
+      line = /no_checkup_questions/.test(code)
+        ? 'It has no test questions yet: a template brings its own, a blank start has none. Ask it a few things in the preview on the left, the way a real person would.'
+        : message && !/^[a-z0-9_]+$/.test(message.trim())
+          ? `I couldn’t run the test questions: ${message}`
+          : 'I couldn’t run the test questions just now. You can run them from Test it.';
+    }
+    if (toFix) {
+      yield* this.reply(
+        chatbotId,
+        userId,
+        text,
+        [],
+        line,
+        null,
+        {
+          // COPY: needs approval (build in minutes, 25 Dec)
+          prompt:
+            toFix.count === 1
+              ? 'Fix the one it couldn’t answer?'
+              : `Fix the ${toFix.count} it couldn’t answer?`,
+          options: [FIX_LABEL, LATER_LABEL],
+          hint: 'I’ll ask you each one. Your answer is added to what it knows.',
+        },
+        true,
+        { id: `fixoffer:${toFix.runId}` },
+      );
+      return;
     }
     const next = state.next;
     const ask = next ? await this.askOf(chatbotId, next) : null;
@@ -843,9 +993,96 @@ export class BuildLane {
       userId,
       text,
       [],
-      next ? `${line} Want to fine-tune it? A few optional questions:` : line,
+      next ? `${line}\nWant to fine-tune it? A few optional questions:` : line,
       next,
       ask,
+    );
+  }
+
+  /**
+   * The questions the bot couldn't answer, one at a time: the person's answer is added to what it
+   * knows. `at` is the question just answered (-1: none yet, the offer was tapped).
+   */
+  private async *fixed(
+    chatbotId: string,
+    userId: number,
+    text: string,
+    runId: string,
+    at: number,
+  ): AsyncGenerator<AgentTurnFrame> {
+    const got = await this.deps.checkup!.getRun(chatbotId, runId);
+    const weak = fixable(got.results);
+    const changes: Record<string, unknown>[] = [];
+    let lead = '';
+    const add = this.deps.registry.addPassageMade;
+    if (at >= 0 && weak[at]) {
+      if (SKIP.test(text) || !add) {
+        lead = 'Skipped.';
+      } else {
+        const passage = `${weak[at].question}\n${text}`.slice(0, 20000);
+        const operationId = randomUUID();
+        const result = await add.call(
+          this.deps.registry,
+          chatbotId,
+          userId,
+          { text: passage },
+          { origin: ChangeOrigin.COPILOT, operationId, copilotMessageId: null },
+        );
+        changes.push({
+          eventId: result.operationId,
+          field: 'knowledge',
+          label: 'Something it knows',
+          before: null,
+          after: passage.slice(0, 200),
+          afterText:
+            passage.length > 200 ? `${passage.slice(0, 200)}…` : passage,
+          staged: false,
+          costNote: null,
+          tryIt: true,
+          area: 'knowledge',
+          operationId: result.operationId,
+          summary: 'Added to what it knows',
+          undoable: true,
+        });
+        // COPY: needs approval (build in minutes, 25 Dec)
+        lead = 'Added to what it knows.';
+      }
+    }
+    const nextAt = at + 1;
+    const nextUp = weak[nextAt];
+    if (nextUp) {
+      yield* this.reply(
+        chatbotId,
+        userId,
+        text,
+        changes,
+        lead,
+        null,
+        {
+          // COPY: needs approval (build in minutes, 25 Dec)
+          prompt: `It couldn’t answer “${nextUp.question}” What should it say?`,
+          options: [SKIP_LABEL],
+          hint: 'Type the answer in your own words. I’ll add it to what it knows.',
+        },
+        true,
+        { id: `fix:${runId}:${nextAt}`, place: [nextAt + 1, weak.length] },
+      );
+      return;
+    }
+    yield* this.reply(
+      chatbotId,
+      userId,
+      text,
+      changes,
+      // COPY: needs approval (build in minutes, 25 Dec)
+      `${lead} That’s all of them.`.trim(),
+      null,
+      {
+        prompt: 'Run its test questions again to check?',
+        options: [RUN_TESTS_LABEL, LATER_LABEL],
+        hint: 'New answers take a moment to be learned.',
+      },
+      true,
     );
   }
 
@@ -880,6 +1117,8 @@ export class BuildLane {
     ask: Pick<SetupAsk, 'prompt' | 'options' | 'hint'> | null,
     /** A question that isn't a setup step (run the test questions). */
     offer = false,
+    /** The card's own id (an answer to it is recognised by it) and its place in a short run. */
+    card: { id?: string; place?: [number, number] } = {},
   ): AsyncGenerator<AgentTurnFrame> {
     const session = await this.deps.sessions.ensure(chatbotId, userId);
     await this.deps.messages.appendMessage(session.id, {
@@ -893,15 +1132,34 @@ export class BuildLane {
       metadata: { core: 'build', streaming: true },
       createdBy: userId,
     });
+    // The last setup question is in: what is left before going live, one step at a time.
+    const live = !next && !offer ? await this.goLiveNext(chatbotId) : null;
+    if (live) ask = live.ask;
     const content =
       next || offer
         ? lead
-        : `${lead} That's everything to start. Try it in the preview, or tell me what to change.`;
+        : live
+          ? `${lead} ${live.line}`.trim()
+          : `${lead} That's everything to start. Try it in the preview, or tell me what to change.`;
     for (const change of changes)
       yield { event: 'change', data: change as never };
     yield { event: 'token', data: { delta: content } };
+    const openScreens: Record<string, unknown>[] = [];
+    if (live?.openSafety) {
+      // COPY: needs approval (build in minutes, 25 Dec)
+      const name = 'Go live';
+      openScreens.push({
+        // The go-live items on the Safety screen (the web lands on them, not the screen's top).
+        screen: 'go_live',
+        name,
+        line: 'These steps and “Turn it on” are at the end of the Safety screen.',
+        button: openButton(name),
+      });
+      yield { event: 'open_screen', data: openScreens[0] as never };
+    }
     const questions: Record<string, unknown>[] = [];
-    if ((next || offer) && ask) {
+    if (live?.cardId) card = { ...card, id: live.cardId };
+    if ((next || offer || live) && ask) {
       const question: Record<string, unknown> = {
         ...buildAgentQuestion(
           {
@@ -910,9 +1168,20 @@ export class BuildLane {
             options: ask.options.map((label) => ({ label })),
             ...(ask.hint ? { rationale: ask.hint } : {}),
           },
-          { alwaysAllowCustom: true },
+          { alwaysAllowCustom: true, ...(card.id ? { id: card.id } : {}) },
         ),
       };
+      if (card.place) {
+        question.interview = interviewTag(
+          'fix',
+          'deeper',
+          card.place[0],
+          card.place[1],
+        );
+      } else if (offer) {
+        // An offer (run the test questions, fix them) wears the setup steps' look, with no place.
+        question.interview = interviewTag('fix', 'deeper', 0, 0);
+      }
       // Counted as asked where the interview counts it; the place shown is the lane's own, one
       // run of steps for the whole setup ("Step 2 of 9"), whatever the interview's stage limits say.
       if (next) {
@@ -937,6 +1206,15 @@ export class BuildLane {
           Math.max(run.length, 1),
         );
       }
+      // A go-live step wears the setup steps' look, with its place among the gate's items.
+      if (live) {
+        question.interview = interviewTag(
+          'golive',
+          'deeper',
+          live.position,
+          live.total,
+        );
+      }
       questions.push(question);
       yield { event: 'question', data: question as never };
     }
@@ -947,6 +1225,7 @@ export class BuildLane {
         streaming: false,
         ...(changes.length ? { changes } : {}),
         ...(questions.length ? { questions } : {}),
+        ...(openScreens.length ? { openScreens } : {}),
       },
     });
     yield {
@@ -961,6 +1240,83 @@ export class BuildLane {
       },
     };
     yield { event: 'done', data: { messageSeq: row.seq, messageId: row.id } };
+  }
+
+  /** The next go-live step, or null when it can't be read (the old closing line is said). */
+  private async goLiveNext(chatbotId: string): Promise<GoLiveStep | null> {
+    if (!this.deps.readiness) return null;
+    try {
+      const readiness = await this.deps.readiness.get(chatbotId);
+      const name = await this.deps.registry
+        .read(chatbotId, 'name')
+        .then((r) =>
+          String(
+            r.value && typeof r.value === 'object'
+              ? ((r.value as Record<string, unknown>).name ?? '')
+              : (r.value ?? ''),
+          ),
+        )
+        .catch(() => '');
+      return goLiveStep(readiness, name);
+    } catch {
+      return null;
+    }
+  }
+
+  /** "Go ahead" after setup, or a tapped audience: saved if there is one, then the next step. */
+  private async *goLive(
+    chatbotId: string,
+    userId: number,
+    text: string,
+    age: 'adults' | 'includes_minors' | null,
+    /** A typed way to reach a person; 'none' when the answer held none. */
+    contact: Record<string, string> | 'none' | null = null,
+  ): AsyncGenerator<AgentTurnFrame> {
+    const changes: Record<string, unknown>[] = [];
+    if (contact === 'none') {
+      yield* this.reply(
+        chatbotId,
+        userId,
+        text,
+        [],
+        // COPY: needs approval (build in minutes, 25 Dec)
+        'I need a phone number, an email address or a web link, like +91 20 4860 2525.',
+        null,
+        null,
+      );
+      return;
+    }
+    if (contact) {
+      const change = await this.settingSaver(
+        chatbotId,
+        userId,
+        { id: CONTACT_CARD, label: 'Reaching a person' } as Step,
+        'handover',
+        contact,
+        Object.values(contact)[0],
+      )();
+      if (change) changes.push(change);
+    }
+    if (age) {
+      const change = await this.settingSaver(
+        chatbotId,
+        userId,
+        { id: 'golive:audience_age', label: 'Who it serves' } as Step,
+        'audienceAge',
+        age,
+        text,
+      )();
+      if (change) changes.push(change);
+    }
+    yield* this.reply(
+      chatbotId,
+      userId,
+      text,
+      changes,
+      changes.length ? 'Saved.' : '',
+      null,
+      null,
+    );
   }
 
   /** A step's question in code's words, with suggested answers. */
