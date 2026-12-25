@@ -3,7 +3,7 @@ import React, { useMemo, useEffect, useRef } from "react";
 import clsx from "clsx";
 import { useTable, useBlockLayout, useResizeColumns, useSortBy, useRowSelect } from "react-table";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
 import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
 import { DockToRight } from "@assets";
 
@@ -23,29 +23,30 @@ const defaultColumn = {
   sortType: "alphanumericFalsyLast",
 };
 
-const IndeterminateCheckbox = React.forwardRef<
-  HTMLInputElement,
-  { indeterminate?: boolean; disabled?: boolean } & React.InputHTMLAttributes<HTMLInputElement>
->(({ indeterminate, disabled, ...rest }, ref) => {
-  const defaultRef = React.useRef<HTMLInputElement>(null);
-  const resolvedRef = (ref || defaultRef) as React.MutableRefObject<HTMLInputElement>;
+interface IndeterminateCheckboxProps {
+  checked?: boolean;
+  indeterminate?: boolean;
+  disabled?: boolean;
+  /** react-table's own name for the box ("Toggle Row Selected"). */
+  title?: string;
+  onChange?: (event: { target: { checked: boolean } }) => void;
+}
 
-  useEffect(() => {
-    if (resolvedRef.current) resolvedRef.current.indeterminate = indeterminate ?? false;
-  }, [resolvedRef, indeterminate]);
-
-  return (
-    <input
-      type="checkbox"
-      disabled={disabled}
-      ref={resolvedRef}
-      {...rest}
-      className="w-4 h-4 text-black border-border-light rounded focus:ring-black cursor-pointer"
-    />
-  );
-});
-
-IndeterminateCheckbox.displayName = "IndeterminateCheckbox";
+const IndeterminateCheckbox = ({
+  checked,
+  indeterminate,
+  disabled,
+  title,
+  onChange,
+}: IndeterminateCheckboxProps) => (
+  <Checkbox
+    aria-label={title ?? "Select row"}
+    checked={checked}
+    indeterminate={indeterminate}
+    disabled={disabled}
+    onCheckedChange={next => onChange?.({ target: { checked: next } })}
+  />
+);
 
 const SelectionHeaderCell = ({ getToggleAllRowsSelectedProps }) => (
   <div className="flex items-center justify-center w-[20px]">

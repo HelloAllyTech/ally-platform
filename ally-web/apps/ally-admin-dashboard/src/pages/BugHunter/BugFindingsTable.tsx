@@ -2,7 +2,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Select as DsSelect } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Checkbox, Select as DsSelect } from "@ally-ui-mono/design-system";
 import {
   Table,
   TableBody,
@@ -135,44 +135,6 @@ const STALENESS_STYLES = {
  */
 const FINDINGS_BASE_LIMIT = 100;
 const FINDINGS_LOAD_INCREMENT = 100;
-
-/**
- * A checkbox that can render the third state.
- *
- * Same shape as `NotionTable`'s: `indeterminate` is a DOM property with no HTML
- * attribute, so it can only be set through a ref. A header checkbox for a
- * partial selection has to show it — a plain unchecked box next to twelve
- * selected rows reads as "nothing is selected".
- */
-const TriStateCheckbox: FC<{
-  id: string;
-  checked: boolean;
-  indeterminate?: boolean;
-  onChange: () => void;
-  label: string;
-  disabled?: boolean;
-}> = ({ id, checked, indeterminate = false, onChange, label, disabled }) => {
-  const ref = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = indeterminate && !checked;
-  }, [indeterminate, checked]);
-
-  return (
-    <input
-      ref={ref}
-      id={id}
-      type="checkbox"
-      checked={checked}
-      disabled={disabled}
-      aria-label={label}
-      onChange={onChange}
-      // Stops a click on the box from also opening the row underneath it.
-      onClick={event => event.stopPropagation()}
-      className="w-4 h-4 text-black border-border-light rounded focus:ring-black cursor-pointer disabled:cursor-not-allowed"
-    />
-  );
-};
 
 const SortableHeader: FC<{
   sortKey: SortKey;
@@ -1045,12 +1007,12 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                       <TableHeader className={`py-2.5 pl-3 pr-3 w-8 ${STICKY_HEADER}`}>
                         <Tooltip label={en.bugHunter.selectAllTooltip} align="right">
                           <span className="inline-flex">
-                            <TriStateCheckbox
-                              id="bug-findings-select-all"
+                            <Checkbox
                               checked={allPageSelected}
-                              indeterminate={somePageSelected}
-                              onChange={togglePage}
-                              label={en.bugHunter.selectAllLabel}
+                              indeterminate={somePageSelected && !allPageSelected}
+                              onCheckedChange={togglePage}
+                              aria-label={en.bugHunter.selectAllLabel}
+                              stopPropagation
                             />
                           </span>
                         </Tooltip>
@@ -1131,11 +1093,14 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                           cell on the row one place left. */}
                         {canTriage && (
                           <TableCell className={`${rowPadding} pl-3 pr-3`}>
-                            <TriStateCheckbox
-                              id={`bug-finding-select-${finding.id}`}
+                            <Checkbox
                               checked={isSelected}
-                              onChange={() => toggleId(finding.id)}
-                              label={en.bugHunter.rowSelectLabel.replace("{title}", finding.title)}
+                              onCheckedChange={() => toggleId(finding.id)}
+                              aria-label={en.bugHunter.rowSelectLabel.replace(
+                                "{title}",
+                                finding.title,
+                              )}
+                              stopPropagation
                             />
                           </TableCell>
                         )}

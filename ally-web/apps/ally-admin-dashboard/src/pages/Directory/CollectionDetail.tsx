@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   Button as DsButton,
   Checkbox,
+  ColorField,
   Field,
   Input,
   Select,
@@ -138,18 +139,12 @@ const PagePanel: React.FC<{ collection: DirectoryCollection }> = ({ collection }
         <Input value={draft.tagline} onChange={text("tagline")} maxLength={300} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="c-accent" className="ds-type-label text-ds-ink">
-            {D.settings.accentColor}
-          </label>
-          <input
-            id="c-accent"
-            type="color"
-            className="h-10 w-full cursor-pointer border border-ds-line-strong bg-ds-surface"
+        <Field label={D.settings.accentColor}>
+          <ColorField
             value={draft.accentColor}
-            onChange={text("accentColor")}
+            onValueChange={v => setDraft(prev => ({ ...prev, accentColor: v }))}
           />
-        </div>
+        </Field>
         <Field label={D.settings.layout}>
           <Select
             value={draft.layout}

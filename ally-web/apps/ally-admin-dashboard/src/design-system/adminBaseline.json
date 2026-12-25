@@ -9,23 +9,8 @@
   "components/brand/goodBotsWordmark.css": {
     "font-family": 1
   },
-  "components/builder/CollapsibleAside.tsx": {
-    "raw-<button>": 1
-  },
-  "components/command-palette/CommandPalette.tsx": {
-    "raw-<input>": 1
-  },
-  "components/competency/Competency.tsx": {
-    "raw-<input>": 2
-  },
-  "components/course-copilot/CourseCopilotWorkPane.tsx": {
-    "raw-<button>": 1
-  },
   "components/file-upload/FileUpload.tsx": {
     "raw-<input>": 2
-  },
-  "components/icon-uploader/IconUploader.tsx": {
-    "raw-<input>": 1
   },
   "components/icons/index.tsx": {
     "hex-colour": 3
@@ -43,24 +28,12 @@
   "components/input/Input.tsx": {
     "raw-<input>": 1
   },
-  "components/notion-table/NotionTable.tsx": {
-    "raw-<input>": 1
-  },
   "components/notion-table/NumberInput.tsx": {
     "raw-<button>": 2,
     "raw-<input>": 1
   },
-  "components/notion-table/SelectComponent.tsx": {
-    "raw-<input>": 1
-  },
   "components/notion-table/TextAreaWithDropdown.tsx": {
     "raw-<textarea>": 1
-  },
-  "components/organization-access-details/BrandingSettings.tsx": {
-    "raw-<input>": 1
-  },
-  "components/rich-text-editor/RichTextToolbar.tsx": {
-    "raw-<input>": 1
   },
   "components/toggle-switch/ToggleSwitch.tsx": {
     "raw-<button>": 1
@@ -68,23 +41,8 @@
   "pages/Analytics/analytics-carbon.scss": {
     "font-family": 1
   },
-  "pages/BugHunter/BugFindingsTable.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/BugHunter/FindingsTabs.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/Builder/room/CommandPalette.tsx": {
-    "raw-<button>": 1
-  },
   "pages/Builder/room/NowCard.tsx": {
     "raw-<button>": 1
-  },
-  "pages/Builder/room/Sheet.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/ContextLibrary/ContextLibrary.tsx": {
-    "raw-<input>": 1
   },
   "pages/ContextLibrary/LibraryView.tsx": {
     "raw-<button>": 1
@@ -92,28 +50,7 @@
   "pages/CreateTrack/components/editors/annotation/AnnotationLabelsEditor.tsx": {
     "raw-<button>": 1
   },
-  "pages/CreateTrack/components/editors/ArticlePresentationFields.tsx": {
-    "raw-<input>": 1
-  },
   "pages/CreateTrack/components/editors/AttemptLimitField.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/editors/branching/BranchingScenarioItemEditor.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/editors/quiz/QuestionMediaField.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/landing/PersonaImageField.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/CreateTrack/components/TrackSettingsEditor.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/Directory/CollectionDetail.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/Handbook/DropZone.tsx": {
     "raw-<input>": 1
   },
   "pages/Login/ExampleChats.tsx": {
@@ -123,46 +60,19 @@
     "hex-colour": 13,
     "rgb-hsl-colour": 2
   },
-  "pages/Login/TemplateGallery.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/ProductHub/HubPanel.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/ProductHub/updates/UpdatesList.tsx": {
-    "raw-<input>": 1
-  },
   "pages/Roadmap/components/IdeaControls.tsx": {
     "raw-<textarea>": 1
   },
-  "pages/Roadmap/components/IdeaPanels.tsx": {
-    "raw-<textarea>": 1
-  },
-  "pages/Roadmap/components/IdeaView.tsx": {
-    "raw-<button>": 2
-  },
   "pages/Roadmap/components/QueueRow.tsx": {
-    "raw-<button>": 1
-  },
-  "pages/Roadmap/components/QueueTabs.tsx": {
     "raw-<button>": 1
   },
   "pages/Roadmap/components/RoadmapBottomBar.tsx": {
     "raw-<button>": 1
   },
-  "pages/Roadmap/components/Tracker.tsx": {
-    "raw-<button>": 1
-  },
   "pages/Roadmap/drafts/HighlightedTextBox.tsx": {
     "raw-<textarea>": 1
   },
-  "pages/Roadmap/manual/components/ChatPanel.tsx": {
-    "raw-<textarea>": 1
-  },
   "pages/RoleplayLab/VoicePicker.tsx": {
-    "raw-<input>": 1
-  },
-  "pages/StaffTodo/TagInput.tsx": {
     "raw-<input>": 1
   },
   "pages/SuperAdmins/CustomLoginPanel.tsx": {

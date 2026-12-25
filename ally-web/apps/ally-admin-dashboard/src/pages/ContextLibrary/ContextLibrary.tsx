@@ -3,7 +3,14 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 import { BarChart3, Building2, Library, Settings2 } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import { Button, Combobox, Select, Tabs } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Combobox,
+  FileInput,
+  type FileInputHandle,
+  Select,
+  Tabs,
+} from "@ally-ui-mono/design-system";
 import { useGetContextCollectionsQuery, useGetPermissionsQuery, useGetTenantsQuery } from "@api";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
 import { Permissions, en } from "@constants";
@@ -157,7 +164,7 @@ export const ContextLibrary: React.FC = () => {
   /* ── Adding documents ─────────────────────────────────────────────── */
 
   const [staged, setStaged] = useState<File[] | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<FileInputHandle>(null);
 
   const startUpload = useCallback((choice: AddDocumentsChoice) => {
     rememberTargets(choice.collections);
@@ -180,7 +187,7 @@ export const ContextLibrary: React.FC = () => {
   const targets = defaultTargets(documentCollections, collectionId);
 
   const onAdd = (choice: AddChoice) => {
-    if (choice === "upload") fileInputRef.current?.click();
+    if (choice === "upload") fileInputRef.current?.open();
     if (choice === "entry") pushOverlay({ sheet: "new" });
     if (choice === "bulk") pushOverlay({ sheet: "bulk" });
   };
@@ -307,18 +314,14 @@ export const ContextLibrary: React.FC = () => {
               />
             )}
           </div>
-          <input
+          <FileInput
             ref={fileInputRef}
-            type="file"
             multiple
             accept={DOCUMENT_ACCEPT}
-            className="hidden"
             data-testid="cl-file-input"
-            onChange={event => {
-              const chosen = Array.from(event.target.files ?? []);
-              event.target.value = "";
+            onFiles={chosen => {
               // A picker is deliberate, so it always shows where the files will go.
-              if (chosen.length) setStaged(chosen);
+              setStaged(chosen);
             }}
           />
         </header>
@@ -346,7 +349,7 @@ export const ContextLibrary: React.FC = () => {
                       collections={collections}
                       canEdit={canEdit}
                       onPickCollection={setCollection}
-                      onUpload={() => fileInputRef.current?.click()}
+                      onUpload={() => fileInputRef.current?.open()}
                       onNewEntry={() => pushOverlay({ sheet: "new" })}
                       onOpenChunk={code => pushOverlay({ chunk: code })}
                     />

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { en, ROUTES, SIDEBAR_ITEMS } from "@constants";
 import { useUser } from "@hooks";
 import { groupNavigationItems, isNavItemActive } from "@utils/navigation";
@@ -163,20 +164,22 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ recents, onChoos
         className="w-full max-w-lg overflow-hidden rounded-lg border border-border-light bg-white shadow-2xl font-primary"
         onKeyDown={onKeyDown}
       >
-        <input
-          ref={inputRef}
-          type="text"
-          role="combobox"
-          aria-expanded="true"
-          aria-controls={LIST_ID}
-          aria-autocomplete="list"
-          aria-activedescendant={results[active] ? optionId(results[active].row.id) : undefined}
-          aria-label={en.nav.palette.title}
-          placeholder={en.nav.palette.placeholder}
-          value={query}
-          onChange={event => setQuery(event.target.value)}
-          className="w-full border-0 border-b border-border-light px-4 py-3 text-base text-typography-900 outline-none placeholder-typography-placeholder"
-        />
+        <div className="border-b border-border-light px-4 py-3">
+          <Input
+            bare
+            ref={inputRef}
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={LIST_ID}
+            aria-autocomplete="list"
+            aria-activedescendant={results[active] ? optionId(results[active].row.id) : undefined}
+            aria-label={en.nav.palette.title}
+            placeholder={en.nav.palette.placeholder}
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+          />
+        </div>
         <ul
           id={LIST_ID}
           role="listbox"

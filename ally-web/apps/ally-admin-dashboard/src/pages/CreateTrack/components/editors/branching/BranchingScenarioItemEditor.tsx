@@ -7,6 +7,8 @@ import {
   Button as DsButton,
   Combobox,
   Field,
+  FileInput,
+  type FileInputHandle,
   Input,
   RadioGroup,
   RowButton,
@@ -853,12 +855,11 @@ const SceneImageField: FC<SceneImageFieldProps> = ({
   castOptions,
 }) => {
   const { upload, isUploading } = useTrackMediaUpload();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<FileInputHandle>(null);
   const image = node.image;
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (fileInputRef.current) fileInputRef.current.value = "";
+  const handleFileChange = async (files: File[]) => {
+    const file = files[0];
     if (!file) return;
     if (!QUESTION_IMAGE_CONTENT_TYPES.includes(file.type)) {
       toast.error("Choose a JPG, PNG, WebP or GIF image.");
@@ -882,12 +883,10 @@ const SceneImageField: FC<SceneImageFieldProps> = ({
         <span className={labelClass}>Image (optional)</span>
         <HelpTip label="A picture shown with the scene — a face, a room, a screen. JPG, PNG, WebP or GIF up to 5 MB. Keep it small: the learner has to load it before they can read on." />
       </span>
-      <input
+      <FileInput
         ref={fileInputRef}
-        type="file"
         accept="image/*"
-        className="hidden"
-        onChange={handleFileChange}
+        onFiles={handleFileChange}
         data-testid="branching-image-file-input"
       />
       <ImageSourceField
@@ -924,7 +923,7 @@ const SceneImageField: FC<SceneImageFieldProps> = ({
               <Button
                 variant={ButtonVariant.SECONDARY}
                 className="!h-8 w-fit text-xs"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => fileInputRef.current?.open()}
                 disabled={isUploading}
               >
                 {isUploading ? "Uploading…" : "Replace"}
@@ -943,7 +942,7 @@ const SceneImageField: FC<SceneImageFieldProps> = ({
           <Button
             variant={ButtonVariant.SECONDARY}
             className="!h-9 w-fit text-sm"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => fileInputRef.current?.open()}
             disabled={isUploading}
           >
             {isUploading ? "Uploading…" : "Upload image"}

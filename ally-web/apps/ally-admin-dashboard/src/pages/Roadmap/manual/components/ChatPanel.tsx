@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Add, Close, Send, StopFilledAlt, TrashCan } from "@carbon/icons-react";
 import { toast } from "sonner";
 
-import { Button, RowButton } from "@ally-ui-mono/design-system";
+import { Button, RowButton, Textarea } from "@ally-ui-mono/design-system";
 import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import {
   useDeleteManualConversationMutation,
@@ -242,23 +242,24 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         <label className="sr-only" htmlFor="manual-chat-input">
           {copy.placeholder}
         </label>
-        <textarea
-          id="manual-chat-input"
-          ref={inputRef}
-          rows={1}
-          value={draft}
-          maxLength={MANUAL_MESSAGE_MAX}
-          placeholder={copy.placeholder}
-          onChange={event => setDraft(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              submit();
-            }
-          }}
-          className="max-h-40 min-h-10 flex-1 resize-none border-0 border-b border-neutral-400 bg-neutral-50 px-3 py-2 text-sm text-typography-900 outline-none focus:border-primary-600"
-          style={{ fieldSizing: "content" } as React.CSSProperties}
-        />
+        <div className="min-w-0 flex-1">
+          <Textarea
+            id="manual-chat-input"
+            ref={inputRef}
+            autoGrow
+            maxRows={8}
+            value={draft}
+            maxLength={MANUAL_MESSAGE_MAX}
+            placeholder={copy.placeholder}
+            onChange={event => setDraft(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                submit();
+              }
+            }}
+          />
+        </div>
         {state.streaming ? (
           <Button
             variant="secondary"

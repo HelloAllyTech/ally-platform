@@ -1,5 +1,6 @@
-import { FC, KeyboardEvent, useRef } from "react";
+import { FC } from "react";
 
+import { Tag, TabStrip, type TagTone } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { BucketCounts, LIFECYCLE_BUCKETS, LifecycleBucket } from "./lifecycleBucket";
@@ -19,18 +20,17 @@ export const bucketLabels = (): Record<LifecycleBucket, string> => ({
 });
 
 /**
- * The count pill's colour, when the tab has something in it.
+ * The count pill's tone, when the tab has something in it.
  *
  * Only the two tabs whose next move belongs to a human get one, and only while
- * they are non-empty — the same orange and red the status badges use, so a
+ * they are non-empty — the same warning and danger tones the status badges use, so a
  * colour means one thing everywhere on the page. "Backlog 52" stays as quiet
  * as "Backlog 0": a big number is not an urgent one.
  */
-const OCCUPIED_STYLES: Partial<Record<LifecycleBucket, string>> = {
-  needs_you: "bg-orange-100 text-orange-800",
-  failed: "bg-destructive-100 text-destructive-700",
+const OCCUPIED_TONES: Partial<Record<LifecycleBucket, TagTone>> = {
+  needs_you: "warning",
+  failed: "danger",
 };
-const NEUTRAL_STYLE = "bg-neutral-100 text-typography-700";
 
 export interface FindingsTabsProps {
   counts: BucketCounts;
@@ -68,68 +68,25 @@ export const FindingsTabs: FC<FindingsTabsProps> = ({
   disabled = false,
 }) => {
   const labels = bucketLabels();
-  const tabRefs = useRef<Partial<Record<LifecycleBucket, HTMLButtonElement | null>>>({});
-
-  // Left/Right walk the strip and select as they go, Home/End jump to the
-  // ends — the WAI-ARIA tabs pattern with automatic activation, which suits a
-  // tab whose panel is already in memory and costs nothing to show.
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const index = LIFECYCLE_BUCKETS.indexOf(value);
-    let next: number | null = null;
-    if (event.key === "ArrowRight") next = (index + 1) % LIFECYCLE_BUCKETS.length;
-    else if (event.key === "ArrowLeft")
-      next = (index - 1 + LIFECYCLE_BUCKETS.length) % LIFECYCLE_BUCKETS.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = LIFECYCLE_BUCKETS.length - 1;
-    if (next === null) return;
-    event.preventDefault();
-    const bucket = LIFECYCLE_BUCKETS[next];
-    onChange(bucket);
-    tabRefs.current[bucket]?.focus();
-  };
 
   return (
-    <div
-      role="tablist"
-      aria-label={en.bugHunter.tabsLabel}
-      className={`flex overflow-x-auto border-b border-border-light ${
-        disabled ? "opacity-60 pointer-events-none" : ""
-      }`}
-    >
-      {LIFECYCLE_BUCKETS.map(bucket => {
-        const isSelected = bucket === value;
-        const count = counts[bucket];
-        const pill = count > 0 ? (OCCUPIED_STYLES[bucket] ?? NEUTRAL_STYLE) : NEUTRAL_STYLE;
-        return (
-          <button
-            key={bucket}
-            ref={element => {
-              tabRefs.current[bucket] = element;
-            }}
-            type="button"
-            role="tab"
-            id={`bug-findings-tab-${bucket}`}
-            aria-selected={isSelected}
-            aria-controls={panelId}
-            // Roving tabindex: one stop for the strip, arrows within it.
-            tabIndex={isSelected ? 0 : -1}
-            onClick={() => onChange(bucket)}
-            onKeyDown={onKeyDown}
-            className={`relative -mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400 ${
-              isSelected
-                ? "border-primary-500 font-medium text-typography-900"
-                : "border-transparent text-typography-800 hover:text-typography-900"
-            }`}
-          >
-            {labels[bucket]}
-            <span
-              className={`inline-flex min-w-5 justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums ${pill}`}
-            >
-              {count}
-            </span>
-          </button>
-        );
-      })}
+    <div className={disabled ? "opacity-60 pointer-events-none" : ""}>
+      <TabStrip
+        label={en.bugHunter.tabsLabel}
+        idPrefix="bug-findings-tab"
+        value={value}
+        onValueChange={bucket => onChange(bucket as LifecycleBucket)}
+        items={LIFECYCLE_BUCKETS.map(bucket => ({
+          value: bucket,
+          label: labels[bucket],
+          "aria-controls": panelId,
+          badge: (
+            <Tag tone={counts[bucket] > 0 ? (OCCUPIED_TONES[bucket] ?? "neutral") : "neutral"}>
+              {counts[bucket]}
+            </Tag>
+          ),
+        }))}
+      />
     </div>
   );
 };

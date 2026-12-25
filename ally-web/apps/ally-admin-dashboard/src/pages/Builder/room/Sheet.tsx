@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 
 import { Close } from "@icons";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Scrim } from "@ally-ui-mono/design-system";
 
 interface SheetProps {
   title: string;
@@ -39,12 +39,7 @@ export const Sheet: React.FC<SheetProps> = ({ title, placement, onClose, childre
 
   return (
     <div className="fixed inset-0 z-[60]" role="presentation">
-      <button
-        type="button"
-        aria-label="Close"
-        className="absolute inset-0 h-full w-full cursor-default bg-black/50"
-        onClick={onClose}
-      />
+      <Scrim aria-label="Close" onClick={onClose} />
       <div
         ref={panelRef}
         tabIndex={-1}

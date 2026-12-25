@@ -3,7 +3,12 @@ import { FC, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  FileInput,
+  type FileInputHandle,
+  Input,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon, Trash } from "@assets";
 import { Button, SegmentedToggle } from "@components";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -56,7 +61,7 @@ const formatMb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 export const QuestionMediaField: FC<QuestionMediaFieldProps> = ({ questionPath }) => {
   const { setValue, control } = useFormContext<TrackFormValues>();
   const { upload, isUploading } = useTrackMediaUpload();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<FileInputHandle>(null);
 
   const mediaName = `${questionPath}.media` as `sections.0.items.0.quiz.questions.0.media`;
   const media = useWatch({ control, name: mediaName }) as QuestionMedia | undefined;
@@ -88,12 +93,11 @@ export const QuestionMediaField: FC<QuestionMediaFieldProps> = ({ questionPath }
     // The accept attribute is derived from `mode` on render, so the picker has
     // to open after React has applied the new mode — otherwise switching from
     // Image to Video shows an image-only dialog the first time.
-    requestAnimationFrame(() => fileInputRef.current?.click());
+    requestAnimationFrame(() => fileInputRef.current?.open());
   };
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (fileInputRef.current) fileInputRef.current.value = "";
+  const handleFiles = async (files: File[]) => {
+    const file = files[0];
     if (!file) return;
 
     const isImage = mode === "image";
@@ -208,12 +212,10 @@ export const QuestionMediaField: FC<QuestionMediaFieldProps> = ({ questionPath }
         </Tooltip>
       </span>
 
-      <input
+      <FileInput
         ref={fileInputRef}
-        type="file"
         accept={mode === "image" ? "image/*" : "video/*"}
-        className="hidden"
-        onChange={handleFileChange}
+        onFiles={files => void handleFiles(files)}
         data-testid="question-media-file-input"
       />
 

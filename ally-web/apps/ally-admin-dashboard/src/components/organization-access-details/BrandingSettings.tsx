@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import {
   Button as DsButton,
+  ColorField,
   FilePicker,
   Input,
   Textarea,
@@ -458,12 +459,10 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
         <div className="flex flex-col gap-2">
           <FieldLabel label={en.orgBranding.primaryColor} hint={en.orgBranding.primaryColorHint} />
           <div className="flex flex-row items-center gap-3">
-            <input
-              type="color"
+            <ColorField
               value={hexValid ? normaliseHex(hexInput) : form.primaryColor}
-              onChange={e => handleHexChange(e.target.value)}
+              onValueChange={handleHexChange}
               aria-label={en.orgBranding.primaryColor}
-              className="h-10 w-12 p-0 border border-border-light rounded cursor-pointer bg-transparent"
             />
             <div className="w-32">
               <Input

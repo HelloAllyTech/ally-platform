@@ -2,7 +2,13 @@ import { FC, useRef } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Input, RadioGroup } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  FileInput,
+  type FileInputHandle,
+  Input,
+  RadioGroup,
+} from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -185,14 +191,13 @@ export const ArticleCoverField: FC<ArticleCoverFieldProps> = ({
   imageContext,
 }) => {
   const { upload, isUploading } = useTrackMediaUpload();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<FileInputHandle>(null);
   const cover = value?.url ? value : undefined;
   const needsCover =
     !cover && (experience === ArticleExperience.MAGAZINE || experience === ArticleExperience.CARDS);
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (fileInputRef.current) fileInputRef.current.value = "";
+  const handleFiles = async (files: File[]) => {
+    const file = files[0];
     if (!file) return;
     if (!COVER_CONTENT_TYPES.includes(file.type)) {
       toast.error("Choose a JPG, PNG, WebP or GIF image.");
@@ -229,7 +234,7 @@ export const ArticleCoverField: FC<ArticleCoverFieldProps> = ({
           <Button
             variant={ButtonVariant.SECONDARY}
             className="!h-8 w-fit text-xs"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => fileInputRef.current?.open()}
             disabled={isUploading}
           >
             {isUploading ? "Uploading…" : "Replace"}
@@ -243,7 +248,7 @@ export const ArticleCoverField: FC<ArticleCoverFieldProps> = ({
       <Button
         variant={ButtonVariant.SECONDARY}
         className="!h-9 w-fit text-sm"
-        onClick={() => fileInputRef.current?.click()}
+        onClick={() => fileInputRef.current?.open()}
         disabled={isUploading}
       >
         {isUploading ? "Uploading…" : "Upload cover photo"}
@@ -261,12 +266,10 @@ export const ArticleCoverField: FC<ArticleCoverFieldProps> = ({
           Shown at the top in Magazine and Cards. Optional in Classic.
         </span>
       </div>
-      <input
+      <FileInput
         ref={fileInputRef}
-        type="file"
         accept={COVER_CONTENT_TYPES.join(",")}
-        className="hidden"
-        onChange={handleFileChange}
+        onFiles={files => void handleFiles(files)}
         data-testid="article-cover-file-input"
       />
       {slotKey ? (

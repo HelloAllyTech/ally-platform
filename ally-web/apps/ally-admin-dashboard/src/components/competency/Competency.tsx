@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateCompetencyMutation,
   useDeleteCompetencyMutation,
@@ -837,14 +837,13 @@ export const Competency: React.FC<CompetencyProps> = ({
           <>
             <span className="flex items-center gap-2 min-w-0">
               {!singleSelect && (
-                <input
-                  type="checkbox"
-                  readOnly
-                  checked={isSelected}
-                  disabled={isInert}
-                  tabIndex={-1}
-                  className="shrink-0 pointer-events-none accent-primary"
-                />
+                <span className="shrink-0 pointer-events-none">
+                  <Checkbox
+                    aria-label={displayNameFor(competency, userId)}
+                    checked={isSelected}
+                    disabled={isInert}
+                  />
+                </span>
               )}
               <span className="text-base truncate">{displayNameFor(competency, userId)}</span>
             </span>
@@ -932,13 +931,9 @@ export const Competency: React.FC<CompetencyProps> = ({
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     {!singleSelect && (
-                      <input
-                        type="checkbox"
-                        readOnly
-                        checked={isSelected}
-                        tabIndex={-1}
-                        className="shrink-0 pointer-events-none accent-primary"
-                      />
+                      <span className="shrink-0 pointer-events-none">
+                        <Checkbox aria-label={cluster.name} checked={isSelected} />
+                      </span>
                     )}
                     <span className="text-base truncate">{cluster.name}</span>
                     <span className="shrink-0 text-xs text-typography-600">

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Input, Scrim } from "@ally-ui-mono/design-system";
 import { useAskBuilderAllWorkMutation } from "@api";
 import { en } from "@constants";
 import { BuilderAskAnswer } from "@types";
@@ -110,12 +110,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   return (
     <div className="fixed inset-0 z-[70]" role="presentation" onKeyDown={onKeyDown}>
-      <button
-        type="button"
-        aria-label="Close"
-        className="absolute inset-0 h-full w-full cursor-default bg-black/50"
-        onClick={onClose}
-      />
+      <Scrim aria-label="Close" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"

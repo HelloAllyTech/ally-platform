@@ -2,7 +2,7 @@ import { FC, useRef } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { Trash } from "@assets";
 import { Button } from "@components";
@@ -30,30 +30,25 @@ export const PersonaImageField: FC<PersonaImageFieldProps> = ({ imageUrl, onChan
   const copy = en.courseLanding.hero.personaImage;
   const course = useCourseImage();
   const { upload, isUploading } = useTrackMediaUpload();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<FileInputHandle>(null);
 
-  const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) {
       toast.error(copy.notAnImage);
       return;
     }
     const publicUrl = await upload(file, "image");
     if (publicUrl && publicUrl.length <= LANDING_LIMITS.personaImageUrlMax) onChange(publicUrl);
-    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   return (
     <div className="flex flex-col gap-2">
       <span className={labelClass}>{copy.label}</span>
-      <input
+      <FileInput
         ref={fileInputRef}
-        type="file"
         accept="image/*"
-        className="hidden"
         aria-label={copy.label}
-        onChange={event => void handleFile(event)}
+        onFiles={files => void handleFile(files[0])}
       />
       <ImageSourceField
         slotKind="persona_portrait"
@@ -77,7 +72,7 @@ export const PersonaImageField: FC<PersonaImageFieldProps> = ({ imageUrl, onChan
               <Button
                 variant={ButtonVariant.SECONDARY}
                 className="!h-9 text-sm"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => fileInputRef.current?.open()}
                 disabled={isUploading}
               >
                 {isUploading ? copy.uploading : copy.replace}
@@ -96,7 +91,7 @@ export const PersonaImageField: FC<PersonaImageFieldProps> = ({ imageUrl, onChan
           <div className="flex flex-col">
             <DsButton
               variant="secondary"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => fileInputRef.current?.open()}
               disabled={isUploading}
             >
               {isUploading ? copy.uploading : copy.upload}
