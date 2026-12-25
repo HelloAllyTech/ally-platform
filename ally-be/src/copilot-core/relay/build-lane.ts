@@ -1430,6 +1430,8 @@ export class BuildLane {
         { id: WHO_CARD },
       );
     } catch (error) {
+      // The same step again under the refusal, never "everything is done" beside it.
+      const again = await this.goLiveNext(chatbotId);
       yield* this.reply(
         chatbotId,
         userId,
@@ -1437,7 +1439,9 @@ export class BuildLane {
         [],
         `That didn’t go through: ${refusalOf(error)}`,
         null,
-        null,
+        again?.ask ?? null,
+        true,
+        { id: again?.cardId },
       );
     }
   }

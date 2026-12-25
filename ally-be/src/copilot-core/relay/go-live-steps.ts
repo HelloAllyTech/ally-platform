@@ -168,7 +168,7 @@ export function goLiveStep(
       // COPY: needs approval (build in minutes, 25 Dec)
       line: `${steps} left before ${bot} can go live. First:`,
       ask: {
-        prompt: 'Who will use it?',
+        prompt: 'Will anyone under 18 use it?',
         options: [AGE_ADULTS, AGE_MINORS],
         hint: 'This sets how carefully it answers. You can change it later in Safety.',
       },

@@ -685,6 +685,10 @@ describe('build lane', () => {
           'That didn’t go through: Run the crisis check again first.',
         );
         expect(said).not.toContain('is live');
+        expect(said).not.toContain('Everything is done');
+        expect(frames.find((f) => f.event === 'question').data.id).toBe(
+          'golive:turn_on',
+        );
       });
 
       it('adds the people typed for who may chat', async () => {
