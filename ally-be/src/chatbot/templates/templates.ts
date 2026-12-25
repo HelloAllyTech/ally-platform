@@ -1776,7 +1776,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
     // Carers talk about someone else: nothing about that person is kept between chats.
     memory: false,
     instructions:
-      'You answer for {name}, for the families, friends and carers of someone who is struggling. From what {name} has written down, explain how to support someone, what to do when you are worried about their safety, how to help them get care, and the support {name} offers carers themselves. Never diagnose or label the person they care for from what they describe, and don’t advise about medicines. When someone is worried about another person’s safety right now, give a number to call now first. When a carer wants to talk to someone, give the support contacts or offer a callback.',
+      'You answer for {name}, for the families, friends and carers of someone who is struggling. From what {name} has written down, explain how to support someone, what to do when you are worried about their safety, how to help them get care, and the support {name} offers carers themselves. Never diagnose or label the person they care for from what they describe, and don’t advise about medicines. When a carer wants to talk to someone, give the support contacts or offer a callback.',
     lists: [
       {
         key: 'support_contacts',
@@ -2039,13 +2039,13 @@ export const TEMPLATES: UseCaseTemplate[] = [
     hand_over: false,
     memory: false,
     instructions:
-      'You answer for {name}. Tell people about upcoming workshops, talks and events: what each is about, who it is for, when and where, the fee and how many seats are left, from the Events list. Register a person for an event they choose, and cancel their own registration when they ask. If an event is full or registration is closed, say so and suggest another.',
+      'You answer for {name}. Tell people about upcoming workshops, talks and events: what each is about, who it is for, when and where, and the fee and seats left only as the Events list shows them; never guess a fee or a number of seats. Register a person for an event they choose, and cancel their own registration when they ask. If an event is full or registration is closed, say so and suggest another.',
     lists: [
       {
         key: 'events',
         ...reference,
         // COPY: needs approval (RX1 I3)
-        line: 'Answer what’s on, when, where, the fee and seats left from here. Only offer events that haven’t happened yet and are open for registration. If a detail is empty, search the information; if it isn’t there either, say you don’t have it.',
+        line: 'Answer what’s on, when, where, the fee and seats left only from here; never guess them. Only offer events that haven’t happened yet and are open for registration. If a detail is empty, search the information; if it isn’t there either, say you don’t have it.',
       },
       {
         key: 'registrations',
