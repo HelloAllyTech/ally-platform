@@ -164,7 +164,10 @@ const SignedInShell: React.FC = () => {
               >
                 {/* Phone only: the menu button is the one way into navigation there. */}
                 {!hideSidebar && (
-                  <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border-light bg-white px-2 md:hidden">
+                  <div
+                    data-focus-hide
+                    className="flex h-14 shrink-0 items-center gap-2 border-b border-border-light bg-white px-2 md:hidden"
+                  >
                     <Button
                       variant="ghost"
                       iconOnly

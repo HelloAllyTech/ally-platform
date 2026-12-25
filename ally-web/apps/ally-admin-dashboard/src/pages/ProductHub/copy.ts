@@ -3521,3 +3521,10 @@ export const needsHeadCopy = {
   draftLoading: "Loading the draft…",
   draftFailed: "Couldn't load this draft.",
 };
+
+/** Decisions' full screen. */
+export const focusModeCopy = {
+  enter: "Full screen",
+  exit: "Exit full screen",
+  exitHint: "Or press Esc",
+};
