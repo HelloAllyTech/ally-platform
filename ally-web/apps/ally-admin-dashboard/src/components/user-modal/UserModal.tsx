@@ -176,6 +176,7 @@ export const UserModal: React.FC<UserModalProps> = ({
             onChange={value => controllerField.onChange(value)}
             placeholder={en.userManagement.selectOrg}
             required={field.required}
+            verbatim
           />
         )}
       />

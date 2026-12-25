@@ -82,8 +82,8 @@ vi.mock("@components", () => ({
       </button>
     </div>
   ),
-  CustomDropdown: ({ label, onChange, value, options, placeholder, required }: any) => (
-    <div data-testid="custom-dropdown">
+  CustomDropdown: ({ label, onChange, value, options, placeholder, required, verbatim }: any) => (
+    <div data-testid="custom-dropdown" data-verbatim={String(Boolean(verbatim))}>
       <label>
         {label}
         {required && <span className="text-red-500">*</span>}
@@ -476,6 +476,8 @@ describe("UserModal", () => {
 
       expect(screen.getByTestId("custom-dropdown")).toBeInTheDocument();
       expect(screen.getByText("Organization")).toBeInTheDocument();
+      // S-151: organisation names are shown as typed, not lower-cased after the first letter.
+      expect(screen.getByTestId("custom-dropdown")).toHaveAttribute("data-verbatim", "true");
     });
 
     it("renders dropdown with tag field correctly", () => {
