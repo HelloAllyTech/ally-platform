@@ -2,11 +2,10 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
-import type { ProductHubDecisionRole } from '../constants/product-hub.constants';
 import type { PieceTx } from '../pieces/pieces.store';
-import { ProductHubSettingsService } from '../service/product-hub-settings.service';
 import {
   leaderDecider,
+  mayChooseLeader,
   opportunityMove,
   opportunityReady,
   prdSectionLabel,
@@ -81,55 +80,18 @@ export const OPPORTUNITY_HOOK = Symbol('OPPORTUNITY_HOOK');
  */
 export const INTERVIEWED_AGENTS = Symbol('INTERVIEWED_AGENTS');
 
-/**
- * Who chooses a leader, from Settings: `assign_leader` through `effectiveHolder()` (so "Product
- * owner picks leaders" wins), its backup, the product owner and the reminder delay.
- */
-export function deciderFrom(
+/** Who picks a leader, from Settings. Before Settings exist, the idea's owner. */
+export const deciderFrom = (
   settings: LeaderSettings | null,
-  effective: ProductHubSettingsService['effectiveHolder'],
-  ideaOwnerUserId: number,
-  since: Date,
-): LeaderDecider {
-  const s = settings ?? {
-    holderKind: 'role' as const,
-    holderRole: 'idea_owner',
-    holderUserId: null,
-    backupKind: null,
-    backupRole: null,
-    backupUserId: null,
-    productOwnerUserId: null,
-    ownerAssignsLeaders: false,
-    reminderWorkingDays: 2,
-  };
-  const holder = effective(
-    'assign_leader',
-    {
-      holderKind: s.holderKind,
-      holderRole: (s.holderRole as ProductHubDecisionRole | null) ?? null,
-      holderUserId: s.holderUserId,
-    },
-    { ownerAssignsLeaders: s.ownerAssignsLeaders },
-  );
-  return leaderDecider({
-    holder: {
-      kind: holder.kind,
-      role: holder.role ?? null,
-      userId: holder.userId ?? null,
-    },
-    backup: s.backupKind
-      ? {
-          kind: s.backupKind,
-          role: (s.backupRole as ProductHubDecisionRole | null) ?? null,
-          userId: s.backupUserId,
-        }
-      : null,
-    ideaOwnerUserId,
-    productOwnerUserId: s.productOwnerUserId,
-    since,
-    backupAfterWorkingDays: s.reminderWorkingDays,
-  });
-}
+  facts: { ideaOwnerId: number; leaderUserId: number | null },
+): LeaderDecider =>
+  settings
+    ? leaderDecider(settings.jobs, facts)
+    : {
+        userIds: [facts.ideaOwnerId],
+        userId: facts.ideaOwnerId,
+        reason: 'idea_owner',
+      };
 
 /**
  * Generating an Opportunity, in code (chunk 08, rule 3). After every write to an idea's pieces,
@@ -153,7 +115,6 @@ export class OpportunityGenerator implements OpportunityHook {
 
   constructor(
     @Inject(OPPORTUNITY_STORE) private readonly store: OpportunityStorePort,
-    private readonly settings: ProductHubSettingsService,
     private readonly toggles: FeatureToggleService,
     /** Unbound (older specs): every needed piece counts, as chunk 08 shipped. */
     @Optional()
@@ -177,17 +138,16 @@ export class OpportunityGenerator implements OpportunityHook {
     if (idea.state === 'opportunity') {
       const existing = await otx.find();
       if (existing) {
-        const decider = deciderFrom(
-          await this.store.leaderSettings(),
-          this.settings.effectiveHolder.bind(this.settings),
-          idea.ownerUserId,
-          existing.becameAt ? new Date(existing.becameAt) : new Date(),
-        );
+        const decider = deciderFrom(await this.store.leaderSettings(), {
+          ideaOwnerId: idea.ownerUserId,
+          leaderUserId: existing.leaderUserId ?? null,
+        });
         return {
           kind: 'already',
           code: existing.code,
           ownerChoosesLeader:
-            !existing.leaderUserId && decider.userId === idea.ownerUserId,
+            !existing.leaderUserId &&
+            mayChooseLeader(idea.ownerUserId, decider),
         };
       }
     }
@@ -284,13 +244,11 @@ export class OpportunityGenerator implements OpportunityHook {
       });
     }
 
-    const decider = deciderFrom(
-      await this.store.leaderSettings(),
-      this.settings.effectiveHolder.bind(this.settings),
-      idea.ownerUserId,
-      existing?.becameAt ? new Date(existing.becameAt) : now,
-    );
-    const ownerChooses = decider.userId === idea.ownerUserId;
+    const decider = deciderFrom(await this.store.leaderSettings(), {
+      ideaOwnerId: idea.ownerUserId,
+      leaderUserId: existing?.leaderUserId ?? null,
+    });
+    const ownerChooses = mayChooseLeader(idea.ownerUserId, decider);
     const needsLeader = !existing?.leaderUserId && !opts.assign;
     // Chunk 10s: the owner who just accepted it in the chat sees it there; no update for that.
     if (opts.acceptedBy !== idea.ownerUserId) {
@@ -311,14 +269,11 @@ export class OpportunityGenerator implements OpportunityHook {
                 }`,
       });
     }
-    if (
-      needsLeader &&
-      decider.userId &&
-      !ownerChooses &&
-      (await this.hasHub(decider.userId))
-    ) {
+    // Any of them can pick; the owner was told above.
+    for (const userId of needsLeader ? decider.userIds : []) {
+      if (userId === idea.ownerUserId || !(await this.hasHub(userId))) continue;
       await otx.notify({
-        userId: decider.userId,
+        userId,
         kind: 'choose_leader',
         ideaId: idea.id,
         questionId: null,

@@ -1,17 +1,11 @@
 import {
   PRODUCT_HUB_ANSWERERS,
-  PRODUCT_HUB_DECISION_ALLOWED_ROLES,
-  PRODUCT_HUB_DECISION_ROLES,
   PRODUCT_HUB_EVIDENCE_RULES,
-  PRODUCT_HUB_HOLDER_KINDS,
   PRODUCT_HUB_KEY_PATTERN,
   PRODUCT_HUB_LIMITS,
   PRODUCT_HUB_REQUIREMENTS,
   type ProductHubAnswerer,
-  type ProductHubDecision,
-  type ProductHubDecisionRole,
   type ProductHubEvidenceRule,
-  type ProductHubHolderKind,
   type ProductHubRequirement,
 } from '../constants/product-hub.constants';
 
@@ -256,70 +250,6 @@ export function sameMatrix(a: StoredCell[], b: StoredCell[]): boolean {
   const key = (c: StoredCell) => `${c.typeId}:${c.pieceId}:${c.requirement}`;
   const set = new Set(a.map(key));
   return b.every((c) => set.has(key(c)));
-}
-
-// ------------------------------------------------------------------------------------ decisions
-
-export interface HolderInput {
-  kind: ProductHubHolderKind;
-  role?: ProductHubDecisionRole | null;
-  userId?: number | null;
-}
-
-export interface CleanHolder {
-  kind: ProductHubHolderKind;
-  role: ProductHubDecisionRole | null;
-  userId: number | null;
-}
-
-/** A role must be one the decision may move to (PRD §7.3); a person can hold any decision. */
-export function cleanHolder(
-  decision: ProductHubDecision,
-  input: HolderInput,
-  what: 'holder' | 'backup',
-): CleanHolder {
-  if (!PRODUCT_HUB_HOLDER_KINDS.includes(input?.kind)) {
-    fail(`Choose a role or a person as the ${what}.`);
-  }
-  if (input.kind === 'person') {
-    const userId = Number(input.userId);
-    if (!Number.isInteger(userId) || userId <= 0) {
-      fail(`Choose the person who is the ${what}.`);
-    }
-    return { kind: 'person', role: null, userId };
-  }
-  const role = input.role as ProductHubDecisionRole;
-  if (!PRODUCT_HUB_DECISION_ROLES.includes(role)) {
-    fail(`Choose the role that is the ${what}.`);
-  }
-  if (!PRODUCT_HUB_DECISION_ALLOWED_ROLES[decision].includes(role)) {
-    fail(`That role can't make this decision.`);
-  }
-  return { kind: 'role', role, userId: null };
-}
-
-export function sameHolder(a: CleanHolder | null, b: CleanHolder | null) {
-  if (!a || !b) return a === b;
-  return a.kind === b.kind && a.role === b.role && a.userId === b.userId;
-}
-
-// ---------------------------------------------------------------------------------------- people
-
-export function cleanAreas(areas: unknown): string[] {
-  if (areas == null) return [];
-  if (!Array.isArray(areas)) fail('Areas must be a list.');
-  const out: string[] = [];
-  for (const raw of areas as unknown[]) {
-    const area = cleanText(raw, 'An area', PRODUCT_HUB_LIMITS.AREA_MAX);
-    if (!out.some((a) => a.toLowerCase() === area.toLowerCase()))
-      out.push(area);
-  }
-  if (out.length > PRODUCT_HUB_LIMITS.AREAS_PER_PERSON_MAX) {
-    fail(
-      `A person can be scoped to at most ${PRODUCT_HUB_LIMITS.AREAS_PER_PERSON_MAX} areas.`,
-    );
-  }
-  return out;
 }
 
 export function cleanReminderDays(value: unknown): number {

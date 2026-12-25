@@ -1,3 +1,4 @@
+import { testJobs } from './piece-world';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import type { AgentGatewayCallContext } from 'src/agent-gateway/agent-gateway.types';
@@ -162,6 +163,9 @@ class FakeStore {
     this.sentToOwners.push(id);
     return true;
   });
+  roles = testJobs();
+  jobs = jest.fn(async () => this.roles);
+  reminderWorkingDays = jest.fn(async () => 2);
   people = jest.fn(async () => [
     { userId: EXPERT, name: 'Expert', expertise: ['Onboarding'] },
   ]);
@@ -1574,6 +1578,42 @@ describe('Hub agent generator (chunk 13g)', () => {
       expect(
         w.store.drafts.find((d) => d.id === 'd1')!.questions[0].status,
       ).toBe('expired');
+    });
+
+    it('asks one person at a time: the next on the list after the working days, then nobody new', async () => {
+      const w = world();
+      w.store.roles = testJobs({
+        answers_opportunity_case: [
+          { kind: 'person', userId: EXPERT },
+          { kind: 'person', userId: OWNER },
+        ],
+      });
+      const q = {
+        id: 'q1',
+        text: 'Q?',
+        proposedAnswers: ['a', 'b'],
+        askedAt: '2026-12-04T05:00:00Z',
+        status: 'asked',
+        holders: [AUTHOR],
+        recipients: [{ userId: AUTHOR, why: 'author' }],
+        passes: [],
+        answer: null,
+      };
+      w.store.drafts.push({
+        id: 'd1',
+        state: 'asking',
+        questions: [q],
+      } as never);
+      const holders = () =>
+        w.store.drafts.find((d) => d.id === 'd1')!.questions[0].holders;
+      // Friday morning: Tuesday morning is two working days on.
+      expect(await w.service.askNext(new Date('2026-12-08T04:00:00Z'))).toBe(0);
+      // The expert can't open the Hub, so the product owner is next.
+      expect(await w.service.askNext(new Date('2026-12-08T06:00:00Z'))).toBe(1);
+      expect(holders()).toEqual([AUTHOR, OWNER]);
+      expect(await w.service.askNext(new Date('2026-12-09T06:00:00Z'))).toBe(0);
+      expect(await w.service.askNext(new Date('2026-12-20T06:00:00Z'))).toBe(0);
+      expect(holders()).toEqual([AUTHOR, OWNER]);
     });
 
     it('rejects: the draft is closed for good', async () => {

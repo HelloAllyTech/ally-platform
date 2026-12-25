@@ -10,8 +10,8 @@ import type {
   IdeaPieceRow,
   PieceStorePort,
   PieceTx,
-  ReopenHolderRow,
 } from '../pieces/pieces.store';
+import { HubJobs, type JobHolder } from '../roles/hub-roles.rules';
 import type { MatrixCell, PinRow } from '../pieces/pieces.rules';
 import type { IdeaState } from '../capture/capture.constants';
 import type { NewNotification } from '../needs-you/needs-you.store';
@@ -26,6 +26,33 @@ export const ME = 7;
 export const OTHER = 8;
 export const PO = 9;
 export const IDEA = 'idea-1';
+
+/** Settings' roles as they start: one product owner, and nobody yet in the design role. */
+export const testJobs = (
+  over: Record<string, JobHolder[]> = {},
+  design: number[] = [],
+): HubJobs => {
+  const po: JobHolder = { kind: 'role', roleId: 'r-po' };
+  const owner: JobHolder = { kind: 'auto', auto: 'idea_owner' };
+  return new HubJobs(
+    [
+      { id: 'r-po', name: 'Product owner', userIds: [PO] },
+      { id: 'r-design', name: 'Design', userIds: design },
+    ],
+    new Map(
+      Object.entries({
+        decide_opportunity: [po],
+        own_agent_ideas: [po],
+        pick_leader: [owner],
+        reopen_piece: [owner, { kind: 'auto', auto: 'answerers' }],
+        told_build: [owner, { kind: 'auto', auto: 'opportunity_leader' }],
+        answers_opportunity_case: [owner],
+        answers_design_doc: [{ kind: 'role', roleId: 'r-design' }],
+        ...over,
+      } as Record<string, JobHolder[]>),
+    ),
+  );
+};
 
 /** Settings and Hub rows, in memory, with the same scoping and writes as PieceStore. */
 export class World {
@@ -83,10 +110,8 @@ export class World {
   >[] = [];
   evidence: EvidenceRow[] = [];
   events: EventRow[] = [];
-  holder: ReopenHolderRow | null = null;
+  jobs = testJobs();
   productOwner: number | null = PO;
-  tags = new Map<number, string[]>();
-  pieceTagRows = [{ pieceId: 'p-design', tagId: 'tag-design' }];
   links: { ideaId: string; id: string; title: string; words: string }[] = [];
   locks = 0;
   /** Chunk 08: Opportunities, their events, question cards out, moves and Hub updates. */
@@ -207,23 +232,11 @@ export class MemoryTx implements PieceTx {
   async manualPins() {
     return this.w.manualPins;
   }
-  async reopenHolder() {
-    return this.w.holder;
+  async jobs() {
+    return this.w.jobs;
   }
   async productOwnerUserId() {
     return this.w.productOwner;
-  }
-  async tagsOf(userId: number) {
-    return new Set(this.w.tags.get(userId) ?? []);
-  }
-  async pieceTags(pieceIds: string[]) {
-    const out = new Map<string, string[]>();
-    for (const r of this.w.pieceTagRows.filter((r) =>
-      pieceIds.includes(r.pieceId),
-    )) {
-      out.set(r.pieceId, [...(out.get(r.pieceId) ?? []), r.tagId]);
-    }
-    return out;
   }
   async linkedIdeas() {
     return this.w.links

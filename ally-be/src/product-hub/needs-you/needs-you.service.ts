@@ -353,8 +353,8 @@ export class NeedsYouService {
   }
 
   /**
-   * Who this card can go to: everyone the Hub's pickers offer, with a tag the check or the piece names
-   * first (suggested), and whether their answer would count (Settings' "answered by").
+   * Who this card can go to: everyone the Hub's pickers offer, those Settings lists for the piece first
+   * (suggested), and whether their answer would count (Settings' "answered by").
    */
   async people(userId: number, questionId: string) {
     await this.assertHub(userId);
@@ -362,37 +362,31 @@ export class NeedsYouService {
     this.assertCanMove(userId, card);
     const eligible = await this.eligible();
     const names = await this.store.names([...eligible]);
-    const { checks, pieceTagIds } = await this.checksOf(card);
-    const tagNames = await this.store.tagNames();
-    const keyTags = new Set(
-      [...checks.map((c) => c.expertiseTagId), ...pieceTagIds].filter(
-        (t): t is string => !!t,
-      ),
-    );
+    const { checks, piece, answererIds } = await this.checksOf(card);
     const out = [];
     for (const id of eligible) {
       if (id === userId || id === card.holderUserId) continue;
-      const tagIds = await this.store.tagsOf(id);
-      const tags = [...tagIds].filter((t) => keyTags.has(t));
+      const listed = answererIds.includes(id);
       const counts = countsKind(
-        countsFor(
-          checks,
-          { userId: id, tagIds },
-          card.ownerUserId,
-          pieceTagIds,
-        ),
+        countsFor(checks, id, card.ownerUserId, answererIds),
       );
       out.push({
         userId: id,
         name: names.get(id) ?? null,
-        tags: tags.map((t) => tagNames.get(t) ?? t),
-        suggested: tags.length > 0,
+        /** What Settings lists them for, when it is this piece. */
+        tags: listed && piece ? [piece.piece.name] : [],
+        suggested: listed,
         counts,
       });
     }
+    // Whoever Settings lists for the piece first, in the order they are asked.
+    const place = (id: number) => {
+      const i = answererIds.indexOf(id);
+      return i < 0 ? answererIds.length : i;
+    };
     out.sort(
       (a, b) =>
-        Number(b.suggested) - Number(a.suggested) ||
+        place(a.userId) - place(b.userId) ||
         (a.name ?? '').localeCompare(b.name ?? '') ||
         a.userId - b.userId,
     );
@@ -657,15 +651,8 @@ export class NeedsYouService {
       ...(back ? [back] : []),
       userId,
     ]);
-    const { view, piece, checks, pieceTagIds } = await this.checksOf(card);
-    const tagIds = await this.store.tagsOf(userId);
-    const tagNames = await this.store.tagNames();
-    const counts = countsFor(
-      checks,
-      { userId, tagIds },
-      card.ownerUserId,
-      pieceTagIds,
-    );
+    const { view, piece, checks, answererIds } = await this.checksOf(card);
+    const counts = countsFor(checks, userId, card.ownerUserId, answererIds);
     const passerName = lastIn?.fromUserId
       ? (names.get(lastIn.fromUserId) ?? null)
       : null;
@@ -710,10 +697,10 @@ export class NeedsYouService {
       canPassOn: chainLength(moves) < PASS_LIMITS.CHAIN_MAX,
       sendBackTo: back ? { userId: back, name: names.get(back) ?? null } : null,
       whyYou: whyYou({
-        checks,
-        person: { userId, tagIds },
-        pieceTagIds,
-        tagNames,
+        answersFor: answererIds.includes(userId)
+          ? (piece?.piece.name ?? null)
+          : null,
+        movedOn: !!lastIn && lastIn.fromUserId == null,
         passerName,
         note: lastIn?.note ?? null,
         sentBack,
@@ -767,10 +754,9 @@ export class NeedsYouService {
         key: c.key,
         label: c.label,
         answeredBy: c.answeredBy,
-        expertiseTagId: c.expertiseTagId ?? null,
       }));
-    const pieceTagIds = await this.store.pieceTags(card.ideaPieceId);
-    return { view, piece, checks, pieceTagIds };
+    const answererIds = await this.store.answererIds(card);
+    return { view, piece, checks, answererIds };
   }
 
   /** A settled card goes out again only for a check still open, asked enough, and not out already. */
@@ -838,10 +824,9 @@ export class NeedsYouService {
   }
 
   private async credit(card: HeldCard, userId: number, name: string) {
-    const { checks, pieceTagIds } = await this.checksOf(card);
-    const tagIds = await this.store.tagsOf(userId);
+    const { checks, answererIds } = await this.checksOf(card);
     const counts = countsKind(
-      countsFor(checks, { userId, tagIds }, card.ownerUserId, pieceTagIds),
+      countsFor(checks, userId, card.ownerUserId, answererIds),
     );
     return creditLine({
       name,

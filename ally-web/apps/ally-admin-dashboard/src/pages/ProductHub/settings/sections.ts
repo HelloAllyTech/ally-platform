@@ -1,4 +1,4 @@
-import { decisionRulesCopy, hubAgentCopy, hubCopy } from "../copy";
+import { decisionRulesCopy, hubAgentCopy, hubCopy, peopleCopy } from "../copy";
 
 /**
  * The Settings sections, in the order the left menu shows them. One list, so a new section is one
@@ -6,7 +6,7 @@ import { decisionRulesCopy, hubAgentCopy, hubCopy } from "../copy";
  * (`OldRoadmap.tsx`).
  */
 export const HUB_SETTINGS_SECTIONS = [
-  { key: "people", label: hubCopy.people.pageTitle },
+  { key: "people", label: peopleCopy.title },
   // 12-23: replaces "Pieces & criteria" and "Types".
   { key: "decisions", label: decisionRulesCopy.title },
   // The Hub agent and the models: shown only to people who edit Settings (SettingsTabs).

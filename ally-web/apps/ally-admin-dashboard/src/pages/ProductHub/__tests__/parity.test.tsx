@@ -165,7 +165,6 @@ const hubBorn = (over: Record<string, unknown> = {}) => ({
     chosenAt: "2026-12-08T10:00:00Z",
     decider: { userId: 1, name: "Asha Rao", reason: "idea_owner" },
     canChoose: true,
-    asBackup: false,
   },
   details: {
     goal: null,

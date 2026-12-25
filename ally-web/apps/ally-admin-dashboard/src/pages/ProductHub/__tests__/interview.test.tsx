@@ -1132,7 +1132,6 @@ describe("the end of the thread", () => {
       chosenAt: null,
       decider: { userId: 1, name: "Asha Rao", reason: "idea_owner" },
       canChoose: true,
-      asBackup: false,
       ...over,
     },
   });

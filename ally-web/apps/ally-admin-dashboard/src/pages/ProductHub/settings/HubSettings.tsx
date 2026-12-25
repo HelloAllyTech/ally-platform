@@ -83,7 +83,7 @@ export const HubSettings: React.FC = () => {
         {readOnly && <ReadOnlyNotice />}
         <Routes>
           <Route index element={<Navigate to={hubPath.settings("people")} replace />} />
-          <Route path="people" element={<PeopleSettings settings={data} readOnly={readOnly} />} />
+          <Route path="people" element={<PeopleSettings />} />
           {/* 12-23: the unread updates are at the bottom of Home. */}
           <Route path="notifications" element={<Navigate to={hubPath.home()} replace />} />
           <Route

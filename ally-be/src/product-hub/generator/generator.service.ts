@@ -32,7 +32,9 @@ import {
   type StrategyLinkPort,
 } from '../interview/strategy-link.service';
 import { HubResearchSources } from '../interview/research-sources.service';
+import { waitedLongEnough } from '../needs-you/needs-you.rules';
 import { NotesService } from '../notes/notes.service';
+import { CASE_PIECE_KEY } from '../opportunities/opportunities.constants';
 import { PlanImportService } from '../plans/plan-import.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
 import {
@@ -46,6 +48,7 @@ import {
   OWNER_DECISION_STORE,
   type OwnerDecisionStorePort,
 } from '../owner-decisions/owner-decisions.store';
+import { nextToAsk } from '../roles/hub-roles.rules';
 import { ProductHubAccessService } from '../service/product-hub-access.service';
 import {
   GENERATOR_AI,
@@ -360,6 +363,11 @@ export class HubGeneratorService
         ),
       );
     await this.copySavedPlans();
+    await this.askNext(now).catch((e) =>
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] questions not moved on: ${(e as Error)?.message}`,
+      ),
+    );
     await this.advanceDrafts(now, s).catch((e) =>
       this.logger.warn(
         `[PRODUCT_HUB_GENERATOR] drafts not moved on: ${(e as Error)?.message}`,
@@ -1643,17 +1651,15 @@ export class HubGeneratorService
     const out: DraftQuestion[] = [];
     const at = new Date().toISOString();
     for (const q of d.questions) {
-      const holders: number[] = [];
-      for (const r of q.recipients)
-        if (!holders.includes(r.userId) && (await this.hasHub(r.userId)))
-          holders.push(r.userId);
+      // 12-25: one person at a time, in order; `askNext` goes on to the next.
+      const first = await this.nextFor(q.recipients, new Set());
       out.push({
         id: randomUUID(),
         text: q.text,
         proposedAnswers: q.proposedAnswers,
         recipients: q.recipients,
         ...(q.criterionKey ? { criterionKey: q.criterionKey } : {}),
-        holders: holders.length ? holders : [...owners],
+        holders: first == null ? [...owners] : [first],
         status: 'asked',
         answer: null,
         passes: [],
@@ -1661,6 +1667,65 @@ export class HubGeneratorService
       });
     }
     return out;
+  }
+
+  /**
+   * Who a draft's question goes to next: the people the draft names, then whoever Settings lists
+   * for the opportunity case. Only people who can open the Hub, each once.
+   */
+  private async nextFor(
+    recipients: { userId: number }[],
+    asked: ReadonlySet<number>,
+  ): Promise<number | null> {
+    const order = [
+      ...recipients.map((r) => r.userId),
+      ...(await this.store.jobs()).answerers(CASE_PIECE_KEY),
+    ];
+    const can = new Set<number>();
+    for (const id of new Set(order)) if (await this.hasHub(id)) can.add(id);
+    return nextToAsk(order, asked, can);
+  }
+
+  /** 12-25: a question nobody answered in Settings' working days also goes to the next person. */
+  async askNext(now: Date): Promise<number> {
+    const workingDays = await this.store.reminderWorkingDays();
+    const late = (q: DraftQuestion) =>
+      q.status === 'asked' &&
+      waitedLongEnough({
+        since: new Date(q.movedAt ?? q.askedAt),
+        now,
+        workingDays,
+      });
+    let n = 0;
+    for (const d of await this.store.draftsWithOpenQuestions()) {
+      if (!d.questions.some(late)) continue;
+      await this.store.withQuestions(d.id, async (row) => {
+        const questions: DraftQuestion[] = [];
+        for (const q of row.questions) {
+          const next = late(q)
+            ? await this.nextFor(
+                q.recipients,
+                new Set([
+                  ...q.holders,
+                  ...q.passes.flatMap((p) => [p.fromUserId, p.toUserId]),
+                ]),
+              )
+            : null;
+          if (next != null) n += 1;
+          questions.push(
+            next == null
+              ? q
+              : {
+                  ...q,
+                  holders: [...q.holders, next],
+                  movedAt: now.toISOString(),
+                },
+          );
+        }
+        return { questions, out: null };
+      });
+    }
+    return n;
   }
 
   // ── Candidates (piece 9) ──────────────────────────────────────────────────

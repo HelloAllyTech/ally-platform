@@ -157,7 +157,6 @@ export interface HubOpportunity {
     chosenAt: string | null;
     decider: { userId: number | null; name: string | null; reason: string };
     canChoose: boolean;
-    asBackup: boolean;
     /** The leader is the old Roadmap's builder (or its owner, read-only). */
     fromOldRoadmap?: boolean;
   };

@@ -1744,13 +1744,11 @@ export const ApiEndpoints = {
       `/v1/product-hub/hub-agent/drafts/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}/${act}`,
     SETTINGS_PEOPLE_OPTIONS: "/v1/product-hub/settings/people-options",
     SETTINGS_GENERAL: "/v1/product-hub/settings/general",
-    SETTINGS_DECISION: (key: string) =>
-      `/v1/product-hub/settings/decisions/${encodeURIComponent(key)}`,
-    SETTINGS_EXPERTISE: "/v1/product-hub/settings/expertise",
-    SETTINGS_EXPERTISE_TAG: (id: string) =>
-      `/v1/product-hub/settings/expertise/${encodeURIComponent(id)}`,
-    SETTINGS_EXPERTISE_PEOPLE: (id: string) =>
-      `/v1/product-hub/settings/expertise/${encodeURIComponent(id)}/people`,
+    SETTINGS_ROLES: "/v1/product-hub/settings/roles",
+    SETTINGS_ROLE: (id: string) => `/v1/product-hub/settings/roles/${encodeURIComponent(id)}`,
+    SETTINGS_ROLE_DELETE: (id: string) =>
+      `/v1/product-hub/settings/roles/${encodeURIComponent(id)}/delete`,
+    SETTINGS_JOB: (key: string) => `/v1/product-hub/settings/jobs/${encodeURIComponent(key)}`,
     SETTINGS_PIECES: "/v1/product-hub/settings/pieces",
     SETTINGS_PIECE: (id: string) => `/v1/product-hub/settings/pieces/${encodeURIComponent(id)}`,
     SETTINGS_PIECE_CRITERIA: (id: string) =>

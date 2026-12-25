@@ -1,3 +1,5 @@
+import type { HubJobs } from '../roles/hub-roles.rules';
+import { loadHubJobs } from '../roles/hub-roles.store';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { excludeTestTenants } from 'src/analytics/util/test-tenant.util';
@@ -130,6 +132,8 @@ export interface DraftQuestion {
     at: string;
   }[];
   askedAt: string;
+  /** When it last went to someone new because nobody before them answered. */
+  movedAt?: string;
 }
 
 export interface GeneratedDraftRow {
@@ -365,6 +369,10 @@ export interface GeneratorStorePort {
   sendToOwners(draftId: string): Promise<boolean>;
   /** Packer reads. */
   opportunities(limit: number): Promise<PackedOpportunity[]>;
+  /** Settings' roles, and who does each job. */
+  jobs(): Promise<HubJobs>;
+  reminderWorkingDays(): Promise<number>;
+  /** Who answers questions, and about which pieces (`expertise`: the pieces' names). */
   people(
     limit: number,
   ): Promise<{ userId: number; name: string; expertise: string[] }[]>;
@@ -1094,21 +1102,32 @@ export class GeneratorStore implements GeneratorStorePort {
     }));
   }
 
+  jobs(): Promise<HubJobs> {
+    return loadHubJobs(this.db);
+  }
+
+  async reminderWorkingDays(): Promise<number> {
+    const [row] = await this.db.query(
+      `SELECT "reminderWorkingDays" FROM "product_hub_settings" WHERE "id" = 1`,
+    );
+    return Number(row?.reminderWorkingDays ?? 2);
+  }
+
   async people(limit: number) {
-    const rows: { userId: number; name: string; expertise: string[] }[] =
-      await this.db.query(
-        `SELECT pe."userId", u."name", array_agg(DISTINCT t."name") AS "expertise"
-           FROM "product_hub_person_expertise" pe
-           JOIN "product_hub_expertise_tags" t ON t."id" = pe."tagId" AND t."archivedAt" IS NULL
-           JOIN "users" u ON u."id" = pe."userId"
-          GROUP BY pe."userId", u."name"
-          ORDER BY u."name" LIMIT $1`,
-        [limit],
-      );
-    return rows.map((r) => ({
-      userId: Number(r.userId),
-      name: r.name ?? '',
-      expertise: r.expertise ?? [],
+    const jobs = await this.jobs();
+    const pieces: { key: string; name: string }[] = await this.db.query(
+      `SELECT "key", "name" FROM "product_hub_pieces" WHERE "archivedAt" IS NULL ORDER BY "position"`,
+    );
+    const knows = new Map<number, string[]>();
+    for (const p of pieces)
+      for (const id of jobs.answerers(p.key))
+        knows.set(id, [...(knows.get(id) ?? []), p.name]);
+    const ids = [...knows.keys()].slice(0, limit);
+    const names = await this.names(ids);
+    return ids.map((userId) => ({
+      userId,
+      name: names.get(userId) ?? '',
+      expertise: knows.get(userId)!,
     }));
   }
 

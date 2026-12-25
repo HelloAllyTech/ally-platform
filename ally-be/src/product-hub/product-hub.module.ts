@@ -106,6 +106,8 @@ import { NEEDS_YOU_STORE, NeedsYouStore } from './needs-you/needs-you.store';
 import { ProductHubAccessService } from './service/product-hub-access.service';
 import { DecisionRulesService } from './decision-rules/decision-rules.service';
 import { HubDefinitionsService } from './decision-rules/hub-definitions.service';
+import { ProductHubRolesController } from './controller/product-hub-roles.controller';
+import { HubRolesService } from './roles/hub-roles.service';
 import { ProductHubSettingsService } from './service/product-hub-settings.service';
 import { OpportunitiesService } from './opportunities/opportunities.service';
 import { OpportunityLifecycleService } from './opportunities/opportunity-lifecycle.service';
@@ -248,6 +250,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
   ],
   controllers: [
     ProductHubSettingsController,
+    ProductHubRolesController,
     ProductHubOldRoadmapController,
     ProductHubIdeasController,
     ProductHubOwnerDecisionsController,
@@ -270,6 +273,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     DecisionRulesService,
     HubDefinitionsService,
     ProductHubSettingsService,
+    HubRolesService,
     OldRoadmapReader,
     OldRoadmapGrader,
     OldRoadmapRunService,

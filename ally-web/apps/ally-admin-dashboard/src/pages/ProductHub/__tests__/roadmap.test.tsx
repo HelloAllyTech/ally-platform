@@ -387,7 +387,6 @@ const opportunity = (over: Record<string, unknown> = {}) => ({
     chosenAt: null,
     decider: { userId: 1, name: "Asha Rao", reason: "idea_owner" },
     canChoose: true,
-    asBackup: false,
   },
   documents: [
     {
@@ -917,7 +916,7 @@ describe("An Opportunity's page", () => {
     const card = screen.getByTestId("opportunity-leader");
     expect(
       within(card).getByText(
-        "You're choosing because it's your idea. Settings can hand this decision to the product owner.",
+        "You're choosing because it's your idea. Settings › People says who can.",
       ),
     ).toBeTruthy();
     fireEvent.change(within(card).getByLabelText("Someone else: type a name"), {
@@ -946,7 +945,6 @@ describe("An Opportunity's page", () => {
         chosenAt: null,
         decider: { userId: 2, name: "Dev Shah", reason: "product_owner" },
         canChoose: false,
-        asBackup: false,
       },
     });
     renderAt("/product-hub/roadmap/OPP-0142");
@@ -964,7 +962,6 @@ describe("An Opportunity's page", () => {
         chosenAt: "2026-12-07T12:00:00Z",
         decider: { userId: 1, name: "Asha Rao", reason: "idea_owner" },
         canChoose: true,
-        asBackup: false,
       },
     });
     renderAt("/product-hub/roadmap/OPP-0142");

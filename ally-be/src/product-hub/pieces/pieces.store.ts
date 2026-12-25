@@ -1,12 +1,12 @@
+import type { HubJobs } from '../roles/hub-roles.rules';
+import { loadHubJobs } from '../roles/hub-roles.store';
 import { Injectable } from '@nestjs/common';
 import { recordHubEvent } from '../front-door/hub-events';
 import { DataSource, EntityManager } from 'typeorm';
 import type {
   ProductHubAgent,
   ProductHubAnswerer,
-  ProductHubDecisionRole,
   ProductHubEvidenceRule,
-  ProductHubHolderKind,
 } from '../constants/product-hub.constants';
 import {
   IDEA_LOCK_NAMESPACE,
@@ -131,12 +131,6 @@ export type NewEvent = Pick<
   | 'status'
 >;
 
-export interface ReopenHolderRow {
-  holderKind: ProductHubHolderKind;
-  holderRole: ProductHubDecisionRole | null;
-  holderUserId: number | null;
-}
-
 /** One idea's reads and writes. Writes go only to the three chunk 05 tables. */
 export interface PieceTx {
   idea(): Promise<IdeaFacts | null>;
@@ -163,12 +157,9 @@ export interface PieceTx {
   pinRules?(version: number): Promise<void>;
   /** 12-23: how the idea doesn't fit the definitions, or null (absent in older specs). */
   fitRemark?(): Promise<string | null>;
-  reopenHolder(): Promise<ReopenHolderRow | null>;
+  /** Settings' roles, and who does each job. */
+  jobs(): Promise<HubJobs>;
   productOwnerUserId(): Promise<number | null>;
-  /** The tag ids a person holds in Settings. */
-  tagsOf(userId: number): Promise<Set<string>>;
-  /** Each pinned piece's default expertise tags. */
-  pieceTags(pieceIds: string[]): Promise<Map<string, string[]>>;
   /** The Hub notes and ideas this idea is linked to as evidence (chunk 04). */
   linkedIdeas(): Promise<{ id: string; title: string; words: string }[]>;
 
@@ -357,12 +348,8 @@ export class SqlPieceTx implements PieceTx {
     return row?.fitRemark ?? null;
   }
 
-  async reopenHolder(): Promise<ReopenHolderRow | null> {
-    const [row] = await this.m.query(
-      `SELECT "holderKind", "holderRole", "holderUserId" FROM "product_hub_decisions"
-        WHERE "key" = 'reopen_piece'`,
-    );
-    return row ?? null;
+  async jobs(): Promise<HubJobs> {
+    return loadHubJobs(this.m);
   }
 
   async productOwnerUserId(): Promise<number | null> {
@@ -370,28 +357,6 @@ export class SqlPieceTx implements PieceTx {
       `SELECT "productOwnerUserId" FROM "product_hub_settings" WHERE "id" = 1`,
     );
     return row?.productOwnerUserId ?? null;
-  }
-
-  async tagsOf(userId: number): Promise<Set<string>> {
-    const rows: { tagId: string }[] = await this.m.query(
-      `SELECT "tagId" FROM "product_hub_person_expertise" WHERE "userId" = $1`,
-      [userId],
-    );
-    return new Set(rows.map((r) => r.tagId));
-  }
-
-  async pieceTags(pieceIds: string[]): Promise<Map<string, string[]>> {
-    const out = new Map<string, string[]>();
-    if (!pieceIds.length) return out;
-    const rows: { pieceId: string; tagId: string }[] = await this.m.query(
-      `SELECT "pieceId", "tagId" FROM "product_hub_piece_expertise"
-        WHERE "pieceId" = ANY($1::uuid[])`,
-      [pieceIds],
-    );
-    for (const r of rows) {
-      out.set(r.pieceId, [...(out.get(r.pieceId) ?? []), r.tagId]);
-    }
-    return out;
   }
 
   async linkedIdeas() {

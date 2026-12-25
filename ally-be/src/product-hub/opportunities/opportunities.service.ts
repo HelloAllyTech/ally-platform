@@ -174,8 +174,6 @@ export class OpportunitiesService {
       userId,
       rows.filter((r) => r.imported).map((r) => r.code),
     );
-    const now = new Date();
-    const effective = this.settings.effectiveHolder.bind(this.settings);
     const builds = await this.builds(
       rows.filter((r) => !r.imported).map((r) => r.builderSessionId),
     );
@@ -220,13 +218,10 @@ export class OpportunitiesService {
           r.status !== 'revisiting' &&
           mayChooseLeader(
             userId,
-            deciderFrom(
-              leaderSettings,
-              effective,
-              Number(r.ownerUserId),
-              new Date(r.becameAt),
-            ),
-            now,
+            deciderFrom(leaderSettings, {
+              ideaOwnerId: Number(r.ownerUserId),
+              leaderUserId: null,
+            }),
           ),
         pieces: { locked: Number(r.locked), needed: Number(r.needed) },
         plannedMonth: o ? o.plannedMonth : (r.plannedMonth ?? null),
@@ -345,7 +340,6 @@ export class OpportunitiesService {
       : await this.store.generatedDraftOf(facts.id);
     const events = await this.store.events(facts.id);
     const leaderSettings = await this.store.leaderSettings();
-    const now = new Date();
     const old = facts.imported ? await this.oldItem(userId, facts.code) : null;
     const build = old
       ? undefined
@@ -383,7 +377,7 @@ export class OpportunitiesService {
       !old &&
       (userId === facts.ownerUserId ||
         userId === facts.leaderUserId ||
-        mayChooseLeader(userId, decider, now));
+        mayChooseLeader(userId, decider));
 
     return {
       code: facts.code,
@@ -502,12 +496,15 @@ export class OpportunitiesService {
           ? {
               userId: decider.userId,
               name: names.get(decider.userId) ?? null,
-              reason: decider.reason,
+              // Why the reader chooses, when they do: it's their idea, or Settings names them.
+              reason: !mayChooseLeader(userId, decider)
+                ? decider.reason
+                : userId === facts.ownerUserId
+                  ? ('idea_owner' as const)
+                  : ('person' as const),
             }
           : { userId: null, name: null, reason: decider.reason },
-        canChoose: !old && mayChooseLeader(userId, decider, now),
-        asBackup:
-          decider.userId !== userId && mayChooseLeader(userId, decider, now),
+        canChoose: !old && mayChooseLeader(userId, decider),
       },
       /** The agents that write a piece today: anything else is not shown or counted. */
       interviewAgents: [...INTERVIEW_AGENTS],
@@ -961,8 +958,7 @@ export class OpportunitiesService {
     const { facts } = await this.load(code);
     if (facts.imported) throw new BadRequestException(OLD_OWNS);
     const decider = await this.decider(facts);
-    const now = new Date();
-    const chooses = mayChooseLeader(userId, decider, now);
+    const chooses = mayChooseLeader(userId, decider);
     const mayAct =
       userId === facts.ownerUserId || userId === facts.leaderUserId || chooses;
     const mayRelease = !!facts.leaderUserId && userId === facts.leaderUserId;
@@ -1027,23 +1023,19 @@ export class OpportunitiesService {
   }
 
   private async decider(facts: OpportunityFacts): Promise<LeaderDecider> {
-    return deciderFrom(
-      await this.store.leaderSettings(),
-      this.settings.effectiveHolder.bind(this.settings),
-      facts.ownerUserId,
-      new Date(facts.becameAt),
-    );
+    return deciderFrom(await this.store.leaderSettings(), {
+      ideaOwnerId: facts.ownerUserId,
+      leaderUserId: facts.leaderUserId,
+    });
   }
 
   private async assertChooser(userId: number, facts: OpportunityFacts) {
     const decider = await this.decider(facts);
-    if (mayChooseLeader(userId, decider, new Date())) return;
+    if (mayChooseLeader(userId, decider)) return;
     const who =
-      decider.reason === 'product_owner'
-        ? 'the product owner'
-        : decider.reason === 'idea_owner'
-          ? "the idea's owner"
-          : 'the person Settings names';
+      decider.reason === 'idea_owner'
+        ? "the idea's owner"
+        : 'whoever Settings names';
     throw new ForbiddenException(
       `Only ${who} chooses this Opportunity's leader (Settings › People).`,
     );

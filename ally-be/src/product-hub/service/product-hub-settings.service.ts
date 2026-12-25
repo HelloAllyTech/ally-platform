@@ -8,23 +8,17 @@ import {
 import { DataSource, EntityManager, In } from 'typeorm';
 import {
   PRODUCT_HUB_AGENTS,
-  PRODUCT_HUB_DECISION_ALLOWED_ROLES,
-  PRODUCT_HUB_DECISIONS,
   PRODUCT_HUB_LIMITS,
   type ProductHubAgent,
   type ProductHubAuditArea,
-  type ProductHubDecision,
-  type ProductHubDecisionRole,
   type ProductHubRequirement,
 } from '../constants/product-hub.constants';
 import {
   ProductHubCriteriaSet,
   ProductHubCriterion,
-  ProductHubDecisionRow,
   ProductHubExpertiseTag,
   ProductHubMatrixCell,
   ProductHubMatrixVersion,
-  ProductHubPersonExpertise,
   ProductHubPiece,
   ProductHubPieceExpertise,
   ProductHubSettings,
@@ -40,19 +34,14 @@ import {
 } from '../generator/generator.rules';
 import {
   assertKey,
-  cleanAreas,
   cleanCriteria,
-  cleanHolder,
   cleanMatrix,
   cleanReminderDays,
   cleanText,
   ProductHubRuleError,
   sameCriteria,
-  sameHolder,
   sameMatrix,
-  type CleanHolder,
   type CriterionInput,
-  type HolderInput,
   type MatrixCellInput,
   type StoredCell,
 } from './product-hub-settings.rules';
@@ -69,20 +58,10 @@ import {
 
 /** Serialises every Settings write (low volume; versions must not race). */
 export const SETTINGS_LOCK_KEY = 1994520001;
-/** 12-15: the most people told when an Opportunity goes to build. */
-export const BUILD_WATCHERS_MAX = 10;
-/** 12-15 (HP11): product owners who decide manual Opportunities. */
-export const DECISION_OWNERS_MAX = 10;
 
 export interface PersonRef {
   userId: number;
   name: string | null;
-}
-
-export interface HolderView {
-  kind: 'role' | 'person';
-  role: ProductHubDecisionRole | null;
-  person: PersonRef | null;
 }
 
 /**
@@ -105,37 +84,20 @@ export class ProductHubSettingsService {
   /** Everything the Settings screens show, in one call. */
   async getAll(userId: number) {
     const m = this.dataSource.manager;
-    const [
-      settings,
-      decisions,
-      tags,
-      people,
-      pieces,
-      pieceExpertise,
-      types,
-      sets,
-      matrix,
-      canEdit,
-    ] = await Promise.all([
-      this.settingsRow(m),
-      m.getRepository(ProductHubDecisionRow).find(),
-      m
-        .getRepository(ProductHubExpertiseTag)
-        .find({ order: { position: 'ASC' } }),
-      m
-        .getRepository(ProductHubPersonExpertise)
-        .find({ order: { position: 'ASC' } }),
-      m.getRepository(ProductHubPiece).find({ order: { position: 'ASC' } }),
-      m
-        .getRepository(ProductHubPieceExpertise)
-        .find({ order: { position: 'ASC' } }),
-      m.getRepository(ProductHubType).find({ order: { position: 'ASC' } }),
-      m
-        .getRepository(ProductHubCriteriaSet)
-        .find({ where: { isCurrent: true } }),
-      this.currentMatrix(m),
-      this.access.canEdit(userId),
-    ]);
+    const [settings, pieces, pieceExpertise, types, sets, matrix, canEdit] =
+      await Promise.all([
+        this.settingsRow(m),
+        m.getRepository(ProductHubPiece).find({ order: { position: 'ASC' } }),
+        m
+          .getRepository(ProductHubPieceExpertise)
+          .find({ order: { position: 'ASC' } }),
+        m.getRepository(ProductHubType).find({ order: { position: 'ASC' } }),
+        m
+          .getRepository(ProductHubCriteriaSet)
+          .find({ where: { isCurrent: true } }),
+        this.currentMatrix(m),
+        this.access.canEdit(userId),
+      ]);
     const criteria = sets.length
       ? await m.getRepository(ProductHubCriterion).find({
           where: { criteriaSetId: In(sets.map((s) => s.id)) },
@@ -147,12 +109,6 @@ export class ProductHubSettingsService {
       settings.updatedBy,
       ...(settings.buildWatcherUserIds ?? []),
       ...(settings.decisionOwnerUserIds ?? []),
-      ...decisions.flatMap((d) => [
-        d.holderUserId,
-        d.backupUserId,
-        d.updatedBy,
-      ]),
-      ...people.map((p) => p.userId),
       ...sets.map((s) => s.createdBy),
       matrix?.version.createdBy,
     ]);
@@ -190,35 +146,9 @@ export class ProductHubSettingsService {
       hubAgent: this.hubAgentView(settings),
       /** 12-17: Settings › Models, each role's model with today's defaults and the choices. */
       models: await this.modelsView(settings),
-      decisions: PRODUCT_HUB_DECISIONS.map((key) => {
-        const row = decisions.find((d) => d.key === key);
-        return {
-          key,
-          allowedRoles: PRODUCT_HUB_DECISION_ALLOWED_ROLES[key],
-          holder: row ? this.holderView(row, 'holder', person) : null,
-          backup: row ? this.holderView(row, 'backup', person) : null,
-          effectiveHolder: row
-            ? this.effectiveHolderView(key, row, settings, person)
-            : null,
-          updatedAt: row?.updatedAt ?? null,
-          updatedBy: person(row?.updatedBy),
-        };
-      }),
-      expertise: tags.map((tag) => ({
-        id: tag.id,
-        key: tag.key,
-        name: tag.name,
-        position: tag.position,
-        archived: !!tag.archivedAt,
-        people: people
-          .filter((p) => p.tagId === tag.id)
-          .map((p, index) => ({
-            ...person(p.userId)!,
-            areas: p.areas ?? [],
-            position: index,
-            isDefault: index === 0,
-          })),
-      })),
+      // 12-25: replaced by roles (`settings/roles`); empty for a page loaded before then.
+      decisions: [],
+      expertise: [],
       pieces: pieces.map((piece) => {
         const set = sets.find((s) => s.pieceId === piece.id);
         const items = criteria.filter((c) => c.criteriaSetId === set?.id);
@@ -402,29 +332,6 @@ export class ProductHubSettingsService {
     }));
   }
 
-  /**
-   * Who holds a decision right now: the row's holder, except `assign_leader`, which the
-   * "product owner assigns leaders" switch moves to the product owner. Later chunks route with
-   * this; nothing else should read the row's holder directly.
-   */
-  effectiveHolder(
-    key: ProductHubDecision,
-    row: Pick<
-      ProductHubDecisionRow,
-      'holderKind' | 'holderRole' | 'holderUserId'
-    >,
-    settings: Pick<ProductHubSettings, 'ownerAssignsLeaders'>,
-  ): CleanHolder {
-    if (key === 'assign_leader' && settings.ownerAssignsLeaders) {
-      return { kind: 'role', role: 'product_owner', userId: null };
-    }
-    return {
-      kind: row.holderKind,
-      role: row.holderRole ?? null,
-      userId: row.holderUserId ?? null,
-    };
-  }
-
   // ------------------------------------------------------------------------------------ writes
 
   async updateGeneral(
@@ -440,18 +347,19 @@ export class ProductHubSettingsService {
     },
     actor: number,
   ) {
+    // 12-25: people are set through roles. A page loaded before then still sends these.
+    if (
+      patch.productOwnerUserId !== undefined ||
+      patch.ownerAssignsLeaders !== undefined ||
+      patch.buildWatcherUserIds !== undefined ||
+      patch.decisionOwnerUserIds !== undefined
+    )
+      throw new BadRequestException(
+        'People are set through roles now. Reload the page to change them.',
+      );
     return this.write(actor, async (m, audit) => {
       const row = await this.settingsRow(m);
       const before = this.generalSnapshot(row);
-      if (patch.productOwnerUserId !== undefined) {
-        if (patch.productOwnerUserId !== null) {
-          await this.assertPerson(patch.productOwnerUserId, 'product owner');
-        }
-        row.productOwnerUserId = patch.productOwnerUserId;
-      }
-      if (patch.ownerAssignsLeaders !== undefined) {
-        row.ownerAssignsLeaders = !!patch.ownerAssignsLeaders;
-      }
       if (patch.reminderWorkingDays !== undefined) {
         row.reminderWorkingDays = cleanReminderDays(patch.reminderWorkingDays);
       }
@@ -463,47 +371,6 @@ export class ProductHubSettingsService {
       }
       if (patch.researchWebSearch !== undefined) {
         row.researchWebSearch = !!patch.researchWebSearch;
-      }
-      if (patch.buildWatcherUserIds !== undefined) {
-        const ids = [
-          ...new Set(
-            (Array.isArray(patch.buildWatcherUserIds)
-              ? patch.buildWatcherUserIds
-              : []
-            )
-              .map(Number)
-              .filter((n) => Number.isInteger(n) && n > 0),
-          ),
-        ];
-        if (ids.length > BUILD_WATCHERS_MAX) {
-          throw new BadRequestException(
-            `Pick at most ${BUILD_WATCHERS_MAX} people to tell.`,
-          );
-        }
-        for (const id of ids) await this.assertPerson(id, 'person to tell');
-        row.buildWatcherUserIds = ids;
-      }
-      if (patch.decisionOwnerUserIds !== undefined) {
-        const ids = [
-          ...new Set(
-            (Array.isArray(patch.decisionOwnerUserIds)
-              ? patch.decisionOwnerUserIds
-              : []
-            )
-              .map(Number)
-              .filter((n) => Number.isInteger(n) && n > 0),
-          ),
-        ];
-        if (!ids.length) {
-          throw new BadRequestException('Keep at least one product owner.');
-        }
-        if (ids.length > DECISION_OWNERS_MAX) {
-          throw new BadRequestException(
-            `Pick at most ${DECISION_OWNERS_MAX} product owners.`,
-          );
-        }
-        for (const id of ids) await this.assertPerson(id, 'product owner');
-        row.decisionOwnerUserIds = ids;
       }
       const after = this.generalSnapshot(row);
       if (JSON.stringify(before) === JSON.stringify(after)) return;
@@ -586,189 +453,6 @@ export class ProductHubSettingsService {
   private hubAgentView(row: ProductHubSettings) {
     const s = hubAgentSettings(row.hubAgent);
     return { ...s, runCapUsd: runCapUsd(s) };
-  }
-
-  async updateDecision(
-    key: string,
-    input: { holder: HolderInput; backup?: HolderInput | null },
-    actor: number,
-  ) {
-    if (!PRODUCT_HUB_DECISIONS.includes(key as ProductHubDecision)) {
-      throw new NotFoundException('That decision does not exist.');
-    }
-    const decision = key as ProductHubDecision;
-    const holder = this.rule(() =>
-      cleanHolder(decision, input.holder, 'holder'),
-    );
-    const backup = input.backup
-      ? this.rule(() => cleanHolder(decision, input.backup!, 'backup'))
-      : null;
-    if (backup && sameHolder(holder, backup)) {
-      throw new BadRequestException(
-        'The backup must be someone other than the holder.',
-      );
-    }
-    for (const h of [holder, backup]) {
-      if (h?.kind === 'person') await this.assertPerson(h.userId!, 'person');
-    }
-    return this.write(actor, async (m, audit) => {
-      const repo = m.getRepository(ProductHubDecisionRow);
-      const row =
-        (await repo.findOne({ where: { key: decision } })) ??
-        repo.create({ key: decision });
-      const before = {
-        holder: this.rowHolder(row, 'holder'),
-        backup: this.rowHolder(row, 'backup'),
-      };
-      // 12-23: the row alone says who picks a leader. The old switch that overruled it has no
-      // control any more, so setting the row turns it off.
-      if (decision === 'assign_leader') {
-        const settings = await this.settingsRow(m);
-        if (settings.ownerAssignsLeaders) {
-          const was = this.generalSnapshot(settings);
-          settings.ownerAssignsLeaders = false;
-          settings.updatedBy = actor;
-          await m.getRepository(ProductHubSettings).save(settings);
-          await audit('general', 'update', null, null, {
-            before: was,
-            after: this.generalSnapshot(settings),
-          });
-        }
-      }
-      if (
-        sameHolder(before.holder, holder) &&
-        sameHolder(before.backup, backup)
-      ) {
-        return;
-      }
-      row.holderKind = holder.kind;
-      row.holderRole = holder.role;
-      row.holderUserId = holder.userId;
-      row.backupKind = backup?.kind ?? null;
-      row.backupRole = backup?.role ?? null;
-      row.backupUserId = backup?.userId ?? null;
-      row.updatedBy = actor;
-      await repo.save(row);
-      await audit('decision', 'update', decision, null, {
-        before,
-        after: { holder, backup },
-      });
-    });
-  }
-
-  async createTag(input: { key: string; name: string }, actor: number) {
-    const key = this.rule(() => assertKey(input.key, 'expertise'));
-    const name = this.rule(() =>
-      cleanText(input.name, 'The name', PRODUCT_HUB_LIMITS.NAME_MAX),
-    );
-    return this.write(actor, async (m, audit) => {
-      const repo = m.getRepository(ProductHubExpertiseTag);
-      if (await repo.findOne({ where: { key } })) {
-        throw new ConflictException(
-          'An expertise with that key already exists.',
-        );
-      }
-      const position = await repo.count();
-      const tag = await repo.save(
-        repo.create({
-          key,
-          name,
-          position,
-          createdBy: actor,
-          updatedBy: actor,
-        }),
-      );
-      await audit('expertise', 'create', tag.id, null, { key, name });
-      return { id: tag.id };
-    });
-  }
-
-  async updateTag(
-    id: string,
-    patch: { name?: string; position?: number; archived?: boolean },
-    actor: number,
-  ) {
-    return this.write(actor, async (m, audit) => {
-      const repo = m.getRepository(ProductHubExpertiseTag);
-      const tag = await repo.findOne({ where: { id } });
-      if (!tag) throw new NotFoundException('That expertise does not exist.');
-      const before = {
-        name: tag.name,
-        position: tag.position,
-        archived: !!tag.archivedAt,
-      };
-      if (patch.name !== undefined) {
-        tag.name = this.rule(() =>
-          cleanText(patch.name, 'The name', PRODUCT_HUB_LIMITS.NAME_MAX),
-        );
-      }
-      if (patch.position !== undefined)
-        tag.position = this.position(patch.position);
-      if (patch.archived !== undefined) {
-        tag.archivedAt = patch.archived ? (tag.archivedAt ?? new Date()) : null;
-      }
-      const after = {
-        name: tag.name,
-        position: tag.position,
-        archived: !!tag.archivedAt,
-      };
-      if (JSON.stringify(before) === JSON.stringify(after)) return;
-      tag.updatedBy = actor;
-      await repo.save(tag);
-      await audit('expertise', 'update', id, null, { before, after });
-    });
-  }
-
-  /** Replaces the tag's people, in order: the first one is the tag's default. */
-  async setTagPeople(
-    tagId: string,
-    people: Array<{ userId: number; areas?: string[] }>,
-    actor: number,
-  ) {
-    if (!Array.isArray(people)) {
-      throw new BadRequestException('Send the list of people.');
-    }
-    const clean = people.map((p) => ({
-      userId: Number(p.userId),
-      areas: this.rule(() => cleanAreas(p.areas)),
-    }));
-    const ids = clean.map((p) => p.userId);
-    if (ids.some((id) => !Number.isInteger(id) || id <= 0)) {
-      throw new BadRequestException('Choose each person from the list.');
-    }
-    if (new Set(ids).size !== ids.length) {
-      throw new BadRequestException('A person appears twice.');
-    }
-    for (const id of ids) await this.assertPerson(id, 'person');
-    return this.write(actor, async (m, audit) => {
-      const tag = await m
-        .getRepository(ProductHubExpertiseTag)
-        .findOne({ where: { id: tagId } });
-      if (!tag) throw new NotFoundException('That expertise does not exist.');
-      const repo = m.getRepository(ProductHubPersonExpertise);
-      const existing = await repo.find({
-        where: { tagId },
-        order: { position: 'ASC' },
-      });
-      const before = existing.map((p) => ({
-        userId: p.userId,
-        areas: p.areas ?? [],
-      }));
-      if (JSON.stringify(before) === JSON.stringify(clean)) return;
-      if (existing.length) await repo.delete({ tagId });
-      if (clean.length) {
-        await repo.insert(
-          clean.map((p, position) => ({
-            tagId,
-            userId: p.userId,
-            areas: p.areas,
-            position,
-            createdBy: actor,
-          })),
-        );
-      }
-      await audit('people', 'set', tagId, null, { before, after: clean });
-    });
   }
 
   async createPiece(
@@ -1335,40 +1019,6 @@ export class ProductHubSettingsService {
       [unique],
     );
     return new Map(rows.map((r) => [Number(r.id), r.name ?? '']));
-  }
-
-  private rowHolder(
-    row: Partial<ProductHubDecisionRow>,
-    which: 'holder' | 'backup',
-  ): CleanHolder | null {
-    const kind = which === 'holder' ? row.holderKind : row.backupKind;
-    if (!kind) return null;
-    return which === 'holder'
-      ? { kind, role: row.holderRole ?? null, userId: row.holderUserId ?? null }
-      : {
-          kind,
-          role: row.backupRole ?? null,
-          userId: row.backupUserId ?? null,
-        };
-  }
-
-  private holderView(
-    row: ProductHubDecisionRow,
-    which: 'holder' | 'backup',
-    person: (id?: number | null) => PersonRef | null,
-  ): HolderView | null {
-    const h = this.rowHolder(row, which);
-    return h ? { kind: h.kind, role: h.role, person: person(h.userId) } : null;
-  }
-
-  private effectiveHolderView(
-    key: ProductHubDecision,
-    row: ProductHubDecisionRow,
-    settings: ProductHubSettings,
-    person: (id?: number | null) => PersonRef | null,
-  ): HolderView {
-    const h = this.effectiveHolder(key, row, settings);
-    return { kind: h.kind, role: h.role, person: person(h.userId) };
   }
 
   private criterionView(c: ProductHubCriterion) {

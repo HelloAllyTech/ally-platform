@@ -608,7 +608,7 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
     ? null
     : l.current
       ? c.ledBy(l.current.name ?? "Someone")
-      : l.canChoose && !l.asBackup
+      : l.canChoose
         ? c.youChooseLeader
         : l.decider.name
           ? c.theyChooseLeader(l.decider.name)
@@ -629,7 +629,7 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
         <LeaderDecisionCard
           code={code}
           title={o.title}
-          why={l.asBackup ? rc.leader.asBackup : (rc.leader.why[l.decider.reason] ?? null)}
+          why={rc.leader.why[l.decider.reason] ?? null}
           testId="closing-leader-card"
         />
       )}

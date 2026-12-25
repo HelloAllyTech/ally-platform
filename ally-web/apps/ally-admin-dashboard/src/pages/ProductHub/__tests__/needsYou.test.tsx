@@ -75,7 +75,6 @@ vi.mock("@api/productHubRoadmap", () => ({
               chosenBy: null,
               chosenAt: null,
               canChoose: true,
-              asBackup: false,
               decider: { userId: 1, name: "Asha Rao", reason: "idea_owner" },
             },
             documents: [

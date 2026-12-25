@@ -23,14 +23,11 @@ import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorat
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
   ProductHubCreatePieceDto,
-  ProductHubCreateTagDto,
   ProductHubCreateTypeDto,
   ProductHubCriteriaDto,
-  ProductHubDecisionDto,
   ProductHubGeneralDto,
   ProductHubModelsDto,
   ProductHubMatrixDto,
-  ProductHubTagPeopleDto,
   ProductHubUpdateNamedDto,
   ProductHubUpdatePieceDto,
 } from '../dto/product-hub-settings.dto';
@@ -133,7 +130,7 @@ export class ProductHubSettingsController {
 
   @Patch('general')
   @ApiOperation({
-    summary: 'Product owner, "product owner assigns leaders", reminder delay',
+    summary: 'The wait before asking the next person, and the switches',
   })
   updateGeneral(@Body() dto: ProductHubGeneralDto, @Req() req: AuthedRequest) {
     return this.settings.updateGeneral(dto, req.user.id);
@@ -164,44 +161,6 @@ export class ProductHubSettingsController {
       dto as unknown as Record<string, unknown>,
       req.user.id,
     );
-  }
-
-  @Put('decisions/:key')
-  @ApiOperation({ summary: 'Who makes a decision, and the backup' })
-  updateDecision(
-    @Param('key') key: string,
-    @Body() dto: ProductHubDecisionDto,
-    @Req() req: AuthedRequest,
-  ) {
-    return this.settings.updateDecision(key, dto, req.user.id);
-  }
-
-  @Post('expertise')
-  @ApiOperation({ summary: 'Add an expertise tag' })
-  createTag(@Body() dto: ProductHubCreateTagDto, @Req() req: AuthedRequest) {
-    return this.settings.createTag(dto, req.user.id);
-  }
-
-  @Patch('expertise/:id')
-  @ApiOperation({ summary: 'Rename, reorder or archive an expertise tag' })
-  updateTag(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ProductHubUpdateNamedDto,
-    @Req() req: AuthedRequest,
-  ) {
-    return this.settings.updateTag(id, dto, req.user.id);
-  }
-
-  @Put('expertise/:id/people')
-  @ApiOperation({
-    summary: "Set a tag's people, in order (the first is the default)",
-  })
-  setTagPeople(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ProductHubTagPeopleDto,
-    @Req() req: AuthedRequest,
-  ) {
-    return this.settings.setTagPeople(id, dto.people, req.user.id);
   }
 
   @Post('pieces')

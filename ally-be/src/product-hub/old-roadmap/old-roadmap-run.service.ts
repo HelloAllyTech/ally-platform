@@ -917,17 +917,18 @@ export class OldRoadmapRunService {
       setIds.length
         ? this.query(
             `SELECT c."criteriaSetId", c."key", c."label", c."check", c."answeredBy",
-                    c."evidenceRule", c."required", t."name" AS "tagName"
+                    c."evidenceRule", c."required"
                FROM "product_hub_criteria" c
-               LEFT JOIN "product_hub_expertise_tags" t ON t."id" = c."expertiseTagId"
               WHERE c."criteriaSetId" = ANY($1) ORDER BY c."position" ASC`,
             [setIds],
           )
         : Promise.resolve([]),
+      // Who answers for each piece: Settings' roles, by name.
       this.query(
-        `SELECT e."pieceId", t."name" FROM "product_hub_piece_expertise" e
-           JOIN "product_hub_expertise_tags" t ON t."id" = e."tagId"
-          ORDER BY e."position" ASC`,
+        `SELECT p."id" AS "pieceId", r."name" FROM "product_hub_job_holders" h
+           JOIN "product_hub_pieces" p ON h."job" = 'answers_' || p."key"
+           JOIN "product_hub_roles" r ON r."id" = h."roleId"
+          ORDER BY h."position" ASC`,
       ),
       this.query(
         `SELECT t."key" AS "typeKey", p."key" AS "pieceKey", c."requirement"
@@ -962,7 +963,6 @@ export class OldRoadmapRunService {
             label: c.label,
             check: c.check,
             answeredBy: c.answeredBy,
-            expertiseTagName: c.tagName ?? null,
             evidenceRule: c.evidenceRule,
             required: !!c.required,
           })),

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
-import { decisionRulesFixture } from "./fixture";
+import { hubRolesFixture, decisionRulesFixture } from "./fixture";
 
 const api = vi.hoisted(() => ({ save: vi.fn(), load: vi.fn(), refetch: vi.fn() }));
 vi.mock("@api/productHubDecisionRules", async importOriginal => ({
@@ -28,6 +28,7 @@ vi.mock("@api/productHubDecisionRules", async importOriginal => ({
 vi.mock("@api/productHub", async importOriginal => ({
   ...(await importOriginal<typeof import("@api/productHub")>()),
   useUpdateHubGeneralMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubRolesQuery: () => ({ data: hubRolesFixture() }),
 }));
 
 const { DecisionRules } = await import("../settings/DecisionRules");

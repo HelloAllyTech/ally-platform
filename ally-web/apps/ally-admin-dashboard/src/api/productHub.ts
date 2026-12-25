@@ -15,18 +15,6 @@ export type HubAgent = "idea" | "strategy" | "prd" | "design" | "engineering";
 export type HubAnswerer = "idea_owner" | "expertise" | "piece_expertise";
 export type HubEvidenceRule = "answer" | "source" | "answer_and_source" | "two_sources";
 export type HubRequirement = "required" | "required_if_ui" | "optional" | "not_used";
-export type HubDecisionKey =
-  | "assign_leader"
-  | "reassign_agent_idea"
-  | "drop_idea"
-  | "reopen_piece"
-  | "merge_duplicates"
-  | "edit_settings";
-export type HubDecisionRole =
-  | "idea_owner"
-  | "product_owner"
-  | "idea_owner_or_piece_expertise"
-  | "older_idea_owner";
 
 export const HUB_AGENTS: HubAgent[] = ["idea", "strategy", "prd", "design", "engineering"];
 export const HUB_ANSWERERS: HubAnswerer[] = ["idea_owner", "expertise", "piece_expertise"];
@@ -50,35 +38,51 @@ export interface HubPersonRef {
   email?: string | null;
 }
 
-export interface HubHolder {
-  kind: "role" | "person";
-  role: HubDecisionRole | null;
-  person: HubPersonRef | null;
-}
-
-export interface HubDecision {
-  key: HubDecisionKey;
-  allowedRoles: HubDecisionRole[];
-  holder: HubHolder | null;
-  backup: HubHolder | null;
-  effectiveHolder: HubHolder | null;
-  updatedAt: string | null;
-  updatedBy: HubPersonRef | null;
-}
-
-export interface HubTagPerson extends HubPersonRef {
-  areas: string[];
-  position: number;
-  isDefault: boolean;
-}
-
-export interface HubExpertiseTag {
+/** 12-25: Settings › People. A role, its people in order: the first is asked first. */
+export interface HubRole {
   id: string;
-  key: string;
   name: string;
-  position: number;
-  archived: boolean;
-  people: HubTagPerson[];
+  userIds: number[];
+}
+
+/** Who does a job: a role, a person, or someone the Hub fills in for each idea. */
+export type HubJobHolder =
+  | { kind: "role"; roleId: string }
+  | { kind: "person"; userId: number }
+  | { kind: "auto"; auto: "idea_owner" | "opportunity_leader" | "answerers" };
+export type HubAutoHolder = Extract<HubJobHolder, { kind: "auto" }>["auto"];
+
+export interface HubJob {
+  key: string;
+  group: "decides" | "answers" | "told";
+  /** The piece an answering job is about. */
+  piece: string | null;
+  /** The Hub-filled roles this job can use, and the ones that can't be taken off it. */
+  autos: HubAutoHolder[];
+  locked: HubAutoHolder[];
+  /** In order. */
+  holders: HubJobHolder[];
+}
+
+export interface HubRolePerson extends HubPersonRef {
+  /** Whether they can open the Hub: if not, they won't see or hear about the work. */
+  hubOn: boolean;
+  /** False for someone still listed who can't be added any more. */
+  canPick: boolean;
+}
+
+export interface HubRolesView {
+  canEdit: boolean;
+  reminderWorkingDays: number;
+  people: HubRolePerson[];
+  roles: HubRole[];
+  jobs: HubJob[];
+}
+
+/** Who does a job instead, when a role that did it alone goes or empties. */
+export interface HubTakeover {
+  job: string;
+  holder: HubJobHolder;
 }
 
 export interface HubCriterion {
@@ -152,8 +156,6 @@ export interface HubSettings {
   /** Chunk 13g: Settings › Hub agent (off by default). Older ally-be: absent. */
   hubAgent?: HubAgentSettings;
   general: {
-    productOwner: HubPersonRef | null;
-    ownerAssignsLeaders: boolean;
     reminderWorkingDays: number;
     /** Chunk 10f: every composer message goes through the composer agent (off by default). */
     composerAgent?: boolean;
@@ -161,15 +163,9 @@ export interface HubSettings {
     composerReportsBugs?: boolean;
     /** Chunk 10o: an interview's deep pass may search the web (on by default). */
     researchWebSearch?: boolean;
-    /** 12-15: told when an Opportunity is sent to Builder. Older ally-be: absent. */
-    buildWatchers?: (HubPersonRef | null)[];
-    /** 12-15 (HP11): who accepts or rejects manual Opportunities. Older ally-be: absent. */
-    decisionOwners?: (HubPersonRef | null)[];
     updatedAt: string | null;
     updatedBy: HubPersonRef | null;
   };
-  decisions: HubDecision[];
-  expertise: HubExpertiseTag[];
   pieces: HubPiece[];
   types: HubType[];
   matrix: {
@@ -192,12 +188,6 @@ export interface HubCriterionInput {
   required: boolean;
 }
 
-export interface HubHolderInput {
-  kind: "role" | "person";
-  role?: HubDecisionRole | null;
-  userId?: number | null;
-}
-
 const settingsTag = [TAG_TYPES.PRODUCT_HUB_SETTINGS];
 /**
  * Refetch only after a write that went through: a refused one changed nothing. A Settings write
@@ -213,7 +203,7 @@ export const productHubApi = baseAPI.injectEndpoints({
       query: () => ({ url: ApiEndpoints.PRODUCT_HUB.SETTINGS, method: HttpMethod.GET }),
       providesTags: settingsTag,
     }),
-    /** Who can be named in Settings: platform admins, the only people who can reach the Hub. */
+    /** Who the Hub's pickers offer: platform admins, the only people who can reach the Hub. */
     getHubPeopleOptions: builder.query<HubPersonRef[], void>({
       query: () => ({
         url: ApiEndpoints.PRODUCT_HUB.SETTINGS_PEOPLE_OPTIONS,
@@ -232,15 +222,11 @@ export const productHubApi = baseAPI.injectEndpoints({
     updateHubGeneral: builder.mutation<
       unknown,
       {
-        productOwnerUserId?: number | null;
-        ownerAssignsLeaders?: boolean;
         reminderWorkingDays?: number;
         composerAgent?: boolean;
         /** Chunk 10l: Home files "something's broken" as a bug (off by default). */
         composerReportsBugs?: boolean;
         researchWebSearch?: boolean;
-        buildWatcherUserIds?: number[];
-        decisionOwnerUserIds?: number[];
       }
     >({
       query: body => ({
@@ -250,44 +236,46 @@ export const productHubApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: onSuccess,
     }),
-    setHubDecision: builder.mutation<
-      unknown,
-      { key: HubDecisionKey; holder: HubHolderInput; backup?: HubHolderInput | null }
-    >({
-      query: ({ key, ...body }) => ({
-        url: ApiEndpoints.PRODUCT_HUB.SETTINGS_DECISION(key),
-        method: HttpMethod.PUT,
-        body,
-      }),
-      invalidatesTags: onSuccess,
+    /** 12-25: roles, their people, and who does each job. Older ally-be: 404. */
+    getHubRoles: builder.query<HubRolesView, void>({
+      query: () => ({ url: ApiEndpoints.PRODUCT_HUB.SETTINGS_ROLES, method: HttpMethod.GET }),
+      providesTags: settingsTag,
     }),
-    createHubTag: builder.mutation<{ id: string }, { key: string; name: string }>({
+    createHubRole: builder.mutation<
+      HubRolesView,
+      { name: string; userIds: number[]; jobs: string[] }
+    >({
       query: body => ({
-        url: ApiEndpoints.PRODUCT_HUB.SETTINGS_EXPERTISE,
+        url: ApiEndpoints.PRODUCT_HUB.SETTINGS_ROLES,
         method: HttpMethod.POST,
         body,
       }),
       invalidatesTags: onSuccess,
     }),
-    updateHubTag: builder.mutation<
-      unknown,
-      { id: string; name?: string; position?: number; archived?: boolean }
+    updateHubRole: builder.mutation<
+      HubRolesView,
+      { id: string; name: string; userIds: number[]; takeovers: HubTakeover[] }
     >({
       query: ({ id, ...body }) => ({
-        url: ApiEndpoints.PRODUCT_HUB.SETTINGS_EXPERTISE_TAG(id),
+        url: ApiEndpoints.PRODUCT_HUB.SETTINGS_ROLE(id),
         method: HttpMethod.PATCH,
         body,
       }),
       invalidatesTags: onSuccess,
     }),
-    setHubTagPeople: builder.mutation<
-      unknown,
-      { id: string; people: { userId: number; areas?: string[] }[] }
-    >({
-      query: ({ id, people }) => ({
-        url: ApiEndpoints.PRODUCT_HUB.SETTINGS_EXPERTISE_PEOPLE(id),
+    deleteHubRole: builder.mutation<HubRolesView, { id: string; takeovers: HubTakeover[] }>({
+      query: ({ id, ...body }) => ({
+        url: ApiEndpoints.PRODUCT_HUB.SETTINGS_ROLE_DELETE(id),
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: onSuccess,
+    }),
+    setHubJob: builder.mutation<HubRolesView, { key: string; holders: HubJobHolder[] }>({
+      query: ({ key, ...body }) => ({
+        url: ApiEndpoints.PRODUCT_HUB.SETTINGS_JOB(key),
         method: HttpMethod.PUT,
-        body: { people },
+        body,
       }),
       invalidatesTags: onSuccess,
     }),
@@ -357,12 +345,13 @@ export const productHubApi = baseAPI.injectEndpoints({
 
 export const {
   useGetHubSettingsQuery,
-  useGetHubPeopleOptionsQuery,
   useUpdateHubGeneralMutation,
-  useSetHubDecisionMutation,
-  useCreateHubTagMutation,
-  useUpdateHubTagMutation,
-  useSetHubTagPeopleMutation,
+  useGetHubPeopleOptionsQuery,
+  useGetHubRolesQuery,
+  useCreateHubRoleMutation,
+  useUpdateHubRoleMutation,
+  useDeleteHubRoleMutation,
+  useSetHubJobMutation,
   useCreateHubPieceMutation,
   useUpdateHubPieceMutation,
   useSaveHubCriteriaMutation,

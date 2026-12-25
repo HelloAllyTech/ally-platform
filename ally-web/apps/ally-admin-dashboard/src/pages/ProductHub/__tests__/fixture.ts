@@ -1,37 +1,14 @@
 import type { DecisionRules } from "@api/productHubDecisionRules";
-import type { HubSettings } from "@api/productHub";
+import type { HubJobHolder, HubRolesView, HubSettings } from "@api/productHub";
 
 /** A small Settings answer in chunk 01's shape: two pieces, two types, one tag. Generic wording. */
 export const hubSettingsFixture = (over: Partial<HubSettings> = {}): HubSettings => ({
   canEdit: true,
   general: {
-    productOwner: { userId: 1, name: "Asha Rao" },
-    ownerAssignsLeaders: false,
     reminderWorkingDays: 1,
     updatedAt: null,
     updatedBy: null,
   },
-  decisions: [
-    {
-      key: "assign_leader",
-      allowedRoles: ["idea_owner", "product_owner"],
-      holder: { kind: "role", role: "idea_owner", person: null },
-      backup: null,
-      effectiveHolder: { kind: "role", role: "idea_owner", person: null },
-      updatedAt: null,
-      updatedBy: null,
-    },
-  ],
-  expertise: [
-    {
-      id: "tag-product",
-      key: "product",
-      name: "Product",
-      position: 0,
-      archived: false,
-      people: [{ userId: 1, name: "Asha Rao", areas: [], position: 0, isDefault: true }],
-    },
-  ],
   pieces: [
     {
       id: "piece-case",
@@ -100,6 +77,85 @@ export const hubSettingsFixture = (over: Partial<HubSettings> = {}): HubSettings
       { typeId: "type-bug", pieceId: "piece-prd", requirement: "not_used" },
     ],
   },
+  ...over,
+});
+
+const role = (roleId: string): HubJobHolder => ({ kind: "role", roleId });
+const auto = (a: "idea_owner" | "opportunity_leader" | "answerers"): HubJobHolder => ({
+  kind: "auto",
+  auto: a,
+});
+
+/** Settings › People (12-25): two roles and seven jobs. */
+export const hubRolesFixture = (over: Partial<HubRolesView> = {}): HubRolesView => ({
+  canEdit: true,
+  reminderWorkingDays: 2,
+  people: [
+    { userId: 1, name: "Asha Rao", hubOn: true, canPick: true },
+    { userId: 7, name: "Ravi K", hubOn: false, canPick: true },
+  ],
+  roles: [
+    { id: "r-po", name: "Product owner", userIds: [1] },
+    { id: "r-eng", name: "Engineering", userIds: [7] },
+  ],
+  jobs: [
+    {
+      key: "decide_opportunity",
+      group: "decides",
+      piece: null,
+      autos: [],
+      locked: [],
+      holders: [role("r-po")],
+    },
+    {
+      key: "pick_leader",
+      group: "decides",
+      piece: null,
+      autos: ["idea_owner", "opportunity_leader"],
+      locked: [],
+      holders: [auto("idea_owner")],
+    },
+    {
+      key: "reopen_piece",
+      group: "decides",
+      piece: null,
+      autos: ["idea_owner", "opportunity_leader", "answerers"],
+      locked: [],
+      holders: [auto("idea_owner"), auto("answerers")],
+    },
+    {
+      key: "own_agent_ideas",
+      group: "decides",
+      piece: null,
+      autos: [],
+      locked: [],
+      holders: [role("r-po")],
+    },
+    {
+      key: "answers_prd",
+      group: "answers",
+      piece: "PRD",
+      autos: ["idea_owner", "opportunity_leader"],
+      locked: [],
+      holders: [role("r-po")],
+    },
+    {
+      key: "answers_engineering_doc",
+      group: "answers",
+      piece: "Engineering doc",
+      autos: ["idea_owner", "opportunity_leader"],
+      locked: [],
+      holders: [role("r-eng")],
+    },
+    {
+      key: "told_build",
+      group: "told",
+      piece: null,
+      autos: ["idea_owner", "opportunity_leader"],
+      locked: ["idea_owner", "opportunity_leader"],
+      holders: [auto("idea_owner"), auto("opportunity_leader")],
+    },
+  ],
   ...over,
 });
 

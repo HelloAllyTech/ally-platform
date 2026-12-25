@@ -18,7 +18,7 @@ export const SettingsCard: React.FC<{
     className="flex flex-col gap-4 border border-solid border-border-medium bg-white px-4 py-5"
   >
     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-      <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1">
+      <div className={`flex min-w-0 flex-col gap-1 ${about ? "flex-[1_1_320px]" : "flex-1"}`}>
         <h3 className="m-0 text-lg font-semibold">{title}</h3>
         {about && <p className="m-0 max-w-[720px] text-sm text-typography-700">{about}</p>}
       </div>

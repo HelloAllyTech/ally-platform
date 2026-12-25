@@ -18,7 +18,14 @@ import {
   PASS_LIMITS,
 } from './needs-you.constants';
 import { HUB_MAILER, type HubMailerPort } from './needs-you.mailer';
-import { daysWaiting, istDay, istHour, reminderDue } from './needs-you.rules';
+import {
+  daysWaiting,
+  istDay,
+  istHour,
+  reminderDue,
+  waitedLongEnough,
+} from './needs-you.rules';
+import { nextToAsk } from '../roles/hub-roles.rules';
 import {
   NEEDS_YOU_STORE,
   type HeldCard,
@@ -35,8 +42,10 @@ const envNumber = (name: string): number | null => {
  * Reminders and the daily Needs you email (chunk 07), on the shared scheduler's 15-minute tick
  * (one replica per tick, its advisory lock).
  *
- *  - **Reminder:** a passed card that waited Settings' working days gets one nudge, as a Hub update
- *    to its holder. It isn't a second email: the next daily email carries it, marked as waiting
+ *  - **Next person (12-25):** a passed card that waited Settings' working days goes to the next
+ *    person Settings lists for its piece. Each person is asked once.
+ *  - **Reminder:** when nobody is left to ask, its holder gets one nudge, as a Hub update. It
+ *    isn't a second email: the next daily email carries it, marked as waiting
  *    longest ([FP-1059]: keep what waits on people manageable, one email a day at most).
  *  - **Daily email:** from 09:00 IST, once per person per IST day, only on days something waits.
  *    Since chunk 08 it also carries, once each, the Opportunity updates not yet read: your idea
@@ -98,12 +107,13 @@ export class NeedsYouRemindersService implements OnModuleInit {
           `[PRODUCT_HUB_NEEDS_YOU] failed runs not restarted: ${(e as Error)?.message}`,
         ),
     );
+    const movedOn = await this.askNext(new Set(holders), now);
     const reminded =
       (await this.remind(holders, now)) + (await this.remindBets(holders, now));
     const emailed = await this.email(holders, now);
-    if (reminded || emailed) {
+    if (movedOn || reminded || emailed) {
       this.logger.info(
-        `[PRODUCT_HUB_NEEDS_YOU] reminded=${reminded} emailed=${emailed}`,
+        `[PRODUCT_HUB_NEEDS_YOU] movedOn=${movedOn} reminded=${reminded} emailed=${emailed}`,
       );
     }
     return { reminded, emailed };
@@ -121,6 +131,79 @@ export class NeedsYouRemindersService implements OnModuleInit {
       if (on) out.push(id);
     }
     return out;
+  }
+
+  /** Moves each card that waited too long to the next person listed for its piece. */
+  private async askNext(hub: ReadonlySet<number>, now: Date): Promise<number> {
+    const due = (await this.store.waiting()).filter(
+      (c) => c.heldSince && c.holderUserId != null,
+    );
+    if (!due.length) return 0;
+    const workingDays = await this.store.reminderWorkingDays();
+    const overrideMinutes = envNumber('PRODUCT_HUB_REMINDER_AFTER_MINUTES');
+    let n = 0;
+    for (const card of due) {
+      const from = card.holderUserId!;
+      if (
+        !waitedLongEnough({
+          since: new Date(card.heldSince!),
+          now,
+          workingDays,
+          overrideMinutes,
+        })
+      )
+        continue;
+      const moves = await this.store.moves([card.id]);
+      const next = nextToAsk(
+        await this.store.answererIds(card),
+        // The idea's owner is who asked; anyone it has been with had their turn.
+        new Set([
+          card.ownerUserId,
+          from,
+          ...moves
+            .flatMap((m) => [m.fromUserId, m.toUserId])
+            .filter((x): x is number => x != null),
+        ]),
+        hub,
+      );
+      if (next == null) continue;
+      if (
+        !(await this.store.passCard(
+          card.id,
+          { status: 'passed', holderUserId: from },
+          next,
+        ))
+      )
+        continue;
+      await this.store.insertMove({
+        questionId: card.id,
+        ideaId: card.ideaId,
+        kind: 'pass_on',
+        fromUserId: null,
+        toUserId: next,
+        note: null,
+      });
+      const tell = (userId: number, text: string) =>
+        this.store.notify({
+          userId,
+          kind: 'passed_to_you',
+          ideaId: card.ideaId,
+          questionId: card.id,
+          actorUserId: null,
+          text: text.slice(0, PASS_LIMITS.TEXT_MAX),
+        });
+      await tell(
+        next,
+        `A question on "${card.ideaTitle}" is with you now: nobody before you answered.`,
+      );
+      if (hub.has(from))
+        await tell(
+          from,
+          `Your question on "${card.ideaTitle}" went to the next person.`,
+        );
+      n += 1;
+    }
+    return n;
   }
 
   private async remind(holders: number[], now: Date): Promise<number> {

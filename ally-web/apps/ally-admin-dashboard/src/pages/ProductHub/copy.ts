@@ -1,5 +1,3 @@
-import type { HubDecisionKey, HubDecisionRole } from "@api/productHub";
-
 /**
  * Every word the Product Hub shows, once. Plain words only: no system terms (toggle, version id,
  * matrix, enum values) reach a label. The Hub is owner-only while it is built, so this stays
@@ -155,65 +153,6 @@ export const hubCopy = {
     edited: (version: number, who: string | null, when: string | null) =>
       [`Version ${version}`, who ? `edited by ${who}` : null, when].filter(Boolean).join(" · "),
   },
-  people: {
-    pageTitle: "People",
-    pageIntro: "Who decides, who gets told, and who knows about what.",
-    ownersAbout:
-      "Any of them can accept or reject an opportunity. The first decision settles it. At least one must stay.",
-    agentIdeasOwner: "Owns ideas the agent creates",
-    agentIdeasOwnerNote:
-      'They can hand each one to someone else. This is also who "Product owner" means under Who decides.',
-    whoDecides: "Who decides",
-    backupIsSame: (decision: string) =>
-      `${decision}: the backup must be someone other than who decides.`,
-    whoIsTold: "Who gets told",
-    whoIsToldAbout:
-      "When something goes to build, its leader and the idea's owner are always told. Add anyone else here.",
-    alsoTell: "Also tell someone",
-    nobodyElseTold: "Nobody else is told.",
-    remindAfter: "Remind someone about a waiting question after",
-    remindNote: "Then once more. After that it goes back to whoever passed it on.",
-    whoKnows: "Who knows what",
-    whoKnowsAbout: "The agent uses this to suggest who to ask, and who could lead.",
-    buildWatchersRemove: (name: string) => `Remove ${name}`,
-    nobody: "Nobody yet",
-    choosePerson: "Choose a person",
-    workingDays: (n: number) => (n === 1 ? "1 working day" : `${n} working days`),
-    decisionColumns: { decision: "Decision", decidedBy: "Decided by", backup: "Backup" },
-    noBackup: "No backup",
-    aPerson: "A person…",
-    noOneDecides: "No one decides this yet: pick a product owner or a backup.",
-    ownerNeeded: (n: number) =>
-      n === 1
-        ? "1 decision below waits on the product owner, and there isn't one."
-        : `${n} decisions below wait on the product owner, and there isn't one.`,
-    addTag: "Add a tag",
-    addPerson: "Add a person",
-    all: "All",
-    tagFilter: "Filter by tag",
-    columns: {
-      person: "Person",
-      expertise: "Expertise",
-      areas: "Areas",
-      openQuestions: "Open questions",
-      leading: "Leading",
-    },
-    everyArea: "Every area",
-    defaultFor: (tag: string) => `First asked for ${tag}`,
-    noPeople: "Nobody has an expertise tag yet. Add a person to start.",
-    noPeopleForTag: (tag: string) => `Nobody has ${tag} yet.`,
-    edit: "Edit",
-    editPerson: (name: string) => `${name}'s expertise`,
-    makeDefault: "Ask first",
-    makeDefaultHint: "Agents ask this person first for this tag.",
-    tagName: "Tag name",
-    newTag: "New tag",
-    archiveTag: "Archive this tag",
-    archivedTags: "Archived",
-    areasLabel: "Areas (optional, comma separated)",
-    areasHint: "Leave empty for every area.",
-    personLabel: "Person",
-  },
   criteria: {
     title: "Pieces & criteria",
     intro:
@@ -279,21 +218,125 @@ export const hubCopy = {
   },
 };
 
-export const decisionLabel: Record<HubDecisionKey, string> = {
-  assign_leader: "Picks an Opportunity's leader",
-  reassign_agent_idea: "Hands on an idea an agent created",
-  drop_idea: "Drops an idea",
-  reopen_piece: "Reopens an agreed piece",
-  merge_duplicates: "Merges duplicate ideas",
-  edit_settings: "Hears proposed changes to Settings",
-};
-
-export const roleLabel: Record<HubDecisionRole, string> = {
-  idea_owner: "The idea owner",
-  product_owner: "The product owner",
-  idea_owner_or_piece_expertise: "The idea owner, or the piece's experts",
-  older_idea_owner: "The older idea's owner",
-};
+/** Settings › People (12-25, canvas): roles first, then who does each job. */
+export const peopleCopy = {
+  title: "People",
+  intro: "Put people in roles, then choose which roles or people do each job.",
+  loading: "Loading people",
+  failed: "Couldn't load people.",
+  oldServer: "This page needs the newest server version. It works again after the next release.",
+  hubOff: "Hub off",
+  saved: "Saved",
+  save: "Save",
+  saving: "Saving…",
+  cancel: "Cancel",
+  back: "Back",
+  edit: "Edit",
+  editNamed: (name: string) => `Edit ${name}`,
+  nobody: "Nobody yet",
+  productOwner: "Product owner",
+  autos: {
+    idea_owner: "Idea owner",
+    opportunity_leader: "Opportunity leader",
+    answerers: "Whoever answers for it",
+  },
+  roles: {
+    title: "Roles",
+    add: "New role",
+    jobs: (n: number) => (n === 0 ? "No jobs yet" : n === 1 ? "1 job" : `${n} jobs`),
+    filled: ["The Hub fills in ", " and ", " itself. You can use both below."],
+    none: "No roles yet.",
+  },
+  work: {
+    title: "Who does what",
+    groups: {
+      decides: { title: "Decides", about: "Any of them can. The first decision settles it." },
+      answers: { title: "Answers questions about", about: "Asked in this order." },
+      told: { title: "Gets told", about: "Everyone listed." },
+    },
+    firstListed: "first listed",
+    nextAfter: "If nobody answers, ask the next person after",
+    nextAfterShort: "If nobody answers, ask the next person",
+    days: (n: number) => (n === 1 ? "1 working day" : `${n} working days`),
+  },
+  /** Each job by its key; the ones that answer for a piece go by the piece's name. */
+  jobs: {
+    decide_opportunity: {
+      name: "Accepts or rejects an opportunity",
+      about: "Who accepts or rejects opportunities.",
+    },
+    pick_leader: {
+      name: "Picks an opportunity's leader",
+      about: "Who chooses who leads an opportunity.",
+    },
+    reopen_piece: {
+      name: "Reopens an agreed piece",
+      about: "Who can open a piece again after it was agreed.",
+    },
+    own_agent_ideas: {
+      name: "Owns ideas the agent creates",
+      about: "Who owns an idea when the Hub agent creates it. The first person listed owns it.",
+    },
+    told_build: {
+      name: "When something goes to build",
+      about: "Who hears when something goes to build. Its idea owner and leader always do.",
+    },
+  } as Record<string, { name: string; about: string }>,
+  answersAbout: (piece: string) => `Who answers questions about the ${piece}.`,
+  /** One job as a line under a role. */
+  usedFor: (group: "decides" | "answers" | "told", name: string) =>
+    group === "answers"
+      ? `Answers questions about the ${name}`
+      : group === "told"
+        ? "Told when something goes to build"
+        : name,
+  job: {
+    ordered: "Asked in this order",
+    first: "The first listed owns them",
+    anyOf: "Any of them",
+    everyone: "Everyone listed",
+    add: "Add a role or person",
+    search: "Type a name",
+    noMatch: (q: string) => `Nothing matches “${q}”.`,
+    groups: { roles: "Roles", auto: "Filled in by the Hub", people: "People" },
+    count: (n: number) => (n === 1 ? "1 person" : `${n} people`),
+    always: "Always",
+    empty: "Add at least one person, or a role with people in it.",
+    leaderOnly: "Add someone else too: an opportunity may not have a leader yet.",
+  },
+  role: {
+    newTitle: "New role",
+    name: "Name",
+    namePlaceholder: "Data, Research, Support…",
+    people: "People",
+    peopleAbout: "Asked from the top. If someone doesn't answer, the next person is asked.",
+    addPerson: "Add a person",
+    usedFor: "Used for",
+    usedForNone: "Nothing yet. Add it to a job under Who does what.",
+    useFor: "Use it for",
+    useForAbout: "Optional. It's added to whoever already does the job.",
+    showAll: (n: number) => `Show all ${n} jobs`,
+    create: "Create role",
+    remove: "Delete role",
+    hubOff: (names: string) =>
+      `${names} can't open the Hub yet, so they won't see or hear about this work until it's turned on for them.`,
+    takesOver: "Nobody else does these jobs. Choose who takes over.",
+  },
+  remove: {
+    title: (name: string) => `Delete ${name}?`,
+    aloneOne: "Nobody else does this job. Choose who takes over first.",
+    aloneMany: "Nobody else does these jobs. Choose who takes over first.",
+    keep: "The people in it keep their other roles.",
+    confirm: "Delete role",
+    cancel: "Keep it",
+    pick: "Choose who takes over",
+    takesOver: (job: string) => `Who takes over: ${job}`,
+    done: (name: string) => `${name} deleted`,
+  },
+  moveUp: (name: string) => `Move ${name} up`,
+  moveDown: (name: string) => `Move ${name} down`,
+  take: (name: string) => `Remove ${name}`,
+} as const;
 
 /** "Sandeep", or a stable stand-in when the account has no name. */
 export const personName = (p: { userId: number; name: string | null } | null | undefined) =>
@@ -1214,7 +1257,7 @@ export const interviewCopy = {
   nowOpportunity: "Your idea is now an Opportunity:",
   youChooseLeader: "Next: you choose its leader.",
   theyChooseLeader: (name: string) => `Next: ${name} chooses its leader.`,
-  someoneChoosesLeader: "Next: the person Settings › People names chooses its leader.",
+  someoneChoosesLeader: "Next: whoever Settings › People names chooses its leader.",
   ledBy: (name: string) => `Led by ${name}.`,
   rowNowOpens:
     "Its PRD, leader and stage are on the Opportunity. This chat stays here to keep talking.",
@@ -1545,7 +1588,7 @@ export const needsYouCopy = {
     pick: "Pick someone",
     suggested: "Suggested",
     everyone: "Everyone else",
-    tagged: (tags: string[]) => `Tagged ${tags.join(", ")}`,
+    tagged: (pieces: string[]) => `Answers questions about the ${pieces.join(", ")}`,
     countsAll: "their answer settles it",
     countsSome: "their answer settles part of it",
     countsNone: "you'll confirm their answer",
@@ -1707,12 +1750,10 @@ export const roadmapCopy = {
         ? `Waiting for ${name} to choose its leader.`
         : "Waiting for someone to choose its leader.",
     why: {
-      idea_owner:
-        "You're choosing because it's your idea. Settings can hand this decision to the product owner.",
+      idea_owner: "You're choosing because it's your idea. Settings › People says who can.",
       product_owner: "You're choosing because you're the product owner (Settings › People).",
       person: "You're choosing because Settings names you for this decision.",
     } as Record<string, string>,
-    asBackup: "You're the backup: the person who chooses hasn't, so you can.",
     done: (name: string) => `${name} leads it now`,
     failed: "The leader wasn't saved.",
     loading: "Loading people…",
@@ -2456,8 +2497,10 @@ export const decisionCardCopy = {
     context: "They'll find it in Needs you and answer it there.",
     question: "Pick who gets it",
     reason: (tags: string[], counts: string) =>
-      [tags.length ? `Tagged ${tags.join(", ")}` : null, counts].filter(Boolean).join(" · "),
-    suggestedReason: "Suggested by what they know.",
+      [tags.length ? `Answers questions about the ${tags.join(", ")}` : null, counts]
+        .filter(Boolean)
+        .join(" · "),
+    suggestedReason: "Settings lists them for this.",
     box: "Why them, or what to look at (optional)",
   },
   /** Pick a leader (boards A, B, D). */
@@ -2967,13 +3010,14 @@ export const decisionRulesCopy = {
   manual: {
     title: "Manual opportunities",
     about: "Someone writes an opportunity. The interview covers every required check below.",
-    then: "the product owner accepts or rejects it. Accepted, it goes on the Roadmap.",
+    then: (who: string) => `${who} accepts or rejects it. Accepted, it goes on the Roadmap.`,
   },
   notes: {
     title: "Notes",
     about:
       "People leave notes. The Hub agent reads them with what our tools noticed, and proposes opportunities.",
-    then: "the product owner reads the short PRD and accepts or rejects it. A rejection goes back to the agent with the reason.",
+    then: (who: string) =>
+      `${who} reads the short PRD and accepts or rejects it. A rejection goes back to the agent with the reason.`,
   },
   bugs: {
     title: "Bugs",
@@ -3156,7 +3200,7 @@ export const hubAgentCopy = {
   },
   question: {
     whyAuthor: "You're asked because this draft quotes your note.",
-    whyExpertise: "You're asked because you know this area.",
+    whyExpertise: "You're asked because you answer questions about this.",
     whySimilar: "You're asked because you worked on something like it.",
     whyOwner: "You're asked as a product owner.",
     pick: "Pick one, or write your own",

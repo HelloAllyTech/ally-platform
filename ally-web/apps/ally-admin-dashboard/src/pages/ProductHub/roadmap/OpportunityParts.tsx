@@ -38,7 +38,7 @@ export const metaLine = (o: Pick<HubOpportunity, "code" | "type" | "area">) =>
 export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: o }) => {
   const l = o.leader;
   const [changing, setChanging] = useState(false);
-  const why = l.asBackup ? c.leader.asBackup : (c.leader.why[l.decider.reason] ?? null);
+  const why = c.leader.why[l.decider.reason] ?? null;
   const line = "flex flex-wrap items-center gap-x-3 gap-y-1.5 border border-solid px-4 py-3";
 
   if (l.current) {

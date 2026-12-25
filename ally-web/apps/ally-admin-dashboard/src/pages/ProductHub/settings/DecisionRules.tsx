@@ -1,7 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { SelectItem } from "@ally-ui-mono/ui-shared";
-import { hubErrorMessage, isHubConflict, useUpdateHubGeneralMutation } from "@api/productHub";
+import {
+  hubErrorMessage,
+  isHubConflict,
+  useGetHubRolesQuery,
+  useUpdateHubGeneralMutation,
+} from "@api/productHub";
 import {
   type DecisionRules as Rules,
   type HubWord,
@@ -29,6 +34,7 @@ import {
 import { ExamplePanel, WordPanel } from "./DefinitionPanels";
 import { Definitions } from "./Definitions";
 import { runHubSaveOk } from "./feedback";
+import { whoDecides } from "./people.rules";
 import { SaveNotice, type SaveNoticeState } from "./SaveNotice";
 import { SettingsCard } from "./SettingsParts";
 import { SidePanel } from "./SidePanel";
@@ -419,29 +425,32 @@ const Card: React.FC<{
   before?: React.ReactNode;
   actions: React.ReactNode;
   table: React.ReactNode;
-}> = ({ list, checks, before, actions, table }) => (
-  <section
-    aria-label={c[list].title}
-    data-testid={`hub-decision-${list}`}
-    className="flex flex-col border border-solid border-border-medium bg-white"
-  >
-    <div className="flex flex-col gap-3 px-4 pb-4 pt-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="m-0 text-lg font-semibold">{c[list].title}</h3>
-        <span className="text-sm text-typography-700">
-          {c.count(requiredIn(checks), checks.length)}
-        </span>
+}> = ({ list, checks, before, actions, table }) => {
+  const { data: roles } = useGetHubRolesQuery();
+  return (
+    <section
+      aria-label={c[list].title}
+      data-testid={`hub-decision-${list}`}
+      className="flex flex-col border border-solid border-border-medium bg-white"
+    >
+      <div className="flex flex-col gap-3 px-4 pb-4 pt-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h3 className="m-0 text-lg font-semibold">{c[list].title}</h3>
+          <span className="text-sm text-typography-700">
+            {c.count(requiredIn(checks), checks.length)}
+          </span>
+        </div>
+        <p className="m-0 text-sm text-typography-700">{c[list].about}</p>
+        {before}
+        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      <p className="m-0 text-sm text-typography-700">{c[list].about}</p>
-      {before}
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </div>
-    {table}
-    <p className="m-0 bg-primary-50 px-4 py-3.5 text-sm">
-      <strong className="font-semibold">{c.then}</strong> {c[list].then}
-    </p>
-  </section>
-);
+      {table}
+      <p className="m-0 bg-primary-50 px-4 py-3.5 text-sm">
+        <strong className="font-semibold">{c.then}</strong> {c[list].then(whoDecides(roles))}
+      </p>
+    </section>
+  );
+};
 
 const cell =
   "px-3 py-1.5 max-md:flex max-md:flex-col max-md:gap-1 max-md:p-0 max-md:before:text-xs max-md:before:text-typography-700 max-md:before:content-[attr(data-label)]";
