@@ -117,6 +117,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .inline-block {
     display: inline-block
 }
+.inline {
+    display: inline
+}
 .flex {
     display: flex
 }
@@ -186,6 +189,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .max-h-\[85vh\] {
     max-height: 85vh
 }
+.max-h-full {
+    max-height: 100%
+}
 .min-h-0 {
     min-height: 0px
 }
@@ -252,6 +258,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-full {
     width: 100%
 }
+.w-px {
+    width: 1px
+}
 .min-w-4 {
     min-width: 1rem
 }
@@ -293,6 +302,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .flex-1 {
     flex: 1 1 0%
+}
+.shrink {
+    flex-shrink: 1
 }
 .shrink-0 {
     flex-shrink: 0
@@ -481,6 +493,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .border-transparent {
     border-color: transparent
 }
+.border-b-ds-line-strong {
+    border-bottom-color: var(--ds-line-strong)
+}
 .bg-current {
     background-color: currentColor
 }
@@ -642,6 +657,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .text-right {
     text-align: right
 }
+.align-top {
+    vertical-align: top
+}
 .align-middle {
     vertical-align: middle
 }
@@ -689,6 +707,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .text-ds-warning {
     color: var(--ds-warning)
+}
+.text-inherit {
+    color: inherit
 }
 .underline {
     text-decoration-line: underline
@@ -932,6 +953,10 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     --tw-rotate: 180deg;
     transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
 }
+.group[data-dense] .group-data-\[dense\]\:py-ds-1 {
+    padding-top: var(--ds-space-1);
+    padding-bottom: var(--ds-space-1)
+}
 @media (min-width: 640px) {
     .sm\:flex-row {
         flex-direction: row
@@ -944,6 +969,15 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     .md\:hidden {
         display: none
     }
+}
+.\[\&\[data-sticky\]_thead\]\:sticky[data-sticky] thead {
+    position: sticky
+}
+.\[\&\[data-sticky\]_thead\]\:top-0[data-sticky] thead {
+    top: 0px
+}
+.\[\&\[data-sticky\]_thead\]\:z-10[data-sticky] thead {
+    z-index: 10
 }
 .\[\&_a\]\:text-ds-accent a {
     color: var(--ds-accent)
