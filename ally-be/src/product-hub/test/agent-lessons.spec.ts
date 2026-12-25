@@ -264,6 +264,7 @@ describe('Settings › Agent', () => {
       changed: jest.fn(async () => []),
       restore: jest.fn(async () => 'done' as const),
       overrules: jest.fn(async () => []),
+      results: jest.fn(async () => []),
       ...over,
     };
     const access = {
@@ -283,6 +284,7 @@ describe('Settings › Agent', () => {
     await expect(service.overrules(2)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+    await expect(service.results(2)).rejects.toBeInstanceOf(ForbiddenException);
     expect(store.remove).not.toHaveBeenCalled();
     expect(await service.remove(KEEPER, 'x')).toEqual({
       lessons: [],
@@ -314,6 +316,61 @@ describe('Settings › Agent', () => {
     await expect(service.remove(KEEPER, 'x')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  const sent = (
+    result: 'accepted' | 'edited' | 'rejected' | 'waiting',
+    decided: string | null,
+    lessonIds: string[] = [],
+  ) => ({
+    result,
+    lessonIds,
+    sentAt: new Date('2026-12-26T04:00:00Z'),
+    decidedAt: decided ? new Date(decided) : null,
+  });
+
+  it('says how the proposals written with a lesson did', async () => {
+    const { service } = make({
+      active: async () => [{ id: 'l1' }, { id: 'l2' }] as never,
+      results: async () => [
+        sent('accepted', '2026-12-27T04:00:00Z', ['l1']),
+        sent('edited', '2026-12-27T04:00:00Z', ['l1']),
+        sent('waiting', null, ['l1']),
+        sent('rejected', '2026-12-27T04:00:00Z'),
+      ],
+    });
+    expect((await service.list(KEEPER)).lessons.map((l) => l.results)).toEqual([
+      { accepted: 1, edited: 1, rejected: 0, waiting: 1 },
+      { accepted: 0, edited: 0, rejected: 0, waiting: 0 },
+    ]);
+  });
+
+  it('counts by the month in India, empty ones too, and says when lessons began', async () => {
+    const all = [
+      // 1 December in India.
+      sent('accepted', '2026-11-30T20:00:00Z'),
+      sent('rejected', '2027-02-03T04:00:00Z', ['l1']),
+      sent('waiting', null),
+    ];
+    const { service } = make({ results: async () => all });
+    const now = new Date('2027-02-10T04:00:00Z');
+    const none = { accepted: 0, edited: 0, rejected: 0 };
+    expect(await service.results(KEEPER, now)).toEqual({
+      months: [
+        { month: '2026-12', ...none, accepted: 1 },
+        { month: '2027-01', ...none },
+        { month: '2027-02', ...none, rejected: 1 },
+      ],
+      lessonsSince: '2026-12-26T04:00:00.000Z',
+    });
+    const later = new Date('2028-01-10T04:00:00Z');
+    const { months } = await service.results(KEEPER, later);
+    expect([months.length, months[0].month]).toEqual([12, '2027-02']);
+    const empty = make({ results: async () => [sent('waiting', null)] });
+    expect(await empty.service.results(KEEPER, now)).toEqual({
+      months: [],
+      lessonsSince: null,
+    });
   });
 
   it('gives the counts in one order, and only for checks it knows', async () => {

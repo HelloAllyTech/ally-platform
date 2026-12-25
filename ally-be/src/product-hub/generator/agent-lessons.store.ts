@@ -4,6 +4,7 @@ import { returnedRows } from '../front-door/hub-events';
 import {
   type ChangedLessonRow,
   type KeptLesson,
+  type ProposalResult,
   sameLesson,
 } from './agent-lessons.rules';
 import {
@@ -13,6 +14,12 @@ import {
   type LessonView,
   type OverruleView,
 } from './ask.constants';
+import {
+  peoplesEdits,
+  restsOnTestNote,
+  testWords,
+  type WrittenRow,
+} from './generator.store';
 import type { LessonCareChange } from './lessons.port';
 
 export const AGENT_LESSONS_STORE = Symbol('AGENT_LESSONS_STORE');
@@ -43,6 +50,8 @@ export interface AgentLessonsStorePort {
   restore(id: string, userId: number): Promise<RestoreResult>;
   /** Per check, what people decided on the proposals it doubted. */
   overrules(min: number): Promise<OverruleView[]>;
+  /** Every proposal sent to the product owners, and what came of it. No tests. */
+  results(): Promise<ProposalResult[]>;
 }
 
 /** Serialises every change to the lessons. */
@@ -286,6 +295,49 @@ export class AgentLessonsStore implements AgentLessonsStorePort {
       });
       return true;
     });
+  }
+
+  async results(): Promise<ProposalResult[]> {
+    const rows: (Omit<WrittenRow, 'edits'> & {
+      state: string;
+      lessonIds: string[];
+      sentAt: Date;
+      decidedAt: Date | null;
+      versions: WrittenRow['edits'][] | null;
+    })[] = await this.db.query(
+      `SELECT g."state", g."lessonIds", COALESCE(g."withOwnerAt", g."createdAt") AS "sentAt",
+              d."decidedAt", g."summary", g."prd", g."miniPrd", g."caseCriteriaSetId",
+              -- Every version: a later rewrite of the PRD can drop what someone changed.
+              CASE WHEN g."state" = 'accepted' THEN (
+                SELECT jsonb_agg(p."body"->'edits') FROM "product_hub_prd_versions" p
+                  JOIN "product_hub_opportunities" o ON o."ideaId" = p."ideaId"
+                 WHERE o."id" = g."opportunityId" AND p."status" = 'written') END AS "versions"
+         FROM "product_hub_generated_drafts" g
+         LEFT JOIN LATERAL (
+           SELECT x."status", x."feedback", x."decidedAt" FROM "product_hub_owner_decisions" x
+            WHERE x."generatedDraftId" = g."id" AND x."origin" = 'agent'
+              AND x."decidedBy" IS NOT NULL AND x."status" IN ('accepted', 'rejected')
+            ORDER BY x."decidedAt" DESC LIMIT 1) d ON d."status" = g."state"
+        WHERE (g."state" = 'with_owner' OR d."status" IS NOT NULL)
+          AND ltrim(g."title") NOT ILIKE '[TEST]%'
+          AND NOT ${testWords('d."feedback"')}
+          AND NOT ${restsOnTestNote('g."id"', '^\\s*')}`,
+    );
+    return rows.map((r) => ({
+      lessonIds: r.lessonIds,
+      sentAt: new Date(r.sentAt),
+      decidedAt: r.decidedAt ? new Date(r.decidedAt) : null,
+      result:
+        r.state === 'with_owner'
+          ? 'waiting'
+          : r.state === 'rejected'
+            ? 'rejected'
+            : (r.versions ?? []).some(
+                  (edits) => peoplesEdits({ ...r, edits }).length,
+                )
+              ? 'edited'
+              : 'accepted',
+    }));
   }
 
   async overrules(min: number): Promise<OverruleView[]> {

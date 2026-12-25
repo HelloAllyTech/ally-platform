@@ -1,14 +1,19 @@
-import React, { useState } from "react";
+import "@carbon/charts/styles.css";
+
+import React, { useMemo, useState } from "react";
 
 import {
   type HubAgentLesson,
   type HubAgentLessonChange,
   useGetHubAgentLessonsQuery,
   useGetHubAgentOverrulesQuery,
+  useGetHubAgentResultsQuery,
   useRemoveHubAgentLessonMutation,
   useRestoreHubAgentLessonMutation,
 } from "@api/productHubGenerator";
+import { StackedBarChart } from "@components/charts";
 
+import { PALETTE, stackedBarOpts } from "../../Analytics/chartKit";
 import { hubAgentCopy, shortDate } from "../copy";
 import { Button } from "../HubButton";
 import { InlineLoading, Modal } from "../HubControls";
@@ -18,6 +23,7 @@ import { Hint, SettingsBlock, Tick } from "./SettingsParts";
 
 const l = hubAgentCopy.settings.learned;
 const o = hubAgentCopy.settings.overruled;
+const b = hubAgentCopy.settings.better;
 
 /** Loading, or why there is nothing to show. */
 const NotLoaded: React.FC<{ query: HubQueryLike; failed: string }> = ({ query, failed }) =>
@@ -135,6 +141,14 @@ export const LearnedBlock: React.FC<{ use: boolean; onUse: (use: boolean) => voi
                     </span>
                     <span className="shrink-0">· {shortDate(x.createdAt)}</span>
                   </span>
+                  {x.results && (
+                    <span
+                      className="break-words text-sm text-typography-700"
+                      data-testid="hub-agent-lesson-results"
+                    >
+                      {l.results(x.results)}
+                    </span>
+                  )}
                 </div>
                 <Button
                   kind="ghost"
@@ -149,6 +163,7 @@ export const LearnedBlock: React.FC<{ use: boolean; onUse: (use: boolean) => voi
           })}
         </ul>
       )}
+      {lessons?.some(x => x.results) && <Hint>{l.resultsNote}</Hint>}
       {!!query.data?.changes?.length && <LessonChanges changes={query.data.changes} />}
       {removing && (
         <Modal
@@ -171,6 +186,65 @@ export const LearnedBlock: React.FC<{ use: boolean; onUse: (use: boolean) => voi
             <p className="m-0 text-typography-700">{l.confirm}</p>
           </div>
         </Modal>
+      )}
+    </SettingsBlock>
+  );
+};
+
+const KINDS = ["accepted", "edited", "rejected"] as const;
+const COLOURS = {
+  [b.accepted]: PALETTE.blue,
+  [b.edited]: PALETTE.teal,
+  [b.rejected]: PALETTE.magenta,
+};
+const monthName = (month: string) =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-GB", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+const bars = stackedBarOpts({ leftTitle: b.axis, colorScale: COLOURS, height: "240px" });
+/** Whole proposals only on the axis. */
+const wholeOnly = (tick: number | Date) => (Number.isInteger(Number(tick)) ? String(tick) : "");
+const OPTIONS = {
+  ...bars,
+  axes: { ...bars.axes, left: { ...bars.axes.left, ticks: { formatter: wholeOnly } } },
+};
+
+/** 12-26: accepted, edited and rejected proposals, month by month. The whole agent, not lessons. */
+export const GettingBetterBlock: React.FC = () => {
+  const query = useGetHubAgentResultsQuery();
+  const months = query.data?.months;
+  const data = useMemo(
+    () =>
+      (months ?? []).flatMap(m =>
+        KINDS.map(k => ({ group: b[k], key: monthName(m.month), value: m[k] })),
+      ),
+    [months],
+  );
+  if (isOlder(query)) return null;
+  const latest = months?.[months.length - 1];
+  const since = query.data?.lessonsSince;
+  return (
+    <SettingsBlock
+      title={b.title}
+      summary={months ? b.summary(data.reduce((n, d) => n + d.value, 0)) : ""}
+      testId="hub-block-better"
+    >
+      {!months ? (
+        <NotLoaded query={query} failed={b.failed} />
+      ) : !latest ? (
+        <p className="m-0 text-base">{b.none}</p>
+      ) : (
+        <>
+          <p className="m-0 text-base">{b.month(monthName(latest.month), latest)}</p>
+          <div className="min-w-0 overflow-hidden" data-testid="hub-agent-better-chart">
+            <StackedBarChart data={data} options={OPTIONS as never} />
+          </div>
+          <Hint>{since ? b.since(shortDate(since) ?? "") : b.notSince}</Hint>
+          <Hint>{b.note}</Hint>
+        </>
       )}
     </SettingsBlock>
   );

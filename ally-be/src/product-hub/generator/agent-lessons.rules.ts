@@ -6,7 +6,9 @@ import {
   type LessonChanged,
   type LessonChangeView,
   type LessonFrom,
+  type LessonResults,
   type LessonView,
+  type ProposalResults,
 } from './ask.constants';
 import type { LessonCareChange, NewLesson } from './lessons.port';
 
@@ -213,4 +215,69 @@ export function lessonChanges(rows: ChangedLessonRow[]): LessonChangeView[] {
       });
   }
   return [...out.values()];
+}
+
+/** One proposal product owners were sent, and what came of it. */
+export interface ProposalResult {
+  lessonIds: string[];
+  sentAt: Date;
+  result: 'accepted' | 'edited' | 'rejected' | 'waiting';
+  /** Null while it waits. */
+  decidedAt: Date | null;
+}
+
+export function lessonResults(id: string, all: ProposalResult[]) {
+  const out: LessonResults = {
+    accepted: 0,
+    edited: 0,
+    rejected: 0,
+    waiting: 0,
+  };
+  for (const p of all) if (p.lessonIds.includes(id)) out[p.result] += 1;
+  return out;
+}
+
+const IST_MS = 5.5 * 60 * 60_000;
+/** Months since year 0, in India. */
+const monthNo = (d: Date) => {
+  const ist = new Date(d.getTime() + IST_MS);
+  return ist.getUTCFullYear() * 12 + ist.getUTCMonth();
+};
+
+/** Every month from the first decision to now, the empty ones too; at most the last `most`. */
+export function resultsByMonth(
+  all: ProposalResult[],
+  now: Date,
+  most: number,
+): ProposalResults {
+  const decided = all.flatMap((p) =>
+    p.decidedAt && p.result !== 'waiting'
+      ? [{ at: monthNo(p.decidedAt), result: p.result }]
+      : [],
+  );
+  const used = all.filter((p) => p.lessonIds.length).map((p) => +p.sentAt);
+  const lessonsSince = used.length
+    ? new Date(Math.min(...used)).toISOString()
+    : null;
+  if (!decided.length) return { months: [], lessonsSince };
+  const last = monthNo(now);
+  const first = Math.max(
+    Math.min(...decided.map((d) => d.at)),
+    last - most + 1,
+  );
+  const months = Array.from(
+    { length: Math.max(0, last - first + 1) },
+    (_, i) => {
+      const at = first + i;
+      const of = (result: string) =>
+        decided.filter((d) => d.at === at && d.result === result).length;
+      return {
+        month: `${Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, '0')}`,
+        accepted: of('accepted'),
+        edited: of('edited'),
+        rejected: of('rejected'),
+      };
+    },
+  );
+  return { months, lessonsSince };
 }

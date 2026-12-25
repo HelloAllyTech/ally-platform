@@ -564,10 +564,17 @@ const like = (words: string[], column: string, params: unknown[]): string =>
     : '';
 
 /** Whether a draft rests on a note written while testing the Hub (`[TEST]`; `at`: where in it). */
-const restsOnTestNote = (draftId: string, at: string): string => `EXISTS (
+export const restsOnTestNote = (
+  draftId: string,
+  at: string,
+): string => `EXISTS (
   SELECT 1 FROM "product_hub_draft_signals" ts
     JOIN "product_hub_notes" tn ON tn."id" = ts."noteId"
    WHERE ts."draftId" = ${draftId} AND tn."body" ~* '${at}\\[test\\]')`;
+
+/** A decision made while trying the Hub out, by its words: `[TEST]`, or only "Test opportunity". */
+export const testWords = (feedback: string): string =>
+  `COALESCE(${feedback}, '') ~* '\\[test\\]|^\\s*test( opportunity| proposal| data| idea)?[.!]?\\s*$'`;
 
 /** The Opportunity's current PRD, which carries what people changed. */
 const EDITS_JOIN = `
@@ -577,7 +584,7 @@ const EDITS_JOIN = `
             WHERE p."ideaId" = o."ideaId" AND p."status" = 'written'
             ORDER BY p."version" DESC LIMIT 1) v ON true`;
 
-type WrittenRow = Pick<
+export type WrittenRow = Pick<
   GeneratedDraftRow,
   'summary' | 'prd' | 'miniPrd' | 'caseCriteriaSetId'
 > & {
@@ -585,7 +592,7 @@ type WrittenRow = Pick<
 };
 
 /** The sections a person rewrote, as the agent wrote them and as they are now. */
-function peoplesEdits(r: WrittenRow) {
+export function peoplesEdits(r: WrittenRow) {
   const wrote = draftPrdSections(r);
   return Object.entries(r.edits ?? {})
     .filter(
@@ -1238,7 +1245,7 @@ export class GeneratorStore implements GeneratorStorePort {
          ${EDITS_JOIN}
         WHERE g."lessonIds" && $1::uuid[]
           AND ltrim(g."title") NOT ILIKE '[TEST]%'
-          AND COALESCE(d."feedback", '') NOT ILIKE '%[TEST]%'
+          AND NOT ${testWords('d."feedback"')}
           AND NOT ${restsOnTestNote('g."id"', '^\\s*')}
         ORDER BY d."decidedAt" DESC LIMIT $2`,
       [lessonIds, limit],

@@ -170,6 +170,21 @@ export interface HubAgentLesson {
   from: "rejected" | "declined" | "edited" | "answered" | "check";
   about: string | null;
   createdAt: string;
+  /** How the proposals written with it did. Not from an older ally-be. */
+  results?: HubProposalCounts & { waiting: number };
+}
+
+/** What product owners made of some proposals; the three never overlap. */
+export interface HubProposalCounts {
+  accepted: number;
+  edited: number;
+  rejected: number;
+}
+
+/** By the month of the decision (YYYY-MM), the oldest first. */
+export interface HubProposalResults {
+  months: ({ month: string } & HubProposalCounts)[];
+  lessonsSince: string | null;
 }
 
 /** 12-25: a change the agent made to its lessons by itself. */
@@ -425,6 +440,10 @@ export const productHubGeneratorApi = baseAPI.injectEndpoints({
       query: id => ({ url: P.HUB_AGENT_LESSON_REMOVE(id), method: HttpMethod.POST }),
       invalidatesTags: (_r, error) => (error ? [] : [TAG_TYPES.PRODUCT_HUB_SETTINGS, tag]),
     }),
+    getHubAgentResults: builder.query<HubProposalResults, void>({
+      query: () => ({ url: P.HUB_AGENT_RESULTS, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
     getHubAgentOverrules: builder.query<{ overrules: HubOverrule[] }, void>({
       query: () => ({ url: P.HUB_AGENT_OVERRULES, method: HttpMethod.GET }),
       providesTags: all,
@@ -451,5 +470,6 @@ export const {
   useGetHubAgentLessonsQuery,
   useRemoveHubAgentLessonMutation,
   useRestoreHubAgentLessonMutation,
+  useGetHubAgentResultsQuery,
   useGetHubAgentOverrulesQuery,
 } = productHubGeneratorApi;

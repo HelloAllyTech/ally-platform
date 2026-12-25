@@ -23,7 +23,16 @@ vi.mock("@api/productHubDecisionRules", () => ({
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
-const { LearnedBlock, OverruledBlock } = await import("../settings/AgentLearning");
+const chart = vi.hoisted(() => ({ data: [] as unknown[] }));
+vi.mock("@components/charts", () => ({
+  StackedBarChart: (p: { data: unknown[] }) => {
+    chart.data = p.data;
+    return null;
+  },
+}));
+
+const { GettingBetterBlock, LearnedBlock, OverruledBlock } =
+  await import("../settings/AgentLearning");
 const { AgentHistoryPanel } = await import("../settings/SettingsHistory");
 const { HubAgentRunPage } = await import("../settings/AgentRuns");
 const { DraftWithQuestions } = await import("../needs-you/DraftWithQuestions");
@@ -117,6 +126,7 @@ beforeEach(() => {
   audit.current = [];
   generatorApi.lessons.current = undefined;
   generatorApi.overrules.current = undefined;
+  generatorApi.results.current = undefined;
 });
 
 describe("Settings › Agent: what it has learned", () => {
@@ -204,6 +214,53 @@ describe("Settings › Agent: what it has learned", () => {
     generatorApi.lessons.current = { lessons: [] };
     open(<LearnedBlock use onUse={() => {}} />);
     expect(screen.getByText(/^Nothing yet\. Lessons appear here after/)).toBeTruthy();
+  });
+
+  it.each([
+    [[5, 2, 1, 0], "Used in 8 proposals: 5 accepted, 2 edited, 1 rejected"],
+    [[1, 0, 0, 2], "Used in 3 proposals: 1 accepted, 2 not decided yet"],
+    [[0, 0, 0, 1], "Used in 1 proposal, not decided yet"],
+    [[0, 0, 0, 3], "Used in 3 proposals, none decided yet"],
+    [[0, 0, 0, 0], "Not used in a proposal yet"],
+  ])("says how a lesson's proposals did: %j", ([accepted, edited, rejected, waiting], said) => {
+    generatorApi.lessons.current = {
+      lessons: [
+        {
+          id: "l1",
+          text: "Give one number.",
+          from: "check",
+          about: null,
+          createdAt: "2026-12-24T06:00:00Z",
+          results: { accepted, edited, rejected, waiting },
+        },
+      ],
+    };
+    open(<LearnedBlock use onUse={() => {}} />);
+    expect(screen.getByTestId("hub-agent-lesson-results").textContent).toBe(said);
+    expect(screen.getByText(/not that the lesson caused it/)).toBeTruthy();
+  });
+
+  it("draws the decisions month by month, and says when lessons began", () => {
+    generatorApi.results.current = {
+      months: [
+        { month: "2026-12", accepted: 1, edited: 0, rejected: 2 },
+        { month: "2027-01", accepted: 3, edited: 1, rejected: 0 },
+      ],
+      lessonsSince: "2026-12-28T06:00:00Z",
+    };
+    open(<GettingBetterBlock />);
+    expect(screen.getByText("7 decided")).toBeTruthy();
+    expect(chart.data).toHaveLength(6);
+    expect(chart.data[2]).toEqual({ group: "Rejected", key: "Dec 2026", value: 2 });
+    expect(screen.getByText("Jan 2027: 3 accepted, 1 edited, 0 rejected.")).toBeTruthy();
+    expect(screen.getByText("First proposal written with a lesson: 28 Dec.")).toBeTruthy();
+  });
+
+  it("says so before anything is decided", () => {
+    generatorApi.results.current = { months: [], lessonsSince: null };
+    open(<GettingBetterBlock />);
+    expect(screen.getByText(/^No decisions yet\. This fills in/)).toBeTruthy();
+    expect(screen.queryByTestId("hub-agent-better-chart")).toBeNull();
   });
 
   it("counts how doubts were decided, and says so in one line before there are enough", () => {

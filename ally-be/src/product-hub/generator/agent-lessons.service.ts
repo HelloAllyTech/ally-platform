@@ -6,7 +6,12 @@ import {
 } from '@nestjs/common';
 import { LoggerService } from 'src/logger/logger.service';
 import { ProductHubAccessService } from '../service/product-hub-access.service';
-import { lessonChanges, withLessons } from './agent-lessons.rules';
+import {
+  lessonChanges,
+  lessonResults,
+  resultsByMonth,
+  withLessons,
+} from './agent-lessons.rules';
 import {
   AGENT_LESSONS_STORE,
   type AgentLessonsStorePort,
@@ -63,7 +68,14 @@ export class AgentLessonsService implements LessonsPort {
       this.store.active(),
       this.store.changed(ASK_LIMITS.LESSON_CHANGES_DAYS),
     ]);
-    return { lessons, changes: lessonChanges(changed) };
+    const all = lessons.length ? await this.store.results() : [];
+    return {
+      lessons: lessons.map((l) => ({
+        ...l,
+        results: lessonResults(l.id, all),
+      })),
+      changes: lessonChanges(changed),
+    };
   }
 
   /** Undoes a change of the agent's; it leaves what a person put back alone from then on. */
@@ -88,6 +100,16 @@ export class AgentLessonsService implements LessonsPort {
       throw new NotFoundException('That lesson does not exist.');
     this.logger.info(`[PRODUCT_HUB_LESSONS] removed=${id} by=${userId}`);
     return this.view();
+  }
+
+  /** How proposals did, month by month: the whole agent, not its lessons alone. */
+  async results(userId: number, now = new Date()) {
+    await this.access.assertSettings(userId);
+    return resultsByMonth(
+      await this.store.results(),
+      now,
+      ASK_LIMITS.RESULT_MONTHS,
+    );
   }
 
   async overrules(userId: number) {

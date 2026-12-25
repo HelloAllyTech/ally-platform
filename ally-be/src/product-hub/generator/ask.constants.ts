@@ -99,6 +99,8 @@ export const ASK_LIMITS = {
   EXAMPLES_MIN: 2,
   /** A check's overrule count shows once a person has decided this many. */
   OVERRULE_MIN: 3,
+  /** Months of decisions Settings shows. */
+  RESULT_MONTHS: 12,
 } as const;
 
 /** `GET hub-agent/lessons` */
@@ -125,6 +127,27 @@ export interface LessonChangeView extends LessonChanged {
   at: string;
   /** Not once the lesson that stands there now was itself changed or removed. */
   canUndo: boolean;
+}
+
+/** What product owners made of some proposals. The three never overlap. */
+export interface ProposalCounts {
+  /** Accepted, and nobody changed it. */
+  accepted: number;
+  /** Accepted, and a person changed its words. */
+  edited: number;
+  rejected: number;
+}
+
+/** One lesson's proposals. How they did; never that the lesson caused it. */
+export interface LessonResults extends ProposalCounts {
+  waiting: number;
+}
+
+/** `GET hub-agent/results`: by the month (IST) of the decision, the oldest first. */
+export interface ProposalResults {
+  months: ({ month: string } & ProposalCounts)[];
+  /** When the first proposal was written with a lesson; null until one is. */
+  lessonsSince: string | null;
 }
 
 /** `GET hub-agent/overrules`: only checks with enough decisions. */

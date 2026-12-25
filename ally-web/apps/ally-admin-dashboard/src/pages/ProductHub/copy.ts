@@ -3504,6 +3504,22 @@ export const hubAgentCopy = {
         answered: "From an answer",
         check: "From its own checks",
       } as Record<string, string>,
+      results: (r: { accepted: number; edited: number; rejected: number; waiting: number }) => {
+        const decided = r.accepted + r.edited + r.rejected;
+        const all = decided + r.waiting;
+        if (!all) return "Not used in a proposal yet";
+        const used = `Used in ${all === 1 ? "1 proposal" : `${all} proposals`}`;
+        if (!decided) return `${used}, ${all === 1 ? "not" : "none"} decided yet`;
+        const parts = [
+          r.accepted && `${r.accepted} accepted`,
+          r.edited && `${r.edited} edited`,
+          r.rejected && `${r.rejected} rejected`,
+          r.waiting && `${r.waiting} not decided yet`,
+        ];
+        return `${used}: ${parts.filter(Boolean).join(", ")}`;
+      },
+      resultsNote:
+        "The counts show how those proposals did, not that the lesson caused it. Edited means accepted, then changed by a person.",
       remove: "Remove",
       removeName: (text: string) => `Remove: ${text}`,
       confirmTitle: "Remove this lesson?",
@@ -3529,6 +3545,22 @@ export const hubAgentCopy = {
         more: (n: number) => `Show ${n} more`,
       },
       cancel: "Cancel",
+    },
+    better: {
+      title: "Are proposals getting better?",
+      summary: (n: number) =>
+        n === 0 ? "No decisions yet" : n === 1 ? "1 decided" : `${n} decided`,
+      none: "No decisions yet. This fills in as product owners accept or reject the agent's proposals.",
+      failed: "Couldn't load these counts.",
+      accepted: "Accepted",
+      edited: "Edited",
+      rejected: "Rejected",
+      axis: "Proposals",
+      month: (name: string, r: { accepted: number; edited: number; rejected: number }) =>
+        `${name}: ${r.accepted} accepted, ${r.edited} edited, ${r.rejected} rejected.`,
+      since: (when: string) => `First proposal written with a lesson: ${when}.`,
+      notSince: "No proposal has been written with a lesson yet.",
+      note: "By the month of the decision, tests left out. Edited means accepted, then changed by a person. The agent also started asking people questions in December 2026, so a change here isn't from its lessons alone.",
     },
     overruled: {
       title: "Doubts and decisions",
