@@ -746,6 +746,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
         id="admin-nav-sidebar"
         ref={sidebarRef}
         data-testid="admin-sidebar"
+        data-focus-hide
         onMouseEnter={() => isHoverExpandEnabled && setIsHovered(true)}
         onMouseLeave={() => isHoverExpandEnabled && setIsHovered(false)}
         className={`flex flex-col h-dvh md:h-screen bg-white border-r border-border-light transition-all duration-200 fixed inset-y-0 left-0 z-[70] max-w-[85vw] ${
