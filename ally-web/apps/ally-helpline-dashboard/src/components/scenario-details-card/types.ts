@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export interface ScenarioDetailsCardProps {
   coverImage: string;
   coverVideo?: string;
@@ -19,6 +21,12 @@ export interface ScenarioDetailsCardProps {
    * 0 leaves the card exactly as it was.
    */
   attemptCount?: number;
+  /**
+   * Choices that shape the session (its language), shown in the footer right
+   * above Start so they are seen at the moment of starting, not missed above
+   * the card.
+   */
+  beforeStart?: ReactNode;
 }
 
 export interface TriggerChipItemWarning {

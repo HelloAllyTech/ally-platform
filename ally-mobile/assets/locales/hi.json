@@ -716,7 +716,8 @@
       "modal": {
         "headerTitle": "रोल प्ले",
         "headerSubtitle": "विवरण"
-      }
+      },
+      "language": "भाषा"
     },
     "evaluationChecklist": "मूल्यांकन चेकलिस्ट"
   },

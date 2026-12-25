@@ -716,7 +716,8 @@
       "modal": {
         "headerTitle": "Role play",
         "headerSubtitle": "Details"
-      }
+      },
+      "language": "Language"
     },
     "evaluationChecklist": "Evaluation Checklist"
   },
