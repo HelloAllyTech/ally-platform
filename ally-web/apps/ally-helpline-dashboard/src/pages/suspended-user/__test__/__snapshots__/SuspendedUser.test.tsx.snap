@@ -29,12 +29,17 @@ exports[`SuspendedUser > should match snapshot when fully rendered 1`] = `
             administrator for assistance
           </div>
         </div>
-        <button
-          class="border border-secondary-700 rounded-full px-5 py-3 sm:py-2 font-tertiary mt-8"
-          type="button"
+        <div
+          class="mt-8"
         >
-          Go to login
-        </button>
+          <button
+            class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-ds-surface text-ds-ink border border-ds-line-strong hover:bg-ds-sunken h-ds-control px-ds-4 ds-type-label"
+            data-variant="secondary"
+            type="button"
+          >
+            Go to login
+          </button>
+        </div>
       </div>
     </div>
   </div>

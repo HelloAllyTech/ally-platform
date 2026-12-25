@@ -4,6 +4,7 @@ import EmojiPicker, { EmojiClickData } from "emoji-picker-react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Emoji } from "@assets";
 
 const PICKER_WIDTH = 320;
@@ -12,14 +13,12 @@ const PICKER_HEIGHT = 400;
 export interface EmojiPickerTriggerProps {
   onEmojiClick: (emoji: string) => void;
   className?: string;
-  buttonClassName?: string;
   isExpired?: boolean;
 }
 
 export const EmojiPickerTrigger = ({
   onEmojiClick,
   className = "",
-  buttonClassName = "",
   isExpired = false,
 }: EmojiPickerTriggerProps) => {
   const { t } = useTranslation();
@@ -80,16 +79,15 @@ export const EmojiPickerTrigger = ({
 
   return (
     <div className={`relative flex-shrink-0 ${className}`} ref={containerRef}>
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
+        variant="ghost"
+        iconOnly
         onClick={() => setIsOpen(prev => !prev)}
         aria-label={t("review.details.insertEmoji")}
-        className={`w-9 h-9 flex items-center justify-center hover:bg-neutral-50 text-xl transition-colors ${buttonClassName} ${isExpired ? "opacity-50 cursor-not-allowed" : ""}`}
         disabled={isExpired}
-      >
-        <Emoji />
-      </button>
+        icon={<Emoji />}
+      />
       {isOpen &&
         position &&
         createPortal(

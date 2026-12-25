@@ -1,5 +1,6 @@
 import { FC } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { ArrowUp } from "@assets";
 
 import CommentItem from "./CommentItem";
@@ -22,7 +23,7 @@ const CommentsSection: FC<CommentsSectionProps> = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="w-full h-[0.5px] bg-[#d6cdbe]" />
+      <div className="w-full h-[0.5px] bg-ds-line" />
 
       <div className="flex flex-col gap-4">
         {comments.map(comment => (
@@ -32,25 +33,24 @@ const CommentsSection: FC<CommentsSectionProps> = ({
 
       {handleShowMore && (
         <div className="flex flex-row items-center px-[6px]">
-          <button
-            onClick={handleShowMore}
-            className="font-primary font-medium text-xs sm:text-sm leading-[1.5] text-primary-500 hover:underline flex flex-row items-center justify-center gap-2.5"
-          >
+          <Button variant="link" size="sm" onClick={handleShowMore}>
             Show more
-          </button>
+          </Button>
         </div>
       )}
 
       {collapseComments && (
-        <button
-          onClick={collapseComments}
-          aria-label="Collapse comments"
-          aria-expanded="true"
-          className="font-primary font-normal text-base text-typography-800 text-center hover:underline flex flex-row items-center justify-center gap-2.5"
-        >
-          <span>Collapse</span>
-          <ArrowUp aria-hidden="true" className="shrink-0" />
-        </button>
+        <div className="flex justify-center">
+          <Button
+            variant="link"
+            onClick={collapseComments}
+            aria-label="Collapse comments"
+            aria-expanded="true"
+            icon={<ArrowUp aria-hidden="true" className="shrink-0" />}
+          >
+            Collapse
+          </Button>
+        </div>
       )}
     </div>
   );

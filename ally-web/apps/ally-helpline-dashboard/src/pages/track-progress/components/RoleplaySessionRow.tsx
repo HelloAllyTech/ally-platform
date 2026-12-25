@@ -3,6 +3,7 @@ import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { ArrowRight } from "@assets";
 import { TrackRoleplaySessionFeedback } from "@types";
 
@@ -30,13 +31,12 @@ export const RoleplaySessionRow: FC<RoleplaySessionRowProps> = ({ session }) => 
     : null;
 
   return (
-    <button
+    <RowButton
       onClick={() =>
         navigate(sessionResultsRoute(session.scenarioSessionId, !!session.isLabRoleplay))
       }
-      className="flex w-full items-center justify-between gap-3 rounded-xl border border-border-light p-3 text-left transition-colors hover:bg-background-secondary"
     >
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-typography-900">
           {session.trackItemTitle ?? t("tracks2.progressDashboard.untitledSession")}
         </p>
@@ -51,6 +51,6 @@ export const RoleplaySessionRow: FC<RoleplaySessionRowProps> = ({ session }) => 
         </p>
       </div>
       <ArrowRight />
-    </button>
+    </RowButton>
   );
 };

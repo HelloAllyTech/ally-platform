@@ -433,7 +433,7 @@ describe("SelectableText Component", () => {
         />,
       );
       const span = container.querySelector("span");
-      expect(span).toHaveClass("bg-[#eae7de]");
+      expect(span).toHaveClass("bg-ds-sunken");
     });
 
     it("should have cursor-pointer for segments with comments (not part of new selection)", () => {
@@ -630,7 +630,7 @@ describe("SelectableText Component", () => {
       expect(addButton).toHaveClass(
         "shadow-lg",
         "border",
-        "rounded-[100px]",
+        "rounded-ds-full",
         "bg-white",
         "cursor-pointer",
       );

@@ -3,6 +3,7 @@ import { FC, useEffect, useRef } from "react";
 import { AlertCircle, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { HELPLINE_TALKER_SYSTEM_KINDS } from "@constants/helpline";
 
 import { ResourcesCard } from "./ResourcesCard";
@@ -152,13 +153,13 @@ export const TalkerMessageList: FC<TalkerMessageListProps> = ({
                       }`,
                     )}
                     {message.failure !== "too_long" && message.failure !== "chat_ended" && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => onRetry(message.clientMessageId as string)}
-                        className="min-h-[40px] rounded-full border border-destructive-300 px-3 font-medium md:min-h-[32px] text-destructive-700 hover:bg-destructive-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                       >
                         {t("helplineTalker.chat.retry")}
-                      </button>
+                      </Button>
                     )}
                   </span>
                 )}

@@ -3,6 +3,7 @@ import { FC, ReactNode, useState } from "react";
 import { Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { HELPLINE_STAGES } from "@constants/helpline";
 import type {
   AckRiskFlagBody,
@@ -59,38 +60,38 @@ const Thumbs: FC<{
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-1">
-      <button
-        type="button"
+      <Button
+        variant={value === "UP" ? "secondary" : "ghost"}
+        size="sm"
+        iconOnly
         aria-label={t("helplineWorkspace.copilot.helpful")}
         aria-pressed={value === "UP"}
         disabled={disabled}
         onClick={() => onRate("UP")}
-        className={`inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:h-8 md:w-8 ${
-          value === "UP" ? "text-primary-600" : "text-typography-600"
-        }`}
-      >
-        <ThumbsUp
-          aria-hidden="true"
-          className="h-4 w-4"
-          fill={value === "UP" ? "currentColor" : "none"}
-        />
-      </button>
-      <button
-        type="button"
+        icon={
+          <ThumbsUp
+            aria-hidden="true"
+            className="h-4 w-4"
+            fill={value === "UP" ? "currentColor" : "none"}
+          />
+        }
+      />
+      <Button
+        variant={value === "DOWN" ? "secondary" : "ghost"}
+        size="sm"
+        iconOnly
         aria-label={t("helplineWorkspace.copilot.notHelpful")}
         aria-pressed={value === "DOWN"}
         disabled={disabled}
         onClick={() => onRate("DOWN")}
-        className={`inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:h-8 md:w-8 ${
-          value === "DOWN" ? "text-primary-600" : "text-typography-600"
-        }`}
-      >
-        <ThumbsDown
-          aria-hidden="true"
-          className="h-4 w-4"
-          fill={value === "DOWN" ? "currentColor" : "none"}
-        />
-      </button>
+        icon={
+          <ThumbsDown
+            aria-hidden="true"
+            className="h-4 w-4"
+            fill={value === "DOWN" ? "currentColor" : "none"}
+          />
+        }
+      />
     </div>
   );
 };
@@ -243,13 +244,9 @@ export const CopilotPanel: FC<CopilotPanelProps> = ({
           testId="final-summary"
           aside={
             canEditSummary && (
-              <button
-                type="button"
-                onClick={onEditFinalSummary}
-                className="min-h-[40px] rounded-full border border-border-medium px-3 py-1 font-primary text-xs text-typography-900 hover:bg-background-secondary md:min-h-0"
-              >
+              <Button variant="secondary" size="xs" onClick={onEditFinalSummary}>
                 {t("helplineWorkspace.copilot.editSummary")}
-              </button>
+              </Button>
             )
           }
         >
@@ -311,14 +308,14 @@ export const CopilotPanel: FC<CopilotPanelProps> = ({
                           {/* Named "Use this suggestion" (visible text stays "Use"); what it does
                               is its description, so a screen reader says the name first. */}
                           <WithTooltip label={t("helplineWorkspace.copilot.useHint")}>
-                            <button
-                              type="button"
+                            <Button
+                              variant="secondary"
+                              size="xs"
                               aria-label={t("helplineWorkspace.copilot.useLabel")}
                               onClick={() => onUseSuggestion(suggestion, suggestionMessage.id)}
-                              className="min-h-[40px] rounded-full bg-white px-3 font-primary text-xs font-medium text-typography-900 shadow-sm md:min-h-[32px] hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                             >
                               {t("helplineWorkspace.copilot.use")}
-                            </button>
+                            </Button>
                           </WithTooltip>
                           <Thumbs
                             value={ratingFor(suggestionMessage, suggestion.index)}

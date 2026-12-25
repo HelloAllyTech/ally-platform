@@ -3,6 +3,7 @@ import { forwardRef, KeyboardEvent, useImperativeHandle, useRef } from "react";
 import { Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { HELPLINE_LIMITS } from "@constants/helpline";
 
@@ -90,15 +91,13 @@ export const StaffComposer = forwardRef<StaffComposerHandle, StaffComposerProps>
               maxLines={8}
             />
           </div>
-          <button
-            type="button"
+          <Button
+            iconOnly
             onClick={onSend}
             disabled={!canSend}
             aria-label={t("helplineWorkspace.chat.send")}
-            className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary-500 text-white hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:opacity-50"
-          >
-            <Send aria-hidden="true" className="h-5 w-5" />
-          </button>
+            icon={<Send aria-hidden="true" className="h-5 w-5" />}
+          />
         </div>
         {value.length >= HELPLINE_LIMITS.MESSAGE_COUNTER_FROM && (
           <p

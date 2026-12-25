@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { differenceInMinutes } from "date-fns";
 import { useTranslation } from "react-i18next";
 
+import { Button as DsButton, Tag, Textarea } from "@ally-ui-mono/design-system";
 import { CustomImage, CustomVideo, htmlToPlainText } from "@ally-ui-mono/ui-shared/index";
 import { ArrowDownBlue, CloseIcon, ScribeImage } from "@assets";
 import { Button, EmojiPickerTrigger } from "@components";
@@ -38,14 +39,14 @@ const ModalHeader = ({ title, onClose }: { title: string; onClose: () => void })
   return (
     <div className="flex items-center justify-between border-b border-border pb-3 text-lg">
       {title}
-      <button
-        type="button"
+      <DsButton
+        variant="ghost"
+        size="sm"
+        iconOnly
         onClick={onClose}
         aria-label={t("common.close")}
-        className="inline-flex shrink-0 items-center justify-center p-2.5 -m-2.5 md:p-0 md:m-0"
-      >
-        <CloseIcon />
-      </button>
+        icon={<CloseIcon />}
+      />
     </div>
   );
 };
@@ -76,17 +77,16 @@ const NoteTextarea = ({
 
   return (
     <div className="flex flex-col gap-2 relative">
-      <textarea
+      <Textarea
         ref={textareaRef}
         placeholder={t("review.details.addNotePlaceholder")}
         maxLength={NOTE_MAX_LENGTH}
         onChange={handleInput}
         disabled={isExpired}
-        className={`flex-1 pr-[40px] max-h-40 outline-none border-none placeholder:text-typography-400 placeholder:text-md font-primary text-md font-normal overflow-y-auto resize-none custom-scrollbar ${isExpired ? "opacity-50 cursor-not-allowed bg-white" : ""}`}
         value={note ?? ""}
       />
       {!isExpired && (
-        <span className="text-typography-500 absolute bottom-0 right-0 text-sm font-primary text-right">
+        <span className="text-typography-500 absolute bottom-2 right-3 text-sm font-primary text-right">
           {currentLength}/{NOTE_MAX_LENGTH}
         </span>
       )}
@@ -151,11 +151,7 @@ const DescriptionToggle = ({
   const { t } = useTranslation();
   if (!description) return null;
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      className="text-md font-medium text-primary-600 hover:text-primary-700 text-left"
-    >
+    <DsButton variant="link" onClick={onToggle}>
       {isExpanded ? (
         <span className="flex">
           {t("common.viewLess")} <ArrowDownBlue className="rotate-180 w-8 h-8" />
@@ -166,7 +162,7 @@ const DescriptionToggle = ({
           <ArrowDownBlue className="w-8 h-8" />
         </span>
       )}
-    </button>
+    </DsButton>
   );
 };
 
@@ -214,8 +210,8 @@ const ScenarioDetails = ({
         <ScenarioMedia scenario={scenario} />
       </div>
       <div className="flex flex-col gap-2 w-full sm:w-2/3">
-        <div className="text-xs bg-[#ede4e8] text-[#5a3f50] px-2 w-fit font-normal rounded-[3px]">
-          {tag === TagType.SIMULATION ? t("common.simulation") : t("common.scribe")}
+        <div className="w-fit">
+          <Tag>{tag === TagType.SIMULATION ? t("common.simulation") : t("common.scribe")}</Tag>
         </div>
         <h3 className="text-lg text-typography-900">{scenario.title}</h3>
         <div className="flex flex-col gap-1">
@@ -266,8 +262,10 @@ const ScribeDetails = ({ scribeSession, tag }: { scribeSession: any; tag: TagTyp
         <ScribeImage />
       </div>
       <div className="flex flex-col gap-2 w-full sm:w-2/3">
-        <div className="text-xs bg-[#f3e6c9] text-[#E65100] px-2 w-fit font-normal rounded-[3px]">
-          {tag === TagType.SCRIBE ? t("common.scribe") : t("common.simulation")}
+        <div className="w-fit">
+          <Tag tone="warning">
+            {tag === TagType.SCRIBE ? t("common.scribe") : t("common.simulation")}
+          </Tag>
         </div>
         <h3 className="text-lg text-typography-900">
           {scribeSession?.details?.callInfo?.summaryName}

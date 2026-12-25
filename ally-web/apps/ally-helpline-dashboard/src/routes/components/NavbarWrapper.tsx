@@ -4,6 +4,7 @@ import { MenuIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { NavSideBar } from "@components";
 import { excludeNavBar, navBarOptions, TabId, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 import { useUser, useAchievementBadgeModal } from "@hooks";
@@ -91,17 +92,16 @@ const NavbarWrapper: FC<{ children: React.ReactNode }> = ({ children }) => {
         {showNavbar && (
           <div className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-1 border-b border-border-light bg-white px-2 md:hidden">
             {/* 44px target: the only way into navigation on a phone. */}
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              iconOnly
               onClick={toggleSidebar}
               aria-label={t("nav.sidebar.expand")}
               aria-expanded={isSidebarOpen}
               aria-controls="app-nav-sidebar"
               data-testid="nav-sidebar-hamburger"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-            >
-              <MenuIcon aria-hidden="true" />
-            </button>
+              icon={<MenuIcon aria-hidden="true" />}
+            />
             {activeTitle && (
               <span
                 className="min-w-0 truncate font-primary text-lg text-typography-900"

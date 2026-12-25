@@ -3,6 +3,7 @@ import { FC, ReactNode, createContext, useContext, useState } from "react";
 import { ChevronDown, CircleDashed, Sprout, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { DebriefSkillWord } from "@types";
 
 import { useIsAnyBeingRead, useIsBeingRead } from "./ReadAloudControls";
@@ -33,13 +34,11 @@ export const Quote: FC<{ text: string; anchor?: string }> = ({ text, anchor }) =
         </span>
       </blockquote>
       {seeMoment && (
-        <button
-          type="button"
-          onClick={() => seeMoment(text)}
-          className="inline-flex min-h-[44px] items-center self-start rounded-md px-2 font-primary text-xs font-semibold text-primary-700 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
-        >
-          {t("postSim.debrief.momentLabel")}
-        </button>
+        <div className="self-start">
+          <Button variant="ghost" size="sm" onClick={() => seeMoment(text)}>
+            {t("postSim.debrief.momentLabel")}
+          </Button>
+        </div>
       )}
     </div>
   );
@@ -88,20 +87,14 @@ export const Card: FC<{
     >
       <h3 className="font-primary text-base font-semibold text-typography-900">
         {collapsible ? (
-          <button
-            type="button"
-            aria-expanded={shown}
-            aria-controls={bodyId}
-            onClick={() => setOpen(!shown)}
-            className="flex min-h-[44px] w-full items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
-          >
+          <RowButton aria-expanded={shown} aria-controls={bodyId} onClick={() => setOpen(!shown)}>
             {icon}
             <span className="flex-1">{title}</span>
             <ChevronDown
               aria-hidden="true"
               className={`h-4 w-4 transition-transform motion-reduce:transition-none ${shown ? "rotate-180" : ""}`}
             />
-          </button>
+          </RowButton>
         ) : (
           <span className="flex items-center gap-2">
             {icon}

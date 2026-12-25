@@ -167,7 +167,7 @@ describe("CallControls Component", () => {
       render(<CallControls {...defaultProps} />);
 
       const warningIcon = screen.getByTestId("warning-icon");
-      expect(warningIcon).toHaveClass("[&_path]:fill-[#B6B5B9]");
+      expect(warningIcon).toHaveClass("[&_path]:fill-ds-immersive-muted");
     });
 
     it("should render data safety text with correct styling", () => {
@@ -320,14 +320,14 @@ describe("CallControls Component", () => {
       render(<CallControls {...defaultProps} isFocusMode={false} />);
 
       const focusIcon = screen.getByTestId("focus-icon");
-      expect(focusIcon).toHaveClass("[&_path]:fill-[#faf9f5]");
+      expect(focusIcon).toHaveClass("[&_path]:fill-ds-immersive-ink");
     });
 
     it("should render focus icon without fill styling when in focus mode", () => {
       render(<CallControls {...defaultProps} isFocusMode={true} />);
 
       const focusIcon = screen.getByTestId("focus-icon");
-      expect(focusIcon).not.toHaveClass("[&_path]:fill-[#faf9f5]");
+      expect(focusIcon).not.toHaveClass("[&_path]:fill-ds-immersive-ink");
     });
 
     it("should render stop icon", () => {

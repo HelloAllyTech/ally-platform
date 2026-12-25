@@ -4,6 +4,7 @@ import { Check, Info, CircleX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Loading } from "@ally-ui-mono/ui-shared";
 import { SummaryGenenerationVideo } from "@assets";
 import {
@@ -180,9 +181,15 @@ const SummaryLoading: FC<SummaryLoadingProps> = ({
           </div>
           <Tooltip label={t("summaryLoading.notesTooltip")} align="bottom-end">
             {/* A button so the note can be opened by tap/focus, not only hover. */}
-            <button type="button" className="inline-flex p-2 -m-2">
-              <Info className="w-[12px] h-[12px] text-[#29261f] cursor-pointer" />
-            </button>
+            <span className="inline-flex">
+              <DsButton
+                variant="ghost"
+                size="xs"
+                iconOnly
+                aria-label={t("summaryLoading.notesTooltip")}
+                icon={<Info className="w-[12px] h-[12px] text-ds-ink cursor-pointer" />}
+              />
+            </span>
           </Tooltip>
         </div>
         <TextArea

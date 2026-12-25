@@ -107,7 +107,7 @@ export const CallFeedback: FC<FeedbackSectionProps> = ({ id, onSubmitComplete })
                 <div
                   key={value}
                   onClick={() => onIssueClick(value)}
-                  className={`text-base rounded-full border  py-1 px-2 cursor-pointer ${selected ? "border-[#5F99FC] text-primary-500" : "border-[#D8D8D8] text-typography-700"}`}
+                  className={`text-base rounded-full border  py-1 px-2 cursor-pointer ${selected ? "border-ds-accent text-ds-accent" : "border-ds-line-strong text-ds-ink-2"}`}
                 >
                   {text}
                 </div>

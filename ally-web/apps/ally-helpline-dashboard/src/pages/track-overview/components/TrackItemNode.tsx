@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { Lock, TickGreenBackground } from "@assets";
 import { TrackTypeIcon, formatTrackBlocker, getTrackItemMeta } from "@components";
 import { buildTrackItemRoute } from "@constants";
@@ -79,18 +80,20 @@ const BlockerReason: FC<{ blocker: TrackBlocker }> = ({ blocker }) => {
         </span>
       ))}
       {showLink && (
-        <button
-          type="button"
-          onClick={e => {
-            e.stopPropagation();
-            navigate(buildTrackItemRoute(trackId as string, blocker.itemId));
-          }}
-          className="self-start font-semibold text-primary-600 underline hover:text-primary-700"
-        >
-          {blocker.action === "RETRY"
-            ? t("tracks2.blocker.tryAgain")
-            : t("tracks2.blocker.goToItem")}
-        </button>
+        <span className="self-start">
+          <Button
+            variant="link"
+            size="sm"
+            onClick={e => {
+              e.stopPropagation();
+              navigate(buildTrackItemRoute(trackId as string, blocker.itemId));
+            }}
+          >
+            {blocker.action === "RETRY"
+              ? t("tracks2.blocker.tryAgain")
+              : t("tracks2.blocker.goToItem")}
+          </Button>
+        </span>
       )}
     </span>
   );
@@ -111,7 +114,7 @@ export const TrackItemNode: FC<TrackItemNodeProps> = ({ item, index, isNext, onC
   };
 
   const content = (
-    <>
+    <span className="flex w-full items-center gap-3 sm:gap-4">
       {/* Node circle with the type icon */}
       <span
         className={`flex h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 items-center justify-center rounded-full border-2 ${
@@ -144,11 +147,11 @@ export const TrackItemNode: FC<TrackItemNodeProps> = ({ item, index, isNext, onC
             <span className="mt-0.5 text-xs text-typography-400">{t("tracks2.lockedTooltip")}</span>
           ))}
       </span>
-    </>
+    </span>
   );
 
   const baseClasses =
-    "relative flex w-full items-center gap-3 sm:gap-4 rounded-[14px] border p-3 text-left transition-all duration-200";
+    "relative flex w-full items-center rounded-ds-card border transition-all duration-200";
 
   return (
     <motion.div
@@ -160,24 +163,24 @@ export const TrackItemNode: FC<TrackItemNodeProps> = ({ item, index, isNext, onC
       {isLocked ? (
         <div
           aria-label={item.title}
-          className={`${baseClasses} border-border-light bg-neutral-50 ${
+          className={`${baseClasses} gap-3 p-3 text-left sm:gap-4 border-border-light bg-neutral-50 ${
             item.blockedBy ? "" : "opacity-60"
           } cursor-default`}
         >
           {content}
         </div>
       ) : (
-        <button
-          onClick={handleClick}
-          aria-label={item.title}
-          className={`${baseClasses} ${
+        <div
+          className={`${baseClasses} bg-white ${
             isCurrent
-              ? "border-primary-400 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] ring-2 ring-primary-100 hover:border-primary-500 cursor-pointer"
-              : "border-border-light bg-white hover:border-primary-300 hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)] cursor-pointer"
+              ? "border-primary-400 shadow-ds-raised ring-2 ring-primary-100 hover:border-primary-500"
+              : "border-border-light hover:border-primary-300 hover:shadow-ds-raised"
           }`}
         >
-          {content}
-        </button>
+          <RowButton onClick={handleClick} aria-label={item.title}>
+            {content}
+          </RowButton>
+        </div>
       )}
     </motion.div>
   );

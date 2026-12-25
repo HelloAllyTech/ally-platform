@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { LiveAudioVisualizer } from "react-audio-visualize";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Lock, WarningTriangle } from "@assets";
 import { CallProvider } from "@constants";
 import { Tooltip } from "@src/design-system-v2/adapters/Controls";
@@ -35,6 +36,12 @@ const CallInterface: FC<CallInterfaceProps> = ({
   const { t } = useTranslation();
   const [seconds, setSeconds] = useState(0);
   const [showExotelBanner, setShowExotelBanner] = useState(true);
+  // The canvas visualiser cannot read a CSS variable, so resolve the token's value once.
+  const [barColor] = useState(
+    () =>
+      getComputedStyle(document.documentElement).getPropertyValue("--ds-immersive-ink").trim() ||
+      "white",
+  );
 
   const isSharedMicrophoneMode =
     isMicrophoneMode && activeChat?.chatId && activeChat?.provider === CallProvider.MICROPHONE;
@@ -108,21 +115,21 @@ const CallInterface: FC<CallInterfaceProps> = ({
       {isUserJoined && !socketDisconnectionReason ? (
         <div className="flex flex-col pt-9 items-center gap-4 z-10 transition-all duration-500 ease-in-out min-h-[20vh] relative">
           {isExotelMode && showExotelBanner && (
-            <div className="w-fit max-w-[calc(100vw-2rem)] flex gap-4 justify-between items-center bg-[#EEF8FF] border-[0.5px] border-[#0171D9] rounded-[8px] p-2 absolute top-[-24px]">
+            <div className="w-fit max-w-[calc(100vw-2rem)] flex gap-4 justify-between items-center bg-ds-accent-soft border-[0.5px] border-ds-accent rounded-ds-control p-2 absolute top-[-24px]">
               <div className="flex items-center gap-[2px] ">
                 <WarningTriangle />
                 <span className="text-typography-900 text-sm sm:whitespace-nowrap">
                   {t("audioCall.notes.scribeStopWarning")}
                 </span>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="xs"
+                iconOnly
                 aria-label={t("common.close")}
                 onClick={() => setShowExotelBanner(false)}
-                className="inline-flex shrink-0 items-center justify-center p-2 -m-2"
-              >
-                <X className="w-4 h-4 cursor-pointer" />
-              </button>
+                icon={<X className="w-4 h-4 cursor-pointer" />}
+              />
             </div>
           )}
           <div className="text-white flex justify-center items-center flex-col gap-2">
@@ -148,7 +155,7 @@ const CallInterface: FC<CallInterfaceProps> = ({
                   width={200}
                   height={140}
                   barWidth={4}
-                  barColor="#faf9f5"
+                  barColor={barColor}
                 />
               </div>
             )}
@@ -159,7 +166,7 @@ const CallInterface: FC<CallInterfaceProps> = ({
                   width={200}
                   height={140}
                   barWidth={4}
-                  barColor="#faf9f5"
+                  barColor={barColor}
                 />
               </div>
             )}

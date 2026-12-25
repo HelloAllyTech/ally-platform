@@ -4,6 +4,7 @@ import { AlertCircle, Eye, Lock, MessageSquareLock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { StaffChatDto, StaffMessageDto } from "@types";
 
 import { isTalkerVisibleSystemKind, isTranscriptMessage } from "../utils";
@@ -166,7 +167,7 @@ export const StaffTranscript: FC<StaffTranscriptProps> = ({
         return (
           <li key={message.id} id={`message-${message.id}`} className="flex justify-center px-2">
             <p
-              className="inline-flex items-center gap-1 rounded-full border border-dashed border-status-alarmDot px-2 py-0.5 font-primary text-xs text-status-alarmFg md:text-[11px]"
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-status-alarmDot px-2 py-0.5 font-primary text-xs text-status-alarmFg"
               data-testid="risk-folded-marker"
             >
               <Lock aria-hidden="true" className="h-2.5 w-2.5 flex-shrink-0" />
@@ -298,13 +299,13 @@ export const StaffTranscript: FC<StaffTranscriptProps> = ({
                   }`,
                 )}
                 {item.failure !== "too_long" && item.failure !== "chat_ended" && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="xs"
                     onClick={() => onRetry(item.clientMessageId)}
-                    className="min-h-[40px] rounded-full border border-destructive-300 px-3 py-0.5 font-medium hover:bg-destructive-50 md:min-h-0 md:px-2"
                   >
                     {t("helplineWorkspace.chat.retrySend")}
-                  </button>
+                  </Button>
                 )}
               </span>
             )}

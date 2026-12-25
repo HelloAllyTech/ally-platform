@@ -20,6 +20,16 @@ interface UseAchievementBadgeModalReturn {
   isLoading: boolean;
 }
 
+/** Canvas confetti needs concrete colours, so resolve the design-system tokens at fire time. */
+const CONFETTI_TOKENS = ["--ds-accent", "--ds-warning", "--ds-danger", "--ds-success"];
+const getConfettiColors = (): string[] | undefined => {
+  const styles = getComputedStyle(document.documentElement);
+  const colors = CONFETTI_TOKENS.map(token => styles.getPropertyValue(token).trim()).filter(
+    Boolean,
+  );
+  return colors.length > 0 ? colors : undefined;
+};
+
 export const useAchievementBadgeModal = (): UseAchievementBadgeModalReturn => {
   const [currentBadgeIndex, setCurrentBadgeIndex] = useState<number | null>(null);
   const { permissions } = useUser();
@@ -92,7 +102,7 @@ export const useAchievementBadgeModal = (): UseAchievementBadgeModalReturn => {
           spread: 180,
           ticks: 500,
           zIndex: 9999,
-          colors: ["#60A5FA", "#FCD34D", "#F472B6", "#86EFAC"],
+          colors: getConfettiColors(),
         };
 
         const randomInRange = (min: number, max: number) => {

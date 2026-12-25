@@ -4,6 +4,7 @@ import { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetAvailableBadgesQuery } from "@api";
 import { ArrowLeft, Info, NoResults } from "@assets";
 import { AchievementItem, FallbackUI, ToggleButtonGroup } from "@components";
@@ -36,7 +37,7 @@ const getBadgeTypeTooltipLabels = (t: TFunction): Record<BadgeCategory, string> 
 
 const BadgeCardSkeleton: FC = () => {
   return (
-    <div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-white border border-[#d6cdbe] rounded-xl animate-pulse">
+    <div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-ds-surface border border-ds-line rounded-xl animate-pulse">
       <div className="w-12 h-12 sm:w-[60px] sm:h-[60px] rounded-lg bg-neutral-200 flex-shrink-0" />
       <div className="flex flex-col gap-2 flex-1">
         <div className="h-4 w-20 sm:w-24 bg-neutral-200 rounded" />
@@ -121,16 +122,17 @@ export const AchievementsViewAll: FC = () => {
       <div className="flex flex-col gap-3 w-full">
         <div className="flex flex-row items-center gap-3 sm:gap-[18px]">
           {isFromLeaderboard && (
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
               onClick={() => navigate(-1)}
-              className="p-4 -m-4 md:p-2 md:-m-2 hover:bg-gray-100 rounded-full transition-colors"
               aria-label={t("achievements.backAria")}
-            >
-              <ArrowLeft className="w-[5px] h-2.5" />
-            </button>
+              icon={<ArrowLeft className="w-[5px] h-2.5" />}
+            />
           )}
           <h1
-            className="text-[#29261f] font-secondary text-xl sm:text-2xl font-[350] leading-[0.83]"
+            className="text-ds-ink font-secondary text-xl sm:text-2xl font-[350] leading-[0.83]"
             data-testid="achievements-view-all-title"
           >
             {t("achievements.title")}
@@ -142,26 +144,17 @@ export const AchievementsViewAll: FC = () => {
               {t("achievements.badges")}
             </div>
             <Tooltip
-              label={
-                <div
-                  style={{
-                    fontWeight: 400,
-                    fontSize: "13px",
-                    color: "#ede4e8",
-                  }}
-                >
-                  {t("achievements.badgesTooltip")}
-                </div>
-              }
+              label={<div className="ds-type-caption">{t("achievements.badgesTooltip")}</div>}
               align="bottom"
               autoAlign
             >
-              <button
-                type="button"
-                className="-m-1 inline-flex cursor-pointer border-0 bg-transparent p-1"
-              >
-                <Info className="w-5 h-5" />
-              </button>
+              <Button
+                variant="ghost"
+                size="xs"
+                iconOnly
+                aria-label={t("achievements.badges")}
+                icon={<Info className="w-5 h-5" />}
+              />
             </Tooltip>
           </div>
           <ToggleButtonGroup
@@ -180,25 +173,10 @@ export const AchievementsViewAll: FC = () => {
   const renderSectionLabel = (category: BadgeCategory) => {
     const tooltipContent = (
       <div className="flex flex-col gap-1">
-        <div
-          style={{
-            fontWeight: 600,
-            fontSize: "13px",
-            color: "#ede4e8",
-          }}
-        >
+        <div className="ds-type-label">
           {`${getBadgeTypeLabels(t)[category]} ${t("achievements.badgeTypes.suffix")}`}
         </div>
-        <div
-          style={{
-            fontWeight: 400,
-            fontSize: "13px",
-            color: "#ede4e8",
-            lineHeight: "1.4",
-          }}
-        >
-          {getBadgeTypeTooltipLabels(t)[category]}
-        </div>
+        <div className="ds-type-caption">{getBadgeTypeTooltipLabels(t)[category]}</div>
       </div>
     );
 
@@ -208,14 +186,15 @@ export const AchievementsViewAll: FC = () => {
           {getBadgeTypeLabels(t)[category]}
         </div>
         <Tooltip label={tooltipContent} align="top" autoAlign>
-          <button
-            type="button"
-            className="-m-1 inline-flex cursor-pointer border-0 bg-transparent p-1"
-          >
-            <Info className="w-5 h-5" />
-          </button>
+          <Button
+            variant="ghost"
+            size="xs"
+            iconOnly
+            aria-label={getBadgeTypeLabels(t)[category]}
+            icon={<Info className="w-5 h-5" />}
+          />
         </Tooltip>
-        <div className="border-t-[0.5px] ml-2 border-[#d6cdbe] w-full" />
+        <div className="border-t-[0.5px] ml-2 border-ds-line w-full" />
       </div>
     );
   };

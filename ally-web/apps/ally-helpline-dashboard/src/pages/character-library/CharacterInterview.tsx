@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useAbandonCharacterInterviewSessionMutation,
   useCreateCharacterInterviewSessionMutation,
@@ -284,24 +285,26 @@ export const CharacterInterview: React.FC = () => {
     // height pushed the composer off-screen.
     <div className="px-4 md:px-0 py-[2px] pb-2 md:pb-[2px] font-primary h-full md:h-[calc(100vh-40px)] flex flex-col">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 md:pt-0 pb-4 md:pb-6 shrink-0">
-        <button
-          type="button"
-          className="text-typography-800 cursor-pointer shrink-0 flex items-center gap-2 min-h-10 md:min-h-0"
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<ArrowLeft width={14} height={14} />}
           onClick={handleBack}
         >
-          <ArrowLeft width={14} height={14} />
           {characterLibraryStrings.characters}
-        </button>
+        </Button>
         <h1 className="text-2xl text-typography-900 font-secondary">{strings.title}</h1>
         {(hasProgress || draftCharacter) && (
-          <button
-            type="button"
-            onClick={() => setIsStartOverConfirmOpen(true)}
-            disabled={isBooting}
-            className="ml-auto text-sm text-typography-600 hover:text-typography-800 underline disabled:cursor-not-allowed disabled:opacity-60 min-h-10 md:min-h-0"
-          >
-            {strings.startOver}
-          </button>
+          <div className="ml-auto">
+            <Button
+              variant="link"
+              size="sm"
+              onClick={() => setIsStartOverConfirmOpen(true)}
+              disabled={isBooting}
+            >
+              {strings.startOver}
+            </Button>
+          </div>
         )}
       </div>
 
@@ -340,13 +343,9 @@ export const CharacterInterview: React.FC = () => {
               ))}
               {draftCharacter && !isReviewOpen && (
                 <div className="flex justify-start">
-                  <button
-                    type="button"
-                    onClick={() => setIsReviewOpen(true)}
-                    className="text-sm font-medium text-primary-600 hover:text-primary-700 underline"
-                  >
+                  <Button variant="link" size="sm" onClick={() => setIsReviewOpen(true)}>
                     {strings.reviewCharacter}
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

@@ -386,13 +386,13 @@ describe("CommentCard Component", () => {
     it("should apply correct class to commenter name", () => {
       renderWithProvider(<CommentCard comment={mockComment} />);
       const nameElement = screen.getByText("John Doe");
-      expect(nameElement).toHaveClass("text-[14px]", "font-medium");
+      expect(nameElement).toHaveClass("ds-type-body-compact", "font-medium");
     });
 
-    it("should apply cursor-pointer to Reply button", () => {
+    it("should render the Reply button as an enabled button", () => {
       renderWithProvider(<CommentCard comment={mockComment} showReply />);
-      const replyButton = screen.getByText("Reply");
-      expect(replyButton).toHaveClass("cursor-pointer");
+      const replyButton = screen.getByRole("button", { name: "Reply" });
+      expect(replyButton).toBeEnabled();
     });
   });
 
@@ -448,7 +448,7 @@ describe("CommentCard Component", () => {
 
     it("should show reply textarea when Reply button is clicked", () => {
       renderWithProvider(<CommentCard comment={mockComment} showReply />);
-      const replyButton = screen.getByText("Reply");
+      const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
       expect(screen.getByTestId("reply-textarea")).toBeInTheDocument();
     });
@@ -461,7 +461,7 @@ describe("CommentCard Component", () => {
         </div>,
       );
 
-      const replyButton = screen.getByText("Reply");
+      const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
       expect(parentClickHandler).not.toHaveBeenCalled();
@@ -469,14 +469,14 @@ describe("CommentCard Component", () => {
 
     it("should have correct placeholder on reply textarea", () => {
       renderWithProvider(<CommentCard comment={mockComment} showReply />);
-      const replyButton = screen.getByText("Reply");
+      const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
       expect(screen.getByTestId("reply-textarea")).toHaveAttribute("placeholder", "Add reply");
     });
 
     it("should update reply textarea value when typing", () => {
       renderWithProvider(<CommentCard comment={mockComment} showReply />);
-      const replyButton = screen.getByText("Reply");
+      const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
       const textarea = screen.getByTestId("reply-textarea");
@@ -495,7 +495,7 @@ describe("CommentCard Component", () => {
         />,
       );
 
-      const replyButton = screen.getByText("Reply");
+      const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
       const textarea = screen.getByTestId("reply-textarea");
@@ -527,7 +527,7 @@ describe("CommentCard Component", () => {
         />,
       );
 
-      const replyButton = screen.getByText("Reply");
+      const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
       const submitButton = screen.getByTestId("button-primary");
@@ -547,7 +547,7 @@ describe("CommentCard Component", () => {
         />,
       );
 
-      const replyButton = screen.getByText("Reply");
+      const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
       const textarea = screen.getByTestId("reply-textarea");
@@ -562,7 +562,7 @@ describe("CommentCard Component", () => {
     it("should hide reply textarea when Cancel button is clicked", () => {
       renderWithProvider(<CommentCard comment={mockComment} showReply />);
 
-      const replyButton = screen.getByText("Reply");
+      const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
       const cancelButton = screen.getByTestId("button-secondary");
@@ -589,7 +589,7 @@ describe("CommentCard Component", () => {
         />,
       );
 
-      const replyButton = screen.getByText("Reply");
+      const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
       const textarea = screen.getByTestId("reply-textarea");
@@ -618,7 +618,7 @@ describe("CommentCard Component", () => {
         />,
       );
 
-      const replyButton = screen.getByText("Reply");
+      const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
       const textarea = screen.getByTestId("reply-textarea");

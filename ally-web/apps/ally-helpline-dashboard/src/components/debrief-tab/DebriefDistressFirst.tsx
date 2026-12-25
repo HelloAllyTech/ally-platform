@@ -3,6 +3,7 @@ import { FC, ReactNode, useState } from "react";
 import { ChevronDown, HeartHandshake } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { LearnerDebriefView } from "@types";
 
 import { SupportLines } from "./DebriefCardLinks";
@@ -41,19 +42,17 @@ export const DistressFirst: FC<{ view: LearnerDebriefView; children: ReactNode }
           </>
         )}
       </section>
-      <button
-        type="button"
+      <RowButton
         aria-expanded={open}
         aria-controls="debrief-when-ready"
         onClick={() => setOpen(o => !o)}
-        className="flex min-h-[44px] items-center justify-between gap-2 rounded-md border border-primary-100 px-4 font-primary text-sm font-semibold text-typography-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
       >
-        {t("postSim.debriefCards.distress.whenReady")}
+        <span className="flex-1">{t("postSim.debriefCards.distress.whenReady")}</span>
         <ChevronDown
           aria-hidden="true"
           className={`h-4 w-4 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
         />
-      </button>
+      </RowButton>
       <div id="debrief-when-ready" hidden={!open}>
         {children}
       </div>

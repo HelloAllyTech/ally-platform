@@ -4,6 +4,7 @@ import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { ComposedModal, ModalBody } from "@ally-ui-mono/ui-shared";
 import { useSelectOrganisationMutation } from "@api";
 
@@ -60,30 +61,28 @@ export const OrgPickerHost = () => {
           <ul className="flex flex-col gap-2">
             {pending?.organisations.map(org => (
               <li key={org.tenantId}>
-                <button
-                  type="button"
+                <RowButton
                   onClick={() => pick(org.tenantId)}
                   disabled={!!choosing}
-                  className="w-full rounded-lg border border-border-light px-4 py-3 text-left text-base font-medium text-typography-900 hover:border-primary-500 hover:bg-primary-50 disabled:opacity-60"
+                  selected={choosing === org.tenantId}
                 >
-                  {org.name}
-                  {choosing === org.tenantId && (
-                    <span className="ml-2 text-sm text-typography-600">
-                      {t("auth.orgPicker.signingIn")}
-                    </span>
-                  )}
-                </button>
+                  <span className="ds-type-label">
+                    {org.name}
+                    {choosing === org.tenantId && (
+                      <span className="ml-2 ds-type-caption text-ds-muted">
+                        {t("auth.orgPicker.signingIn")}
+                      </span>
+                    )}
+                  </span>
+                </RowButton>
               </li>
             ))}
           </ul>
-          <button
-            type="button"
-            onClick={() => finish(null)}
-            disabled={!!choosing}
-            className="self-center text-sm text-typography-600 underline"
-          >
-            {t("auth.orgPicker.cancel")}
-          </button>
+          <div className="flex justify-center">
+            <Button variant="link" size="sm" onClick={() => finish(null)} disabled={!!choosing}>
+              {t("auth.orgPicker.cancel")}
+            </Button>
+          </div>
         </div>
       </ModalBody>
     </ComposedModal>

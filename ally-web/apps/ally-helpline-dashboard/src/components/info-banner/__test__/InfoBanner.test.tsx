@@ -115,7 +115,7 @@ describe("InfoBanner Component", () => {
       expect(wrapper.className).toContain("items-center");
       expect(wrapper.className).toContain("gap-2");
       expect(wrapper.className).toContain("border-[0.5px]");
-      expect(wrapper.className).toContain("rounded-[8px]");
+      expect(wrapper.className).toContain("rounded-ds-control");
     });
 
     it("applies default message classes", () => {

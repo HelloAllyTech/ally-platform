@@ -4,6 +4,7 @@ import i18next, { type i18n } from "i18next";
 import { Check, Loader2, RefreshCw } from "lucide-react";
 import { I18nextProvider, useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { LearnerDebriefView } from "@types";
 
 import { BreathingPopup } from "./BreathingPopup";
@@ -196,20 +197,23 @@ const DebriefCardsInLanguage: FC<DebriefCardsProps> = ({
           <Body>{t("postSim.debriefCards.takingLonger.body")}</Body>
         </div>
         {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={retrying}
-            className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-full border border-primary-200 bg-primary-50 px-4 font-primary text-sm font-semibold text-primary-600 transition-colors hover:bg-primary-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-60"
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={`h-4 w-4 ${retrying ? "animate-spin motion-reduce:animate-none" : ""}`}
-            />
-            {retrying
-              ? t("postSim.debriefCards.takingLonger.checking")
-              : t("postSim.debriefCards.takingLonger.checkAgain")}
-          </button>
+          <div className="self-start">
+            <Button
+              variant="secondary"
+              onClick={onRetry}
+              disabled={retrying}
+              icon={
+                <RefreshCw
+                  aria-hidden="true"
+                  className={`h-4 w-4 ${retrying ? "animate-spin motion-reduce:animate-none" : ""}`}
+                />
+              }
+            >
+              {retrying
+                ? t("postSim.debriefCards.takingLonger.checking")
+                : t("postSim.debriefCards.takingLonger.checkAgain")}
+            </Button>
+          </div>
         )}
       </div>
     );
@@ -238,20 +242,22 @@ const DebriefCardsInLanguage: FC<DebriefCardsProps> = ({
         </h3>
         <Body>{t("postSim.debriefCards.failed.body")}</Body>
         {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={retrying}
-            className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-md bg-primary-600 px-4 font-primary text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-60"
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={`h-4 w-4 ${retrying ? "animate-spin motion-reduce:animate-none" : ""}`}
-            />
-            {retrying
-              ? t("postSim.debriefCards.failed.retrying")
-              : t("postSim.debriefCards.failed.retry")}
-          </button>
+          <div className="self-start">
+            <Button
+              onClick={onRetry}
+              disabled={retrying}
+              icon={
+                <RefreshCw
+                  aria-hidden="true"
+                  className={`h-4 w-4 ${retrying ? "animate-spin motion-reduce:animate-none" : ""}`}
+                />
+              }
+            >
+              {retrying
+                ? t("postSim.debriefCards.failed.retrying")
+                : t("postSim.debriefCards.failed.retry")}
+            </Button>
+          </div>
         )}
       </div>
     );

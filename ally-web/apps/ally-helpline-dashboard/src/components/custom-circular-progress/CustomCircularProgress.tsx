@@ -8,7 +8,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const CustomCircularProgress: React.FC<{ value: number; size?: number; color?: string }> = ({
   value,
   size = SIZE,
-  color = "#00723F",
+  color = "var(--ds-success)",
 }) => {
   return (
     <svg
@@ -23,7 +23,7 @@ const CustomCircularProgress: React.FC<{ value: number; size?: number; color?: s
         cx={SIZE / 2}
         cy={SIZE / 2}
         r={RADIUS}
-        stroke="#e3dbce"
+        stroke="var(--ds-line)"
         strokeWidth={STROKE_WIDTH}
         fill="none"
       />

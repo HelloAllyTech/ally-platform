@@ -42,7 +42,7 @@ const StreakMoment: FC<StreakMomentProps> = ({ enabled }) => {
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
-      className="flex w-full shrink-0 items-center gap-3 rounded-[8px] border border-border-light bg-primary-50 px-4 py-3"
+      className="flex w-full shrink-0 items-center gap-3 rounded-ds-card border border-border-light bg-primary-50 px-4 py-3"
       aria-live="polite"
     >
       <StreakPill
@@ -51,13 +51,13 @@ const StreakMoment: FC<StreakMomentProps> = ({ enabled }) => {
         ariaLabel={t("practiceStreak.nav.value", { count: streak.currentStreak })}
       />
       <div className="min-w-0">
-        <div className="font-secondary text-[15px] leading-tight text-typography-900">
+        <div className="font-secondary ds-type-body-compact text-typography-900">
           {started
             ? t("practiceStreak.postSession.started")
             : t("practiceStreak.postSession.extended", { count: streak.currentStreak })}
         </div>
         {showNextBadge && (
-          <div className="mt-0.5 truncate text-[12px] text-typography-600">
+          <div className="mt-0.5 truncate ds-type-caption text-typography-600">
             {t("practiceStreak.postSession.nextBadge", {
               count: streak.nextMilestone!.daysRemaining,
               badge: streak.nextMilestone!.badgeName,

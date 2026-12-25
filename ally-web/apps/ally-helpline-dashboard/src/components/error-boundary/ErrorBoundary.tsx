@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import i18n from "@src/i18n";
 
 export interface ErrorBoundaryProps {
@@ -113,27 +114,15 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         </p>
 
         <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={this.handleTryAgain}
-            className={
-              isPanel
-                ? "inline-flex items-center bg-primary-500 hover:bg-primary-600 text-white text-sm font-medium px-4 py-2 rounded-lg shadow-sm transition-colors"
-                : "inline-flex items-center bg-primary-500 hover:bg-primary-600 text-white text-base font-medium px-6 py-3 rounded-lg shadow-sm transition-colors"
-            }
-          >
+          <Button size={isPanel ? "md" : "lg"} onClick={this.handleTryAgain}>
             {t("errorBoundary.tryAgain")}
-          </button>
+          </Button>
           {/* Only offered at page level: a reload is proportionate to losing
               the whole app, and an overreaction to losing one panel. */}
           {!isPanel && (
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="inline-flex items-center border border-border-light hover:bg-neutral-50 text-typography-800 text-base font-medium px-6 py-3 rounded-lg transition-colors"
-            >
+            <Button variant="secondary" size="lg" onClick={() => window.location.reload()}>
               {t("errorBoundary.reloadPage")}
-            </button>
+            </Button>
           )}
         </div>
 

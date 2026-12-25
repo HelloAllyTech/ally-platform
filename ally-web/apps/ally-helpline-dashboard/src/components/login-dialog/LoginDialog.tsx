@@ -242,13 +242,13 @@ const LoginDialog: FC<LoginPopupProps> = ({ isOpen, onClose, onSuccess, requireT
           />
           <Button
             type="button"
-            className="w-full rounded-[5px] mt-2"
+            className="w-full rounded-ds-control mt-2"
             disabled={isLoading || isGoogleSigningIn || isSubmitDisabled}
             onClick={handleNext}
           >
             {isLoading ? (
               <div className="flex items-center justify-center">
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-[5px] animate-spin mr-2"></div>
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-ds-control animate-spin mr-2"></div>
                 {t("auth.login.generatingOtp")}
               </div>
             ) : (
@@ -320,13 +320,13 @@ const LoginDialog: FC<LoginPopupProps> = ({ isOpen, onClose, onSuccess, requireT
         </div>
         <Button
           type="button"
-          className="w-full rounded-[5px] mt-6"
+          className="w-full rounded-ds-control mt-6"
           disabled={isLoading || isSubmitDisabled}
           onClick={handleVerify}
         >
           {isLoading ? (
             <div className="flex items-center justify-center">
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-[5px] animate-spin mr-2"></div>
+              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-ds-control animate-spin mr-2"></div>
               {t("auth.login.otp.signingIn")}
             </div>
           ) : (

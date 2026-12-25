@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CustomImage } from "@ally-ui-mono/ui-shared";
 import { Badge, CloseIcon } from "@assets";
 import { cn } from "@utils";
@@ -61,30 +62,33 @@ export const AchievementBadgeModal: FC<AchievementBadgeModalProps> = ({
       >
         <div className="absolute inset-0 rounded-lg pointer-events-none bg-white" />
 
-        <button
-          onClick={onClose}
-          className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center text-[#3d3a34] hover:text-gray-600 transition-colors z-10"
-          aria-label={t("common.close")}
-        >
-          <CloseIcon className="text-neutral" />
-        </button>
+        <div className="absolute top-2 right-2 z-10">
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            onClick={onClose}
+            aria-label={t("common.close")}
+            icon={<CloseIcon className="text-neutral" />}
+          />
+        </div>
 
         <div className="relative z-10 flex flex-col items-center w-full overflow-hidden">
           {renderBadgeImage()}
 
-          <div className="px-1.5 text-typography-900 text-[10px] sm:text-xs font-normal font-primary">
+          <div className="px-1.5 text-typography-900 ds-type-caption font-primary">
             {t("achievements.modal.newBadge")}
           </div>
 
           <div className="flex flex-col items-center gap-0.5 sm:gap-1 w-full">
             <div
               id="achievement-modal-title"
-              className="font-primary text-xl sm:text-2xl md:text-[26px] font-medium leading-tight sm:leading-[1.65] text-[#29261f] text-center w-full overflow-hidden break-words line-clamp-2"
+              className="font-primary text-xl sm:text-2xl font-medium leading-tight sm:leading-[1.65] text-ds-ink text-center w-full overflow-hidden break-words line-clamp-2"
             >
               {title}
             </div>
 
-            <div className="font-primary text-[10px] sm:text-[11px] leading-[1.38] text-[#6e6656] text-center px-1 sm:px-2">
+            <div className="font-primary ds-type-caption text-ds-muted text-center px-1 sm:px-2">
               {description}
             </div>
           </div>

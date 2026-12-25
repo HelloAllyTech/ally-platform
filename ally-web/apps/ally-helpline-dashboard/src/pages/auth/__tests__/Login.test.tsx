@@ -377,8 +377,8 @@ describe("Login Component", () => {
         </TestWrapper>,
       );
 
-      const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
-      expect(checkbox.checked).toBe(false);
+      const checkbox = screen.getByRole("checkbox");
+      expect(checkbox).not.toBeChecked();
     });
   });
 

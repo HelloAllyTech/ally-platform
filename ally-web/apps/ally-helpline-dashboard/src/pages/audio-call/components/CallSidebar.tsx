@@ -3,6 +3,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useAddFeedbackMutation, useUpdateFeedbackMutation } from "@api";
 import { Close, ThumbDown, ThumbDownFilled, ThumbUp, ThumbUpFilled } from "@assets/icons";
 import { CustomMarkdown, SearchResources } from "@components";
@@ -68,34 +69,39 @@ const CallSidebar: FC<CallSidebarProps> = ({
     return (
       <div className="border border-ai-700 text-white rounded-lg p-4 mb-2">
         <CustomMarkdown content={nudge.content} className="font-primary" />
-        <hr
-          className="my-2 border-0 border-t"
-          style={{ borderColor: "rgba(255, 255, 255, 0.12)" }}
-        />
+        <hr className="my-2 border-0 border-t border-ds-immersive-line" />
         <div className="flex text-sm items-center gap-2">
           <span>{t("audioCall.sidebar.isHelpful")}</span>
-          <button
-            className="rounded-lg transition-colors p-2 md:p-0"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={t("postSim.debriefCards.helpful.no")}
             onClick={() => handleFeedback(nudge, 0)}
             disabled={isLoading}
-          >
-            {feedbacks[nudge.id]?.rating === 0 ? (
-              <ThumbDownFilled className="w-5 h-5" />
-            ) : (
-              <ThumbDown className="w-5 h-5" />
-            )}
-          </button>
-          <button
-            className="p-2 rounded-lg transition-colors"
+            icon={
+              feedbacks[nudge.id]?.rating === 0 ? (
+                <ThumbDownFilled className="w-5 h-5" />
+              ) : (
+                <ThumbDown className="w-5 h-5" />
+              )
+            }
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={t("postSim.debriefCards.helpful.yes")}
             onClick={() => handleFeedback(nudge, 1)}
             disabled={isLoading}
-          >
-            {feedbacks[nudge.id]?.rating === 1 ? (
-              <ThumbUpFilled className="w-5 h-5" />
-            ) : (
-              <ThumbUp className="w-5 h-5" />
-            )}
-          </button>
+            icon={
+              feedbacks[nudge.id]?.rating === 1 ? (
+                <ThumbUpFilled className="w-5 h-5" />
+              ) : (
+                <ThumbUp className="w-5 h-5" />
+              )
+            }
+          />
         </div>
       </div>
     );
@@ -111,18 +117,18 @@ const CallSidebar: FC<CallSidebarProps> = ({
           transition={{ duration: 0.3, ease: "easeInOut" }}
           // Below md the sidebar overlays the call screen full-width instead of
           // squeezing it into the remaining 30%.
-          className={`h-full bg-[#29261f] overflow-hidden border-l-[0.5px] border-l-[#565045] z-20 max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:overflow-y-auto ${isFocusMode ? "" : "max-md:!w-full"}`}
+          className={`h-full bg-ds-immersive-surface overflow-hidden border-l-[0.5px] border-l-ds-immersive-line z-20 max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:overflow-y-auto ${isFocusMode ? "" : "max-md:!w-full"}`}
         >
           <div className="h-14 px-4 flex justify-between items-center">
             <div />
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="md"
+              iconOnly
               aria-label={t("common.close")}
               onClick={onClose}
-              className="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-0 md:min-w-0"
-            >
-              <Close className="cursor-pointer" />
-            </button>
+              icon={<Close className="cursor-pointer" />}
+            />
           </div>
           {stage && (
             <div className="px-6 py-4 mx-4 mb-4 border border-ai-700 font-primary rounded-lg bg-ai-900/40">

@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { ReviewsEmptyState } from "@assets";
 
 export interface EmptyStateProps {
@@ -20,12 +21,7 @@ const EmptyState: FC<EmptyStateProps> = ({ onRefresh }) => {
         <p className="font-primary text-xs sm:text-sm text-black/60 text-center max-w-[300px] sm:max-w-[414px] leading-[1.3]">
           {t("review.empty.description")}
         </p>
-        <button
-          onClick={onRefresh}
-          className="px-3 py-1.5 sm:px-4 sm:py-2 text-sm sm:text-base bg-primary-500 text-white rounded-md hover:bg-primary-600 transition-colors"
-        >
-          {t("review.empty.refresh")}
-        </button>
+        <Button onClick={onRefresh}>{t("review.empty.refresh")}</Button>
       </div>
     </div>
   );

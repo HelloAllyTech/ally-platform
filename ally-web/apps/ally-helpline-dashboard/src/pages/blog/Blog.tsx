@@ -2,6 +2,7 @@ import { FC, useMemo, useState } from "react";
 
 import { Link, useSearchParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { BlogPost, useGetPublicBlogTagsQuery, useGetPublicBlogsQuery } from "@api";
 
 import { BlogFooter } from "./BlogFooter";
@@ -17,9 +18,6 @@ const formatDate = (value?: string | null) =>
         day: "numeric",
       })
     : "";
-
-// Matches the column default in ally-be, for a post served before it had one.
-const DEFAULT_COVER_COLOR = "#8B9A6D";
 
 // The API's ceiling. Search runs over the loaded posts, so one page of the
 // largest size keeps it covering the whole blog for as long as that fits.
@@ -43,22 +41,22 @@ const CardCover: FC<{ post: BlogPost; className?: string }> = ({ post, className
   ) : (
     <div
       aria-hidden="true"
-      className={`w-full ${className}`}
-      style={{ backgroundColor: post.coverColor || DEFAULT_COVER_COLOR }}
+      className={`w-full ${post.coverColor ? "" : "bg-ds-sunken"} ${className}`}
+      style={post.coverColor ? { backgroundColor: post.coverColor } : undefined}
     />
   );
 
 const BlogCard: FC<{ post: BlogPost }> = ({ post }) => (
   <Link
     to={`/blog/${post.slug}`}
-    className="group flex flex-col overflow-hidden border border-[#29261f]/10 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(20,20,19,0.08)]"
+    className="group flex flex-col overflow-hidden border border-ds-line bg-ds-surface transition-all duration-200 hover:-translate-y-0.5 hover:shadow-ds-float"
   >
     <CardCover post={post} className="aspect-[16/10]" />
     <div className="flex flex-1 flex-col p-5">
-      <p className="text-xs text-[#928b7c]">{formatDate(postDate(post))}</p>
-      <h3 className="mt-2 text-xl leading-snug text-[#29261f]">{post.title}</h3>
+      <p className="text-xs text-ds-muted">{formatDate(postDate(post))}</p>
+      <h3 className="mt-2 text-xl leading-snug text-ds-ink">{post.title}</h3>
       {post.tags?.length > 0 && (
-        <p className="mt-auto flex items-center gap-1.5 pt-6 text-xs text-[#928b7c]">
+        <p className="mt-auto flex items-center gap-1.5 pt-6 text-xs text-ds-muted">
           <svg
             className="h-3.5 w-3.5 shrink-0"
             viewBox="0 0 24 24"
@@ -82,13 +80,13 @@ const BlogCard: FC<{ post: BlogPost }> = ({ post }) => (
 const FeaturedCard: FC<{ post: BlogPost }> = ({ post }) => (
   <Link
     to={`/blog/${post.slug}`}
-    className="group grid overflow-hidden border border-[#29261f]/10 bg-white transition-shadow hover:shadow-[0_8px_24px_rgba(20,20,19,0.08)] md:grid-cols-2"
+    className="group grid overflow-hidden border border-ds-line bg-ds-surface transition-shadow hover:shadow-ds-float md:grid-cols-2"
   >
     <div className="flex flex-col p-5 sm:p-10">
-      <p className="text-sm text-[#928b7c]">{formatDate(postDate(post))}</p>
-      <h2 className="mt-4 text-3xl leading-tight text-[#29261f] sm:text-4xl">{post.title}</h2>
-      {post.tldr && <p className="mt-4 line-clamp-3 leading-relaxed text-[#565045]">{post.tldr}</p>}
-      <span className="mt-8 w-fit rounded-lg bg-[#29261f] px-4 py-2 text-sm font-medium text-[#FAF9F5] transition-colors group-hover:bg-[#3d3a34]">
+      <p className="text-sm text-ds-muted">{formatDate(postDate(post))}</p>
+      <h2 className="mt-4 text-3xl leading-tight text-ds-ink sm:text-4xl">{post.title}</h2>
+      {post.tldr && <p className="mt-4 line-clamp-3 leading-relaxed text-ds-ink-2">{post.tldr}</p>}
+      <span className="mt-8 w-fit rounded-lg bg-ds-ink px-4 py-2 text-sm font-medium text-ds-paper transition-colors group-hover:bg-ds-ink-2">
         Read more
       </span>
     </div>
@@ -101,18 +99,14 @@ const TagChip: FC<{ label: string; isActive: boolean; onClick: () => void }> = (
   isActive,
   onClick,
 }) => (
-  <button
-    type="button"
+  <Button
+    size="sm"
+    variant={isActive ? "primary" : "secondary"}
     onClick={onClick}
     aria-pressed={isActive}
-    className={`min-h-[40px] shrink-0 rounded-full border px-3.5 py-1 text-sm transition-colors md:min-h-0 ${
-      isActive
-        ? "border-[#29261f] bg-[#29261f] text-[#FAF9F5]"
-        : "border-[#29261f]/15 bg-white text-[#565045] hover:border-[#29261f]/40 hover:text-[#29261f]"
-    }`}
   >
     {label}
-  </button>
+  </Button>
 );
 
 export const Blog: FC = () => {
@@ -178,7 +172,7 @@ export const Blog: FC = () => {
     : "No posts with this tag yet.";
 
   return (
-    <div className="blog-serif flex min-h-dvh flex-col bg-[#FAF9F5] text-[#29261f]">
+    <div className="blog-serif flex min-h-dvh flex-col bg-ds-paper text-ds-ink">
       <BlogHeader search={{ value: search, onChange: setSearch }} />
       {/* The wordmark is an image, so the page's heading is carried here. */}
       <h1 className="sr-only">{BLOG_NAME}</h1>
@@ -199,15 +193,15 @@ export const Blog: FC = () => {
         )}
 
         {isLoading ? (
-          <p className="text-[#565045]">Loading…</p>
+          <p className="text-ds-ink-2">Loading…</p>
         ) : isError ? (
-          <p className="text-[#565045]">
+          <p className="text-ds-ink-2">
             Something went wrong loading posts. Please try again later.
           </p>
         ) : posts.length === 0 && !activeTag ? (
-          <p className="text-[#565045]">No posts published yet. Check back soon!</p>
+          <p className="text-ds-ink-2">No posts published yet. Check back soon!</p>
         ) : filteredPosts.length === 0 ? (
-          <p className="text-[#565045]">{isFetching ? "Loading…" : emptyMessage}</p>
+          <p className="text-ds-ink-2">{isFetching ? "Loading…" : emptyMessage}</p>
         ) : (
           <div className="flex flex-col gap-4">
             {featuredPost && <FeaturedCard post={featuredPost} />}

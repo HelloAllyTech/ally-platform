@@ -17,7 +17,7 @@ const Accordion: FC<AccordionProps> = ({ children, defaultExpanded, title, title
           </span>
         }
       >
-        <div className="flex flex-col gap-2 text-[14px]">{children}</div>
+        <div className="flex flex-col gap-2 ds-type-body-compact">{children}</div>
       </AccordionItem>
     </CarbonAccordion>
   );

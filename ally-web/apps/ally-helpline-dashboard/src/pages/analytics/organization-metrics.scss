@@ -19,6 +19,7 @@
   // repointed at IBM Plex Serif when the whole app ran on that face; the app
   // now runs on the Source Serif 4 / Newsreader pair, so this follows the
   // token rather than naming a family and drifting again.
-  --cds-charts-font-family: var(--font-primary);
-  --cds-charts-font-family-condensed: var(--font-primary);
+  // prettier-ignore
+  --cds-charts-font-family:var(--ds-font-serif);
+  --cds-charts-font-family-condensed: var(--ds-font-serif);
 }

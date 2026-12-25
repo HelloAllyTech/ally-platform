@@ -2,6 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { HelplineMeDto, LobbyEntryDto } from "@types";
 
 import { LanguageChip, RiskBadge } from "./HelplineBadges";
@@ -83,20 +84,15 @@ const WaitingRow: FC<{
         </p>
       </div>
       <WithTooltip label={blockText}>
-        <button
-          type="button"
+        <Button
+          variant={disabled ? "secondary" : "primary"}
           aria-disabled={disabled}
           onClick={() => {
             if (!disabled) onClaim(entry);
           }}
-          className={`inline-flex min-h-[40px] flex-shrink-0 items-center justify-center rounded-full px-5 font-primary text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 ${
-            disabled
-              ? "cursor-default bg-primary-500/40 text-white"
-              : "bg-primary-500 text-white hover:bg-primary-600"
-          }`}
         >
           {claiming ? t("helplineWorkspace.lobby.claiming") : t("helplineWorkspace.lobby.claim")}
-        </button>
+        </Button>
       </WithTooltip>
     </li>
   );

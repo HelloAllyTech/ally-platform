@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useExchangePartnerSsoCodeMutation,
   useLazyGetPartnerSsoLoginStartQuery,
@@ -155,13 +156,12 @@ export const PartnerSsoComplete: React.FC = () => {
                   {t("auth.partnerSso.tryAgain")}
                 </a>
               )}
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => navigate(`${ROUTES.LOGIN}?direct=1`, { replace: true })}
-                className="rounded-full border border-primary-500 px-4 py-2 text-sm font-medium text-primary-500 hover:bg-primary-50"
               >
                 {t("auth.partnerSso.goToLogin")}
-              </button>
+              </Button>
             </div>
           </>
         ) : (

@@ -9,7 +9,7 @@ exports[`PostCallSummary Component > Snapshot Testing > should match snapshot fo
       class="h-[100dvh] w-full px-4 lg:px-0 lg:w-[50%] pt-6 mx-auto flex flex-col gap-4 items-center bg-white"
     >
       <div
-        class="w-full border-b border-[#e3dbce]"
+        class="w-full border-b border-ds-line"
       >
         <div
           class="flex flex-wrap items-center gap-2 font-secondary justify-between"
@@ -19,6 +19,8 @@ exports[`PostCallSummary Component > Snapshot Testing > should match snapshot fo
           >
             <button
               aria-label="summaryLoading.backToSessionLogs"
+              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-ds-control w-ds-control"
+              data-variant="ghost"
               type="button"
             >
               <svg
@@ -128,7 +130,7 @@ exports[`PostCallSummary Component > Snapshot Testing > should match snapshot fo
       class="h-[100dvh] w-full px-4 lg:px-0 lg:w-[50%] pt-6 mx-auto flex flex-col gap-4 items-center bg-white"
     >
       <div
-        class="w-full border-b border-[#e3dbce]"
+        class="w-full border-b border-ds-line"
       >
         <div
           class="flex flex-wrap items-center gap-2 font-secondary justify-between"
@@ -138,6 +140,8 @@ exports[`PostCallSummary Component > Snapshot Testing > should match snapshot fo
           >
             <button
               aria-label="summaryLoading.backToSessionLogs"
+              class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-ds-control w-ds-control"
+              data-variant="ghost"
               type="button"
             >
               <svg

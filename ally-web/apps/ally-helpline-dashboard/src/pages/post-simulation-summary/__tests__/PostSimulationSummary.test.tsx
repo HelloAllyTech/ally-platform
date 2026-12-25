@@ -651,7 +651,7 @@ describe("PostSimulationSummary Component", () => {
       expect(tabs).toHaveClass("w-full");
       expect(tabs).toHaveClass("shrink-0");
       expect(tabs).toHaveClass("border-b");
-      expect(tabs).toHaveClass("border-[#d6cdbe]");
+      expect(tabs).toHaveClass("border-ds-line");
     });
 
     it("should render all tab buttons", () => {
@@ -1384,7 +1384,11 @@ describe("PostSimulationSummary Component", () => {
         </TestWrapper>,
       );
 
-      expect(container1.innerHTML).toBe(container2.innerHTML);
+      // React's generated ids (useId, e.g. ":r1t:") differ per instance by design.
+      const withoutGeneratedIds = (html: string) => html.replace(/:r[0-9a-z]+:/g, ":r:");
+      expect(withoutGeneratedIds(container1.innerHTML)).toBe(
+        withoutGeneratedIds(container2.innerHTML),
+      );
     });
   });
 
