@@ -18,6 +18,10 @@ export interface ButtonProps extends NoStyle<ButtonHTMLAttributes<HTMLButtonElem
   "aria-label"?: string;
   icon?: ReactNode;
   iconOnly?: boolean;
+  /** Where the label and icon sit when the button is wider than its content. */
+  align?: "start" | "center";
+  /** Lets a long label wrap onto several lines; the button grows in height instead of clipping. */
+  wrap?: boolean;
 }
 
 const VARIANT: Record<ButtonVariant, string> = {
@@ -40,6 +44,13 @@ const ICON_ONLY: Record<ButtonSize, string> = {
   lg: "h-12 w-12",
 };
 
+/** A size's classes without its fixed height, for a button that grows with a wrapped label. */
+const growing = (size: ButtonSize) =>
+  SIZE[size]
+    .split(" ")
+    .filter(c => !c.startsWith("h-"))
+    .join(" ");
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -48,6 +59,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       loading = false,
       icon,
       iconOnly = false,
+      align = "center",
+      wrap = false,
       children,
       disabled,
       type = "button",
@@ -67,12 +80,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={loading || undefined}
         data-variant={variant}
         className={cx(
-          "relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap",
+          "relative inline-flex items-center",
+          align === "start" ? "justify-start" : "justify-center",
+          "gap-ds-2 overflow-hidden rounded-ds-control",
+          wrap ? "whitespace-normal" : "whitespace-nowrap",
           "transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard",
           "active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent",
           VARIANT[variant],
-          iconOnly ? ICON_ONLY[size] : SIZE[size],
+          iconOnly ? ICON_ONLY[size] : wrap ? cx(growing(size), "h-auto py-ds-2") : SIZE[size],
           variant === "link" && "h-auto",
         )}
         {...rest}

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { X } from "lucide-react";
 
@@ -15,11 +15,13 @@ import {
   ChatThread,
   Checkbox,
   CodeBlock,
+  ColorField,
   Combobox,
   DateField,
   Dialog,
   EmptyState,
   Field,
+  FileInput,
   FilePicker,
   FilterBar,
   InlineMessage,
@@ -27,12 +29,14 @@ import {
   LiveBadge,
   MediaCard,
   Menu,
+  NumberField,
   PageHeader,
   Pagination,
   Progress,
   Prose,
   RadioGroup,
   RowButton,
+  Scrim,
   Select,
   Skeleton,
   Slider,
@@ -41,6 +45,7 @@ import {
   Switch,
   Table,
   TabNav,
+  TabStrip,
   Tabs,
   Tag,
   Textarea,
@@ -50,6 +55,7 @@ import {
   Upload,
   colorTokens,
   useToast,
+  type FileInputHandle,
 } from "@ally-ui-mono/design-system";
 import "@ally-ui-mono/design-system/tokens.css";
 import "@ally-ui-mono/design-system/fonts.css";
@@ -98,6 +104,12 @@ export const DesignSystemTab = () => {
   const [kind, setKind] = useState("");
   const [level, setLevel] = useState(40);
   const [row, setRow] = useState("a");
+  const [strip, setStrip] = useState("a");
+  const [pill, setPill] = useState("a");
+  const [seats, setSeats] = useState<number | null>(3);
+  const [colour, setColour] = useState("");
+  const [picked, setPicked] = useState("No file yet");
+  const fileInput = useRef<FileInputHandle>(null);
   const cities = Array.from({ length: 12 }, (_, i) => ({ value: `c${i}`, label: `City ${i + 1}` }));
 
   return (
@@ -191,6 +203,18 @@ export const DesignSystemTab = () => {
                 Extra small
               </Button>
             </Row>
+            <Row>
+              <div className="w-56">
+                <Button variant="secondary" align="start" wrap>
+                  Start-aligned label that wraps onto a second line when it is long
+                </Button>
+              </div>
+              <div className="w-56">
+                <Button variant="secondary" align="start">
+                  Start-aligned
+                </Button>
+              </div>
+            </Row>
           </Section>
 
           <Section id="forms" title="Forms">
@@ -239,6 +263,18 @@ export const DesignSystemTab = () => {
                 <DateField />
               </Field>
               <Checkbox label="Send me a weekly summary" />
+              <Checkbox label="Select all (some chosen)" indeterminate />
+              <Checkbox aria-label="Select this row" />
+              <div
+                role="presentation"
+                className="flex items-center gap-ds-3 rounded-ds-control border border-ds-line p-ds-3"
+                onClick={() => setPicked("Row clicked")}
+              >
+                <Checkbox aria-label="Select without opening the row" stopPropagation />
+                <span className="ds-type-body-compact">
+                  A clickable row: the checkbox does not trigger it
+                </span>
+              </div>
               <Switch label="Notifications" />
               <RadioGroup
                 label="Plan"
@@ -264,7 +300,40 @@ export const DesignSystemTab = () => {
                   formatValue={v => `${v}%`}
                 />
               </Field>
+              <Field label="Seats">
+                <NumberField
+                  value={seats}
+                  onValueChange={setSeats}
+                  min={0}
+                  max={20}
+                  decrementLabel="Fewer seats"
+                  incrementLabel="More seats"
+                />
+              </Field>
+              <Field label="Brand colour">
+                <ColorField value={colour} onValueChange={setColour} />
+              </Field>
+              <Field label="Inline title (bare input)">
+                <Input bare defaultValue="Click and edit me" />
+              </Field>
+              <Field label="Message (bare, grows to 4 rows)">
+                <Textarea bare autoGrow maxRows={4} placeholder="Type a long message" />
+              </Field>
+              <Field label="Notes (grows with its content)">
+                <Textarea autoGrow maxRows={6} />
+              </Field>
               <FilePicker label="Choose file" onFiles={() => undefined} />
+              <Row>
+                <Button variant="secondary" onClick={() => fileInput.current?.open()}>
+                  Open the chooser from your own button
+                </Button>
+                <FileInput
+                  ref={fileInput}
+                  aria-label="Attach a file"
+                  onFiles={files => setPicked(files.map(f => f.name).join(", "))}
+                />
+                <span className="ds-type-caption text-ds-muted">{picked}</span>
+              </Row>
               <Upload label="Choose a file" onFiles={() => undefined} />
             </div>
           </Section>
@@ -344,6 +413,42 @@ export const DesignSystemTab = () => {
                 { value: "b", label: "Month", content: "Month view." },
               ]}
             />
+            <TabStrip
+              label="Tabs whose panels live elsewhere"
+              idPrefix="ds-strip"
+              value={strip}
+              onValueChange={setStrip}
+              items={[
+                { value: "a", label: "Overview", "aria-controls": "ds-strip-panel" },
+                {
+                  value: "b",
+                  label: "Activity",
+                  "aria-controls": "ds-strip-panel",
+                  badge: <Tag>3</Tag>,
+                },
+                { value: "c", label: "Archived", disabled: true },
+              ]}
+            />
+            <div id="ds-strip-panel" role="tabpanel" aria-labelledby={`ds-strip-${strip}`}>
+              <p className="ds-type-body-compact text-ds-muted">Panel for the {strip} tab.</p>
+            </div>
+            <TabStrip
+              label="Pill tabs, small"
+              variant="pill"
+              size="sm"
+              value={pill}
+              onValueChange={setPill}
+              items={[
+                { value: "a", label: "All" },
+                { value: "b", label: "Mine" },
+              ]}
+            />
+            <div className="relative h-32 max-w-sm overflow-hidden rounded-ds-card border border-ds-line">
+              <Scrim aria-label="Dismiss the layer behind a sheet" onClick={() => undefined} />
+              <div className="relative m-ds-4 w-40 rounded-ds-card border border-ds-line bg-ds-surface p-ds-3 ds-type-caption">
+                A scrim sits behind this surface and dismisses on click.
+              </div>
+            </div>
             <div className="h-48 max-w-sm rounded-ds-card border border-ds-line p-ds-3">
               <Tabs
                 label="Side panel tabs"
