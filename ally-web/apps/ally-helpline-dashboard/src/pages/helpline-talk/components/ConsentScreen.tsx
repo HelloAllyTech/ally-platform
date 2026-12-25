@@ -2,6 +2,7 @@ import { FC, FormEvent, useId, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Input, RadioGroup } from "@ally-ui-mono/design-system";
 import { HELPLINE_LIMITS } from "@constants/helpline";
 import type { PublicStatusEnabled } from "@types";
 
@@ -130,7 +131,7 @@ export const ConsentScreen: FC<ConsentScreenProps> = ({
           >
             {t("helplineTalker.consent.nameLabel")}
           </label>
-          <input
+          <Input
             id={nameId}
             type="text"
             value={displayName}
@@ -139,7 +140,6 @@ export const ConsentScreen: FC<ConsentScreenProps> = ({
             aria-describedby={nameHintId}
             placeholder={t("helplineTalker.consent.namePlaceholder")}
             onChange={event => setDisplayName(event.target.value)}
-            className="min-h-[44px] rounded-xl border border-border-medium bg-white px-4 font-primary text-base text-typography-900 placeholder:text-typography-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           />
           <p id={nameHintId} className="font-primary text-sm text-typography-700">
             {t("helplineTalker.consent.nameHint")}
@@ -151,28 +151,16 @@ export const ConsentScreen: FC<ConsentScreenProps> = ({
             <legend className="font-primary text-base font-medium text-typography-900">
               {t("helplineTalker.consent.languageLabel")}
             </legend>
-            <div className="flex flex-wrap gap-2">
-              {status.languages.map(code => (
-                <label
-                  key={code}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-full border px-4 font-primary text-base focus-within:ring-2 focus-within:ring-primary-500 ${
-                    code === language
-                      ? "border-primary-500 bg-primary-50 text-typography-900"
-                      : "border-border-medium bg-white text-typography-800"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="helpline-language"
-                    value={code}
-                    checked={code === language}
-                    onChange={() => onLanguageChange(code)}
-                    className="sr-only"
-                  />
-                  <span lang={code}>{languageName(code)}</span>
-                </label>
-              ))}
-            </div>
+            <RadioGroup
+              label={t("helplineTalker.consent.languageLabel")}
+              display="cards"
+              value={language}
+              onValueChange={onLanguageChange}
+              options={status.languages.map(code => ({
+                value: code,
+                label: <span lang={code}>{languageName(code)}</span>,
+              }))}
+            />
           </fieldset>
         )}
 

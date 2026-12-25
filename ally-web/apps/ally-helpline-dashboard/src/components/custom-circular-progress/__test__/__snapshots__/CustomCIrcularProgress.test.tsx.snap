@@ -14,7 +14,7 @@ exports[`CustomCircularProgress > should match snapshot with default props and 5
       cy="10"
       fill="none"
       r="8.5"
-      stroke="#e3dbce"
+      stroke="var(--ds-line)"
       stroke-width="3"
     />
     <circle
@@ -22,7 +22,7 @@ exports[`CustomCircularProgress > should match snapshot with default props and 5
       cy="10"
       fill="none"
       r="8.5"
-      stroke="#00723F"
+      stroke="var(--ds-success)"
       stroke-dasharray="53.40707511102649"
       stroke-dashoffset="26.703537555513243"
       stroke-linecap="round"

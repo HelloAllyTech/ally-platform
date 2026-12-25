@@ -46,7 +46,6 @@
 .sjtr h1,
 .sjtr h2,
 .sjtr h3 {
-  font-family: var(--serif);
   font-weight: 600;
   margin: 0;
   letter-spacing: -0.01em;
@@ -74,7 +73,6 @@
   max-width: 24ch;
 }
 .sjtr .lede {
-  font-family: var(--serif);
   font-size: 1.12em;
   line-height: 1.65;
   max-width: 62ch;
@@ -90,7 +88,6 @@
 }
 .sjtr .fact b {
   display: block;
-  font-family: var(--serif);
   font-size: 1.6em;
   font-weight: 600;
   line-height: 1.1;
@@ -203,7 +200,6 @@
   font-size: 0.9em;
 }
 .sjtr .strip .avg b {
-  font-family: var(--serif);
   font-size: 1.5em;
 }
 .sjtr .bandbar {
@@ -348,7 +344,6 @@
   color: var(--muted);
 }
 .sjtr .scn .t {
-  font-family: var(--serif);
   font-size: 1.02em;
   line-height: 1.4;
 }
@@ -387,7 +382,6 @@
 }
 .sjtr ol.actions li::before {
   content: counter(a);
-  font-family: var(--serif);
   font-size: 1.4em;
   font-weight: 600;
   color: var(--muted);

@@ -75,7 +75,7 @@ const LevelIndicator: FC<LevelIndicatorProps> = ({
         aria-label={ariaLabel}
         data-testid="level-indicator"
         className={cn(
-          "inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums",
+          "inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 ds-type-caption font-medium tabular-nums",
           isMaxLevel ? "bg-secondary-50 text-secondary-700" : "bg-primary-50 text-primary-700",
           className,
         )}
@@ -122,7 +122,7 @@ const LevelIndicator: FC<LevelIndicatorProps> = ({
           className="transition-[stroke-dashoffset] duration-500 ease-out"
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-secondary text-[12px] font-medium leading-none tabular-nums text-typography-900">
+      <span className="absolute inset-0 flex items-center justify-center font-secondary ds-type-caption font-medium leading-none tabular-nums text-typography-900">
         {level}
       </span>
     </span>

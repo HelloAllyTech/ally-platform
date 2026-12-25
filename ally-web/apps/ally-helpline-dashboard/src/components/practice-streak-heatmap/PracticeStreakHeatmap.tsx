@@ -4,6 +4,7 @@ import { format, parseISO } from "date-fns";
 import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { useGetPracticeStreakQuery } from "@api";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import { useAnalytics } from "@hooks";
@@ -225,7 +226,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
     return (
       <span
         className={cn(
-          "shrink-0 rounded-full px-2 py-0.5 text-[11px] leading-tight max-md:text-xs",
+          "ds-type-caption shrink-0 rounded-full px-2 py-0.5",
           secured ? "bg-primary-50 text-primary-700" : "bg-neutral-100 text-typography-700",
         )}
         // The headline already says whether the streak is secured or at risk, so
@@ -245,7 +246,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
     if (!summary || !hasDistinctDailyGoal(summary, ACTIVE_DAY_MINUTES)) return null;
 
     return (
-      <div className="mt-0.5 text-[11px] text-typography-500 max-md:text-xs">
+      <div className="ds-type-caption mt-0.5 text-ds-muted">
         {t("practiceStreak.today.goal", {
           done: Math.round(summary.minutesToday),
           goal: Math.round(summary.dailyGoalMinutes),
@@ -259,17 +260,18 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
     if (!key || !onStartPractice) return null;
 
     return (
-      <button
-        type="button"
-        onClick={event => {
-          // The header is itself a disclosure button; don't toggle the panel.
-          event.stopPropagation();
-          onStartPractice();
-        }}
-        className="shrink-0 rounded-[4px] bg-primary-500 px-2.5 py-1 text-[12px] font-medium text-white outline-none transition-colors hover:bg-primary-600 focus-visible:ring-2 focus-visible:ring-primary-300 max-md:min-h-10 max-md:px-3"
-      >
-        {t(key)}
-      </button>
+      <div className="shrink-0">
+        <Button
+          size="sm"
+          onClick={event => {
+            // The header is itself a disclosure button; don't toggle the panel.
+            event.stopPropagation();
+            onStartPractice();
+          }}
+        >
+          {t(key)}
+        </Button>
+      </div>
     );
   };
 
@@ -294,7 +296,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
             <span
               key={cell.periodStart}
               aria-hidden
-              className={cn("h-3 w-3 shrink-0 rounded-[2px]", HEATMAP_LEVEL_CLASSES[level])}
+              className={cn("h-3 w-3 shrink-0 rounded-ds-sm", HEATMAP_LEVEL_CLASSES[level])}
             />
           );
         })}
@@ -303,10 +305,10 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
   );
 
   const renderLegend = () => (
-    <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-typography-500 max-md:text-xs">
+    <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 ds-type-caption text-ds-muted">
       <span>{t("practiceStreak.legend.less")}</span>
       {HEATMAP_LEVEL_CLASSES.map((cls, level) => (
-        <span key={level} className={cn("h-3 w-3 rounded-[2px]", cls)} />
+        <span key={level} className={cn("h-3 w-3 rounded-ds-sm", cls)} />
       ))}
       <span>{t("practiceStreak.legend.more")}</span>
       <span className="ml-2">{t("practiceStreak.legend.threshold")}</span>
@@ -332,7 +334,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
                 onPointerLeave={() => setReadout(null)}
                 onBlur={() => setReadout(null)}
                 className={cn(
-                  "h-3.5 w-3.5 shrink-0 rounded-[3px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary-300",
+                  "h-3.5 w-3.5 shrink-0 rounded-ds-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary-300",
                   HEATMAP_LEVEL_CLASSES[level],
                 )}
               />
@@ -343,7 +345,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
           {monthMarkers.map(marker => (
             <span
               key={marker.label + marker.x}
-              className="absolute text-[9px] leading-none text-typography-500"
+              className="ds-type-caption absolute leading-none text-ds-muted"
               style={{ left: marker.x }}
             >
               {marker.label}
@@ -361,10 +363,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
    * scroll container.
    */
   const renderReadout = () => (
-    <div
-      className="mt-2 min-h-[1rem] text-[11px] text-typography-600 max-md:text-xs"
-      aria-live="polite"
-    >
+    <div className="ds-type-caption mt-2 min-h-[1rem] text-ds-muted" aria-live="polite">
       {readout ?? t("practiceStreak.a11y.readoutEmpty")}
     </div>
   );
@@ -380,7 +379,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
           </div>
           <div className="ml-auto hidden gap-[3px] md:flex">
             {Array.from({ length: 24 }).map((_, index) => (
-              <div key={index} className="h-3 w-3 animate-pulse rounded-[2px] bg-neutral-100" />
+              <div key={index} className="h-3 w-3 animate-pulse rounded-ds-sm bg-neutral-100" />
             ))}
           </div>
         </div>
@@ -389,15 +388,11 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
 
     if (isError) {
       return (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-typography-600">
+        <div className="ds-type-body-compact flex flex-wrap items-center gap-2 text-ds-muted">
           <span>{t("practiceStreak.error")}</span>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="rounded-[4px] border border-border-medium px-2 py-0.5 text-[12px] text-typography-800 outline-none transition-colors hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-primary-300 max-md:min-h-10 max-md:px-3"
-          >
+          <Button variant="secondary" size="sm" onClick={() => refetch()}>
             {t("practiceStreak.retry")}
-          </button>
+          </Button>
         </div>
       );
     }
@@ -413,55 +408,52 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         {/* The disclosure button wraps only the ring + copy, so the CTA inside
             the header is not nested inside another button. */}
-        <button
-          type="button"
-          onClick={() => {
-            if (!hasTimeline) return;
-            // Collapsing is not an expand — only report the opening direction.
-            if (!expanded) trackHistoryExpanded(groupBy);
-            setExpanded(prev => !prev);
-          }}
-          aria-expanded={hasTimeline ? expanded : undefined}
-          aria-controls={hasTimeline ? "practice-streak-detail" : undefined}
-          aria-label={
-            hasTimeline
-              ? expanded
-                ? t("practiceStreak.a11y.collapse")
-                : t("practiceStreak.a11y.expand")
-              : undefined
-          }
-          disabled={!hasTimeline}
-          className="group flex min-w-0 flex-1 basis-full items-center gap-3 rounded-[2px] text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-300 disabled:cursor-default sm:basis-auto"
-        >
-          <StreakRing
-            currentStreak={summary?.currentStreak ?? 0}
-            progress={ring.progress}
-            state={state}
-            ariaLabel={ringAriaLabel()}
-          />
+        <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+          <RowButton
+            onClick={() => {
+              if (!hasTimeline) return;
+              // Collapsing is not an expand — only report the opening direction.
+              if (!expanded) trackHistoryExpanded(groupBy);
+              setExpanded(prev => !prev);
+            }}
+            aria-expanded={hasTimeline ? expanded : undefined}
+            aria-controls={hasTimeline ? "practice-streak-detail" : undefined}
+            aria-label={
+              hasTimeline
+                ? expanded
+                  ? t("practiceStreak.a11y.collapse")
+                  : t("practiceStreak.a11y.expand")
+                : undefined
+            }
+            disabled={!hasTimeline}
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <StreakRing
+                currentStreak={summary?.currentStreak ?? 0}
+                progress={ring.progress}
+                state={state}
+                ariaLabel={ringAriaLabel()}
+              />
 
-          <div className="flex min-w-0 flex-col">
-            <div
-              className="truncate font-secondary text-[16px] leading-tight text-typography-900"
-              aria-live="polite"
-            >
-              {copy?.headline}
+              <div className="flex min-w-0 flex-col">
+                <div className="ds-type-h4 truncate text-ds-ink" aria-live="polite">
+                  {copy?.headline}
+                </div>
+                <div className="ds-type-caption mt-0.5 truncate text-ds-muted">{copy?.sub}</div>
+                {renderGoalLine()}
+                <div className="ds-type-caption mt-1 truncate text-ds-muted">
+                  {milestone && <span>{milestone}</span>}
+                  {milestone && <span className="mx-1.5">·</span>}
+                  {t("practiceStreak.stats.personalBest", {
+                    count: summary?.longestStreak ?? 0,
+                  })}
+                  <span className="mx-1.5">·</span>
+                  {t("practiceStreak.stats.totalMinutes", { count: totalMinutes })}
+                </div>
+              </div>
             </div>
-            <div className="mt-0.5 truncate text-[11px] text-typography-600 max-md:text-xs">
-              {copy?.sub}
-            </div>
-            {renderGoalLine()}
-            <div className="mt-1 truncate text-[11px] text-typography-500 max-md:text-xs">
-              {milestone && <span>{milestone}</span>}
-              {milestone && <span className="mx-1.5">·</span>}
-              {t("practiceStreak.stats.personalBest", {
-                count: summary?.longestStreak ?? 0,
-              })}
-              <span className="mx-1.5">·</span>
-              {t("practiceStreak.stats.totalMinutes", { count: totalMinutes })}
-            </div>
-          </div>
-        </button>
+          </RowButton>
+        </div>
 
         {renderTodayChip()}
         {renderPreviewStrip()}
@@ -483,7 +475,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
   return (
     <section
       className={cn(
-        "w-full rounded-[8px] border border-border-light bg-white px-4 py-3",
+        "w-full rounded-ds-card border border-border-light bg-white px-4 py-3",
         className,
       )}
       aria-label={t("practiceStreak.title")}

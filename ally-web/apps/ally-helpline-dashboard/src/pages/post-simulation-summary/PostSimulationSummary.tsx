@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useCreateReviewMutation,
   useGetAvailableLanguagesQuery,
@@ -443,31 +444,34 @@ export const PostSimulationSummary: FC = () => {
       >
         {trackContext && (
           <div className="mt-8 flex w-full shrink-0 items-center gap-2 text-sm text-typography-700 min-w-0">
-            <button
+            <DsButton
+              variant="ghost"
+              size="sm"
               onClick={() => guardExit(() => navigate(`${ROUTES.LEARN}?tab=courses`))}
-              className="hover:text-primary-500 transition-colors whitespace-nowrap max-md:min-h-11"
             >
               {t("tracks2.breadcrumb")}
-            </button>
+            </DsButton>
             <ArrowRight />
-            <button
+            <DsButton
+              variant="link"
+              size="sm"
               onClick={() => guardExit(() => navigate(trackHomeRoute(trackContext)))}
-              className="text-primary-500 font-medium truncate hover:underline max-md:min-h-11"
             >
               {trackDetail?.title ?? t("common.loading")}
-            </button>
+            </DsButton>
           </div>
         )}
         <div
           className={`${trackContext ? "mt-2" : "mt-8"} flex w-full shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3`}
         >
           <div className="flex flex-wrap items-center gap-2 text-black text-2xl sm:text-4xl font-normal text-left font-secondary">
-            <button
+            <DsButton
+              variant="ghost"
+              iconOnly
               onClick={() => guardExit(() => navigate(-1))}
               aria-label={t("achievements.backAria")}
-            >
-              <BackCircle />
-            </button>
+              icon={<BackCircle />}
+            />
             {t("postSim.titlePrefix")} <em>{t("common.summary")}</em>
             {!hideEvaluationChrome && (
               <SessionRatingTrigger value={displayRating} onSelect={handleStarSelect} size="sm" />
@@ -494,17 +498,17 @@ export const PostSimulationSummary: FC = () => {
               {summary?.reviewId && (
                 <>
                   <div className="border-l border-border h-5" />
-                  <button
+                  <DsButton
+                    variant="ghost"
+                    iconOnly
                     onClick={() =>
                       navigate(
                         ROUTES.SIMULATION_REVIEW_DETAILS.replace(":reviewId", summary.reviewId),
                       )
                     }
-                    className="flex items-center justify-center h-[40px] w-[40px] p-0 relative max-md:h-11 max-md:w-11"
                     aria-label={t("review.details.comments")}
-                  >
-                    <Comment className="w-6 h-6 shrink-0" />
-                  </button>
+                    icon={<Comment className="w-6 h-6 shrink-0" />}
+                  />
                 </>
               )}
             </div>
@@ -561,7 +565,7 @@ export const PostSimulationSummary: FC = () => {
                   onChange={id => handleTabChange(Number(id))}
                   // Sticky so switching tabs stays reachable once a long note or
                   // transcript has been scrolled past.
-                  className="sticky top-0 z-20 w-full shrink-0 border-b border-[#d6cdbe] bg-white font-primary"
+                  className="sticky top-0 z-20 w-full shrink-0 border-b border-ds-line bg-white font-primary"
                   showCount={false}
                 />
                 <div className="flex w-full flex-1 flex-col" data-testid="post-sim-tab-panel">

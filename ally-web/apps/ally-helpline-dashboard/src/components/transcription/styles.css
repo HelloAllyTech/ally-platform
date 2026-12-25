@@ -1,3 +1,3 @@
 .selected-text::selection {
-  background-color: #eae7de;
+  background-color: var(--ds-sunken);
 }

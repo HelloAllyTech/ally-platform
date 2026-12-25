@@ -78,7 +78,7 @@ const StageKey: FC = () => (
 const Card: FC<{ card: RoadmapCard }> = ({ card }) => (
   <li className="rounded-md border border-gray-900/10 bg-white px-3 py-2.5">
     <h4 className="text-base leading-snug text-gray-900">{card.title}</h4>
-    <p className="mt-1 text-[13px] leading-snug text-gray-700">{card.description}</p>
+    <p className="mt-1 ds-type-body-compact text-gray-700">{card.description}</p>
     {card.note && <p className={`mt-1.5 text-xs italic ${ACCENT_TEXT}`}>{card.note}</p>}
   </li>
 );
@@ -104,9 +104,7 @@ const CategoryRow: FC<{ category: CategoryInfo; number: number; grid: RoadmapGri
           </span>
           {category.label}
         </h2>
-        <p className="mt-1 max-w-sm text-[13px] leading-snug text-gray-700">
-          {category.description}
-        </p>
+        <p className="mt-1 max-w-sm ds-type-body-compact text-gray-700">{category.description}</p>
       </div>
 
       {isEmpty ? (

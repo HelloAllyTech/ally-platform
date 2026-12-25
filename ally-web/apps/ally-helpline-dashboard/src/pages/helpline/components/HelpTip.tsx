@@ -2,6 +2,7 @@ import { FC, ReactElement } from "react";
 
 import { Info } from "lucide-react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Tooltip } from "@src/design-system-v2/adapters/Controls";
 
 type Align = "top" | "bottom" | "left" | "right";
@@ -13,13 +14,13 @@ export const HelpTip: FC<{ label: string; ariaLabel: string; align?: Align }> = 
   align = "bottom",
 }) => (
   <Tooltip label={label} align={align}>
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="xs"
+      iconOnly
       aria-label={ariaLabel}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-typography-700 md:h-6 md:w-6 hover:text-typography-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-    >
-      <Info aria-hidden="true" className="h-4 w-4" />
-    </button>
+      icon={<Info aria-hidden="true" className="h-4 w-4" />}
+    />
   </Tooltip>
 );
 

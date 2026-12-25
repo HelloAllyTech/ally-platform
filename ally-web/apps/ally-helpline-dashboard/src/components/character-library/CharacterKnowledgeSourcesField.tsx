@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import { Delete } from "@assets";
 import { characterLibraryStrings as strings } from "@constants";
 import { TextArea } from "@src/design-system-v2/adapters/Controls";
@@ -48,23 +49,24 @@ export const CharacterKnowledgeSourcesField: React.FC<CharacterKnowledgeSourcesF
           className="flex flex-col gap-2 border border-border-light rounded-md p-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <input
-              type="text"
-              value={source.title}
-              onChange={e => handleTitleChange(source.id, e.target.value)}
-              placeholder={strings.knowledgeSourceTitlePlaceholder}
-              readOnly={readOnly}
-              className="flex-1 text-base font-medium bg-transparent border-none outline-none focus:ring-0 p-0"
-            />
+            <div className="flex-1">
+              <Input
+                type="text"
+                value={source.title}
+                onChange={e => handleTitleChange(source.id, e.target.value)}
+                placeholder={strings.knowledgeSourceTitlePlaceholder}
+                readOnly={readOnly}
+              />
+            </div>
             {!readOnly && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 onClick={() => handleRemove(source.id)}
-                className="p-1 hover:bg-surface-100 rounded transition-colors"
                 aria-label={`Remove ${source.title || "knowledge source"}`}
-              >
-                <Delete className="w-4 h-4" />
-              </button>
+                icon={<Delete className="w-4 h-4" />}
+              />
             )}
           </div>
           <TextArea
@@ -83,14 +85,16 @@ export const CharacterKnowledgeSourcesField: React.FC<CharacterKnowledgeSourcesF
       {/* See DialectSamplesField: a cap is a limit, not a failure. */}
       {!readOnly && (
         <>
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={sources.length >= maxCount}
-            className="self-start text-sm text-primary hover:text-primary-700 disabled:cursor-not-allowed disabled:text-typography-500 disabled:hover:text-typography-500"
-          >
-            + {strings.addKnowledgeSource}
-          </button>
+          <div className="self-start">
+            <Button
+              variant="link"
+              size="sm"
+              onClick={handleAdd}
+              disabled={sources.length >= maxCount}
+            >
+              + {strings.addKnowledgeSource}
+            </Button>
+          </div>
           {sources.length >= maxCount && (
             <span className="text-typography-600 text-xs">{strings.knowledgeSourceLimit}</span>
           )}

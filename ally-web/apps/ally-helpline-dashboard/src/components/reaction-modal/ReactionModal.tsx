@@ -3,6 +3,7 @@ import { FC } from "react";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { ComposedModal, InfiniteScroll, Loading, ModalBody } from "@ally-ui-mono/ui-shared";
 import { ArrowDownFilled } from "@assets";
 import { NativeEmoji } from "@components";
@@ -48,36 +49,38 @@ const ReactionsModal: FC<ReactionsModalProps> = ({ isOpen, onClose, reviewId, is
     isActive: boolean;
     onClick: () => void;
   }) => (
-    <button
-      key={tabId}
-      onClick={onClick}
-      className={`flex items-center justify-center gap-1 px-1.5 py-3.5 min-w-[60px] relative ${
-        isActive ? "text-primary-500" : "text-black/87"
-      }`}
-    >
-      <span className="font-primary text-sm">{label}</span>
-      {isActive && (
-        <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-primary-500 rounded-t-md" />
-      )}
-    </button>
+    <div key={tabId} className="min-w-[60px]">
+      <Button variant="ghost" size="lg" onClick={onClick}>
+        <span className={`ds-type-body-compact ${isActive ? "text-ds-accent" : "text-ds-ink"}`}>
+          {label}
+        </span>
+        {isActive && (
+          <span
+            aria-hidden
+            className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-ds-sm bg-ds-accent"
+          />
+        )}
+      </Button>
+    </div>
   );
 
   const renderEmojiTab = (reactionCode: string, count: number, isActive: boolean) => (
-    <button
-      key={reactionCode}
-      onClick={() => handleTabChange(reactionCode)}
-      className={`flex items-center justify-center gap-0.5 px-1.5 py-3.5 min-w-[60px] relative ${
-        isActive ? "text-primary-500" : "text-black/87"
-      }`}
-    >
-      <div className="flex items-center gap-1 p-1 rounded-[18px] bg-white border-[0.5px] border-border">
-        <NativeEmoji unified={reactionCode} size={14} />
-      </div>
-      <span className="font-primary text-sm">{count}</span>
-      {isActive && (
-        <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-primary-500 rounded-t-md" />
-      )}
-    </button>
+    <div key={reactionCode} className="min-w-[60px]">
+      <Button variant="ghost" size="lg" onClick={() => handleTabChange(reactionCode)}>
+        <span className="flex items-center gap-1 rounded-ds-full border-[0.5px] border-border bg-white p-1">
+          <NativeEmoji unified={reactionCode} size={14} />
+        </span>
+        <span className={`ds-type-body-compact ${isActive ? "text-ds-accent" : "text-ds-ink"}`}>
+          {count}
+        </span>
+        {isActive && (
+          <span
+            aria-hidden
+            className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-ds-sm bg-ds-accent"
+          />
+        )}
+      </Button>
+    </div>
   );
 
   const renderContent = () => {
@@ -122,7 +125,7 @@ const ReactionsModal: FC<ReactionsModalProps> = ({ isOpen, onClose, reviewId, is
                   <NativeEmoji unified={userReaction.reaction} size={10} />
                 </div>
               </div>
-              <span className="font-primary text-base leading-5 text-[#29261f] flex-1 truncate">
+              <span className="ds-type-body text-ds-ink flex-1 truncate">
                 {userReaction.createdBy.name}
               </span>
             </div>
@@ -141,16 +144,18 @@ const ReactionsModal: FC<ReactionsModalProps> = ({ isOpen, onClose, reviewId, is
     <ComposedModal open={isOpen} onClose={handleClose} size="sm">
       <ModalBody className="p-0">
         <div className="w-[400px] max-w-[calc(100vw-32px)] flex flex-col gap-2 p-4 bg-white relative">
-          <button
-            onClick={handleClose}
-            className="absolute top-3 right-3 p-1 rounded-full hover:bg-neutral-100 transition-colors"
-          >
-            <X className="w-5 h-5 text-typography-700" />
-          </button>
-
-          <div className="font-primary font-medium text-base leading-5 text-[#29261f] pr-8">
-            {t("review.reactionsModal.title")}
+          <div className="absolute top-3 right-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={t("common.close")}
+              onClick={handleClose}
+              icon={<X className="w-5 h-5 text-ds-ink-2" />}
+            />
           </div>
+
+          <div className="ds-type-label text-ds-ink pr-8">{t("review.reactionsModal.title")}</div>
 
           <div className="flex flex-col gap-4">
             <div className="flex flex-col">
@@ -168,29 +173,22 @@ const ReactionsModal: FC<ReactionsModalProps> = ({ isOpen, onClose, reviewId, is
 
                 {hiddenReactions.length > 0 && (
                   <div className="relative">
-                    <button
-                      onClick={handleToggleMoreEmojis}
-                      className="flex text-center items-center justify-center gap-0.5 px-1.5 py-3.5 text-[#29261f] font-primary text-base leading-5"
-                    >
+                    <Button variant="ghost" size="lg" onClick={handleToggleMoreEmojis}>
                       {t("review.reactionsModal.more")}
-                      <div className="flex items-center justify-center text-typography-600 w-4 h-4">
+                      <span className="flex h-4 w-4 items-center justify-center text-ds-muted">
                         <ArrowDownFilled />
-                      </div>
-                    </button>
+                      </span>
+                    </Button>
 
                     {showMoreEmojis && (
-                      <div className="absolute top-full left-0 z-10 bg-white border border-border rounded-lg shadow-lg py-2 min-w-[120px]">
+                      <div className="absolute top-full left-0 z-10 bg-white border border-border rounded-ds-card shadow-ds-float py-2 min-w-[120px]">
                         {hiddenReactions.map(([code, count]) => (
-                          <button
-                            key={code}
-                            onClick={() => handleSelectHiddenReaction(code)}
-                            className="flex items-center gap-2 w-full px-3 py-2 hover:bg-neutral-50"
-                          >
-                            <div className="flex items-center gap-1 py-0.5 px-1 rounded-[18px] bg-white border-[0.5px] border-border">
+                          <RowButton key={code} onClick={() => handleSelectHiddenReaction(code)}>
+                            <span className="flex items-center gap-1 py-0.5 px-1 rounded-ds-full bg-white border-[0.5px] border-border">
                               <NativeEmoji unified={code} size={16} />
-                            </div>
-                            <span className="font-primary text-sm text-black/87">{count}</span>
-                          </button>
+                            </span>
+                            <span className="ds-type-body-compact text-ds-ink">{count}</span>
+                          </RowButton>
                         ))}
                       </div>
                     )}

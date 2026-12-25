@@ -2,13 +2,11 @@ import { FC, useEffect, useId, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Combobox, Textarea } from "@ally-ui-mono/design-system";
 import { HELPLINE_LIMITS } from "@constants/helpline";
 import type { MonitorListenerDto } from "@types";
 
 import { TalkerDialog } from "../../helpline-talk/components/TalkerDialog";
-
-const fieldClass =
-  "w-full rounded-lg border border-border-medium bg-white px-2 py-1.5 font-primary text-sm text-typography-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500";
 
 interface ListenerPickerDialogProps {
   open: boolean;
@@ -69,28 +67,28 @@ export const ListenerPickerDialog: FC<ListenerPickerDialogProps> = ({
                   ? t("helplineWorkspace.transfer.targetLabel")
                   : t("helplineWorkspace.monitor.assign.listenerLabel")}
               </label>
-              <select
+              <Combobox
                 id={selectId}
                 value={choice}
                 disabled={loadingListeners || (noneAvailable && required)}
-                onChange={event => setChoice(event.target.value)}
-                className={fieldClass}
-              >
-                <option value="">
-                  {optional
-                    ? t("helplineWorkspace.transfer.anyone")
-                    : t("helplineWorkspace.monitor.assign.choose")}
-                </option>
-                {listeners.map(listener => (
-                  <option key={listener.userId} value={String(listener.userId)}>
-                    {t("helplineWorkspace.monitor.assign.option", {
+                onValueChange={setChoice}
+                options={[
+                  {
+                    value: "",
+                    label: optional
+                      ? t("helplineWorkspace.transfer.anyone")
+                      : t("helplineWorkspace.monitor.assign.choose"),
+                  },
+                  ...listeners.map(listener => ({
+                    value: String(listener.userId),
+                    label: t("helplineWorkspace.monitor.assign.option", {
                       name: listener.displayName,
                       active: listener.activeChatCount,
                       max: listener.maxConcurrentChats,
-                    })}
-                  </option>
-                ))}
-              </select>
+                    }),
+                  })),
+                ]}
+              />
               {loadingListeners && (
                 <p className="text-xs text-typography-700">{t("helplineWorkspace.gate.loading")}</p>
               )}
@@ -154,14 +152,13 @@ export const BlockTalkerDialog: FC<BlockTalkerDialogProps> = ({
             <label htmlFor={reasonId} className="text-sm font-medium text-typography-900">
               {t("helplineWorkspace.block.reasonLabel")}
             </label>
-            <textarea
+            <Textarea
               id={reasonId}
               rows={2}
               value={reason}
               maxLength={HELPLINE_LIMITS.BLOCK_REASON_MAX}
               placeholder={t("helplineWorkspace.block.reasonPlaceholder")}
               onChange={event => setReason(event.target.value)}
-              className={fieldClass}
             />
           </div>
         </div>

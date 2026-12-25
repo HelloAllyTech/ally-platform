@@ -2,6 +2,7 @@ import { FC, ReactNode } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { StaffChatDto } from "@types";
 
 import { LanguageChip, RiskBadge } from "./HelplineBadges";
@@ -96,18 +97,13 @@ export const TalkerInfoPanel: FC<{ chat: StaffChatDto; actions: TalkerAction[] }
             action.node ? (
               <div key={action.key}>{action.node}</div>
             ) : (
-              <button
+              <Button
                 key={action.key}
-                type="button"
+                variant={action.destructive ? "danger" : "secondary"}
                 onClick={action.onSelect}
-                className={`min-h-[40px] rounded-full border px-4 font-primary text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
-                  action.destructive
-                    ? "border-destructive-300 text-destructive-700 hover:bg-destructive-50"
-                    : "border-border-medium text-typography-900 hover:bg-background-secondary"
-                }`}
               >
                 {action.label}
-              </button>
+              </Button>
             ),
           )}
         </div>

@@ -1,5 +1,6 @@
 import { FC, useEffect, useRef, useState } from "react";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { ProductUpdateSurface, PublicProductUpdate, useGetPublicProductUpdatesQuery } from "@api";
 
 import {
@@ -39,15 +40,15 @@ const CopyLink: FC<{ slug: string }> = ({ slug }) => {
   };
 
   return (
-    <button
-      type="button"
-      onClick={copy}
-      className={`ml-auto min-h-[40px] border border-transparent px-1.5 py-0.5 text-gray-600 md:min-h-0 transition-opacity hover:border-gray-900/15 hover:text-gray-900 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
+    <span
+      className={`ml-auto transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
         copied ? "opacity-100" : "opacity-0"
       }`}
     >
-      {copied ? "Link copied" : "Copy link"}
-    </button>
+      <Button variant="ghost" size="xs" onClick={copy}>
+        {copied ? "Link copied" : "Copy link"}
+      </Button>
+    </span>
   );
 };
 
@@ -104,19 +105,13 @@ const DaySection: FC<{ group: DayGroup; open: boolean; onToggle: () => void }> =
   return (
     <section>
       <h2 className="border-b border-gray-900/10">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={onToggle}
-          className="group/day flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 py-3 text-left"
-        >
-          <Chevron open={open} />
-          <span className="text-xl decoration-1 underline-offset-4 group-hover/day:underline">
-            {formatDay(group.key)}
+        <RowButton aria-expanded={open} aria-controls={panelId} onClick={onToggle}>
+          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <Chevron open={open} />
+            <span className="text-xl">{formatDay(group.key)}</span>
+            <span className="text-sm text-gray-600">{daySummary(group)}</span>
           </span>
-          <span className="text-sm text-gray-600">{daySummary(group)}</span>
-        </button>
+        </RowButton>
       </h2>
       <div id={panelId} hidden={!open} className="pb-10 pt-5">
         {group.highlights.length > 0 && (
@@ -231,30 +226,22 @@ export const ProductUpdatesFeed: FC = () => {
           {SURFACE_FILTERS.map(filter => {
             const active = filter.value === surface;
             return (
-              <button
+              <Button
                 key={filter.label}
-                type="button"
+                variant={active ? "primary" : "secondary"}
+                size="sm"
                 aria-pressed={active}
                 onClick={() => chooseSurface(filter.value)}
-                className={`min-h-[40px] border px-3 py-1 transition-colors md:min-h-0 ${
-                  active
-                    ? "border-gray-900 bg-gray-900 text-gray-50"
-                    : "border-gray-900/15 text-gray-700 hover:bg-gray-900/5"
-                }`}
               >
                 {filter.label}
-              </button>
+              </Button>
             );
           })}
         </div>
         {groups.length > 1 && (
-          <button
-            type="button"
-            onClick={toggleAll}
-            className="min-h-[40px] text-gray-700 underline underline-offset-2 hover:text-gray-900 md:min-h-0"
-          >
+          <Button variant="link" size="sm" onClick={toggleAll}>
             {allOpen ? "Collapse all" : "Expand all"}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -268,13 +255,9 @@ export const ProductUpdatesFeed: FC = () => {
         surfaceLabel ? (
           <p className="text-gray-700">
             Nothing for the {surfaceLabel} yet.{" "}
-            <button
-              type="button"
-              onClick={() => chooseSurface(null)}
-              className="underline underline-offset-2 hover:text-gray-900"
-            >
+            <Button variant="link" size="sm" onClick={() => chooseSurface(null)}>
               See all updates
-            </button>
+            </Button>
           </p>
         ) : (
           <p className="text-gray-700">No updates yet. Check back soon!</p>
@@ -290,14 +273,15 @@ export const ProductUpdatesFeed: FC = () => {
             />
           ))}
           {hasMore && (
-            <button
-              type="button"
-              onClick={() => setOffset(prev => prev + PAGE_SIZE)}
-              disabled={isFetching}
-              className="mt-8 self-center border border-gray-900/10 bg-gray-900/5 px-5 py-2.5 text-sm font-medium transition-colors hover:bg-gray-900/10 disabled:opacity-50"
-            >
-              {isFetching ? "Loading..." : "View more"}
-            </button>
+            <div className="mt-8 self-center">
+              <Button
+                variant="secondary"
+                onClick={() => setOffset(prev => prev + PAGE_SIZE)}
+                disabled={isFetching}
+              >
+                {isFetching ? "Loading..." : "View more"}
+              </Button>
+            </div>
           )}
         </div>
       )}

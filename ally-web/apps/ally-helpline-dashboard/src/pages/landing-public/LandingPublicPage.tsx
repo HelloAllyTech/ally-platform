@@ -8,6 +8,7 @@ import {
   useParams,
 } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   LANDING_CARD_KEYS,
   LandingCardKey,
@@ -120,9 +121,9 @@ export const LandingPublicPage: FC<LandingPublicPageProps> = ({ fallback }) => {
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
         <p>Couldn&apos;t load this page. Try again.</p>
         <p>यह पेज लोड नहीं हो सका। दोबारा कोशिश करें।</p>
-        <button type="button" className="underline" onClick={() => refetch()}>
+        <Button variant="link" onClick={() => refetch()}>
           Try again · दोबारा कोशिश करें
-        </button>
+        </Button>
       </div>
     );
   }

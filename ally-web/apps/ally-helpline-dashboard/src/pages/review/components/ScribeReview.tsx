@@ -128,8 +128,8 @@ const ScribeReview: FC<ScribeReviewProps> = ({ readFilter, sortBy }) => {
             onReviewTranscript={() => onReviewTranscript(item.id)}
             duration={item.scribeSession?.duration}
             dateTime={item.scribeSession?.createdAt}
-            badgeBgColor="#f3e6c9"
-            badgeTextColor="#E65100"
+            badgeBgColor="var(--ds-warning-bg)"
+            badgeTextColor="var(--ds-warning)"
             badgeText={t("common.scribe", "Scribe")}
             isViewMoreExpanded={expandedViewMoreIds.has(item.id)}
             onTapViewMore={() => handleTapViewMore(item.id)}

@@ -54,11 +54,11 @@ const CommentItem: FC<CommentItemProps> = ({ comment }) => {
           <span className="font-primary font-medium text-xs sm:text-sm leading-[1.29] text-black/87">
             {createdBy?.name}
           </span>
-          <span className="font-primary text-[10px] sm:text-xs leading-[1.25] text-black/60">
+          <span className="font-primary ds-type-caption text-black/60">
             <Timer startTime={createdAt} />
           </span>
         </div>
-        <p className="font-primary text-xs sm:text-[13px] leading-[1.23] text-black/87 whitespace-pre-wrap">
+        <p className="font-primary ds-type-body-compact text-black/87 whitespace-pre-wrap">
           {content}
         </p>
       </div>
@@ -88,7 +88,7 @@ const CommentItem: FC<CommentItemProps> = ({ comment }) => {
 
             {(replyCount ?? 0) > 0 && (
               <>
-                <div className="w-[3px] h-[3px] bg-[#d6cdbe] rounded-full"></div>
+                <div className="w-[3px] h-[3px] bg-ds-muted rounded-full"></div>
                 <div className="font-primary text-xs sm:text-sm text-typography-800">
                   {replyCount}{" "}
                   {replyCount !== 1 ? t("review.feedCard.replies") : t("review.feedCard.reply")}

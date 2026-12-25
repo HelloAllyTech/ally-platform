@@ -2,6 +2,7 @@ import { FC, useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import { UpArrow } from "@assets";
 import { Button, CharacterCount } from "@components";
 
@@ -68,28 +69,27 @@ export const DebriefReplyInput: FC<DebriefReplyInputProps> = ({
     // showing above and below the composer. The opaque wrapper is what makes
     // content pass cleanly behind it.
     <div className="sticky bottom-0 z-10 bg-white pt-3 pb-1">
-      <div className="flex items-end gap-2 rounded-[32px] border border-gray-300 bg-white p-[6px] shadow-md">
+      <div className="flex items-end gap-2 rounded-ds-card border border-gray-300 bg-white p-[6px] shadow-md">
         {/* Only once there is something to count. A "0" ring sitting in an
             empty field is noise, and on a phone it was stealing the width the
             placeholder needed. */}
         {messageLength > 0 && (
           <CharacterCount value={messageLength} maxLength={MAX_MESSAGE_LENGTH} />
         )}
-        <textarea
-          ref={inputRef}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          className="custom-scrollbar max-h-[120px] w-full flex-1 resize-none overflow-y-auto p-2 px-3 font-primary text-sm outline-none disabled:opacity-60 max-md:my-2 max-md:py-0 max-md:leading-6"
-          // No character count in the placeholder: CharacterCount sits right
-          // beside it saying the same thing, and the pair overflowed the field
-          // on a phone. Below md the vertical padding moves outside the box
-          // (my-2 py-0): phones force 16px text, the placeholder wraps, and
-          // inside padding the next line's tops showed under the first.
-          placeholder={placeholder ?? t("postSim.debrief.replyPlaceholder")}
-          disabled={disabled}
-          maxLength={MAX_MESSAGE_LENGTH}
-          rows={1}
-        />
+        <div className="w-full flex-1">
+          <Textarea
+            ref={inputRef}
+            onChange={handleChange}
+            onKeyDown={handleKeyDown}
+            // No character count in the placeholder: CharacterCount sits right
+            // beside it saying the same thing, and the pair overflowed the field
+            // on a phone.
+            placeholder={placeholder ?? t("postSim.debrief.replyPlaceholder")}
+            disabled={disabled}
+            maxLength={MAX_MESSAGE_LENGTH}
+            rows={1}
+          />
+        </div>
         <Button
           variant="primary"
           type="button"

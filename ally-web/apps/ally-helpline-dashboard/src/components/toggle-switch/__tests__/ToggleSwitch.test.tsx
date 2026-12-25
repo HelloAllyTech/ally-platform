@@ -7,116 +7,52 @@ describe("ToggleSwitch", () => {
   it("renders with enabled state", () => {
     const onChange = vi.fn();
     render(<ToggleSwitch enabled={true} onChange={onChange} label="Test Toggle" />);
-    const button = screen.getByRole("button", { name: "Test Toggle" });
-    expect(button).toBeInTheDocument();
+    const toggle = screen.getByRole("switch", { name: "Test Toggle" });
+    expect(toggle).toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-checked", "true");
   });
 
   it("renders with disabled state", () => {
     const onChange = vi.fn();
     render(<ToggleSwitch enabled={false} onChange={onChange} label="Test Toggle" />);
-    const button = screen.getByRole("button", { name: "Test Toggle" });
-    expect(button).toBeInTheDocument();
+    const toggle = screen.getByRole("switch", { name: "Test Toggle" });
+    expect(toggle).toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-checked", "false");
   });
 
   it("calls onChange when clicked", () => {
     const onChange = vi.fn();
     render(<ToggleSwitch enabled={false} onChange={onChange} label="Test Toggle" />);
-    const button = screen.getByRole("button", { name: "Test Toggle" });
-
-    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("switch", { name: "Test Toggle" }));
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
   it("calls onChange with opposite value when clicked", () => {
     const onChange = vi.fn();
     render(<ToggleSwitch enabled={true} onChange={onChange} label="Test Toggle" />);
-    const button = screen.getByRole("button", { name: "Test Toggle" });
-
-    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("switch", { name: "Test Toggle" }));
     expect(onChange).toHaveBeenCalledWith(false);
   });
 
-  it("has correct aria-label", () => {
+  it("is named by its label", () => {
     const onChange = vi.fn();
     render(<ToggleSwitch enabled={false} onChange={onChange} label="My Toggle" />);
-    const button = screen.getByRole("button", { name: "My Toggle" });
-    expect(button).toHaveAttribute("aria-label", "My Toggle");
+    expect(screen.getByRole("switch", { name: "My Toggle" })).toBeInTheDocument();
   });
 
-  it("has correct size classes", () => {
+  it("falls back to a default name when no label is given", () => {
     const onChange = vi.fn();
-    render(<ToggleSwitch enabled={false} onChange={onChange} label="Test Toggle" />);
-    const button = screen.getByRole("button", { name: "Test Toggle" });
-    expect(button.className).toContain("h-6");
-    expect(button.className).toContain("w-11");
+    render(<ToggleSwitch enabled={false} onChange={onChange} />);
+    expect(screen.getByRole("switch", { name: "Toggle" })).toBeInTheDocument();
   });
 
-  it("has rounded corners", () => {
+  it("is checked when enabled and unchecked when not", () => {
     const onChange = vi.fn();
-    render(<ToggleSwitch enabled={false} onChange={onChange} label="Test Toggle" />);
-    const button = screen.getByRole("button", { name: "Test Toggle" });
-    expect(button.className).toContain("rounded-full");
-  });
-
-  it("has transition classes", () => {
-    const onChange = vi.fn();
-    render(<ToggleSwitch enabled={false} onChange={onChange} label="Test Toggle" />);
-    const button = screen.getByRole("button", { name: "Test Toggle" });
-    expect(button.className).toContain("transition-colors");
-  });
-
-  it("renders toggle indicator", () => {
-    const onChange = vi.fn();
-    const { container } = render(
+    const { rerender } = render(
       <ToggleSwitch enabled={false} onChange={onChange} label="Test Toggle" />,
     );
-    const indicator = container.querySelector("span");
-    expect(indicator).toBeInTheDocument();
-  });
-
-  it("indicator has correct position when enabled", () => {
-    const onChange = vi.fn();
-    const { container } = render(
-      <ToggleSwitch enabled={true} onChange={onChange} label="Test Toggle" />,
-    );
-    const indicator = container.querySelector("span");
-    expect(indicator?.className).toContain("translate-x-6");
-  });
-
-  it("indicator has correct position when disabled", () => {
-    const onChange = vi.fn();
-    const { container } = render(
-      <ToggleSwitch enabled={false} onChange={onChange} label="Test Toggle" />,
-    );
-    const indicator = container.querySelector("span");
-    expect(indicator?.className).toContain("translate-x-1");
-  });
-
-  it("indicator has transition classes", () => {
-    const onChange = vi.fn();
-    const { container } = render(
-      <ToggleSwitch enabled={false} onChange={onChange} label="Test Toggle" />,
-    );
-    const indicator = container.querySelector("span");
-    expect(indicator?.className).toContain("transition-transform");
-  });
-
-  it("indicator has correct size", () => {
-    const onChange = vi.fn();
-    const { container } = render(
-      <ToggleSwitch enabled={false} onChange={onChange} label="Test Toggle" />,
-    );
-    const indicator = container.querySelector("span");
-    expect(indicator?.className).toContain("h-4");
-    expect(indicator?.className).toContain("w-4");
-  });
-
-  it("indicator is white", () => {
-    const onChange = vi.fn();
-    const { container } = render(
-      <ToggleSwitch enabled={false} onChange={onChange} label="Test Toggle" />,
-    );
-    const indicator = container.querySelector("span");
-    expect(indicator?.className).toContain("bg-white");
+    expect(screen.getByRole("switch")).toHaveAttribute("data-state", "unchecked");
+    rerender(<ToggleSwitch enabled={true} onChange={onChange} label="Test Toggle" />);
+    expect(screen.getByRole("switch")).toHaveAttribute("data-state", "checked");
   });
 });

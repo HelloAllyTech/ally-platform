@@ -3,6 +3,7 @@ import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { Button as DsButton, Field, Input } from "@ally-ui-mono/design-system";
 import { ActionDialogFooter, ComposedModal, ModalBody, ImageUpload } from "@ally-ui-mono/ui-shared";
 import { CloseIcon } from "@assets";
 
@@ -26,14 +27,16 @@ export const ProfileSettings: FC<profileSettingsProps> = ({
   return (
     <ComposedModal open={isOpen} onClose={onClose} size="sm">
       <ModalBody className="flex flex-col p-5">
-        <button
-          type="button"
-          aria-label={t("common.close")}
-          onClick={onClose}
-          className="absolute right-1 top-1 z-10 inline-flex h-11 w-11 items-center justify-center md:right-4 md:top-4 md:h-auto md:w-auto"
-        >
-          <CloseIcon className="cursor-pointer" />
-        </button>
+        <div className="absolute right-1 top-1 z-10 md:right-4 md:top-4">
+          <DsButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={t("common.close")}
+            onClick={onClose}
+            icon={<CloseIcon className="cursor-pointer" />}
+          />
+        </div>
         <div className="flex flex-col gap-3">
           <div className="flex item-center justify-center text-2xl font-secondary">
             {t("profile.settings.title")}
@@ -49,27 +52,12 @@ export const ProfileSettings: FC<profileSettingsProps> = ({
             onFailed={handleUploadFailure}
           />
           <div className="flex flex-col gap-5">
-            <div className="flex flex-col">
-              <label className="text-sm text-typography-900 cursor-pointer font-primary">
-                {t("profile.settings.name")}
-              </label>
-
-              <input
-                placeholder={userData?.name ?? ""}
-                disabled
-                className="border rounded-md px-2 py-2 outline-none text-base font-primary"
-              />
-            </div>
-            <div className="flex flex-col">
-              <label className="text-sm text-typography-900 cursor-pointer font-primary">
-                {t("profile.settings.email")}
-              </label>
-              <input
-                placeholder={userData?.email ?? ""}
-                disabled
-                className="border rounded-md px-2 py-2 outline-none text-base font-primary"
-              />
-            </div>
+            <Field label={t("profile.settings.name")}>
+              <Input placeholder={userData?.name ?? ""} disabled />
+            </Field>
+            <Field label={t("profile.settings.email")}>
+              <Input placeholder={userData?.email ?? ""} disabled />
+            </Field>
           </div>
         </div>
       </ModalBody>

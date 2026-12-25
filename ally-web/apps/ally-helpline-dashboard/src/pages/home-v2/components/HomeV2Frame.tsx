@@ -3,6 +3,7 @@ import { FunctionComponent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { Ally } from "@assets";
 import { ALLY_URL, HELPLINE_DEFAULT_EMERGENCY_NUMBERS, ROUTES } from "@constants";
 import { LANGUAGE_CHANGE_SOURCE } from "@constants/analyticsEvents";
@@ -37,14 +38,14 @@ export const HomeV2Header: FunctionComponent<{ onSupport: () => void }> = ({ onS
         <div className="w-40">
           <LanguageSelector source={LANGUAGE_CHANGE_SOURCE.HOME_V2} />
         </div>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={onSupport}
-          className="flex min-h-10 items-center gap-2 rounded-full bg-status-sageBg px-3.5 text-sm text-status-sageFg hover:bg-status-sageDot/20"
+          icon={<span aria-hidden="true" className="size-2 rounded-full bg-status-sageDot" />}
         >
-          <span aria-hidden="true" className="size-2 rounded-full bg-status-sageDot" />
           {t("homeV2.nav.support")}
-        </button>
+        </Button>
       </nav>
     </header>
   );

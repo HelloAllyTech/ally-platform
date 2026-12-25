@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { AutoExpandableTextarea, CustomImage, InfiniteScroll } from "@ally-ui-mono/ui-shared";
 import {
   useAddCommentReactionMutation,
@@ -491,7 +492,7 @@ const CommentCard = ({
   const renderCommentEditView = () => {
     return (
       <div className="flex flex-col gap-2">
-        <div className="text-[14px] text-typography-900 font-primary text-sm border rounded-sm p-2 py-3">
+        <div className="ds-type-body-compact text-typography-900 font-primary border rounded-sm p-2 py-3">
           <AutoExpandableTextarea
             id={`comment-edit-textarea-${comment.id}`}
             value={commentContent}
@@ -537,7 +538,7 @@ const CommentCard = ({
                     <NativeEmoji unified={selectedEmoji} size={14} />
                   </div>
                 ) : enableLikeUpdate ? (
-                  <Smiley className="w-5 h-5 text-neutral-600 hover:text-[#264d8e]" />
+                  <Smiley className="w-5 h-5 text-neutral-600 hover:text-ds-accent" />
                 ) : null}
               </div>
 
@@ -577,27 +578,19 @@ const CommentCard = ({
             </>
           )}
 
-          {showDivider && <div className="w-1 h-1 bg-[#d6cdbe] rounded-full" />}
+          {showDivider && <div className="w-1 h-1 bg-ds-line-strong rounded-full" />}
           {showReply && (
             <>
-              <button
-                type="button"
-                className="text-typography-800 text-xs cursor-pointer font-medium flex items-center gap-2 py-2 md:py-0"
-                onClick={handleReplyClick}
-              >
+              <DsButton variant="ghost" size="xs" onClick={handleReplyClick}>
                 {t("review.details.replyAction")}
-              </button>
+              </DsButton>
             </>
           )}
           {replyCount > 0 && (
-            <button
-              type="button"
-              className={`text-typography-800 text-xs cursor-pointer underline decoration-neutral-300 underline-offset-4 decoration-1 py-2 md:py-0`}
-              onClick={onReplyClick}
-            >
+            <DsButton variant="link" size="xs" onClick={onReplyClick}>
               {replyCount}{" "}
               {replyCount > 1 ? t("review.feedCard.replies") : t("review.feedCard.reply")}
-            </button>
+            </DsButton>
           )}
         </div>
       </>
@@ -674,22 +667,23 @@ const CommentCard = ({
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-row justify-between items-center gap-2 w-full">
             <div className="flex flex-row gap-1.5 items-center w-full">
-              <div className="text-[14px] font-medium text-typography-900">
+              <div className="ds-type-body-compact font-medium text-typography-900">
                 {comment?.createdBy?.name || t("review.details.unknownUser")}
               </div>
-              <div className="text-[12px] text-gray-500">
+              <div className="ds-type-caption text-gray-500">
                 <Timer startTime={comment.createdAt} />
               </div>
             </div>
             {getMenuItems().length > 0 && enableLikeUpdate && (
               <div className="flex flex-row justify-between items-center">
-                <button
+                <DsButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   onClick={handleMenuOpen}
-                  className="p-2.5 md:p-1 hover:bg-gray-100 rounded-full transition-colors tr"
                   aria-label={t("review.details.commentOptions")}
-                >
-                  <MoreVertIcon className="w-5 h-5 text-gray-600" />
-                </button>
+                  icon={<MoreVertIcon className="w-5 h-5 text-gray-600" />}
+                />
                 <CustomMenu
                   anchorElement={menuAnchorEl}
                   items={getMenuItems()}

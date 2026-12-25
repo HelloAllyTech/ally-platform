@@ -2,6 +2,7 @@ import { FC, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { Link, Navigate, useParams } from "react-router-dom";
 
+import { Button, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import { useCreateBlogReviewSuggestionMutation, useGetBlogReviewQuery } from "@api";
 import { ROUTES } from "@constants";
 import { validateEmail } from "@utils";
@@ -31,9 +32,6 @@ const saveReader = (name: string, email: string) => {
     // Storage can be blocked; the form still works without it.
   }
 };
-
-const inputClass =
-  "mt-1 w-full rounded-lg border border-gray-900/20 bg-white px-3 py-2 text-base text-gray-900 focus:border-blog-accent focus:outline-none focus:ring-1 focus:ring-blog-accent";
 
 const SuggestionPanel: FC<{
   token: string;
@@ -90,92 +88,54 @@ const SuggestionPanel: FC<{
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <h2 className="text-lg text-gray-900">Suggest a change</h2>
 
-      <div>
-        <label htmlFor="review-name" className="text-sm text-gray-700">
-          Your name
-        </label>
-        <input
-          id="review-name"
-          value={name}
-          maxLength={80}
-          onChange={event => setName(event.target.value)}
-          aria-invalid={touched && nameMissing}
-          aria-describedby={touched && nameMissing ? "review-name-error" : undefined}
-          className={inputClass}
-        />
-        {touched && nameMissing && (
-          <p id="review-name-error" className="mt-1 text-sm text-blog-error">
-            Please enter your name.
-          </p>
-        )}
-      </div>
+      <Field
+        label="Your name"
+        error={touched && nameMissing ? "Please enter your name." : undefined}
+      >
+        <Input value={name} maxLength={80} onChange={event => setName(event.target.value)} />
+      </Field>
 
-      <div>
-        <label htmlFor="review-email" className="text-sm text-gray-700">
-          Email (optional, so the author can reply)
-        </label>
-        <input
-          id="review-email"
-          type="email"
-          value={email}
-          onChange={event => setEmail(event.target.value)}
-          aria-invalid={touched && emailInvalid}
-          aria-describedby={touched && emailInvalid ? "review-email-error" : undefined}
-          className={inputClass}
-        />
-        {touched && emailInvalid && (
-          <p id="review-email-error" className="mt-1 text-sm text-blog-error">
-            Please enter a valid email address.
-          </p>
-        )}
-      </div>
+      <Field
+        label="Email (optional, so the author can reply)"
+        error={touched && emailInvalid ? "Please enter a valid email address." : undefined}
+      >
+        <Input type="email" value={email} onChange={event => setEmail(event.target.value)} />
+      </Field>
 
-      <div>
-        <label htmlFor="review-quote" className="text-sm text-gray-700">
-          About this text (optional)
-        </label>
-        <textarea
-          id="review-quote"
+      <Field label="About this text (optional)">
+        <Textarea
           value={quote}
           rows={2}
           maxLength={MAX_QUOTE}
           onChange={event => onQuoteChange(event.target.value)}
           placeholder="Select text in the article to fill this in"
-          className={inputClass}
         />
-      </div>
+      </Field>
 
       <div>
-        <label htmlFor="review-comment" className="text-sm text-gray-700">
-          Your comment
-        </label>
-        <textarea
-          id="review-comment"
-          value={comment}
-          rows={4}
-          maxLength={MAX_COMMENT}
-          onChange={event => setComment(event.target.value)}
-          aria-invalid={touched && commentMissing}
-          aria-describedby={touched && commentMissing ? "review-comment-error" : undefined}
-          className={inputClass}
-        />
-        <div className="flex justify-between text-sm">
-          <span id="review-comment-error" className="text-blog-error">
-            {touched && commentMissing ? "Please write a comment." : ""}
-          </span>
-          <span className="text-gray-500">
+        <Field
+          label="Your comment"
+          error={touched && commentMissing ? "Please write a comment." : undefined}
+        >
+          <Textarea
+            value={comment}
+            rows={4}
+            maxLength={MAX_COMMENT}
+            onChange={event => setComment(event.target.value)}
+          />
+        </Field>
+        <div className="mt-1 flex justify-end text-sm">
+          <span className="text-ds-muted">
             {comment.length}/{MAX_COMMENT}
           </span>
         </div>
       </div>
 
-      <button
-        type="submit"
-        disabled={isLoading}
-        className="min-h-[44px] w-full rounded-full bg-gray-900 px-5 py-2 text-base text-white transition-colors hover:bg-gray-800 disabled:opacity-60"
-      >
-        {isLoading ? "Sending…" : "Send suggestion"}
-      </button>
+      <div className="flex flex-col">
+        <Button type="submit" size="lg" disabled={isLoading}>
+          {isLoading ? "Sending…" : "Send suggestion"}
+        </Button>
+      </div>
 
       <div role="status" aria-live="polite">
         {message && (
@@ -292,38 +252,34 @@ export const BlogReview: FC = () => {
                 sheetOpen ? "" : "max-xl:hidden"
               } max-xl:fixed max-xl:inset-x-0 max-xl:bottom-0 max-xl:z-30 max-xl:max-h-[80dvh] max-xl:overflow-y-auto max-xl:rounded-t-2xl max-xl:border-t max-xl:border-gray-900/10 max-xl:bg-gray-50 max-xl:p-5 max-xl:shadow-2xl xl:sticky xl:top-8 xl:h-fit xl:w-80 xl:shrink-0 xl:rounded-2xl xl:border xl:border-gray-900/10 xl:bg-white xl:p-5`}
             >
-              <button
-                type="button"
-                onClick={() => setSheetOpen(false)}
-                className="mb-2 min-h-[44px] text-sm text-gray-500 xl:hidden"
-              >
-                Close
-              </button>
+              <div className="mb-2 xl:hidden">
+                <Button variant="ghost" size="sm" onClick={() => setSheetOpen(false)}>
+                  Close
+                </Button>
+              </div>
               <SuggestionPanel token={token} quote={quote} onQuoteChange={setQuote} />
             </aside>
           </div>
 
           {!sheetOpen && (
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              className="fixed bottom-4 right-4 z-20 min-h-[44px] rounded-full bg-gray-900 px-5 text-white shadow-lg xl:hidden"
-            >
-              Suggest a change
-            </button>
+            <div className="fixed bottom-4 right-4 z-20 xl:hidden">
+              <Button size="lg" onClick={() => setSheetOpen(true)}>
+                Suggest a change
+              </Button>
+            </div>
           )}
 
           {chip && (
-            <button
-              type="button"
-              // Keep the text selected while the chip is pressed.
-              onMouseDown={event => event.preventDefault()}
-              onClick={applyChip}
-              style={{ position: "fixed", top: chip.top, left: chip.left }}
-              className="z-40 rounded-full bg-gray-900 px-3 py-2 text-sm text-white shadow-lg"
-            >
-              Suggest a change to this text
-            </button>
+            <div style={{ position: "fixed", top: chip.top, left: chip.left }} className="z-40">
+              <Button
+                size="sm"
+                // Keep the text selected while the chip is pressed.
+                onMouseDown={event => event.preventDefault()}
+                onClick={applyChip}
+              >
+                Suggest a change to this text
+              </Button>
+            </div>
           )}
         </>
       )}

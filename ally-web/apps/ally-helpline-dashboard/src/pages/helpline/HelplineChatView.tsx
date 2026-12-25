@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useAckHelplineRiskFlagMutation,
   useBlockHelplineTalkerMutation,
@@ -452,13 +453,9 @@ export const HelplineChatView: FC = () => {
             {t("helplineWorkspace.chat.back")}
           </Link>
           {status !== 404 && status !== 403 && (
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="min-h-[40px] rounded-full border border-border-medium px-4 py-2 text-sm text-typography-900 hover:bg-background-secondary md:min-h-0"
-            >
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>
               {t("helplineWorkspace.chat.retry")}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -498,16 +495,14 @@ export const HelplineChatView: FC = () => {
         <div className="ml-auto flex items-center gap-1">
           {/* End chat is always one click away, not only in the (collapsible) info panel. */}
           {actions.some(action => action.key === "end") && (
-            <button
-              type="button"
-              onClick={() => setConfirmEnd(true)}
-              className="mr-1 inline-flex min-h-[40px] items-center rounded-full border border-destructive-300 px-3 font-primary text-sm font-medium text-destructive-700 md:min-h-[36px] hover:bg-destructive-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-            >
+            <Button variant="secondary" size="sm" onClick={() => setConfirmEnd(true)}>
               {t("helplineWorkspace.info.endChat")}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            iconOnly
+            size="sm"
             onClick={() => setCopilotOpen(open => !open)}
             disabled={hasOpenFlag}
             aria-pressed={showCopilot}
@@ -521,12 +516,12 @@ export const HelplineChatView: FC = () => {
                 ? t("helplineWorkspace.chat.hideCopilot")
                 : t("helplineWorkspace.chat.showCopilot")
             }
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-typography-800 hover:bg-background-secondary disabled:opacity-50 md:h-9 md:w-9"
-          >
-            <Sparkles aria-hidden="true" className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
+            icon={<Sparkles aria-hidden="true" className="h-4 w-4" />}
+          />
+          <Button
+            variant="ghost"
+            iconOnly
+            size="sm"
             onClick={() => setInfoOpen(open => !open)}
             aria-pressed={infoOpen}
             aria-label={
@@ -535,14 +530,14 @@ export const HelplineChatView: FC = () => {
             title={
               infoOpen ? t("helplineWorkspace.chat.hideInfo") : t("helplineWorkspace.chat.showInfo")
             }
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-typography-800 hover:bg-background-secondary md:h-9 md:w-9"
-          >
-            {infoOpen ? (
-              <PanelRightClose aria-hidden="true" className="h-4 w-4" />
-            ) : (
-              <PanelRightOpen aria-hidden="true" className="h-4 w-4" />
-            )}
-          </button>
+            icon={
+              infoOpen ? (
+                <PanelRightClose aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <PanelRightOpen aria-hidden="true" className="h-4 w-4" />
+              )
+            }
+          />
         </div>
       </header>
 
@@ -625,14 +620,16 @@ export const HelplineChatView: FC = () => {
         {infoOpen && (
           // Phones: one pane at a time — talker details cover the chat area until hidden again.
           <aside className="overflow-y-auto border-t border-border-light max-md:absolute max-md:inset-0 max-md:z-10 max-md:bg-white lg:w-[260px] lg:border-l lg:border-t-0">
-            <button
-              type="button"
-              onClick={() => setInfoOpen(false)}
-              className="inline-flex min-h-[44px] items-center gap-1 px-3 font-primary text-sm text-typography-800 hover:text-typography-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:hidden"
-            >
-              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-              {t("helplineWorkspace.chat.hideInfo")}
-            </button>
+            <div className="md:hidden">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setInfoOpen(false)}
+                icon={<ChevronLeft aria-hidden="true" className="h-4 w-4" />}
+              >
+                {t("helplineWorkspace.chat.hideInfo")}
+              </Button>
+            </div>
             <TalkerInfoPanel chat={chat} actions={actions} />
           </aside>
         )}

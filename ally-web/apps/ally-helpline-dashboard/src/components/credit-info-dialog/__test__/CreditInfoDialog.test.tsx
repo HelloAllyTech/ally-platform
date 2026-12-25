@@ -181,7 +181,7 @@ describe("CreditInfoDialog", () => {
       "flex",
       "flex-col",
       "gap-6",
-      "rounded-[8px]",
+      "rounded-ds-card",
       "items-center",
       "justify-center",
       "pb-10",

@@ -1,5 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -355,8 +356,8 @@ describe("HelplineTalk — the anonymous talker page", () => {
     renderPage();
 
     await screen.findByRole("textbox", { name: "Message" });
-    fireEvent.click(screen.getByRole("button", { name: "More options" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Delete my conversation" }));
+    await userEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete my conversation" }));
 
     const dialog = screen.getByRole("dialog", { name: "Delete your conversation?" });
     expect(dialog).toHaveTextContent("This can't be undone.");

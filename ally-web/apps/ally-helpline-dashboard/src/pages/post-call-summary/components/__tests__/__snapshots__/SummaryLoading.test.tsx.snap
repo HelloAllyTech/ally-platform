@@ -45,16 +45,22 @@ exports[`SummaryLoading > should match snapshot when FAILED 1`] = `
           <div
             class="contents ds-v2-scope"
           >
-            <button
-              class="inline-flex p-2 -m-2"
+            <span
+              class="inline-flex"
               data-state="closed"
-              type="button"
             >
-              <svg
-                class="w-[12px] h-[12px] text-[#29261f] cursor-pointer"
-                data-testid="info-icon"
-              />
-            </button>
+              <button
+                aria-label="Your notes are saved automatically and will appear under “Additional Notes” after the summary is created."
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5"
+                data-variant="ghost"
+                type="button"
+              >
+                <svg
+                  class="w-[12px] h-[12px] text-ds-ink cursor-pointer"
+                  data-testid="info-icon"
+                />
+              </button>
+            </span>
           </div>
         </div>
         <textarea
@@ -150,16 +156,22 @@ exports[`SummaryLoading > should match snapshot when IN_PROGRESS 1`] = `
           <div
             class="contents ds-v2-scope"
           >
-            <button
-              class="inline-flex p-2 -m-2"
+            <span
+              class="inline-flex"
               data-state="closed"
-              type="button"
             >
-              <svg
-                class="w-[12px] h-[12px] text-[#29261f] cursor-pointer"
-                data-testid="info-icon"
-              />
-            </button>
+              <button
+                aria-label="Your notes are saved automatically and will appear under “Additional Notes” after the summary is created."
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5"
+                data-variant="ghost"
+                type="button"
+              >
+                <svg
+                  class="w-[12px] h-[12px] text-ds-ink cursor-pointer"
+                  data-testid="info-icon"
+                />
+              </button>
+            </span>
           </div>
         </div>
         <textarea
@@ -254,16 +266,22 @@ exports[`SummaryLoading > should match snapshot when NO_AUDIO 1`] = `
           <div
             class="contents ds-v2-scope"
           >
-            <button
-              class="inline-flex p-2 -m-2"
+            <span
+              class="inline-flex"
               data-state="closed"
-              type="button"
             >
-              <svg
-                class="w-[12px] h-[12px] text-[#29261f] cursor-pointer"
-                data-testid="info-icon"
-              />
-            </button>
+              <button
+                aria-label="Your notes are saved automatically and will appear under “Additional Notes” after the summary is created."
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5"
+                data-variant="ghost"
+                type="button"
+              >
+                <svg
+                  class="w-[12px] h-[12px] text-ds-ink cursor-pointer"
+                  data-testid="info-icon"
+                />
+              </button>
+            </span>
           </div>
         </div>
         <textarea
@@ -348,16 +366,22 @@ exports[`SummaryLoading > should match snapshot when SUCCESS 1`] = `
           <div
             class="contents ds-v2-scope"
           >
-            <button
-              class="inline-flex p-2 -m-2"
+            <span
+              class="inline-flex"
               data-state="closed"
-              type="button"
             >
-              <svg
-                class="w-[12px] h-[12px] text-[#29261f] cursor-pointer"
-                data-testid="info-icon"
-              />
-            </button>
+              <button
+                aria-label="Your notes are saved automatically and will appear under “Additional Notes” after the summary is created."
+                class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5"
+                data-variant="ghost"
+                type="button"
+              >
+                <svg
+                  class="w-[12px] h-[12px] text-ds-ink cursor-pointer"
+                  data-testid="info-icon"
+                />
+              </button>
+            </span>
           </div>
         </div>
         <textarea

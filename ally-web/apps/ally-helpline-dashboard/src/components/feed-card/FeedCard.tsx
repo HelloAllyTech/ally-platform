@@ -3,6 +3,7 @@ import { FC, useCallback, useMemo, useState, useRef, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { CustomImage, htmlToPlainText } from "@ally-ui-mono/ui-shared";
 import { useLazyGetGeneralCommentsOverviewQuery } from "@api";
 import { ReviewTranscript, ScribeImage } from "@assets";
@@ -151,7 +152,7 @@ const FeedCard: FC<FeedCardProps> = ({
   };
 
   const divider = () => {
-    return <div className="w-full h-[0.5px] bg-[#d6cdbe]" />;
+    return <div className="w-full h-[0.5px] bg-ds-line" />;
   };
 
   const userImage = useMemo(() => {
@@ -176,19 +177,15 @@ const FeedCard: FC<FeedCardProps> = ({
             />
           </div>
           <div className="flex flex-col">
-            <span className="font-primary font-medium text-sm sm:text-base leading-[1.4] text-[#29261f]">
+            <span className="font-primary font-medium text-sm sm:text-base leading-[1.4] text-ds-ink">
               {user?.name ?? ""}
             </span>
             <div className="flex items-center gap-1">
-              <span className="font-primary text-xs sm:text-[13px] leading-[1.5] text-gray-500">
-                {relativeTime}
-              </span>
+              <span className="font-primary ds-type-caption text-ds-muted">{relativeTime}</span>
               {isEdited && (
                 <>
-                  <span className="font-primary text-xs sm:text-[13px] leading-[1.5] text-[#d6cdbe]">
-                    •
-                  </span>
-                  <span className="font-primary text-xs sm:text-[13px] leading-[1.5] text-gray-500">
+                  <span className="font-primary ds-type-caption text-ds-muted">•</span>
+                  <span className="font-primary ds-type-caption text-ds-muted">
                     {t("review.feedCard.edited")}
                   </span>
                 </>
@@ -203,24 +200,27 @@ const FeedCard: FC<FeedCardProps> = ({
 
   const reviewedBadge = () => {
     return (
-      <div className="flex items-center gap-1 h-5 w-fit rounded-full bg-[#E6F4EA] px-2 py-[2px] text-xs sm:text-[11px] font-medium leading-none text-[#1E8E3E] flex-shrink-0">
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden
-        >
-          <path
-            d="M20 6L9 17l-5-5"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        {t("review.feedCard.reviewed", "Reviewed")}
+      <div className="flex-shrink-0">
+        <Tag tone="success">
+          <svg
+            className="mr-1"
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden
+          >
+            <path
+              d="M20 6L9 17l-5-5"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {t("review.feedCard.reviewed", "Reviewed")}
+        </Tag>
       </div>
     );
   };
@@ -228,10 +228,10 @@ const FeedCard: FC<FeedCardProps> = ({
   const badgeSection = () => {
     return (
       <div
-        className="h-4 w-fit flex flex-col rounded-[2px] items-center justify-center px-1 py-[1.5px] text-xs sm:text-[10px]"
+        className="h-4 w-fit flex flex-col rounded-ds-sm items-center justify-center px-1 py-[1.5px] ds-type-caption"
         style={{
-          backgroundColor: badgeBgColor ?? "#ede4e8",
-          color: badgeTextColor ?? "#5a3f50",
+          backgroundColor: badgeBgColor ?? "var(--ds-sunken)",
+          color: badgeTextColor ?? "var(--ds-ink-2)",
         }}
       >
         {badgeText}
@@ -242,16 +242,16 @@ const FeedCard: FC<FeedCardProps> = ({
   const scenarioSection = () => {
     return (
       <div className="flex flex-col gap-2 cursor-default">
-        <div className="font-primary text-sm sm:text-base leading-5 text-[#29261f] line-clamp-3">
+        <div className="font-primary text-sm sm:text-base leading-5 text-ds-ink line-clamp-3">
           {note}
         </div>
         {!isScribeReview && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-            <span className="font-primary text-xs sm:text-[13px] leading-[1.38] text-black/60">
+            <span className="font-primary ds-type-caption text-ds-muted">
               {t("review.feedCard.dateTime")}: {formattedDateTime}
             </span>
             <span className="font-tertiary text-lg text-border-medium hidden sm:block">•</span>
-            <span className="font-primary text-xs sm:text-[13px] leading-4 text-black/60">
+            <span className="font-primary ds-type-caption text-ds-muted">
               {duration < 60
                 ? `${t("review.feedCard.duration")}: ${getFormattedTimeFromDuration(duration, "ss")} ${t("review.feedCard.sec")}`
                 : `${t("review.feedCard.duration")}: ${getFormattedTimeFromDuration(duration, "mm:ss")} ${t("review.feedCard.min")}`}
@@ -260,16 +260,16 @@ const FeedCard: FC<FeedCardProps> = ({
         )}
 
         <div
-          className="border-[0.5px] rounded-[12px] overflow-hidden cursor-pointer"
+          className="border-[0.5px] rounded-ds-card overflow-hidden cursor-pointer"
           onClick={onReviewTranscript}
           data-testid="scenario-section-container"
         >
           <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 p-3 sm:p-4">
             <div
-              className={`flex-shrink-0 w-full sm:w-[200px] rounded-[4px] overflow-hidden ${isScribeReview ? "h-[95px] sm:h-[85px]" : "h-[120px] sm:h-[110px]"}`}
+              className={`flex-shrink-0 w-full sm:w-[200px] rounded-ds-sm overflow-hidden ${isScribeReview ? "h-[95px] sm:h-[85px]" : "h-[120px] sm:h-[110px]"}`}
             >
               {isScribeReview ? (
-                <div className="w-full h-full flex items-center justify-center bg-neutral-50 rounded-[8px]">
+                <div className="w-full h-full flex items-center justify-center bg-neutral-50 rounded-ds-control">
                   <ScribeImage className="w-full h-full object-cover" />
                 </div>
               ) : (
@@ -289,11 +289,11 @@ const FeedCard: FC<FeedCardProps> = ({
               <div
                 ref={titleMeasureRef}
                 aria-hidden
-                className="font-primary text-sm sm:text-lg sm:leading-[1.3] text-[#29261f] line-clamp-1 absolute left-0 right-0 top-0 opacity-0 pointer-events-none select-none"
+                className="font-primary text-sm sm:text-lg sm:leading-[1.3] text-ds-ink line-clamp-1 absolute left-0 right-0 top-0 opacity-0 pointer-events-none select-none"
               >
                 {scenario?.title}
               </div>
-              <div className="overflow-hidden font-primary text-sm sm:text-lg sm:leading-[1.3] text-[#29261f] py-1 sm:py-2 line-clamp-2">
+              <div className="overflow-hidden font-primary text-sm sm:text-lg sm:leading-[1.3] text-ds-ink py-1 sm:py-2 line-clamp-2">
                 {isScribeReview ? scribeSummaryName : scenario?.title}
               </div>
               {/* Hidden: measure if description overflows 1 or 2 lines */}
@@ -334,24 +334,25 @@ const FeedCard: FC<FeedCardProps> = ({
           transition={{ duration: 0.2 }}
           className="font-primary text-xs sm:text-sm sm:leading-[1.3] mt-1 font-medium text-primary-500"
         >
-          <button
+          <Button
+            variant="link"
+            size="sm"
             data-testid="resource-card-toggle-button"
-            className={`text-sm transition-colors`}
             onClick={e => {
               e.stopPropagation();
               onTapViewMore();
             }}
           >
             {isViewMoreExpanded ? (
-              <div className="flex items-center" data-testid="resource-card-view-less">
+              <span className="flex items-center" data-testid="resource-card-view-less">
                 {t("common.viewLess")}
-              </div>
+              </span>
             ) : (
-              <div className="flex items-center" data-testid="resource-card-view-more">
+              <span className="flex items-center" data-testid="resource-card-view-more">
                 {t("common.viewMore")}
-              </div>
+              </span>
             )}
-          </button>
+          </Button>
         </motion.div>
       </AnimatePresence>
     );
@@ -359,15 +360,15 @@ const FeedCard: FC<FeedCardProps> = ({
 
   const reviewTranscriptSection = () => {
     return (
-      <button
-        onClick={onReviewTranscript}
-        className="flex cursor-pointer items-center justify-center gap-2 sm:gap-2.5 py-2 px-3"
-      >
-        <ReviewTranscript className="w-5 h-5 sm:w-6 sm:h-6" />
-        <span className="font-tertiary font-medium text-sm sm:text-base leading-[1.3] text-primary-500">
+      <div className="flex justify-center">
+        <Button
+          variant="link"
+          onClick={onReviewTranscript}
+          icon={<ReviewTranscript className="w-5 h-5 sm:w-6 sm:h-6" />}
+        >
           {t("review.feedCard.reviewTranscript")}
-        </span>
-      </button>
+        </Button>
+      </div>
     );
   };
 
@@ -375,29 +376,27 @@ const FeedCard: FC<FeedCardProps> = ({
     return (
       <div className="flex items-center justify-between gap-2">
         {totalReactionCount > 0 && (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={handleReactionsClick}
-            className="flex items-center gap-2 min-w-0 hover:opacity-80 transition-opacity"
+            icon={<EmojiStack unicodeCodes={unicodeCodes} />}
           >
-            <EmojiStack unicodeCodes={unicodeCodes} />
-            <span className="font-primary text-xs sm:text-sm leading-[1.5] text-typography-800 truncate">
-              {totalReactionCount}{" "}
-              {totalReactionCount !== 1
-                ? t("review.feedCard.reactions_plural")
-                : t("review.feedCard.reactions")}
-            </span>
-          </button>
+            {totalReactionCount}{" "}
+            {totalReactionCount !== 1
+              ? t("review.feedCard.reactions_plural")
+              : t("review.feedCard.reactions")}
+          </Button>
         )}
         {commentsCount > 0 && (
-          <button
-            onClick={handleCommentsClick}
-            className="ml-auto font-primary font-medium text-xs sm:text-sm leading-[1.5] text-typography-800 hover:underline flex-shrink-0 max-sm:py-2.5"
-          >
-            {commentsCount}{" "}
-            {commentsCount !== 1
-              ? t("review.feedCard.comments_plural")
-              : t("review.feedCard.comments")}
-          </button>
+          <div className="ml-auto flex-shrink-0">
+            <Button variant="ghost" size="sm" onClick={handleCommentsClick}>
+              {commentsCount}{" "}
+              {commentsCount !== 1
+                ? t("review.feedCard.comments_plural")
+                : t("review.feedCard.comments")}
+            </Button>
+          </div>
         )}
       </div>
     );
@@ -429,7 +428,7 @@ const FeedCard: FC<FeedCardProps> = ({
 
   return (
     <>
-      <div className="w-full bg-white font-primary rounded-[16px] border-[0.5px] border-border flex flex-col gap-3 sm:gap-4 p-4 sm:p-6 shadow-[2.13px_2.84px_7.81px_0px_rgba(160,158,158,0.1),8.52px_11.36px_14.2px_0px_rgba(160,158,158,0.09)]">
+      <div className="w-full bg-white font-primary rounded-ds-card border-[0.5px] border-border flex flex-col gap-3 sm:gap-4 p-4 sm:p-6">
         <div className="flex flex-col gap-3 sm:gap-4 w-full">
           {headerSection()}
 
@@ -439,7 +438,7 @@ const FeedCard: FC<FeedCardProps> = ({
 
           {!isScribeReview && audioUrl && (
             <div
-              className="rounded-[12px] border-[0.5px] px-3 py-2"
+              className="rounded-ds-card border-[0.5px] px-3 py-2"
               onClick={e => e.stopPropagation()}
             >
               <AudioTranscriptPlayer

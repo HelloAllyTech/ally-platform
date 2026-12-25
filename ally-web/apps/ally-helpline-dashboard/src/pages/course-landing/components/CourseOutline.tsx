@@ -53,7 +53,7 @@ export const CourseOutline: FC<CourseOutlineProps> = ({ sections }) => {
               {items.map(item => (
                 <li
                   key={item.id}
-                  className="flex items-center gap-3 rounded-[14px] border border-border-light bg-white p-3"
+                  className="flex items-center gap-3 rounded-ds-card border border-border-light bg-white p-3"
                 >
                   <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600">
                     <TrackTypeIcon type={item.type} />

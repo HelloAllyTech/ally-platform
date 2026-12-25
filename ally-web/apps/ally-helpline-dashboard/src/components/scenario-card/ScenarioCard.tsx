@@ -51,7 +51,7 @@ const ScenarioCard: FC<ScenarioCardProps> = ({
             title,
             type: isPathway ? t("learn.card.type.pathway") : t("learn.card.type.scenario"),
           })}
-          className={`w-full h-full object-cover rounded-[12px] ${isComingSoon ? "blur-[2px] grayscale opacity-50" : ""}`}
+          className={`w-full h-full object-cover rounded-ds-card ${isComingSoon ? "blur-[2px] grayscale opacity-50" : ""}`}
           loading="lazy"
           onError={() => setFailedCoverImage(coverImage)}
         />
@@ -61,18 +61,18 @@ const ScenarioCard: FC<ScenarioCardProps> = ({
         </div>
       )}
       {badge && (
-        <span className="py-1 px-2 rounded-[4px] absolute top-2 left-2 text-xs font-primary text-primary-800 bg-white border-[0.5px] border-primary-300">
+        <span className="py-1 px-2 rounded-ds-sm absolute top-2 left-2 text-xs font-primary text-primary-800 bg-white border-[0.5px] border-primary-300">
           {badge}
         </span>
       )}
       {isComingSoon && (
-        <span className="py-1 px-2 rounded-[4px] absolute top-2 right-2 text-xs font-primary text-typography-800 bg-white border-[0.5px] border-secondary-700">
+        <span className="py-1 px-2 rounded-ds-sm absolute top-2 right-2 text-xs font-primary text-typography-800 bg-white border-[0.5px] border-secondary-700">
           {t("learn.card.comingSoon")}
         </span>
       )}
       {isCompleted && (
         <span
-          className="py-1 px-2 rounded-[4px] absolute top-2 right-2 inline-flex items-center gap-1 text-xs font-medium font-primary text-success-800 bg-white border-[0.5px] border-success-500"
+          className="py-1 px-2 rounded-ds-sm absolute top-2 right-2 inline-flex items-center gap-1 text-xs font-medium font-primary text-success-800 bg-white border-[0.5px] border-success-500"
           aria-label={t("learn.card.completedAria", { count: attemptCount })}
         >
           <TickGreenBackground className="w-3.5 h-3.5 flex-shrink-0" aria-hidden />
@@ -86,7 +86,7 @@ const ScenarioCard: FC<ScenarioCardProps> = ({
     <motion.div
       layout
       onClick={onClick}
-      className={`bg-white font-primary overflow-hidden transition-all duration-300 h-full rounded-[20px] border-[1px] pb-[8px] border-border-light shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:shadow-[0_4px_8px_rgba(0,0,0,0.15)] ${isComingSoon ? "pointer-events-none" : "cursor-pointer"}`}
+      className={`bg-white font-primary overflow-hidden transition-all duration-300 h-full rounded-ds-card border-[1px] pb-[8px] border-border-light hover:shadow-ds-float ${isComingSoon ? "pointer-events-none" : "cursor-pointer"}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -140,7 +140,9 @@ const ScenarioCard: FC<ScenarioCardProps> = ({
                 total={totalScenarios}
                 size={40}
                 strokeWidth={2}
-                progressColor={completedScenarios === totalScenarios ? "#4e6b54" : "#5a3f50"}
+                progressColor={
+                  completedScenarios === totalScenarios ? "var(--ds-success)" : "var(--ds-accent)"
+                }
                 textColor="text-typography-800"
               />
             </div>

@@ -106,7 +106,7 @@ export const StoryArc: FC<StoryArcProps> = ({ sections, story }) => {
                 x={point.x}
                 y={point.isHardCall ? point.y - 17 : point.y + 21}
                 textAnchor="middle"
-                className={`font-primary text-[12px] ${
+                className={`ds-type-caption ${
                   point.isHardCall ? "fill-primary-600" : "fill-gray-500"
                 }`}
               >
@@ -145,9 +145,7 @@ export const StoryArc: FC<StoryArcProps> = ({ sections, story }) => {
                 {index + 1}
               </span>
               <div className="min-w-0">
-                <h3 className="mb-1 break-words font-primary text-base font-medium text-gray-900 sm:text-[17px]">
-                  {section.title}
-                </h3>
+                <h3 className="mb-1 break-words ds-type-h4 text-gray-900">{section.title}</h3>
                 {blurb ? (
                   <p
                     className={`break-words font-secondary text-base leading-relaxed text-gray-700 ${

@@ -579,7 +579,7 @@ const CallSummary: FC<CallSummaryProps> = ({
               <InfoBanner
                 message={t("summary.incompleteRecording")}
                 icon={() => (
-                  <Warning className="border-status-ochreDot border-[0.5px] rounded-[100px] p-2 w-8 h-8 shadow-lg" />
+                  <Warning className="border-status-ochreDot border-[0.5px] rounded-ds-full p-2 w-8 h-8 shadow-ds-float" />
                 )}
                 wrapperClassName="border-status-ochreDot bg-status-ochreBg mb-2"
                 messageClassName="text-status-ochreFg"
@@ -588,7 +588,7 @@ const CallSummary: FC<CallSummaryProps> = ({
             <InfoBanner
               message={t("summary.disclaimer")}
               icon={() => (
-                <Warning className="border-status-ochreDot border-[0.5px] rounded-[100px] p-2 w-8 h-8 shadow-lg" />
+                <Warning className="border-status-ochreDot border-[0.5px] rounded-ds-full p-2 w-8 h-8 shadow-ds-float" />
               )}
               wrapperClassName="border-status-ochreDot bg-status-ochreBg"
               messageClassName="text-status-ochreFg"

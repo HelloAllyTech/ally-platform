@@ -2,6 +2,7 @@ import { useRef, useState, useLayoutEffect, ReactNode } from "react";
 
 import { createPortal } from "react-dom";
 
+import { RowButton } from "@ally-ui-mono/design-system";
 import { useClickOutside } from "@hooks";
 
 export interface MenuItem {
@@ -78,17 +79,12 @@ const CustomMenu = ({
       }
     >
       {items?.map((item, index) => (
-        <button
-          key={index}
-          onClick={() => handleItemClick(item)}
-          disabled={item.disabled}
-          className={`w-full text-left px-4 py-3 md:py-2 text-[14px] text-typography-800 hover:bg-gray-50 transition-colors flex items-center gap-2 ${
-            item.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
-          } ${item.className || ""}`}
-        >
+        <RowButton key={index} onClick={() => handleItemClick(item)} disabled={item.disabled}>
           {item.icon && <span className="flex-shrink-0">{item.icon}</span>}
-          <span className={`${item.className || ""} font-primary`}>{item.label}</span>
-        </button>
+          <span className={`${item.className || ""} ds-type-body-compact font-primary`}>
+            {item.label}
+          </span>
+        </RowButton>
       ))}
     </div>,
     document.body,

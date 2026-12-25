@@ -16,34 +16,29 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
  * purpose: a lost streak is a prompt to start again, not a punishment, so no
  * red and no strikethrough.
  *
- * At-risk uses the theme's `warning` scale. That scale is defined as literal hex
- * in tailwind.config.ts rather than as CSS variables — deliberately, so status
- * colours stay recognisable across themes — which is why these are inlined here
- * instead of read from a `--color-*` variable. They are SVG gradient stops, so
- * they need values rather than classes either way.
+ * At-risk uses the design system warning tokens (SVG gradient stops take CSS variables).
  */
-const WARNING = { 500: "#c4901f", 300: "#FFB74D", 50: "#f3e6c9" };
 
 const STROKE_BY_STATE: Record<StreakState, { from: string; to: string; track: string }> = {
   [StreakState.SECURED]: {
-    from: "rgb(var(--color-primary-500))",
-    to: "rgb(var(--color-primary-300))",
-    track: "rgb(var(--color-primary-50))",
+    from: "var(--ds-accent)",
+    to: "var(--ds-accent)",
+    track: "var(--ds-accent-soft)",
   },
   [StreakState.AT_RISK]: {
-    from: WARNING[500],
-    to: WARNING[300],
-    track: WARNING[50],
+    from: "var(--ds-warning)",
+    to: "var(--ds-warning)",
+    track: "var(--ds-warning-bg)",
   },
   [StreakState.JUST_LOST]: {
-    from: "rgb(var(--color-neutral-400))",
-    to: "rgb(var(--color-neutral-300))",
-    track: "rgb(var(--color-neutral-100))",
+    from: "var(--ds-muted)",
+    to: "var(--ds-line-strong)",
+    track: "var(--ds-sunken)",
   },
   [StreakState.NEVER_STARTED]: {
-    from: "rgb(var(--color-neutral-400))",
-    to: "rgb(var(--color-neutral-300))",
-    track: "rgb(var(--color-neutral-100))",
+    from: "var(--ds-muted)",
+    to: "var(--ds-line-strong)",
+    track: "var(--ds-sunken)",
   },
 };
 
@@ -117,7 +112,7 @@ const StreakRing: FC<StreakRingProps> = ({
           className="transition-[stroke-dashoffset] duration-500 ease-out"
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-secondary text-[15px] leading-none tabular-nums text-typography-900">
+      <span className="absolute inset-0 flex items-center justify-center ds-type-h4 leading-none tabular-nums text-ds-ink">
         {currentStreak}
       </span>
     </div>

@@ -13,6 +13,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/ui-shared";
 import { useGetLogoUrlQuery, useGetUnreadReviewCountQuery } from "@api";
 import { DockToRight, LogoutIllustration, RedirectIcon, ReportProblemNavIcon } from "@assets";
@@ -197,7 +198,7 @@ const Tab: FC<TabProps> = ({
             {tagKey && (
               <span
                 data-testid={`nav-tab-tag-${id}`}
-                className="flex-shrink-0 rounded-full bg-warning-50 px-2 py-[1px] text-[10px] font-semibold uppercase leading-none tracking-wide text-warning-700"
+                className="flex-shrink-0 rounded-full bg-warning-50 px-2 py-[1px] ds-type-caption font-semibold uppercase leading-none tracking-wide text-warning-700"
               >
                 {t(tagKey)}
               </span>
@@ -660,30 +661,35 @@ const NavSideBar: FC<NavSideBarProps> = ({ activeTab, onTabChange, isOpen, onClo
               rail open on a touch screen, which has no hover to open it with.
               One element across both states, so keyboard focus on it survives
               the rail opening around it. */}
-            <button
-              type="button"
-              data-testid="nav-sidebar-toggle"
-              onClick={handleTogglePin}
+            <div
               className={
                 isExpanded
-                  ? "hidden md:block p-3 transition-all duration-200 hover:bg-gray-50 hover:rounded-md"
-                  : "hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-16 h-full items-center justify-center rounded-md opacity-0 focus-visible:opacity-100"
+                  ? "hidden md:block"
+                  : "hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-16 h-full items-center justify-center opacity-0 focus-within:opacity-100"
               }
-              title={toggleTitle}
             >
-              <DockToRight />
-            </button>
+              <Button
+                variant="ghost"
+                iconOnly
+                data-testid="nav-sidebar-toggle"
+                onClick={handleTogglePin}
+                aria-label={toggleTitle}
+                title={toggleTitle}
+                icon={<DockToRight />}
+              />
+            </div>
             {/* The drawer's own way out on a phone, where the desktop
               collapse toggle above has no meaning. */}
-            <button
-              type="button"
-              data-testid="nav-sidebar-close"
-              onClick={onClose}
-              aria-label={t("nav.sidebar.collapse")}
-              className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-background-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-            >
-              <XIcon aria-hidden="true" />
-            </button>
+            <div className="md:hidden">
+              <Button
+                variant="ghost"
+                iconOnly
+                data-testid="nav-sidebar-close"
+                onClick={onClose}
+                aria-label={t("nav.sidebar.collapse")}
+                icon={<XIcon aria-hidden="true" />}
+              />
+            </div>
           </div>
           {renderTabs()}
 

@@ -52,7 +52,8 @@ export const OverallScoreMeter: FC<OverallScoreMeterProps> = ({ percentage }) =>
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="#e3dbce"
+            stroke="currentColor"
+            className="text-ds-line"
             strokeWidth={strokeWidth}
           />
           {/* Progress arc */}
@@ -61,7 +62,8 @@ export const OverallScoreMeter: FC<OverallScoreMeterProps> = ({ percentage }) =>
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="#6B9AE8"
+            stroke="currentColor"
+            className="text-ds-accent"
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeDasharray={circumference}

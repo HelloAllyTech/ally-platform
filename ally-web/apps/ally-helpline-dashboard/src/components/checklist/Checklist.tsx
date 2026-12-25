@@ -64,7 +64,7 @@ export const Checklist: FC<ChecklistProps> = ({
             className={`flex items-center p-4 rounded-lg border-[1px] transition-all ${
               item?.hasOccurred
                 ? "border-tone-sage/40 bg-tone-sage/10 "
-                : "border-[#FFA79C] bg-red-50/30"
+                : "border-ds-danger bg-ds-danger-bg"
             }`}
           >
             <div className="mr-4 flex-shrink-0">
