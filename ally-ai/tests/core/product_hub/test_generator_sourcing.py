@@ -43,8 +43,6 @@ def make_run(guard: Guard) -> SimpleNamespace:
         roles={"drafter": Role()},
         steps=steps,
         stopped_for_budget=False,
-        retries={},
-        source_slips={},
         request=GeneratorRunRequest(
             run_id="r",
             run_token="t",
@@ -172,6 +170,22 @@ async def test_a_repair_that_cannot_be_shown_to_work_fails(
     draft = make_draft(OK, (claim, "It saves an hour", []))
     assert await sourcing.source_or_remove(run, "k", draft) is None, why
     assert run.steps[-1]["status"] == "failed"
+
+
+@pytest.mark.asyncio
+async def test_an_error_after_the_rewrite_never_pays_for_it_again(judged, monkeypatch):
+    real = sourcing._ask
+
+    async def ask(run, state, questions):
+        if run.guard.calls:
+            raise TimeoutError("provider")
+        return await real(run, state, questions)
+
+    monkeypatch.setattr(sourcing, "_ask", ask)
+    run, did = make_run(Guard(WITHOUT)), sourcing.Repair()
+    draft = make_draft(OK, ("outcome", "It saves an hour", []))
+    assert await sourcing.source_or_remove(run, "k", draft, did=did) is None
+    assert did.retried and did.slip is None and len(run.guard.calls) == 1
 
 
 @pytest.mark.asyncio

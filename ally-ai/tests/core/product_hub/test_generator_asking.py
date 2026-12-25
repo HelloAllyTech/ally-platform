@@ -15,8 +15,18 @@ from app.core.llm import decision as dm
 from app.core.product_hub.generator import asking, decisions, lessons
 from app.core.product_hub.generator import memory as mem
 from app.core.product_hub.generator import sourcing
-from app.core.product_hub.generator.schemas import LessonIn
-from tests.core.product_hub.generator_fakes import RuleModel, fake_same_change
+from app.core.product_hub.generator.drafter import build_drafter_graph
+from app.core.product_hub.generator.fake_gateway import FakeGeneratorGateway
+from app.core.product_hub.generator.reviewer import build_reviewer_graph
+from app.core.product_hub.generator.runner import candidate_themes
+from app.core.product_hub.generator.runtime import build_run
+from app.core.product_hub.generator.schemas import GeneratorRunRequest, LessonIn
+from tests.core.product_hub.generator_fakes import (
+    RuleModel,
+    fake_embedder,
+    fake_same_change,
+    models_factory,
+)
 from tests.core.product_hub.test_generator import CASE, run_week, submitted, week
 
 TITLE = "Export scores to a sheet"
@@ -634,6 +644,98 @@ async def test_one_failing_idea_costs_only_itself(monkeypatch, step):
     assert len(p.drafts) == 2 and len(p.held) == 1
     assert reasons(p) == ["not reviewed (TimeoutError)"]
     assert len(tries) == 3
+
+
+def failing(monkeypatch, step: str, times: int) -> List[int]:
+    """The model behind one step raises, the first `times` calls."""
+    from app.core.strategy_agent.guard import RunGuard
+
+    real, tries = RunGuard.structured, []
+
+    async def structured(self, name, role, text):
+        if role.schema_name == step:
+            tries.append(1)
+            if len(tries) <= times:
+                raise TimeoutError("provider")
+        return await real(self, name, role, text)
+
+    monkeypatch.setattr(RunGuard, "structured", structured)
+    return tries
+
+
+async def reviewed(model: RuleModel, **over):
+    """One draft through the reviewer graph: the steps it took, and the end state."""
+    req = GeneratorRunRequest.model_validate(body(**over))
+    run = build_run(
+        req,
+        FakeGeneratorGateway(req),
+        models_factory=models_factory(model),
+        embedder=fake_embedder,
+    )
+    themes = candidate_themes(run)
+    drafted = await build_drafter_graph(run).ainvoke({"themes": themes})
+    path, out = [], {}
+    async for ns, mode, chunk in build_reviewer_graph(run, {}).astream(
+        {"themes": themes, "drafts": drafted["drafts"]},
+        stream_mode=["updates", "values"],
+        subgraphs=True,
+    ):
+        if ns and mode == "updates":
+            path += [n for n in chunk if not n.startswith("__")]
+        elif not ns and mode == "values":
+            out = chunk
+    return path, out, run
+
+
+@pytest.mark.asyncio
+async def test_the_steps_of_a_draft_written_again():
+    path, out, _ = await reviewed(RuleModel(say_no={"supported": 1}))
+    first = ["tidy", "duplicates", "check", "judge"]
+    again = ["rewrite", "duplicates", "check", "judge"]
+    assert path == [*first, *again, "settle", "non_goal", "done"]
+    assert out["verdicts"]["offline-1"]["passed"]
+    assert out["retries"] == {"offline-1": True}
+    path, out, _ = await reviewed(RuleModel(say_no={"supported": 9}))
+    assert path == [*first, *again, "settle", "non_goal", "ask", "done"]
+    assert out["verdicts"]["offline-1"]["held"]
+    assert out["retries"] == {"offline-1": False}
+
+
+@pytest.mark.asyncio
+async def test_a_step_tried_again_repeats_nothing_before_it(monkeypatch):
+    model = RuleModel(say_no={"supported": 9})
+    tries = failing(monkeypatch, "submit_question", 1)
+    path, out, run = await reviewed(model)
+    assert len(tries) == 2 and out["verdicts"]["offline-1"]["held"]
+    assert model.log.count("submit_rewrite") == 1
+    assert model.log.count("submit_review") == 2
+    assert run.held == {"offline-1"}
+
+
+@pytest.mark.asyncio
+async def test_a_step_that_keeps_failing_ends_as_not_reviewed(monkeypatch):
+    model = RuleModel(say_no={"supported": 9})
+    tries = failing(monkeypatch, "submit_question", 99)
+    _, out, run = await reviewed(model)
+    verdict = {"passed": False, "reason": "not reviewed (TimeoutError)"}
+    assert out["verdicts"] == {"offline-1": verdict}
+    assert len(tries) == 3 and out["retries"] == {"offline-1": False}
+    assert model.log.count("submit_rewrite") == 1
+    assert model.log.count("submit_review") == 2
+    # Its place to ask is free again.
+    assert run.held == set()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("empty", [[], ["pain"]])
+async def test_a_failing_rewrite_is_the_one_try(monkeypatch, empty):
+    model = RuleModel(say_no={"supported": 9}, empty=empty)
+    tries = failing(monkeypatch, "submit_rewrite", 99)
+    path, out, _ = await reviewed(model)
+    assert len(tries) == 1 and out["retries"] == {"offline-1": False}
+    assert out["verdicts"]["offline-1"]["held"]
+    assert path[-4:] == ["settle", "non_goal", "ask", "done"]
+    assert model.log.count("submit_review") == (0 if empty else 1)
 
 
 @pytest.mark.asyncio

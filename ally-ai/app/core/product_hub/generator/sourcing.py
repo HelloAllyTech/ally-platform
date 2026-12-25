@@ -1,6 +1,6 @@
 """One repair try for a claim with no source (12-25), before the draft's checks.
 
-    review_one: source_or_remove(draft) -> every code check -> the reviewer
+    check: source_or_remove(draft) -> every code check -> the reviewer
 
 On live, 4 of 12 dropped drafts fell on one sentence without a source, and each one only
 repeated a strategy statement: the drafter had listed a goal as if it were evidence.
@@ -26,6 +26,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence
 
 from app.core.llm import decision as dm
@@ -181,11 +182,25 @@ async def _without(
     return new
 
 
+@dataclass
+class Repair:
+    """What a repair did besides the draft it returns."""
+
+    #: It used the draft's one retry, whether or not that helped.
+    retried: bool = False
+    slip: Optional[str] = None
+
+
 async def source_or_remove(
-    run: HubRun, key: str, draft: Dict[str, Any], rewrite: bool = True
+    run: HubRun,
+    key: str,
+    draft: Dict[str, Any],
+    rewrite: bool = True,
+    did: Optional[Repair] = None,
 ) -> Optional[Dict[str, Any]]:
     """The draft with every claim sourced, or None when the one try failed. Taking a
     sentence out is the draft's one retry; without `rewrite` it was already used."""
+    did = did or Repair()
     started = time.monotonic()
     bad = unsourced(draft)
     # What Ally has and how much it is used never show that someone has a problem.
@@ -233,7 +248,7 @@ async def source_or_remove(
             if not rewrite:
                 failed("already written again once")
                 return None
-            run.retries[key] = False
+            did.retried = True
             words = [c["text"] for c in gone]
             new = await _without(run, {**draft, "claims": claims}, words)
             if new is None:
@@ -248,8 +263,14 @@ async def source_or_remove(
     except dm.DecisionError as e:
         failed(str(e)[:160])
         return None
+    except Exception as e:  # noqa: BLE001 - raised again below
+        # Once the rewrite began, trying the step again would pay for it twice.
+        if not did.retried:
+            raise
+        failed(type(e).__name__)
+        return None
     if gone or len(cited) < len(bad):
-        run.source_slips[key] = "removed" if gone else "strategy"
+        did.slip = "removed" if gone else "strategy"
     run.step(
         f"source:{key}",
         "ok",

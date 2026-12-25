@@ -133,6 +133,8 @@ async def review_the_rest(
                 "drafts": drafts,
                 "themes": state.get("themes") or {},
                 "verdicts": verdicts,
+                "retries": state.get("retries") or {},
+                "source_slips": state.get("source_slips") or {},
             }
         )
     except Exception as e:  # noqa: BLE001 - the unreviewed stay "not reviewed"
@@ -148,6 +150,8 @@ async def review_the_rest(
         **state,
         "drafts": {**drafts, **(out.get("drafts") or {})},
         "verdicts": verdicts,
+        "retries": out.get("retries") or {},
+        "source_slips": out.get("source_slips") or {},
     }
 
 
@@ -364,6 +368,7 @@ async def _run(
                     [u["f"] for u in unlearned],
                     state.get("verdicts") or {},
                     learned,
+                    state.get("source_slips") or {},
                 )
             except Exception as e:  # noqa: BLE001 - never costs the run its drafts
                 logger.warning(

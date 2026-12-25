@@ -162,15 +162,17 @@ def transient(e: Exception) -> bool:
 RETRY = RetryPolicy(retry_on=transient)
 
 
-def not_judged(run: "HubRun"):
+def not_judged(run: "HubRun", name: Optional[str] = None, goto: str = "report"):
     """The error handler of a step that kept failing: that idea alone is not judged,
-    and ally-be puts it back in line. The other ideas go on."""
+    and ally-be puts it back in line. The other ideas go on. `name`: what the run's
+    steps call it (the node itself when absent)."""
 
     def handler(state: SubagentState, error: NodeError) -> Command:
-        key, name = state["key"], type(error.error).__name__
-        run.step(f"{error.node}:{key}", "failed", time.monotonic(), error=name)
-        verdict = {"passed": False, "reason": f"not reviewed ({name})"}
-        return Command(update={"verdicts": {key: verdict}}, goto="report")
+        key, kind = state["key"], type(error.error).__name__
+        step = f"{name or error.node}:{key}"
+        run.step(step, "failed", time.monotonic(), error=kind)
+        verdict = {"passed": False, "reason": f"not reviewed ({kind})"}
+        return Command(update={"verdicts": {key: verdict}}, goto=goto)
 
     return handler
 
@@ -205,11 +207,10 @@ class HubRun:
     single_kinds: Dict[str, float] = field(default_factory=dict)
     #: The same, read by this run.
     single_kinds_read: Dict[str, float] = field(default_factory=dict)
-    #: 12-25: theme keys held to ask a person, each draft's one retry (theme key ->
-    #: whether it passed after) and what a passed one taught about sources.
+    #: 12-25: theme keys with one of the run's places to ask a person. Not graph state:
+    #: ideas side by side can't see each other's, and a place is taken before the call,
+    #: across both graphs (asking.py). What was held is in the verdicts.
     held: Set[str] = field(default_factory=set)
-    retries: Dict[str, bool] = field(default_factory=dict)
-    source_slips: Dict[str, str] = field(default_factory=dict)
     #: question id -> what the decision model read in its answer (asking.py), and the
     #: lessons and examples each idea is written with (lessons.py).
     readings: Dict[str, Dict[str, float]] = field(default_factory=dict)

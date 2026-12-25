@@ -271,8 +271,10 @@ async def learn(
     feedback: List[FeedbackIn],
     verdicts: Dict[str, Any],
     learned: Dict[str, Any],
+    slips: Dict[str, str],
 ) -> Tuple[List[LessonOut], List[str]]:
-    """The run's new lessons, and the keys of the edits and answers they came from."""
+    """The run's new lessons, and the keys of the edits and answers they came from.
+    `slips`: how each draft's claim with no source was put right."""
     req = run.request
     if req.ask_limits is None or run.stopped_for_budget:
         return [], []
@@ -309,7 +311,7 @@ async def learn(
             model=out.model,
             items=len(items),
         )
-    for key, slip in run.source_slips.items():
+    for key, slip in slips.items():
         if (verdicts.get(key) or {}).get("passed"):
             found.append({"from": "check", "text": SOURCE_LESSONS[slip], "ids": []})
     names = [p.name for p in req.people] + [n.author_name or "" for n in req.notes]

@@ -2,6 +2,18 @@
 
     plan --Send(draft)--> review_one (parallel) --> report
 
+`review_one` is a graph of its own for each draft (12-25):
+
+    tidy --> [rewrite] --> duplicates --> check --> judge --> settle --> done
+                 ^             |                      |          |
+                 +-------------+--- the one retry ----+     non_goal --> [ask]
+
+At most one `rewrite` a draft: of answers left empty, or of what `judge` refused, and
+then every step from `duplicates` or `check` runs again on the new version. `settle`
+keeps the better version. Each paid call has its own step, so one tried again after an
+error never repeats those before it. `rewrite` itself is never tried again: after an
+error the draft goes on as it was.
+
 Small slips are put right first (`slips.py`), and a sentence a signal does say is
 cited (`sourcing.py`). A draft that fails a check a rewrite can fix gets one retry in
 all (12-25): the check's own words say what went wrong, the draft is written again
@@ -45,8 +57,9 @@ from datetime import datetime
 from typing import Any, Dict, Iterable, List, Literal, NamedTuple, Optional, Set, Tuple
 
 from langchain_core.messages import AIMessage
+from langgraph.errors import NodeError
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import Send
+from langgraph.types import Command, Send
 
 from app.core.product_hub.generator.asking import answer_source_ref, ask, kinds_left
 from app.core.product_hub.generator.candidates import NON_GOAL_MIN, classify_one
@@ -60,7 +73,13 @@ from app.core.product_hub.generator.lessons import read_by_writer
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
 from app.core.product_hub.generator.mini_prd import ITEMS_MAX, STORIES_MAX
 from app.core.product_hub.generator.prompts import BORDERLINE_ASK, FIX, READ_ASK
-from app.core.product_hub.generator.runtime import NOT_GOOD, RETRY, HubRun, not_judged
+from app.core.product_hub.generator.runtime import (
+    NOT_GOOD,
+    RETRY,
+    HubRun,
+    not_judged,
+    transient,
+)
 from app.core.product_hub.generator.schemas import CandidateIn
 from app.core.product_hub.generator.signals import (
     BELOW_BAR,
@@ -75,8 +94,8 @@ from app.core.product_hub.generator.signals import (
     shown,
 )
 from app.core.product_hub.generator.slips import tidy
-from app.core.product_hub.generator.sourcing import source_or_remove, unsourced
-from app.core.product_hub.generator.state import SubagentState
+from app.core.product_hub.generator.sourcing import Repair, source_or_remove, unsourced
+from app.core.product_hub.generator.state import ReviewOut, ReviewState, SubagentState
 
 REVIEW_SCHEMA: Dict[str, Any] = {
     "type": "object",
@@ -126,6 +145,15 @@ class Failed(NamedTuple):
 
     kind: Literal["proposed", "empty", "unsourced", "bar", "nothing_new", "shape"]
     text: str
+
+
+class Fault(NamedTuple):
+    """What a draft's one retry is told: the failing answers (key -> what is missing;
+    none: the whole draft), what went wrong and what to do about it."""
+
+    failing: Dict[str, str]
+    wrong: str
+    fix: str
 
 
 #: Checks a person may know the answer to; for the rest no answer could help.
@@ -517,7 +545,6 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         """The draft's one retry: the `failing` answers (key -> what is missing), or
         the whole draft with none, written again from the same signals with a note on
         what went wrong. None when the call gave nothing new."""
-        run.retries[key] = False
         started = time.monotonic()
         whole = not failing
         keys = list(failing) or list(draft["prd"])
@@ -634,6 +661,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
     def plan(state: SubagentState):
         drafts = state.get("drafts") or {}
         done = state.get("verdicts") or {}
+        retries = state.get("retries") or {}
         asked = state["messages"][-1].content if state.get("messages") else ""
         keys = keys_named(str(asked), list(drafts)) or list(drafts)
         keys = [k for k in keys if k not in done]
@@ -642,131 +670,219 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         return [
             Send(
                 "review_one",
-                {"key": k, "drafts": drafts, "themes": state.get("themes") or {}},
+                {
+                    "key": k,
+                    "draft": drafts[k],
+                    "theme": (state.get("themes") or {}).get(k) or {},
+                    "retries": {x: v for x, v in retries.items() if x == k},
+                },
             )
             for k in keys
         ]
 
-    async def review_one(state: SubagentState) -> Dict[str, Any]:
-        key = state["key"]
-        draft = state["drafts"][key]
-        theme = (state.get("themes") or {}).get(key) or {}
-        started = time.monotonic()
-        remembered = remembered_as(memory_themes, key, theme.get("refs") or [])
-        rejected_sources = rejected_on(remembered)
-        proposed = (
-            str(remembered.get("runId") or "an earlier run")
-            if remembered.get("status") == "drafted"
-            else None
+    def remembered_of(state: ReviewState) -> Dict[str, Any]:
+        refs = state["theme"].get("refs") or []
+        return remembered_as(memory_themes, state["key"], refs)
+
+    def proposed_in(remembered: Dict[str, Any]) -> Optional[str]:
+        if remembered.get("status") != "drafted":
+            return None
+        return str(remembered.get("runId") or "an earlier run")
+
+    def failed_check(state: ReviewState, d: Dict[str, Any]) -> Optional[Failed]:
+        remembered = remembered_of(state)
+        return code_checks(
+            run,
+            d,
+            state["theme"],
+            rejected_on(remembered),
+            proposed_in(remembered),
+            rejected_at=remembered.get("rejectedAt"),
+            picked=state["key"] in picked,
         )
-        candidate = by_key.get(key)
 
-        async def ended(
-            why: str,
-            now: Dict[str, Any],
-            may_know: bool = False,
-            empty: Optional[List[str]] = None,
-        ) -> Dict[str, Any]:
-            """Dropped, unless a person may know what is missing: then the model says
-            whether and what to ask."""
-            verdict: Dict[str, Any] = {"passed": False, "reason": why}
-            if (
-                may_know
-                and candidate
-                and kinds_left(run, candidate)
-                and not settled(now, remembered)
-                and await non_goal_p(now) < NON_GOAL_MIN
-            ):
-                verdict = await ask(run, candidate, why, now["signals"], now, empty)
-            return {"verdicts": {key: verdict}}
+    def may_retry(state: ReviewState) -> bool:
+        used = state["key"] in (state.get("retries") or {})
+        return not used and not run.stopped_for_budget
 
-        def check(d: Dict[str, Any]) -> Optional[Failed]:
-            return code_checks(
-                run,
-                d,
-                theme,
-                rejected_sources,
-                proposed,
-                rejected_at=remembered.get("rejectedAt"),
-                picked=key in picked,
-            )
+    def retry(key: str, fault: Fault) -> Dict[str, Any]:
+        """Counted before the call: a rewrite that fails was still the one try."""
+        return {"fault": fault._asdict(), "retries": {key: False}}
 
-        async def with_duplicates(d: Dict[str, Any]) -> Dict[str, Any]:
-            if not req.decision_checks or not req.opportunities or proposed:
-                return d
-            return {**d, "duplicates": await duplicates_of(run, key, d)}
-
-        def may_retry() -> bool:
-            return key not in run.retries and not run.stopped_for_budget
-
-        draft = tidy(draft, optional)
+    def tidy_up(state: ReviewState) -> Dict[str, Any]:
+        draft = tidy(state["draft"], optional)
+        out = {"draft": draft, "started": time.monotonic()}
         blank = {k: "It was left empty." for k in empty_answers(draft)}
-        if blank and not proposed and may_retry():
+        if blank and not proposed_in(remembered_of(state)) and may_retry(state):
             wrong = f"Left empty: {', '.join(blank)}."
-            draft = await rewrite(key, draft, blank, wrong, FIX["blank"]) or draft
-        draft = await with_duplicates(draft)
-        reason = check(draft)
-        if unsourced(draft) and not run.stopped_for_budget:
+            out.update(retry(state["key"], Fault(blank, wrong, FIX["blank"])))
+        return out
+
+    async def write_again(state: ReviewState) -> Dict[str, Any]:
+        draft, verdict = state["draft"], state.get("verdict")
+        better = await rewrite(state["key"], draft, **state["fault"])
+        if not verdict:
+            return {"draft": better or draft}
+        if not better:
+            return {}
+        return {
+            "first": {"draft": draft, "verdict": verdict},
+            "draft": tidy(better, optional),
+        }
+
+    async def find_duplicates(state: ReviewState) -> Dict[str, Any]:
+        draft = state["draft"]
+        if (
+            not req.decision_checks
+            or not req.opportunities
+            or proposed_in(remembered_of(state))
+        ):
+            return {}
+        found = await duplicates_of(run, state["key"], draft)
+        return {"draft": {**draft, "duplicates": found}}
+
+    async def check(state: ReviewState) -> Dict[str, Any]:
+        key, draft, again = state["key"], state["draft"], "first" in state
+        reason = failed_check(state, draft)
+        did = Repair()
+        if unsourced(draft) and (again or not run.stopped_for_budget):
             # One try, unless the draft fails another check anyway.
             sourced = [c for c in draft["claims"] if c.get("signalRefs")]
-            other = check({**draft, "claims": sourced}) if sourced else None
+            other = (
+                failed_check(state, {**draft, "claims": sourced})
+                if sourced and not again
+                else None
+            )
             fixed = (
                 None
                 if other
-                else await source_or_remove(run, key, draft, rewrite=may_retry())
+                else await source_or_remove(
+                    run, key, draft, rewrite=may_retry(state), did=did
+                )
             )
             if fixed:
-                draft = tidy(fixed, optional)
-                reason = check(draft)
+                draft = fixed if again else tidy(fixed, optional)
+                reason = failed_check(state, draft)
             else:
                 reason = other or reason
-        if reason:
-            run.step(f"review:{key}", "dropped", started, reason=reason.text)
-            may_know = reason.kind in MAY_KNOW
-            return await ended(reason.text, draft, may_know, empty_answers(draft))
-        used_before = key in run.retries
-        verdict = await judge(key, draft, remembered, rejected_sources)
+        if reason and not again:
+            run.step(f"review:{key}", "dropped", state["started"], reason=reason.text)
+        return {
+            "draft": draft,
+            "why": reason.text if reason else None,
+            "may_know": bool(reason) and reason.kind in MAY_KNOW,
+            **({"retries": {key: False}} if did.retried else {}),
+            **({"source_slips": {key: did.slip}} if did.slip else {}),
+        }
+
+    async def judge_it(state: ReviewState) -> Dict[str, Any]:
+        key, remembered = state["key"], remembered_of(state)
+        verdict = await judge(key, state["draft"], remembered, rejected_on(remembered))
+        out = {"verdict": verdict, "fault": None}
+        if "first" in state:
+            return out
+        out["early"] = key in (state.get("retries") or {})
         fault = to_fix(verdict)
-        if fault and may_retry():
-            failing, wrong, fix = fault
-            better = await rewrite(key, draft, failing, wrong, fix)
-            if better:
-                better = tidy(better, optional)
-                if not failing:
-                    better = await with_duplicates(better)
-                    if unsourced(better):
-                        better = await source_or_remove(run, key, better, rewrite=False)
-            # The rewrite may not break a rule the first version kept.
-            if better and not check(better):
-                again = await judge(key, better, remembered, rejected_sources)
-                # Never lose a good draft to its rewrite: keep the version that passed.
-                if not verdict["passed"] or (
-                    again["passed"] and unmet_count(again) < unmet_count(verdict)
-                ):
-                    draft, verdict = better, again
-                    if again["passed"]:
-                        run.retries[key] = True
-        if not verdict["passed"]:
-            if verdict.get("unfit"):
-                return {"verdicts": {key: verdict}}
+        if fault and may_retry(state):
+            out.update(retry(key, fault))
+        return out
+
+    def settle(state: ReviewState) -> Dict[str, Any]:
+        """Which version goes on; a refused one may still be asked about."""
+        key, draft, why = state["key"], state["draft"], state.get("why")
+        verdict, helped = state.get("verdict"), state.get("early")
+        may_know, empty = state.get("may_know"), []
+        first = state.get("first")
+        if first:
+            # The rewrite may not break a rule the first version kept, and a good
+            # draft is never lost to its rewrite.
+            old = first["verdict"]
+            helped = not why and (
+                not old["passed"]
+                or (verdict["passed"] and unmet_count(verdict) < unmet_count(old))
+            )
+            if not helped:
+                draft, verdict = first["draft"], old
+        elif why:
+            verdict, empty = {"passed": False, "reason": why}, empty_answers(draft)
+        if verdict["passed"]:
+            passed = {"retries": {key: True}} if helped else {}
+            return {"draft": draft, "verdict": verdict, "asks": False, **passed}
+        if verdict.get("unfit"):
+            return {"draft": draft, "verdict": verdict, "asks": False}
+        if first or not why:
             failed = verdict.get("failed") or []
             may_know = bool(failed) and "not_duplicate" not in failed
-            return await ended(verdict["reason"], draft, may_know)
-        if used_before:
-            run.retries[key] = True
-        p = await non_goal_p(draft) if req.ask_limits else 0.0
-        if p >= NON_GOAL_DOUBT:
-            verdict["doubts"].append(
+        candidate = by_key.get(key)
+        asks = bool(
+            may_know
+            and candidate
+            and kinds_left(run, candidate)
+            and not settled(draft, remembered_of(state))
+        )
+        return {
+            "draft": draft,
+            "verdict": {"passed": False, "reason": verdict["reason"]},
+            "asks": asks,
+            "empty": empty,
+        }
+
+    async def non_goal(state: ReviewState) -> Dict[str, Any]:
+        p = await non_goal_p(state["draft"]) if req.ask_limits else 0.0
+        return {"non_goal_p": p}
+
+    async def ask_person(state: ReviewState) -> Dict[str, Any]:
+        draft, why = state["draft"], state["verdict"]["reason"]
+        c = by_key[state["key"]]
+        return {
+            "verdict": await ask(run, c, why, draft["signals"], draft, state["empty"])
+        }
+
+    def done(state: ReviewState) -> Dict[str, Any]:
+        key, draft, verdict = state["key"], state["draft"], state["verdict"]
+        if not verdict["passed"]:
+            return {"verdicts": {key: verdict}}
+        doubts = list(verdict["doubts"])
+        if state["non_goal_p"] >= NON_GOAL_DOUBT:
+            doubts.append(
                 {"check": "non_goal", "text": "This may be work we said we won't do."}
             )
         if key in picked and meets_bar(
             [s for s in draft["signals"] if s.get("bears") != "contradicts"],
             req.evidence_bar,
         ):
-            verdict["doubts"].append(
+            doubts.append(
                 {"check": "sources", "text": "Few people or sources are behind this."}
             )
-        return {"verdicts": {key: verdict}, "drafts": {key: draft}}
+        return {
+            "verdicts": {key: {**verdict, "doubts": doubts}},
+            "drafts": {key: draft},
+        }
+
+    def after_tidy(state: ReviewState) -> Literal["rewrite", "duplicates"]:
+        return "rewrite" if state.get("fault") else "duplicates"
+
+    def after_rewrite(
+        state: ReviewState,
+    ) -> Literal["duplicates", "check", "settle"]:
+        if not state.get("verdict"):
+            return "duplicates"
+        if "first" not in state:
+            return "settle"
+        # Only a draft written again as a whole can have become other work.
+        return "check" if state["fault"]["failing"] else "duplicates"
+
+    def after_check(state: ReviewState) -> Literal["judge", "settle"]:
+        return "settle" if state["why"] else "judge"
+
+    def after_judge(state: ReviewState) -> Literal["rewrite", "settle"]:
+        return "rewrite" if state["fault"] else "settle"
+
+    def after_settle(state: ReviewState) -> Literal["non_goal", "done"]:
+        return "non_goal" if state["asks"] or state["verdict"]["passed"] else "done"
+
+    def after_non_goal(state: ReviewState) -> Literal["ask", "done"]:
+        return "ask" if state["asks"] and state["non_goal_p"] < NON_GOAL_MIN else "done"
 
     def empty_answers(draft: Dict[str, Any]) -> List[str]:
         return [k for k in case_keys if k in draft["prd"] and not draft["prd"][k]]
@@ -781,7 +897,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
 
     def to_fix(
         verdict: Dict[str, Any],
-    ) -> Optional[Tuple[Dict[str, str], str, str]]:
+    ) -> Optional[Fault]:
         """What the retry is told: the failing answers (none: the whole draft), what
         went wrong and what to do about it. None for what a rewrite can't fix."""
         failed = verdict.get("failed") or []
@@ -794,11 +910,11 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             }
             if not unmet:
                 return None
-            return unmet, " ".join(unmet.values()), FIX["checklist"]
+            return Fault(unmet, " ".join(unmet.values()), FIX["checklist"])
         if verdict.get("problem") == "too_big":
-            return {}, verdict["unfit"], FIX["too_big"]
+            return Fault({}, verdict["unfit"], FIX["too_big"])
         if failed and "not_duplicate" not in failed:
-            return {}, why, " ".join(FIX[k] for k in failed)
+            return Fault({}, why, " ".join(FIX[k] for k in failed))
         return None
 
     def unmet_count(verdict: Dict[str, Any]) -> int:
@@ -964,10 +1080,42 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         text = "Reviewed:\n" + "\n".join(lines) if lines else "Nothing to review."
         return {"messages": [AIMessage(content=text)]}
 
+    one = StateGraph(ReviewState, output_schema=ReviewOut)
+    # A step that keeps failing costs only its idea.
+    failing = not_judged(run, "review_one", goto=END)
+    for name, step in (
+        ("tidy", tidy_up),
+        ("duplicates", find_duplicates),
+        ("check", check),
+        ("judge", judge_it),
+        ("settle", settle),
+        ("non_goal", non_goal),
+        ("ask", ask_person),
+        ("done", done),
+    ):
+        one.add_node(name, step, retry_policy=RETRY, error_handler=failing)
+
+    def not_rewritten(state: ReviewState, error: NodeError) -> Command:
+        """The one try is used up: the draft goes on as it was."""
+        if not transient(error.error):
+            return failing(state, error)
+        return Command(goto=after_rewrite(state))
+
+    one.add_node("rewrite", write_again, error_handler=not_rewritten)
+    one.add_edge(START, "tidy")
+    one.add_conditional_edges("tidy", after_tidy)
+    one.add_conditional_edges("rewrite", after_rewrite)
+    one.add_edge("duplicates", "check")
+    one.add_conditional_edges("check", after_check)
+    one.add_conditional_edges("judge", after_judge)
+    one.add_conditional_edges("settle", after_settle)
+    one.add_conditional_edges("non_goal", after_non_goal)
+    one.add_edge("ask", "done")
+    one.add_edge("done", END)
+
     g = StateGraph(SubagentState)
-    # A review that keeps failing costs only its idea.
     g.add_node(
-        "review_one", review_one, retry_policy=RETRY, error_handler=not_judged(run)
+        "review_one", one.compile(name="review_one"), error_handler=not_judged(run)
     )
     g.add_node("report", report, defer=True)
     g.add_conditional_edges(START, plan, ["review_one", "report"])

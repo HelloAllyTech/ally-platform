@@ -219,6 +219,7 @@ def assemble(
             )
         )
     by_source = Counter(source_of(n.source) for n in req.notes)
+    retries = state.get("retries") or {}
     report = ReportOut(
         inputs={
             "notes": len(req.notes),
@@ -243,11 +244,11 @@ def assemble(
             **(
                 {
                     "retries": {
-                        "tried": len(run.retries),
-                        "passedAfter": sum(run.retries.values()),
+                        "tried": len(retries),
+                        "passedAfter": sum(retries.values()),
                     }
                 }
-                if run.retries
+                if retries
                 else {}
             ),
             **({"held": len(held)} if held else {}),
