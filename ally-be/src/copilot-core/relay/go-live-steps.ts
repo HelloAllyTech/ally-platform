@@ -35,7 +35,6 @@ export interface GoLiveReadiness {
 export const AGE_ADULTS = 'Adults only';
 export const AGE_MINORS = 'People under 18 may use it';
 export const GO_LIVE_DONE = 'I’ve done these';
-export const GO_LIVE_CHECK = 'Check again';
 
 export const AGREE = 'I agree';
 export const RUN_SAFETY = 'Run the safety test';
