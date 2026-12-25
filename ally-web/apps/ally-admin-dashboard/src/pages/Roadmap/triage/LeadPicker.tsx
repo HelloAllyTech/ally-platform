@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
+import { RadioGroup } from "@ally-ui-mono/design-system";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -95,36 +95,25 @@ export const LeadPicker: React.FC<LeadPickerProps> = ({
         {!isLoading && !isError && candidates.length === 0 && (
           <p className="m-0 text-sm text-typography-secondary">{copy.leadNone}</p>
         )}
-        <RadioButtonGroup
-          legendText={copy.pickLead}
-          name={`roadmap-lead-${code}`}
-          orientation="vertical"
-          valueSelected={chosen === null ? undefined : String(chosen)}
-          onChange={(value: string | number | undefined) => setChosen(Number(value))}
-        >
-          {candidates.map(c => (
-            <RadioButton
-              key={c.user.id}
-              id={`roadmap-lead-${code}-${c.user.id}`}
-              value={String(c.user.id)}
-              labelText={
-                <span className="flex min-w-0 flex-col">
-                  <span className="flex items-center gap-2 text-sm text-typography-primary">
-                    {c.user.name}
-                    {c.user.id === data?.suggestedUserId && (
-                      <Tag type="green" size="sm" className="!m-0">
-                        {copy.leadSuggested}
-                      </Tag>
-                    )}
-                  </span>
-                  <span className="text-xs text-typography-secondary">
-                    {c.freeSlots > 0 ? leadWhy(c) : copy.leadFull}
-                  </span>
-                </span>
-              }
-            />
-          ))}
-        </RadioButtonGroup>
+        <RadioGroup
+          label={copy.pickLead}
+          value={chosen === null ? "" : String(chosen)}
+          onValueChange={value => setChosen(Number(value))}
+          options={candidates.map(c => ({
+            value: String(c.user.id),
+            label: (
+              <span className="flex items-center gap-2">
+                {c.user.name}
+                {c.user.id === data?.suggestedUserId && (
+                  <Tag type="green" size="sm" className="!m-0">
+                    {copy.leadSuggested}
+                  </Tag>
+                )}
+              </span>
+            ),
+            description: c.freeSlots > 0 ? leadWhy(c) : copy.leadFull,
+          }))}
+        />
       </div>
     </RoadmapDialog>
   );

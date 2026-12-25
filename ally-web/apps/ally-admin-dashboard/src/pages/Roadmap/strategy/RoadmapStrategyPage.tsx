@@ -2,9 +2,8 @@ import React from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Switch } from "@ally-ui-mono/ui-shared";
+import { TabStrip } from "@ally-ui-mono/design-system";
 import { useGetStrategyAgentStateQuery } from "@api";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 
 import { useStrategyAgentSocket } from "../../../hooks/useStrategyAgentSocket";
@@ -94,18 +93,14 @@ export const RoadmapStrategyPage: React.FC = () => {
             <p className="m-0 max-w-3xl text-sm text-typography-600">{copy.subtitle}</p>
           </header>
           {!accessLoading && isOwner && (
-            <div className="max-w-md" aria-label={copy.viewSwitcher}>
-              <ContentSwitcher
-                size="md"
-                selectedIndex={views.indexOf(view)}
-                onChange={(e: { name?: string | number }) =>
-                  setView(String(e.name) as StrategyPageView)
-                }
-              >
-                {views.map(v => (
-                  <Switch key={v} name={v} text={copy.views[v]} />
-                ))}
-              </ContentSwitcher>
+            <div className="max-w-md">
+              <TabStrip
+                variant="pill"
+                label={copy.viewSwitcher}
+                value={view}
+                onValueChange={value => setView(value as StrategyPageView)}
+                items={views.map(v => ({ value: v, label: copy.views[v] }))}
+              />
             </div>
           )}
           {body}

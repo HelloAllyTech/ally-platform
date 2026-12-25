@@ -1,6 +1,7 @@
 import React from "react";
 
-import { FilterableMultiSelect, RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
+import { RadioGroup } from "@ally-ui-mono/design-system";
+import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
 import { EntityField } from "@components";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -51,25 +52,16 @@ export const CorpusAudienceField: React.FC<CorpusAudienceFieldProps> = ({
         label={en.whatsappBot.corpus.audienceLabel}
         help={en.whatsappBot.corpus.audienceHelp}
       >
-        <RadioButtonGroup
-          name="kb-audience"
-          valueSelected={isGlobal ? "all" : "specific"}
-          orientation="vertical"
-          legendText=""
-          onChange={(value: unknown) => onChange({ isGlobal: value === "all", tenantIds })}
+        <RadioGroup
+          label={en.whatsappBot.corpus.audienceLabel}
+          value={isGlobal ? "all" : "specific"}
+          onValueChange={value => onChange({ isGlobal: value === "all", tenantIds })}
           disabled={disabled}
-        >
-          <RadioButton
-            labelText={en.whatsappBot.corpus.audienceAll}
-            value="all"
-            id="kb-audience-all"
-          />
-          <RadioButton
-            labelText={en.whatsappBot.corpus.audienceSpecific}
-            value="specific"
-            id="kb-audience-specific"
-          />
-        </RadioButtonGroup>
+          options={[
+            { value: "all", label: en.whatsappBot.corpus.audienceAll },
+            { value: "specific", label: en.whatsappBot.corpus.audienceSpecific },
+          ]}
+        />
       </EntityField>
 
       {!isGlobal && (

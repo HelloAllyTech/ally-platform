@@ -2,8 +2,7 @@ import React from "react";
 
 import { toast } from "sonner";
 
-import { Select } from "@ally-ui-mono/design-system";
-import { RadioButton, RadioButtonGroup, Slider } from "@ally-ui-mono/ui-shared";
+import { RadioGroup, Select, Slider } from "@ally-ui-mono/design-system";
 import { useGetLlmModelsQuery, useUpdateChatbotMutation } from "@api";
 import { Button, EntityField } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -64,24 +63,24 @@ export const AgentTab: React.FC<{ bot: Chatbot; canEdit: boolean; onTest: () => 
     <div className="flex flex-col gap-6 max-w-3xl">
       <Card title={t.answersTitle} subtitle={t.answersIntro}>
         <EntityField label={t.answerModeLabel}>
-          <RadioButtonGroup
-            name="agent-answer-mode"
-            orientation="vertical"
-            valueSelected={draft.answerMode}
+          <RadioGroup
+            label={t.answerModeLabel}
+            value={draft.answerMode}
             disabled={!canEdit}
-            onChange={value => setDraft(d => ({ ...d, answerMode: value as ChatbotAnswerMode }))}
-          >
-            <RadioButton
-              id="answer-mode-docs"
-              value={ChatbotAnswerMode.DOCUMENTS_ONLY}
-              labelText={`${t.answerModeDocs} — ${t.answerModeDocsHint}`}
-            />
-            <RadioButton
-              id="answer-mode-general"
-              value={ChatbotAnswerMode.DOCUMENTS_AND_GENERAL}
-              labelText={`${t.answerModeGeneral} — ${t.answerModeGeneralHint}`}
-            />
-          </RadioButtonGroup>
+            onValueChange={value =>
+              setDraft(d => ({ ...d, answerMode: value as ChatbotAnswerMode }))
+            }
+            options={[
+              {
+                value: ChatbotAnswerMode.DOCUMENTS_ONLY,
+                label: `${t.answerModeDocs} — ${t.answerModeDocsHint}`,
+              },
+              {
+                value: ChatbotAnswerMode.DOCUMENTS_AND_GENERAL,
+                label: `${t.answerModeGeneral} — ${t.answerModeGeneralHint}`,
+              },
+            ]}
+          />
         </EntityField>
         <EntityField label={t.modelLabel} help={t.modelHelp}>
           <Select
@@ -114,14 +113,14 @@ export const AgentTab: React.FC<{ bot: Chatbot; canEdit: boolean; onTest: () => 
           <EntityField label={t.temperatureLabel}>
             <Slider
               id="agent-temperature"
-              labelText=""
-              hideLabel
+              aria-label={t.temperatureLabel}
+              showValue
               min={0}
               max={1}
               step={0.1}
               value={draft.model.temperature ?? 0}
               disabled={!canEdit}
-              onChange={({ value }: { value: number }) =>
+              onValueChange={value =>
                 setDraft(d => (d.model ? { ...d, model: { ...d.model, temperature: value } } : d))
               }
             />

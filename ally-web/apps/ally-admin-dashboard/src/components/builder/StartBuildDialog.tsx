@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Dialog } from "@ally-ui-mono/design-system";
-import { FilterableMultiSelect } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Checkbox, Dialog } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderRepoCommandsQuery,
   useStartBuilderBuildMutation,
@@ -12,7 +11,7 @@ import {
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
-import { BuilderPrdReadiness, BuilderRepoCommand } from "@types";
+import { BuilderPrdReadiness } from "@types";
 
 interface StartBuildDialogProps {
   isOpen: boolean;
@@ -207,27 +206,41 @@ export const StartBuildDialog: React.FC<StartBuildDialogProps> = ({
 
         <div>
           <div className="mb-1 flex items-center gap-1.5">
-            <label
+            <span
               className="text-sm font-medium text-typography-900"
-              htmlFor="builder-start-repos"
+              id="builder-start-repos-label"
             >
               {strings.reposLabel}
-            </label>
+            </span>
           </div>
-          <FilterableMultiSelect
-            id="builder-start-repos"
-            titleText=""
-            placeholder={strings.reposPlaceholder}
-            items={repos}
-            itemToString={(item: BuilderRepoCommand | null) => item?.repo ?? ""}
-            selectedItems={selectedRepoCommands}
-            invalid={reposError}
-            invalidText={strings.reposRequired}
-            onChange={({ selectedItems }: { selectedItems: BuilderRepoCommand[] | null }) => {
-              setReposError(false);
-              setSelectedRepos((selectedItems ?? []).map(item => item.repo));
-            }}
-          />
+          <div
+            role="group"
+            aria-labelledby="builder-start-repos-label"
+            className="flex flex-col gap-2"
+          >
+            {repos.map(repo => (
+              <Checkbox
+                key={repo.repo}
+                label={repo.repo}
+                checked={selectedRepos.includes(repo.repo)}
+                onCheckedChange={checked => {
+                  setReposError(false);
+                  setSelectedRepos(prev =>
+                    checked
+                      ? prev.includes(repo.repo)
+                        ? prev
+                        : [...prev, repo.repo]
+                      : prev.filter(r => r !== repo.repo),
+                  );
+                }}
+              />
+            ))}
+          </div>
+          {reposError && (
+            <p role="alert" className="mt-1 text-xs text-typography-900">
+              {strings.reposRequired}
+            </p>
+          )}
           {selectedRepoCommands.length > 0 && (
             <ul className="mt-2 flex flex-col gap-1">
               {selectedRepoCommands.map(repo => (

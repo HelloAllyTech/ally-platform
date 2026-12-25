@@ -2,9 +2,11 @@ import { FC } from "react";
 
 import {
   Combobox,
+  DateField,
   Field,
   Input,
   Select,
+  Switch,
   TableFrame,
   TableBody,
   TableCell,
@@ -12,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { CarbonToggle as Toggle, DatePicker, DatePickerInput } from "@ally-ui-mono/ui-shared";
 import { Button, EmptyState } from "@components";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { ButtonVariant } from "@components/types";
@@ -26,6 +27,14 @@ import {
   RangePresetId,
   useAwsLogs,
 } from "./useAwsLogs";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const toIso = (d?: Date) =>
+  d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : "";
+const fromIso = (v: string): Date | undefined => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : undefined;
+};
 
 export const Logs: FC = () => {
   const {
@@ -102,25 +111,26 @@ export const Logs: FC = () => {
         </div>
 
         {rangePreset === "custom" && (
-          <DatePicker
-            datePickerType="range"
-            dateFormat="Y-m-d"
-            value={[customFrom, customTo].filter(Boolean) as Date[]}
-            onChange={(dates: Date[]) => onCustomRangeChange(dates?.[0], dates?.[1])}
-          >
-            <DatePickerInput
-              id="aws-logs-date-from"
-              labelText="From"
-              placeholder="yyyy-mm-dd"
-              size="md"
-            />
-            <DatePickerInput
-              id="aws-logs-date-to"
-              labelText="To"
-              placeholder="yyyy-mm-dd"
-              size="md"
-            />
-          </DatePicker>
+          <>
+            <div className="w-full sm:w-44">
+              <Field label="From">
+                <DateField
+                  value={toIso(customFrom)}
+                  onValueChange={v => onCustomRangeChange(fromIso(v), customTo)}
+                  placeholder="yyyy-mm-dd"
+                />
+              </Field>
+            </div>
+            <div className="w-full sm:w-44">
+              <Field label="To">
+                <DateField
+                  value={toIso(customTo)}
+                  onValueChange={v => onCustomRangeChange(customFrom, fromIso(v))}
+                  placeholder="yyyy-mm-dd"
+                />
+              </Field>
+            </div>
+          </>
         )}
 
         <div className="min-w-40">
@@ -160,15 +170,11 @@ export const Logs: FC = () => {
           </div>
         </div>
 
-        <Toggle
-          id="aws-logs-live"
-          size="sm"
-          labelText=""
-          labelA="Live off"
-          labelB="Live on"
-          toggled={live}
+        <Switch
+          label={live ? "Live on" : "Live off"}
+          checked={live}
           disabled={rangePreset === "custom"}
-          onToggle={toggleLive}
+          onCheckedChange={toggleLive}
         />
 
         {hasActiveFilters && (

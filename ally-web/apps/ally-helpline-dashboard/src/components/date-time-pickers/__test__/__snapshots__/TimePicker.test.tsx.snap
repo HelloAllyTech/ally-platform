@@ -2,91 +2,40 @@
 
 exports[`TimePicker > should match snapshot when disabled 1`] = `
 <DocumentFragment>
-  <div
-    class="cds--form-item"
-  >
-    <label
-      class="cds--label cds--visually-hidden cds--label--disabled"
-      for="time-picker-input"
-    />
-    <div
-      class="cds--time-picker cds--time-picker--md"
-    >
-      <div
-        class="cds--time-picker__input"
-      >
-        <input
-          class="cds--time-picker__input-field cds--text-input"
-          disabled=""
-          id="time-picker-input"
-          maxlength="5"
-          pattern="(1[012]|[1-9]):[0-5][0-9](\\\\s)?"
-          placeholder="hh:mm"
-          type="text"
-          value=""
-        />
-      </div>
-    </div>
-  </div>
+  <input
+    aria-label="Time"
+    class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 h-ds-control border-ds-line-strong hover:border-ds-muted"
+    disabled=""
+    id="time-picker-input"
+    maxlength="5"
+    placeholder="hh:mm"
+    value=""
+  />
 </DocumentFragment>
 `;
 
 exports[`TimePicker > should match snapshot when fully rendered 1`] = `
 <DocumentFragment>
-  <div
-    class="cds--form-item"
-  >
-    <label
-      class="cds--label cds--visually-hidden"
-      for="time-picker-input"
-    />
-    <div
-      class="cds--time-picker cds--time-picker--md"
-    >
-      <div
-        class="cds--time-picker__input"
-      >
-        <input
-          class="cds--time-picker__input-field cds--text-input"
-          id="time-picker-input"
-          maxlength="5"
-          pattern="(1[012]|[1-9]):[0-5][0-9](\\\\s)?"
-          placeholder="hh:mm"
-          type="text"
-          value=""
-        />
-      </div>
-    </div>
-  </div>
+  <input
+    aria-label="Time"
+    class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 h-ds-control border-ds-line-strong hover:border-ds-muted"
+    id="time-picker-input"
+    maxlength="5"
+    placeholder="hh:mm"
+    value=""
+  />
 </DocumentFragment>
 `;
 
 exports[`TimePicker > should match snapshot with value 1`] = `
 <DocumentFragment>
-  <div
-    class="cds--form-item"
-  >
-    <label
-      class="cds--label cds--visually-hidden"
-      for="time-picker-input"
-    />
-    <div
-      class="cds--time-picker cds--time-picker--md"
-    >
-      <div
-        class="cds--time-picker__input"
-      >
-        <input
-          class="cds--time-picker__input-field cds--text-input"
-          id="time-picker-input"
-          maxlength="5"
-          pattern="(1[012]|[1-9]):[0-5][0-9](\\\\s)?"
-          placeholder="hh:mm"
-          type="text"
-          value="14:30"
-        />
-      </div>
-    </div>
-  </div>
+  <input
+    aria-label="Time"
+    class="w-full rounded-ds-control border bg-ds-surface px-ds-3 text-ds-ink placeholder:text-ds-muted ds-type-body-compact transition-[border-color,box-shadow] duration-ds-fast ease-ds-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:bg-ds-sunken disabled:opacity-60 h-ds-control border-ds-line-strong hover:border-ds-muted"
+    id="time-picker-input"
+    maxlength="5"
+    placeholder="hh:mm"
+    value="14:30"
+  />
 </DocumentFragment>
 `;

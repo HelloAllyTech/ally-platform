@@ -1,8 +1,6 @@
 import React from "react";
 
-import { InlineMessage, Spinner } from "@ally-ui-mono/design-system";
-import { Card } from "@ally-ui-mono/design-system";
-import { Tag } from "@ally-ui-mono/ui-shared";
+import { Card, InlineMessage, Spinner, Tag } from "@ally-ui-mono/design-system";
 import { characterInterviewStrings as strings } from "@constants";
 import { CharacterInterviewChatMessage } from "@types";
 
@@ -55,9 +53,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         {message.toolNotes && message.toolNotes.length > 0 && (
           <div className="flex flex-col items-start gap-1 mb-1.5">
             {message.toolNotes.map((note, index) => (
-              <Tag key={`${message.id}-tool-${index}`} type="cool-gray" size="sm">
-                {note}
-              </Tag>
+              <Tag key={`${message.id}-tool-${index}`}>{note}</Tag>
             ))}
           </div>
         )}

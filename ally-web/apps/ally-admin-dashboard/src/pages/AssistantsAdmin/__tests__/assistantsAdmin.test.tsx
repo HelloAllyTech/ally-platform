@@ -124,7 +124,12 @@ const ALL = {
   features: [FeatureToggleKey.MANAGE_COSTS],
 };
 
-const tabLabels = () => screen.getAllByTestId(/^tab-/).map(t => t.textContent?.trim());
+// Section tabs are the tabs outside the views row.
+const tabLabels = () =>
+  screen
+    .getAllByRole("tab")
+    .filter(t => !t.closest('[data-testid$="-views-row"]'))
+    .map(t => t.textContent?.trim());
 
 describe("AssistantsAdmin", () => {
   beforeEach(() => {

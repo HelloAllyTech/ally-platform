@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import {
   Card,
   Skeleton,
+  TabStrip,
   TableBody,
   TableCell,
   TableFrame,
@@ -10,7 +11,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Switch } from "@ally-ui-mono/ui-shared";
 import { useGetAllyGuideAlertCountsQuery, useGetAllyGuideOverviewQuery } from "@api";
 import {
   formatCount,
@@ -22,14 +22,11 @@ import {
 import { ErrorPanel, EmptyPanel } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyGuideOverview } from "@types";
 import { formatDate } from "@utils";
 
 import { CanaryMonitor } from "./CanaryMonitor";
-
-const WINDOWS = [7, 30] as const;
 
 const TILE_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6";
 
@@ -290,16 +287,16 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ onOpenReleases, onOpen
     <div className="flex flex-col gap-4" data-testid="ally-overview">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-typography-700">{strings.windowSummary(days)}</p>
-        <ContentSwitcher
-          size="md"
-          selectedIndex={WINDOWS.indexOf(days as (typeof WINDOWS)[number])}
-          onChange={(event: { name?: string | number }) => setDays(Number(event.name))}
-          className="max-w-xs"
-          aria-label={strings.windowLabel}
-        >
-          <Switch name={7} text={strings.last7} />
-          <Switch name={30} text={strings.last30} />
-        </ContentSwitcher>
+        <TabStrip
+          variant="pill"
+          label={strings.windowLabel}
+          value={String(days)}
+          onValueChange={v => setDays(Number(v))}
+          items={[
+            { value: "7", label: strings.last7 },
+            { value: "30", label: strings.last30 },
+          ]}
+        />
       </div>
 
       {data ? (

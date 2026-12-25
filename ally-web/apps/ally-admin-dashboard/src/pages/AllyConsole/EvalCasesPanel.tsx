@@ -11,8 +11,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TabStrip,
 } from "@ally-ui-mono/design-system";
-import { Switch } from "@ally-ui-mono/ui-shared";
 import {
   useAcceptAllyGuideEvalCaseMutation,
   useCreateAllyGuideEvalVariantsMutation,
@@ -26,7 +26,6 @@ import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/Con
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideEvalCase, AllyGuideEvalCaseStatus } from "@types";
@@ -145,17 +144,13 @@ export const EvalCasesPanel: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-end gap-4">
-          <ContentSwitcher
-            size="md"
-            selectedIndex={STATUSES.indexOf(status)}
-            onChange={(event: { name?: string | number }) => setStatus(event.name as StatusFilter)}
-            className="max-w-lg"
-            aria-label={strings.statusLabel}
-          >
-            {STATUSES.map(name => (
-              <Switch key={name} name={name} text={strings.statuses[name]} />
-            ))}
-          </ContentSwitcher>
+          <TabStrip
+            variant="pill"
+            label={strings.statusLabel}
+            items={STATUSES.map(name => ({ value: name, label: strings.statuses[name] }))}
+            value={status}
+            onValueChange={name => setStatus(name as StatusFilter)}
+          />
           <div className="w-64">
             <Field label={strings.suiteFilter}>
               <Select

@@ -270,6 +270,11 @@ describe("BugHunter", () => {
   it("names the control's labels and the API's in About", () => {
     mountPage();
     fireEvent.click(screen.getByRole("button", { name: "About Bug Hunter" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "What's the difference between the two working styles?",
+      }),
+    );
     expect(screen.getByText(/On Autonomous \(AI mode\)/)).toBeInTheDocument();
     expect(screen.getByText(/On Manual a bug waits/)).toBeInTheDocument();
   });
@@ -279,6 +284,7 @@ describe("BugHunter", () => {
   it("points About at where things are now", () => {
     mountPage();
     fireEvent.click(screen.getByRole("button", { name: "About Bug Hunter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Where do you tell me you're stuck?" }));
     expect(screen.getByText(/Under Needs you, the first tab of my bugs table/)).toBeInTheDocument();
     expect(screen.queryByText(/Analytics → Bug Agent/)).not.toBeInTheDocument();
     expect(screen.queryByText(/In my messages at the top of this page/)).not.toBeInTheDocument();

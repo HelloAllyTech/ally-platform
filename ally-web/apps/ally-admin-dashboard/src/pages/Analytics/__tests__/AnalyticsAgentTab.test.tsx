@@ -116,9 +116,10 @@ describe("AnalyticsAgentTab", () => {
     expect(screen.getByRole("button", { name: strings.samples[0] })).toBeInTheDocument();
   });
 
-  it("states what is readable, and the policy on what never is", () => {
+  it("states what is readable, and the policy on what never is", async () => {
     render(<AnalyticsAgentTab />);
 
+    await userEvent.click(screen.getByRole("button", { name: strings.scopeTitle }));
     expect(screen.getByText("scenario_sessions")).toBeInTheDocument();
     expect(screen.getByText(strings.scopeDeniedIntro)).toBeInTheDocument();
   });

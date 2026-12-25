@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 
 import {
   Card,
+  Input,
   RowButton,
   TableFrame,
   TableBody,
@@ -13,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { MultiSelect, Search } from "@ally-ui-mono/ui-shared";
+import { MultiSelect } from "@ally-ui-mono/ui-shared";
 import { useGetLearnerFeedbackQuery, useGetTenantsQuery } from "@api";
 import { Button } from "@components";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
@@ -330,14 +331,13 @@ export const RatingsCommentsTab = ({ query }: AnalyticsTabFilters) => {
           />
         </div>
         <div className="w-full sm:w-64">
-          <Search
+          <Input
             id="ratings-search"
-            size="md"
-            labelText="Search comments"
+            type="search"
+            aria-label="Search comments"
             placeholder="Search comments, learners, roleplays"
             value={searchInput}
-            onChange={(e: { target: { value: string } }) => setSearchInput(e.target.value)}
-            closeButtonLabelText="Clear search"
+            onChange={e => setSearchInput(e.target.value)}
           />
         </div>
         <div className="flex items-center">

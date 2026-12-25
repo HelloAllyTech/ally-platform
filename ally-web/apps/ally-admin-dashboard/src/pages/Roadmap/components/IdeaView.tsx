@@ -5,26 +5,19 @@ import { AnimatePresence, PanInfo, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
 import {
+  Accordion,
   Button as DsButton,
   SidePanel as DsSidePanel,
+  Skeleton,
   TabStrip,
+  Tabs,
 } from "@ally-ui-mono/design-system";
-import {
-  Accordion,
-  AccordionItem,
-  CarbonTabs,
-  Tab,
-  TabList,
-  TabPanel,
-  TabPanels,
-} from "@ally-ui-mono/ui-shared";
 import {
   useGetBuilderSessionQuery,
   useGetRoadmapItemQuery,
   useMarkRoadmapItemReadMutation,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import type { RoadmapItemDetail } from "@types";
@@ -88,10 +81,14 @@ const notFound = (error: unknown) => (error as { status?: unknown })?.status ===
 /** Skeletons shaped like the page: header, tracker, three turns (§4.12). */
 const IdeaSkeleton: React.FC = () => (
   <div className="flex flex-col gap-4 p-4" aria-busy="true">
-    <SkeletonText heading width="60%" />
-    <SkeletonText width="80%" />
-    <SkeletonText paragraph lineCount={3} />
-    <SkeletonText paragraph lineCount={3} />
+    <div className="w-3/5">
+      <Skeleton />
+    </div>
+    <div className="w-4/5">
+      <Skeleton />
+    </div>
+    <Skeleton lines={3} />
+    <Skeleton lines={3} />
   </div>
 );
 
@@ -293,35 +290,26 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
   const people = peopleLine(item);
 
   const tabbedPanel = (
-    <CarbonTabs
-      selectedIndex={Math.max(0, IDEA_PANEL_TABS.indexOf(tab))}
-      onChange={({ selectedIndex }: { selectedIndex: number }) =>
-        setTab(IDEA_PANEL_TABS[selectedIndex])
-      }
-    >
-      <TabList aria-label={copy.idea.panel}>
-        {tabs.map(t => (
-          <Tab key={t.key}>{t.label}</Tab>
-        ))}
-      </TabList>
-      <TabPanels>
-        {tabs.map(t => (
-          <TabPanel key={t.key} className="!px-0">
-            {/* Only the selected tab mounts: Build polls its runs, and nothing hidden should. */}
-            {t.key === tab && (
-              <motion.div
-                key={t.key}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={motionTransition("moderate", "productive", reduced)}
-              >
-                <IdeaPanelContent tab={t.key} item={item} session={session} />
-              </motion.div>
-            )}
-          </TabPanel>
-        ))}
-      </TabPanels>
-    </CarbonTabs>
+    <Tabs
+      label={copy.idea.panel}
+      value={tab}
+      onValueChange={key => setTab(key as typeof tab)}
+      items={tabs.map(t => ({
+        value: t.key,
+        label: t.label,
+        // Only the selected tab mounts: Build polls its runs, and nothing hidden should.
+        content: (
+          <motion.div
+            key={t.key}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={motionTransition("moderate", "productive", reduced)}
+          >
+            <IdeaPanelContent tab={t.key} item={item} session={session} />
+          </motion.div>
+        ),
+      }))}
+    />
   );
 
   // The feed scrolls and the boxes you type in are docked under it (Conversation lays that out).
@@ -474,13 +462,14 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
             {phoneTab === "conversation" ? (
               conversation
             ) : (
-              <Accordion>
-                {tabs.map(t => (
-                  <AccordionItem key={t.key} title={t.label} open={t.key === stageTab}>
-                    <IdeaPanelContent tab={t.key} item={item} session={session} />
-                  </AccordionItem>
-                ))}
-              </Accordion>
+              <Accordion
+                defaultValue={stageTab}
+                items={tabs.map(t => ({
+                  value: t.key,
+                  title: t.label,
+                  content: <IdeaPanelContent tab={t.key} item={item} session={session} />,
+                }))}
+              />
             )}
           </motion.div>
           {/* Room for the sticky bar. */}

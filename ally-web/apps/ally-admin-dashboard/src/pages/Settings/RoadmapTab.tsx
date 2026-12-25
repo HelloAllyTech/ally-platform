@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { IconButton } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   PublicRoadmapCategory,
   PublicRoadmapItem,
@@ -77,41 +77,41 @@ const CardRow: React.FC<{
       >
         {item.isPublic ? strings.hide : strings.show}
       </Button>
-      <IconButton
-        kind="ghost"
+      <DsButton
+        variant="ghost"
         size="sm"
-        label={withTitle(strings.moveUp, item.title)}
+        iconOnly
+        aria-label={withTitle(strings.moveUp, item.title)}
         disabled={busy || isFirst}
         onClick={() => onMove(-1)}
-      >
-        <ArrowUp width={16} height={16} />
-      </IconButton>
-      <IconButton
-        kind="ghost"
+        icon={<ArrowUp width={16} height={16} />}
+      />
+      <DsButton
+        variant="ghost"
         size="sm"
-        label={withTitle(strings.moveDown, item.title)}
+        iconOnly
+        aria-label={withTitle(strings.moveDown, item.title)}
         disabled={busy || isLast}
         onClick={() => onMove(1)}
-      >
-        <ArrowDown width={16} height={16} />
-      </IconButton>
-      <IconButton
-        kind="ghost"
+        icon={<ArrowDown width={16} height={16} />}
+      />
+      <DsButton
+        variant="ghost"
         size="sm"
-        label={withTitle(strings.edit, item.title)}
+        iconOnly
+        aria-label={withTitle(strings.edit, item.title)}
         onClick={onEdit}
-      >
-        <Edit width={16} height={16} />
-      </IconButton>
-      <IconButton
-        kind="ghost"
+        icon={<Edit width={16} height={16} />}
+      />
+      <DsButton
+        variant="ghost"
         size="sm"
-        label={withTitle(strings.delete, item.title)}
+        iconOnly
+        aria-label={withTitle(strings.delete, item.title)}
         disabled={busy}
         onClick={onDelete}
-      >
-        <Trash width={16} height={16} />
-      </IconButton>
+        icon={<Trash width={16} height={16} />}
+      />
     </div>
   </li>
 );
@@ -210,14 +210,14 @@ export const RoadmapTab: React.FC = () => {
                       {strings.stages[stage]}
                       <span className="ml-2 font-normal text-typography-400">{cell.length}</span>
                     </h3>
-                    <IconButton
-                      kind="ghost"
+                    <DsButton
+                      variant="ghost"
                       size="sm"
-                      label={addLabel}
+                      iconOnly
+                      aria-label={addLabel}
                       onClick={() => openNew(category, stage)}
-                    >
-                      <Add width={16} height={16} />
-                    </IconButton>
+                      icon={<Add width={16} height={16} />}
+                    />
                   </div>
                   {cell.length === 0 ? (
                     <p className="px-4 py-3 text-sm text-typography-400">{strings.emptyStage}</p>

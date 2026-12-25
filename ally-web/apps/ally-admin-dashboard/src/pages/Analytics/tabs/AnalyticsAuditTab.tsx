@@ -5,14 +5,20 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import {
+  Accordion,
   Button as DsButton,
+  Field,
   InlineMessage,
   Progress,
   RowButton,
+  Select,
   Skeleton,
+  Tag,
+  Tooltip,
+  TooltipProvider,
+  type TagTone,
 } from "@ally-ui-mono/design-system";
 import { Card } from "@ally-ui-mono/design-system";
-import { Accordion, AccordionItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetAnalyticsAuditQuery,
   useGetAnalyticsAuditsQuery,
@@ -21,8 +27,6 @@ import {
 import { TooltipIcon } from "@assets";
 import { sharedMarkdownComponents } from "@components";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { Dropdown, Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
   AnalyticsAuditCountKey,
@@ -61,8 +65,6 @@ const POLL_MS = 4000;
  *  that starts while the tab sits open is noticed (and then polled at POLL_MS). */
 const IDLE_POLL_MS = 60_000;
 
-type TagColor = "green" | "red" | "blue" | "magenta" | "gray" | "cool-gray";
-
 const fill = (template: string, values: Record<string, string | number>): string =>
   Object.entries(values).reduce(
     (text, [key, value]) => text.replace(`{${key}}`, String(value)),
@@ -81,34 +83,34 @@ const VERDICT_ORDER: AnalyticsAuditCountKey[] = [
   "error",
 ];
 
-const verdictMeta = (key: AnalyticsAuditCountKey): { type: TagColor; label: string } => {
+const verdictMeta = (key: AnalyticsAuditCountKey): { type: TagTone; label: string } => {
   const strings = en.analyticsAudit;
   switch (key) {
     case "correct":
-      return { type: "green", label: strings.verdictCorrect };
+      return { type: "success", label: strings.verdictCorrect };
     case "minor_issues":
-      return { type: "blue", label: strings.verdictMinorIssues };
+      return { type: "accent", label: strings.verdictMinorIssues };
     case "incorrect":
-      return { type: "red", label: strings.verdictIncorrect };
+      return { type: "danger", label: strings.verdictIncorrect };
     case "unverifiable":
-      return { type: "gray", label: strings.verdictUnverifiable };
+      return { type: "neutral", label: strings.verdictUnverifiable };
     default:
-      return { type: "magenta", label: strings.verdictError };
+      return { type: "warning", label: strings.verdictError };
   }
 };
 
-const severityMeta = (severity: AnalyticsAuditSeverity): { type: TagColor; label: string } => {
+const severityMeta = (severity: AnalyticsAuditSeverity): { type: TagTone; label: string } => {
   const strings = en.analyticsAudit;
-  if (severity === "high") return { type: "red", label: strings.severityHigh };
-  if (severity === "medium") return { type: "magenta", label: strings.severityMedium };
-  return { type: "gray", label: strings.severityLow };
+  if (severity === "high") return { type: "danger", label: strings.severityHigh };
+  if (severity === "medium") return { type: "warning", label: strings.severityMedium };
+  return { type: "neutral", label: strings.severityLow };
 };
 
-const statusMeta = (status: AnalyticsAuditStatus): { type: TagColor; label: string } => {
+const statusMeta = (status: AnalyticsAuditStatus): { type: TagTone; label: string } => {
   const strings = en.analyticsAudit;
-  if (status === "running") return { type: "blue", label: strings.statusRunning };
-  if (status === "failed") return { type: "red", label: strings.statusFailed };
-  return { type: "cool-gray", label: strings.statusCompleted };
+  if (status === "running") return { type: "accent", label: strings.statusRunning };
+  if (status === "failed") return { type: "danger", label: strings.statusFailed };
+  return { type: "neutral", label: strings.statusCompleted };
 };
 
 const triggerLabel = (trigger: AnalyticsAuditTrigger): string =>
@@ -133,9 +135,9 @@ const AuditEntry = ({ entry }: { entry: AnalyticsAuditedMessage }) => {
               {fill(strings.askedAt, { date: formatDate(entry.askedAt) })}
             </p>
           </div>
-          <Tag type={verdict.type} className="shrink-0">
-            {verdict.label}
-          </Tag>
+          <span className="shrink-0">
+            <Tag tone={verdict.type}>{verdict.label}</Tag>
+          </span>
         </div>
 
         {audit ? (
@@ -157,9 +159,9 @@ const AuditEntry = ({ entry }: { entry: AnalyticsAuditedMessage }) => {
                         key={index}
                         className="flex items-start gap-2 text-sm text-typography-800"
                       >
-                        <Tag size="sm" type={severity.type} className="shrink-0">
-                          {severity.label}
-                        </Tag>
+                        <span className="shrink-0">
+                          <Tag tone={severity.type}>{severity.label}</Tag>
+                        </span>
                         <span className="min-w-0 break-words">{issue.description}</span>
                       </li>
                     );
@@ -181,15 +183,26 @@ const AuditEntry = ({ entry }: { entry: AnalyticsAuditedMessage }) => {
         )}
 
         {entry.answer && (
-          <Accordion size="sm" className="mt-3">
-            <AccordionItem title={strings.showAnswer}>
-              <div className="break-words text-sm text-typography-900">
-                <ReactMarkdown components={sharedMarkdownComponents} remarkPlugins={[remarkGfm]}>
-                  {entry.answer}
-                </ReactMarkdown>
-              </div>
-            </AccordionItem>
-          </Accordion>
+          <div className="mt-3">
+            <Accordion
+              items={[
+                {
+                  value: "answer",
+                  title: strings.showAnswer,
+                  content: (
+                    <div className="break-words ds-type-body-compact text-ds-ink">
+                      <ReactMarkdown
+                        components={sharedMarkdownComponents}
+                        remarkPlugins={[remarkGfm]}
+                      >
+                        {entry.answer}
+                      </ReactMarkdown>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </div>
         )}
       </Card>
     </div>
@@ -211,8 +224,8 @@ const AuditRun = ({ run }: { run: AnalyticsAuditDetail }) => {
           <h3 className="text-base font-medium text-typography-900">
             {fill(strings.runTitle, { date: formatDate(run.ranAt) })}
           </h3>
-          <Tag type={status.type}>{status.label}</Tag>
-          <Tag type="outline">{triggerLabel(run.trigger)}</Tag>
+          <Tag tone={status.type}>{status.label}</Tag>
+          <Tag>{triggerLabel(run.trigger)}</Tag>
         </div>
 
         {run.status === "running" && (
@@ -230,7 +243,7 @@ const AuditRun = ({ run }: { run: AnalyticsAuditDetail }) => {
             {tally.map(key => {
               const meta = verdictMeta(key);
               return (
-                <Tag key={key} type={meta.type}>
+                <Tag key={key} tone={meta.type}>
                   {meta.label} · {run.verdictCounts[key]}
                 </Tag>
               );
@@ -333,9 +346,9 @@ const AuditSidebar = ({
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-2">
                           <span className="truncate">{formatDate(run.ranAt)}</span>
-                          <Tag size="sm" type={status.type} className="shrink-0">
-                            {status.label}
-                          </Tag>
+                          <span className="shrink-0">
+                            <Tag tone={status.type}>{status.label}</Tag>
+                          </span>
                         </span>
                         <span className="mt-0.5 block text-xs font-normal text-typography-600">
                           {triggerLabel(run.trigger)} ·{" "}
@@ -398,8 +411,7 @@ export const AnalyticsAuditTab = () => {
   const shouldPoll = anyRunning || openRunning;
   if (polling !== shouldPoll) setPolling(shouldPoll);
 
-  const items = COUNT_OPTIONS.map(n => ({ id: n, label: String(n) }));
-  const selectedItem = items.find(item => item.id === count) ?? items[0];
+  const countOptions = COUNT_OPTIONS.map(n => ({ value: String(n), label: String(n) }));
 
   const onStart = async () => {
     setNotice(null);
@@ -447,31 +459,28 @@ export const AnalyticsAuditTab = () => {
 
             <div className="mb-4 flex flex-wrap items-end gap-2">
               <div className="w-48">
-                <Dropdown
-                  id="analytics-audit-count"
-                  size="md"
-                  titleText={strings.countLabel}
-                  label={strings.countLabel}
-                  items={items}
-                  selectedItem={selectedItem}
-                  itemToString={item => item?.label ?? ""}
-                  onChange={({ selectedItem: picked }) => {
-                    if (picked) setCount(picked.id);
-                  }}
-                />
+                <Field label={strings.countLabel}>
+                  <Select
+                    value={String(count)}
+                    options={countOptions}
+                    onValueChange={picked => setCount(Number(picked))}
+                  />
+                </Field>
               </div>
               <div className="mb-3">
-                <Tooltip label={strings.countHelp} align="top">
-                  <span className="inline-flex">
-                    <DsButton
-                      variant="ghost"
-                      size="xs"
-                      iconOnly
-                      aria-label={strings.countHelp}
-                      icon={<TooltipIcon />}
-                    />
-                  </span>
-                </Tooltip>
+                <TooltipProvider>
+                  <Tooltip label={strings.countHelp}>
+                    <span className="inline-flex">
+                      <DsButton
+                        variant="ghost"
+                        size="xs"
+                        iconOnly
+                        aria-label={strings.countHelp}
+                        icon={<TooltipIcon />}
+                      />
+                    </span>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
               <Button
                 kind="primary"

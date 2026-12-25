@@ -1,11 +1,9 @@
 import React from "react";
 
-import { Keyboard, MoreHorizontal, SlidersHorizontal } from "lucide-react";
+import { Keyboard, MoreHorizontal, SlidersHorizontal, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { Button, Menu, Tag } from "@ally-ui-mono/design-system";
-import { DismissibleTag } from "@ally-ui-mono/ui-shared";
-import { Tooltip } from "@components/design-system-v2/adapters/Controls";
+import { Button, Menu, Tag, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 /**
@@ -143,16 +141,22 @@ export const FilterChips: React.FC<{
       data-testid={testId}
     >
       {chips.map(c => (
-        <DismissibleTag
+        <span
           key={c.id}
-          type="gray"
-          size="md"
-          text={c.label}
-          title={r.remove(c.label)}
-          dismissTooltipLabel={r.remove(c.label)}
-          onClose={c.onRemove}
+          className="inline-flex items-center gap-1"
           data-testid={testId ? `${testId}-${c.id}` : undefined}
-        />
+        >
+          <Tag>{c.label}</Tag>
+          <Button
+            variant="ghost"
+            size="xs"
+            iconOnly
+            aria-label={r.remove(c.label)}
+            title={r.remove(c.label)}
+            onClick={c.onRemove}
+            icon={<X aria-hidden="true" />}
+          />
+        </span>
       ))}
       <Button
         variant="link"
@@ -168,15 +172,17 @@ export const FilterChips: React.FC<{
 
 /** Keyboard hints as an icon with a tooltip, never as inline text in a row. */
 export const KeyboardHint: React.FC<{ keys: string; testId?: string }> = ({ keys, testId }) => (
-  <Tooltip label={keys} align="bottom-end">
-    <Button
-      variant="ghost"
-      size="sm"
-      iconOnly
-      aria-label={en.debriefs.rows.keyboard}
-      data-keys={keys}
-      data-testid={testId}
-      icon={<Keyboard aria-hidden="true" className="h-[18px] w-[18px]" />}
-    />
-  </Tooltip>
+  <TooltipProvider>
+    <Tooltip label={keys}>
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        aria-label={en.debriefs.rows.keyboard}
+        data-keys={keys}
+        data-testid={testId}
+        icon={<Keyboard aria-hidden="true" className="h-[18px] w-[18px]" />}
+      />
+    </Tooltip>
+  </TooltipProvider>
 );

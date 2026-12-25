@@ -12,6 +12,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import {
+  Accordion,
   Card,
   RowButton,
   Skeleton,
@@ -22,7 +23,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Accordion, AccordionItem } from "@ally-ui-mono/ui-shared";
 import {
   useAskAnalyticsAgentMutation,
   useGetAnalyticsAgentCatalogQuery,
@@ -151,16 +151,26 @@ const QueryDisclosure = ({ response }: { response: AskAnalyticsAgentResponse }) 
   const strings = en.analyticsAgent;
   if (!response.sql) return null;
   return (
-    <Accordion size="sm" className="mt-3">
-      <AccordionItem title={strings.showQuery}>
-        <pre className="bg-neutral-100 rounded p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap">
-          {response.sql}
-        </pre>
-        {response.rationale && (
-          <p className="text-xs text-typography-600 mt-2">{response.rationale}</p>
-        )}
-      </AccordionItem>
-    </Accordion>
+    <div className="mt-ds-3">
+      <Accordion
+        items={[
+          {
+            value: "query",
+            title: strings.showQuery,
+            content: (
+              <>
+                <pre className="overflow-x-auto whitespace-pre-wrap rounded-ds-control bg-ds-sunken p-ds-3 font-mono ds-type-caption">
+                  {response.sql}
+                </pre>
+                {response.rationale && (
+                  <p className="mt-ds-2 ds-type-caption text-ds-muted">{response.rationale}</p>
+                )}
+              </>
+            ),
+          },
+        ]}
+      />
+    </div>
   );
 };
 
@@ -410,27 +420,35 @@ const ScopePanel = () => {
   const { data, isLoading, isError } = useGetAnalyticsAgentCatalogQuery();
 
   return (
-    <Accordion size="sm">
-      <AccordionItem title={strings.scopeTitle}>
-        {isLoading && <Skeleton block />}
-        {isError && <p className="text-sm text-typography-600">{strings.scopeLoadFailed}</p>}
-        {data && (
-          <>
-            <p className="text-sm text-typography-700">
-              {fill(strings.scopeIntro, { rowLimit: data.rowLimit })}
-            </p>
-            <div className="flex flex-wrap gap-1 mt-2">
-              {data.tables.map(table => (
-                <Tag key={table.name} type="cool-gray" title={table.purpose}>
-                  {table.name}
-                </Tag>
-              ))}
-            </div>
-            <p className="text-xs text-typography-600 mt-3">{strings.scopeDeniedIntro}</p>
-          </>
-        )}
-      </AccordionItem>
-    </Accordion>
+    <Accordion
+      items={[
+        {
+          value: "scope",
+          title: strings.scopeTitle,
+          content: (
+            <>
+              {isLoading && <Skeleton block />}
+              {isError && <p className="text-sm text-typography-600">{strings.scopeLoadFailed}</p>}
+              {data && (
+                <>
+                  <p className="text-sm text-typography-700">
+                    {fill(strings.scopeIntro, { rowLimit: data.rowLimit })}
+                  </p>
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {data.tables.map(table => (
+                      <Tag key={table.name} type="cool-gray" title={table.purpose}>
+                        {table.name}
+                      </Tag>
+                    ))}
+                  </div>
+                  <p className="text-xs text-typography-600 mt-3">{strings.scopeDeniedIntro}</p>
+                </>
+              )}
+            </>
+          ),
+        },
+      ]}
+    />
   );
 };
 

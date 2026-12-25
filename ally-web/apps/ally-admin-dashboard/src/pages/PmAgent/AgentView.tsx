@@ -2,8 +2,16 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Field, NumberField, Select } from "@ally-ui-mono/design-system";
-import { Switch } from "@ally-ui-mono/ui-shared";
+import {
+  Field,
+  Input,
+  NumberField,
+  Select,
+  Skeleton,
+  Switch,
+  TabStrip,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import {
   useConfirmPmAgentLessonMutation,
   useDeletePmAgentMemoryMutation,
@@ -15,10 +23,6 @@ import {
   useUpdatePmAgentMemoryMutation,
 } from "@api";
 import { Button } from "@components/design-system-v2/adapters/Button";
-import { ContentSwitcher } from "@components/design-system-v2/adapters/Controls";
-import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
-import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
-import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { PmAgentStateResponse, PmLesson, PmSettingsPatch } from "@types";
 
 import { usePmAgentAccess } from "./access";
@@ -224,15 +228,13 @@ const SettingsSection: React.FC<{ state: PmAgentStateResponse }> = ({ state }) =
           )}
 
           <div>
-            <TextArea
-              id="pm-mandate"
-              labelText={a.mandate}
-              rows={5}
-              value={mandate}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setMandate(e.target.value)}
-              invalid={Boolean(errors.mandate)}
-              invalidText={errors.mandate ?? ""}
-            />
+            <Field id="pm-mandate" label={a.mandate} error={errors.mandate || undefined}>
+              <Textarea
+                rows={5}
+                value={mandate}
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setMandate(e.target.value)}
+              />
+            </Field>
             <InfoTip label={a.mandateTip} ariaLabel="About the mandate" />
           </div>
 
@@ -244,25 +246,19 @@ const SettingsSection: React.FC<{ state: PmAgentStateResponse }> = ({ state }) =
 
           <div className="flex flex-col gap-3 border-t border-neutral-500 pt-4">
             <div className="flex items-center gap-2">
-              <CarbonToggle
-                id="pm-enabled"
-                labelText={a.enabled}
-                labelA="Off"
-                labelB="On"
-                toggled={settings.enabled}
-                onToggle={(v: boolean) => controls.save({ enabled: v })}
+              <Switch
+                label={a.enabled}
+                checked={settings.enabled}
+                onCheckedChange={(v: boolean) => controls.save({ enabled: v })}
               />
               <InfoTip label={a.enabledTip} ariaLabel="About the kill switch" />
             </div>
             {hasLessons && (
               <div className="flex items-center gap-2">
-                <CarbonToggle
-                  id="pm-lessons-enabled"
-                  labelText={a.lessonsEnabled}
-                  labelA="Off"
-                  labelB="On"
-                  toggled={settings.lessonsEnabled ?? true}
-                  onToggle={(v: boolean) => controls.save({ lessonsEnabled: v })}
+                <Switch
+                  label={a.lessonsEnabled}
+                  checked={settings.lessonsEnabled ?? true}
+                  onCheckedChange={(v: boolean) => controls.save({ lessonsEnabled: v })}
                 />
                 <InfoTip label={a.lessonsEnabledTip} ariaLabel="About weekly lessons" />
               </div>
@@ -332,18 +328,15 @@ const FactRow: React.FC<{ id: string; value: string; active?: boolean }> = ({
     <li className="flex flex-col gap-2 rounded border border-neutral-500 p-3">
       {editing ? (
         <>
-          <TextInput
-            id={`fact-${id}`}
-            labelText="Fact"
-            hideLabel
-            value={text}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-              setText(e.target.value);
-              setError(null);
-            }}
-            invalid={Boolean(error)}
-            invalidText={error ?? ""}
-          />
+          <Field id={`fact-${id}`} label="Fact" error={error ?? undefined}>
+            <Input
+              value={text}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                setText(e.target.value);
+                setError(null);
+              }}
+            />
+          </Field>
           <div className="flex gap-2">
             <Button size="sm" onClick={save}>
               {a.memorySave}
@@ -434,19 +427,16 @@ const LessonRow: React.FC<{ lesson: PmLesson }> = ({ lesson }) => {
     <li className="flex flex-col gap-2 rounded border border-neutral-500 p-3">
       {editing ? (
         <>
-          <TextArea
-            id={`lesson-${lesson.id}`}
-            labelText="Lesson"
-            hideLabel
-            rows={3}
-            value={text}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-              setText(e.target.value);
-              setError(null);
-            }}
-            invalid={Boolean(error)}
-            invalidText={error ?? ""}
-          />
+          <Field id={`lesson-${lesson.id}`} label="Lesson" error={error ?? undefined}>
+            <Textarea
+              rows={3}
+              value={text}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
+                setText(e.target.value);
+                setError(null);
+              }}
+            />
+          </Field>
           <div className="flex gap-2">
             <Button size="sm" onClick={save}>
               {a.lessonSave}
@@ -592,7 +582,7 @@ const LessonsSection: React.FC<{ lessons: PmLesson[] }> = ({ lessons }) => {
 
 const MemorySection: React.FC = () => {
   const { data, isLoading } = useGetPmAgentMemoryQuery();
-  if (isLoading) return <SkeletonText paragraph lineCount={3} />;
+  if (isLoading) return <Skeleton lines={3} />;
   const facts = data?.facts ?? [];
   const lessons = data?.lessons ?? [];
   return (
@@ -616,7 +606,7 @@ const MemorySection: React.FC = () => {
 
 const HistorySection: React.FC = () => {
   const { data, isLoading } = useGetPmAgentHistoryQuery();
-  if (isLoading) return <SkeletonText paragraph lineCount={3} />;
+  if (isLoading) return <Skeleton lines={3} />;
   const cards = data?.cards ?? [];
   return (
     <section aria-label={a.sections.history} className="flex max-w-2xl flex-col gap-2">
@@ -651,7 +641,7 @@ const countOrDash = (n: number | null | undefined): string =>
 
 const HealthSection: React.FC = () => {
   const { data, isLoading, isError } = useGetPmAgentHealthQuery();
-  if (isLoading) return <SkeletonText paragraph lineCount={3} />;
+  if (isLoading) return <Skeleton lines={3} />;
   if (isError || !data) return <p className="text-sm text-red-700">{a.healthLoadError}</p>;
   const rows: { key: keyof typeof a.metrics; value: string }[] = [
     { key: "acceptRate7d", value: formatPercent(data.acceptRate7d) },
@@ -721,19 +711,17 @@ export const AgentView: React.FC<{ initialSection?: Section }> = ({
   return (
     <div className="flex flex-col gap-4">
       <div className="max-w-xl">
-        <ContentSwitcher
-          size="md"
-          selectedIndex={SECTIONS.indexOf(section)}
-          onChange={(e: { name?: string | number }) => setSection(String(e.name) as Section)}
-        >
-          {SECTIONS.map(s => (
-            <Switch key={s} name={s} text={a.sections[s]} />
-          ))}
-        </ContentSwitcher>
+        <TabStrip
+          variant="pill"
+          label="Agent sections"
+          value={section}
+          onValueChange={value => setSection(value as Section)}
+          items={SECTIONS.map(s => ({ value: s, label: a.sections[s] }))}
+        />
       </div>
       {section === "settings" &&
         (isLoading ? (
-          <SkeletonText paragraph lineCount={4} />
+          <Skeleton lines={4} />
         ) : isError || !state ? (
           <p className="text-sm text-red-700">{a.loadError}</p>
         ) : (

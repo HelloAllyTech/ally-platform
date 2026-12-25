@@ -5,8 +5,13 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { Button as DsButton, Dialog, Spinner } from "@ally-ui-mono/design-system";
-import { IconButton } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Dialog,
+  Spinner,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import {
   useGetCustomFieldDefinitionsQuery,
   useDeleteCustomFieldDefinitionMutation,
@@ -171,59 +176,80 @@ const ManageCustomFieldsDialog: FC<ManageCustomFieldsDialogProps> = ({ open, onC
                     {TYPE_LABELS[field.fieldType]} · {field.sectionLabel ?? field.sectionKey}
                   </p>
                 </div>
-                <div className="flex gap-1 items-center">
-                  <div className="flex flex-col">
-                    <IconButton
-                      label={t("customFields.moveUp")}
-                      kind="ghost"
-                      size="sm"
-                      onClick={() => handleMove(index, "up")}
-                      disabled={index === 0}
+                <TooltipProvider>
+                  <div className="flex gap-1 items-center">
+                    <div className="flex flex-col">
+                      <Tooltip label={t("customFields.moveUp")}>
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          aria-label={t("customFields.moveUp")}
+                          icon={<ArrowUp />}
+                          onClick={() => handleMove(index, "up")}
+                          disabled={index === 0}
+                        />
+                      </Tooltip>
+                      <Tooltip label={t("customFields.moveDown")}>
+                        <DsButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          aria-label={t("customFields.moveDown")}
+                          icon={<ArrowDown />}
+                          onClick={() => handleMove(index, "down")}
+                          disabled={index === definitions.length - 1}
+                        />
+                      </Tooltip>
+                    </div>
+                    <Tooltip
+                      label={
+                        field.showInTable
+                          ? t("customFields.hideFromTable")
+                          : t("customFields.showInTable")
+                      }
                     >
-                      <ArrowUp />
-                    </IconButton>
-                    <IconButton
-                      label={t("customFields.moveDown")}
-                      kind="ghost"
-                      size="sm"
-                      onClick={() => handleMove(index, "down")}
-                      disabled={index === definitions.length - 1}
-                    >
-                      <ArrowDown />
-                    </IconButton>
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label={
+                          field.showInTable
+                            ? t("customFields.hideFromTable")
+                            : t("customFields.showInTable")
+                        }
+                        icon={
+                          <Table
+                            className={
+                              field.showInTable ? "text-primary-600" : "text-typography-400"
+                            }
+                          />
+                        }
+                        onClick={() => handleToggleShowInTable(field)}
+                      />
+                    </Tooltip>
+                    <Tooltip label={t("customFields.edit")}>
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label={t("customFields.edit")}
+                        icon={<Edit />}
+                        onClick={() => setFieldToEdit(field)}
+                      />
+                    </Tooltip>
+                    <Tooltip label={t("customFields.delete")}>
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        aria-label={t("customFields.delete")}
+                        icon={<TrashCan />}
+                        onClick={() => setFieldToDelete(field)}
+                      />
+                    </Tooltip>
                   </div>
-                  <IconButton
-                    label={
-                      field.showInTable
-                        ? t("customFields.hideFromTable")
-                        : t("customFields.showInTable")
-                    }
-                    align="top"
-                    kind="ghost"
-                    size="sm"
-                    onClick={() => handleToggleShowInTable(field)}
-                  >
-                    <Table
-                      className={field.showInTable ? "text-primary-600" : "text-typography-400"}
-                    />
-                  </IconButton>
-                  <IconButton
-                    label={t("customFields.edit")}
-                    kind="ghost"
-                    size="sm"
-                    onClick={() => setFieldToEdit(field)}
-                  >
-                    <Edit />
-                  </IconButton>
-                  <IconButton
-                    label={t("customFields.delete")}
-                    kind="ghost"
-                    size="sm"
-                    onClick={() => setFieldToDelete(field)}
-                  >
-                    <TrashCan />
-                  </IconButton>
-                </div>
+                </TooltipProvider>
               </div>
             ))}
           </div>

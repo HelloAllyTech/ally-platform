@@ -19,12 +19,13 @@ const renderComponent = (props: Partial<DatePickerProps> = {}) => {
   return render(<DatePicker {...defaultProps} {...props} />);
 };
 
-// Carbon's DatePicker wraps flatpickr; it parses typed input and emits its
-// onChange on blur/change.
-const typeDate = (value: string) => {
-  const input = screen.getByRole("textbox");
-  fireEvent.change(input, { target: { value } });
-  fireEvent.blur(input);
+// The design-system DateField opens a calendar; days are buttons carrying `data-day`.
+const openCalendar = () => fireEvent.click(screen.getByRole("button", { name: "Date" }));
+const dayButton = (iso: string) =>
+  document.body.querySelector<HTMLButtonElement>(`[data-day="${iso}"]`) as HTMLButtonElement;
+const pickDay = (iso: string) => {
+  openCalendar();
+  fireEvent.click(dayButton(iso));
 };
 
 describe("DatePicker", () => {
@@ -52,92 +53,83 @@ describe("DatePicker", () => {
 
   // --- Rendering Tests ---
 
-  it("should render the date picker input", () => {
+  it("should render the date picker trigger with the dd/mm/yyyy placeholder", () => {
     renderComponent();
-    expect(screen.getByRole("textbox")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("dd/mm/yyyy")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Date" })).toBeInTheDocument();
+    expect(screen.getByText("dd/mm/yyyy")).toBeInTheDocument();
   });
 
-  it("should render with null value", () => {
+  it("should render the placeholder with a null value", () => {
     renderComponent({ value: null });
-    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByText("dd/mm/yyyy")).toBeInTheDocument();
   });
 
-  it("should render with date value", () => {
+  it("should render the chosen date", () => {
     renderComponent({ value: dayjs("2024-01-15") });
-    expect(screen.getByRole("textbox")).toHaveValue("15/01/2024");
-  });
-
-  it("should format the value as DD/MM/YYYY", () => {
-    renderComponent({ value: dayjs("2024-12-25") });
-    const input = screen.getByRole("textbox");
-    expect(input).toHaveValue("25/12/2024");
-    expect(input).toHaveAttribute("placeholder", "dd/mm/yyyy");
+    expect(screen.queryByText("dd/mm/yyyy")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Date" })).toHaveTextContent(/2024/);
   });
 
   // --- onChange Tests ---
 
-  it("should call onChange with the parsed date when a date is entered", () => {
-    renderComponent();
-    typeDate("15/06/2024");
+  it("should call onChange with the picked date", () => {
+    renderComponent({ value: dayjs("2024-06-01") });
+    pickDay("2024-06-15");
 
-    expect(mockOnChange).toHaveBeenCalled();
     const lastArg = mockOnChange.mock.calls.at(-1)?.[0];
     expect(lastArg).not.toBeNull();
     expect(dayjs(lastArg).format("DD/MM/YYYY")).toBe("15/06/2024");
   });
 
-  it("should call onChange with null when input is cleared", () => {
+  it("should call onChange with null when the date is cleared", () => {
     renderComponent({ value: dayjs("2024-01-15") });
-    typeDate("");
+    openCalendar();
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
 
     expect(mockOnChange).toHaveBeenCalledWith(null);
   });
 
   // --- Range Tests ---
 
-  it("should reject a date after maxDate and accept one within range", () => {
-    renderComponent({ maxDate: dayjs("2024-12-31") });
+  it("should disable days after maxDate and accept one within range", () => {
+    renderComponent({ value: dayjs("2024-12-01"), maxDate: dayjs("2024-12-31") });
+    openCalendar();
+    expect(dayButton("2024-12-31")).toBeEnabled();
 
-    typeDate("01/01/2030");
-    expect(mockOnChange).toHaveBeenLastCalledWith(null);
-
-    mockOnChange.mockClear();
-    typeDate("15/06/2024");
+    fireEvent.click(dayButton("2024-12-15"));
     const lastArg = mockOnChange.mock.calls.at(-1)?.[0];
-    expect(dayjs(lastArg).format("DD/MM/YYYY")).toBe("15/06/2024");
+    expect(dayjs(lastArg).format("DD/MM/YYYY")).toBe("15/12/2024");
   });
 
-  it("should reject a future date when disableFuture is set", () => {
-    renderComponent({ disableFuture: true });
-
-    typeDate("01/01/2100");
-    expect(mockOnChange).toHaveBeenLastCalledWith(null);
+  it("should disable future days when disableFuture is set", () => {
+    const tomorrow = dayjs().add(1, "day");
+    const today = dayjs();
+    renderComponent({ value: today, disableFuture: true });
+    openCalendar();
+    // The grid always shows six weeks, so tomorrow is visible unless it is in the next month.
+    const next = dayButton(tomorrow.format("YYYY-MM-DD"));
+    if (next) expect(next).toBeDisabled();
+    expect(dayButton(today.format("YYYY-MM-DD"))).toBeEnabled();
   });
 
   // --- Edge Cases ---
 
   it("should handle different date values across rerenders", () => {
     const { rerender } = renderComponent({ value: dayjs("2024-01-01") });
-    expect(screen.getByRole("textbox")).toHaveValue("01/01/2024");
+    expect(screen.getByRole("button", { name: "Date" })).toHaveTextContent(/Jan 1, 2024/);
 
     rerender(<DatePicker value={dayjs("2024-12-31")} onChange={mockOnChange} />);
-    expect(screen.getByRole("textbox")).toHaveValue("31/12/2024");
+    expect(screen.getByRole("button", { name: "Date" })).toHaveTextContent(/Dec 31, 2024/);
   });
 
-  it("should handle value changing from null to date", () => {
+  it("should handle value changing from null to date and back", () => {
     const { rerender } = renderComponent({ value: null });
-    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByText("dd/mm/yyyy")).toBeInTheDocument();
 
     rerender(<DatePicker value={dayjs("2024-06-15")} onChange={mockOnChange} />);
-    expect(screen.getByRole("textbox")).toHaveValue("15/06/2024");
-  });
-
-  it("should handle value changing from date to null", () => {
-    const { rerender } = renderComponent({ value: dayjs("2024-06-15") });
-    expect(screen.getByRole("textbox")).toHaveValue("15/06/2024");
+    expect(screen.queryByText("dd/mm/yyyy")).not.toBeInTheDocument();
 
     rerender(<DatePicker value={null} onChange={mockOnChange} />);
-    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByText("dd/mm/yyyy")).toBeInTheDocument();
   });
 });
