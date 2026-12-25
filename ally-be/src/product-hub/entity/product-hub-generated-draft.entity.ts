@@ -6,6 +6,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import type { Doubt, WaitingFor } from '../generator/ask.constants';
 import type { GeneratedDraftState } from '../generator/generator.constants';
 
 /**
@@ -118,6 +119,14 @@ export class ProductHubGeneratedDraft {
   /** Piece 9: the run that drafted this candidate after its 👍 (`runId` found it). */
   @Column({ type: 'uuid', nullable: true })
   draftRunId?: string | null;
+
+  /** 12-25: in state `waiting`, what it waits for. */
+  @Column({ type: 'jsonb', nullable: true })
+  waiting?: WaitingFor | null;
+
+  /** 12-25: the doubts it reached the product owner with, by the check that raised each. */
+  @Column({ type: 'jsonb', default: () => `'[]'::jsonb` })
+  doubts!: Doubt[];
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;

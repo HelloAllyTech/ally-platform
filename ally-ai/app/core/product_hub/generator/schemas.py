@@ -23,6 +23,14 @@ from pydantic.alias_generators import to_camel
 
 from app.core.strategy_agent.schemas import ModelPrice, ToolDef
 
+#: 12-25: what a person is asked for before an idea is dropped, the doubts a product
+#: owner reads, why an answer ends an idea, and where a lesson came from. ally-be holds
+#: the same lists (ask.constants.ts) and its database checks them.
+AskKind = Literal["evidence", "answer", "source", "goal", "overlap"]
+DoubtCheck = Literal["overlap", "non_goal", "not_good", "sources"]
+StopKind = Literal["not_a_problem", "same_as"]
+LessonFrom = Literal["rejected", "declined", "edited", "answered", "check"]
+
 
 class _Camel(BaseModel):
     # ally-be sends user ids as numbers; ids are strings here (coerce, never refuse).
@@ -193,6 +201,32 @@ class CandidateSignalIn(_Camel):
     plan: bool = False
 
 
+class AnswerIn(_Camel):
+    """12-25: what one person answered. It counts once, and not as a second source when
+    they wrote a note the idea rests on."""
+
+    question_id: str
+    kind: AskKind
+    question: str
+    answer: str
+    user_id: str
+    name: Optional[str] = None
+    at: str
+    own_note: bool = False
+
+
+class HeldClaimIn(_Camel):
+    section: str
+    text: str
+    signal_refs: List[str] = Field(default_factory=list)
+
+
+class HeldDraftIn(_Camel):
+    summary: str = ""
+    prd: Dict[str, str] = Field(default_factory=dict)
+    claims: List[HeldClaimIn] = Field(default_factory=list)
+
+
 class CandidateIn(_Camel):
     """Piece 9: a 👍 candidate to draft (mode `draft_candidates`)."""
 
@@ -206,6 +240,9 @@ class CandidateIn(_Camel):
     #: older ally-be: the run's `owner_chosen` says.
     picked: Optional[bool] = None
     signals: List[CandidateSignalIn] = Field(default_factory=list)
+    #: 12-25: what people answered while it waited, and what was written before.
+    answers: List[AnswerIn] = Field(default_factory=list)
+    draft: Optional[HeldDraftIn] = None
 
 
 class RoleOverride(_Camel):
@@ -217,6 +254,35 @@ class RoleOverride(_Camel):
     backup_model: Optional[str] = None
     max_tokens: Optional[int] = None
     thinking_level: Optional[str] = None
+
+
+class AskLimitsIn(_Camel):
+    per_idea: int = 2
+    per_run: int = 3
+
+
+class LessonIn(_Camel):
+    """12-25: something the drafter learned about writing. All but `check` came from a
+    person, and win over it."""
+
+    id: str
+    text: str
+    source: LessonFrom = Field(alias="from")
+
+
+class EditIn(_Camel):
+    section: str
+    before: str = ""
+    after: str = ""
+
+
+class ExampleIn(_Camel):
+    """12-25: a proposal the product owners accepted, and what they changed first."""
+
+    title: str
+    summary: str = ""
+    prd: Dict[str, str] = Field(default_factory=dict)
+    edited: List[EditIn] = Field(default_factory=list)
 
 
 class CaseCriterionIn(_Camel):
@@ -291,6 +357,11 @@ class GeneratorRunRequest(_Camel):
     #: Theme key -> `lane`, `emerging` or `out`: moves the owner confirmed (piece 10).
     theme_buckets: Dict[str, str] = Field(default_factory=dict)
     candidates: List[CandidateIn] = Field(default_factory=list)
+    #: 12-25 (additive): None (an older ally-be): it never asks, and drops as before.
+    ask_limits: Optional[AskLimitsIn] = None
+    lessons: List[LessonIn] = Field(default_factory=list)
+    removed_lessons: List[str] = Field(default_factory=list)
+    examples: List[ExampleIn] = Field(default_factory=list)
 
 
 # --- Finish a run (ally-ai -> ally-be, one `submit_drafts` call) -------------------
@@ -352,6 +423,11 @@ class MiniPrdOut(_Camel):
     not_included: List[str] = Field(default_factory=list)
 
 
+class DoubtOut(_Camel):
+    check: DoubtCheck
+    text: str
+
+
 class DraftOut(_Camel):
     theme_key: str
     title: str
@@ -371,6 +447,48 @@ class DraftOut(_Camel):
     #: Piece 8: its bucket and lane, recorded for learning, never shown to the owner.
     bucket: Optional[str] = None
     lane_id: Optional[str] = None
+    #: 12-25: the doubts the product owner reads, by the check that raised each.
+    doubts: List[DoubtOut] = Field(default_factory=list)
+
+
+class WaitingForOut(_Camel):
+    kind: AskKind
+    #: What the agent understood, in one or two sentences.
+    understood: Optional[str] = None
+    #: What is missing, in plain words: the note says it if nobody answers.
+    missing: str
+    #: Answers (criterion keys) that are not sure yet.
+    unsure: List[str] = Field(default_factory=list)
+
+
+class HeldOut(_Camel):
+    """12-25: an idea held to ask a person, with whatever is written so far."""
+
+    candidate_draft_id: str
+    title: str
+    summary: str = ""
+    prd: Dict[str, str] = Field(default_factory=dict)
+    claims: List[ClaimOut] = Field(default_factory=list)
+    signals: List[SignalOut] = Field(default_factory=list)
+    questions: List[QuestionOut]
+    waiting: WaitingForOut
+
+
+class StoppedOut(_Camel):
+    """12-25: an idea a person's answer ended. ally-be checks the item exists."""
+
+    candidate_draft_id: str
+    kind: StopKind
+    question_id: str
+    opportunity_code: Optional[str] = None
+
+
+class LessonOut(_Camel):
+    text: str
+    source: LessonFrom = Field(alias="from")
+    candidate_draft_id: Optional[str] = None
+    #: Active lessons it merges or stands in for.
+    replaces: List[str] = Field(default_factory=list)
 
 
 class CandidateOut(_Camel):
@@ -435,6 +553,10 @@ class SubmitDrafts(_Camel):
     watching: List[WatchingOut] = Field(default_factory=list)
     #: 12-24 (additive): an older ally-be ignores it.
     note_topics: List[NoteTopicOut] = Field(default_factory=list)
+    #: 12-25 (additive), only when the run had `ask_limits`.
+    held: List[HeldOut] = Field(default_factory=list)
+    stopped: List[StoppedOut] = Field(default_factory=list)
+    lessons: List[LessonOut] = Field(default_factory=list)
     report: ReportOut = Field(default_factory=ReportOut)
 
     def wire(self) -> Dict[str, Any]:
