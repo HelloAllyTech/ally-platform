@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generatorApi } from "./generatorMock";
+import { TodayShort } from "../needs-you/TodayShort";
 import { ownerApi } from "./ownerDecisionsMock";
 import { pickOption } from "@components/design-system-v2/adapters/__tests__/dsPick";
 
@@ -138,6 +139,7 @@ beforeEach(() => {
   generatorApi.draft.current = undefined;
   generatorApi.runs.current = undefined;
   generatorApi.run.current = undefined;
+  generatorApi.today.current = undefined;
   ownerApi.mine.current = { owner: [], assigned: [] };
   ownerApi.detail.current = undefined;
 });
@@ -582,6 +584,67 @@ describe("Hub agent (chunk 13g)", () => {
       </MemoryRouter>,
     );
     expect(box("hub-agent-dailyNotes")).toBeNull();
+  });
+
+  it("sets a least and a most a day and per opportunity, and stops a least over the most (12-25)", async () => {
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    const { unmount } = render(
+      <MemoryRouter>
+        <HubAgentSettings
+          settings={settings({ minPerDay: 5, maxPerDay: 20, questionsMin: 0, questionsMax: 5 })}
+        />
+      </MemoryRouter>,
+    );
+    const field = (group: string, name: string) =>
+      within(screen.getByRole("group", { name: group })).getByRole("spinbutton", {
+        name,
+      }) as HTMLInputElement;
+    const day = "Opportunities a day";
+    const each = "Questions per opportunity";
+    expect(field(day, "At least").value).toBe("5");
+    fireEvent.change(field(each, "At least"), { target: { value: "6" } });
+    expect(
+      screen.getByText("Questions per opportunity: the least can't be more than the most."),
+    ).toBeTruthy();
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.change(field(each, "At least"), { target: { value: "2" } });
+    fireEvent.change(field(day, "At most"), { target: { value: "12" } });
+    fireEvent.click(saveButton());
+    await waitFor(() =>
+      expect(generatorApi.save).toHaveBeenCalledWith({ questionsMin: 2, maxPerDay: 12 }),
+    );
+    unmount();
+    // An older ally-be has no such settings: the card isn't there.
+    render(
+      <MemoryRouter>
+        <HubAgentSettings settings={settings()} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByTestId("hub-agent-how-much")).toBeNull();
+  });
+
+  it("a day short of its least says how many and why, and other days say nothing (12-25)", () => {
+    const today = { sent: 2, min: 5, max: 20, short: null, leftOut: [] };
+    generatorApi.today.current = today;
+    const { rerender } = render(<TodayShort />);
+    expect(screen.queryByTestId("hub-today-short")).toBeNull();
+    generatorApi.today.current = {
+      ...today,
+      short: "evidence",
+      leftOut: [
+        { kind: "shipped", count: 12 },
+        { kind: "strategy_question", count: 4 },
+      ],
+    };
+    rerender(<TodayShort key="b" />);
+    expect(screen.getByTestId("hub-today-short").textContent).toBe(
+      "The agent proposed 2 opportunities today, fewer than the 5 it aims for. What else it found: 12 already shipped, 4 for Strategy to answer.",
+    );
+    generatorApi.today.current = { ...today, sent: 0, short: "waiting_full" };
+    rerender(<TodayShort key="c" />);
+    expect(screen.getByTestId("hub-today-short").textContent).toBe(
+      "The agent proposed no opportunities today, fewer than the 5 it aims for. As many as allowed are already waiting for a decision.",
+    );
   });
 
   it("holds the two switches that were on People, and sends only what changed (12-23)", async () => {

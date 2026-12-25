@@ -1833,8 +1833,14 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
             expect.objectContaining({ userId: PO, kind: 'leading' }),
           );
           await expect(
-            life.handOver(PO, 'OPP-0142', OUTSIDER),
+            life.handOver(PO, 'OPP-0142', 99),
           ).rejects.toBeInstanceOf(BadRequestException);
+          // In the pickers without the Hub: they can lead it, and are not told yet.
+          const told = w.notifications.length;
+          d = await life.handOver(PO, 'OPP-0142', OUTSIDER);
+          expect(d.leader.current?.userId).toBe(OUTSIDER);
+          expect(w.notifications).toHaveLength(told);
+          d = await life.handOver(ME, 'OPP-0142', PO);
           d = await life.removeLeader(PO, 'OPP-0142');
           expect([d.leader.current, d.status]).toEqual([null, 'needs_leader']);
           expect(kinds()).toEqual(

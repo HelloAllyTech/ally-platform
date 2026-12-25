@@ -139,6 +139,11 @@ class LaneIn(_Camel):
     status: str = "decided"
 
 
+class QuestionLimitsIn(_Camel):
+    min: int = 0
+    max: int = 6
+
+
 class GoalSpecIn(_Camel):
     """Piece 8: the goal spec ally-be builds from the decided Strategy statements."""
 
@@ -251,6 +256,9 @@ class GeneratorRunRequest(_Camel):
     owner_chosen: bool = True
     goal_spec: GoalSpecIn = Field(default_factory=GoalSpecIn)
     max_candidates: int = 15
+    #: 12-25 (additive): how many questions one draft asks people. None: the drafter
+    #: decides, as before.
+    question_limits: Optional[QuestionLimitsIn] = None
     bucket_shares: BucketShares = Field(default_factory=BucketShares)
     #: How much one signal of each source counts when ranking (missing = 1.0).
     source_weights: Dict[str, float] = Field(default_factory=dict)

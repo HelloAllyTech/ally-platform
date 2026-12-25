@@ -59,6 +59,14 @@ export class ProductHubGeneratorController {
     return this.generator.runNow(req.user.id);
   }
 
+  @Get('today')
+  @ApiOperation({
+    summary: 'Today against the daily minimum and maximum, and why it is short',
+  })
+  today(@Req() req: AuthedRequest) {
+    return this.generator.today(req.user.id);
+  }
+
   @Get('runs/:id')
   @ApiOperation({ summary: 'One run’s report and its drafts' })
   run(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {

@@ -131,7 +131,15 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
     weekday: num('weekday'),
     hourIst: num('hourIst'),
     maxDrafts: num('maxDrafts'),
-    queueMax: num('queueMax'),
+    minPerDay: num('minPerDay'),
+    maxPerDay: num('maxPerDay'),
+    questionsMin: num('questionsMin'),
+    questionsMax: num('questionsMax'),
+    // Settings saved before the daily maximum existed held 5 waiting, which would stop the day at 5.
+    queueMax:
+      r.maxPerDay === undefined
+        ? Math.max(num('queueMax'), num('maxPerDay'))
+        : num('queueMax'),
     monthlyUsd: num('monthlyUsd', false),
     evidenceMinSignals: num('evidenceMinSignals'),
     evidenceMinPersonNotes: num('evidenceMinPersonNotes'),
@@ -160,6 +168,10 @@ export function patchHubAgentSettings(
     weekday: 'The day',
     hourIst: 'The hour',
     maxDrafts: 'Drafts a week',
+    minPerDay: 'Opportunities a day, at least',
+    maxPerDay: 'Opportunities a day, at most',
+    questionsMin: 'Questions per opportunity, at least',
+    questionsMax: 'Questions per opportunity, at most',
     queueMax: 'Drafts waiting at once',
     monthlyUsd: 'The monthly budget',
     evidenceMinSignals: 'Signals needed',
@@ -239,6 +251,13 @@ export function patchHubAgentSettings(
       fail(`There is no Hub agent setting called "${key}".`);
     }
   }
+  if (next.minPerDay > next.maxPerDay)
+    fail("Opportunities a day: the least can't be more than the most.");
+  if (next.questionsMin > next.questionsMax)
+    fail("Questions per opportunity: the least can't be more than the most.");
+  // A day's most is no use when fewer may wait: raising it raises that too.
+  if (next.maxPerDay > current.maxPerDay && patch.queueMax === undefined)
+    next.queueMax = Math.max(next.queueMax, next.maxPerDay);
   if (next.evidenceMinPersonNotes > next.evidenceMinSignals)
     fail("People's notes needed can't be more than the signals needed.");
   if (next.bucketLane + next.bucketEmerging + next.bucketWildcard !== 100)
@@ -306,6 +325,72 @@ export function dailyNotesDue(at: Date, s: HubAgentSettings): string | null {
   if (!s.dailyNotes || !s.sources.notes) return null;
   const p = istParts(at);
   return p.weekday !== s.weekday && p.hour >= s.hourIst ? p.date : null;
+}
+
+/** The UTC instant the IST day of `at` began (the daily minimum's and maximum's window). */
+export function istDayStartOf(at: Date): Date {
+  return new Date(
+    Date.parse(`${istParts(at).date}T00:00:00.000Z`) - IST_OFFSET_MS,
+  );
+}
+
+/**
+ * 12-25: the IST date the agent may look again for, from the same hour as its other runs, when the
+ * day is short of its minimum. Null when it isn't, or when cards wait on people first (then the
+ * agent doesn't choose what is proposed, so it can't owe a number).
+ */
+export function dailyMinimumDue(
+  at: Date,
+  s: HubAgentSettings,
+  sentToday: number,
+): string | null {
+  if (!s.autoDraft || sentToday >= s.minPerDay) return null;
+  const p = istParts(at);
+  return p.hour >= s.hourIst ? p.date : null;
+}
+
+/** Why a theme the agent found today wasn't proposed, in the groups people read. */
+export const LEFT_OUT_KINDS = [
+  'shipped',
+  'strategy_question',
+  'bug',
+  'already_proposed',
+  'not_good_enough',
+  'too_little_evidence',
+  'other',
+] as const;
+export type LeftOutKind = (typeof LEFT_OUT_KINDS)[number];
+
+export function leftOutKind(reason: string): LeftOutKind {
+  const r = reason.toLowerCase();
+  if (/already shipped/.test(r)) return 'shipped';
+  if (/strategy question/.test(r)) return 'strategy_question';
+  if (/reads as a bug|bug hunter/.test(r)) return 'bug';
+  if (/^already |^duplicate of|same subject|was rejected/.test(r))
+    return 'already_proposed';
+  if (/not a good opportunity|non-goal/.test(r)) return 'not_good_enough';
+  if (/signal|evidence|below the bar/.test(r)) return 'too_little_evidence';
+  return 'other';
+}
+
+/** Today's themes left out, each counted once however many runs met it, the biggest group first. */
+export function leftOutToday(
+  reports: (Record<string, unknown> | null | undefined)[],
+): { kind: LeftOutKind; count: number }[] {
+  const kinds = new Map<string, LeftOutKind>();
+  let nameless = 0;
+  for (const report of reports)
+    for (const x of Array.isArray(report?.dropped)
+      ? (report.dropped as Record<string, unknown>[])
+      : []) {
+      const key = str(x?.themeKey, L.THEME_KEY_MAX) ?? `-${nameless++}`;
+      kinds.set(key, leftOutKind(String(x?.reason ?? '')));
+    }
+  const count = (kind: LeftOutKind) =>
+    [...kinds.values()].filter((k) => k === kind).length;
+  return LEFT_OUT_KINDS.map((kind) => ({ kind, count: count(kind) }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count);
 }
 
 /** What this run may spend: the cap, or what is left this month, whichever is less. */
@@ -612,6 +697,24 @@ export function checksNotMet(d: {
 }
 
 /** One draft's shape, or why it isn't one. */
+/**
+ * 12-25: a draft asks people at most `max` questions, the drafter's order kept (most important
+ * first). The rest aren't lost: each stands as an open question where its answer would go.
+ */
+export function withinQuestions(d: GateDraft, max: number): GateDraft {
+  if (d.questions.length <= max) return d;
+  const prd = { ...d.prd };
+  for (const q of d.questions.slice(max)) {
+    const at =
+      q.criterionKey ?? ('openQuestions' in prd ? 'openQuestions' : null);
+    if (at)
+      prd[at] = `${prd[at] ?? ''}\n\nStill open: ${q.text}`
+        .trim()
+        .slice(0, L.PRD_SECTION_MAX);
+  }
+  return { ...d, prd, questions: d.questions.slice(0, max) };
+}
+
 export function parseDraft(
   raw: unknown,
   kase?: GateCase | null,
@@ -877,7 +980,11 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
   const exploreMax = explorationMax(ctx.settings, ctx.maxDrafts);
   let explored = 0;
   for (const raw of list) {
-    const parsed = parseDraft(raw, ctx.case, ctx.typeIds);
+    const read = parseDraft(raw, ctx.case, ctx.typeIds);
+    const parsed =
+      typeof read === 'string'
+        ? read
+        : withinQuestions(read, ctx.settings.questionsMax);
     const themeKey =
       typeof (raw as { themeKey?: unknown })?.themeKey === 'string'
         ? String((raw as { themeKey: string }).themeKey).slice(

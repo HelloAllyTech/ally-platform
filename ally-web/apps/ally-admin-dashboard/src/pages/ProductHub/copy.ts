@@ -159,7 +159,7 @@ export const hubCopy = {
     pageTitle: "People",
     pageIntro: "Who decides, who gets told, and who knows about what.",
     ownersAbout:
-      "Any of them can accept or reject an opportunity. The first decision settles it. At least one must stay, and only people with the Product Hub on are listed.",
+      "Any of them can accept or reject an opportunity. The first decision settles it. At least one must stay.",
     agentIdeasOwner: "Owns ideas the agent creates",
     agentIdeasOwnerNote:
       'They can hand each one to someone else. This is also who "Product owner" means under Who decides.',
@@ -1397,7 +1397,7 @@ export const workCopy = {
   noStuck: "Nothing you lead is stuck.",
   stuckLine: (days: number) => `In Opportunity for ${days} days. Still the plan?`,
   acceptForBuilding: "Accept for building",
-  acceptedForBuilding: "Accepted for building.",
+  acceptedForBuilding: "Moved to To Build.",
   acceptFailed: "Couldn't accept it for building. Try again.",
   someone: "Someone",
   failed: "That didn't go through. Try again.",
@@ -1818,7 +1818,7 @@ export const roadmapCopy = {
 /** Chunk 10d: the Hub's five stages. */
 export const stageLabel: Record<string, string> = {
   to_build: "Opportunity",
-  accepted: "Accepted for building",
+  accepted: "To Build",
   building: "Building",
   released: "Released",
   not_pursuing: "Not pursuing",
@@ -2032,7 +2032,7 @@ export const boardCopy = {
   empty: "No Opportunities yet. An idea becomes one once it's accepted.",
   column: {
     to_build: { name: "Opportunity", about: "Moved back, not being built yet" },
-    accepted: { name: "Accepted for building", about: "Leader picked who builds it" },
+    accepted: { name: "To Build", about: "Leader picked who builds it" },
     building: { name: "Building", about: "Being built now" },
     released: { name: "Released", about: "Live, newest first" },
     closed: { name: "Closed", about: "Not pursuing or archived" },
@@ -2081,7 +2081,7 @@ export const boardCopy = {
     accepts: (who: string) =>
       who === "You" ? "You accept it for building" : `${who} accepts it for building`,
     accept: "Accept for building",
-    accepted: "Accepted for building.",
+    accepted: "Moved to To Build.",
     acceptFailed: "Couldn't accept it for building. Try again.",
     case: "The case",
     shapedBy: "Shaped by",
@@ -2719,7 +2719,7 @@ export const ownerDecisionCopy = {
     waitingOthers: "Everything this idea needs is agreed. It's with the product owner.",
     accepted: "Opportunity created:",
     acceptedPerson: (by: string, who: string) =>
-      `${by} accepted it and assigned it to ${who}. It's Accepted for building.`,
+      `${by} accepted it and assigned it to ${who}. It's in To Build.`,
     acceptedBuilder: (by: string) => `${by} accepted it and sent it to Builder.`,
     closedHere: "This chat is closed. Changes now happen on the Opportunity.",
     rejected: (by: string) => `${by} didn't take this on. Their feedback:`,
@@ -2776,7 +2776,7 @@ export const ownerDecisionCopy = {
     acceptTitle: "Accept and assign",
     acceptWho: "Who builds it? Accepting needs one.",
     person: "A person",
-    personHint: "It moves to Accepted for building and lands in their Decisions to carry on.",
+    personHint: "It moves to To Build and lands in their Decisions to carry on.",
     personPick: "Person",
     personPlaceholder: "Choose a person",
     builder: "Builder",
@@ -2859,7 +2859,7 @@ export const ownerDecisionCopy = {
     },
     fromLine: (name: string, when: string) => `From ${name} · ${when}`,
     sentAgainLine: (name: string) => `From ${name} · sent again after your feedback`,
-    acceptedBy: (name: string) => `Accepted by ${name} · Accepted for building`,
+    acceptedBy: (name: string) => `Accepted by ${name} · To Build`,
   },
   settings: {
     title: "Product owners",
@@ -3182,7 +3182,7 @@ export const hubAgentCopy = {
     accept: "Accept…",
     reject: "Reject…",
     acceptTitle: "Accept and assign",
-    acceptWho: "Who leads it? It moves to Accepted for building and lands in their Decisions.",
+    acceptWho: "Who leads it? It moves to To Build and lands in their Decisions.",
     personPick: "Person",
     personPlaceholder: "Choose a person",
     acceptGo: "Accept and assign",
@@ -3282,7 +3282,7 @@ export const hubAgentCopy = {
     hour: "At (India time)",
     dailyNotesToo: "On other days, also run when someone has written a new note",
     dailyNotesNote: (usd: string) =>
-      `At the same time of day, at most once a day, and up to $${usd} a run. With no new notes, nothing runs.`,
+      `At the same time of day, at most once a day, and up to $${usd} a run.`,
     monthlyMost: "Spend a month, at most (USD)",
     runCap: (usd: string) => `One run may spend up to $${usd}.`,
     explorationNone: "0 means never.",
@@ -3314,6 +3314,16 @@ export const hubAgentCopy = {
     show: "Show",
     hide: "Hide",
     howMuchTitle: "How much it proposes",
+    perDay: "Opportunities a day",
+    perDayNote:
+      "On a day with fewer than the least, it looks once more, further back. If the evidence isn't there, it proposes fewer and says why in Decisions.",
+    perOpportunity: "Questions per opportunity",
+    perOpportunityNote:
+      "Past the most, the agent writes what it can, and the rest is an open question in the PRD.",
+    atLeast: "At least",
+    atMost: "At most",
+    leastOverMost: (what: string) => `${what}: the least can't be more than the most.`,
+    eachRunTitle: "Each run",
     proposalsARun: "Proposals a run, at most",
     shortCards: "Short cards waiting, at most",
     tryNew: "Try something new: 1 in",
@@ -3361,6 +3371,7 @@ export const hubAgentCopy = {
     spend: "Spent",
     weekly: "Weekly",
     newNotes: "New notes",
+    dailyMin: "Short of the day's least",
     runBy: (name: string) => `Run now by ${name}`,
     skippedNote:
       "A run is skipped when the drafts waiting are at the limit or the month's spend is used up.",
@@ -3370,6 +3381,7 @@ export const hubAgentCopy = {
     title: (kind: string, when: string) => `${kind} · ${when}`,
     weeklyRun: "Weekly run",
     newNotesRun: "New notes run",
+    dailyMinRun: "Second look",
     manualRun: "Run now",
     notFound: "We couldn't find that run.",
     figures: {
@@ -3424,6 +3436,26 @@ export const hubAgentCopy = {
 // Decisions as the one inbox: a card any agent posts, one at a time
 // (docs/product-hub/decisions-inbox-plan.md).
 // ---------------------------------------------------------------------------------------------
+
+/** 12-25: why the Hub agent proposed fewer today than Settings asks for, as one line. */
+export const todayShortCopy = {
+  count: (sent: number, min: number) =>
+    `The agent proposed ${sent || "no"} ${sent === 1 ? "opportunity" : "opportunities"} today, fewer than the ${min} it aims for.`,
+  waiting_full: "As many as allowed are already waiting for a decision.",
+  budget_spent: "This month's spend is used up.",
+  failed: "Its second look didn't finish. It tries again tomorrow.",
+  nothing: "It looked twice and found nothing else with enough evidence.",
+  leftOut: (parts: string) => `What else it found: ${parts}.`,
+  kinds: {
+    shipped: (n: number) => `${n} already shipped`,
+    strategy_question: (n: number) => `${n} for Strategy to answer`,
+    bug: (n: number) => (n === 1 ? "1 bug" : `${n} bugs`),
+    already_proposed: (n: number) => `${n} already proposed`,
+    not_good_enough: (n: number) => `${n} not a good opportunity yet`,
+    too_little_evidence: (n: number) => `${n} with too little evidence`,
+    other: (n: number) => `${n} left out for other reasons`,
+  } as Record<string, (n: number) => string>,
+};
 
 export const decisionStreamCopy = {
   loading: "Loading your next decision…",

@@ -63,7 +63,12 @@ import {
 } from './interview.store';
 import type { PieceView } from './interview.service';
 import { INTERVIEW_WRITER, type InterviewWriterPort } from './interview-writer';
-import { agentKeysOf } from './short-interview.rules';
+import {
+  agentKeysOf,
+  askedTheMost,
+  type Asking,
+  isShortInterview,
+} from './short-interview.rules';
 import { endStep, hasStepLine, startStep } from './research-steps';
 import { STRATEGY_LINK, type StrategyLinkPort } from './strategy-link.service';
 import { BetDecisionService } from './bet-decision.service';
@@ -406,10 +411,40 @@ export class InterviewGatewayTools implements OnModuleInit {
     ideaState: string,
     view: PieceView,
     piece: PieceView['pieces'][number],
-    reopened: { ideaPieceId: string; criterionKey: string }[],
+    m: {
+      reopened: { ideaPieceId: string; criterionKey: string }[];
+      asking: Asking | null;
+    },
   ): string[] {
     if (!this.writer) return [];
-    return agentKeysOf(ideaState, view.pieces, reopened)?.get(piece.id) ?? [];
+    return (
+      agentKeysOf(ideaState, view.pieces, m.reopened, m.asking)?.get(
+        piece.id,
+      ) ?? []
+    );
+  }
+
+  /**
+   * 12-25: the short interview has asked as many questions as Settings allows, so no new card on
+   * these checks. One the person sent back is still asked: they asked for it.
+   */
+  private pastTheMost(
+    ideaState: string,
+    view: PieceView,
+    m: {
+      reopened: { ideaPieceId: string; criterionKey: string }[];
+      asking: Asking | null;
+    },
+    keys: string[],
+  ): string[] {
+    if (
+      !this.writer ||
+      !m.asking ||
+      !isShortInterview(ideaState, view.pieces) ||
+      !askedTheMost(m.asking)
+    )
+      return [];
+    return keys.filter((k) => !m.reopened.some((r) => r.criterionKey === k));
   }
 
   onModuleInit(): void {
@@ -652,6 +687,7 @@ export class InterviewGatewayTools implements OnModuleInit {
         this.store.takeBacks?.(idea.id) ?? Promise.resolve([]),
       ]);
     const reopens = (await this.store.reopens?.(idea.id).catch(() => [])) ?? [];
+    const limits = (await this.store.questionLimits?.()) ?? null;
     // Chunk 10q: what the owner typed to the Hub about this idea, read against every check.
     const composer =
       (await this.store
@@ -700,6 +736,10 @@ export class InterviewGatewayTools implements OnModuleInit {
       }),
       /** Every card on the idea (any piece): linked checks read the primary's answer. */
       allQuestions: questions,
+      /** 12-25: Settings' least and most questions, and what counts towards them. */
+      asking: limits
+        ? { limits, questions, lastRunAt: run.createdAt ?? null }
+        : null,
       /** Chunk 10q: checks a person sent back with "Not quite" on this piece, and when. */
       reopened: reopens.filter((r) => r.ideaPieceId === piece.id),
       runId: run.id,
@@ -912,9 +952,11 @@ export class InterviewGatewayTools implements OnModuleInit {
           // Held by a conflict: the strategy owner decides it, not the idea's owner.
           ...m.held.filter((k) => gaps.includes(k)),
           // 12-22: the agent writes these itself.
-          ...this.agentWrites(idea.state, view, piece, m.reopened).filter((k) =>
+          ...this.agentWrites(idea.state, view, piece, m).filter((k) =>
             gaps.includes(k),
           ),
+          // 12-25: no more questions on this idea; the agent writes what is left.
+          ...this.pastTheMost(idea.state, view, m, gaps),
         ]),
       ],
       linkedIdeas: m.linked.map((l) => ({ id: l.id, title: l.title })),
@@ -1383,10 +1425,18 @@ export class InterviewGatewayTools implements OnModuleInit {
         detail: `Only a checkable source meets ${wantKeys.filter((k) => sourceOnly.includes(k)).join(', ')}: record research or flag a conflict instead.`,
       });
     }
-    const agentWrites = this.agentWrites(idea.state, view, piece, m.reopened);
+    const agentWrites = this.agentWrites(idea.state, view, piece, m);
     if (wantKeys.length && wantKeys.every((k) => agentWrites.includes(k))) {
       throw new AgentGatewayRefusal('agent_writes', {
         detail: `The person isn't asked about ${wantKeys.join(', ')}: the agent writes it.`,
+      });
+    }
+    if (
+      wantKeys.length &&
+      this.pastTheMost(idea.state, view, m, wantKeys).length === wantKeys.length
+    ) {
+      throw new AgentGatewayRefusal('question_limit', {
+        detail: `This idea has asked its ${m.asking!.limits.max} questions: the agent writes what is left.`,
       });
     }
     if (askable.length && askable.every((k) => awaiting.includes(k))) {

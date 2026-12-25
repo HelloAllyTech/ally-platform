@@ -134,7 +134,7 @@ export class OpportunityLifecycleService {
   async setStage(userId: number, code: string, stage: unknown) {
     if (stage !== 'to_build' && stage !== 'accepted' && stage !== 'building') {
       throw new BadRequestException(
-        'Choose Opportunity, Accepted for building or Building.',
+        'Choose Opportunity, To Build or Building.',
       );
     }
     const facts = await this.mayChange(userId, code);
@@ -303,7 +303,7 @@ export class OpportunityLifecycleService {
       return this.opportunities.detail(userId, code);
     if (!(await this.opportunities.mayLead(to))) {
       throw new BadRequestException(
-        "That person can't lead it: only people with the Product Hub on can, while it's in development.",
+        "That person can't lead it. Choose someone from the list.",
       );
     }
     await this.apply(
@@ -315,7 +315,7 @@ export class OpportunityLifecycleService {
       undefined,
       facts.leaderUserId ?? null,
     );
-    if (to !== userId) {
+    if (to !== userId && (await this.opportunities.holdsHub(to))) {
       await this.store.notify({
         userId: to,
         kind: 'leading',
@@ -352,7 +352,7 @@ export class OpportunityLifecycleService {
     return this.opportunities.detail(userId, code);
   }
 
-  /** Who it can be handed over to, or @mention in a comment (Hub holders only). */
+  /** Who it can be handed over to, or @mention in a comment (told only once they have the Hub). */
   async people(userId: number, code: string) {
     await this.opportunities.actor(userId, code);
     return { people: await this.opportunities.hubPeople() };

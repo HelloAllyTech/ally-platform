@@ -82,7 +82,10 @@ import {
 import {
   checksNotMet,
   enabledSources,
+  dailyMinimumDue,
   dailyNotesDue,
+  istDayStartOf,
+  leftOutToday,
   dailyRunCapUsd,
   fitWaitingCards,
   gateCandidates,
@@ -381,7 +384,14 @@ export class HubGeneratorService
       );
       return null;
     });
-    return { started: liked?.id ?? null };
+    if (liked) return { started: liked.id };
+    const more = await this.dailyMinimumRun(now, s).catch((e) => {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] daily minimum not checked: ${(e as Error)?.message}`,
+      );
+      return null;
+    });
+    return { started: more?.id ?? null };
   }
 
   /**
@@ -398,6 +408,26 @@ export class HubGeneratorService
     const since = new Date(now.getTime() - L.NOTES_LOOKBACK_DAYS * day);
     if (!(await this.store.hasNewNotes(since))) return null;
     return this.start('new_notes', date, null, s, now);
+  }
+
+  /**
+   * 12-25 (owner): the day is short of its minimum and nothing it found is left to draft, so the
+   * agent looks once more, further back and at everything again. One such look a day: the bar
+   * stays where it is, so a day with too little evidence ends with fewer (`today` says why).
+   */
+  private async dailyMinimumRun(
+    now: Date,
+    s: HubAgentSettings,
+  ): Promise<GenerationRunRow | null> {
+    if (await this.store.runningRun()) return null;
+    const date = dailyMinimumDue(
+      now,
+      s,
+      await this.store.sentSince(istDayStartOf(now)),
+    );
+    if (!date || (await this.store.openDraftCount()) >= s.queueMax) return null;
+    if (await this.store.scheduledRunTaken('daily_min', date)) return null;
+    return this.start('daily_min', date, null, s, now);
   }
 
   /** A run that never called submit_drafts fails; its reservation is released (spend unknown = 0). */
@@ -498,6 +528,9 @@ export class HubGeneratorService
       return trigger === 'schedule' ? skip('run_going') : null;
     }
     const open = await this.store.openDraftCount();
+    const leftToday =
+      s.maxPerDay - (await this.store.sentSince(istDayStartOf(now)));
+    if (mode === 'drafts' && leftToday <= 0) return skip('day_full');
     // A candidates run writes no drafts, so the queue doesn't hold it up; a 👍 run drafts only
     // what the queue has room for (`draftLiked` picked that many).
     const maxDrafts =
@@ -505,16 +538,19 @@ export class HubGeneratorService
         ? s.maxDrafts
         : mode === 'draft_candidates'
           ? liked.length
-          : Math.min(s.maxDrafts, s.queueMax - open);
+          : Math.min(s.maxDrafts, s.queueMax - open, leftToday);
     if (maxDrafts <= 0) return skip('queue_full');
     const budget = runBudget(
       s,
       await this.store.spentSince(istMonthStart(now)),
-      trigger === 'new_notes' ? dailyRunCapUsd(s) : undefined,
+      trigger === 'new_notes' || trigger === 'daily_min'
+        ? dailyRunCapUsd(s)
+        : undefined,
     );
     if ('skip' in budget) return skip(budget.skip);
 
-    const packed = await this.pack(s);
+    const wider = trigger === 'daily_min';
+    const packed = await this.pack(s, wider ? L.WIDER_LOOKBACK : 1);
     if (mode === 'draft_candidates') await this.packLiked(packed, liked);
     // Piece 12: drafts answer the Opportunity case as a manual idea does, and pick a type.
     const kase = this.caseDrafts
@@ -643,8 +679,9 @@ export class HubGeneratorService
         ...(types.length
           ? { types: types.map((t) => ({ key: t.key, name: t.name })) }
           : {}),
-        // Someone pressed Run now: look again even when nothing new came in.
-        freshLook: trigger === 'manual',
+        // Someone pressed Run now, or the day is short: look again even when nothing new came in.
+        freshLook: trigger === 'manual' || wider,
+        questionLimits: { min: s.questionsMin, max: s.questionsMax },
         mode,
         goalSpec: packed.goalSpec,
         ...(mode === 'candidates'
@@ -699,6 +736,7 @@ export class HubGeneratorService
     const room = Math.min(
       live.maxDrafts,
       live.queueMax - (await this.store.openDraftCount()),
+      live.maxPerDay - (await this.store.sentSince(istDayStartOf(now))),
     );
     if (room <= 0) return null;
     let liked = await this.store.likedToDraft(room);
@@ -782,12 +820,12 @@ export class HubGeneratorService
     return out;
   }
 
-  /** The run's inputs, and the refs its gate checks against. */
-  async pack(s: HubAgentSettings) {
+  /** The run's inputs, and the refs its gate checks against. `further`: times the usual lookback. */
+  async pack(s: HubAgentSettings, further = 1) {
     const now = Date.now();
     const notes: GenerationRunRequest['notes'] = [];
     let cursor: { at: Date; id?: string } | null = {
-      at: new Date(now - L.NOTES_LOOKBACK_DAYS * day),
+      at: new Date(now - L.NOTES_LOOKBACK_DAYS * further * day),
     };
     while (cursor && notes.length < L.NOTES_MAX) {
       const page = await this.notes.batch(cursor);
@@ -825,7 +863,7 @@ export class HubGeneratorService
           createdAt: new Date(i.createdAt).toISOString(),
         });
       }
-    const { signals, signalCounts } = await this.packSignals(s, now);
+    const { signals, signalCounts } = await this.packSignals(s, now, further);
     const rejections = await this.decisions.rejectionFeedbackSince(
       new Date(now - L.FEEDBACK_LOOKBACK_DAYS * day),
       L.FEEDBACK_MAX,
@@ -938,8 +976,8 @@ export class HubGeneratorService
    * Piece 7: each switched-on source's connector, newest first and capped per source. A source
    * that fails is left out of this run and logged; the others still go.
    */
-  private async packSignals(s: HubAgentSettings, now: number) {
-    const since = new Date(now - L.SIGNALS_LOOKBACK_DAYS * day);
+  private async packSignals(s: HubAgentSettings, now: number, further = 1) {
+    const since = new Date(now - L.SIGNALS_LOOKBACK_DAYS * further * day);
     const signals: PackedSignal[] = [];
     const signalCounts: Record<string, number> = {};
     const seen = new Set<string>();
@@ -1850,14 +1888,13 @@ export class HubGeneratorService
 
   async passOptions(userId: number) {
     await this.assertHub(userId);
-    const ids = await this.toggles
-      .listEnabledHolderIds(FeatureToggleKey.PRODUCT_HUB)
-      .catch(() => [] as number[]);
-    const holders: number[] = [];
-    for (const id of ids)
-      if (id !== userId && (await this.hasHub(id))) holders.push(id);
-    const names = await this.store.names(holders);
-    return holders.map((id) => ({ userId: id, name: names.get(id) ?? null }));
+    return (await this.access.people())
+      .filter((p) => p.id !== userId)
+      .map((p) => ({ userId: p.id, name: p.name?.trim() || null }))
+      .sort(
+        (a, b) =>
+          (a.name ?? '').localeCompare(b.name ?? '') || a.userId - b.userId,
+      );
   }
 
   async pass(
@@ -1870,9 +1907,9 @@ export class HubGeneratorService
     const to = Number(body.toUserId);
     if (!Number.isInteger(to) || to <= 0 || to === userId)
       throw new BadRequestException('Choose someone to pass it to.');
-    if (!(await this.hasHub(to)))
+    if (!(await this.access.isEligiblePerson(to)))
       throw new BadRequestException(
-        'That person does not have the Product Hub, so they could not see it.',
+        "That person can't be given questions. Pick someone from the list.",
       );
     const note = text(body.note, L.PASS_NOTE_MAX) || null;
     const out = await this.store.withQuestions(draftId, async (d) => {
@@ -1929,6 +1966,48 @@ export class HubGeneratorService
       openDrafts: await this.store.openDraftCount(),
       queueMax: s.queueMax,
       running: runs.some((r) => r.status === 'running'),
+    };
+  }
+
+  /**
+   * 12-25: how today stands against the daily minimum and maximum, for the product owners and
+   * Settings editors, and why it is short once the agent has done looking. Null for anyone else.
+   */
+  async today(userId: number, now = new Date()) {
+    await this.assertHub(userId);
+    const [owners, editor] = await Promise.all([
+      this.decisions.ownerIds(),
+      this.access.canEdit(userId),
+    ]);
+    if (!editor && !owners.includes(userId)) return null;
+    const s = await this.settings();
+    const from = istDayStartOf(now);
+    const sent = await this.store.sentSince(from);
+    const base = { sent, min: s.minPerDay, max: s.maxPerDay };
+    const none = { ...base, short: null, leftOut: [] };
+    const date = s.enabled ? dailyMinimumDue(now, s, sent) : null;
+    if (!date) return none;
+    if ((await this.store.openDraftCount()) >= s.queueMax)
+      return { ...none, short: 'waiting_full' as const };
+    const looks = (await this.store.runs(L.RUNS_LIST_MAX)).filter(
+      (r) => new Date(r.startedAt) >= from,
+    );
+    const spent = await this.store.spentSince(istMonthStart(now));
+    if ('skip' in runBudget(s, spent, dailyRunCapUsd(s)))
+      return { ...none, short: 'budget_spent' as const };
+    const last = looks.find((r) => r.trigger === 'daily_min');
+    // Still looking, or drafting what it found: nothing to explain yet.
+    if (
+      !last ||
+      looks.some((r) => r.status === 'running') ||
+      (await this.store.openCandidates(1)).length
+    )
+      return none;
+    if (last.status === 'failed') return { ...none, short: 'failed' as const };
+    return {
+      ...base,
+      short: 'evidence' as const,
+      leftOut: leftOutToday(looks.map((r) => r.report)),
     };
   }
 

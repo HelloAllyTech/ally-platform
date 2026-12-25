@@ -19,8 +19,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { CallControlsProps } from "../../types";
 import CallControls from "../CallControls";
 
-// Mock lucide-react
-vi.mock("lucide-react", () => ({
+// Mock lucide-react: only the X; the design system needs its other icons.
+vi.mock("lucide-react", async importOriginal => ({
+  ...(await importOriginal<typeof import("lucide-react")>()),
   X: ({ className, onClick }: { className?: string; onClick?: () => void }) => (
     <div data-testid="x-icon" className={className} onClick={onClick}>
       X Icon

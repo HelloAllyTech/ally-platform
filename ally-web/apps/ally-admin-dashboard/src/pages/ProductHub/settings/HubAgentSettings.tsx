@@ -127,6 +127,25 @@ const NumberField: React.FC<{
   );
 };
 
+/** 12-25: a least and a most, side by side, with one line on what they do. */
+const LeastAndMost: React.FC<{
+  title: string;
+  note: string;
+  least: keyof Values;
+  most: keyof Values;
+  values: Values;
+  set: Set;
+}> = ({ title, note, least, most, values, set }) => (
+  <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+    <legend className="pb-2 text-sm font-semibold">{title}</legend>
+    <div className="grid grid-cols-2 gap-4">
+      <NumberField name={least} label={c.atLeast} values={values} set={set} />
+      <NumberField name={most} label={c.atMost} values={values} set={set} />
+    </div>
+    <p className="m-0 max-w-[640px] text-xs text-typography-700">{note}</p>
+  </fieldset>
+);
+
 const Tick: React.FC<{
   id: string;
   label: string;
@@ -185,11 +204,15 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
   const total = splitTotal(values);
   const problem = Object.values(agentPatch).some(v => typeof v === "number" && Number.isNaN(v))
     ? c.emptyNumber
-    : values.bucketLane !== undefined && total !== 100
-      ? c.mixSum(total)
-      : any(modelPatch) && view && gradesItself(view, models)
-        ? hubModelsCopy.sameModel
-        : null;
+    : (values.minPerDay ?? 0) > (values.maxPerDay ?? Infinity)
+      ? c.leastOverMost(c.perDay)
+      : (values.questionsMin ?? 0) > (values.questionsMax ?? Infinity)
+        ? c.leastOverMost(c.perOpportunity)
+        : values.bucketLane !== undefined && total !== 100
+          ? c.mixSum(total)
+          : any(modelPatch) && view && gradesItself(view, models)
+            ? hubModelsCopy.sameModel
+            : null;
 
   const onSave = async () => {
     setSaving(true);
@@ -293,6 +316,29 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
         <RunNow waitForSave={dirty} />
       </SettingsCard>
 
+      {values.minPerDay !== undefined && (
+        <SettingsCard title={c.howMuchTitle} testId="hub-agent-how-much">
+          <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+            <LeastAndMost
+              title={c.perDay}
+              note={c.perDayNote}
+              least="minPerDay"
+              most="maxPerDay"
+              values={values}
+              set={set}
+            />
+            <LeastAndMost
+              title={c.perOpportunity}
+              note={c.perOpportunityNote}
+              least="questionsMin"
+              most="questionsMax"
+              values={values}
+              set={set}
+            />
+          </div>
+        </SettingsCard>
+      )}
+
       <SettingsCard title={c.readsTitle}>
         <div className="flex flex-wrap gap-x-10 gap-y-5">
           {SOURCE_GROUPS.map(g => (
@@ -392,7 +438,7 @@ const Advanced: React.FC<{
     >
       {open && (
         <div className="flex flex-col gap-5">
-          <SubHead>{c.howMuchTitle}</SubHead>
+          <SubHead>{c.eachRunTitle}</SubHead>
           <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
             {num("maxDrafts", c.proposalsARun)}
             {cards && num("candidatesPerRun", c.shortCards)}
@@ -578,7 +624,9 @@ const Runs: React.FC = () => {
                       ? c.weekly
                       : run.trigger === "new_notes"
                         ? c.newNotes
-                        : c.runBy(run.requestedBy?.name ?? "")}
+                        : run.trigger === "daily_min"
+                          ? c.dailyMin
+                          : c.runBy(run.requestedBy?.name ?? "")}
                   </td>
                   <td className="border-0 border-b border-solid border-border-light p-2">
                     {runResult(run, run.written ?? 0)}
@@ -627,7 +675,9 @@ export const HubAgentRunPage: React.FC = () => {
               ? r.weeklyRun
               : run.trigger === "new_notes"
                 ? r.newNotesRun
-                : r.manualRun,
+                : run.trigger === "daily_min"
+                  ? r.dailyMinRun
+                  : r.manualRun,
             when(run.startedAt),
           )}
         </h2>

@@ -33,8 +33,8 @@ export const chainLength = (moves: MoveFacts[]): number =>
  * Whether `actorId` may pass this card to `toUserId`:
  *  - the idea's owner passes the card waiting on them (`asked`), or a card sent back to them;
  *  - whoever holds a passed card may pass it on;
- *  - never to yourself, never to the person already holding it, only to someone the Hub can reach
- *    (`eligible`: platform admins who hold PRODUCT_HUB while the Hub is Dark), and never past
+ *  - never to yourself, never to the person already holding it, only to someone the Hub's
+ *    pickers offer (`eligible`), and never past
  *    CHAIN_MAX passes.
  */
 export function passDecision(input: {
@@ -62,7 +62,7 @@ export function passDecision(input: {
     return {
       ok: false,
       message:
-        "That person can't see the Product Hub yet, so they can't answer it. Pick someone else.",
+        "That person can't be given questions. Pick someone from the list.",
     };
   }
   if (chainLength(input.moves) >= PASS_LIMITS.CHAIN_MAX) {

@@ -14,6 +14,7 @@ import {
 } from '../pieces/agent-written.rules';
 import {
   INTERVIEW_AGENT_SPECS,
+  INTERVIEW_LIMITS,
   INTERVIEW_PIECE_KEY,
 } from './interview.constants';
 import type { StrategyStatement } from './interview.rules';
@@ -115,18 +116,115 @@ export function sentBackOf(
   ];
 }
 
-/** The checks the agent writes, by piece, or null when every check is asked. */
+/** Settings › Agent, "Questions per opportunity" (12-25). */
+export interface QuestionLimits {
+  min: number;
+  max: number;
+}
+
+/** What the limits are weighed against: the idea's cards, and when its latest run started. */
+export interface Asking {
+  limits: QuestionLimits;
+  questions: {
+    status: string;
+    criterionKeys: string[];
+    ideaPieceId?: string;
+    createdAt: Date | string;
+    answeredAt?: Date | string | null;
+  }[];
+  lastRunAt: Date | string | null;
+}
+
+const standing = (a: Asking) =>
+  a.questions.filter((q) => q.status !== 'withdrawn');
+const waits = (q: { status: string }) =>
+  q.status === 'asked' || q.status === 'passed';
+
+/** Whether this idea has asked as many questions as it may. */
+export const askedTheMost = (a: Asking): boolean =>
+  standing(a).length >= a.limits.max;
+
+/**
+ * Whether the asking is over: as many asked as it may, none still waiting, and a run has started
+ * since the last answer, so that answer was graded. Then the agent writes whatever is left, and
+ * what it can't work out is an open question in the PRD.
+ */
+export function askingIsOver(a: Asking): boolean {
+  const cards = standing(a);
+  if (!askedTheMost(a) || cards.some(waits) || !a.lastRunAt) return false;
+  const last = Math.max(
+    ...cards.map((q) => new Date(q.answeredAt ?? q.createdAt).getTime()),
+  );
+  return new Date(a.lastRunAt).getTime() >= last;
+}
+
+/**
+ * The checks the agent would write that the person is asked instead, to reach the least number of
+ * questions: the Opportunity case's, in Settings' order. One already asked stays theirs until it
+ * is met or was asked twice. A check only a source settles is never handed over.
+ */
+function handedToPerson(
+  p: ShortPiece,
+  agentKeys: string[],
+  a: Asking,
+): string[] {
+  if (p.piece.key !== INTERVIEW_PIECE_KEY || a.limits.min <= 0) return [];
+  const cards = standing(a).filter(
+    (q) => !q.ideaPieceId || q.ideaPieceId === p.id,
+  );
+  const cardsOn = (key: string) =>
+    cards.filter((q) => q.criterionKeys.includes(key));
+  const open = p.criteria.filter(
+    (c) => c.required && c.verdict !== 'met' && !c.written,
+  );
+  const canAsk = open.filter(
+    (c) =>
+      agentKeys.includes(c.key) &&
+      c.evidenceRule !== 'source' &&
+      c.evidenceRule !== 'two_sources',
+  );
+  const under = canAsk.filter((c) => {
+    const on = cardsOn(c.key);
+    return (
+      on.length > 0 &&
+      (on.some(waits) || on.length < INTERVIEW_LIMITS.ASKS_PER_CHECK)
+    );
+  });
+  const theirs = open.filter(
+    (c) => !agentKeys.includes(c.key) && !cardsOn(c.key).length,
+  );
+  const short = a.limits.min - standing(a).length - theirs.length;
+  const next = canAsk
+    .filter((c) => !cardsOn(c.key).length)
+    .slice(0, Math.max(0, short));
+  return [...under, ...next].map((c) => c.key);
+}
+
+/**
+ * The checks the agent writes, by piece, or null when every check is asked. `asking` applies
+ * Settings' least and most questions; without it nothing is counted.
+ */
 export function agentKeysOf(
   ideaState: string,
   pieces: ShortPiece[],
   reopened: { ideaPieceId: string; criterionKey: string }[],
+  asking?: Asking | null,
 ): Map<string, string[]> | null {
   if (!isShortInterview(ideaState, pieces)) return null;
+  const over = !!asking && askingIsOver(asking);
   return new Map(
-    pieces.map((p) => [
-      p.id,
-      agentChecks(p.piece.key, p.criteria, sentBackOf(p, reopened)),
-    ]),
+    pieces.map((p) => {
+      const sentBack = sentBackOf(p, reopened);
+      // A part someone sent back is asked whatever the count: they asked for it.
+      if (over)
+        return [
+          p.id,
+          p.criteria.map((c) => c.key).filter((k) => !sentBack.includes(k)),
+        ];
+      const keys = agentChecks(p.piece.key, p.criteria, sentBack);
+      const handed = asking ? handedToPerson(p, keys, asking) : [];
+      return [p.id, keys.filter((k) => !handed.includes(k))];
+    }),
   );
 }
 

@@ -353,7 +353,7 @@ export class NeedsYouService {
   }
 
   /**
-   * Who this card can go to: people who can reach the Hub, with a tag the check or the piece names
+   * Who this card can go to: everyone the Hub's pickers offer, with a tag the check or the piece names
    * first (suggested), and whether their answer would count (Settings' "answered by").
    */
   async people(userId: number, questionId: string) {
@@ -822,18 +822,7 @@ export class NeedsYouService {
 
   /** Who a card can reach: platform admins who hold PRODUCT_HUB (Dark: the owner's chosen few). */
   private async eligible(): Promise<Set<number>> {
-    const [holders, people] = await Promise.all([
-      this.toggles
-        .listEnabledHolderIds(FeatureToggleKey.PRODUCT_HUB)
-        .catch(() => [] as number[]),
-      this.settings.peopleOptions(),
-    ]);
-    const admins = new Set(people.map((p) => p.userId));
-    const out = new Set<number>();
-    for (const id of holders) {
-      if (admins.has(id) && (await this.hasHub(id))) out.add(id);
-    }
-    return out;
+    return new Set((await this.settings.peopleOptions()).map((p) => p.userId));
   }
 
   private hasHub(userId: number): Promise<boolean> {

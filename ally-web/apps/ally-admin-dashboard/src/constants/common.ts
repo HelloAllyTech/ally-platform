@@ -1727,6 +1727,7 @@ export const ApiEndpoints = {
     /** 12-17: Settings › Models. */
     SETTINGS_MODELS: "/v1/product-hub/settings/models",
     HUB_AGENT_RUNS: "/v1/product-hub/hub-agent/runs",
+    HUB_AGENT_TODAY: "/v1/product-hub/hub-agent/today",
     HUB_AGENT_RUN: (id: string) => `/v1/product-hub/hub-agent/runs/${encodeURIComponent(id)}`,
     HUB_AGENT_QUESTIONS: "/v1/product-hub/hub-agent/questions",
     HUB_AGENT_PASS_OPTIONS: "/v1/product-hub/hub-agent/pass-options",

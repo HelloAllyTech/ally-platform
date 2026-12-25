@@ -1304,9 +1304,18 @@ export class InterviewService {
     pieces: ViewPiece[],
   ): Promise<Map<string, string[]> | null> {
     if (!this.writer) return null;
-    const reopened =
-      (await this.store.reopens?.(idea.id).catch(() => [])) ?? [];
-    return agentKeysOf(idea.state, pieces, reopened);
+    const [reopened, limits, questions, runs] = await Promise.all([
+      this.store.reopens?.(idea.id).catch(() => []) ?? [],
+      this.store.questionLimits?.() ?? null,
+      this.store.questions(idea.id),
+      this.store.runs(idea.id, 1),
+    ]);
+    return agentKeysOf(
+      idea.state,
+      pieces,
+      reopened,
+      limits && { limits, questions, lastRunAt: runs[0]?.createdAt ?? null },
+    );
   }
 
   /** Every check the person is asked is clear, on every open piece the idea needs. */

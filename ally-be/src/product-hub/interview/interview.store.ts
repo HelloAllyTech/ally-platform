@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
+import { hubAgentSettings } from '../generator/generator.rules';
+import type { QuestionLimits } from './short-interview.rules';
 import { recordHubEvent, returnedRows } from '../front-door/hub-events';
 import { YOUR_WORDS, quotesAnswer, yourWords } from './interview.rules';
 import type {
@@ -134,6 +136,8 @@ export interface InterviewStorePort {
     ideaId: string,
   ): Promise<{ id: string; title: string; words: string }[]>;
   questions(ideaId: string): Promise<QuestionRow[]>;
+  /** 12-25: Settings' least and most questions per Opportunity (absent in older specs: none). */
+  questionLimits?(): Promise<QuestionLimits>;
   research(ideaId: string): Promise<ResearchFinding[]>;
   runs(ideaId: string, limit: number): Promise<RunRow[]>;
   run(runId: string): Promise<RunRow | null>;
@@ -298,6 +302,14 @@ export class InterviewStore implements InterviewStorePort {
         ORDER BY i."createdAt"`,
       [ideaId],
     );
+  }
+
+  async questionLimits(): Promise<QuestionLimits> {
+    const [row] = await this.db.query(
+      `SELECT "hubAgent" FROM "product_hub_settings" WHERE "id" = 1`,
+    );
+    const s = hubAgentSettings(row?.hubAgent);
+    return { min: s.questionsMin, max: s.questionsMax };
   }
 
   async questions(ideaId: string): Promise<QuestionRow[]> {

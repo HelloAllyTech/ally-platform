@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   reopen: vi.fn(),
 }));
 
+vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));

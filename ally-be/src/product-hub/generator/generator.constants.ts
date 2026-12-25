@@ -13,6 +13,8 @@ export const GENERATION_TRIGGERS = [
   'candidate',
   /** 12-23: the daily check found a note nobody's run has read (`Settings.dailyNotes`). */
   'new_notes',
+  /** 12-25: the day is still short of `Settings.minPerDay`, so the agent looks again, wider. */
+  'daily_min',
 ] as const;
 export type GenerationTrigger = (typeof GENERATION_TRIGGERS)[number];
 
@@ -336,7 +338,22 @@ export const HUB_AGENT_DEFAULTS = {
   /** The IST hour the run starts from on that day. */
   hourIst: 9,
   maxDrafts: 5,
-  queueMax: 5,
+  /**
+   * 12-25 (owner): Opportunities a day (IST) that reach the product owners. Below `minPerDay` the
+   * agent looks once more, wider; still short, it proposes fewer and says why (`today`). It never
+   * lowers the evidence bar to get there. At `maxPerDay` it stops until tomorrow. 0 = no minimum.
+   */
+  minPerDay: 5,
+  maxPerDay: 20,
+  /**
+   * 12-25 (owner): questions one Opportunity asks people. Past the most, what is left is an open
+   * question in the PRD. The least is an aim for a draft, and hands an interview's person more of
+   * the checks the agent would have written.
+   */
+  questionsMin: 0,
+  questionsMax: 5,
+  /** At least `maxPerDay` unless someone set it lower (it was 5 until 12-25). */
+  queueMax: 20,
   monthlyUsd: 30,
   evidenceMinSignals: 2,
   /** 12-18 (owner): a theme needs no note; every source can start one (piece 7). */
@@ -400,6 +417,10 @@ export const HUB_AGENT_BOUNDS = {
   weekday: [0, 6],
   hourIst: [0, 23],
   maxDrafts: [1, 10],
+  minPerDay: [0, 20],
+  maxPerDay: [1, 20],
+  questionsMin: [0, 5],
+  questionsMax: [1, 20],
   queueMax: [1, 20],
   monthlyUsd: [0, 200],
   evidenceMinSignals: [2, 10],
@@ -441,6 +462,8 @@ export const GENERATOR_LIMITS = {
   MIN_RUN_USD: 0.05,
   /** How far back the packer reads notes and rejection feedback. */
   NOTES_LOOKBACK_DAYS: 120,
+  /** 12-25: how many times further back the daily minimum's second look reads. */
+  WIDER_LOOKBACK: 2,
   /**
    * A note posted while a run was packing may have missed it, so "new since the last run" starts
    * this much before it. One it did read costs nothing: ally-ai ends a run with nothing new unspent.
@@ -481,7 +504,8 @@ export const GENERATOR_LIMITS = {
   CLAIM_MAX: 2000,
   /** One checklist result's reason. */
   CHECKLIST_WHY_MAX: 300,
-  QUESTIONS_MAX: 6,
+  /** More than Settings can ask for; `questionsMax` is what a draft keeps. */
+  QUESTIONS_MAX: 20,
   QUESTION_MAX: 500,
   ANSWERS_MIN: 2,
   ANSWERS_MAX: 4,

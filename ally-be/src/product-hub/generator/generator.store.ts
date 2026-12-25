@@ -228,10 +228,12 @@ export interface GeneratorStorePort {
   spentSince(since: Date): Promise<number>;
   /** Drafts still waiting on people or the product owners. */
   openDraftCount(): Promise<number>;
+  /** 12-25: drafts that reached the product owners since `since`, whatever became of them. */
+  sentSince(since: Date): Promise<number>;
   runningRun(): Promise<GenerationRunRow | null>;
   /** Whether that IST date's weekly or daily run already has a row (run, skipped or failed). */
   scheduledRunTaken(
-    trigger: 'schedule' | 'new_notes',
+    trigger: 'schedule' | 'new_notes' | 'daily_min',
     date: string,
   ): Promise<boolean>;
   /** 12-23: a person's note, not withdrawn, that no finished run has read. */
@@ -482,8 +484,17 @@ export class GeneratorStore implements GeneratorStorePort {
     return Number(row?.n ?? 0);
   }
 
+  async sentSince(since: Date): Promise<number> {
+    const [row] = await this.db.query(
+      `SELECT count(*)::int AS "n" FROM "product_hub_generated_drafts"
+        WHERE "withOwnerAt" >= $1`,
+      [since],
+    );
+    return Number(row?.n ?? 0);
+  }
+
   async scheduledRunTaken(
-    trigger: 'schedule' | 'new_notes',
+    trigger: 'schedule' | 'new_notes' | 'daily_min',
     date: string,
   ): Promise<boolean> {
     const rows = await this.db.query(
