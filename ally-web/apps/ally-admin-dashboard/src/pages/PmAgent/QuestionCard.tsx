@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { RowButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
 import type { PmCard, PmQuestionPayload } from "@types";
 
@@ -107,7 +106,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
       <div className="flex flex-wrap items-start gap-2">
         {!customOpen ? (
-          <Button kind="tertiary" size="md" disabled={disabled} onClick={() => setCustomOpen(true)}>
+          <Button
+            variant="secondary"
+            size="md"
+            disabled={disabled}
+            onClick={() => setCustomOpen(true)}
+          >
             {copy.somethingElse}
           </Button>
         ) : (
@@ -136,7 +140,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 {copy.sendAnswer}
               </Button>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="md"
                 onClick={() => {
                   setCustomOpen(false);
@@ -149,7 +153,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           </form>
         )}
         <span className="inline-flex items-center gap-1">
-          <Button kind="ghost" size="md" disabled={disabled} onClick={onSkip}>
+          <Button variant="ghost" size="md" disabled={disabled} onClick={onSkip}>
             {copy.skip}
           </Button>
           <InfoTip label={copy.skipTip} ariaLabel="About skipping" />

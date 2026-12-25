@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { Button as DsButton, RadioGroup } from "@ally-ui-mono/design-system";
 import { useRecordBugHunterV2VerdictMutation } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import {
@@ -144,13 +143,12 @@ export const VerdictForm: FC<VerdictFormProps> = ({ reportId, hasPatch, current,
         rows={3}
       />
       <div>
-        <Button
-          kind="primary"
+        <DsButton
           onClick={submit}
           disabled={isLoading || !diagnosis || !fix || !fixAllowed(fix as BugHunterV2FixVerdict)}
         >
           {current ? strings.amend : strings.submit}
-        </Button>
+        </DsButton>
       </div>
     </section>
   );

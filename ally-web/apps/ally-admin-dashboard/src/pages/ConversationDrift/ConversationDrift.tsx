@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import "@carbon/charts/styles.css";
 import "../Analytics/analytics-carbon.scss";
 
-import { Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import { Button, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 import {
   useGetConversationDriftQuery,
   useGetDriftBackfillStatusQuery,
@@ -12,7 +12,6 @@ import {
   useStartDriftBackfillMutation,
 } from "@api";
 import { LineChart, SimpleBarChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { formatVersionLabel } from "@types";
 
@@ -353,7 +352,7 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
               </div>
             )}
             {SHOW_BACKFILL_BUTTON && (
-              <Button kind="tertiary" size="md" disabled={jobActive} onClick={handleRerun}>
+              <Button variant="secondary" size="md" disabled={jobActive} onClick={handleRerun}>
                 {jobActive ? "Re-running…" : "Re-run last 3 months"}
               </Button>
             )}
@@ -379,7 +378,7 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
             <InlineMessage tone="danger" title="Couldn't load drift analytics">
               There was a problem fetching conversation-drift metrics.
             </InlineMessage>
-            <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+            <Button variant="secondary" size="sm" onClick={() => refetch()}>
               Retry
             </Button>
           </div>

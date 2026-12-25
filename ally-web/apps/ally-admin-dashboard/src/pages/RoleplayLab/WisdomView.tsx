@@ -1,7 +1,7 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetRoleplayLabWisdomQuery, type WisdomExperiment } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
 
@@ -59,7 +59,7 @@ export const WisdomView: React.FC = () => {
         <p role="alert" className="text-sm text-destructive-700">
           {t.loadFailed}
         </p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {en.roleplayLab.retry}
         </Button>
       </div>

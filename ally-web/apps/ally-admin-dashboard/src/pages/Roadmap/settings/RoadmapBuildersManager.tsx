@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { Button as DsButton, MultiCombobox } from "@ally-ui-mono/design-system";
 import { useListRoadmapRolesQuery, useSetRoadmapRoleForMutation } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Modal, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -145,14 +144,9 @@ export const RoadmapBuildersManager: React.FC = () => {
       )}
 
       <div className="flex items-center gap-3">
-        <Button
-          kind="primary"
-          size="md"
-          disabled={!dirty || saving}
-          onClick={() => setConfirming(true)}
-        >
+        <DsButton disabled={!dirty || saving} onClick={() => setConfirming(true)}>
           {saving ? copy.saving : copy.save}
-        </Button>
+        </DsButton>
         {dirty && !saving && <span className="text-sm text-typography-600">{copy.unsaved}</span>}
       </div>
 

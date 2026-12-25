@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { StrategyAgentState } from "@types";
@@ -61,7 +61,7 @@ export const QuestionsView: React.FC<{
   const feed = [...(state.feed ?? [])].sort((a, b) => a.slot - b.slot);
   const discovery = state.discovery?.status ?? "done";
   const settingsButton = (
-    <Button kind="tertiary" size="sm" onClick={onOpenSettings}>
+    <Button variant="secondary" size="sm" onClick={onOpenSettings}>
       {copy.openSettings}
     </Button>
   );

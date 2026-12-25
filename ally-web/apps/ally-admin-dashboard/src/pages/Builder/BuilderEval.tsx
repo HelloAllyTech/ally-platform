@@ -4,14 +4,13 @@ import { Add, Download, Upload } from "@icons";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { TabStrip, Tag } from "@ally-ui-mono/design-system";
+import { Button, TabStrip, Tag } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderEvalFixturesQuery,
   useGetBuilderEvalSuitesQuery,
   useLazyExportBuilderEvalFixturesQuery,
   useUpdateBuilderEvalFixtureMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
 import type { BuilderEvalFixture } from "@types";
@@ -125,7 +124,7 @@ export const BuilderEval: React.FC = () => {
     <div className="mx-auto flex h-full max-w-6xl flex-col gap-4 overflow-y-auto md:p-6 [&>*]:shrink-0">
       <header>
         {!embedded && (
-          <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
             ← {strings.backToBuilder}
           </Button>
         )}
@@ -163,7 +162,7 @@ export const BuilderEval: React.FC = () => {
             </p>
             {!readOnly && (
               <Button
-                kind="primary"
+                variant="primary"
                 size="md"
                 disabled={fixtureList.length === 0}
                 onClick={() => setRunOpen(true)}
@@ -181,7 +180,7 @@ export const BuilderEval: React.FC = () => {
                 hideCloseButton
                 title={strings.suites.loadFailed}
               />
-              <Button kind="tertiary" size="sm" onClick={() => void refetchSuites()}>
+              <Button variant="secondary" size="sm" onClick={() => void refetchSuites()}>
                 {strings.retry}
               </Button>
             </div>
@@ -214,17 +213,17 @@ export const BuilderEval: React.FC = () => {
               {!readOnly && (
                 <>
                   <Button
-                    kind="tertiary"
+                    variant="secondary"
                     size="md"
-                    renderIcon={Add}
+                    icon={<Add aria-hidden />}
                     onClick={() => setFromSessionOpen(true)}
                   >
                     {strings.fixtures.fromSession}
                   </Button>
                   <Button
-                    kind="tertiary"
+                    variant="secondary"
                     size="md"
-                    renderIcon={Upload}
+                    icon={<Upload aria-hidden />}
                     onClick={() => setPasteOpen(true)}
                   >
                     {strings.fixtures.paste}
@@ -232,9 +231,9 @@ export const BuilderEval: React.FC = () => {
                 </>
               )}
               <Button
-                kind="tertiary"
+                variant="secondary"
                 size="md"
-                renderIcon={Download}
+                icon={<Download aria-hidden />}
                 disabled={isExporting || fixtureList.length === 0}
                 onClick={() => void handleExport()}
               >
@@ -251,7 +250,7 @@ export const BuilderEval: React.FC = () => {
                 hideCloseButton
                 title={strings.fixtures.loadFailed}
               />
-              <Button kind="tertiary" size="sm" onClick={() => void refetchFixtures()}>
+              <Button variant="secondary" size="sm" onClick={() => void refetchFixtures()}>
                 {strings.retry}
               </Button>
             </div>

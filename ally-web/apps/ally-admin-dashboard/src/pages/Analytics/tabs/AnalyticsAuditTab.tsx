@@ -26,7 +26,6 @@ import {
 } from "@api";
 import { TooltipIcon } from "@assets";
 import { sharedMarkdownComponents } from "@components";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import {
   AnalyticsAuditCountKey,
@@ -304,16 +303,16 @@ const AuditSidebar = ({
       aria-label={strings.historyTitle}
       className="flex flex-col gap-2 md:w-64 md:shrink-0 md:border-r md:border-border-light md:pr-3"
     >
-      <Button
-        kind="tertiary"
+      <DsButton
+        variant="secondary"
         size="sm"
-        className="w-full max-w-full"
-        renderIcon={Add}
+        fullWidth
+        icon={<Add aria-hidden />}
         aria-current={activeId === null ? "true" : undefined}
         onClick={onNew}
       >
         {strings.newAudit}
-      </Button>
+      </DsButton>
 
       <p className="text-xs font-medium text-typography-700 mt-2">{strings.historyTitle}</p>
 
@@ -482,16 +481,15 @@ export const AnalyticsAuditTab = () => {
                   </Tooltip>
                 </TooltipProvider>
               </div>
-              <Button
-                kind="primary"
+              <DsButton
+                variant="primary"
                 size="md"
-                className="shrink-0"
-                renderIcon={Play}
+                icon={<Play aria-hidden />}
                 disabled={starting || anyRunning}
                 onClick={() => void onStart()}
               >
                 {starting ? strings.starting : strings.start}
-              </Button>
+              </DsButton>
             </div>
 
             {anyRunning && !notice && (

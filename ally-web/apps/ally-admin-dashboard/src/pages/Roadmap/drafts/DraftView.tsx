@@ -7,9 +7,8 @@ import { useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input, Menu } from "@ally-ui-mono/design-system";
+import { Button, Input, Menu } from "@ally-ui-mono/design-system";
 import { roadmapV2API, useGetRoadmapProductGoalsQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
@@ -122,7 +121,7 @@ export const DraftView: React.FC<DraftViewProps> = ({
           {missing ? copy.itemNotFound : copy.draft.loadError}
         </p>
         {!missing && (
-          <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+          <Button variant="secondary" size="sm" onClick={() => refetch()}>
             {copy.retry}
           </Button>
         )}
@@ -617,7 +616,6 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
       // Nothing to check until something is written.
       readOnly={readOnly || !code || !autosave.text.trim()}
       glowMessageId={glowMessage}
-      large={isPhone}
     />
   );
 
@@ -671,7 +669,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           ["reply", copy.dockReply],
         ] as const
       ).map(([key, label]) => (
-        <DsButton
+        <Button
           key={key}
           role="tab"
           size="xs"
@@ -680,7 +678,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           onClick={() => setDockMode(key)}
         >
           {label}
-        </DsButton>
+        </Button>
       ))}
     </div>
   ) : null;
@@ -694,19 +692,14 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         onText={words => typeInText(autosave.text, words, autosave.setText, reduced)}
       />
       {complete ? (
-        <Button
-          kind="primary"
-          size="lg"
-          className="flex-1 max-w-none"
-          onClick={() => openSubmit(false)}
-        >
+        <Button fullWidth onClick={() => openSubmit(false)}>
           {copy.submit}
         </Button>
       ) : (
         <div className="flex flex-1">
-          <DsButton variant="secondary" size="lg" onClick={() => setChecksSheet(true)}>
+          <Button variant="secondary" size="lg" onClick={() => setChecksSheet(true)}>
             {submitBlockedReason}
-          </DsButton>
+          </Button>
         </div>
       )}
     </div>
@@ -735,14 +728,14 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
     <>
       {savedLine}
       {isPhone && draft && (
-        <DsButton
+        <Button
           variant="secondary"
           size="lg"
           onClick={() => setChecksSheet(true)}
           aria-label={`${copy.showChecks}: ${copy.checksCountLong(met, total)}`}
         >
           {copy.checksCount(met, total)}
-        </DsButton>
+        </Button>
       )}
       {/* The author hands it to someone in the team at once; nobody else sees this. */}
       {code && draft && (
@@ -759,7 +752,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
       {!notMine && (
         <Menu
           trigger={
-            <DsButton
+            <Button
               variant="ghost"
               size={touch ? "lg" : "sm"}
               iconOnly
@@ -820,7 +813,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           </span>
           {/* Restoring is the author's: an archived draft is theirs to bring back. */}
           {!notMine && (
-            <Button kind="tertiary" size="sm" onClick={() => void doRestore()}>
+            <Button variant="secondary" size="sm" onClick={() => void doRestore()}>
               {copy.restore}
             </Button>
           )}

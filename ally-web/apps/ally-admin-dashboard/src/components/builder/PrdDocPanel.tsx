@@ -7,7 +7,6 @@ import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
 import { Button as DsButton, Menu } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderChatMessage, BuilderPrdDocument, BuilderPrdReadiness } from "@types";
@@ -231,13 +230,12 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
           )}
         </div>
         {editable && currentValue !== undefined && editingKey !== key && (
-          <Button
-            kind="ghost"
+          <DsButton
+            variant="ghost"
             size="sm"
-            hasIconOnly
-            iconDescription={strings.edit}
-            tooltipPosition="left"
-            renderIcon={Edit}
+            iconOnly
+            aria-label={strings.edit}
+            icon={<Edit aria-hidden />}
             onClick={() => beginEdit(key, currentValue)}
           />
         )}
@@ -282,16 +280,16 @@ export const PrdDocPanel: React.FC<PrdDocPanelProps> = ({
         />
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button kind="ghost" size="sm" onClick={() => setShowPreview(prev => !prev)}>
+        <DsButton variant="ghost" size="sm" onClick={() => setShowPreview(prev => !prev)}>
           {showPreview ? strings.write : strings.preview}
-        </Button>
+        </DsButton>
         <div className="flex gap-2">
-          <Button kind="secondary" size="sm" disabled={saving} onClick={cancelEdit}>
+          <DsButton variant="secondary" size="sm" disabled={saving} onClick={cancelEdit}>
             {strings.cancel}
-          </Button>
-          <Button kind="primary" size="sm" disabled={saving} onClick={() => saveEdit(key)}>
+          </DsButton>
+          <DsButton size="sm" disabled={saving} onClick={() => saveEdit(key)}>
             {strings.save}
-          </Button>
+          </DsButton>
         </div>
       </div>
     </div>

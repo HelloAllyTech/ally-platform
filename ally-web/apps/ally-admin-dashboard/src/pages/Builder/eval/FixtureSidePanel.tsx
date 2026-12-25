@@ -3,9 +3,8 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { SidePanel } from "@ally-ui-mono/design-system";
+import { Button, SidePanel } from "@ally-ui-mono/design-system";
 import { useDeleteBuilderEvalFixtureMutation, useUpdateBuilderEvalFixtureMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import type { BuilderEvalChecklistItem, BuilderEvalFixture } from "@types";
@@ -96,7 +95,7 @@ const FixtureForm: React.FC<FixtureFormProps> = ({ fixture, onClose }) => {
               {strings.sourceSession(fixture.sourceSessionId.slice(0, 8))}
             </span>
             <Button
-              kind="ghost"
+              variant="ghost"
               size="sm"
               onClick={() => navigate(ROUTES.BUILDER_SESSION(fixture.sourceSessionId as string))}
             >
@@ -174,15 +173,15 @@ const FixtureForm: React.FC<FixtureFormProps> = ({ fixture, onClose }) => {
       )}
 
       <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-4">
-        <Button kind="primary" size="md" disabled={!canSave} onClick={() => void handleSave()}>
+        <Button variant="primary" size="md" disabled={!canSave} onClick={() => void handleSave()}>
           {isSaving ? strings.saving : strings.save}
         </Button>
-        <Button kind="tertiary" size="md" onClick={onClose}>
+        <Button variant="secondary" size="md" onClick={onClose}>
           {strings.close}
         </Button>
         <span className="flex-1" />
         {!confirmingDelete && (
-          <Button kind="danger--tertiary" size="md" onClick={() => setConfirmingDelete(true)}>
+          <Button variant="danger" size="md" onClick={() => setConfirmingDelete(true)}>
             {strings.delete}
           </Button>
         )}
@@ -198,14 +197,14 @@ const FixtureForm: React.FC<FixtureFormProps> = ({ fixture, onClose }) => {
           <p className="text-xs text-typography-600">{strings.deleteConfirmBody}</p>
           <div className="flex gap-2">
             <Button
-              kind="danger"
+              variant="danger"
               size="sm"
               disabled={isDeleting}
               onClick={() => void handleDelete()}
             >
               {strings.deleteConfirm}
             </Button>
-            <Button kind="tertiary" size="sm" onClick={() => setConfirmingDelete(false)}>
+            <Button variant="secondary" size="sm" onClick={() => setConfirmingDelete(false)}>
               {strings.cancel}
             </Button>
           </div>

@@ -4,7 +4,7 @@ import { ArrowDown } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { RowButton } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderSessionQuery,
   useGetBuilderSettingsQuery,
@@ -12,7 +12,6 @@ import {
   useRecordRoadmapExternalBuildMutation,
 } from "@api";
 import { StartBuildDialog, designBuildBlock } from "@components/builder";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Modal, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapBuildBrief, RoadmapBuildMode, RoadmapItemDetail } from "@types";
@@ -373,13 +372,12 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({ item, phone = false, fullW
     <div ref={menuRef} className={`relative ${fullWidth ? "w-full" : "inline-flex"} flex-col`}>
       <Button
         ref={buttonRef}
-        kind="primary"
-        size={fullWidth ? "lg" : "md"}
-        className={fullWidth ? "w-full max-w-none" : ""}
+        variant="primary"
+        fullWidth={fullWidth}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        renderIcon={() => <ArrowDown size={16} aria-hidden />}
+        icon={<ArrowDown size={16} aria-hidden />}
       >
         {copy.button}
       </Button>

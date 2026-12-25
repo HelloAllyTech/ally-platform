@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
+  Button,
   RadioGroup,
   SidePanel,
   TableBody,
@@ -24,7 +25,6 @@ import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { lazyCopy } from "@components/ally-guide/lazyCopy";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { RootState } from "@store";
@@ -271,7 +271,7 @@ const ReviewBody: React.FC<{ reviewId: string; onClose: () => void }> = ({ revie
           {review.status === "open" ? (
             <div className="flex items-center gap-3">
               <Button
-                kind="tertiary"
+                variant="secondary"
                 size="md"
                 disabled={isClaiming}
                 onClick={() => void handleClaim()}
@@ -379,7 +379,7 @@ const ReviewBody: React.FC<{ reviewId: string; onClose: () => void }> = ({ revie
 
             <div className="flex flex-wrap items-center gap-3">
               <Button
-                kind="primary"
+                variant="primary"
                 size="md"
                 disabled={!complete || takenByOther || isSubmitting}
                 onClick={() => void handleSubmit()}
@@ -395,7 +395,7 @@ const ReviewBody: React.FC<{ reviewId: string; onClose: () => void }> = ({ revie
 
             <div className="flex flex-col items-start gap-1 border-t border-border-light pt-4">
               <Button
-                kind="danger--tertiary"
+                variant="danger"
                 size="sm"
                 disabled={takenByOther || isDismissing}
                 onClick={() => void handleDismiss()}

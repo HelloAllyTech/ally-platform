@@ -3,9 +3,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Card, RowButton } from "@ally-ui-mono/design-system";
+import { Button, Card, RowButton } from "@ally-ui-mono/design-system";
 import { useAnswerBuilderDecisionMutation, useGetBuilderDecisionsQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
@@ -253,7 +252,7 @@ export const BuilderDecisions: React.FC = () => {
         </p>
         {!allDecisions.length && <p className="text-sm text-typography-600">{strings.emptyBody}</p>}
         {!allDecisions.length && (
-          <Button kind="tertiary" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+          <Button variant="secondary" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
             {en.builder.tabLabel}
           </Button>
         )}
@@ -268,7 +267,7 @@ export const BuilderDecisions: React.FC = () => {
       <div className="flex flex-col items-start gap-2">
         <p className="text-sm font-semibold text-typography-900">{strings.loadFailed}</p>
         <p className="text-sm text-typography-600">{strings.loadFailedBody}</p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {strings.retry}
         </Button>
       </div>
@@ -294,7 +293,7 @@ export const BuilderDecisions: React.FC = () => {
             {stats.averageSeconds !== null && (
               <span>{strings.stats.average(formatDuration(stats.averageSeconds))}</span>
             )}
-            <Button kind="ghost" size="sm" onClick={() => setShowShortcuts(value => !value)}>
+            <Button variant="ghost" size="sm" onClick={() => setShowShortcuts(value => !value)}>
               {strings.shortcuts.toggle} <kbd className="ml-1 font-mono text-xs">?</kbd>
             </Button>
           </div>
@@ -302,7 +301,7 @@ export const BuilderDecisions: React.FC = () => {
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {DECISION_CATEGORY_FILTERS.map(filter => (
-            <DsButton
+            <Button
               key={filter}
               variant={category === filter ? "primary" : "secondary"}
               size="sm"
@@ -310,7 +309,7 @@ export const BuilderDecisions: React.FC = () => {
               onClick={() => setCategory(filter)}
             >
               {strings.categories[filter]} <span className="tabular-nums">{counts[filter]}</span>
-            </DsButton>
+            </Button>
           ))}
           <span className="ml-auto text-xs text-typography-500">
             {!loadFailed && strings.waiting(allDecisions.length)}

@@ -2,14 +2,13 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Field, Select } from "@ally-ui-mono/design-system";
+import { Button, Field, Select } from "@ally-ui-mono/design-system";
 import {
   useGetBuilderSettingsQuery,
   useGetValidatedAgentTurnsQuery,
   useUpdateBuilderSettingsMutation,
   useUpdateValidatedAgentTurnsMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -154,7 +153,12 @@ const BuilderModelSection: React.FC = () => {
             </Field>
           </div>
           <div className="mt-4">
-            <Button kind="primary" size="sm" disabled={isSaving} onClick={() => void handleSave()}>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={isSaving}
+              onClick={() => void handleSave()}
+            >
               {strings.save}
             </Button>
           </div>

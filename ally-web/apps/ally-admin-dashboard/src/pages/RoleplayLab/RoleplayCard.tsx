@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { RoleplayLabRoleplay } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -70,14 +70,14 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button
-            kind="ghost"
+            variant="ghost"
             size="md"
             aria-label={t.voice.openLabel(roleplay.title)}
             onClick={() => setVoiceOpen(true)}
           >
             {t.voice.open}
           </Button>
-          <Button kind="primary" size="md" disabled={disabled} onClick={() => onPlay(roleplay)}>
+          <Button variant="primary" size="md" disabled={disabled} onClick={() => onPlay(roleplay)}>
             {t.play}
           </Button>
         </div>
@@ -113,7 +113,7 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
           </Tag>
         )}
         {roleplay.code && (
-          <Button kind="ghost" size="sm" onClick={() => onSeeTests(roleplay.code as string)}>
+          <Button variant="ghost" size="sm" onClick={() => onSeeTests(roleplay.code as string)}>
             {t.tests.see}
           </Button>
         )}
@@ -144,7 +144,7 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
               roleplay.commentCount ?? 0,
             )}
           </span>
-          <Button kind="ghost" size="sm" onClick={() => onSeeRuns(roleplay.code as string)}>
+          <Button variant="ghost" size="sm" onClick={() => onSeeRuns(roleplay.code as string)}>
             {t.seeRuns}
           </Button>
           {roleplay.ingredients?.length ? (
@@ -153,7 +153,7 @@ export const RoleplayCard: React.FC<RoleplayCardProps> = ({
                 {t.builtFrom(roleplay.ingredients.length)}
               </span>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() => onSeeIngredients(roleplay.code as string)}
               >

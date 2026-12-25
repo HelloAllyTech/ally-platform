@@ -3,7 +3,7 @@ import { FC, useState } from "react";
 import { HelpIcon } from "@icons";
 import { toast } from "sonner";
 
-import { Button as DsButton, Select as DsSelect } from "@ally-ui-mono/design-system";
+import { Button, Select as DsSelect } from "@ally-ui-mono/design-system";
 import {
   useGetBugFindingsQuery,
   useGetBugHunterSettingsQuery,
@@ -14,7 +14,6 @@ import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 // mock that barrel wholesale, and reaching past it keeps the avatar real in
 // them — the same treatment ErrorBoundary gets in BugFindingsTable.
 import { AgentAvatar } from "@components/agent-avatar";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { BugFinding, BugHunterMode } from "@types";
 
@@ -158,14 +157,14 @@ export const AgentProfileCard: FC<AgentProfileCardProps> = ({ onShowInProgress, 
           {fixingCount > 0 && (
             <>
               {status.kind !== "working" && <span aria-hidden="true"> · </span>}
-              <DsButton
+              <Button
                 variant="link"
                 size="sm"
                 onClick={onShowInProgress}
                 icon={<BrailleSpinner className="text-ds-muted" />}
               >
                 {en.bugHunter.headerFixingNow.replace("{count}", String(fixingCount))}
-              </DsButton>
+              </Button>
             </>
           )}
         </p>
@@ -196,12 +195,11 @@ export const AgentProfileCard: FC<AgentProfileCardProps> = ({ onShowInProgress, 
 
         <Button
           size="sm"
-          kind="ghost"
-          hasIconOnly
-          iconDescription={en.bugHunter.helpButtonLabel}
-          tooltipAlignment="end"
-          renderIcon={HelpIcon}
+          variant="ghost"
+          aria-label={en.bugHunter.helpButtonLabel}
+          icon={<HelpIcon aria-hidden />}
           onClick={onShowHelp}
+          iconOnly
         />
       </div>
 

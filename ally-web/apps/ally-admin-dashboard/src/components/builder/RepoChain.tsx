@@ -1,7 +1,7 @@
 import React from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
+import { Button as LinkButton } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderBuildRun, BuilderMilestone, BuilderPrFeedback, BuilderPullRequest } from "@types";
@@ -190,14 +190,14 @@ export const RepoChain: React.FC<RepoChainProps> = ({
                     (run.id === selectedRunId ? (
                       <span className="text-typography-500">{strings.showingActivity}</span>
                     ) : (
-                      <DsButton
+                      <Button
                         variant="link"
                         size="sm"
                         onClick={() => onSelectRun(run.id)}
                         aria-label={strings.showActivity(repo)}
                       >
                         {strings.activityLink}
-                      </DsButton>
+                      </Button>
                     ))}
 
                   {row.mergeRole === "merged" &&
@@ -216,9 +216,15 @@ export const RepoChain: React.FC<RepoChainProps> = ({
                   {/* When the first unmerged pull request needs a person, the
                       page's one prominent action is reading it, not merging. */}
                   {row.reviewFirst && pr?.url && (
-                    <Button size="sm" kind="primary" href={pr.url} target="_blank" rel="noreferrer">
+                    <LinkButton
+                      size="sm"
+                      kind="primary"
+                      href={pr.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       {strings.reviewOnGithub}
-                    </Button>
+                    </LinkButton>
                   )}
                   {onMerge &&
                     prRow &&
@@ -227,7 +233,9 @@ export const RepoChain: React.FC<RepoChainProps> = ({
                       row.mergeRole === "notReady") && (
                       <Button
                         size="sm"
-                        kind={row.mergeRole === "primary" && !row.reviewFirst ? "primary" : "ghost"}
+                        variant={
+                          row.mergeRole === "primary" && !row.reviewFirst ? "primary" : "ghost"
+                        }
                         // Nothing approves on anyone's behalf: GitHub's branch
                         // protection wants a review first, given on the PR.
                         title={row.workState ? strings.mergeBusyHint : strings.mergeApprovalHint}

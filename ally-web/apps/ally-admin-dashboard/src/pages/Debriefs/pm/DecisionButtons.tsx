@@ -2,8 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useApproveDebriefChangeMutation, useTurnDownDebriefChangeMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefChange } from "@types";
@@ -57,12 +57,11 @@ export const DecisionButtons: React.FC<{
   return (
     <div className="flex flex-col gap-2" data-testid="decision-buttons">
       <div className="flex flex-nowrap items-center gap-3">
-        <Button kind="primary" size="md" disabled={busy} onClick={() => void onApprove()}>
+        <Button disabled={busy} onClick={() => void onApprove()}>
           {t.approve}
         </Button>
         <Button
-          kind="danger--tertiary"
-          size="md"
+          variant="danger"
           disabled={busy}
           aria-expanded={reasonOpen}
           onClick={() => setReasonOpen(o => !o)}
@@ -82,8 +81,7 @@ export const DecisionButtons: React.FC<{
             />
           </div>
           <Button
-            kind="danger"
-            size="md"
+            variant="danger"
             disabled={busy || !reason.trim()}
             onClick={() => void onTurnDown()}
           >

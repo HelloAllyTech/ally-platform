@@ -3,8 +3,7 @@ import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
-import { TabStrip } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button, TabStrip } from "@ally-ui-mono/design-system";
 import { Checkbox, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { RootState } from "@store";
@@ -165,7 +164,6 @@ const CrisisCopyCard: React.FC<CardProps> = ({
         {canEdit && (
           <>
             <Button
-              kind="primary"
               size="sm"
               disabled={!dirty || tooShort || tooLong || isWorking}
               onClick={() => setSaveOpen(true)}
@@ -173,19 +171,19 @@ const CrisisCopyCard: React.FC<CardProps> = ({
               {strings.save}
             </Button>
             {dirty && (
-              <Button kind="ghost" size="sm" onClick={() => setDraft(saved)}>
+              <Button variant="ghost" size="sm" onClick={() => setDraft(saved)}>
                 {strings.reset}
               </Button>
             )}
             {row && onWithdraw && (
-              <Button kind="danger--tertiary" size="sm" onClick={() => setWithdrawOpen(true)}>
+              <Button variant="danger" size="sm" onClick={() => setWithdrawOpen(true)}>
                 {strings.withdraw}
               </Button>
             )}
           </>
         )}
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
           aria-expanded={previewOpen}
           onClick={() => setPreviewOpen(open => !open)}

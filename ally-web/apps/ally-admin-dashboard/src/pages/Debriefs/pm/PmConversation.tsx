@@ -8,7 +8,6 @@ import {
   useLazyGetPmConversationQuery,
   useSendPmMessageMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { PmAbout, PmMessage } from "@types";
@@ -233,15 +232,15 @@ export const PmConversation: React.FC<{
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setText(e.target.value)}
             />
           </div>
-          <Button
-            kind="primary"
+          <DsButton
+            variant="primary"
             size="md"
             type="button"
             disabled={sending.isLoading || !text.trim()}
             onClick={() => void submit(text)}
           >
             {c.send}
-          </Button>
+          </DsButton>
         </form>
       </div>
     </section>

@@ -23,7 +23,6 @@ import {
 } from "@api";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { AgentAvatar } from "@components/agent-avatar";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import {
@@ -670,22 +669,22 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
             <DecisionActions>
               {canActHere && finding.status === BugFindingStatus.PENDING_APPROVAL && (
                 <>
-                  <Button
+                  <DsButton
                     size="sm"
-                    kind="primary"
+                    variant="primary"
                     disabled={isApproving}
                     onClick={() => setConfirmAction("approve")}
                   >
                     {en.bugHunter.drawerApprove}
-                  </Button>
-                  <Button
+                  </DsButton>
+                  <DsButton
                     size="sm"
-                    kind="danger--tertiary"
+                    variant="danger"
                     disabled={isRejecting}
                     onClick={() => setConfirmAction("reject")}
                   >
                     {en.bugHunter.drawerReject}
-                  </Button>
+                  </DsButton>
                 </>
               )}
 
@@ -694,33 +693,33 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                   so this is a shortcut past a trip to GitHub, not past a gate. */}
               {canActHere &&
                 ((finding.status === BugFindingStatus.PR_OPENED && finding.prUrl) || mergeStep) && (
-                  <Button
+                  <DsButton
                     size="sm"
-                    kind="primary"
+                    variant="primary"
                     disabled={isMerging}
                     onClick={() => setConfirmAction("merge")}
                   >
                     {en.bugHunter.drawerMerge}
-                  </Button>
+                  </DsButton>
                 )}
 
               {canActHere && finding.releasable && (
-                <Button
+                <DsButton
                   size="sm"
-                  kind="primary"
+                  variant="primary"
                   disabled={isReleasing}
                   onClick={() => setConfirmAction("release")}
                 >
                   {finding.status === BugFindingStatus.RELEASE_FAILED
                     ? en.bugHunter.drawerReleaseRetry
                     : en.bugHunter.drawerRelease}
-                </Button>
+                </DsButton>
               )}
 
               {canStartSession && FIX_SESSION_PRIMARY_STATUSES.includes(finding.status) && (
-                <Button
+                <DsButton
                   size="sm"
-                  kind="primary"
+                  variant="primary"
                   disabled={isStartingSession}
                   onClick={() => setConfirmAction("fixSession")}
                 >
@@ -730,7 +729,7 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                   finding.status === BugFindingStatus.CANCELLED
                     ? en.bugHunter.drawerRetryFixSession
                     : en.bugHunter.drawerStartFixSession}
-                </Button>
+                </DsButton>
               )}
             </DecisionActions>
           </div>

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
+  Button,
   Field,
   Input,
   NumberField,
@@ -22,7 +23,6 @@ import {
   useRunPmAgentLessonsMutation,
   useUpdatePmAgentMemoryMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import type { PmAgentStateResponse, PmLesson, PmSettingsPatch } from "@types";
 
 import { usePmAgentAccess } from "./access";
@@ -239,7 +239,7 @@ const SettingsSection: React.FC<{ state: PmAgentStateResponse }> = ({ state }) =
           </div>
 
           <div>
-            <Button size="md" disabled={controls.saving} onClick={submit}>
+            <Button disabled={controls.saving} onClick={submit}>
               {a.save}
             </Button>
           </div>
@@ -343,7 +343,7 @@ const FactRow: React.FC<{ id: string; value: string; active?: boolean }> = ({
             </Button>
             <Button
               size="sm"
-              kind="ghost"
+              variant="ghost"
               onClick={() => {
                 setEditing(false);
                 setText(value);
@@ -364,10 +364,10 @@ const FactRow: React.FC<{ id: string; value: string; active?: boolean }> = ({
           </p>
           {canConfigure && (
             <span className="flex gap-1">
-              <Button size="sm" kind="tertiary" onClick={() => setEditing(true)}>
+              <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
                 {a.memoryEdit}
               </Button>
-              <Button size="sm" kind="ghost" onClick={del}>
+              <Button size="sm" variant="ghost" onClick={del}>
                 {a.memoryRemove}
               </Button>
             </span>
@@ -443,7 +443,7 @@ const LessonRow: React.FC<{ lesson: PmLesson }> = ({ lesson }) => {
             </Button>
             <Button
               size="sm"
-              kind="ghost"
+              variant="ghost"
               onClick={() => {
                 setEditing(false);
                 setText(lesson.text);
@@ -486,10 +486,10 @@ const LessonRow: React.FC<{ lesson: PmLesson }> = ({ lesson }) => {
             aria-label={a.lessonRemovePrompt}
           >
             <span className="text-sm text-typography-800">{a.lessonRemovePrompt}</span>
-            <Button size="sm" kind="danger" onClick={del}>
+            <Button size="sm" variant="danger" onClick={del}>
               {a.lessonRemoveConfirm}
             </Button>
-            <Button size="sm" kind="ghost" onClick={() => setRemoving(false)}>
+            <Button size="sm" variant="ghost" onClick={() => setRemoving(false)}>
               {a.lessonCancel}
             </Button>
           </div>
@@ -499,7 +499,7 @@ const LessonRow: React.FC<{ lesson: PmLesson }> = ({ lesson }) => {
               <>
                 <Button
                   size="sm"
-                  kind={lesson.requiresConfirm ? "primary" : "tertiary"}
+                  variant={lesson.requiresConfirm ? "primary" : "secondary"}
                   disabled={confirming}
                   onClick={keep}
                 >
@@ -513,10 +513,10 @@ const LessonRow: React.FC<{ lesson: PmLesson }> = ({ lesson }) => {
             )}
             {canConfigure && (
               <>
-                <Button size="sm" kind="tertiary" onClick={() => setEditing(true)}>
+                <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
                   {a.lessonEdit}
                 </Button>
-                <Button size="sm" kind="ghost" onClick={() => setRemoving(true)}>
+                <Button size="sm" variant="ghost" onClick={() => setRemoving(true)}>
                   {a.lessonRemove}
                 </Button>
               </>
@@ -546,7 +546,7 @@ const LessonsSection: React.FC<{ lessons: PmLesson[] }> = ({ lessons }) => {
         <h3 className="text-base font-semibold text-typography-900">{a.lessonsTitle}</h3>
         {canConfigure && (
           <span className="flex items-center gap-1">
-            <Button kind="tertiary" size="sm" disabled={running} onClick={run}>
+            <Button variant="secondary" size="sm" disabled={running} onClick={run}>
               {running ? a.lessonsRunning : a.lessonsRun}
             </Button>
             <InfoTip label={a.lessonsRunTip} ariaLabel="About running the lesson review" />

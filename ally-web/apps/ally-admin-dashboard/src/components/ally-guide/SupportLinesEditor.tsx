@@ -3,7 +3,6 @@ import React, { useState } from "react";
 import { Trash } from "@icons";
 
 import { Button as DsButton, TabStrip } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { AllyGuideLanguage } from "@types";
@@ -186,14 +185,13 @@ export const SupportLinesEditor: React.FC<SupportLinesEditorProps> = ({
 
       {!disabled && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button
-            kind="tertiary"
-            size="md"
+          <DsButton
+            variant="secondary"
             disabled={atCap}
             onClick={() => setLines([...lines, emptyLine()])}
           >
             {strings.add}
-          </Button>
+          </DsButton>
           {atCap && (
             <span className="text-xs text-typography-700">
               {strings.capReached(MAX_LINES_PER_LANGUAGE)}

@@ -2,9 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { FilePicker } from "@ally-ui-mono/design-system";
+import { Button, FilePicker } from "@ally-ui-mono/design-system";
 import { useImportStrategyTargetsMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import type { StrategyTargetsImportResult } from "@types";
 import { getErrorMessage } from "@utils";
@@ -138,7 +137,7 @@ export const TargetsUpload: React.FC<{ primary?: boolean }> = ({ primary = false
             >
               {busy === "adding" ? t.adding : t.confirm}
             </Button>
-            <Button kind="ghost" size="sm" disabled={busy === "adding"} onClick={reset}>
+            <Button variant="ghost" size="sm" disabled={busy === "adding"} onClick={reset}>
               {t.cancel}
             </Button>
           </div>

@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Field, NumberField } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button, Field, NumberField } from "@ally-ui-mono/design-system";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import type { PmAgentStateResponse, PmSettingsPatch } from "@types";
 
@@ -115,7 +114,7 @@ export const StatusBanner: React.FC<StatusBannerProps> = ({
             {reason}
           </p>
           {canConfigure && (
-            <Button size="sm" kind="tertiary" onClick={onOpenSettings}>
+            <Button size="sm" variant="secondary" onClick={onOpenSettings}>
               {copy.openSettings}
             </Button>
           )}
@@ -173,7 +172,7 @@ export const EmptyPanel: React.FC<{
         {message}
       </p>
       {kind === "none" && canConfigure && (
-        <Button kind="tertiary" size="md" disabled={disabled || running} onClick={onRunNow}>
+        <Button variant="secondary" size="md" disabled={disabled || running} onClick={onRunNow}>
           {copy.runNow}
         </Button>
       )}
@@ -249,7 +248,7 @@ export const SetupPanel: React.FC<SetupPanelProps> = ({ state, saving, onSave })
         </Field>
       </div>
       <div>
-        <Button size="md" disabled={saving} onClick={submit}>
+        <Button disabled={saving} onClick={submit}>
           {copy.setupStart}
         </Button>
       </div>

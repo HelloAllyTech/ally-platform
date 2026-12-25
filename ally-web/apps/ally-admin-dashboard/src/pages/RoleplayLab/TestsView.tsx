@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetRoleplayLabPracticeCallsQuery,
   useGetRoleplayLabRoleplaysQuery,
@@ -9,7 +10,6 @@ import {
   type RoleplayLabTestCase,
   type RoleplayLabTests,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
@@ -49,7 +49,7 @@ export const TestsView: React.FC<TestsViewProps> = ({ code, onBack }) => {
 
   const back = (
     <div>
-      <Button kind="ghost" size="sm" onClick={onBack}>
+      <Button variant="ghost" size="sm" onClick={onBack}>
         {t.back}
       </Button>
     </div>
@@ -60,7 +60,7 @@ export const TestsView: React.FC<TestsViewProps> = ({ code, onBack }) => {
       <div className="flex flex-col items-start gap-3">
         {back}
         <ErrorNote>{en.roleplayLab.loadFailed}</ErrorNote>
-        <Button kind="tertiary" size="md" onClick={() => refetch()}>
+        <Button variant="secondary" onClick={() => refetch()}>
           {en.roleplayLab.retry}
         </Button>
       </div>

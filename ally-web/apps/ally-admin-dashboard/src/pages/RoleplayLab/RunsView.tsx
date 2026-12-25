@@ -7,7 +7,6 @@ import {
   useGetRoleplayLabRunsQuery,
   type RoleplayLabRunSummary,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
@@ -137,9 +136,9 @@ const RunsPage: React.FC<{
     return note(
       <span className="flex items-center gap-3">
         {t.loadFailed}
-        <Button kind="ghost" size="sm" onClick={() => refetch()}>
+        <DsButton variant="ghost" size="sm" onClick={() => refetch()}>
           {en.roleplayLab.retry}
-        </Button>
+        </DsButton>
       </span>,
     );
   }
@@ -153,9 +152,9 @@ const RunsPage: React.FC<{
       {last && data?.nextBefore ? (
         <tr>
           <td colSpan={7} className="px-3 py-2">
-            <Button kind="ghost" size="sm" onClick={() => onOlder(data.nextBefore as number)}>
+            <DsButton variant="ghost" size="sm" onClick={() => onOlder(data.nextBefore as number)}>
               {t.older}
-            </Button>
+            </DsButton>
           </td>
         </tr>
       ) : null}
@@ -234,18 +233,18 @@ export const RunDetail: React.FC<{ runRef: string; onBack: () => void }> = ({ ru
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <Button kind="ghost" size="sm" onClick={onBack}>
+        <DsButton variant="ghost" size="sm" onClick={onBack}>
           {t.back}
-        </Button>
+        </DsButton>
       </div>
       {isLoading && <p className="text-sm text-typography-500">{t.loading}</p>}
       {isError && (
         <div className="flex flex-col items-start gap-3">
           <ErrorNote>{notFound ? t.notFound : t.loadFailed}</ErrorNote>
           {!notFound && (
-            <Button kind="tertiary" size="md" onClick={() => refetch()}>
+            <DsButton variant="secondary" size="md" onClick={() => refetch()}>
               {en.roleplayLab.retry}
-            </Button>
+            </DsButton>
           )}
         </div>
       )}

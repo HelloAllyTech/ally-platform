@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 
-import { Combobox, Field, Select } from "@ally-ui-mono/design-system";
+import { Combobox, Field, Select, Button } from "@ally-ui-mono/design-system";
 import { useGetStrategyTargetsQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, Tag, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { StrategyTargetOrg, StrategyTargetsQuery } from "@types";
@@ -103,7 +102,7 @@ const Row: React.FC<{ org: StrategyTargetOrg; showContacts: boolean; columns: nu
         )}
         <td className="py-2 text-right">
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             aria-expanded={open}
             aria-label={open ? t.hideDetailsLabel(org.name) : t.detailsLabel(org.name)}
@@ -263,7 +262,7 @@ export const TargetsTable: React.FC<{ showContacts: boolean; hasFocus: boolean }
       ) : isError || !data ? (
         <div className="flex items-center gap-3" role="alert">
           <p className="m-0 text-sm text-typography-900">{t.listFailed}</p>
-          <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+          <Button variant="secondary" size="sm" onClick={() => void refetch()}>
             {t.retry}
           </Button>
         </div>
@@ -318,7 +317,7 @@ export const TargetsTable: React.FC<{ showContacts: boolean; hasFocus: boolean }
             <span>{t.showing(from, to, total)}</span>
             <div className="flex gap-2">
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 disabled={page <= 1}
                 onClick={() => setPage(p => Math.max(1, p - 1))}
@@ -326,7 +325,7 @@ export const TargetsTable: React.FC<{ showContacts: boolean; hasFocus: boolean }
                 {t.prev}
               </Button>
               <Button
-                kind="ghost"
+                variant="ghost"
                 size="sm"
                 disabled={page >= pages}
                 onClick={() => setPage(p => Math.min(pages, p + 1))}

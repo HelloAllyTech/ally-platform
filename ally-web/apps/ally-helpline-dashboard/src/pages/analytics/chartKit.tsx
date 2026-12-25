@@ -2,8 +2,7 @@ import { ReactNode } from "react";
 
 import { ScaleTypes } from "@carbon/charts";
 
-import { Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
-import { Button } from "@src/design-system-v2/adapters/Button";
+import { Button, Card, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
 
 /**
  * Analytics chart kit for the Organization Metrics dashboard — adapted from
@@ -198,7 +197,7 @@ export const ChartCard = ({
             {errorSubtitle}
           </InlineMessage>
           {onRetry && (
-            <Button kind="tertiary" size="sm" onClick={onRetry}>
+            <Button variant="secondary" size="sm" onClick={onRetry}>
               {retryLabel}
             </Button>
           )}

@@ -12,7 +12,6 @@ import {
   type RoleplayLabAudience,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -59,8 +58,8 @@ export const LabAudienceControl: React.FC<LabAudienceControlProps> = ({
         <span className={audience?.kind === "hidden" || !audience ? "text-typography-500" : ""}>
           {audienceSummary(audience)}
         </span>
-        <Button
-          kind="ghost"
+        <DsButton
+          variant="ghost"
           size="sm"
           aria-label={`${t.label}: ${title}`}
           onClick={() => {
@@ -71,7 +70,7 @@ export const LabAudienceControl: React.FC<LabAudienceControlProps> = ({
           }}
         >
           {en.roleplayLabRelease.whoSees}
-        </Button>
+        </DsButton>
       </span>
     );
   }
@@ -142,17 +141,17 @@ export const LabAudienceControl: React.FC<LabAudienceControlProps> = ({
         </p>
       ) : null}
       <div className="flex gap-2">
-        <Button kind="primary" size="sm" disabled={saving.isLoading} onClick={submit}>
+        <DsButton variant="primary" size="sm" disabled={saving.isLoading} onClick={submit}>
           {saving.isLoading ? en.roleplayLabRelease.saving : en.roleplayLabRelease.save}
-        </Button>
-        <Button
-          kind="ghost"
+        </DsButton>
+        <DsButton
+          variant="ghost"
           size="sm"
           disabled={saving.isLoading}
           onClick={() => setEditing(false)}
         >
           {en.roleplayLabRelease.cancel}
-        </Button>
+        </DsButton>
       </div>
     </fieldset>
   );

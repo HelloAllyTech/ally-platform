@@ -13,6 +13,7 @@ import remarkGfm from "remark-gfm";
 
 import {
   Accordion,
+  Button,
   Card,
   RowButton,
   Skeleton,
@@ -32,7 +33,6 @@ import {
 } from "@api";
 import { sharedMarkdownComponents } from "@components";
 import { LineChart, ScatterChart, SimpleBarChart, StackedBarChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -263,21 +263,21 @@ const FeedbackButtons = ({
     <div className="flex flex-col items-end">
       <div role="group" aria-label={strings.feedbackLabel} className="flex items-center">
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
-          hasIconOnly
-          iconDescription={strings.feedbackUp}
-          renderIcon={value === "up" ? ThumbsUpFilled : ThumbsUp}
+          iconOnly
+          aria-label={strings.feedbackUp}
+          icon={value === "up" ? <ThumbsUpFilled aria-hidden /> : <ThumbsUp aria-hidden />}
           aria-pressed={value === "up"}
           disabled={isLoading}
           onClick={() => void choose("up")}
         />
         <Button
-          kind="ghost"
+          variant="ghost"
           size="sm"
-          hasIconOnly
-          iconDescription={strings.feedbackDown}
-          renderIcon={value === "down" ? ThumbsDownFilled : ThumbsDown}
+          iconOnly
+          aria-label={strings.feedbackDown}
+          icon={value === "down" ? <ThumbsDownFilled aria-hidden /> : <ThumbsDown aria-hidden />}
           aria-pressed={value === "down"}
           disabled={isLoading}
           onClick={() => void choose("down")}
@@ -392,10 +392,11 @@ const AgentAnswer = ({
           <div className="flex flex-wrap gap-2">
             {response.followUps.map(followUp => (
               <Button
+                align="start"
+                wrap
                 key={followUp}
-                kind="ghost"
+                variant="ghost"
                 size="sm"
-                className="text-left max-sm:!max-w-full"
                 onClick={() => onFollowUp(followUp)}
               >
                 {followUp}
@@ -480,10 +481,10 @@ const ConversationSidebar = ({
       className="flex flex-col gap-2 md:w-64 md:shrink-0 md:border-r md:border-border-light md:pr-3"
     >
       <Button
-        kind="tertiary"
+        fullWidth
+        variant="secondary"
         size="sm"
-        className="w-full max-w-full"
-        renderIcon={Add}
+        icon={<Add aria-hidden />}
         disabled={disabled}
         onClick={onNew}
       >
@@ -707,13 +708,7 @@ export const AnalyticsAgentTab = () => {
               <p className="text-sm text-typography-600 mt-1">{strings.emptySubtitle}</p>
               <div className="flex flex-col items-start gap-1 mt-3">
                 {strings.samples.map(sample => (
-                  <Button
-                    key={sample}
-                    kind="ghost"
-                    size="sm"
-                    className="max-sm:!max-w-full"
-                    onClick={() => submit(sample)}
-                  >
+                  <Button key={sample} variant="ghost" size="sm" onClick={() => submit(sample)}>
                     {sample}
                   </Button>
                 ))}
@@ -791,16 +786,17 @@ export const AnalyticsAgentTab = () => {
               }}
             />
           </div>
-          <Button
-            kind="primary"
-            size="md"
-            className="shrink-0"
-            renderIcon={Send}
-            disabled={isLoading || opening || !draft.trim()}
-            onClick={() => void submit(draft)}
-          >
-            {isLoading ? strings.sending : strings.send}
-          </Button>
+          <div className="shrink-0">
+            <Button
+              variant="primary"
+              size="md"
+              icon={<Send aria-hidden />}
+              disabled={isLoading || opening || !draft.trim()}
+              onClick={() => void submit(draft)}
+            >
+              {isLoading ? strings.sending : strings.send}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

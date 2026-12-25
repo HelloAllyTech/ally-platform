@@ -2,13 +2,13 @@ import React from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useDismissPmAgentCardMutation,
   useFileAnywayPmAgentCardMutation,
   useGetPmAgentTrackingQuery,
   useRetryPmAgentCardMutation,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import type { PmCard, PmImpactCheck, PmImpactSummary } from "@types";
 
@@ -291,7 +291,7 @@ export const TrackingView: React.FC = () => {
     return (
       <div className="flex items-center gap-3" role="alert">
         <p className="text-sm text-red-700">{copy.tracking.loadError}</p>
-        <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => refetch()}>
           {copy.retryLoad}
         </Button>
       </div>

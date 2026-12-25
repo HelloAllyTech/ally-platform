@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 
-import { Button as DsButton, Combobox, NumberField } from "@ally-ui-mono/design-system";
+import { Button, Combobox, NumberField } from "@ally-ui-mono/design-system";
 import { useCreateDebriefAgentsChangesMutation, useGetDebriefAgentsConfigQuery } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -23,7 +22,7 @@ const NONE = "";
 
 const Help: React.FC<{ label: string }> = ({ label }) => (
   <Tooltip label={label} align="top">
-    <DsButton variant="ghost" size="xs" iconOnly aria-label={label} icon={<TooltipIcon />} />
+    <Button variant="ghost" size="xs" iconOnly aria-label={label} icon={<TooltipIcon />} />
   </Tooltip>
 );
 
@@ -703,14 +702,14 @@ export const AgentsSection: React.FC = () => {
               />
               <div className="flex flex-nowrap items-center gap-2">
                 <Button
-                  kind="primary"
+                  variant="primary"
                   size="md"
                   disabled={creating.isLoading}
                   onClick={() => void submit()}
                 >
                   {creating.isLoading ? s.bar.creating : s.bar.create}
                 </Button>
-                <Button kind="ghost" size="md" disabled={creating.isLoading} onClick={discard}>
+                <Button variant="ghost" size="md" disabled={creating.isLoading} onClick={discard}>
                   {s.bar.discard}
                 </Button>
               </div>

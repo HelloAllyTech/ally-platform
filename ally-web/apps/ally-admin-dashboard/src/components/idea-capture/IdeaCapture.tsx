@@ -4,13 +4,8 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import {
-  Button as DsButton,
-  Tooltip as DsTooltip,
-  TooltipProvider,
-} from "@ally-ui-mono/design-system";
+import { Button, Tooltip as DsTooltip, TooltipProvider } from "@ally-ui-mono/design-system";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS, useAnalytics } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES } from "@constants";
 import { useUser } from "@hooks";
@@ -371,7 +366,7 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
             {/* top bar */}
             <div className="flex items-center justify-between">
               <span className="text-xs uppercase tracking-[0.18em] text-white/50">New idea</span>
-              <DsButton
+              <Button
                 variant="secondary"
                 iconOnly
                 onClick={requestClose}
@@ -500,12 +495,12 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
             <div className="mt-4 flex items-center justify-end gap-3">
               <TooltipProvider>
                 <DsTooltip label="Saves a private draft and opens it. Nothing is published.">
-                  <DsButton onClick={() => void save()} disabled={!canSave}>
+                  <Button onClick={() => void save()} disabled={!canSave}>
                     {finishing ? "Finishing…" : isSaving ? "Saving…" : "Save idea"}
                     <kbd className="hidden rounded-ds-sm bg-ds-sunken px-ds-1 ds-type-caption md:inline">
                       ⌘↵
                     </kbd>
-                  </DsButton>
+                  </Button>
                 </DsTooltip>
               </TooltipProvider>
             </div>
@@ -519,13 +514,13 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
                     You've said {wordCount(text)} words. Save them so they don't evaporate.
                   </p>
                   <div className="mt-4 flex flex-col gap-2">
-                    <DsButton onClick={() => void save()} disabled={isSaving || finishing}>
+                    <Button onClick={() => void save()} disabled={isSaving || finishing}>
                       {finishing ? "Finishing…" : isSaving ? "Saving…" : "Save idea"}
-                    </DsButton>
-                    <DsButton variant="secondary" onClick={() => setConfirmingClose(false)}>
+                    </Button>
+                    <Button variant="secondary" onClick={() => setConfirmingClose(false)}>
                       Keep editing
-                    </DsButton>
-                    <DsButton
+                    </Button>
+                    <Button
                       variant="danger"
                       onClick={() => {
                         if (textRef.current.trim()) {
@@ -539,7 +534,7 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
                       }}
                     >
                       Discard
-                    </DsButton>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -578,11 +573,10 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
       <>
         <Button
           ref={buttonRef}
-          kind="primary"
+          variant="primary"
           size="sm"
           onClick={open}
           data-testid="idea-capture-button"
-          className={className}
         >
           {label}
         </Button>
@@ -595,7 +589,7 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
     <>
       <span className={`inline-flex ${className}`}>
         <Tooltip label="New idea" align="right">
-          <DsButton
+          <Button
             ref={buttonRef}
             variant="ghost"
             size={size === "lg" ? "lg" : "md"}

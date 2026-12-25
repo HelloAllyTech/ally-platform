@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 
-import { Button as DsButton, Dialog } from "@ally-ui-mono/design-system";
+import { Button, Dialog } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextInput, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -48,10 +47,10 @@ export const AliasDialog: React.FC<AliasDialogProps> = ({
       title={title}
       footer={
         <>
-          <Button kind="tertiary" type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose} size="sm">
             {copy.cancel}
           </Button>
-          <Button kind="primary" type="submit" form="handbook-alias-form" disabled={isWorking}>
+          <Button type="submit" form="handbook-alias-form" disabled={isWorking} size="sm">
             {copy.save}
           </Button>
         </>
@@ -71,7 +70,7 @@ export const AliasDialog: React.FC<AliasDialogProps> = ({
           <span className="flex items-center gap-1 text-xs text-typography-600">
             {copy.field}
             <Tooltip label={en.handbook.actions.aliasTip} align="top">
-              <DsButton
+              <Button
                 variant="ghost"
                 size="sm"
                 iconOnly

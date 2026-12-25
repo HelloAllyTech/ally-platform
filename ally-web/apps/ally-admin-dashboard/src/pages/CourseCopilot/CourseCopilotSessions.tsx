@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useArchiveCourseCopilotSessionMutation,
   useCreateCourseCopilotSessionMutation,
@@ -10,7 +11,6 @@ import {
 } from "@api";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { formatElapsed } from "@components/course-copilot/courseCopilotFormat";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ButtonVariant } from "@components/types";
@@ -188,7 +188,7 @@ const SessionCard: React.FC<{
       <div className="mt-3 flex items-center justify-end gap-2 border-t border-neutral-100 pt-3">
         {onArchive && (
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             onClick={(event: React.MouseEvent) => {
               // The card itself opens the session; this must not.
@@ -200,7 +200,6 @@ const SessionCard: React.FC<{
           </Button>
         )}
         <Button
-          kind="primary"
           size="sm"
           onClick={(event: React.MouseEvent) => {
             event.stopPropagation();
@@ -311,12 +310,7 @@ export const CourseCopilotSessions: React.FC<EmbeddedProps> = ({ embedded = fals
             </Link>
           )}
         </div>
-        <Button
-          kind="primary"
-          size="md"
-          disabled={isCreating}
-          onClick={() => void handleNewCourse()}
-        >
+        <Button disabled={isCreating} onClick={() => void handleNewCourse()}>
           {strings.newCourse}
         </Button>
       </div>
@@ -346,12 +340,7 @@ export const CourseCopilotSessions: React.FC<EmbeddedProps> = ({ embedded = fals
             <h2 className="text-base font-semibold text-typography-900">{list.emptyTitle}</h2>
             <p className="max-w-xl text-sm text-typography-600">{list.emptyBody}</p>
             <p className="max-w-xl text-sm text-typography-600">{list.empty}</p>
-            <Button
-              kind="primary"
-              size="sm"
-              disabled={isCreating}
-              onClick={() => void handleNewCourse()}
-            >
+            <Button size="sm" disabled={isCreating} onClick={() => void handleNewCourse()}>
               {strings.newCourse}
             </Button>
           </div>

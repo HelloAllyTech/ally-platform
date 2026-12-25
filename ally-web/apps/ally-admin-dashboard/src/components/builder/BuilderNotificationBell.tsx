@@ -3,9 +3,8 @@ import { FC, useEffect, useRef, useState } from "react";
 import { Notification } from "@icons";
 import { useNavigate } from "react-router-dom";
 
-import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { useGetBuilderNotificationsQuery, useMarkBuilderNotificationsReadMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
 import { BuilderNotification } from "@types";
 import { formatDateTime } from "@utils";
@@ -52,7 +51,7 @@ export const BuilderNotificationBell: FC = () => {
 
   return (
     <div ref={containerRef} className="relative">
-      <DsButton
+      <Button
         variant="ghost"
         iconOnly
         icon={<Notification className="h-5 w-5" />}
@@ -77,7 +76,7 @@ export const BuilderNotificationBell: FC = () => {
           <div className="flex items-center justify-between gap-2 border-b border-border-light px-4 py-3">
             <span className="text-sm font-semibold text-typography-900">{strings.title}</span>
             {unread > 0 && (
-              <Button size="sm" kind="ghost" disabled={isClearing} onClick={handleMarkAllRead}>
+              <Button size="sm" variant="ghost" disabled={isClearing} onClick={handleMarkAllRead}>
                 {strings.markAllRead}
               </Button>
             )}

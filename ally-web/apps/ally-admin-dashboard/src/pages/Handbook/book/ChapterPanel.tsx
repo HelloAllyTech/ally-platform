@@ -2,14 +2,13 @@ import React, { useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { SidePanel, TabStrip } from "@ally-ui-mono/design-system";
+import { SidePanel, TabStrip, Button } from "@ally-ui-mono/design-system";
 import {
   useGetHandbookChapterQuery,
   useSetHandbookChangeGradeMutation,
   useSetHandbookChapterHiddenMutation,
   type HandbookChapter,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown as CarbonDropdown } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -54,7 +53,7 @@ export const ChapterPanel: React.FC<ChapterPanelProps> = ({ slug, nodeId, onClos
         ) : query.isError || !chapter ? (
           <div role="alert" className="flex flex-col items-start gap-2">
             <p className="text-sm text-typography-900">{copy.loadFailed}</p>
-            <Button kind="tertiary" size="sm" onClick={() => void query.refetch()}>
+            <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
               {copy.retry}
             </Button>
           </div>
@@ -106,7 +105,7 @@ const ChapterDetail: React.FC<{ slug: string; chapter: HandbookChapter }> = ({ s
         )}
         <div className="flex items-center gap-2">
           <Button
-            kind={chapter.hidden ? "primary" : "danger--tertiary"}
+            variant={chapter.hidden ? "primary" : "danger"}
             size="sm"
             disabled={hiddenState.isLoading}
             onClick={toggleHidden}

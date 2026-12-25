@@ -27,7 +27,6 @@ import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill, PillTone } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideSyntheticRun } from "@types";
@@ -192,9 +191,9 @@ export const SyntheticPanel: React.FC = () => {
           <InfoTip label={strings.help} ariaLabel="About synthetic monitoring" />
         </div>
         {canEdit && (
-          <Button kind="tertiary" size="md" onClick={() => setRunOpen(true)}>
+          <DsButton variant="secondary" onClick={() => setRunOpen(true)}>
             {strings.run}
-          </Button>
+          </DsButton>
         )}
       </div>
 

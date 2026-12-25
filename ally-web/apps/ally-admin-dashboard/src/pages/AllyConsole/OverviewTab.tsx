@@ -1,15 +1,16 @@
 import React, { useState } from "react";
 
 import {
+  Button,
   Card,
   Skeleton,
-  TabStrip,
   TableBody,
   TableCell,
   TableFrame,
   TableHead,
   TableHeader,
   TableRow,
+  TabStrip,
 } from "@ally-ui-mono/design-system";
 import { useGetAllyGuideAlertCountsQuery, useGetAllyGuideOverviewQuery } from "@api";
 import {
@@ -21,7 +22,6 @@ import {
 } from "@components/ally-guide/allyGuideFormat";
 import { ErrorPanel, EmptyPanel } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { AllyGuideOverview } from "@types";
 import { formatDate } from "@utils";
@@ -77,9 +77,11 @@ const AlertsTile: React.FC<{ onOpenAlerts: () => void }> = ({ onOpenAlerts }) =>
               : strings.ofTotal(data.total)
       }
     >
-      <Button kind="ghost" size="sm" className="mt-1 self-start !px-0" onClick={onOpenAlerts}>
-        {strings.review}
-      </Button>
+      <div className="mt-1 self-start">
+        <Button variant="ghost" size="sm" onClick={onOpenAlerts}>
+          {strings.review}
+        </Button>
+      </div>
     </StatTile>
   );
 };
@@ -162,9 +164,11 @@ const OverviewBody: React.FC<{
               {strings.tiles.canaryDetail(releaseVersionLabel(canary.version), canary.percent)}
             </div>
           )}
-          <Button kind="ghost" size="sm" className="mt-1 self-start !px-0" onClick={onOpenReleases}>
-            {strings.tiles.openReleases}
-          </Button>
+          <div className="mt-1 self-start">
+            <Button variant="ghost" size="sm" onClick={onOpenReleases}>
+              {strings.tiles.openReleases}
+            </Button>
+          </div>
         </StatTile>
         <AlertsTile onOpenAlerts={onOpenAlerts} />
       </div>

@@ -4,7 +4,6 @@ import { toast } from "sonner";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BuilderPrdReview, BuilderPrdReviewFinding } from "@types";
@@ -120,9 +119,9 @@ export const PrdReviewFindings: React.FC<PrdReviewFindingsProps> = ({
 
       {editable && onDismiss && dismissingId !== finding.id && (
         <div className="mt-1 flex justify-end">
-          <Button kind="ghost" size="sm" onClick={() => startDismiss(finding.id)}>
+          <DsButton variant="ghost" size="sm" onClick={() => startDismiss(finding.id)}>
             {strings.dismiss}
-          </Button>
+          </DsButton>
         </div>
       )}
       {editable && onDismiss && dismissingId === finding.id && (
@@ -140,22 +139,22 @@ export const PrdReviewFindings: React.FC<PrdReviewFindingsProps> = ({
             }
           />
           <div className="flex justify-end gap-2">
-            <Button
-              kind="secondary"
+            <DsButton
+              variant="secondary"
               size="sm"
               disabled={submitting}
               onClick={() => setDismissingId(null)}
             >
               {en.builder.prd.cancel}
-            </Button>
-            <Button
-              kind="primary"
+            </DsButton>
+            <DsButton
+              variant="primary"
               size="sm"
               disabled={submitting || reason.trim().length < DISMISS_REASON_MIN_CHARS}
               onClick={() => confirmDismiss(finding.id)}
             >
               {strings.confirmDismiss}
-            </Button>
+            </DsButton>
           </div>
         </div>
       )}

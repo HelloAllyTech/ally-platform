@@ -4,6 +4,7 @@ import { RoomAudioRenderer, RoomContext } from "@livekit/components-react";
 import { Room } from "livekit-client";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   CallScreen,
   ErrorNote,
@@ -18,7 +19,6 @@ import {
 } from "@api";
 import { LIVEKIT_CONFIG, ROUTES } from "@constants";
 import { useUser } from "@hooks";
-import { Button } from "@src/design-system-v2/adapters/Button";
 import { readTrackContext, trackHomeRoute } from "@utils";
 
 import {
@@ -93,7 +93,7 @@ export const LabRoleplayCall: React.FC = () => {
       <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6 font-primary">
         <ErrorNote>{LAB_ROLEPLAY_TEXT.loadFailed}</ErrorNote>
         <div>
-          <Button kind="tertiary" size="md" onClick={back}>
+          <Button variant="secondary" size="md" onClick={back}>
             {backLabel}
           </Button>
         </div>
@@ -117,7 +117,7 @@ export const LabRoleplayCall: React.FC = () => {
           <h1 className="font-secondary text-2xl text-typography-900">{brief.title}</h1>
           <ErrorNote>{LAB_ROLEPLAY_TEXT.updatingLong}</ErrorNote>
           <div>
-            <Button kind="tertiary" size="md" onClick={back}>
+            <Button variant="secondary" size="md" onClick={back}>
               {backLabel}
             </Button>
           </div>

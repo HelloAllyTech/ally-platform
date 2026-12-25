@@ -4,7 +4,7 @@ import { MoreVertical } from "lucide-react";
 import { toast } from "sonner";
 
 import {
-  Button as DsButton,
+  Button,
   Checkbox,
   Menu,
   Progress,
@@ -23,7 +23,6 @@ import {
   type HandbookSource,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -161,7 +160,7 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg text-typography-900">{copy.heading}</h2>
         {rows.length > 0 && (
-          <Button kind="primary" size="md" onClick={onChooseFiles}>
+          <Button variant="primary" size="md" onClick={onChooseFiles}>
             {en.handbook.drop.chooseMore}
           </Button>
         )}
@@ -185,13 +184,13 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
             >
               <span className="text-sm text-typography-900">{copy.selected(chosen.length)}</span>
               {retryable.length > 0 && (
-                <Button kind="tertiary" size="sm" onClick={() => void retryMany(retryable)}>
+                <Button variant="secondary" size="sm" onClick={() => void retryMany(retryable)}>
                   {copy.retrySelected}
                 </Button>
               )}
               <Tooltip description={en.handbook.actions.removeTip} align="bottom">
                 <Button
-                  kind="danger--tertiary"
+                  variant="danger"
                   size="sm"
                   onClick={() => {
                     setRemoveFailed(false);
@@ -201,7 +200,7 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
                   {copy.removeSelected}
                 </Button>
               </Tooltip>
-              <Button kind="ghost" size="sm" onClick={() => setSelected(new Set())}>
+              <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
                 {copy.clearSelection}
               </Button>
             </div>
@@ -365,7 +364,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
                 {sessionName}
               </span>
               <Tooltip label={copy.sessionName} align="top">
-                <DsButton
+                <Button
                   variant="ghost"
                   size="sm"
                   iconOnly
@@ -420,7 +419,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
         {source ? (
           <Menu
             trigger={
-              <DsButton
+              <Button
                 variant="ghost"
                 size="sm"
                 iconOnly
@@ -448,11 +447,11 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
         ) : uploadFailed ? (
           <div className="flex gap-2">
             {entry?.retryable && (
-              <Button kind="tertiary" size="sm" onClick={onRetryUpload}>
+              <Button variant="secondary" size="sm" onClick={onRetryUpload}>
                 {en.handbook.actions.retry}
               </Button>
             )}
-            <Button kind="ghost" size="sm" onClick={onDismissUpload}>
+            <Button variant="ghost" size="sm" onClick={onDismissUpload}>
               {en.handbook.actions.dismiss}
             </Button>
           </div>

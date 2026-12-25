@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
+  Button,
   TableBody,
   TableCell,
   TableFrame,
@@ -21,7 +22,6 @@ import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
@@ -84,7 +84,7 @@ export const EvaluatorPanel: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Heading id="evaluator-nights-heading" text={strings.heading} help={strings.help} />
           {canEdit && (
-            <Button kind="tertiary" size="md" onClick={() => setRunOpen(true)}>
+            <Button variant="secondary" size="md" onClick={() => setRunOpen(true)}>
               {strings.run}
             </Button>
           )}

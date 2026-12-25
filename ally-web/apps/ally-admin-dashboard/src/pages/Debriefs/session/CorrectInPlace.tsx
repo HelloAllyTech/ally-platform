@@ -2,8 +2,8 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useCorrectDebriefRunMutation, useResolveDebriefFlagMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefCardCorrection } from "@types";
@@ -133,14 +133,12 @@ export const CorrectInPlace: React.FC<{
       </div>
       <div className="flex gap-2">
         <Button
-          kind="primary"
-          size="md"
           disabled={resolving.isLoading || correcting.isLoading || !changed || !note.trim()}
           onClick={() => void save()}
         >
           {s.save(version)}
         </Button>
-        <Button kind="ghost" size="md" onClick={onCancel}>
+        <Button variant="ghost" onClick={onCancel}>
           {en.debriefs.review.cancel}
         </Button>
       </div>

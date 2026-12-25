@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { SidePanel } from "@ally-ui-mono/design-system";
+import { Button, SidePanel } from "@ally-ui-mono/design-system";
 import {
   useCancelBuilderSessionMutation,
   useGetBuilderMilestonesQuery,
@@ -38,7 +38,6 @@ import {
   issueRunRepo,
   nextChainRepo,
 } from "@components/builder";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ErrorBoundary } from "@components/error-boundary";
@@ -507,9 +506,7 @@ export const BuilderSession: React.FC<BuilderSessionProps> = ({
 
   const startBuildAction = (
     <Button
-      kind="primary"
-      size="md"
-      className="w-full max-lg:!w-full max-lg:!max-w-none"
+      fullWidth
       // Terminal blocks a fresh start, except the states a person would
       // obviously want to build again from — see RESTARTABLE.
       disabled={(isTerminal && !canRestart) || isDirectStarting}
@@ -528,7 +525,7 @@ export const BuilderSession: React.FC<BuilderSessionProps> = ({
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-neutral-200 px-4 py-3 md:flex-nowrap">
         <div className="flex min-w-0 items-center gap-3">
           <Button
-            kind="ghost"
+            variant="ghost"
             size="sm"
             onClick={() => (onClose ? onClose() : navigate(ROUTES.BUILDER))}
           >
@@ -551,7 +548,7 @@ export const BuilderSession: React.FC<BuilderSessionProps> = ({
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0 md:flex-nowrap">
           <span className="lg:hidden">
-            <Button kind="ghost" size="sm" onClick={() => setShowPrdSheet(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setShowPrdSheet(true)}>
               {en.builder.prd.heading}
             </Button>
           </span>
@@ -559,27 +556,17 @@ export const BuilderSession: React.FC<BuilderSessionProps> = ({
             {strings.status[effectiveStatus] ?? effectiveStatus}
           </Tag>
           {continueRepo ? (
-            <Button
-              kind="primary"
-              size="sm"
-              disabled={isContinuing}
-              onClick={() => void handleContinue()}
-            >
+            <Button size="sm" disabled={isContinuing} onClick={() => void handleContinue()}>
               {strings.continueChain(continueRepo)}
             </Button>
           ) : canRestart ? (
-            <Button
-              kind="primary"
-              size="sm"
-              disabled={isDirectStarting}
-              onClick={() => void requestStart()}
-            >
+            <Button size="sm" disabled={isDirectStarting} onClick={() => void requestStart()}>
               {strings.retryBuild}
             </Button>
           ) : (
             !isTerminal && (
               <Button
-                kind="danger--tertiary"
+                variant="danger"
                 size="sm"
                 disabled={isCancelling}
                 onClick={() => setShowCancelConfirm(true)}
@@ -688,14 +675,15 @@ export const BuilderSession: React.FC<BuilderSessionProps> = ({
                     hideCloseButton
                     title={strings.sessionGone}
                   />
-                  <Button
-                    kind="tertiary"
-                    size="sm"
-                    className="mt-2"
-                    onClick={() => (onClose ? onClose() : navigate(ROUTES.BUILDER))}
-                  >
-                    {strings.newSession}
-                  </Button>
+                  <div className="mt-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => (onClose ? onClose() : navigate(ROUTES.BUILDER))}
+                    >
+                      {strings.newSession}
+                    </Button>
+                  </div>
                 </div>
               )}
 

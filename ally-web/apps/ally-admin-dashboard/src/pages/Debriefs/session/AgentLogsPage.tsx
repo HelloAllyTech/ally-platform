@@ -6,7 +6,6 @@ import { Button as DsButton, Combobox, Field, Select } from "@ally-ui-mono/desig
 import { useGetDebriefModelsQuery, useGetDebriefRunLogsQuery } from "@api";
 import { formatMs, formatUsd, releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox } from "@components/design-system-v2/adapters/Controls";
 import { en, ROUTES } from "@constants";
 import { AgentLogEntry, AgentLogsView } from "@types";
@@ -512,9 +511,9 @@ const FilterRow: React.FC<{
         />
       </div>
       <div className="ml-auto shrink-0">
-        <Button kind="tertiary" size="sm" onClick={onExpandAll}>
+        <DsButton variant="secondary" size="sm" onClick={onExpandAll}>
           {expandAll ? "Collapse all" : "Expand all"}
-        </Button>
+        </DsButton>
       </div>
     </div>
   );

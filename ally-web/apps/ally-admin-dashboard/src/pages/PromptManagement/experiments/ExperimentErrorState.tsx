@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
 
@@ -11,7 +11,7 @@ export const ExperimentErrorState: React.FC<{ message: string; onRetry: () => vo
 }) => (
   <div className="flex flex-col items-start gap-3 py-4">
     <InlineNotification kind="error" lowContrast hideCloseButton title={message} />
-    <Button kind="tertiary" size="sm" onClick={onRetry}>
+    <Button variant="secondary" size="sm" onClick={onRetry}>
       {en.common.retry}
     </Button>
   </div>

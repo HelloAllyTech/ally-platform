@@ -4,7 +4,6 @@ import { toast } from "sonner";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
@@ -42,8 +41,6 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
   const [release, releaseState] = useReleaseRoadmapPlanningMutation();
   const [ask, askState] = useAskRoadmapOwnerToPlanMutation();
   const [takeOver, takeOverState] = useTakeOverRoadmapPlanningMutation();
-  const size = fullWidth ? "lg" : "md";
-  const width = fullWidth ? "w-full max-w-none" : "";
 
   const run = async (fn: () => Promise<unknown>, ok: string, failed: string) => {
     try {
@@ -76,17 +73,17 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
         <p className="text-sm font-medium text-typography-primary">{copy.offerTitle}</p>
         <p className="text-sm text-typography-secondary">{copy.offerBody}</p>
         <span className="inline-flex items-center gap-1">
-          <Button
-            kind="secondary"
-            size={size}
-            className={width}
+          <DsButton
+            variant="secondary"
+            size="md"
+            fullWidth={fullWidth}
             disabled={askState.isLoading}
             onClick={() =>
               run(() => ask(item.code).unwrap(), copy.askOwnerDone, copy.askOwnerFailed)
             }
           >
             {copy.askOwner}
-          </Button>
+          </DsButton>
           {!fullWidth && help(copy.askOwnerHelp)}
         </span>
       </div>
@@ -96,15 +93,15 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
   if (can.takePlanning) {
     return (
       <span className="inline-flex items-center gap-1">
-        <Button
-          kind="primary"
-          size={size}
-          className={width}
+        <DsButton
+          variant="primary"
+          size="md"
+          fullWidth={fullWidth}
           disabled={takeState.isLoading}
           onClick={() => run(() => take(item.code).unwrap(), copy.taken, copy.takeFailed)}
         >
           {copy.take}
-        </Button>
+        </DsButton>
         {!fullWidth && help(copy.takeHelp)}
       </span>
     );
@@ -115,15 +112,15 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
     const byAuthor = !can.closePlan && !can.review && !can.decline;
     return (
       <span className="inline-flex items-center gap-1">
-        <Button
-          kind="secondary"
-          size={size}
-          className={width}
+        <DsButton
+          variant="secondary"
+          size="md"
+          fullWidth={fullWidth}
           disabled={releaseState.isLoading}
           onClick={() => run(() => release(item.code).unwrap(), copy.released, copy.releaseFailed)}
         >
           {byAuthor ? copy.releaseAuthor : copy.release}
-        </Button>
+        </DsButton>
         {!fullWidth && help(byAuthor ? copy.releaseAuthorHelp : copy.releaseHelp)}
       </span>
     );
@@ -137,16 +134,16 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
         <span className="text-sm text-typography-secondary">
           {copy.heldBy(item.planHolder.name)}
         </span>
-        <Button
-          kind="tertiary"
-          size={size}
+        <DsButton
+          variant="secondary"
+          size="md"
           disabled={takeOverState.isLoading}
           onClick={() =>
             run(() => takeOver(item.code).unwrap(), over.takenOver, over.takeOverFailed)
           }
         >
           {over.takeOver}
-        </Button>
+        </DsButton>
         {!fullWidth && help(over.takeOverHelp)}
       </span>
     );

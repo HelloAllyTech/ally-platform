@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { NumberField } from "@ally-ui-mono/design-system";
+import { Button, NumberField } from "@ally-ui-mono/design-system";
 import {
   useAcceptDebriefBaselineMutation,
   useGetDebriefSettingsQuery,
@@ -13,7 +13,6 @@ import { formatUsd } from "@components/ally-guide/allyGuideFormat";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefOwnerSettingSpec, DebriefSettingsView } from "@types";
@@ -144,13 +143,12 @@ export const SettingsGroups: React.FC<{
           </p>
           {canEdit && (
             <div className="flex flex-wrap gap-2">
-              <Button kind="tertiary" size="md" disabled={proposing} onClick={() => void propose()}>
+              <Button variant="secondary" disabled={proposing} onClick={() => void propose()}>
                 {proposing ? s.baselineRunning : s.runBaseline}
               </Button>
               {acceptable.length > 0 && (
                 <Button
-                  kind="secondary"
-                  size="md"
+                  variant="secondary"
                   disabled={accepting}
                   onClick={() => void acceptKeys(acceptable)}
                 >
@@ -232,7 +230,7 @@ export const SettingsGroups: React.FC<{
                       )}
                       {canEdit && view.changed.includes(k) && (
                         <Button
-                          kind="ghost"
+                          variant="ghost"
                           size="sm"
                           onClick={() => setDraft(d => ({ ...d, [k]: null }))}
                         >
@@ -246,7 +244,7 @@ export const SettingsGroups: React.FC<{
                         {p.misfit && <Pill tone="warning">{s.misfit}</Pill>}
                         {canEdit && p.value !== view.values[k] && (
                           <Button
-                            kind="ghost"
+                            variant="ghost"
                             size="sm"
                             disabled={accepting}
                             onClick={() => guarded([k], () => acceptKeys([k]))}
@@ -272,8 +270,6 @@ export const SettingsGroups: React.FC<{
       {canEdit && (
         <div>
           <Button
-            kind="primary"
-            size="md"
             disabled={saving || Object.keys(changes).length === 0}
             onClick={() => guarded(Object.keys(changes), save)}
           >

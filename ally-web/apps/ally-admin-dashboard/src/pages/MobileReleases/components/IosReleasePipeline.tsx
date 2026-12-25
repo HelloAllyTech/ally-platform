@@ -1,6 +1,6 @@
 import { FC, ReactNode } from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { IosAppStoreReviewSubmissionEntry, IosTestflightStatusResponse } from "@types";
 import { formatDateTime } from "@utils";
@@ -120,7 +120,7 @@ export const IosReleasePipeline: FC<IosReleasePipelineProps> = ({
         `Current minimum is ${currentMinIosVersion ?? "unknown"} — raising it to ${buildVersion} only makes sense once that version is live.`
       ),
       action: !isMinVersionCurrent ? (
-        <Button kind="tertiary" size="sm" onClick={onUpdateMinVersion}>
+        <Button variant="secondary" size="sm" onClick={onUpdateMinVersion}>
           Update Minimum Version
         </Button>
       ) : undefined,

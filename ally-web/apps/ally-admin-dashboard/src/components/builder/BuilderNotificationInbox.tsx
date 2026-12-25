@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 
 import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import { useGetBuilderNotificationsQuery, useMarkBuilderNotificationsReadMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en, ROUTES } from "@constants";
 import { BuilderNotification } from "@types";
 import { formatDateTime } from "@utils";
@@ -66,9 +65,9 @@ export const BuilderNotificationInbox: FC = () => {
         </span>
 
         {unread > 0 && (
-          <Button size="sm" kind="ghost" disabled={isClearing} onClick={() => markAllRead()}>
+          <DsButton size="sm" variant="ghost" disabled={isClearing} onClick={() => markAllRead()}>
             {strings.markAllRead}
-          </Button>
+          </DsButton>
         )}
       </div>
 

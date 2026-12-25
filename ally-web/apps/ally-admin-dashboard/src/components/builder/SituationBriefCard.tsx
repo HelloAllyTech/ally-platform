@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Card } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button, Card } from "@ally-ui-mono/design-system";
 import { Tag, TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type {
@@ -177,7 +176,7 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
               )}
               {draft.verdict ? (
                 <Button
-                  kind="ghost"
+                  variant="ghost"
                   size="sm"
                   disabled={disabled}
                   onClick={() => setDraft(line.id, { verdict: null })}
@@ -188,7 +187,7 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
                 <>
                   {!isUnverified(line) && (
                     <Button
-                      kind="ghost"
+                      variant="ghost"
                       size="sm"
                       disabled={disabled}
                       onClick={() => setDraft(line.id, { verdict: "confirm" })}
@@ -197,7 +196,7 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
                     </Button>
                   )}
                   <Button
-                    kind="ghost"
+                    variant="ghost"
                     size="sm"
                     disabled={disabled}
                     onClick={() => setDraft(line.id, { verdict: "correct" })}
@@ -276,7 +275,7 @@ export const SituationBriefCard: React.FC<SituationBriefCardProps> = ({
               )}
               <div className="flex justify-end">
                 <Button
-                  kind="primary"
+                  variant="primary"
                   size="sm"
                   disabled={disabled || missingCorrection}
                   onClick={submit}

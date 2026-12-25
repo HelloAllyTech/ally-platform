@@ -3,7 +3,6 @@ import { FunctionComponent, ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button as DsButton, Skeleton } from "@ally-ui-mono/design-system";
-import { Button } from "@src/design-system-v2/adapters/Button";
 import { InlineNotification } from "@src/design-system-v2/adapters/Feedback";
 import type { StatisticsChartBasis } from "@types";
 
@@ -114,9 +113,9 @@ export const StatCard: FunctionComponent<StatCardProps> = ({
             title={t("statisticsLibrary.card.couldNotLoad")}
           />
           {onRetry && (
-            <Button kind="tertiary" size="sm" onClick={onRetry}>
+            <DsButton variant="secondary" size="sm" onClick={onRetry}>
               {t("statisticsLibrary.card.retry")}
-            </Button>
+            </DsButton>
           )}
         </div>
       ) : (

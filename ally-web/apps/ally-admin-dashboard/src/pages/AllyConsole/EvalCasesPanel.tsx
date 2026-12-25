@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
+  Button,
   Field,
   Select,
   TableBody,
@@ -25,7 +26,6 @@ import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { AllyGuideEvalCase, AllyGuideEvalCaseStatus } from "@types";
@@ -137,7 +137,7 @@ export const EvalCasesPanel: React.FC = () => {
             <InfoTip label={strings.help} ariaLabel="About cases" />
           </div>
           {canEdit && (
-            <Button kind="tertiary" size="md" onClick={() => setRedTeamOpen(true)}>
+            <Button variant="secondary" onClick={() => setRedTeamOpen(true)}>
               {strings.redTeam}
             </Button>
           )}
@@ -215,7 +215,7 @@ export const EvalCasesPanel: React.FC = () => {
                         <div className="flex flex-wrap gap-2">
                           {evalCase.status === "proposed" && (
                             <Button
-                              kind="primary"
+                              variant="primary"
                               size="sm"
                               aria-label={strings.acceptLabel(evalCase.title)}
                               disabled={workingId === evalCase.id}
@@ -232,7 +232,7 @@ export const EvalCasesPanel: React.FC = () => {
                           )}
                           {evalCase.source !== "counterfactual" && (
                             <Button
-                              kind="tertiary"
+                              variant="secondary"
                               size="sm"
                               aria-label={strings.variantsLabel(evalCase.title)}
                               disabled={workingId === evalCase.id}
@@ -255,7 +255,7 @@ export const EvalCasesPanel: React.FC = () => {
                             </Button>
                           )}
                           <Button
-                            kind="danger--tertiary"
+                            variant="danger"
                             size="sm"
                             aria-label={strings.retireLabel(evalCase.title)}
                             disabled={workingId === evalCase.id}

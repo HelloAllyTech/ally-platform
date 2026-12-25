@@ -9,7 +9,6 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { ToggleSwitch } from "@components/toggle-switch";
 import { en } from "@constants";
@@ -98,9 +97,9 @@ export const FixturesTable: React.FC<FixturesTableProps> = ({
             </TableCell>
             <TableCell>
               <div className="flex justify-end">
-                <Button kind="ghost" size="sm" onClick={() => onOpen(row.id)}>
+                <DsButton variant="ghost" size="sm" onClick={() => onOpen(row.id)}>
                   {strings.edit}
-                </Button>
+                </DsButton>
               </div>
             </TableCell>
           </TableRow>

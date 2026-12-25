@@ -3,7 +3,6 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -33,7 +32,6 @@ interface DraftConversationProps {
   readOnly: boolean;
   /** An answer a check quoted: it glows like the quote in the idea box. */
   glowMessageId?: { id: string; token: number } | null;
-  large?: boolean;
 }
 
 /** "Thinking · 12 s", counting only while the turn runs (§4.12). Dots breathe, unless reduced. */
@@ -113,9 +111,9 @@ export const DraftAnswerBox: React.FC<{
             typeInText(answer, words, setAnswer, reduced);
           }}
         />
-        <Button kind="primary" size="sm" onClick={send} disabled={!answer.trim()}>
+        <DsButton size="sm" onClick={send} disabled={!answer.trim()}>
           {copy.send}
-        </Button>
+        </DsButton>
       </div>
     </div>
   );
@@ -137,7 +135,6 @@ export const DraftConversation: React.FC<DraftConversationProps> = ({
   onCheck,
   readOnly,
   glowMessageId,
-  large,
 }) => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2.draft;
@@ -151,9 +148,7 @@ export const DraftConversation: React.FC<DraftConversationProps> = ({
       {list.length === 0 && !running && !readOnly && (
         <div className="flex flex-col items-start gap-2">
           <p className="m-0 text-sm text-typography-secondary">{copy.checkMyIdeaHelp}</p>
-          <Button kind="primary" size={large ? "lg" : "md"} onClick={onCheck}>
-            {copy.checkMyIdea}
-          </Button>
+          <DsButton onClick={onCheck}>{copy.checkMyIdea}</DsButton>
         </div>
       )}
       <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-live="polite">
@@ -242,9 +237,9 @@ export const DraftConversation: React.FC<DraftConversationProps> = ({
                 : copy.assistantUnavailable}
           </span>
           {turnError !== "ceiling" && turnError !== "needs_text" && (
-            <Button kind="ghost" size="sm" onClick={onRetryTurn}>
+            <DsButton variant="ghost" size="sm" onClick={onRetryTurn}>
               {copy.retry}
-            </Button>
+            </DsButton>
           )}
         </div>
       )}

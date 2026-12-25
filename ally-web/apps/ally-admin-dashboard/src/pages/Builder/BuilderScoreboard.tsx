@@ -3,6 +3,7 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
+  Button,
   TableBody,
   TableCell,
   TableFrame,
@@ -12,7 +13,6 @@ import {
 } from "@ally-ui-mono/design-system";
 import { useGetBuilderScoreboardQuery } from "@api";
 import { LineChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
@@ -120,7 +120,7 @@ export const BuilderScoreboard: React.FC = () => {
       <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
           {!embedded && (
-            <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+            <Button variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
               ← {strings.backToBuilder}
             </Button>
           )}
@@ -148,7 +148,7 @@ export const BuilderScoreboard: React.FC = () => {
       {isError ? (
         <div className="flex flex-col items-start gap-2">
           <InlineNotification kind="error" lowContrast hideCloseButton title={strings.loadFailed} />
-          <Button kind="tertiary" size="sm" onClick={refetch}>
+          <Button variant="secondary" size="sm" onClick={refetch}>
             {strings.retry}
           </Button>
         </div>

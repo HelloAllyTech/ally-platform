@@ -6,6 +6,7 @@ import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
 import {
+  Button,
   Card,
   Input,
   TableBody,
@@ -22,7 +23,6 @@ import {
   useGetScenarioLanguagesQuery,
 } from "@api";
 import { SimpleBarChart } from "@components/charts";
-import { Button } from "@components/design-system-v2/adapters/Button";
 
 import { AnalyticsTabFilters } from "../analyticsFilters";
 import { ChartCard, hBarOpts } from "../chartKit";
@@ -242,7 +242,7 @@ const SingleLanguageView: FC<{
             />
           </div>
           <span className="text-xs text-typography-700">days</span>
-          <Button kind="tertiary" size="sm" disabled={rescanning} onClick={onRescan}>
+          <Button variant="secondary" size="sm" disabled={rescanning} onClick={onRescan}>
             {rescanning ? "Rescanning…" : "Rescan"}
           </Button>
         </div>

@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
 import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useUser } from "@hooks";
@@ -189,14 +188,14 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           boxLabel={copy.answerLabel(question.prompt)}
           onText={words => typeInText(freeText, words, setFreeText, reduced)}
         />
-        <Button
-          kind="primary"
+        <DsButton
+          variant="primary"
           size={large ? "lg" : "sm"}
           onClick={sendText}
           disabled={!freeText.trim()}
         >
           {copy.send}
-        </Button>
+        </DsButton>
       </div>
     </div>
   );
@@ -284,11 +283,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 {options.length > 0 && (
                   <div className={isPhone ? "flex flex-col gap-2" : "flex flex-wrap gap-2"}>
                     {options.map((option, index) => (
-                      <Button
+                      <DsButton
                         key={option.id}
-                        kind={mine?.optionIds?.includes(option.id) ? "primary" : "tertiary"}
-                        size={isPhone ? "lg" : "sm"}
-                        className={isPhone ? "w-full max-w-none" : ""}
+                        variant={mine?.optionIds?.includes(option.id) ? "primary" : "secondary"}
+                        size="sm"
+                        fullWidth={isPhone}
                         onClick={() => sendOption(option.id)}
                         aria-keyshortcuts={
                           !isPhone && index < KEYED_OPTIONS ? String(index + 1) : undefined
@@ -297,30 +296,25 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                         {!isPhone && index < KEYED_OPTIONS
                           ? copy.optionKey(index + 1, option.label)
                           : option.label}
-                      </Button>
+                      </DsButton>
                     ))}
                     {!showFree && (
-                      <Button
-                        kind="ghost"
-                        size={isPhone ? "lg" : "sm"}
-                        className={isPhone ? "w-full max-w-none" : ""}
+                      <DsButton
+                        variant="ghost"
+                        size="sm"
+                        fullWidth={isPhone}
                         onClick={() => (isPhone ? setSheetOpen(true) : setShowFree(true))}
                       >
                         {copy.somethingElse}
-                      </Button>
+                      </DsButton>
                     )}
                   </div>
                 )}
                 {(options.length === 0 || showFree) &&
                   (isPhone ? (
-                    <Button
-                      kind="tertiary"
-                      size="lg"
-                      className="w-full max-w-none"
-                      onClick={() => setSheetOpen(true)}
-                    >
+                    <DsButton variant="secondary" fullWidth onClick={() => setSheetOpen(true)}>
                       {mine ? copy.changeAnswer : copy.answerPlaceholder}
-                    </Button>
+                    </DsButton>
                   ) : (
                     freeBox(false)
                   ))}
@@ -397,9 +391,11 @@ const AnswerRow: React.FC<{
         {postText(post, options)}
       </span>
       {canUse && (
-        <Button kind="ghost" size="sm" className="relative" onClick={onUse}>
-          {copy.useThisAnswer}
-        </Button>
+        <span className="relative">
+          <DsButton variant="ghost" size="sm" onClick={onUse}>
+            {copy.useThisAnswer}
+          </DsButton>
+        </span>
       )}
       {!batched && !canUse && !chosen && (
         <span className="relative w-full text-xs text-typography-secondary">{copy.inNextTurn}</span>

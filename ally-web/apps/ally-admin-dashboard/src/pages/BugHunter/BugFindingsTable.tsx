@@ -24,7 +24,6 @@ import {
 import { TooltipIcon } from "@assets";
 import { EmptyState } from "@components";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ErrorBoundary } from "@components/error-boundary";
 import { useClaimNavSearchSlash } from "@components/sidebar/navSearchShortcut";
@@ -924,9 +923,9 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
         {isStale && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded border border-border-light bg-neutral-50 px-3 py-2">
             <p className="text-xs text-typography-800">{en.bugHunter.findingsStaleNotice}</p>
-            <Button size="sm" kind="ghost" onClick={() => refetch()}>
+            <DsButton variant="ghost" size="sm" onClick={() => refetch()}>
               {en.bugHunter.retry}
-            </Button>
+            </DsButton>
           </div>
         )}
 
@@ -953,9 +952,9 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
             <p className="text-sm font-medium text-typography-900">{en.bugHunter.noMatchTitle}</p>
             <p className="text-xs text-typography-600 mt-1">{en.bugHunter.noMatchSubtitle}</p>
             <div className="mt-3">
-              <Button size="sm" kind="tertiary" onClick={clearFilters}>
+              <DsButton variant="secondary" size="sm" onClick={clearFilters}>
                 {en.bugHunter.clearFilters}
-              </Button>
+              </DsButton>
             </div>
           </div>
         ) : view.matched === 0 ? (

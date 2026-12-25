@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
+  Button,
   TableBody,
   TableCell,
   TableFrame,
@@ -22,7 +23,6 @@ import { ALERTS_PAGE_LIMIT } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
 import { RootState } from "@store";
@@ -122,17 +122,12 @@ export const AlertsTab: React.FC = () => {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button kind="ghost" size="md" disabled={isFetching} onClick={() => void refetch()}>
+          <Button variant="ghost" disabled={isFetching} onClick={() => void refetch()}>
             {strings.refresh}
           </Button>
           {canEdit && (
             <span className="inline-flex items-center gap-1">
-              <Button
-                kind="tertiary"
-                size="md"
-                disabled={checking}
-                onClick={() => void handleCheck()}
-              >
+              <Button variant="secondary" disabled={checking} onClick={() => void handleCheck()}>
                 {checking ? strings.checking : strings.checkNow}
               </Button>
               <InfoTip label={strings.checkHelp} ariaLabel="About checking now" />
@@ -227,7 +222,7 @@ export const AlertsTab: React.FC = () => {
                         <Pill tone="info">{strings.open}</Pill>
                         {canEdit && (
                           <Button
-                            kind="tertiary"
+                            variant="secondary"
                             size="sm"
                             aria-label={strings.acknowledgeLabel(alert.summary)}
                             disabled={acknowledgingId === alert.id}

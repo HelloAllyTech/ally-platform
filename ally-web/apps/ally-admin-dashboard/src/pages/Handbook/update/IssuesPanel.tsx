@@ -2,13 +2,13 @@ import React, { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useResumeHandbookUpdateMutation,
   useSetHandbookChapterHiddenMutation,
   type HandbookIssue,
   type HandbookRun,
 } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 
@@ -78,7 +78,7 @@ export const IssuesPanel: React.FC<IssuesPanelProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm text-typography-900">{group.title}</span>
               <span className="flex gap-2">
-                <Button kind="ghost" size="sm" onClick={() => onOpenChapter(nodeId)}>
+                <Button variant="ghost" size="sm" onClick={() => onOpenChapter(nodeId)}>
                   {copy.openChapter}
                 </Button>
                 {hidden.has(nodeId) ? (
@@ -87,7 +87,7 @@ export const IssuesPanel: React.FC<IssuesPanelProps> = ({
                   <Tooltip description={en.handbook.chapter.hideTip} align="top">
                     <span className="inline-flex">
                       <Button
-                        kind="tertiary"
+                        variant="secondary"
                         size="sm"
                         disabled={hideState.isLoading}
                         onClick={() => {
@@ -136,11 +136,11 @@ export const IssuesPanel: React.FC<IssuesPanelProps> = ({
         </p>
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button kind="tertiary" onClick={onClose}>
+        <Button variant="secondary" onClick={onClose}>
           {copy.close}
         </Button>
         <Button
-          kind="primary"
+          variant="primary"
           disabled={resumeState.isLoading}
           onClick={() => {
             setFailed(null);

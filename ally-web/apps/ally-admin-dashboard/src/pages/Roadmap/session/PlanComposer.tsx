@@ -4,7 +4,6 @@ import { toast } from "sonner";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import type { BuilderServerMessage, RoadmapItemDetail } from "@types";
@@ -80,9 +79,14 @@ export const PlanComposer: React.FC<{
       </div>
       {!spoken && (
         <div className="flex items-center gap-1">
-          <Button kind="tertiary" size="sm" disabled={isLoading} onClick={() => void submit("")}>
+          <DsButton
+            variant="secondary"
+            size="sm"
+            disabled={isLoading}
+            onClick={() => void submit("")}
+          >
             {copy.startAgent}
-          </Button>
+          </DsButton>
           <Tooltip label={copy.startAgentHelp} align="top">
             <DsButton
               variant="ghost"
@@ -113,14 +117,14 @@ export const PlanComposer: React.FC<{
       />
       <PlanAgentStatus item={item} />
       <div className="flex justify-end">
-        <Button
-          kind="primary"
+        <DsButton
+          variant="primary"
           size="sm"
           disabled={isLoading || !text.trim()}
           onClick={() => void submit(text.trim())}
         >
           {isLoading ? copy.sending : copy.send}
-        </Button>
+        </DsButton>
       </div>
     </section>
   );

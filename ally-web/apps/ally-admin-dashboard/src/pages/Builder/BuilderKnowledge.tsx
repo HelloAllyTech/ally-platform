@@ -2,10 +2,9 @@ import React from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { Card } from "@ally-ui-mono/design-system";
+import { Button, Card } from "@ally-ui-mono/design-system";
 import { useGetBuilderExemplarsQuery } from "@api";
 import { ContextCollectionLink } from "@components/context-collection-link";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification, SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en, ROUTES } from "@constants";
@@ -107,7 +106,7 @@ export const BuilderKnowledge: React.FC = () => {
     <div className="mx-auto flex h-full max-w-6xl flex-col gap-4 overflow-y-auto md:p-6">
       <header>
         {!embedded && (
-          <Button kind="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(ROUTES.BUILDER)}>
             ← {strings.backToBuilder}
           </Button>
         )}

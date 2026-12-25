@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
 import {
-  Button as DsButton,
+  Button,
   TableBody,
   TableCell,
   TableFrame,
@@ -13,7 +13,6 @@ import { useGetAllyGuideReleasesQuery, useGetAllyGuideRollbackTargetQuery } from
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
@@ -91,7 +90,7 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
         </p>
         {canEdit &&
           (canRollBack ? (
-            <Button kind="danger--tertiary" size="md" onClick={() => setRollbackOpen(true)}>
+            <Button variant="danger" onClick={() => setRollbackOpen(true)}>
               {strings.rollback}
             </Button>
           ) : (
@@ -101,7 +100,7 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
             >
               {/* Wrapped in a span: a disabled button receives no hover, so it could not say why. */}
               <span>
-                <Button kind="danger--tertiary" size="md" disabled>
+                <Button variant="danger" disabled>
                   {strings.rollback}
                 </Button>
               </span>
@@ -128,16 +127,14 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
           </div>
           <div className="flex flex-wrap gap-2">
             {onOpenOverview && (
-              <Button kind="tertiary" size="md" onClick={onOpenOverview}>
+              <Button variant="secondary" onClick={onOpenOverview}>
                 {strings.canaryBanner.compare}
               </Button>
             )}
             {canEdit && (
               <>
-                <Button kind="primary" size="md" onClick={() => setPromoting(canary)}>
-                  {strings.canaryBanner.promote}
-                </Button>
-                <Button kind="danger--tertiary" size="md" onClick={() => setStoppingCanary(canary)}>
+                <Button onClick={() => setPromoting(canary)}>{strings.canaryBanner.promote}</Button>
+                <Button variant="danger" onClick={() => setStoppingCanary(canary)}>
                   {strings.canaryBanner.stop}
                 </Button>
               </>
@@ -173,7 +170,7 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
                   data-testid="release-row"
                 >
                   <TableCell top>
-                    <DsButton
+                    <Button
                       variant="link"
                       size="sm"
                       aria-label={strings.open(version)}
@@ -183,7 +180,7 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
                       }}
                     >
                       {version}
-                    </DsButton>
+                    </Button>
                   </TableCell>
                   <TableCell top>
                     <ReleaseStatusPill

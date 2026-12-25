@@ -5,7 +5,6 @@ import { toast } from "sonner";
 
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { ROUTES, en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
@@ -105,18 +104,12 @@ const PickBuilderButton: React.FC<{ item: RoadmapItemDetail; fullWidth?: boolean
   const sheet = breakpoint === "phone" || breakpoint === "tablet";
   const actions = useReviewActions();
   const [open, setOpen] = useState(false);
-  const size = fullWidth ? "lg" : "md";
   return (
     <>
       {item.can?.reopenPlan && <PlanClosedButton item={item} closed={false} />}
-      <Button
-        kind="primary"
-        size={size}
-        className={fullWidth ? "flex-1 max-w-none" : ""}
-        onClick={() => setOpen(true)}
-      >
+      <DsButton variant="primary" fullWidth={fullWidth} onClick={() => setOpen(true)}>
         {en.roadmapV2.review.pickLead}
-      </Button>
+      </DsButton>
       <LeadPicker
         open={open}
         code={item.code}
@@ -136,10 +129,9 @@ export const ContinuePlanningButton: React.FC<{ item: RoadmapItemDetail; fullWid
   item,
   fullWidth,
 }) => (
-  <Button
-    kind="primary"
-    size={fullWidth ? "lg" : "md"}
-    className={fullWidth ? "flex-1 max-w-none" : ""}
+  <DsButton
+    variant="primary"
+    fullWidth={fullWidth}
     onClick={() => {
       const box = document.getElementById(`plan-composer-${item.code}`);
       box?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -147,7 +139,7 @@ export const ContinuePlanningButton: React.FC<{ item: RoadmapItemDetail; fullWid
     }}
   >
     {en.roadmapV2.actions.continuePlanning}
-  </Button>
+  </DsButton>
 );
 
 /**
@@ -175,10 +167,9 @@ export const PlanClosedButton: React.FC<{
           sheet={breakpoint === "phone" || breakpoint === "tablet"}
         />
       )}
-      <Button
-        kind={closed && !secondary ? "primary" : "tertiary"}
-        size={fullWidth ? "lg" : "md"}
-        className={fullWidth ? "w-full max-w-none" : ""}
+      <DsButton
+        variant={closed && !secondary ? "primary" : "secondary"}
+        fullWidth={fullWidth}
         disabled={isLoading}
         onClick={async () => {
           if (closed) {
@@ -195,7 +186,7 @@ export const PlanClosedButton: React.FC<{
         }}
       >
         {closed ? copy.closePlan : copy.reopenPlan}
-      </Button>
+      </DsButton>
       {closed && !fullWidth && (
         <Tooltip label={copy.closePlanHelp} align="bottom">
           <DsButton
@@ -231,10 +222,9 @@ export const MarkReleasedButton: React.FC<{
   }, [confirming]);
   return (
     <span className={`inline-flex items-center gap-1 ${fullWidth ? "w-full" : ""}`}>
-      <Button
-        kind={confirming ? "danger" : secondary ? "secondary" : "primary"}
-        size={fullWidth ? "lg" : "md"}
-        className={fullWidth ? "w-full max-w-none" : ""}
+      <DsButton
+        variant={confirming ? "danger" : secondary ? "secondary" : "primary"}
+        fullWidth={fullWidth}
         disabled={isLoading}
         onClick={async () => {
           if (!confirming) {
@@ -252,7 +242,7 @@ export const MarkReleasedButton: React.FC<{
         }}
       >
         {confirming ? copy.markReleasedConfirm(item.code) : copy.markReleased}
-      </Button>
+      </DsButton>
       {!fullWidth && (
         <Tooltip label={copy.markReleasedHelp} align="bottom">
           <DsButton
@@ -280,10 +270,9 @@ export const StartPlanningButton: React.FC<{ item: RoadmapItemDetail; fullWidth?
   const help = accepting ? copy.acceptPlanningHelp : copy.startPlanningHelp;
   return (
     <span className={`inline-flex items-center gap-1 ${fullWidth ? "w-full" : ""}`}>
-      <Button
-        kind="primary"
-        size={fullWidth ? "lg" : "md"}
-        className={fullWidth ? "w-full max-w-none" : ""}
+      <DsButton
+        variant="primary"
+        fullWidth={fullWidth}
         disabled={isLoading}
         onClick={async () => {
           try {
@@ -300,7 +289,7 @@ export const StartPlanningButton: React.FC<{ item: RoadmapItemDetail; fullWidth?
         }}
       >
         {accepting ? copy.acceptPlanning : copy.startPlanning}
-      </Button>
+      </DsButton>
       {!fullWidth && (
         <Tooltip label={help} align="bottom">
           <DsButton variant="ghost" size="sm" iconOnly icon={<TooltipIcon />} aria-label={help} />
@@ -316,14 +305,13 @@ const ReopenButton: React.FC<{ item: RoadmapItemDetail; fullWidth?: boolean }> =
 }) => {
   const actions = useReviewActions();
   return (
-    <Button
-      kind="tertiary"
-      size={fullWidth ? "lg" : "md"}
-      className={fullWidth ? "w-full max-w-none" : ""}
+    <DsButton
+      variant="secondary"
+      fullWidth={fullWidth}
       onClick={() => void actions.reopen(item.code)}
     >
       {en.roadmapV2.review.reopen}
-    </Button>
+    </DsButton>
   );
 };
 
@@ -335,13 +323,12 @@ const NewIdeaFromDeclined: React.FC<{ item: RoadmapItemDetail; fullWidth?: boole
   const navigate = useNavigate();
   const text = [item.title, item.summary?.problem].filter(Boolean).join("\n");
   return (
-    <Button
-      kind="primary"
-      size={fullWidth ? "lg" : "md"}
-      className={fullWidth ? "w-full max-w-none" : ""}
+    <DsButton
+      variant="primary"
+      fullWidth={fullWidth}
       onClick={() => navigate(ROUTES.ROADMAP_NEW_IDEA, { state: { text } })}
     >
       {en.roadmapV2.newIdea.button}
-    </Button>
+    </DsButton>
   );
 };

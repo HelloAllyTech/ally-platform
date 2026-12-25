@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { NumberField, Select } from "@ally-ui-mono/design-system";
+import { Button, NumberField, Select } from "@ally-ui-mono/design-system";
 import {
   useGetDebriefAutonomyQuery,
   useGetDebriefSettingsQuery,
@@ -11,7 +11,6 @@ import {
   useUpdateDebriefSettingsMutation,
 } from "@api";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Checkbox, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { DebriefOwnerSettingSpec, DebriefSettingsView } from "@types";
@@ -155,8 +154,7 @@ const SettingFields: React.FC<{
       {canEdit && (
         <div>
           <Button
-            kind="primary"
-            size="md"
+            variant="primary"
             disabled={isLoading || Object.keys(changes).length === 0}
             onClick={() => void save()}
           >

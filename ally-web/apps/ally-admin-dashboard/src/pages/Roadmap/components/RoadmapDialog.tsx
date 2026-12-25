@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button } from "@ally-ui-mono/design-system";
 import { Modal } from "@components/design-system-v2/adapters/Controls";
 
 import { BottomSheet } from "./BottomSheet";
@@ -46,13 +46,12 @@ export const RoadmapDialog: React.FC<RoadmapDialogProps> = ({
         closeLabel={closeLabel}
         footer={
           <div className="flex gap-2">
-            <Button kind="secondary" size="lg" className="flex-1 max-w-none" onClick={onClose}>
+            <Button variant="secondary" fullWidth onClick={onClose}>
               {secondaryText}
             </Button>
             <Button
-              kind={danger ? "danger" : "primary"}
-              size="lg"
-              className="flex-1 max-w-none"
+              variant={danger ? "danger" : "primary"}
+              fullWidth
               onClick={onPrimary}
               disabled={primaryDisabled}
             >

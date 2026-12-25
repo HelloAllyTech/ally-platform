@@ -10,7 +10,6 @@ import {
   useStartBuilderDesignMutation,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { InlineLoading, Tag, Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -415,14 +414,14 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
 
       {readOnly ? null : prdReady ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button
-            kind={isRedraft ? "tertiary" : "primary"}
+          <DsButton
+            variant={isRedraft ? "secondary" : "primary"}
             size="sm"
             disabled={busy}
             onClick={() => void handleDraft()}
           >
             {isRedraft ? strings.redraft : strings.draft}
-          </Button>
+          </DsButton>
           <Tooltip label={isRedraft ? strings.redraftHint : strings.draftHint} align="top">
             <DsButton
               variant="ghost"
@@ -434,14 +433,14 @@ export const TechnicalDesignPanel: React.FC<TechnicalDesignPanelProps> = ({
           </Tooltip>
           {state === "review" && (
             <>
-              <Button
-                kind="primary"
+              <DsButton
+                variant="primary"
                 size="sm"
                 disabled={!canApprove}
                 onClick={() => void handleApprove()}
               >
                 {strings.approve}
-              </Button>
+              </DsButton>
               <Tooltip label={strings.approveHint} align="top">
                 <DsButton
                   variant="ghost"

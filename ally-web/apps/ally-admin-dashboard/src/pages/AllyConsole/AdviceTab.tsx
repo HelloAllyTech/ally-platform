@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import {
+  Button,
   TabStrip,
   TableBody,
   TableCell,
@@ -16,7 +17,6 @@ import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
 import { InfoTip } from "@components/ally-guide/InfoTip";
 import { Pill } from "@components/ally-guide/Pill";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { TextArea } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { useAllyGuideAccess } from "@hooks";
@@ -152,7 +152,6 @@ export const AdviceTab: React.FC = () => {
                         <div className="flex flex-wrap gap-2">
                           {line.status !== "approved" && (
                             <Button
-                              kind="primary"
                               size="sm"
                               aria-label={strings.approveLabel(line.text)}
                               disabled={workingId === line.id}
@@ -163,7 +162,7 @@ export const AdviceTab: React.FC = () => {
                           )}
                           {line.status !== "rejected" && (
                             <Button
-                              kind="danger--tertiary"
+                              variant="danger"
                               size="sm"
                               aria-label={strings.rejectLabel(line.text)}
                               disabled={workingId === line.id}

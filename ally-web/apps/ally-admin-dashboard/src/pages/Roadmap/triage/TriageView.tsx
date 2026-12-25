@@ -4,9 +4,8 @@ import { Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { RowButton } from "@ally-ui-mono/design-system";
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import { rowsOfItemsResponse } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { en } from "@constants";
@@ -232,7 +231,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
     return (
       <div className="flex flex-col items-start gap-3 p-6" role="alert">
         <p className="text-sm text-typography-primary">{copy.loadError}</p>
-        <Button kind="tertiary" size="sm" onClick={onRetry}>
+        <Button variant="secondary" size="sm" onClick={onRetry}>
           {copy.retry}
         </Button>
       </div>
@@ -249,12 +248,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
       )}
       {touch && (
         <div className="px-4 py-2">
-          <Button
-            kind="primary"
-            size="lg"
-            className="w-full max-w-none"
-            onClick={() => setReviewMode(true)}
-          >
+          <Button variant="primary" fullWidth onClick={() => setReviewMode(true)}>
             {copy.triage.reviewMode}
           </Button>
           <p className="m-0 pt-1 text-xs text-typography-secondary">{copy.triage.reviewModeHelp}</p>
@@ -277,7 +271,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
       </ul>
       {onLoadMore && (
         <div className="flex justify-center py-3">
-          <Button kind="tertiary" size="sm" onClick={onLoadMore}>
+          <Button variant="secondary" size="sm" onClick={onLoadMore}>
             {copy.loadMore}
           </Button>
         </div>

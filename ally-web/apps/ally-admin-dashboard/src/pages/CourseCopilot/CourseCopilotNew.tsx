@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useCreateCourseCopilotSessionMutation } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { InlineLoading } from "@components/design-system-v2/adapters/Controls";
 import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
@@ -71,11 +71,11 @@ export const CourseCopilotNew: React.FC = () => {
             className="w-full"
           />
           <div className="flex gap-2">
-            <Button kind="primary" size="sm" onClick={() => navigate(ROUTES.COURSE_COPILOT)}>
+            <Button variant="primary" size="sm" onClick={() => navigate(ROUTES.COURSE_COPILOT)}>
               {strings.backToList}
             </Button>
             {!error.isCap && (
-              <Button kind="tertiary" size="sm" onClick={handleTryAgain}>
+              <Button variant="secondary" size="sm" onClick={handleTryAgain}>
                 {en.courseCopilot.chat.retry}
               </Button>
             )}

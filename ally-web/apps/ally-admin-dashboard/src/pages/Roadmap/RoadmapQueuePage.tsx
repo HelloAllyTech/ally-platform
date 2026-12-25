@@ -12,7 +12,6 @@ import {
   useRoadmapV2Prefetch,
 } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette/CommandPaletteContext";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import type { RoadmapQueueSort, RoadmapSavedView } from "@types";
@@ -589,18 +588,18 @@ export const RoadmapQueuePage: React.FC = () => {
           {actionSheetFor && (
             <div className="flex flex-col gap-2">
               {[{ label: copy.row.openRow, run: () => openIdea(actionSheetFor) }].map(action => (
-                <Button
+                <DsButton
+                  fullWidth
                   key={action.label}
-                  kind="secondary"
-                  size="lg"
-                  className="w-full max-w-none"
+                  variant="secondary"
+                  size="md"
                   onClick={() => {
                     setActionSheetFor(null);
                     action.run();
                   }}
                 >
                   {action.label}
-                </Button>
+                </DsButton>
               ))}
             </div>
           )}

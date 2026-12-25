@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetAllyGuideOrgCrisisResponsesQuery,
   useDeleteAllyGuideOrgCrisisResponseMutation,
@@ -11,7 +12,6 @@ import {
   useSaveAllyGuideOrgProfileMutation,
 } from "@api";
 import { ContextCollectionLink } from "@components/context-collection-link";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Toggle as CarbonToggle } from "@components/design-system-v2/adapters/Controls";
 import { TextArea, TextInput } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -361,18 +361,12 @@ export const AllyOrgTab: React.FC<AllyOrgTabProps> = ({ tenantId }) => {
             className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border-light bg-white py-3"
             data-testid="ally-org-save-bar"
           >
-            <Button
-              kind="primary"
-              size="md"
-              disabled={!dirty || isSaving}
-              onClick={() => void handleSave()}
-            >
+            <Button disabled={!dirty || isSaving} onClick={() => void handleSave()}>
               {isSaving ? strings.saving : strings.save}
             </Button>
             {dirty && (
               <Button
-                kind="ghost"
-                size="md"
+                variant="ghost"
                 disabled={isSaving}
                 onClick={() => {
                   setDraft(baseline);

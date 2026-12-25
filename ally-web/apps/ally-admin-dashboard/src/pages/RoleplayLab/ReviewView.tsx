@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Field, RowButton, Select, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Field, RowButton, Select, Textarea } from "@ally-ui-mono/design-system";
 import {
   useApproveRoleplayLabReviewMutation,
   useGetRoleplayLabReviewQuery,
@@ -10,7 +10,6 @@ import {
   type RoleplayLabReviewSummary,
 } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { formatDateTime } from "@utils";
@@ -70,7 +69,7 @@ const Queue: React.FC<{ onOpen: (id: string) => void }> = ({ onOpen }) => {
         <p role="alert" className="text-sm text-destructive-700">
           {t.loadFailed}
         </p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {t.retry}
         </Button>
       </div>
@@ -103,7 +102,7 @@ const Queue: React.FC<{ onOpen: (id: string) => void }> = ({ onOpen }) => {
                   </span>
                   <Results review={review} />
                 </div>
-                <Button kind="primary" size="sm" onClick={() => onOpen(review.id)}>
+                <Button variant="primary" size="sm" onClick={() => onOpen(review.id)}>
                   {t.open}
                 </Button>
               </li>
@@ -175,7 +174,7 @@ const Decision: React.FC<{
         >
           {rejection.data.messageSent ? t.sentBack : t.sentBackNotSent}
         </p>
-        <Button kind="tertiary" size="sm" onClick={() => onOpenBuild(review.buildId)}>
+        <Button variant="secondary" size="sm" onClick={() => onOpenBuild(review.buildId)}>
           {en.roleplayLab.views.build}
         </Button>
       </div>
@@ -211,7 +210,7 @@ const Decision: React.FC<{
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          kind="primary"
+          variant="primary"
           size="sm"
           disabled={busy}
           onClick={() =>
@@ -224,7 +223,7 @@ const Decision: React.FC<{
         </Button>
         <Help label={t.approveHelp} />
         {!rejecting && (
-          <Button kind="secondary" size="sm" disabled={busy} onClick={() => setRejecting(true)}>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => setRejecting(true)}>
             {t.reject}
           </Button>
         )}
@@ -260,10 +259,15 @@ const Decision: React.FC<{
             options={Object.entries(t.kinds).map(([value, label]) => ({ value, label }))}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <Button kind="primary" size="sm" disabled={busy} onClick={() => void sendBack()}>
+            <Button variant="primary" size="sm" disabled={busy} onClick={() => void sendBack()}>
               {rejection.isLoading ? t.sendingBack : t.sendBack}
             </Button>
-            <Button kind="tertiary" size="sm" disabled={busy} onClick={() => setRejecting(false)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => setRejecting(false)}
+            >
               {t.cancel}
             </Button>
           </div>
@@ -286,7 +290,7 @@ const Review: React.FC<{
   const t = en.roleplayLab.review;
   const { data, isLoading, isError, refetch } = useGetRoleplayLabReviewQuery(id);
   const back = (
-    <Button kind="tertiary" size="sm" onClick={onBack}>
+    <Button variant="secondary" size="sm" onClick={onBack}>
       ← {t.back}
     </Button>
   );
@@ -298,7 +302,7 @@ const Review: React.FC<{
         <p role="alert" className="text-sm text-destructive-700">
           {t.notFound}
         </p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {t.retry}
         </Button>
       </div>

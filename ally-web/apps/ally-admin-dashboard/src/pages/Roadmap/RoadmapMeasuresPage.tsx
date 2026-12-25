@@ -2,8 +2,8 @@ import React, { useMemo } from "react";
 
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetRoadmapMetricsQuery } from "@api";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { SkeletonText } from "@components/design-system-v2/adapters/Feedback";
 import { ROUTES, en } from "@constants";
 import type { RoadmapMetrics } from "@types";
@@ -404,7 +404,7 @@ export const RoadmapMeasuresPage: React.FC = () => {
     body = (
       <div className="flex flex-col items-start gap-3" role="alert">
         <p className="m-0 text-sm text-typography-900">{copy.loadFailed}</p>
-        <Button kind="tertiary" size="sm" onClick={() => void refetch()}>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
           {copy.retry}
         </Button>
       </div>

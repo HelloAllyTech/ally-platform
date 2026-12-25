@@ -2,13 +2,13 @@ import { FC, useState } from "react";
 
 import { toast } from "sonner";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useApproveBugFindingMutation,
   useRejectBugFindingMutation,
   useStartBugFixSessionMutation,
 } from "@api";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
-import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
 import { BugFinding, BugFindingDecisionReason } from "@types";
@@ -204,7 +204,6 @@ export const BulkTriageBar: FC<BulkTriageBarProps> = ({ selected, onClear, onSet
               <span className="inline-flex">
                 <Button
                   size="sm"
-                  kind="primary"
                   disabled={approvable.length === 0 || isBusy}
                   onClick={() => setConfirming("approve")}
                 >
@@ -226,7 +225,7 @@ export const BulkTriageBar: FC<BulkTriageBarProps> = ({ selected, onClear, onSet
               <span className="inline-flex">
                 <Button
                   size="sm"
-                  kind="danger--tertiary"
+                  variant="danger"
                   disabled={rejectable.length === 0 || isBusy}
                   onClick={() => setConfirming("reject")}
                 >
@@ -248,7 +247,7 @@ export const BulkTriageBar: FC<BulkTriageBarProps> = ({ selected, onClear, onSet
               <span className="inline-flex">
                 <Button
                   size="sm"
-                  kind="tertiary"
+                  variant="secondary"
                   disabled={fixable.length === 0 || isBusy}
                   onClick={() => setConfirming("fix")}
                 >
@@ -257,7 +256,7 @@ export const BulkTriageBar: FC<BulkTriageBarProps> = ({ selected, onClear, onSet
               </span>
             </Tooltip>
 
-            <Button size="sm" kind="ghost" onClick={onClear} disabled={isBusy}>
+            <Button size="sm" variant="ghost" onClick={onClear} disabled={isBusy}>
               {en.bugHunter.bulkClear}
             </Button>
           </div>

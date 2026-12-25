@@ -2,8 +2,7 @@ import React, { useCallback, useRef } from "react";
 
 import { Upload } from "@carbon/icons-react";
 
-import { FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
-import { Button } from "@components/design-system-v2/adapters/Button";
+import { Button, FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { DEFAULT_MAX_FILE_BYTES } from "./handbookStatus";
@@ -53,7 +52,7 @@ export const DropZone: React.FC<DropZoneProps> = ({ onChoose }) => {
       <Upload size={32} aria-hidden className="text-typography-600" />
       <p className="text-lg text-typography-900">{copy.title}</p>
       <p className="text-sm text-typography-600">{copy.or}</p>
-      <Button kind="primary" onClick={onChoose}>
+      <Button variant="primary" onClick={onChoose}>
         {copy.choose}
       </Button>
       <p className="text-xs text-typography-600">
