@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   Button as DsButton,
   Checkbox,
+  Progress,
   TableBody,
   TableCell,
   TableFrame,
@@ -12,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
-import { OverflowMenuItem, ProgressBar } from "@ally-ui-mono/ui-shared";
+import { OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import {
   useGetHandbookVersionsQuery,
   useRemoveHandbookSourceMutation,
@@ -380,13 +381,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
           )}
           {stuck && <span className="text-xs text-typography-800">{copy.stuckUpload}</span>}
           {entry?.phase === "sending" && (
-            <ProgressBar
-              label={en.handbook.status.sending(percent)}
-              hideLabel
-              size="small"
-              value={percent}
-              max={100}
-            />
+            <Progress label={en.handbook.status.sending(percent)} value={percent} />
           )}
         </div>
       </TableCell>

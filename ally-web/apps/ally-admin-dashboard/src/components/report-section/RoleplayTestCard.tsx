@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { toast } from "sonner";
 
-import { Loading } from "@ally-ui-mono/ui-shared";
+import { Spinner } from "@ally-ui-mono/design-system";
 import { useGetRoleplayTestQuery, useStartRoleplayTestMutation } from "@api";
 import { Button } from "@components";
 import { Tooltip } from "@components/design-system-v2/adapters/Controls";
@@ -111,7 +111,7 @@ export const RoleplayTestCard = ({
 
       {busy && (
         <div className="flex items-center gap-3" data-testid="roleplay-test-running">
-          <Loading small withOverlay={false} description={M.RUNNING} />
+          <Spinner size="sm" label={M.RUNNING} />
           <span className="text-sm text-typography-900">{M.RUNNING}</span>
         </div>
       )}

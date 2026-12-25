@@ -39,6 +39,7 @@ import {
   Scrim,
   Select,
   Skeleton,
+  Spinner,
   Slider,
   StatTile,
   Streak,
@@ -553,6 +554,7 @@ export const DesignSystemTab = () => {
             </Dialog>
             <Progress value={64} label="Import" />
             <Skeleton lines={3} />
+            <Spinner label="Saving" showLabel />
             <EmptyState
               title="No bots yet"
               description="Create your first bot to see it here."

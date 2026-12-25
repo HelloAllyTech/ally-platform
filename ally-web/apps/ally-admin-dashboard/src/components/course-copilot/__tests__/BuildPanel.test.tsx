@@ -435,7 +435,7 @@ describe("BuildPanel — a failed build", () => {
       ),
     ).toBeInTheDocument();
 
-    const banner = screen.getByRole("status");
+    const banner = screen.getByRole("alert");
     await act(async () => {
       fireEvent.click(within(banner).getByRole("button", { name: "Retry" }));
     });

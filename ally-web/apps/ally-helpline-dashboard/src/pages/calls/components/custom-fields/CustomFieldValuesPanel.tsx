@@ -3,10 +3,9 @@ import { FC, ReactNode, useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { Checkbox, Input } from "@ally-ui-mono/design-system";
+import { Checkbox, Input, Spinner } from "@ally-ui-mono/design-system";
 import {
   DropdownField,
-  Loading,
   FilterableMultiSelect,
   DatePicker,
   DatePickerInput,
@@ -100,7 +99,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
     if (filterSectionKey) return null;
     return (
       <div className="flex justify-center py-4">
-        <Loading small withOverlay={false} />
+        <Spinner label="Loading custom fields" size="sm" />
       </div>
     );
   }

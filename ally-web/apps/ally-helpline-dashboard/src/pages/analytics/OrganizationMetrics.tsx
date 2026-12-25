@@ -22,7 +22,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { SkeletonText, Tile, logger } from "@ally-ui-mono/ui-shared";
+import { Skeleton } from "@ally-ui-mono/design-system";
+import { Tile, logger } from "@ally-ui-mono/ui-shared";
 import {
   useGetOrganizationMetricsQuery,
   useGetUserPreferencesQuery,
@@ -431,7 +432,9 @@ export const OrganizationMetrics: FunctionComponent = () => {
           <Tile key={kpi.key} data-testid={`organization-metrics-kpi-${kpi.key}`}>
             <p className="text-sm text-typography-600 mb-2">{kpi.label}</p>
             {isFetching || kpi.value === undefined ? (
-              <SkeletonText heading width="80px" />
+              <div className="w-20" data-testid="skeleton-text">
+                <Skeleton />
+              </div>
             ) : kpi.value === null ? (
               <p
                 className="text-lg font-medium text-typography-600"

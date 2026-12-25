@@ -2,7 +2,7 @@ import { FunctionComponent } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { ActionableNotification, Loading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineMessage, Spinner } from "@ally-ui-mono/design-system";
 import { useGetCourseAssessmentPairsQuery } from "@api";
 import { Drawer } from "@components";
 import { AssessmentPair, AssessmentSummary } from "@types";
@@ -171,22 +171,20 @@ export const CourseAssessmentDrawer: FunctionComponent<CourseAssessmentDrawerPro
     if (isLoading) {
       return (
         <div className="flex justify-center py-12" data-testid="course-assessment-loading">
-          <Loading withOverlay={false} />
+          <Spinner label="Loading" />
         </div>
       );
     }
     if (isError) {
       return (
-        <ActionableNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
-          inline
-          title={t("organizationMetrics.courseAssessment.errorTitle")}
-          subtitle={t("organizationMetrics.courseAssessment.errorSubtitle")}
-          actionButtonLabel={t("organizationMetrics.states.retry")}
-          onActionButtonClick={() => refetch()}
-        />
+        <InlineMessage tone="danger" title={t("organizationMetrics.courseAssessment.errorTitle")}>
+          <div className="flex flex-col items-start gap-2">
+            <p>{t("organizationMetrics.courseAssessment.errorSubtitle")}</p>
+            <Button variant="secondary" size="sm" onClick={() => refetch()}>
+              {t("organizationMetrics.states.retry")}
+            </Button>
+          </div>
+        </InlineMessage>
       );
     }
     if (!data || data.pairs.length === 0) {

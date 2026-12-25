@@ -240,9 +240,10 @@ describe("ReviewCommentsSidepanel Component", () => {
   // --- Loading State Tests ---
   describe("Loading State", () => {
     it("should show skeleton loaders when threads is null", () => {
-      renderWithProviders(<ReviewCommentsSidepanel {...defaultProps} threads={null} />);
-      const skeletons = screen.getAllByTestId("skeleton");
-      expect(skeletons.length).toBeGreaterThan(0);
+      const { container } = renderWithProviders(
+        <ReviewCommentsSidepanel {...defaultProps} threads={null} />,
+      );
+      expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
     });
 
     it("should render 10 skeleton cards while loading", () => {

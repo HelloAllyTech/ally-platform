@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
 import {
   ActionDialogFooter,
   ComposedModal,
@@ -16,7 +16,6 @@ import {
   RadioButton,
   RadioButtonGroup,
   IconButton,
-  InlineLoading,
   CarbonToggle,
 } from "@ally-ui-mono/ui-shared";
 import {
@@ -367,7 +366,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
         )}
         {step === 2 && (
           <Button onClick={handleSave} disabled={isSaving} className="flex-1">
-            {isSaving ? <InlineLoading /> : t("customFields.save")}
+            {isSaving ? <Spinner size="sm" label="Saving" /> : t("customFields.save")}
           </Button>
         )}
       </ActionDialogFooter>

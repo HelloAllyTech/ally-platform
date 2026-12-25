@@ -409,12 +409,20 @@ exports[`SummaryLoading > should match snapshot when SUCCESS 1`] = `
           data-variant="secondary"
           disabled=""
         >
-          <div
-            data-testid="loading"
+          <span
+            class="inline-flex items-center gap-ds-2 text-ds-muted"
+            role="status"
           >
-            Loading
-          </div>
-           Setting up your summary screen
+            <span
+              aria-hidden="true"
+              class="inline-block animate-spin rounded-full border-ds-line border-t-ds-accent h-4 w-4 border-2"
+            />
+            <span
+              class="ds-type-body-compact"
+            >
+              Setting up your summary screen
+            </span>
+          </span>
         </button>
       </div>
     </div>

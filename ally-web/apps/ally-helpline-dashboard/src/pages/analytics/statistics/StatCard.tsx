@@ -2,8 +2,7 @@ import { FunctionComponent, ReactNode, useId, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Skeleton } from "@ally-ui-mono/design-system";
 import { Button } from "@src/design-system-v2/adapters/Button";
 import { InlineNotification } from "@src/design-system-v2/adapters/Feedback";
 import type { StatisticsChartBasis } from "@types";
@@ -102,7 +101,9 @@ export const StatCard: FunctionComponent<StatCardProps> = ({
       {loading ? (
         <div className="flex flex-col gap-2" role="status">
           <span className="text-sm text-typography-600">{t("statisticsLibrary.card.loading")}</span>
-          <SkeletonPlaceholder className="analytics-chart-skeleton" />
+          <div className="analytics-chart-skeleton">
+            <Skeleton block />
+          </div>
         </div>
       ) : error ? (
         <div className="flex flex-col items-start gap-3">

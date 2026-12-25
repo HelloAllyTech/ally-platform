@@ -3,12 +3,11 @@ import { ReactNode, createContext, useContext, useEffect, useMemo, useRef, useSt
 import { ScaleTypes } from "@carbon/charts";
 import { Maximize } from "@icons";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, InlineMessage, Skeleton } from "@ally-ui-mono/design-system";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Dropdown, Tooltip } from "@components/design-system-v2/adapters/Controls";
-import { InlineNotification } from "@components/design-system-v2/adapters/Feedback";
 import { AnalyticsGrain } from "@types";
 
 import { GROUPING_LABEL } from "./analyticsGrouping";
@@ -970,16 +969,14 @@ export const KpiTile = ({
       </div>
 
       {loading ? (
-        <SkeletonPlaceholder className="analytics-kpi-skeleton" />
+        <div className="analytics-kpi-skeleton">
+          <Skeleton block />
+        </div>
       ) : error ? (
         <div className="flex flex-col items-start gap-2">
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title="Couldn't load"
-            subtitle="There was a problem fetching this number."
-          />
+          <InlineMessage tone="danger" title="Couldn't load">
+            There was a problem fetching this number.
+          </InlineMessage>
           {onRetry && (
             <Button kind="tertiary" size="sm" onClick={onRetry}>
               Retry
@@ -1215,16 +1212,14 @@ export const ChartCard = ({
   const thin = minN !== undefined && isThinSample(n, minN);
 
   const visualField = loading ? (
-    <SkeletonPlaceholder className="analytics-chart-skeleton" />
+    <div className="analytics-chart-skeleton">
+      <Skeleton block />
+    </div>
   ) : error ? (
     <div className="flex flex-col items-start gap-4">
-      <InlineNotification
-        kind="error"
-        lowContrast
-        hideCloseButton
-        title={errorTitle}
-        subtitle={errorSubtitle}
-      />
+      <InlineMessage tone="danger" title={errorTitle}>
+        {errorSubtitle}
+      </InlineMessage>
       {onRetry && (
         <Button kind="tertiary" size="sm" onClick={onRetry}>
           Retry

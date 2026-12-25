@@ -3,7 +3,8 @@ import { useEffect, useState, useRef, FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 
-import { GenericTable, Loading } from "@ally-ui-mono/ui-shared";
+import { Spinner } from "@ally-ui-mono/design-system";
+import { GenericTable } from "@ally-ui-mono/ui-shared";
 import { Column } from "@ally-ui-mono/ui-shared/lib/generic-table/types";
 import { useGetAdminCallLogsQuery, useGetCallLogsQuery } from "@api";
 import {
@@ -156,7 +157,7 @@ const ArchivesLogsTable: FC<ArchivesLogsTableProps> = ({
   if (isLoading && offset === 0) {
     return (
       <div className="flex justify-center items-center h-[calc(100dvh-200px)]">
-        <Loading withOverlay={false} />
+        <Spinner label="Loading call logs" size="lg" />
       </div>
     );
   }

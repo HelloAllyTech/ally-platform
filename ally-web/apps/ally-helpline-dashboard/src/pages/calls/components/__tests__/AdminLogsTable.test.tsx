@@ -420,7 +420,7 @@ describe("AdminLogsTable", () => {
       });
 
       renderComponent(SessionType.CALL);
-      expect(screen.getByTestId("loading")).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("Loading logs");
     });
 
     it("shows spinner while simulation logs are loading", () => {
@@ -431,7 +431,7 @@ describe("AdminLogsTable", () => {
       });
 
       renderComponent(SessionType.SIMULATION);
-      expect(screen.getByTestId("loading")).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("Loading logs");
     });
 
     it("does not show the spinner once call logs have loaded", async () => {

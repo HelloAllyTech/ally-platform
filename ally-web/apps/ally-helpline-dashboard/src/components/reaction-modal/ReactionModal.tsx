@@ -3,8 +3,8 @@ import { FC } from "react";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { Button, RowButton } from "@ally-ui-mono/design-system";
-import { ComposedModal, InfiniteScroll, Loading, ModalBody } from "@ally-ui-mono/ui-shared";
+import { Button, RowButton, Spinner } from "@ally-ui-mono/design-system";
+import { ComposedModal, InfiniteScroll, ModalBody } from "@ally-ui-mono/ui-shared";
 import { ArrowDownFilled } from "@assets";
 import { NativeEmoji } from "@components";
 import { useReactionModal } from "@hooks";
@@ -87,7 +87,7 @@ const ReactionsModal: FC<ReactionsModalProps> = ({ isOpen, onClose, reviewId, is
     if (isLoading && userReactions.length === 0) {
       return (
         <div className="flex items-center justify-center h-[300px]">
-          <Loading withOverlay={false} />
+          <Spinner label="Loading reactions" size="lg" />
         </div>
       );
     }
@@ -133,7 +133,7 @@ const ReactionsModal: FC<ReactionsModalProps> = ({ isOpen, onClose, reviewId, is
         </InfiniteScroll>
         {isLoading && (
           <div className="flex items-center justify-center py-2">
-            <Loading withOverlay={false} small />
+            <Spinner label="Loading more reactions" size="sm" />
           </div>
         )}
       </div>
