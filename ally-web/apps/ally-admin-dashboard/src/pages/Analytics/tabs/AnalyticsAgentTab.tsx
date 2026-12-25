@@ -11,20 +11,16 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { RowButton } from "@ally-ui-mono/design-system";
 import {
-  Accordion,
-  AccordionItem,
-  SkeletonPlaceholder,
-  Table,
+  RowButton,
   TableBody,
   TableCell,
-  TableContainer,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { Accordion, AccordionItem, SkeletonPlaceholder, Tile } from "@ally-ui-mono/ui-shared";
 import {
   useAskAnalyticsAgentMutation,
   useGetAnalyticsAgentCatalogQuery,
@@ -183,14 +179,14 @@ const ResultTable = ({ response }: { response: AskAnalyticsAgentResponse }) => {
           className="max-w-full mb-2"
         />
       )}
-      <TableContainer>
+      <div>
         <div
           className="overflow-auto"
           // Bounded height rather than a pager: a few hundred rows is the normal
           // case here, and scrolling keeps the answer above it on screen.
           style={{ maxHeight: `${TABLE_VIEWPORT_ROWS * 2.5}rem` }}
         >
-          <Table size="sm" useZebraStyles>
+          <TableFrame bare dense aria-label={strings.heading}>
             <TableHead>
               <TableRow>
                 {response.columns.map(column => (
@@ -207,9 +203,9 @@ const ResultTable = ({ response }: { response: AskAnalyticsAgentResponse }) => {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
-      </TableContainer>
+      </div>
       <p className="text-xs text-typography-500 mt-1">
         {response.rowCount} {strings.rowsReturned} · {strings.ranIn} {response.durationMs}ms
       </p>

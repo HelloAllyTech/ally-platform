@@ -4,14 +4,14 @@ import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
-  SelectItem,
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { SelectItem } from "@ally-ui-mono/ui-shared";
 import {
   useApproveAllyGuideLessonMutation,
   useGetAllyGuideLearningAuditQuery,
@@ -268,34 +268,22 @@ export const CuratorPanel: React.FC = () => {
           <EmptyPanel title={strings.emptyTitles[status]} message={strings.emptyMessage} />
         ) : (
           <div className="overflow-x-auto">
-            <Table className="w-full border-collapse text-left" data-testid="curator-lessons">
+            <TableFrame aria-label="Curator lessons" data-testid="curator-lessons">
               <TableHead>
-                <TableRow className="border-b border-border-light text-sm text-typography-700">
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.change}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.scope}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.status}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
-                    {strings.columns.when}
-                  </TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">
+                <TableRow>
+                  <TableHeader>{strings.columns.change}</TableHeader>
+                  <TableHeader>{strings.columns.scope}</TableHeader>
+                  <TableHeader>{strings.columns.status}</TableHeader>
+                  <TableHeader>{strings.columns.when}</TableHeader>
+                  <TableHeader>
                     <span className="sr-only">Actions</span>
                   </TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {lessons.currentData.map(lesson => (
-                  <TableRow
-                    key={lesson.id}
-                    className="border-b border-border-light align-top text-sm text-typography-900"
-                    data-testid="curator-lesson-row"
-                  >
-                    <TableCell className="max-w-lg py-3 pr-4">
+                  <TableRow key={lesson.id} data-testid="curator-lesson-row">
+                    <TableCell>
                       <span className="block text-xs text-typography-700">
                         {strings.kinds[lesson.kind] ?? lesson.kind}
                       </span>
@@ -316,10 +304,8 @@ export const CuratorPanel: React.FC = () => {
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="py-3 pr-4">
-                      {strings.scopes[lesson.scope] ?? lesson.scope}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">
+                    <TableCell>{strings.scopes[lesson.scope] ?? lesson.scope}</TableCell>
+                    <TableCell>
                       <Pill tone={STATUS_TONES[lesson.status] ?? "neutral"}>
                         {strings.statuses[lesson.status] ?? lesson.status}
                       </Pill>
@@ -332,10 +318,8 @@ export const CuratorPanel: React.FC = () => {
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap py-3 pr-4">
-                      {formatDateTime(lesson.createdAt)}
-                    </TableCell>
-                    <TableCell className="py-3 pr-4">
+                    <TableCell>{formatDateTime(lesson.createdAt)}</TableCell>
+                    <TableCell>
                       {canEdit && (
                         <div className="flex flex-wrap gap-2">
                           {actionsFor(lesson).map(action => (
@@ -355,7 +339,7 @@ export const CuratorPanel: React.FC = () => {
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
         )}
         {lessons.currentData && lessons.currentData.length >= LESSON_LIMIT && (
@@ -399,34 +383,22 @@ export const CuratorPanel: React.FC = () => {
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <Table className="w-full border-collapse text-left" data-testid="playbook-table">
+                <TableFrame aria-label="Playbook" data-testid="playbook-table">
                   <TableHead>
-                    <TableRow className="border-b border-border-light text-sm text-typography-700">
-                      <TableHeader className="py-2 pr-4 font-medium">
-                        {strings.playbookColumns.lesson}
-                      </TableHeader>
-                      <TableHeader className="py-2 pr-4 font-medium">
-                        {strings.playbookColumns.scope}
-                      </TableHeader>
-                      <TableHeader className="py-2 pr-4 font-medium">
+                    <TableRow>
+                      <TableHeader>{strings.playbookColumns.lesson}</TableHeader>
+                      <TableHeader>{strings.playbookColumns.scope}</TableHeader>
+                      <TableHeader>
                         <span className="sr-only">Actions</span>
                       </TableHeader>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {playbook.data.lessons.map(lesson => (
-                      <TableRow
-                        key={lesson.id}
-                        className="border-b border-border-light align-top text-sm text-typography-900"
-                        data-testid="playbook-row"
-                      >
-                        <TableCell className="max-w-lg whitespace-pre-wrap break-words py-2 pr-4">
-                          {lesson.text}
-                        </TableCell>
-                        <TableCell className="py-2 pr-4">
-                          {strings.scopes[lesson.scope] ?? lesson.scope}
-                        </TableCell>
-                        <TableCell className="py-2 pr-4">
+                      <TableRow key={lesson.id} data-testid="playbook-row">
+                        <TableCell>{lesson.text}</TableCell>
+                        <TableCell>{strings.scopes[lesson.scope] ?? lesson.scope}</TableCell>
+                        <TableCell>
                           {canEdit && isLessonId(lesson.id) && (
                             <Button
                               kind="danger--tertiary"
@@ -446,7 +418,7 @@ export const CuratorPanel: React.FC = () => {
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                </TableFrame>
               </div>
             )}
           </>
@@ -474,46 +446,26 @@ export const CuratorPanel: React.FC = () => {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <Table className="w-full border-collapse text-left" data-testid="learning-audit">
+            <TableFrame aria-label="Learning audit" data-testid="learning-audit">
               <TableHead>
-                <TableRow className="border-b border-border-light text-sm text-typography-700">
-                  <TableHeader className="py-2 pr-4 font-medium">
-                    {strings.auditColumns.when}
-                  </TableHeader>
-                  <TableHeader className="py-2 pr-4 font-medium">
-                    {strings.auditColumns.what}
-                  </TableHeader>
-                  <TableHeader className="py-2 pr-4 font-medium">
-                    {strings.auditColumns.who}
-                  </TableHeader>
-                  <TableHeader className="py-2 pr-4 font-medium">
-                    {strings.auditColumns.detail}
-                  </TableHeader>
+                <TableRow>
+                  <TableHeader>{strings.auditColumns.when}</TableHeader>
+                  <TableHeader>{strings.auditColumns.what}</TableHeader>
+                  <TableHeader>{strings.auditColumns.who}</TableHeader>
+                  <TableHeader>{strings.auditColumns.detail}</TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {audit.data.map((row: AllyGuideLearningAuditRow) => (
-                  <TableRow
-                    key={row.id}
-                    className="border-b border-border-light align-top text-sm text-typography-900"
-                    data-testid="learning-audit-row"
-                  >
-                    <TableCell className="whitespace-nowrap py-2 pr-4">
-                      {formatDateTime(row.createdAt)}
-                    </TableCell>
-                    <TableCell className="py-2 pr-4">
-                      {strings.auditActions[row.action] ?? row.action}
-                    </TableCell>
-                    <TableCell className="py-2 pr-4">
-                      {who(row.actorUserId, row.actorKind, row.actorName)}
-                    </TableCell>
-                    <TableCell className="max-w-md break-words py-2 pr-4 text-xs text-typography-700">
-                      {summariseDetail(row.detail)}
-                    </TableCell>
+                  <TableRow key={row.id} data-testid="learning-audit-row">
+                    <TableCell>{formatDateTime(row.createdAt)}</TableCell>
+                    <TableCell>{strings.auditActions[row.action] ?? row.action}</TableCell>
+                    <TableCell>{who(row.actorUserId, row.actorKind, row.actorName)}</TableCell>
+                    <TableCell>{summariseDetail(row.detail)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
         )}
       </section>

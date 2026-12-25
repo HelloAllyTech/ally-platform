@@ -1,13 +1,13 @@
 import React from "react";
 
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { Button } from "@components/design-system-v2/adapters/Button";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { en } from "@constants";
@@ -43,113 +43,111 @@ export const SuitesTable: React.FC<SuitesTableProps> = ({ rows, onOpen }) => {
   const strings = en.builder.eval.suites;
 
   return (
-    <div className="overflow-x-auto rounded border border-neutral-200">
-      <Table size="md">
-        <TableHead>
-          <TableRow>
-            <TableHeader>{strings.columnStarted}</TableHeader>
-            <TableHeader>{strings.columnTrigger}</TableHeader>
-            <TableHeader>{strings.columnStatus}</TableHeader>
-            <TableHeader>{strings.columnPassed}</TableHeader>
-            <TableHeader>{strings.columnGateViolations}</TableHeader>
-            <TableHeader>{strings.columnCorrections}</TableHeader>
-            <TableHeader>{strings.columnJudge}</TableHeader>
-            <TableHeader>{strings.columnCost}</TableHeader>
-            <TableHeader>{strings.columnVerdict}</TableHeader>
-            <TableHeader />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map(row => (
-            <TableRow key={row.id}>
-              <TableCell>
-                <span className="whitespace-nowrap text-sm">{formatStarted(row.createdAt)}</span>
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-col items-start gap-0.5">
-                  <Tag type={SUITE_TRIGGER_TAG_TYPE[row.trigger] ?? "cool-gray"} size="sm">
-                    {en.builder.eval.trigger[row.trigger] ?? row.trigger}
-                  </Tag>
-                  {row.promptCode && (
-                    <span className="max-w-[180px] truncate font-mono text-xs text-typography-500">
-                      {row.promptCode}
-                    </span>
-                  )}
-                </div>
-              </TableCell>
-              <TableCell>
-                <Tag type={SUITE_STATUS_TAG_TYPE[row.status] ?? "cool-gray"} size="sm">
-                  {en.builder.eval.suiteStatus[row.status] ?? row.status}
+    <TableFrame aria-label="Eval suites">
+      <TableHead>
+        <TableRow>
+          <TableHeader>{strings.columnStarted}</TableHeader>
+          <TableHeader>{strings.columnTrigger}</TableHeader>
+          <TableHeader>{strings.columnStatus}</TableHeader>
+          <TableHeader>{strings.columnPassed}</TableHeader>
+          <TableHeader>{strings.columnGateViolations}</TableHeader>
+          <TableHeader>{strings.columnCorrections}</TableHeader>
+          <TableHeader>{strings.columnJudge}</TableHeader>
+          <TableHeader>{strings.columnCost}</TableHeader>
+          <TableHeader>{strings.columnVerdict}</TableHeader>
+          <TableHeader width="shrink">
+            <span className="sr-only">Actions</span>
+          </TableHeader>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map(row => (
+          <TableRow key={row.id}>
+            <TableCell>
+              <span className="whitespace-nowrap text-sm">{formatStarted(row.createdAt)}</span>
+            </TableCell>
+            <TableCell>
+              <div className="flex flex-col items-start gap-0.5">
+                <Tag type={SUITE_TRIGGER_TAG_TYPE[row.trigger] ?? "cool-gray"} size="sm">
+                  {en.builder.eval.trigger[row.trigger] ?? row.trigger}
                 </Tag>
-              </TableCell>
-              <TableCell>
-                {row.runs === null ? (
-                  row.status === "running" ? (
-                    <span className="text-xs text-typography-600">
-                      {strings.workingThrough(row.plannedRuns)}
-                    </span>
-                  ) : (
-                    dash
-                  )
-                ) : (
-                  <span className="tabular-nums">{formatPassed(row.passed, row.runs)}</span>
+                {row.promptCode && (
+                  <span className="max-w-[180px] truncate font-mono text-xs text-typography-500">
+                    {row.promptCode}
+                  </span>
                 )}
-              </TableCell>
-              <TableCell>
-                {row.gateViolations === null ? (
-                  dash
-                ) : (
-                  <span className="tabular-nums">{row.gateViolations}</span>
-                )}
-              </TableCell>
-              <TableCell>
-                {row.corrections === null ? (
-                  dash
-                ) : (
-                  <span className="tabular-nums">{row.corrections}</span>
-                )}
-              </TableCell>
-              <TableCell>
-                <span className="tabular-nums">{formatJudgeScore(row.judgeScore)}</span>
-              </TableCell>
-              <TableCell>
-                <span className="whitespace-nowrap tabular-nums">
-                  {formatEvalCost(row.costUsd)}
-                </span>
-              </TableCell>
-              <TableCell>
-                {row.trigger !== "prompt_gate" ? (
-                  dash
-                ) : row.verdict === null ? (
+              </div>
+            </TableCell>
+            <TableCell>
+              <Tag type={SUITE_STATUS_TAG_TYPE[row.status] ?? "cool-gray"} size="sm">
+                {en.builder.eval.suiteStatus[row.status] ?? row.status}
+              </Tag>
+            </TableCell>
+            <TableCell>
+              {row.runs === null ? (
+                row.status === "running" ? (
                   <span className="text-xs text-typography-600">
-                    {row.status === "running" ? strings.verdictPending : strings.verdictNone}
+                    {strings.workingThrough(row.plannedRuns)}
                   </span>
                 ) : (
-                  <div className="flex flex-col items-start gap-0.5">
-                    <Tag type={row.verdict === "pass" ? "green" : "red"} size="sm">
-                      {row.verdict === "pass" ? strings.verdictPass : strings.verdictFail}
-                    </Tag>
-                    <span className="text-xs text-typography-600">
-                      {row.published
-                        ? strings.published
-                        : row.verdict === "pass"
-                          ? strings.passedNotPublished
-                          : strings.notPublished}
-                    </span>
-                  </div>
-                )}
-              </TableCell>
-              <TableCell>
-                <div className="flex justify-end">
-                  <Button kind="ghost" size="sm" onClick={() => onOpen(row.id)}>
-                    {strings.details}
-                  </Button>
+                  dash
+                )
+              ) : (
+                <span className="tabular-nums">{formatPassed(row.passed, row.runs)}</span>
+              )}
+            </TableCell>
+            <TableCell>
+              {row.gateViolations === null ? (
+                dash
+              ) : (
+                <span className="tabular-nums">{row.gateViolations}</span>
+              )}
+            </TableCell>
+            <TableCell>
+              {row.corrections === null ? (
+                dash
+              ) : (
+                <span className="tabular-nums">{row.corrections}</span>
+              )}
+            </TableCell>
+            <TableCell>
+              <span className="tabular-nums">{formatJudgeScore(row.judgeScore)}</span>
+            </TableCell>
+            <TableCell>
+              <span className="whitespace-nowrap tabular-nums">{formatEvalCost(row.costUsd)}</span>
+            </TableCell>
+            <TableCell>
+              {row.trigger !== "prompt_gate" ? (
+                dash
+              ) : row.verdict === null ? (
+                <span className="text-xs text-typography-600">
+                  {row.status === "running" ? strings.verdictPending : strings.verdictNone}
+                </span>
+              ) : (
+                <div className="flex flex-col items-start gap-0.5">
+                  <Tag type={row.verdict === "pass" ? "green" : "red"} size="sm">
+                    {row.verdict === "pass" ? strings.verdictPass : strings.verdictFail}
+                  </Tag>
+                  <span className="text-xs text-typography-600">
+                    {row.published
+                      ? strings.published
+                      : row.verdict === "pass"
+                        ? strings.passedNotPublished
+                        : strings.notPublished}
+                  </span>
                 </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+              )}
+            </TableCell>
+            <TableCell>
+              <div className="flex justify-end">
+                <Button kind="ghost" size="sm" onClick={() => onOpen(row.id)}>
+                  {strings.details}
+                </Button>
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </TableFrame>
   );
 };

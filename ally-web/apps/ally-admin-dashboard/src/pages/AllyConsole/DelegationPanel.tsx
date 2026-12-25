@@ -4,13 +4,13 @@ import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import {
-  Table,
+  TableFrame,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetAllyGuideDelegationQuery, useSetAllyGuideDelegationMutation } from "@api";
 import { ConfirmDialog } from "@components/ally-guide/ConfirmDialog";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
@@ -174,39 +174,24 @@ export const DelegationPanel: React.FC = () => {
           <InfoTip label={strings.preconditionsHelp} ariaLabel="About the requirements" />
         </div>
         <div className="overflow-x-auto">
-          <Table
-            className="w-full border-collapse text-left"
-            data-testid="delegation-preconditions"
-          >
+          <TableFrame aria-label="Delegation preconditions" data-testid="delegation-preconditions">
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-2 pr-4 font-medium">
-                  {strings.columns.requirement}
-                </TableHeader>
-                <TableHeader className="py-2 pr-4 font-medium">{strings.columns.stage}</TableHeader>
-                <TableHeader className="py-2 pr-4 font-medium">{strings.columns.need}</TableHeader>
-                <TableHeader className="py-2 pr-4 font-medium">{strings.columns.have}</TableHeader>
-                <TableHeader className="py-2 pr-4 font-medium">{strings.columns.met}</TableHeader>
+              <TableRow header>
+                <TableHeader>{strings.columns.requirement}</TableHeader>
+                <TableHeader>{strings.columns.stage}</TableHeader>
+                <TableHeader>{strings.columns.need}</TableHeader>
+                <TableHeader>{strings.columns.have}</TableHeader>
+                <TableHeader>{strings.columns.met}</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {data.preconditions.map(precondition => (
-                <TableRow
-                  key={precondition.id}
-                  className="border-b border-border-light text-sm text-typography-900"
-                  data-testid={`precondition-${precondition.id}`}
-                >
-                  <TableCell className="py-2 pr-4">{precondition.label}</TableCell>
-                  <TableCell className="whitespace-nowrap py-2 pr-4">
-                    {strings.neededFor(precondition.stage)}
-                  </TableCell>
-                  <TableCell className="py-2 pr-4 tabular-nums">
-                    {figure(precondition, precondition.need)}
-                  </TableCell>
-                  <TableCell className="py-2 pr-4 tabular-nums">
-                    {figure(precondition, precondition.have)}
-                  </TableCell>
-                  <TableCell className="py-2 pr-4">
+                <TableRow key={precondition.id} data-testid={`precondition-${precondition.id}`}>
+                  <TableCell>{precondition.label}</TableCell>
+                  <TableCell>{strings.neededFor(precondition.stage)}</TableCell>
+                  <TableCell>{figure(precondition, precondition.need)}</TableCell>
+                  <TableCell>{figure(precondition, precondition.have)}</TableCell>
+                  <TableCell>
                     <Pill tone={precondition.met ? "success" : "neutral"}>
                       {precondition.met ? strings.met : strings.notMet}
                     </Pill>
@@ -214,7 +199,7 @@ export const DelegationPanel: React.FC = () => {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
       </div>
 

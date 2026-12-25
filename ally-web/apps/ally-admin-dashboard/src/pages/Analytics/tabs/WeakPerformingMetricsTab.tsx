@@ -5,16 +5,16 @@ import { Link } from "react-router-dom";
 import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
-  Table,
+  Button as DsButton,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import { useGetWeakPerformingMetricsQuery } from "@api";
 import { TooltipIcon } from "@assets";
 import { LineChart, SimpleBarChart } from "@components/charts";
@@ -804,7 +804,7 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
               so the brief is the thing to fix.
             </p>
             <Tile>
-              <Table size="sm">
+              <TableFrame aria-label="Worst scenarios by role-slip rate" dense bare>
                 <TableHead>
                   <TableRow>
                     <TableHeader>Scenario</TableHeader>
@@ -840,7 +840,7 @@ export const WeakPerformingMetricsTab: FC<AnalyticsTabFilters> = ({ query, langu
                     </TableRow>
                   )}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </Tile>
           </section>
 

@@ -6,14 +6,14 @@ import "@carbon/charts/styles.css";
 import "../analytics-carbon.scss";
 
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { Tile } from "@ally-ui-mono/ui-shared";
 import { useGetLanguageQualityQuery, useSetLanguageReferenceMutation } from "@api";
 import { LineChart, SimpleBarChart, StackedBarChart } from "@components/charts";
 import { Button } from "@components/design-system-v2/adapters/Button";
@@ -383,60 +383,55 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
         {!overview.length ? (
           <p className="text-sm text-typography-700 mb-8">No judged sessions in this window.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border-light bg-white">
-            <Table className="w-full text-sm">
-              <TableHead>
-                <TableRow className="text-left text-xs text-typography-700 border-b border-border-light">
-                  <TableHeader className="px-3 py-2">Language</TableHeader>
-                  <TableHeader className="px-3 py-2">Sessions</TableHeader>
-                  <TableHeader className="px-3 py-2">Turns</TableHeader>
-                  <TableHeader className="px-3 py-2">Weighted errors / 100 turns</TableHeader>
-                  <TableHeader className="px-3 py-2">Worst dimension</TableHeader>
-                  <TableHeader className="px-3 py-2">Script fidelity</TableHeader>
-                  <TableHeader className="px-3 py-2">Round-trip WER</TableHeader>
-                  <TableHeader className="px-3 py-2">Garbled input</TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {overview.map(row => (
-                  <TableRow
-                    key={row.language}
-                    className={`border-b border-border-light last:border-b-0 ${
-                      onSelectLanguage ? "cursor-pointer hover:bg-neutral-50" : ""
-                    }`}
-                    onClick={() => onSelectLanguage?.(row.language)}
-                    title={onSelectLanguage ? `View ${row.language} diagnostics` : undefined}
-                  >
-                    <TableCell className="px-3 py-2 font-medium text-primary-600 underline">
-                      {row.language}
-                    </TableCell>
-                    <TableCell className="px-3 py-2">{row.sessionsJudged}</TableCell>
-                    <TableCell className="px-3 py-2">{row.nTurns}</TableCell>
-                    <TableCell className="px-3 py-2 font-medium text-typography-900">
-                      {row.weightedRatePer100}
-                    </TableCell>
-                    <TableCell className="px-3 py-2">
-                      {row.worstDimension ? (
-                        <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs">
-                          {DIMENSION_LABEL[row.worstDimension] ?? row.worstDimension} ·{" "}
-                          {row.worstDimensionRatePer100}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-typography-500">no errors</span>
-                      )}
-                    </TableCell>
-                    <TableCell className={`px-3 py-2 ${fidelityClass(row.scriptFidelityPct)}`}>
+          <TableFrame aria-label="Language quality overview">
+            <TableHead>
+              <TableRow>
+                <TableHeader>Language</TableHeader>
+                <TableHeader>Sessions</TableHeader>
+                <TableHeader>Turns</TableHeader>
+                <TableHeader>Weighted errors / 100 turns</TableHeader>
+                <TableHeader>Worst dimension</TableHeader>
+                <TableHeader>Script fidelity</TableHeader>
+                <TableHeader>Round-trip WER</TableHeader>
+                <TableHeader>Garbled input</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {overview.map(row => (
+                <TableRow
+                  key={row.language}
+                  onClick={() => onSelectLanguage?.(row.language)}
+                  title={onSelectLanguage ? `View ${row.language} diagnostics` : undefined}
+                >
+                  <TableCell>{row.language}</TableCell>
+                  <TableCell>{row.sessionsJudged}</TableCell>
+                  <TableCell>{row.nTurns}</TableCell>
+                  <TableCell>{row.weightedRatePer100}</TableCell>
+                  <TableCell>
+                    {row.worstDimension ? (
+                      <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs">
+                        {DIMENSION_LABEL[row.worstDimension] ?? row.worstDimension} ·{" "}
+                        {row.worstDimensionRatePer100}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-typography-500">no errors</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <span className={fidelityClass(row.scriptFidelityPct)}>
                       {row.scriptFidelityPct === null ? "—" : `${row.scriptFidelityPct}%`}
-                    </TableCell>
-                    <TableCell className={`px-3 py-2 ${werClass(row.roundTripWerPct)}`}>
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className={werClass(row.roundTripWerPct)}>
                       {row.roundTripWerPct === null ? "—" : `${row.roundTripWerPct}%`}
-                    </TableCell>
-                    <TableCell className="px-3 py-2">{row.garbledInputPct}%</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                    </span>
+                  </TableCell>
+                  <TableCell>{row.garbledInputPct}%</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </TableFrame>
         )}
 
         {/* Comparison chart (the ChartCard carries its own title) */}
@@ -818,35 +813,30 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
       {!data?.errorLog?.length ? (
         <p className="text-sm text-typography-700 mb-8">No error annotations in this window.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border-light bg-white mb-8">
-          <Table className="w-full text-sm">
+        <div className="mb-8">
+          <TableFrame aria-label="Recent language errors">
             <TableHead>
-              <TableRow className="text-left text-xs text-typography-700 border-b border-border-light">
-                <TableHeader className="px-3 py-2">When</TableHeader>
-                <TableHeader className="px-3 py-2">Language</TableHeader>
-                <TableHeader className="px-3 py-2">Dimension</TableHeader>
-                <TableHeader className="px-3 py-2">Category</TableHeader>
-                <TableHeader className="px-3 py-2">Severity</TableHeader>
-                <TableHeader className="px-3 py-2">Basis</TableHeader>
-                <TableHeader className="px-3 py-2">Evidence</TableHeader>
-                <TableHeader className="px-3 py-2">Session</TableHeader>
+              <TableRow>
+                <TableHeader>When</TableHeader>
+                <TableHeader>Language</TableHeader>
+                <TableHeader>Dimension</TableHeader>
+                <TableHeader>Category</TableHeader>
+                <TableHeader>Severity</TableHeader>
+                <TableHeader>Basis</TableHeader>
+                <TableHeader>Evidence</TableHeader>
+                <TableHeader>Session</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {data.errorLog.map((row, i) => (
-                <TableRow
-                  key={`${row.scenarioSessionId}-${row.turnIndex}-${i}`}
-                  className="border-b border-border-light last:border-b-0 align-top"
-                >
-                  <TableCell className="px-3 py-2 whitespace-nowrap text-typography-700">
+                <TableRow key={`${row.scenarioSessionId}-${row.turnIndex}-${i}`}>
+                  <TableCell>
                     {row.occurredAt ? new Date(row.occurredAt).toLocaleDateString() : "—"}
                   </TableCell>
-                  <TableCell className="px-3 py-2">{row.language ?? "—"}</TableCell>
-                  <TableCell className="px-3 py-2">
-                    {DIMENSION_LABEL[row.dimension] ?? row.dimension}
-                  </TableCell>
-                  <TableCell className="px-3 py-2">{row.category}</TableCell>
-                  <TableCell className="px-3 py-2">
+                  <TableCell>{row.language ?? "—"}</TableCell>
+                  <TableCell>{DIMENSION_LABEL[row.dimension] ?? row.dimension}</TableCell>
+                  <TableCell>{row.category}</TableCell>
+                  <TableCell>
                     <span
                       className="inline-block rounded border px-2 py-0.5 text-xs font-medium"
                       style={severityTagStyle(row.severity)}
@@ -854,10 +844,8 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
                       {row.severity}
                     </span>
                   </TableCell>
-                  <TableCell className="px-3 py-2 whitespace-nowrap text-xs text-typography-700">
-                    {row.isolationBasis ?? "—"}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 max-w-md">
+                  <TableCell>{row.isolationBasis ?? "—"}</TableCell>
+                  <TableCell>
                     <span className="whitespace-pre-wrap">
                       {row.evidenceQuote ?? row.aiText ?? "—"}
                     </span>
@@ -865,7 +853,7 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
                       <p className="text-xs text-typography-500 mt-1">{row.reasoning}</p>
                     )}
                   </TableCell>
-                  <TableCell className="px-3 py-2 whitespace-nowrap">
+                  <TableCell>
                     <Link
                       className="text-primary-600 underline"
                       to={ROUTES.ROLEPLAY_SESSION_LOG_DETAIL(row.scenarioSessionId)}
@@ -876,7 +864,7 @@ export const LanguageQualityTab: FC<AnalyticsTabFilters> = ({
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         </div>
       )}
     </div>

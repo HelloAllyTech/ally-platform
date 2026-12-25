@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from "react";
 
 import {
-  Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetAllyGuideThreadConfigQuery } from "@api";
 import { describeValue, groupFields } from "@components/ally-guide/configDraft";
 import { ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
@@ -99,40 +99,25 @@ const Body: React.FC<{ threadId: string }> = ({ threadId }) => {
           <div key={group} className="flex flex-col gap-1">
             <h4 className="text-base font-semibold text-typography-900">{group}</h4>
             <div className="overflow-x-auto">
-              <Table
-                className="w-full border-collapse text-left"
-                data-testid={`effective-group-${group}`}
-              >
+              <TableFrame aria-label={group} dense data-testid={`effective-group-${group}`}>
                 <TableHead>
-                  <TableRow className="border-b border-border-light text-xs text-typography-700">
-                    <TableHeader className="py-2 pr-4 font-medium">
-                      {strings.columns.setting}
-                    </TableHeader>
-                    <TableHeader className="py-2 pr-4 font-medium">
-                      {strings.columns.value}
-                    </TableHeader>
-                    <TableHeader className="py-2 pr-4 font-medium">
-                      {strings.columns.from}
-                    </TableHeader>
-                    <TableHeader className="py-2 pr-4 font-medium">
-                      {strings.columns.release}
-                    </TableHeader>
+                  <TableRow>
+                    <TableHeader>{strings.columns.setting}</TableHeader>
+                    <TableHeader>{strings.columns.value}</TableHeader>
+                    <TableHeader>{strings.columns.from}</TableHeader>
+                    <TableHeader>{strings.columns.release}</TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {entries.map(entry => (
-                    <TableRow
-                      key={entry.key}
-                      className="border-b border-border-light align-top text-sm text-typography-900"
-                      data-testid={`effective-row-${entry.key}`}
-                    >
-                      <TableCell className="py-2 pr-4">
+                    <TableRow key={entry.key} data-testid={`effective-row-${entry.key}`}>
+                      <TableCell>
                         <span className="inline-flex items-center gap-1">
                           <span className="font-mono text-xs">{entry.key}</span>
                           <InfoTip label={entry.description} ariaLabel={`About ${entry.key}`} />
                         </span>
                       </TableCell>
-                      <TableCell className="py-2 pr-4 tabular-nums">
+                      <TableCell>
                         {show(entry.value, entry.unit)}
                         {entry.pending && (
                           <span className="block text-xs text-typography-700">
@@ -143,7 +128,7 @@ const Body: React.FC<{ threadId: string }> = ({ threadId }) => {
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="py-2 pr-4">
+                      <TableCell>
                         <Pill tone={entry.source === "release" ? "neutral" : "info"}>
                           {strings.sources[entry.source] ?? entry.source}
                         </Pill>
@@ -153,13 +138,11 @@ const Body: React.FC<{ threadId: string }> = ({ threadId }) => {
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="py-2 pr-4 tabular-nums">
-                        {show(entry.releaseValue, entry.unit)}
-                      </TableCell>
+                      <TableCell>{show(entry.releaseValue, entry.unit)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </TableFrame>
             </div>
           </div>
         ))

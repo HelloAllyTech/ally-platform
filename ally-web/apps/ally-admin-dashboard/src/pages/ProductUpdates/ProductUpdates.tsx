@@ -3,17 +3,16 @@ import { FC, useState } from "react";
 import { Edit } from "@icons";
 import { toast } from "sonner";
 
-import { Input } from "@ally-ui-mono/design-system";
 import {
-  SelectItem,
-  Table,
+  Input,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-  Toggle,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { SelectItem, Toggle } from "@ally-ui-mono/ui-shared";
 import {
   ProductUpdate,
   ProductUpdateAudience,
@@ -233,28 +232,20 @@ export const ProductUpdates: FC = () => {
         ) : updates.length === 0 ? (
           <EmptyState title={hasActiveFilters ? t.empty.filtered : t.empty.none} hideActionButton />
         ) : (
-          <Table className="w-full text-left border-collapse">
+          <TableFrame bare aria-label={"Product updates"}>
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-3 pr-4 font-medium">{t.columns.title}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{t.columns.audience}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{t.columns.surfaces}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{t.columns.live}</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">{t.columns.merges}</TableHeader>
+              <TableRow header>
+                <TableHeader>{t.columns.title}</TableHeader>
+                <TableHeader>{t.columns.audience}</TableHeader>
+                <TableHeader>{t.columns.surfaces}</TableHeader>
+                <TableHeader>{t.columns.live}</TableHeader>
+                <TableHeader>{t.columns.merges}</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {updates.map(update => (
-                <TableRow
-                  key={update.id}
-                  tabIndex={0}
-                  onClick={() => setSelected(update)}
-                  onKeyDown={e => {
-                    if (e.key === "Enter") setSelected(update);
-                  }}
-                  className="border-b border-border-light text-sm text-typography-900 align-top cursor-pointer hover:bg-background-secondary"
-                >
-                  <TableCell className="py-3 pr-4">
+                <TableRow key={update.id} onClick={() => setSelected(update)}>
+                  <TableCell top>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium">{update.title}</span>
                       <Tag type={KIND_TAG_TYPE[update.kind]} size="sm">
@@ -271,20 +262,20 @@ export const ProductUpdates: FC = () => {
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     <AudienceCell update={update} onChange={changeAudience} />
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     {update.surfaces.map(s => t.surfaceLabels[s] ?? s).join(", ") || "—"}
                   </TableCell>
-                  <TableCell className="py-3 pr-4 whitespace-nowrap">
+                  <TableCell top width="shrink">
                     {update.liveAt ? formatDate(update.liveAt) : t.table.waiting}
                   </TableCell>
-                  <TableCell className="py-3 pr-4">{update.sourceCount}</TableCell>
+                  <TableCell top>{update.sourceCount}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         )}
       </div>
 

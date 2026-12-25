@@ -1,14 +1,14 @@
 import React, { useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
-  Table,
+  Button as DsButton,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetAllyGuideReleasesQuery, useGetAllyGuideRollbackTargetQuery } from "@api";
 import { releaseVersionLabel } from "@components/ally-guide/allyGuideFormat";
 import { EmptyPanel, ErrorPanel, LoadingBlock } from "@components/ally-guide/ConsoleStates";
@@ -146,23 +146,21 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
         </div>
       )}
 
-      <div className="overflow-x-auto">
-        <Table className="w-full border-collapse text-left" data-testid="ally-releases-table">
+      <div>
+        <TableFrame aria-label="Releases" data-testid="ally-releases-table">
           <TableHead>
-            <TableRow className="border-b border-border-light text-sm text-typography-700">
-              <TableHeader className="py-3 pr-4 font-medium">{strings.columns.version}</TableHeader>
-              <TableHeader className="py-3 pr-4 font-medium">
+            <TableRow header>
+              <TableHeader>{strings.columns.version}</TableHeader>
+              <TableHeader>
                 <span className="inline-flex items-center gap-1">
                   {strings.columns.status}
                   <InfoTip label={strings.statusHelp} ariaLabel="About release statuses" />
                 </span>
               </TableHeader>
-              <TableHeader className="py-3 pr-4 font-medium">{strings.columns.author}</TableHeader>
-              <TableHeader className="py-3 pr-4 font-medium">{strings.columns.notes}</TableHeader>
-              <TableHeader className="py-3 pr-4 font-medium">
-                {strings.columns.promoted}
-              </TableHeader>
-              <TableHeader className="py-3 pr-4 font-medium">{strings.columns.created}</TableHeader>
+              <TableHeader>{strings.columns.author}</TableHeader>
+              <TableHeader>{strings.columns.notes}</TableHeader>
+              <TableHeader>{strings.columns.promoted}</TableHeader>
+              <TableHeader>{strings.columns.created}</TableHeader>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -172,10 +170,9 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
                 <TableRow
                   key={release.id}
                   onClick={() => setOpenId(release.id)}
-                  className="cursor-pointer border-b border-border-light align-top text-sm text-typography-900 hover:bg-background-secondary"
                   data-testid="release-row"
                 >
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     <DsButton
                       variant="link"
                       size="sm"
@@ -188,31 +185,33 @@ export const ReleasesTab: React.FC<ReleasesTabProps> = ({ onOpenOverview }) => {
                       {version}
                     </DsButton>
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     <ReleaseStatusPill
                       status={release.status}
                       rolloutPercent={release.rolloutPercent}
                     />
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     {strings.authors[release.authorKind] ?? release.authorKind}
                   </TableCell>
-                  <TableCell className="max-w-md py-3 pr-4">
-                    <span className="line-clamp-2 break-words" title={release.notes ?? undefined}>
-                      {release.notes ?? strings.noNotes}
-                    </span>
+                  <TableCell top>
+                    <div className="max-w-md">
+                      <span className="line-clamp-2 break-words" title={release.notes ?? undefined}>
+                        {release.notes ?? strings.noNotes}
+                      </span>
+                    </div>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap py-3 pr-4">
+                  <TableCell top width="shrink">
                     {release.promotedAt ? formatDateTime(release.promotedAt) : strings.notPromoted}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap py-3 pr-4">
+                  <TableCell top width="shrink">
                     {formatDateTime(release.createdAt)}
                   </TableCell>
                 </TableRow>
               );
             })}
           </TableBody>
-        </Table>
+        </TableFrame>
       </div>
 
       <ReleaseAuditTrail />

@@ -2,16 +2,17 @@ import { FC, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
 import {
-  AutoExpandableTextarea,
-  Table,
-  TableHead,
+  Button as DsButton,
+  Input,
   TableBody,
-  TableRow,
-  TableHeader,
   TableCell,
-} from "@ally-ui-mono/ui-shared";
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ally-ui-mono/design-system";
+import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useCreateAgentTestCaseMutation,
   useDeleteAgentTestCaseMutation,
@@ -199,33 +200,30 @@ export const AgentTestCases: FC = () => {
             No agent test cases yet. Click “Create test case” to add one.
           </p>
         ) : (
-          <Table className="w-full min-w-[720px] md:min-w-0 text-left border-collapse">
+          <TableFrame aria-label="Agent test cases" bare>
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-3 pr-4 font-medium w-1/5">Title</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium w-[140px]">Type</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium w-1/6">Tags</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Details</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium w-[120px]">Actions</TableHeader>
+              <TableRow header>
+                <TableHeader>Title</TableHeader>
+                <TableHeader>Type</TableHeader>
+                <TableHeader>Tags</TableHeader>
+                <TableHeader>Details</TableHeader>
+                <TableHeader width="shrink">Actions</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {testCases.map(testCase => (
-                <TableRow
-                  key={testCase.id}
-                  className="border-b border-border-light text-sm text-typography-900 align-top"
-                >
-                  <TableCell className="py-3 pr-4">{testCase.title}</TableCell>
-                  <TableCell className="py-3 pr-4">
+                <TableRow key={testCase.id}>
+                  <TableCell top>{testCase.title}</TableCell>
+                  <TableCell top>
                     <span className="inline-flex items-center rounded-full bg-primary-50 text-primary-500 px-2 py-0.5 text-xs whitespace-nowrap">
                       {typeLabel(testCase.type)}
                     </span>
                   </TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>
                     <TagList tags={testCase.tags} />
                   </TableCell>
-                  <TableCell className="py-3 pr-4">{renderDetails(testCase)}</TableCell>
-                  <TableCell className="py-3 pr-4">
+                  <TableCell top>{renderDetails(testCase)}</TableCell>
+                  <TableCell top width="shrink">
                     <div className="flex gap-3">
                       <DsButton variant="link" size="sm" onClick={() => openEdit(testCase)}>
                         Edit
@@ -242,7 +240,7 @@ export const AgentTestCases: FC = () => {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         )}
       </div>
 

@@ -2,8 +2,7 @@ import { FC, Fragment, useMemo } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { Table, TableBody, TableRow, TableCell } from "@ally-ui-mono/ui-shared";
+import { Button, TableBody, TableCell, TableFrame, TableRow } from "@ally-ui-mono/design-system";
 import { AskAiIcon } from "@assets";
 import { Citation } from "@types";
 
@@ -64,14 +63,14 @@ const ReplyCitations: FC<{
       <div className="w-full bg-ds-sunken px-3 py-2 font-primary text-sm">
         {t("postSim.debrief.transcriptReferences")}
       </div>
-      <Table className="w-full font-primary text-xs">
-        <TableBody className="text-sm">
+      <TableFrame aria-label="Transcript references" bare dense>
+        <TableBody>
           {citations.map(citation => (
-            <TableRow key={citation.transcriptId} className="w-full">
-              <TableCell className="w-[8%] min-w-[50px] px-3 py-2 align-top text-typography-800">
+            <TableRow key={citation.transcriptId}>
+              <TableCell top muted width="shrink">
                 {citation.timestamp}
               </TableCell>
-              <TableCell className="w-[92%] font-primary text-typography-900">
+              <TableCell top>
                 <span className="pr-1 font-medium">
                   {/* -1 is the simulated client; anything else is the learner. */}
                   {citation.senderId === -1
@@ -84,7 +83,7 @@ const ReplyCitations: FC<{
             </TableRow>
           ))}
         </TableBody>
-      </Table>
+      </TableFrame>
     </div>
   );
 };

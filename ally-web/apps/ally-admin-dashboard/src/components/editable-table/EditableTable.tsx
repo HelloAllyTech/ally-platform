@@ -1,14 +1,14 @@
 import { useState } from "react";
 
-import { Input } from "@ally-ui-mono/design-system";
 import {
-  Table,
-  TableHead,
+  Input,
   TableBody,
-  TableRow,
-  TableHeader,
   TableCell,
-} from "@ally-ui-mono/ui-shared";
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ally-ui-mono/design-system";
 
 export const EditableTable = ({ columns, initialRows }) => {
   const [rows, setRows] = useState(initialRows);
@@ -20,43 +20,33 @@ export const EditableTable = ({ columns, initialRows }) => {
   };
 
   return (
-    <div className="w-full overflow-x-auto rounded-lg border border-gray-200 shadow-sm">
-      <Table className="w-full min-w-full border-collapse text-left text-sm">
-        <TableHead>
-          <TableRow className="bg-gray-50">
-            {columns.map(col => (
-              <TableHeader
-                key={String(col.key)}
-                className="border-b border-r border-gray-200 px-4 py-3 text-left font-medium text-gray-700 last:border-r-0"
-              >
-                {col.header}
-              </TableHeader>
+    <TableFrame aria-label="Editable table">
+      <TableHead>
+        <TableRow header>
+          {columns.map(col => (
+            <TableHeader key={String(col.key)}>{col.header}</TableHeader>
+          ))}
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map((row, rowIndex) => (
+          <TableRow key={row.id ?? rowIndex}>
+            {columns.map(column => (
+              <TableCell key={column.key}>
+                {column.editable ? (
+                  <Input
+                    type="text"
+                    value={row[column.key] ?? ""}
+                    onChange={e => updateCell(rowIndex, column.key, e.target.value)}
+                  />
+                ) : (
+                  <span>{row[column.key] ?? ""}</span>
+                )}
+              </TableCell>
             ))}
           </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((row, rowIndex) => (
-            <TableRow key={row.id ?? rowIndex} className="hover:bg-gray-50/50 transition-colors">
-              {columns.map(column => (
-                <TableCell
-                  key={column.key}
-                  className="border-b border-r border-gray-200 p-0 last:border-r-0"
-                >
-                  {column.editable ? (
-                    <Input
-                      type="text"
-                      value={row[column.key] ?? ""}
-                      onChange={e => updateCell(rowIndex, column.key, e.target.value)}
-                    />
-                  ) : (
-                    <span className="block px-4 py-2.5 text-gray-900">{row[column.key] ?? ""}</span>
-                  )}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+        ))}
+      </TableBody>
+    </TableFrame>
   );
 };

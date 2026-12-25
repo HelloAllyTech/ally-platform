@@ -1,18 +1,20 @@
 import { FC } from "react";
 
-import { Input } from "@ally-ui-mono/design-system";
+import {
+  Input,
+  TableFrame,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ally-ui-mono/design-system";
 import {
   CarbonToggle as Toggle,
   ComboBox,
   DatePicker,
   DatePickerInput,
   SelectItem,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from "@ally-ui-mono/ui-shared";
 import { Button, EmptyState } from "@components";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
@@ -202,33 +204,24 @@ export const Logs: FC = () => {
             hideActionButton
           />
         ) : (
-          <Table className="w-full text-left border-collapse">
+          <TableFrame aria-label="Log events">
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
-                <TableHeader className="py-3 pr-4 font-medium">Timestamp</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Log Stream</TableHeader>
-                <TableHeader className="py-3 pr-4 font-medium">Message</TableHeader>
+              <TableRow header>
+                <TableHeader>Timestamp</TableHeader>
+                <TableHeader>Log Stream</TableHeader>
+                <TableHeader>Message</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               {events.map(event => (
-                <TableRow
-                  key={event.eventId}
-                  className="border-b border-border-light text-sm text-typography-900 align-top"
-                >
-                  <TableCell className="py-3 pr-4 whitespace-nowrap">
-                    {formatDate(new Date(event.timestamp).toISOString())}
-                  </TableCell>
-                  <TableCell className="py-3 pr-4 whitespace-nowrap">
-                    {event.logStreamName}
-                  </TableCell>
-                  <TableCell className="py-3 pr-4 font-mono text-xs whitespace-pre-wrap break-all min-w-[240px] md:min-w-0">
-                    {event.message}
-                  </TableCell>
+                <TableRow key={event.eventId}>
+                  <TableCell top>{formatDate(new Date(event.timestamp).toISOString())}</TableCell>
+                  <TableCell top>{event.logStreamName}</TableCell>
+                  <TableCell top>{event.message}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         )}
       </div>
 

@@ -3,18 +3,16 @@ import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 
-import { RowButton } from "@ally-ui-mono/design-system";
 import {
-  MultiSelect,
-  Search,
-  Table,
+  RowButton,
+  TableFrame,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
+import { MultiSelect, Search, Tile } from "@ally-ui-mono/ui-shared";
 import { useGetLearnerFeedbackQuery, useGetTenantsQuery } from "@api";
 import { Button } from "@components";
 import { Dropdown } from "@components/design-system-v2/adapters/Controls";
@@ -167,8 +165,8 @@ const FeedRow = ({
   showOrg: boolean;
   canOpenSession: boolean;
 }) => (
-  <TableRow className="border-b border-border-light align-top text-sm text-typography-900">
-    <TableCell className="py-3 pr-4 whitespace-nowrap">
+  <TableRow>
+    <TableCell top>
       {canOpenSession ? (
         <Link
           to={ROUTES.ROLEPLAY_SESSION_LOG_DETAIL(item.sessionId)}
@@ -181,10 +179,10 @@ const FeedRow = ({
         formatDate(item.sessionAt)
       )}
     </TableCell>
-    <TableCell className="py-3 pr-4">
+    <TableCell top>
       <RatingTag rating={item.rating} />
     </TableCell>
-    <TableCell className="py-3 pr-4 min-w-[16rem] max-w-[36rem]">
+    <TableCell top>
       {item.comment ? (
         <p className="whitespace-pre-wrap break-words">{item.comment}</p>
       ) : (
@@ -200,12 +198,12 @@ const FeedRow = ({
         </div>
       )}
     </TableCell>
-    <TableCell className="py-3 pr-4 min-w-[9rem]">
+    <TableCell top>
       <p>{item.learnerName ?? "Unknown learner"}</p>
       {item.language && <p className="text-xs text-typography-500">{item.language}</p>}
     </TableCell>
-    {showOrg && <TableCell className="py-3 pr-4 min-w-[8rem]">{item.orgName ?? "—"}</TableCell>}
-    <TableCell className="py-3 pr-4 min-w-[12rem] max-w-[20rem]">
+    {showOrg && <TableCell top>{item.orgName ?? "—"}</TableCell>}
+    <TableCell top>
       <p className="line-clamp-2" title={item.scenarioTitle ?? undefined}>
         {item.scenarioTitle ?? "—"}
       </p>
@@ -400,17 +398,15 @@ export const RatingsCommentsTab = ({ query }: AnalyticsTabFilters) => {
       >
         <div className={isFetching ? "opacity-60 transition-opacity" : undefined}>
           <div className="overflow-x-auto">
-            <Table className="w-full text-left border-collapse">
+            <TableFrame aria-label="Learner feedback" bare>
               <TableHead>
-                <TableRow className="border-b border-border-light text-sm text-typography-700">
-                  <TableHeader className="py-3 pr-4 font-medium">Date</TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">Rating</TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">Comment</TableHeader>
-                  <TableHeader className="py-3 pr-4 font-medium">Learner</TableHeader>
-                  {showOrg && (
-                    <TableHeader className="py-3 pr-4 font-medium">Organisation</TableHeader>
-                  )}
-                  <TableHeader className="py-3 pr-4 font-medium">Roleplay</TableHeader>
+                <TableRow header>
+                  <TableHeader>Date</TableHeader>
+                  <TableHeader>Rating</TableHeader>
+                  <TableHeader>Comment</TableHeader>
+                  <TableHeader>Learner</TableHeader>
+                  {showOrg && <TableHeader>Organisation</TableHeader>}
+                  <TableHeader>Roleplay</TableHeader>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -423,7 +419,7 @@ export const RatingsCommentsTab = ({ query }: AnalyticsTabFilters) => {
                   />
                 ))}
               </TableBody>
-            </Table>
+            </TableFrame>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-light pt-3 mt-2">
             <span className="text-sm text-typography-700">

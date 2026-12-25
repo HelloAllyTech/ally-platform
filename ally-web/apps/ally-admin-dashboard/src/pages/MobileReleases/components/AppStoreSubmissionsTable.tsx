@@ -1,13 +1,13 @@
 import { FC } from "react";
 
 import {
-  Table,
+  TableFrame,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { EmptyState } from "@components";
 import { Tag } from "@components/design-system-v2/adapters/Controls";
 import { IosAppStoreReviewSubmissionEntry } from "@types";
@@ -47,13 +47,13 @@ export const AppStoreSubmissionsTable: FC<AppStoreSubmissionsTableProps> = ({
 
   return (
     <>
-      <Table className="w-full text-left border-collapse">
+      <TableFrame aria-label="App Store submissions">
         <TableHead>
-          <TableRow className="border-b border-border-light text-sm text-typography-700">
-            <TableHeader className="py-3 pr-4 font-medium">Version</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">Submitted</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium">Status</TableHeader>
-            <TableHeader className="py-3 pr-4 font-medium" />
+          <TableRow header>
+            <TableHeader>Version</TableHeader>
+            <TableHeader>Submitted</TableHeader>
+            <TableHeader>Status</TableHeader>
+            <TableHeader />
           </TableRow>
         </TableHead>
         <TableBody>
@@ -65,20 +65,16 @@ export const AppStoreSubmissionsTable: FC<AppStoreSubmissionsTableProps> = ({
                 // Apple's reviewSubmissions resource has its own id, but the backend
                 // doesn't surface it — submittedDate is unique per submission in practice.
                 key={`${entry.submittedDate}-${index}`}
-                className={`border-b border-border-light text-sm text-typography-900 align-top ${
-                  isCurrent ? "bg-primary-50" : ""
-                }`}
+                selected={Boolean(isCurrent)}
               >
-                <TableCell className="py-3 pr-4 whitespace-nowrap">{entry.versionString}</TableCell>
-                <TableCell className="py-3 pr-4 whitespace-nowrap">
-                  {formatDateTime(entry.submittedDate)}
-                </TableCell>
-                <TableCell className="py-3 pr-4 whitespace-nowrap">
+                <TableCell top>{entry.versionString}</TableCell>
+                <TableCell top>{formatDateTime(entry.submittedDate)}</TableCell>
+                <TableCell top>
                   <Tag type={statusDisplay.type} size="sm">
                     {statusDisplay.label}
                   </Tag>
                 </TableCell>
-                <TableCell className="py-3 pr-4 whitespace-nowrap">
+                <TableCell top>
                   {isCurrent && (
                     <Tag type="blue" size="sm">
                       Current
@@ -89,7 +85,7 @@ export const AppStoreSubmissionsTable: FC<AppStoreSubmissionsTableProps> = ({
             );
           })}
         </TableBody>
-      </Table>
+      </TableFrame>
       {isError && submissions.length > 0 && (
         <p className="text-sm text-destructive-500 mt-2">
           Couldn't refresh just now — showing the last known submissions.

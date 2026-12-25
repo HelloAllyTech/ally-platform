@@ -1,14 +1,16 @@
 import { FC, useEffect, useMemo, useState } from "react";
 
-import { Button as DsButton, Input, RowButton } from "@ally-ui-mono/design-system";
 import {
-  Table,
+  Button as DsButton,
+  Input,
+  RowButton,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useGetCrmContactsQuery, useGetCrmManagersQuery } from "@api";
 import { Button, EmptyState } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -80,10 +82,7 @@ export const Contacts: FC = () => {
   const sortableHeader = (key: SortKey) => {
     const active = sort.key === key;
     return (
-      <TableHeader
-        className="py-3 pr-4 font-medium"
-        aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}
-      >
+      <TableHeader sort={active ? sort.direction : "none"}>
         <DsButton
           variant="ghost"
           size="sm"
@@ -260,9 +259,9 @@ export const Contacts: FC = () => {
             ))}
           </ul>
         ) : (
-          <Table className="w-full text-left border-collapse">
+          <TableFrame aria-label={t.title} bare>
             <TableHead>
-              <TableRow className="border-b border-border-light text-sm text-typography-700">
+              <TableRow header>
                 {sortableHeader("name")}
                 {sortableHeader("organization")}
                 {sortableHeader("jobTitle")}
@@ -272,24 +271,16 @@ export const Contacts: FC = () => {
             </TableHead>
             <TableBody>
               {contacts.map(contact => (
-                <TableRow
-                  key={contact.id}
-                  tabIndex={0}
-                  onClick={() => setTarget({ id: contact.id })}
-                  onKeyDown={e => {
-                    if (e.key === "Enter") setTarget({ id: contact.id });
-                  }}
-                  className="border-b border-border-light text-sm text-typography-900 align-top cursor-pointer hover:bg-background-secondary"
-                >
-                  <TableCell className="py-3 pr-4 font-medium">{contact.fullName}</TableCell>
-                  <TableCell className="py-3 pr-4">{contact.organization || "—"}</TableCell>
-                  <TableCell className="py-3 pr-4">{contact.jobTitle || "—"}</TableCell>
-                  <TableCell className="py-3 pr-4">
+                <TableRow key={contact.id} onClick={() => setTarget({ id: contact.id })}>
+                  <TableCell top>{contact.fullName}</TableCell>
+                  <TableCell top>{contact.organization || "—"}</TableCell>
+                  <TableCell top>{contact.jobTitle || "—"}</TableCell>
+                  <TableCell top>
                     {contact.relationshipManagerName ?? (
                       <span className="text-typography-700">{t.table.unassigned}</span>
                     )}
                   </TableCell>
-                  <TableCell className="py-3 pr-4 whitespace-nowrap">
+                  <TableCell top width="shrink">
                     {contact.lastLoggedOn ? (
                       formatDay(contact.lastLoggedOn)
                     ) : (
@@ -299,7 +290,7 @@ export const Contacts: FC = () => {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </TableFrame>
         )}
       </div>
 
